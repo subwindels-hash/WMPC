@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useSignOut } from '@/hooks/useSignOut';
 import { useRouter } from 'next/navigation';
 import { useDispatch, useSelector } from 'react-redux';
 import type { RootState } from '@/store';
@@ -495,6 +496,7 @@ const ACCOUNT_LINKS: Array<[string, string]> = [
 ];
 
 export function ChristmasAccountMenu() {
+  const signOut = useSignOut();
   const { user, isAuthenticated } = useSelector((state: RootState) => state.auth);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -537,7 +539,7 @@ export function ChristmasAccountMenu() {
             <Link key={label} href={href} role="menuitem" className="block rounded-lg px-3 py-2 text-[11px] font-semibold text-slate-700 transition hover:bg-red-50 hover:text-[#c1121f]">{label}</Link>
           ))}
           {isAuthenticated && (
-            <button onClick={() => { window.location.href = '/login'; }} role="menuitem" className="mt-1 block w-full rounded-lg border-t border-slate-100 px-3 py-2 text-left text-[11px] font-black text-[#c1121f] hover:bg-red-50">Sign Out</button>
+            <button onClick={() => { void signOut(); }} role="menuitem" className="mt-1 block w-full rounded-lg border-t border-slate-100 px-3 py-2 text-left text-[11px] font-black text-[#c1121f] hover:bg-red-50">Sign Out</button>
           )}
         </div>
       )}

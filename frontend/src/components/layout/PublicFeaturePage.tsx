@@ -1,0 +1,110 @@
+import Link from 'next/link';
+import type { ReactNode } from 'react';
+import { getPage, pageDescription, pageTitle, SITE_PAGES } from '@/lib/siteCatalog';
+
+/**
+ * Shared professional shell for every customer-facing WMPC page.
+ *
+ * Renders a consistent enterprise hero (breadcrumbs, eyebrow, title,
+ * description, trust cues), the page content and a generated related-links
+ * rail. Page titles and descriptions come from lib/siteCatalog.ts, so no
+ * internal delivery language ("Step 123", "Batch 2", "v4.8") ever reaches a
+ * customer.
+ */
+export default function PublicFeaturePage({
+  path,
+  eyebrow,
+  title,
+  description,
+  actions,
+  children,
+}: {
+  path: string;
+  eyebrow?: string;
+  title?: string;
+  description?: string;
+  actions?: ReactNode;
+  children?: ReactNode;
+}) {
+  const page = getPage(path);
+  const resolvedTitle = title ?? page?.label ?? pageTitle(path);
+  const resolvedDescription = description ?? page?.description ?? pageDescription(path);
+  const group = page?.group;
+  const related = page
+    ? SITE_PAGES.filter((item) => item.group === page.group && item.href !== page.href && item.menu !== false && !item.authOnly).slice(0, 8)
+    : [];
+
+  return (
+    <main className="bg-slate-50 text-slate-900">
+      <section className="relative overflow-hidden border-b border-violet-950/20 bg-gradient-to-br from-slate-950 via-violet-950 to-indigo-950 text-white">
+        <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-violet-500/20 blur-3xl" aria-hidden="true" />
+        <div className="pointer-events-none absolute -bottom-28 left-1/3 h-64 w-64 rounded-full bg-fuchsia-500/10 blur-3xl" aria-hidden="true" />
+        <div className="relative mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-14 lg:px-8">
+          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-violet-300">
+            <Link href="/" className="transition hover:text-white">Home</Link>
+            <span aria-hidden="true" className="text-white/30">/</span>
+            {group && <span>{group}</span>}
+            <span aria-hidden="true" className="text-white/30">/</span>
+            <span className="text-slate-300">{resolvedTitle}</span>
+          </nav>
+          <p className="mt-5 text-[11px] font-black uppercase tracking-[0.22em] text-violet-300">
+            {eyebrow ?? `${group ?? 'WMPC'} · Global marketplace`}
+          </p>
+          <h1 className="mt-3 max-w-3xl text-3xl font-black tracking-tight sm:text-4xl lg:text-[2.65rem] lg:leading-[1.1]">
+            {resolvedTitle}
+          </h1>
+          <p className="mt-4 max-w-2xl text-sm leading-6 text-slate-300">{resolvedDescription}</p>
+          <div className="mt-6 flex flex-wrap gap-2 text-[10px] font-bold text-slate-200">
+            <span className="rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/15">🛡️ Buyer protection</span>
+            <span className="rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/15">🚚 Tracked delivery</span>
+            <span className="rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/15">⭐ Verified vendors</span>
+            <span className="rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/15">🔒 Secure checkout</span>
+          </div>
+          {actions && <div className="mt-6 flex flex-wrap gap-3">{actions}</div>}
+        </div>
+      </section>
+
+      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+        <div className="space-y-6">{children}</div>
+
+        {related.length > 0 && (
+          <section aria-labelledby="related-pages-heading" className="mt-10 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-violet-700">Keep exploring</p>
+                <h2 id="related-pages-heading" className="mt-1 text-base font-extrabold text-slate-900">
+                  More in {group}
+                </h2>
+              </div>
+              <Link href="/all-pages" className="text-[11px] font-bold text-violet-700 hover:underline">View all pages →</Link>
+            </div>
+            <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              {related.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-xs font-semibold text-slate-700 transition hover:border-violet-300 hover:bg-violet-50 hover:text-violet-800"
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <section className="mt-6 rounded-2xl bg-slate-950 p-6 text-white sm:flex sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-base font-extrabold">Need help or ready to sell?</h2>
+            <p className="mt-1 max-w-xl text-xs leading-5 text-slate-300">
+              Explore support for your region, or review the requirements to open your WMPC store.
+            </p>
+          </div>
+          <div className="mt-4 flex flex-wrap gap-2 sm:mt-0">
+            <Link href="/help" className="rounded-lg bg-white px-4 py-2 text-xs font-bold text-slate-950 hover:bg-violet-100">Help centre</Link>
+            <Link href="/sell" className="rounded-lg bg-violet-600 px-4 py-2 text-xs font-bold text-white hover:bg-violet-500">Start selling</Link>
+          </div>
+        </section>
+      </div>
+    </main>
+  );
+}

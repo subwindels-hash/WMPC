@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import toast from 'react-hot-toast';
+import api from '@/lib/api';
 import SearchableCascadingLocationSelector from '@/components/location/SearchableCascadingLocationSelector';
 
 export default function VendorLocationControl() {
@@ -18,24 +20,20 @@ export default function VendorLocationControl() {
   useEffect(() => {
     const load = async () => {
       try {
-        const res = await fetch('/api/v1/locations/defaults', {
-          headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
-        });
-        if (res.ok) {
-          const data = await res.json();
-          if (data.display) {
-            setDisplaySelection(data.display);
-            setDisplayWorldwide(data.display_worldwide ?? true);
-            setDisplayRule(data.display_rule_type ?? 'INCLUDE');
-          }
-          if (data.shipping) {
-            setShippingSelection(data.shipping);
-            setShippingWorldwide(data.shipping_worldwide ?? true);
-            setShippingRule(data.shipping_rule_type ?? 'INCLUDE');
-          }
+        const res = await api.get('/locations/defaults');
+        const data = res.data?.data ?? res.data ?? {};
+        if (data.display) {
+          setDisplaySelection(data.display);
+          setDisplayWorldwide(data.display_worldwide ?? true);
+          setDisplayRule(data.display_rule_type ?? 'INCLUDE');
         }
-      } catch (e) {
-        console.error(e);
+        if (data.shipping) {
+          setShippingSelection(data.shipping);
+          setShippingWorldwide(data.shipping_worldwide ?? true);
+          setShippingRule(data.shipping_rule_type ?? 'INCLUDE');
+        }
+      } catch {
+        toast.error('Could not load your location settings');
       } finally {
         setLoading(false);
       }
@@ -46,34 +44,28 @@ export default function VendorLocationControl() {
   const handleSave = async () => {
     setSaving(true);
     try {
-      await fetch('/api/v1/locations/defaults', {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('token')}`
-        },
-        body: JSON.stringify({
-          display: displaySelection,
-          display_worldwide: displayWorldwide,
-          display_rule_type: displayRule,
-          shipping: shippingSelection,
-          shipping_worldwide: shippingWorldwide,
-          shipping_rule_type: shippingRule,
-        })
+      await api.put('/locations/defaults', {
+        display: displaySelection,
+        display_worldwide: displayWorldwide,
+        display_rule_type: displayRule,
+        shipping: shippingSelection,
+        shipping_worldwide: shippingWorldwide,
+        shipping_rule_type: shippingRule,
       });
-      alert('Location settings saved successfully');
-    } catch (e) {
-      alert('Failed to save');
+      toast.success('Location settings saved');
+    } catch {
+      toast.error('Could not save location settings');
     } finally {
       setSaving(false);
     }
   };
 
-  if (loading) return <div className="p-8">Loading location settings...</div>;
+  if (loading) return <div className="p-8 text-sm text-slate-500">Loading location settings…</div>;
 
   return (
-    <div className="max-w-5xl mx-auto p-6">
-      <h1 className="text-2xl font-semibold mb-8">Location Control</h1>
+    <div className="mx-auto max-w-5xl p-6">
+      <h1 className="text-2xl font-black text-slate-900">Location control</h1>
+      <p className="mt-1 text-sm text-slate-600">Choose where your storefront is visible and where you ship. Set both to worldwide to sell globally.</p>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         <SearchableCascadingLocationSelector
@@ -105,7 +97,7 @@ export default function VendorLocationControl() {
         <button
           onClick={handleSave}
           disabled={saving}
-          className="px-8 py-3 bg-black text-white rounded-lg disabled:opacity-60"
+          className="rounded-lg bg-violet-700 px-8 py-3 text-xs font-bold text-white transition hover:bg-violet-800 disabled:opacity-60"
         >
           {saving ? 'Saving...' : 'Save Location Settings'}
         </button>

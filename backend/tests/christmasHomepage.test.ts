@@ -351,9 +351,11 @@ describe('WMPC Merry Christmas seasonal homepage variant (HOMEPAGE 6)', () => {
 
   it('reuses the real WMPC marketplace APIs and never hard-codes the catalog (§51, §54)', () => {
     const hook = christmas('useChristmasHome.ts');
+    expect(hook).toContain('useWalletBalance()');
+    expect(hook).not.toContain("api.get('/wallet'");
     for (const endpoint of [
       '/storefront/feed', '/products/categories', '/livestreams', '/announcements',
-      '/storefront/homepage', '/search/trending', '/monetization/banners', '/wallet',
+      '/storefront/homepage', '/search/trending', '/monetization/banners',
     ]) expect(hook).toContain(endpoint);
     expect(hook).toContain('Promise.allSettled');
     expect(hook).toContain('loadCustomerLocation');

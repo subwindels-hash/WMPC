@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import api, { getAccessToken } from '@/lib/api';
+import api from '@/lib/api';
+import { useWalletBalance } from '@/hooks/useWalletBalance';
+import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 import { loadCustomerLocation } from '@/lib/cartStorage';
 import type { Product } from '@/types/product.types';
 import { vendorsFromProducts } from '@/components/marketplace-home/vendorDerivation';
@@ -56,6 +58,8 @@ const initial: CommerceHomeData = {
 export function useCommerceHome() {
   const [data, setData] = useState<CommerceHomeData>(initial);
   const [loading, setLoading] = useState(true);
+  const walletBalance = useWalletBalance();
+  const isAuthenticated = useIsAuthenticated();
 
   useEffect(() => {
     let cancelled = false;
@@ -73,8 +77,7 @@ export function useCommerceHome() {
         api.get('/search/trending'),
         api.get('/monetization/banners', { params: { placement: 'STOREFRONT_TOP', limit: 3 } }),
       ];
-      if (getAccessToken()) {
-        requests.push(api.get('/wallet'));
+      if (isAuthenticated) {
         requests.push(api.get('/storefront/recently-viewed', { params: { limit: 8 } }));
         requests.push(api.get('/orders', { params: { limit: 5 } }));
       }
@@ -107,7 +110,7 @@ export function useCommerceHome() {
       // Personal sections (authenticated endpoints; hidden when absent).
       let recentlyViewed: SimpleProduct[] = [];
       let buyAgain: SimpleProduct[] = [];
-      const viewedResponse = responseData(8);
+      const viewedResponse = responseData(7);
       if (Array.isArray(viewedResponse) && viewedResponse.length) {
         recentlyViewed = viewedResponse
           .map((item: any) => {
@@ -117,7 +120,7 @@ export function useCommerceHome() {
           .filter((item: SimpleProduct | null): item is SimpleProduct => item !== null)
           .slice(0, 8);
       }
-      const ordersResponse = responseData(9);
+      const ordersResponse = responseData(8);
       if (Array.isArray(ordersResponse) && ordersResponse.length) {
         const seen = new Map<number, SimpleProduct>();
         for (const order of ordersResponse) {
@@ -141,7 +144,7 @@ export function useCommerceHome() {
         creators: DEMO_CREATORS, services: DEMO_SERVICES, stories: DEMO_STORIES,
         trendingSearches, recentlyViewed, buyAgain, banners,
         homepage: responseData(4) ?? null,
-        walletBalance: responseData(7) ? Number((responseData(7) as any).balance ?? 0) : null,
+        walletBalance: null,
         locationLabel,
       });
       setLoading(false);
@@ -158,7 +161,7 @@ export function useCommerceHome() {
       }
     });
     return () => { cancelled = true; };
-  }, []);
+  }, [isAuthenticated]);
 
-  return { data, loading };
+  return { data: { ...data, walletBalance, recentlyViewed: isAuthenticated ? data.recentlyViewed : [], buyAgain: isAuthenticated ? data.buyAgain : [] }, loading };
 }

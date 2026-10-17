@@ -15,9 +15,10 @@ const NAV_LINKS: Array<{ label: string; href: string; highlight?: boolean; live?
   { label: 'Live Shopping', href: '/live', live: true },
   { label: 'Vendors', href: '/store' },
   { label: 'Services', href: '/services' },
-  { label: 'Sell on WMPC', href: '/vendor' },
-  { label: 'Community', href: '/community' },
+  { label: 'Sell on WMPC', href: '/sell' },
+  { label: 'Community', href: '/community-platform' },
   { label: 'Help', href: '/customer-care' },
+  { label: 'All pages', href: '/all-pages' },
 ];
 
 const FESTIVE_COLUMNS: Array<{ title: string; links: Array<[string, string]> }> = [

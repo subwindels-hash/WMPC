@@ -1,11 +1,9 @@
-'use client';
-import BackupRecoveryManager from '@/components/backup/BackupRecoveryManager';
+import type { Metadata } from 'next';
+import PlatformCapabilityPage from '@/components/layout/PlatformCapabilityPage';
+import { pageMetadata } from '@/lib/siteCatalog';
+
+export const metadata: Metadata = pageMetadata('/backup');
 
 export default function Page() {
-  return (
-    <div className="p-6 max-w-6xl mx-auto space-y-6">
-      <h1 className="text-2xl font-bold">Backup & Disaster Recovery — Step 148 (Batch 2 deep)</h1>
-      <BackupRecoveryManager />
-    </div>
-  );
+  return <PlatformCapabilityPage path="/backup" focus="operations" />;
 }

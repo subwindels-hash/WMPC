@@ -4,28 +4,29 @@ import { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { RootState } from '@/store';
 import { fetchEvents, fetchMyTickets } from '@/store/session3Slices';
-import DashboardLayout from '@/components/layout/DashboardLayout';
-import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import EventList from '@/components/events/EventList';
 import { formatDate } from '@/lib/constants';
+import PublicFeaturePage from '@/components/layout/PublicFeaturePage';
+import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 
 export default function EventsPage() {
   const dispatch = useDispatch();
   const { events, myTickets } = useSelector((state: RootState) => state.events);
+  const isAuthenticated = useIsAuthenticated();
 
   useEffect(() => {
     dispatch(fetchEvents({ upcoming: true }) as never);
-    dispatch(fetchMyTickets() as never);
-  }, [dispatch]);
+    // Tickets are private account data — never requested for guests.
+    if (isAuthenticated) dispatch(fetchMyTickets() as never);
+  }, [dispatch, isAuthenticated]);
 
   return (
-    <ProtectedRoute>
-      <DashboardLayout>
+    <PublicFeaturePage path="/events">
         <div className="space-y-8">
-          <h1 className="text-2xl font-bold text-gray-900">Events & tickets</h1>
+          <h2 className="text-2xl font-bold text-gray-900">Upcoming events</h2>
           <EventList events={events} />
 
-          {myTickets.length > 0 && (
+          {isAuthenticated && myTickets.length > 0 && (
             <section>
               <h2 className="text-lg font-bold text-gray-900 mb-3">🎟️ My tickets</h2>
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -47,7 +48,6 @@ export default function EventsPage() {
             </section>
           )}
         </div>
-      </DashboardLayout>
-    </ProtectedRoute>
+    </PublicFeaturePage>
   );
 }

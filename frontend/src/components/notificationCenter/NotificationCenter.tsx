@@ -1,24 +1,136 @@
 'use client';
-import { useEffect, useState } from 'react';
 
+import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
+import api from '@/lib/api';
+
+interface Notification {
+  notification_id: number | string;
+  title?: string;
+  message?: string;
+  priority?: string;
+  is_read?: boolean;
+  created_at?: string;
+}
+
+const PRIORITY_STYLES: Record<string, string> = {
+  URGENT: 'bg-rose-100 text-rose-800',
+  HIGH: 'bg-amber-100 text-amber-800',
+  MED: 'bg-slate-100 text-slate-600',
+  LOW: 'bg-slate-100 text-slate-500',
+};
+
+/**
+ * Customer notification inbox. Notification data is private: guests get a
+ * sign-in prompt and no request is made.
+ */
 export default function NotificationCenter() {
-  const [inbox, setInbox] = useState<any[]>([]);
-  const [templates, setTemplates] = useState<any[]>([]);
+  const isAuthenticated = useIsAuthenticated();
+  const [inbox, setInbox] = useState<Notification[]>([]);
+  const [filter, setFilter] = useState<'all' | 'unread'>('all');
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    const token = localStorage.getItem('wmpc_access_token');
-    const apiUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '');
-    fetch(`${apiUrl}/api/v1/notification-center/inbox`, { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json()).then(d => setInbox(d.data ?? [])).catch(() => {});
-    fetch(`${apiUrl}/api/v1/notification-center/templates`, { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json()).then(d => setTemplates(d.data ?? [])).catch(() => {});
-  }, []);
+    if (!isAuthenticated) {
+      setInbox([]);
+      return;
+    }
+    setLoading(true);
+    api
+      .get('/notification-center/inbox')
+      .then((response) => setInbox(response.data?.data ?? []))
+      .catch(() => setInbox([]))
+      .finally(() => setLoading(false));
+  }, [isAuthenticated]);
+
+  const visible = useMemo(() => (filter === 'unread' ? inbox.filter((item) => !item.is_read) : inbox), [inbox, filter]);
+  const unread = inbox.filter((item) => !item.is_read).length;
+
+  if (!isAuthenticated) {
+    return (
+      <section className="rounded-2xl border border-violet-200 bg-white p-6 shadow-sm sm:flex sm:items-center sm:justify-between">
+        <div>
+          <h2 className="text-base font-extrabold text-slate-900">Your notifications are private</h2>
+          <p className="mt-1 max-w-xl text-xs leading-5 text-slate-600">
+            Sign in to see order updates, delivery alerts, deal notifications and account messages. Notification content
+            is never shown to signed-out visitors.
+          </p>
+        </div>
+        <div className="mt-4 flex shrink-0 gap-2 sm:mt-0">
+          <Link href="/login?redirect=/notification-center" className="rounded-lg bg-violet-700 px-4 py-2 text-xs font-bold text-white hover:bg-violet-600">Sign in</Link>
+          <Link href="/register" className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50">Create account</Link>
+        </div>
+      </section>
+    );
+  }
 
   return (
-    <div className="space-y-4">
-      <div className="grid md:grid-cols-2 gap-4">
-        <div className="border rounded p-4"><h4 className="font-semibold">Inbox — {inbox.length} + delivery tracking + retry + scheduling + templates + preferences</h4><div className="mt-2 space-y-1">{inbox.map((i: any) => <div key={i.notification_id} className="text-xs p-2 bg-gray-50 rounded flex justify-between"><span>{i.notification_id} — priority {i.priority} {i.is_read ? 'Read' : 'Unread'}</span><span className="text-gray-500">{new Date(i.created_at).toLocaleString()}</span></div>)}{inbox.length === 0 && <div className="text-xs text-gray-500">NotificationInbox user/notification/is_read/read_at/priority LOW/MED/HIGH/URGENT + NotificationDelivery channel/status PENDING/SENT/DELIVERED/FAILED/attempts/last_attempt/delivered + RetryLog attempt/error + Template name/channel/subject/body/variables/is_active + PreferenceEnhanced user/channel/enabled/quiet_hours start/end/priority_threshold + Scheduling scheduled_at/status + AiOptimization optimal_time/channel/open_rate_predicted + CommunicationTimeline entity_type/entity_id/timeline JSON channel/sender/receiver/message/timestamp/status.</div>}</div></div>
-        <div className="border rounded p-4"><h4 className="font-semibold">Templates — {templates.length} + quiet hours + priority + AI optimization + timeline per entity</h4><div className="mt-2 space-y-1">{templates.map((t: any) => <div key={t.id} className="text-xs p-2 bg-blue-50 rounded">{t.name} — {t.channel} • {t.subject ?? 'no subject'} • vars {(t.variables ?? []).join(',')}</div>)}{templates.length === 0 && <div className="text-xs text-gray-500">Templates + quiet hours + priority levels + AI optimization optimalChannel/open_rate + timeline per entity Customer/Vendor/Order/Ticket/Case/Workflow attached, reusing CRM communication_timeline field per v4.7 spec, not new timeline model but explicit table for queryability. Channels in-app/push/email/SMS/WhatsApp/voice/web push/Slack/Teams/webhooks. Pure isQuietHours overnight support, shouldDeliverPriority userThreshold vs notif priority, optimalChannel highest open rate among enabled, deliveryRetryBackoff exponential + jitter.</div>}</div></div>
-      </div>
-      <div className="border rounded p-4 bg-green-50 dark:bg-green-900/10"><h4 className="font-semibold text-sm">Global Communication Hub v4.7 merge + Notification Center</h4><div className="text-xs text-gray-600 mt-1">Every conversation across every channel above is attached to its owning entity — Customer, Vendor, Order, Ticket, Case, or Workflow — and surfaced as one unified communication timeline per entity, reusing communication_timeline field already defined on CRM & Customer 360 rather than new timeline model. Live messaging/voice/video itself remains owned by Step 126 (customer-facing) and Step 188 (internal collaboration); this step is delivery/inbox/timeline layer over both. Channels in-app/push/email/SMS/WhatsApp/voice/web push/Slack/Teams/webhooks, inbox, read status, delivery tracking, retry, scheduling, templates, preferences quiet hours/priority, AI optimization.</div></div>
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-extrabold text-slate-900">Inbox</h2>
+            <p className="mt-0.5 text-[11px] text-slate-500">{unread} unread of {inbox.length}</p>
+          </div>
+          <div className="flex gap-1 rounded-lg bg-slate-100 p-1">
+            {(['all', 'unread'] as const).map((value) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => setFilter(value)}
+                className={`rounded-md px-3 py-1 text-[10px] font-bold capitalize transition ${filter === value ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}
+              >
+                {value}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-4 space-y-2">
+          {loading ? (
+            <>
+              <div className="h-16 animate-pulse rounded-xl bg-slate-100" />
+              <div className="h-16 animate-pulse rounded-xl bg-slate-100" />
+            </>
+          ) : visible.length === 0 ? (
+            <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600">
+              {filter === 'unread' ? 'You are all caught up — no unread notifications.' : 'No notifications yet. Order and account updates will appear here.'}
+            </p>
+          ) : (
+            visible.map((item) => (
+              <article key={item.notification_id} className="rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <h3 className="text-sm font-bold text-slate-900">{item.title ?? 'Notification'}</h3>
+                  <div className="flex items-center gap-1.5">
+                    <span className={`rounded-full px-2 py-0.5 text-[9px] font-black uppercase tracking-wide ${PRIORITY_STYLES[item.priority ?? 'MED'] ?? PRIORITY_STYLES.MED}`}>
+                      {item.priority ?? 'MED'}
+                    </span>
+                    {!item.is_read && <span className="rounded-full bg-violet-700 px-2 py-0.5 text-[9px] font-black uppercase tracking-wide text-white">New</span>}
+                  </div>
+                </div>
+                {item.message && <p className="mt-1.5 text-xs leading-5 text-slate-600">{item.message}</p>}
+                {item.created_at && <p className="mt-2 text-[10px] text-slate-400">{new Date(item.created_at).toLocaleString()}</p>}
+              </article>
+            ))
+          )}
+        </div>
+      </section>
+
+      <aside className="space-y-4">
+        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <h2 className="text-sm font-extrabold text-slate-900">Choose what you receive</h2>
+          <p className="mt-1 text-xs leading-5 text-slate-600">
+            Control order updates, delivery alerts, price drops and marketing messages from your profile preferences.
+          </p>
+          <Link href="/profile" className="mt-3 inline-block text-[11px] font-bold text-violet-700 hover:underline">Notification preferences →</Link>
+        </section>
+        <section className="rounded-2xl border border-slate-200 bg-white p-6 text-xs leading-5 text-slate-600 shadow-sm">
+          <h2 className="text-sm font-extrabold text-slate-900">Need help?</h2>
+          <p className="mt-1">Our support team can help with an order, refund or account question.</p>
+          <Link href="/support" className="mt-3 inline-block font-bold text-violet-700 hover:underline">Contact support →</Link>
+        </section>
+      </aside>
     </div>
   );
 }

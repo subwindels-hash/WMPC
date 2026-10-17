@@ -10,6 +10,7 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <ProfessionalPageShell eyebrow="Legal" title="Privacy Policy" intro="We collect only what we need to run the marketplace securely, and we never sell your personal data. Signed-in users can export or request deletion of their data from their account."
+      path="/privacy"
       sections={[
         { heading: 'What we collect', body: <p>Account details, order and delivery information, payment confirmations (card data stays with licensed gateways), device/security signals for fraud prevention, and support communications.</p> },
         { heading: 'How we use it', body: <p>To fulfil orders, operate wallets and payouts for signed-in users, prevent fraud, personalise your shopping experience and meet legal obligations.</p> },

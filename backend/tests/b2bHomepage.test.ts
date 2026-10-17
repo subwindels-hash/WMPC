@@ -25,7 +25,8 @@ describe('WMPC B2B/B2C global marketplace homepage variant (HOMEPAGE 5)', () => 
     const home = read('frontend/src/components/b2b-home/B2BHome.tsx');
     expect(home).toContain('B2BHeader');
     expect(home).toContain('B2BHero');
-    expect(home).toContain('B2BFooter');
+    expect(read('frontend/src/app/Providers.tsx')).toContain('<SiteChrome>');
+    expect(read('frontend/src/components/layout/SiteChrome.tsx')).toContain('<GlobalFooter />');
     const all = ['B2BHome', 'B2BHeader', 'B2BHero', 'B2BSections', 'B2BNavigation'].map(f => read(`frontend/src/components/b2b-home/${f}.tsx`)).join('\n');
     expect(all).not.toMatch(/alibaba\.com|aliexpress|taobao|1688|screenshot/i);
     expect(all).toContain('WINDELS');

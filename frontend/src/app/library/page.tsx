@@ -1,8 +1,9 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import ProtectedRoute from '@/components/auth/ProtectedRoute';
-import DashboardLayout from '@/components/layout/DashboardLayout';
+import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
+import PublicFeaturePage from '@/components/layout/PublicFeaturePage';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
@@ -18,7 +19,7 @@ interface LibraryItem {
   digital_product: { id: number; product: { id: number; name: string }; max_downloads: number | null; content_type: string | null };
 }
 
-function Library() {
+function LibraryWorkspace() {
   const [items, setItems] = useState<LibraryItem[]>([]);
   const [licenseKey, setLicenseKey] = useState('');
   const [verified, setVerified] = useState<string | null>(null);
@@ -53,21 +54,27 @@ function Library() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">Digital library</h1>
-        <p className="text-sm text-gray-500">Your purchased ebooks, videos, courses & downloads.</p>
-      </div>
+      <section aria-labelledby="library-heading">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-violet-700">Your workspace</p>
+            <h2 id="library-heading" className="mt-1 text-2xl font-black text-slate-900">Your digital library</h2>
+            <p className="mt-1 text-sm text-slate-600">Purchased ebooks, videos, courses and downloads.</p>
+          </div>
+          <Link href="/products" className="text-[11px] font-bold text-violet-700 hover:underline">Browse digital products →</Link>
+        </div>
+      </section>
 
       {items.length === 0 ? (
-        <Card><p className="text-sm text-gray-500">No digital purchases yet. Buy a digital product to see it here.</p></Card>
+        <Card><p className="text-sm text-slate-600">No digital purchases yet. Buy a digital product and it appears here instantly.</p></Card>
       ) : (
         <div className="space-y-3">
           {items.map((item) => (
             <Card key={item.id}>
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p className="font-medium text-gray-900">{item.digital_product.product.name}</p>
-                  <p className="text-xs text-gray-500">
+                  <p className="font-semibold text-slate-900">{item.digital_product.product.name}</p>
+                  <p className="text-xs text-slate-500">
                     {item.digital_product.content_type || 'file'} · downloads: {item.downloads_used}{item.digital_product.max_downloads ? `/${item.digital_product.max_downloads}` : ''}
                     {item.expires_at ? ` · expires ${formatDate(item.expires_at)}` : ''}
                     {item.license_key ? ` · license: ${item.license_key}` : ''}
@@ -85,16 +92,74 @@ function Library() {
           <Input placeholder="WMPC-XXXX-XXXX-XXXX-XXXX" value={licenseKey} onChange={(e: any) => setLicenseKey(e.target.value.toUpperCase())} />
           <Button type="submit">Verify</Button>
         </form>
-        {verified && <p className="mt-2 text-sm text-gray-600">{verified}</p>}
+        {verified && <p className="mt-2 text-sm text-slate-600">{verified}</p>}
       </Card>
     </div>
   );
 }
 
 export default function LibraryPage() {
+  const isAuthenticated = useIsAuthenticated();
+
   return (
-    <ProtectedRoute>
-      <DashboardLayout><Library /></DashboardLayout>
-    </ProtectedRoute>
+    <PublicFeaturePage
+      path="/library"
+      eyebrow="Services & Experiences · Digital library"
+      actions={
+        isAuthenticated ? (
+          <Link href="/products" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-violet-100">
+            Find your next download
+          </Link>
+        ) : (
+          <>
+            <Link href="/login?redirect=%2Flibrary" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-violet-100">
+              Sign in to open your library
+            </Link>
+            <Link href="/register" className="rounded-lg bg-white/10 px-5 py-2.5 text-xs font-bold text-white ring-1 ring-white/20 transition hover:bg-white/20">
+              Create a free account
+            </Link>
+          </>
+        )
+      }
+    >
+      {isAuthenticated ? (
+        <LibraryWorkspace />
+      ) : (
+        <>
+          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <h2 className="text-2xl font-black text-slate-900">One library for everything you buy</h2>
+            <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
+              Digital purchases unlock instantly in your private WMPC library. Ebooks, courses, templates, audio and
+              photography stay available with download limits, expiry dates and licence keys set by the creator.
+            </p>
+            <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {[
+                ['⚡', 'Instant access', 'Files unlock the moment payment clears.'],
+                ['🔑', 'Licence keys', 'Verify seat or download keys from any device.'],
+                ['🧾', 'Purchase records', 'Every download is tied to your account.'],
+                ['🛡️', 'Buyer protection', 'Digital orders are covered by WMPC policy.'],
+              ].map(([icon, title, copy]) => (
+                <div key={title} className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                  <span aria-hidden="true" className="text-xl">{icon}</span>
+                  <h3 className="mt-2 text-xs font-extrabold text-slate-900">{title}</h3>
+                  <p className="mt-1 text-[11px] leading-5 text-slate-600">{copy}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-950 px-6 py-5 text-white">
+            <div>
+              <h2 className="text-base font-extrabold">Already bought something?</h2>
+              <p className="mt-1 text-xs text-slate-300">Sign in and your downloads are waiting — nothing is ever shown to signed-out visitors.</p>
+            </div>
+            <div className="flex gap-2">
+              <Link href="/login?redirect=%2Flibrary" className="rounded-lg bg-white px-4 py-2 text-xs font-bold text-slate-950 hover:bg-violet-100">Sign in</Link>
+              <Link href="/help" className="rounded-lg bg-white/10 px-4 py-2 text-xs font-bold text-white ring-1 ring-white/20 hover:bg-white/20">Get help</Link>
+            </div>
+          </section>
+        </>
+      )}
+    </PublicFeaturePage>
   );
 }

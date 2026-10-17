@@ -10,19 +10,18 @@
 // Automatable criteria run live checks (schema, migrations, lint,
 // typecheck, tests, builds, scans). Human-governed criteria (WCAG
 // audit, DR drill, runbook approval, executive review) verify the
-// required attestation markers exist in the repo — the gate never
-// fabricates a human sign-off, it enforces that evidence is present.
+// operating documentation exists in the repo. Text markers are NOT proof
+// of a completed audit, drill or human approval; production certification
+// remains governed by docs/ops/production-status.json.
 // Exit code 0 = all 14 criteria pass; 1 = at least one failure.
 // ============================================================
 
-import { execSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createRequire } from 'node:module';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const backendRequire = createRequire(path.join(root, 'backend', 'package.json'));
 
 const results = [];
 let currentCriterion = null;
@@ -31,14 +30,22 @@ function pass(detail) { results.push({ criterion: currentCriterion, pass: true, 
 function fail(detail) { results.push({ criterion: currentCriterion, pass: false, detail }); }
 function warn(msg) { console.log(`   ⚠️  ${msg}`); }
 
-function sh(cmd, cwd, { allowFail = false } = {}) {
+function sh(cmd, cwd, { allowFail = false, evidenceFile } = {}) {
+  let result;
+  console.log(`   $ ${cmd} (gate parent ${Math.ceil(process.memoryUsage().rss / 1024 ** 2)} MiB)`);
   try {
     const out = execSync(cmd, { cwd, stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env: { ...process.env, CI: 'true' } });
-    return { ok: true, out };
+    result = { ok: true, out };
   } catch (err) {
-    if (allowFail) return { ok: false, out: `${err.stdout ?? ''}\n${err.stderr ?? ''}` };
-    throw new Error(`command failed: ${cmd}\n${(err.stdout ?? '').slice(-1500)}\n${(err.stderr ?? '').slice(-1500)}`);
+    result = { ok: false, out: `${err.stdout ?? ''}\n${err.stderr ?? ''}` };
   }
+  if (evidenceFile) {
+    const file = path.join(root, evidenceFile);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, result.out);
+  }
+  if (!result.ok && !allowFail) throw new Error(`command failed: ${cmd}\n${result.out.slice(-3000)}`);
+  return result;
 }
 
 function fileContains(relPath, regex) {
@@ -61,10 +68,29 @@ function ensureBootstrap() {
 
 async function schemaStats() {
   if (stage.schema) return stage.schema;
-  const { getDMMF } = backendRequire('@prisma/internals');
-  const datamodel = read('backend/prisma/schema.prisma');
-  const dmmf = await getDMMF({ datamodel });
-  stage.schema = { models: dmmf.datamodel.models.length, enums: dmmf.datamodel.enums.length };
+  // Prisma's schema parser retains roughly 667 MiB of WASM/DMMF memory for
+  // this schema. Keeping it in the parent while tsc runs can exhaust a 4 GB
+  // container even though each check passes alone. Validate the real schema
+  // in a short-lived child and retain only its counts before compilation.
+  const code = `
+    const { getDMMF } = require('@prisma/internals');
+    const fs = require('node:fs');
+    getDMMF({ datamodel: fs.readFileSync('prisma/schema.prisma', 'utf8') })
+      .then(({ datamodel }) => process.stdout.write(JSON.stringify({
+        models: datamodel.models.length,
+        enums: datamodel.enums.length,
+      })))
+      .catch(error => { console.error(error); process.exitCode = 1; });
+  `;
+  const out = execFileSync(process.execPath, ['--input-type=commonjs', '-e', code], {
+    cwd: path.join(root, 'backend'),
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+    timeout: 120000,
+    maxBuffer: 1024 * 1024,
+    env: { ...process.env, CI: 'true' },
+  });
+  stage.schema = JSON.parse(out);
   return stage.schema;
 }
 
@@ -81,10 +107,10 @@ const CHECKS = [
       const mounts = (read('backend/src/routes/index.ts').match(/router\.use\(/g) ?? []).length;
       if (mounts < 100) return fail(`route mounts floor breached — ${mounts} (<100)`);
       // Use the npm script, not a bare `npx tsc`: it carries the
-      // --max-old-space-size flag that the Prisma 6 client types for 667
-      // models need. A bare invocation OOMs at the default heap ceiling and
-      // reports a misleading "typecheck failed".
-      const tsc = sh('npm run typecheck', path.join(root, 'backend'), { allowFail: true });
+      // memory-budgeted V8 flags that the Prisma 6 client types need. A bare
+      // invocation OOMs at the default heap ceiling; the shared runner keeps
+      // all project/type checks intact while respecting container limits.
+      const tsc = sh('npm run typecheck', path.join(root, 'backend'), { allowFail: true, evidenceFile: 'operations/evidence/backend-typecheck.log' });
       if (!tsc.ok) return fail(`backend typecheck failed:\n${tsc.out.slice(-800)}`);
       pass(`${s.models} models / ${s.enums} enums valid · ${mounts} route mounts · backend typecheck clean`);
     },
@@ -107,13 +133,15 @@ const CHECKS = [
     async run() {
       const lint = sh('npm run lint', root, { allowFail: true });
       if (!lint.ok) return fail(`lint failed:\n${lint.out.slice(-800)}`);
+      const frontendTests = sh('npm test', path.join(root, 'frontend'), { allowFail: true, evidenceFile: 'operations/evidence/frontend-tests.log' });
+      if (!frontendTests.ok) return fail(`frontend regression/privacy tests failed:\n${frontendTests.out.slice(-1200)}`);
       if (!fileContains('backend/src/index.ts', /helmet\(\)/)) return fail('helmet missing in app entry');
       if (!fileContains('backend/src/index.ts', /rateLimit|rateLimiter/)) return fail('rate limiting missing in app entry');
       const tracked = sh('git ls-files', root).out.split('\n').filter((f) => /\.(ts|tsx|js|mjs|json|env|md|sql|yml|yaml|prisma)$/.test(f) && !f.includes('package-lock'));
       const SECRETS = /sk_live_[A-Za-z0-9]{10,}|sk_test_[A-Za-z0-9]{20,}|-----BEGIN (RSA |EC )?PRIVATE KEY-----|xox[baprs]-[A-Za-z0-9-]{10,}|ghp_[A-Za-z0-9]{20,}/;
       const hits = tracked.filter((f) => { try { return SECRETS.test(read(f)); } catch { return false; } });
       if (hits.length) return fail(`possible committed secrets in: ${hits.join(', ')}`);
-      pass('backend+frontend lint 0 errors · helmet + rate limit verified · tracked-file secret scan clean');
+      pass('backend+frontend lint + frontend regression/privacy suite green · helmet + rate limit verified · tracked-file secret scan clean');
     },
   },
   {
@@ -123,7 +151,7 @@ const CHECKS = [
       if (!fileContains('backend/src/services/revenueGuardian.service.ts', /AI_MUST_NOT/)) return fail('Revenue Guardian AI_MUST_NOT list missing');
       if (!fileContains('backend/src/services/revenueGuardian.service.ts', /permissionGuard/)) return fail('permissionGuard missing — AI agents must not bypass financial controls');
       if (!fileContains('backend/src/services/financialEvents.service.ts', /never ledger|AI_MUST_NOT|never touches|AI never/i)) return fail('event bus AI-safety documentation/guard missing');
-      const tests = sh('npx vitest run', path.join(root, 'backend'), { allowFail: true });
+      const tests = sh('npx vitest run', path.join(root, 'backend'), { allowFail: true, evidenceFile: 'operations/evidence/backend-tests.log' });
       if (!tests.ok) return fail(`backend test suite failing:\n${tests.out.slice(-800)}`);
       if (!/session32\.test\.ts/.test(tests.out)) return fail('session32 AI-safety test file did not run');
       const summary = tests.out.match(/Tests\s+(\d+) passed/);
@@ -134,9 +162,9 @@ const CHECKS = [
     id: 5,
     criterion: 'Performance objectives met (build + bundle budget)',
     async run() {
-      const be = sh('npm run build', path.join(root, 'backend'), { allowFail: true });
+      const be = sh('npm run build', path.join(root, 'backend'), { allowFail: true, evidenceFile: 'operations/evidence/backend-build.log' });
       if (!be.ok) return fail(`backend build failed:\n${be.out.slice(-600)}`);
-      const fe = sh('npm run build', path.join(root, 'frontend'), { allowFail: true });
+      const fe = sh('npm run build', path.join(root, 'frontend'), { allowFail: true, evidenceFile: 'operations/evidence/frontend-build.log' });
       if (!fe.ok) return fail(`frontend build failed:\n${fe.out.slice(-600)}`);
       const m = fe.out.match(/First Load JS shared by all\s+([\d.]+)\s*kB/i);
       if (m && Number(m[1]) > 250) return fail(`shared First Load JS ${m[1]} kB exceeds 250 kB budget`);
@@ -148,20 +176,20 @@ const CHECKS = [
   },
   {
     id: 6,
-    criterion: 'WCAG 2.2 AA compliance verified (attestation)',
+    criterion: 'Accessibility implementation and operating documentation present (formal audit separate)',
     async run() {
       if (!exists('frontend/src/app/accessibility')) return fail('accessibility surface missing (frontend/src/app/accessibility)');
       if (!fileContains('PRODUCTION_READINESS.md', /WCAG/i) && !fileContains('DELIVERY_FRAMEWORK.md', /WCAG/i)) return fail('WCAG attestation missing in readiness/framework docs');
-      pass('accessibility UI surface present + WCAG criterion attested in readiness docs (human audit evidence)');
+      pass('accessibility UI + WCAG operating requirements documented; independent formal audit remains external');
     },
   },
   {
     id: 7,
-    criterion: 'DR validation completed (attestation + controls present)',
+    criterion: 'Disaster-recovery plan and controls present (hosted drill separate)',
     async run() {
       if (!fileContains('PRODUCTION_READINESS.md', /Disaster Recovery|PITR/i)) return fail('DR section missing in PRODUCTION_READINESS.md');
       if (!fileContains('backend/prisma/schema.prisma', /BusinessContinuityPlan/)) return fail('BusinessContinuityPlan model missing (Step 170 controls)');
-      pass('DR plan documented (PITR/snapshots/DR testing) + BC/DR control models present in schema');
+      pass('DR plan + BC/DR control models present; a completed hosted recovery drill is not inferred');
     },
   },
   {
@@ -207,7 +235,7 @@ const CHECKS = [
   },
   {
     id: 11,
-    criterion: 'Runbooks approved (attestation + ops surfaces)',
+    criterion: 'Runbook operating guidance present (human approval separate)',
     async run() {
       const docs = ['DELIVERY_FRAMEWORK.md', 'PRODUCTION_READINESS.md', 'ARCHITECTURE.md', 'RELEASE_GATE.md', 'VENDOR_SETTLEMENT_ENGINE.md', 'PAYMENT_INTENT_ENGINE.md', 'FINANCIAL_EVENT_BUS.md'];
       const withRunbook = docs.filter((f) => exists(f) && /runbook|on-call|escalation|replay/i.test(read(f)));
@@ -217,13 +245,13 @@ const CHECKS = [
   },
   {
     id: 12,
-    criterion: 'Executive production-readiness review completed (release attestation)',
+    criterion: 'Production review checklist documented (organizational sign-off separate)',
     async run() {
       if (!fileContains('backend/src/services/deliveryFramework.service.ts', /releaseReadiness/)) return fail('releaseReadiness helper (Session 22) missing');
       if (!fileContains('PRODUCTION_READINESS.md', /FINAL AUDIT|Final checklist/i)) return fail('final checklist missing in PRODUCTION_READINESS.md');
       const log = read('ARCH_DECISION_LOG.md');
       if (!/Session 32/.test(log)) return fail('Session 32 decision log entry missing — executive review evidence incomplete');
-      pass('releaseReadiness helper + final checklist + current-session decision log present (release attestation complete)');
+      pass('releaseReadiness helper + final checklist + session decision log present; this is not executive approval');
     },
   },
   {
@@ -275,7 +303,7 @@ const CHECKS = [
         .filter(([, file]) => exists(file))
         .map(([flagName, file]) => `${flagName} ${path.join(root, file)}`)
         .join(' ');
-      const inventory = sh(`node scripts/verify-inventory.mjs ${inventoryArgs}`, path.join(root, 'backend'), { allowFail: true });
+      const inventory = sh(`node scripts/verify-inventory.mjs --strict ${inventoryArgs}`, path.join(root, 'backend'), { allowFail: true });
       if (!inventory.ok) return fail(`verified inventory does not match its sources:\n${inventory.out.slice(-1000)}`);
       const confirmed = inventory.out.match(/(\d+) values confirmed/)?.[1] ?? '?';
       pass(`capability matrix regenerates identically · ${scanned} markdown files scanned, every cited path/command/link resolves · inventory ${confirmed} values confirmed against source`);
@@ -350,6 +378,6 @@ if (process.env.GITHUB_ACTIONS === 'true') {
 console.log('\n══════════════════════════════════════════════════════════');
 console.log(` RESULT: ${results.length - failed.length}/14 criteria passed in ${((Date.now() - startedAt) / 1000).toFixed(0)}s`);
 for (const f of failed) console.log(`   ✗ criterion #${f.criterion}`);
-console.log(failed.length === 0 ? ' 🟢 RELEASE GATE GREEN — production-ready per the 14-criteria checklist' : ' 🔴 RELEASE GATE RED — resolve failed criteria before release');
+console.log(failed.length === 0 ? ' 🟢 REPOSITORY RELEASE CHECKS GREEN — hosted certification and human approvals remain separate' : ' 🔴 RELEASE GATE RED — resolve failed criteria before release');
 console.log('══════════════════════════════════════════════════════════');
 process.exit(failed.length === 0 ? 0 : 1);

@@ -30,10 +30,11 @@ const NAV_ITEMS: Array<[string, string]> = [
   ['Services', '/services'],
   ['Gift Cards', '/gift-cards'],
   ['AI Shopping', '/search?ai=1'],
-  ['Sell on WMPC', '/vendor'],
+  ['Sell on WMPC', '/sell'],
   ['Become a Creator', '/creator'],
-  ['WMPC Community', '/community'],
+  ['WMPC Community', '/community-platform'],
   ['Help', '/customer-care'],
+  ['All pages', '/all-pages'],
 ];
 
 export default function CommerceNavigation({ categories }: { categories: HomeCategory[] }) {

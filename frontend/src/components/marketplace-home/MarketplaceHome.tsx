@@ -1,11 +1,7 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import Link from 'next/link';
-import { useDispatch, useSelector } from 'react-redux';
-import type { RootState } from '@/store';
-import { fetchProfile } from '@/store/authSlice';
-import { getAccessToken } from '@/lib/api';
 import AnnouncementBar from '@/components/notifications/AnnouncementBar';
 import CartDrawer from '@/components/cart/CartDrawer';
 import MarketplaceHeader from './MarketplaceHeader';
@@ -23,10 +19,7 @@ function MobileSubscriptionPromo() {
 }
 
 export default function MarketplaceHome() {
-  const dispatch = useDispatch();
-  const auth = useSelector((state: RootState) => state.auth);
   const { data, loading } = useMarketplaceHome();
-  useEffect(() => { if (getAccessToken() && !auth.isAuthenticated && !auth.isLoading) dispatch(fetchProfile() as never); }, [dispatch, auth.isAuthenticated, auth.isLoading]);
 
   const config = (data.homepage?.config ?? {}) as MarketplaceHomepageConfig;
   const sections = useMemo(() => new Map((config.sections ?? []).map(section => [section.key, section])), [config.sections]);

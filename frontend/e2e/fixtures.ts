@@ -72,7 +72,7 @@ export async function installCustomerApi(page: Page, createdOrders: any[] = []) 
       return json(route, { data: order });
     }
     if (path === '/orders' && request.method() === 'GET') return json(route, { data: createdOrders });
-    if (path === '/shipping/track') return json(route, { data: null });
+    if (path.startsWith('/shipments/order/') || path === '/shipping/track') return json(route, { data: null });
 
     return json(route, { data: [] });
   });

@@ -10,6 +10,7 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <ProfessionalPageShell eyebrow="Support" title="Shipping & delivery" intro="Vendors ship with tracked, insured partners across Nigeria and internationally. Exact options and prices for your basket are calculated at checkout."
+      path="/shipping"
       sections={[
         { heading: 'Timelines', body: <p>Same-city delivery can arrive in 1–2 business days; nationwide in 2–5; international in 5–14 depending on destination and customs. The estimate on each product page and at checkout is the one that applies to your order.</p> },
         { heading: 'Tracking', body: <p>Every shipped order includes tracking. Follow it from <a className="font-semibold text-violet-700 underline" href="/track-order">Track Order</a> or, when signed in, from your orders list.</p> },

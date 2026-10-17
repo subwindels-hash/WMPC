@@ -1,18 +1,18 @@
-'use client';
+import type { Metadata } from 'next';
+import PortalLoginForm from '@/components/auth/PortalLoginForm';
 
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+export const metadata: Metadata = {
+  title: 'Sign in',
+  description: 'Sign in to your Windels Marketplace Community account to manage orders, saved items and account settings.',
+  robots: { index: false, follow: false },
+};
 
-export default function LoginRedirectPage() {
-  const router = useRouter();
-
-  useEffect(() => {
-    router.replace('/portal');
-  }, [router]);
-
+export default function LoginPage() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <p className="text-gray-500">Redirecting to portal selection...</p>
-    </div>
+    <PortalLoginForm
+      portalRole="CUSTOMER"
+      title="Sign in to WMPC"
+      description="Access your orders, saved items and account settings."
+    />
   );
 }

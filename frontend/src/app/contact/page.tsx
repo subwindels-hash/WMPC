@@ -10,6 +10,7 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <ProfessionalPageShell eyebrow="Contact" title="Talk to a human" intro="Choose the right desk below — customer and vendor support reply within one business day, worldwide."
+      path="/contact"
       sections={[
         { heading: 'Customer support', body: <p>Order, delivery, refund or account question? Visit the <a className="font-semibold text-violet-700 underline" href="/help">Help Centre</a> or <a className="font-semibold text-violet-700 underline" href="/customer-care">Customer Care</a> — most issues are resolved there fastest.</p> },
         { heading: 'Vendors & partners', body: <p>Selling, onboarding and partnership enquiries: start at <a className="font-semibold text-violet-700 underline" href="/sell">Sell on WMPC</a> or <a className="font-semibold text-violet-700 underline" href="/partners">Partners</a>.</p> },

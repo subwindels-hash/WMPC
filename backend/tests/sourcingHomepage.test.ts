@@ -25,7 +25,8 @@ describe('WMPC sourcing marketplace homepage variant (HOMEPAGE 4)', () => {
     const home = read('frontend/src/components/sourcing-home/SourcingHome.tsx');
     expect(home).toContain('SourcingHeader');
     expect(home).toContain('SourcingHero');
-    expect(home).toContain('SourcingFooter');
+    expect(read('frontend/src/app/Providers.tsx')).toContain('<SiteChrome>');
+    expect(read('frontend/src/components/layout/SiteChrome.tsx')).toContain('<GlobalFooter />');
     const all = ['SourcingHome', 'SourcingHeader', 'SourcingHero', 'SourcingSections'].map(f => read(`frontend/src/components/sourcing-home/${f}.tsx`)).join('\n');
     expect(all).not.toMatch(/1688\.com|alibaba|taobao|screenshot/i);
     expect(all).toContain('WINDELS');

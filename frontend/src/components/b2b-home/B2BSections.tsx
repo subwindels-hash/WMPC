@@ -319,7 +319,7 @@ export function AppPromo() {
         <div>
           <p className="text-[9px] font-black uppercase tracking-[0.25em] text-violet-300">WMPC App</p>
           <h2 className="mt-2 text-2xl font-black tracking-tight">Take the Marketplace With You</h2>
-          <p className="mt-2 max-w-md text-xs leading-5 text-slate-300">Live shopping alerts, order tracking, image &amp; voice search and wallet payments — all on your phone.</p>
+          <p className="mt-2 max-w-md text-xs leading-5 text-slate-300">Live shopping alerts, order tracking, image &amp; voice search and secure mobile payments — all on your phone.</p>
           <div className="mt-5 flex flex-wrap gap-3">
             <span className="rounded-xl bg-white px-5 py-3 text-xs font-extrabold text-slate-900 shadow-lg transition hover:bg-violet-50">Download for Android</span>
             <span className="rounded-xl border-2 border-white/40 px-5 py-3 text-xs font-extrabold text-white backdrop-blur transition hover:bg-white/10">Download for iOS</span>

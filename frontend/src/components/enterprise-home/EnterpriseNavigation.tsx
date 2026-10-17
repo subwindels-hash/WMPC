@@ -34,9 +34,10 @@ const NAV_ITEMS: NavItem[] = [
   { key: 'stores', label: 'Stores', href: '/store' },
   { key: 'services', label: 'Services', href: '/services' },
   { key: 'discover', label: 'Discover', href: '/blog' },
-  { key: 'sell', label: 'Sell on WMPC', href: '/vendor' },
+  { key: 'sell', label: 'Sell on WMPC', href: '/sell' },
   { key: 'giftcards', label: 'Gift Cards', href: '/gift-cards' },
   { key: 'more', label: 'More', more: true },
+  { key: 'all', label: 'All pages', href: '/all-pages' },
 ];
 
 const MORE_LINKS: Array<[string, string]> = [

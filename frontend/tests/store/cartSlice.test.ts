@@ -139,6 +139,12 @@ describe('removal', () => {
 });
 
 describe('hydrateCart', () => {
+  it('starts with SSR-safe empty markup even when this device has a saved basket', () => {
+    window.localStorage.setItem('wmpc_cart_v1', JSON.stringify([item()]));
+    expect(reducer(undefined, { type: '@@INIT' }).items).toEqual([]);
+    expect(reducer(undefined, hydrateCart()).items).toHaveLength(1);
+  });
+
   it('reads the persisted cart back into state', () => {
     window.localStorage.setItem('wmpc_cart_v1', JSON.stringify([item({ quantity: 4 })]));
     const next = reducer(stateWith(), hydrateCart());

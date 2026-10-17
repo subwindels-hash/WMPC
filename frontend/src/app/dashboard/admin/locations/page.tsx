@@ -50,7 +50,7 @@ function Locations() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-gray-900">Location management</h1>
-        <p className="text-sm text-gray-500">Country enable/disable + location analytics (Session 10 Location Control Module).</p>
+        <p className="text-sm text-gray-500">Control where your catalogue is displayed and shipped, and review location analytics.</p>
       </div>
 
       {analytics && (

@@ -3,8 +3,6 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import ProtectedRoute from '@/components/auth/ProtectedRoute';
-import DashboardLayout from '@/components/layout/DashboardLayout';
 import Button from '@/components/ui/Button';
 import api from '@/lib/api';
 import { formatDate } from '@/lib/constants';
@@ -70,10 +68,8 @@ function PostPage() {
 
 export default function BlogPostPage() {
   return (
-    <ProtectedRoute>
-      <DashboardLayout>
-        <PostPage />
-      </DashboardLayout>
-    </ProtectedRoute>
+    <main className="bg-slate-50 px-4 py-10 sm:px-6 lg:px-8">
+      <PostPage />
+    </main>
   );
 }

@@ -9,6 +9,7 @@ const NAV_ITEMS: Array<[string, string]> = [
   ['Home', '/'], ['Products', '/products'], ['Vendors', '/store'], ['Manufacturers', '/store'],
   ['Wholesale', '/products?wholesale=1'], ['Flash Deals', '/products?deals=1'], ['New Arrivals', '/products?sort=newest'],
   ['Livestream', '/live'], ['Services', '/services'], ['Local', '/store'], ['RFQ', '/b2b'],
+  ['All pages', '/all-pages'],
 ];
 
 const MEGA_COLUMNS: Array<{ heading: string; icon: string; items: Array<[string, string]> }> = [

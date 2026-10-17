@@ -1,11 +1,14 @@
-'use client';
+import type { Metadata } from 'next';
 import NotificationCenter from '@/components/notificationCenter/NotificationCenter';
+import PublicFeaturePage from '@/components/layout/PublicFeaturePage';
+import { pageMetadata } from '@/lib/siteCatalog';
+
+export const metadata: Metadata = pageMetadata('/notification-center');
 
 export default function Page() {
   return (
-    <div className="p-6 max-w-6xl mx-auto space-y-6">
-      <h1 className="text-2xl font-bold">Unified Notification Center — Step 152 (Batch 2 deep, Global Communication Hub)</h1>
+    <PublicFeaturePage path="/notification-center">
       <NotificationCenter />
-    </div>
+    </PublicFeaturePage>
   );
 }

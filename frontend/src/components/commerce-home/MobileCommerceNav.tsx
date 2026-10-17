@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { isAuthOnlyHref } from '@/lib/navigation';
 import { usePathname, useRouter } from 'next/navigation';
 import { useDispatch, useSelector } from 'react-redux';
 import type { RootState } from '@/store';
@@ -18,10 +19,11 @@ const MENU_LINKS: Array<{ label: string; href: string; icon: MarketplaceIconName
   { label: 'Services', href: '/services', icon: 'support' },
   { label: 'Gift Cards', href: '/gift-cards', icon: 'heart' },
   { label: 'AI Shopping', href: '/search?ai=1', icon: 'search' },
-  { label: 'Sell on WMPC', href: '/vendor', icon: 'wallet' },
-  { label: 'Become a Creator', href: '/creator', icon: 'user' },
-  { label: 'WMPC Community', href: '/community', icon: 'messages' },
+  { label: 'Sell on WMPC', href: '/sell', icon: 'wallet' },
+  { label: 'Become a seller', href: '/sell', icon: 'user' },
+  { label: 'WMPC Community', href: '/community-platform', icon: 'messages' },
   { label: 'My Account', href: '/profile', icon: 'user' },
+  { label: 'All pages', href: '/all-pages', icon: 'grid' },
 ];
 
 function MenuSheet({ onClose }: { onClose: () => void }) {
@@ -41,7 +43,7 @@ function MenuSheet({ onClose }: { onClose: () => void }) {
           <button onClick={onClose} aria-label="Close menu" className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600"><MarketplaceIcon name="close" className="h-4 w-4" /></button>
         </div>
         <div className="grid grid-cols-2 gap-1 p-3">
-          {MENU_LINKS.filter(link => isAuthenticated || link.href !== '/wallet').map(link => (
+          {MENU_LINKS.filter(link => isAuthenticated || !isAuthOnlyHref(link.href)).map(link => (
             <Link key={link.label} href={link.href} onClick={onClose} className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-violet-50 hover:text-violet-700">
               <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-50 text-violet-700"><MarketplaceIcon name={link.icon} className="h-4 w-4" /></span>
               <span className="min-w-0 truncate">{link.label}</span>

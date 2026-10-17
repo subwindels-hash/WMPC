@@ -10,7 +10,7 @@ import type { HomeVendor } from './types';
 
 const PROMOS = [
   { eyebrow: 'LIVE', title: 'Go Live. Grow Faster.', text: 'Vendors, start your live show and reach more customers.', cta: 'Go Live Now', href: '/live', background: 'from-violet-50 to-indigo-100', accent: 'bg-rose-600', art: '🎥', artImage: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500' },
-  { eyebrow: 'DIGITAL', title: 'Sell Digital Products', text: 'Courses, Ebooks, Audios & more. Earn while you sleep.', cta: 'Start Selling', href: '/vendor/products/new?type=DIGITAL', background: 'from-blue-50 to-violet-100', accent: 'bg-violet-700', art: '🎧', artImage: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=500' },
+  { eyebrow: 'DIGITAL', title: 'Sell Digital Products', text: 'Courses, Ebooks, Audios & more. Earn while you sleep.', cta: 'Start Selling', href: '/sell', background: 'from-blue-50 to-violet-100', accent: 'bg-violet-700', art: '🎧', artImage: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=500' },
   { eyebrow: 'RECURRING', title: 'Earn with Subscriptions', text: 'Offer plans your customers will love and pay for.', cta: 'Learn More', href: '/subscriptions', background: 'from-violet-50 to-fuchsia-100', accent: 'bg-violet-700', art: '🗓️' },
   { eyebrow: 'FINTECH', title: 'Customer Wallet', text: 'Pay, save and shop more. Your money, your control.', cta: 'View Wallet', href: '/wallet', background: 'from-amber-50 to-orange-100', accent: 'bg-amber-600', art: '👛' },
 ];

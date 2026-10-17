@@ -39,11 +39,10 @@ function TopUpReturnHandler() {
 
 export default function WalletPage() {
   return (
-    <>
+    <ProtectedRoute redirectTo="/login?redirect=%2Fwallet">
       <Suspense fallback={null}>
         <TopUpReturnHandler />
       </Suspense>
-    <ProtectedRoute>
       <DashboardLayout>
         <div className="space-y-6">
           <h1 className="text-2xl font-bold text-gray-900">Wallet</h1>
@@ -61,6 +60,5 @@ export default function WalletPage() {
         </div>
       </DashboardLayout>
     </ProtectedRoute>
-    </>
   );
 }

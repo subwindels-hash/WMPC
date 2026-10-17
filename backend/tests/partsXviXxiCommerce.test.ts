@@ -164,7 +164,8 @@ describe('Step 191/192 — frontend wiring', () => {
   it('ships the commerce assistant chat page + widget referencing the real endpoints', () => {
     const page = fs.readFileSync(fe('src/app/ai-commerce-assistant/page.tsx'), 'utf8');
     expect(page).toContain('CommerceAssistantChat');
-    expect(page).toContain('Step 191');
+    expect(page).toContain('<PublicFeaturePage path="/ai-commerce-assistant">');
+    expect(page).toContain('pageMetadata');
     const widget = fs.readFileSync(fe('src/components/aiCommerceAssistant/CommerceAssistantChat.tsx'), 'utf8');
     for (const endpoint of [
       '/ai-commerce-assistant/sessions',

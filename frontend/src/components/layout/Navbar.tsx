@@ -1,11 +1,9 @@
 'use client';
 
-import { useSelector, useDispatch } from 'react-redux';
+import { useSelector } from 'react-redux';
 import { RootState } from '@/store';
-import { logout } from '@/store/authSlice';
+import { useSignOut } from '@/hooks/useSignOut';
 import { ROLE_LABELS } from '@/lib/constants';
-import { useRouter } from 'next/navigation';
-import { getAccessToken } from '@/lib/api';
 import SearchBar from '@/components/search/SearchBar';
 import NotificationBell from '@/components/notifications/NotificationBell';
 import CartButton from '@/components/cart/CartButton';
@@ -16,14 +14,8 @@ import Link from 'next/link';
 import BrandLogo from '@/components/brand/BrandLogo';
 
 export default function Navbar() {
-  const dispatch = useDispatch();
-  const router = useRouter();
+  const handleLogout = useSignOut();
   const { user, isAuthenticated } = useSelector((state: RootState) => state.auth);
-
-  const handleLogout = async () => {
-    await dispatch(logout() as any);
-    router.push('/login');
-  };
 
   return (
     <nav className="bg-white border-b border-gray-200 sticky top-[var(--wmpc-announcement-height)] z-50">

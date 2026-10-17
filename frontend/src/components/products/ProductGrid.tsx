@@ -5,10 +5,16 @@ import ProductCard from './ProductCard';
 
 export default function ProductGrid({ products, emptyMessage = 'No products found', onProductClick }: { products: Product[]; emptyMessage?: string; onProductClick?: (product: Product, position: number) => void }) {
   if (products.length === 0) {
-    return <div className="text-center py-16 text-gray-500">{emptyMessage}</div>;
+    return (
+      <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
+        <p className="text-3xl" aria-hidden="true">🔎</p>
+        <p className="mt-3 text-sm font-extrabold text-slate-900">{emptyMessage}</p>
+        <p className="mt-1 text-xs text-slate-500">Try another category, a wider price range or a different search term.</p>
+      </div>
+    );
   }
   return (
-    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+    <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
       {products.map((product, index) => (
         <ProductCard key={product.id} product={product} onClick={onProductClick ? () => onProductClick(product, index + 1) : undefined} />
       ))}

@@ -1,17 +1,22 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { useSelector } from 'react-redux';
+import type { RootState } from '@/store';
+import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 import Link from 'next/link';
-import ProtectedRoute from '@/components/auth/ProtectedRoute';
-import DashboardLayout from '@/components/layout/DashboardLayout';
 import ProductCard from '@/components/products/ProductCard';
 import api from '@/lib/api';
 import { formatNaira } from '@/lib/constants';
+import PublicFeaturePage from '@/components/layout/PublicFeaturePage';
 
 const CATEGORIES = ['LIVESTOCK', 'POULTRY', 'BIRDS', 'FISH_AQUACULTURE', 'RABBITS', 'GOATS', 'SHEEP', 'CATTLE', 'OTHER'];
 const FULFILLMENT = ['VENDOR_PICKUP', 'CUSTOMER_PICKUP', 'FARM_COLLECTION', 'APPROVED_ANIMAL_TRANSPORT', 'SPECIALIZED_DELIVERY'];
 
 export default function AnimalLivestockPage() {
+  const authenticated = useIsAuthenticated();
+  const role = useSelector((state: RootState) => state.auth.user?.roleName);
+  const canSell = authenticated && (role === 'VENDOR' || role === 'SUPER_ADMIN');
   const [items, setItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState('');
@@ -46,33 +51,32 @@ export default function AnimalLivestockPage() {
   }, [params]);
 
   return (
-    <ProtectedRoute>
-      <DashboardLayout>
+    <PublicFeaturePage path="/animal-livestock">
         <div className="space-y-6">
           <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-6">
-            <h1 className="text-2xl font-bold text-emerald-950">Animal &amp; Livestock Marketplace</h1>
+            <h2 className="text-2xl font-bold text-emerald-950">Animal &amp; Livestock Marketplace</h2>
             <p className="mt-1 text-sm text-emerald-800">
-              One WMPC catalog, cart, checkout, payment, wallet/ledger, order and settlement system.
+              Explore permitted listings, review seller documentation and arrange checkout and fulfilment through WMPC.
               Health and certification records are vendor-provided unless marked WMPC/admin verified.
             </p>
             <div className="mt-4 flex gap-3">
-              <Link href="/vendor/products/new" className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white">Create animal listing</Link>
-              <Link href="/dashboard/admin/animal-livestock" className="rounded-lg border border-emerald-700 px-4 py-2 text-sm font-semibold text-emerald-800">Super Admin controls</Link>
+              <Link href={canSell ? '/vendor/products/new' : '/sell'} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white">{canSell ? 'Create animal listing' : 'Sell on WMPC'}</Link>
+              {authenticated && role === 'SUPER_ADMIN' && <Link href="/dashboard/admin/animal-livestock" className="rounded-lg border border-emerald-700 px-4 py-2 text-sm font-semibold text-emerald-800">Super Admin controls</Link>}
             </div>
           </div>
 
           <div className="grid gap-3 rounded-xl border bg-white p-4 md:grid-cols-4">
-            <input className="border rounded p-2" placeholder="Search goats, cattle, breed..." value={q} onChange={(e) => setQ(e.target.value)} />
-            <select className="border rounded p-2" value={category} onChange={(e) => setCategory(e.target.value)}>
+            <input aria-label="Search animal listings" className="border rounded p-2" placeholder="Search goats, cattle, breed..." value={q} onChange={(e) => setQ(e.target.value)} />
+            <select aria-label="Animal category" className="border rounded p-2" value={category} onChange={(e) => setCategory(e.target.value)}>
               <option value="">All categories</option>
               {CATEGORIES.map((c) => <option key={c} value={c}>{c.replace(/_/g, ' ')}</option>)}
             </select>
-            <input className="border rounded p-2" placeholder="Breed" value={breed} onChange={(e) => setBreed(e.target.value)} />
-            <select className="border rounded p-2" value={sex} onChange={(e) => setSex(e.target.value)}>
+            <input aria-label="Breed" className="border rounded p-2" placeholder="Breed" value={breed} onChange={(e) => setBreed(e.target.value)} />
+            <select aria-label="Animal sex" className="border rounded p-2" value={sex} onChange={(e) => setSex(e.target.value)}>
               <option value="">Any sex</option><option>MALE</option><option>FEMALE</option><option>UNKNOWN</option>
             </select>
-            <input type="number" className="border rounded p-2" placeholder="Min price" value={minPrice} onChange={(e) => setMinPrice(e.target.value)} />
-            <input type="number" className="border rounded p-2" placeholder="Max price" value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)} />
+            <input aria-label="Minimum listing price" min="0" type="number" className="border rounded p-2" placeholder="Min price" value={minPrice} onChange={(e) => setMinPrice(e.target.value)} />
+            <input aria-label="Maximum listing price" min="0" type="number" className="border rounded p-2" placeholder="Max price" value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)} />
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={pickup} onChange={(e) => setPickup(e.target.checked)} /> Pickup/farm collection</label>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={delivery} onChange={(e) => setDelivery(e.target.checked)} /> Approved transport</label>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={docs} onChange={(e) => setDocs(e.target.checked)} /> Documentation available</label>
@@ -107,7 +111,6 @@ export default function AnimalLivestockPage() {
           )}
           <div className="text-xs text-gray-500">Supported fulfillment methods: {FULFILLMENT.join(', ').replace(/_/g, ' ')}.</div>
         </div>
-      </DashboardLayout>
-    </ProtectedRoute>
+    </PublicFeaturePage>
   );
 }

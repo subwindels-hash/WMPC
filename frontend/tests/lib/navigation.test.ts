@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { ALL_PAGES, FOOTER_COLUMNS, MAIN_MENU, visibleLinks, visibleSections } from '@/lib/navigation';
+import fs from 'node:fs';
+import path from 'node:path';
+import { ALL_PAGES, ALL_PAGES_ENTRY, FOOTER_COLUMNS, MAIN_MENU, themePrimaryLinks, visibleLinks, visibleSections } from '@/lib/navigation';
+import { directoryGroups, SITE_PAGES } from '@/lib/siteCatalog';
+
+const SYSTEM_ROUTES = new Set([
+  '/', '/login', '/register', '/forgot-password', '/reset-password', '/portal', '/access-denied',
+  '/checkout', '/checkout/tg', '/checkout/wa', '/offline',
+]);
 
 const hrefs = (guest: boolean) =>
   visibleSections(ALL_PAGES, !guest).flatMap((s) => s.links.map((l) => l.href));
@@ -27,8 +35,59 @@ describe('global navigation registry', () => {
     expect(visibleLinks([{ label: 'Wallet', href: '/wallet', authOnly: true }], false)).toEqual([]);
   });
 
+  it('the full directory defaults to public-only routes, not just the shared menus', () => {
+    const guest = directoryGroups().flatMap(group => group.pages);
+    expect(guest.some(page => page.href === '/wallet')).toBe(false);
+    expect(guest.every(page => !page.authOnly)).toBe(true);
+    expect(guest.map(page => page.href)).toContain('/cart');
+    expect(directoryGroups(true).flatMap(group => group.pages).map(page => page.href)).toContain('/wallet');
+  });
+
   it('signed-in users DO see their wallet', () => {
     expect(hrefs(false)).toContain('/wallet');
     expect(visibleLinks([{ label: 'Wallet', href: '/wallet', authOnly: true }], true)).toHaveLength(1);
+  });
+
+  it('includes every menu page from the site catalog in the generated menu', () => {
+    const all = hrefs(false);
+    for (const page of SITE_PAGES.filter((item) => item.menu !== false)) {
+      expect(all, `${page.href} missing from menu/footer`).toContain(page.href);
+    }
+  });
+
+  it('never exposes an auth-only catalog page to a guest', () => {
+    const guest = hrefs(true);
+    for (const page of SITE_PAGES.filter((item) => item.authOnly)) {
+      expect(guest, `${page.href} leaked to guests`).not.toContain(page.href);
+    }
+  });
+
+  it('every homepage theme receives the same registry-derived primary menu', () => {
+    const guestMenu = themePrimaryLinks(false).map((link) => link.href);
+    expect(guestMenu).toContain('/products');
+    expect(guestMenu).toContain('/services');
+    expect(guestMenu).not.toContain('/wallet');
+    const signedInMenu = themePrimaryLinks(true).map((link) => link.href);
+    expect(signedInMenu).toContain('/products');
+  });
+
+  it('every public route is listed in the site catalog (no orphan pages)', () => {
+    const appDir = path.join(process.cwd(), 'src/app');
+    const routes = fs.readdirSync(appDir, { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile() && entry.name === 'page.tsx')
+      .map((entry) => '/' + path.relative(appDir, path.join(entry.parentPath ?? entry.path, entry.name)).replace(/\\/g, '/').replace(/\/page\.tsx$/, ''))
+      .map((route) => (route === '/page.tsx' ? '/' : route))
+      .filter((route) => !route.includes('[') && !route.startsWith('/api'))
+      .filter((route) => !/^\/(dashboard|admin|super-admin|control-admin|vendor|customer|delivery)(\/|$)/.test(route));
+    const accounted = new Set([...SITE_PAGES.map((page) => page.href), ...SYSTEM_ROUTES]);
+    for (const route of routes) {
+      expect(accounted, `${route} is not in the site catalog or the system-route allowlist`).toContain(route);
+    }
+  });
+
+  it('links the full site directory from the shared menu', () => {
+    expect(ALL_PAGES.length).toBeGreaterThan(3);
+    expect(ALL_PAGES_ENTRY.href).toBe('/all-pages');
+    expect(FOOTER_COLUMNS).toBe(ALL_PAGES);
   });
 });

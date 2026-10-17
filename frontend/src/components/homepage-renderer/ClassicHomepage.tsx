@@ -26,8 +26,9 @@ interface ClassicConfig {
 }
 
 const NAV_LINKS: Array<[string, string]> = [
-  ['Home', '/'], ['Shop', '/products'], ['Vendors', '/store'], ['Deals', '/products?deals=1'],
-  ['Live', '/live'], ['Subscriptions', '/subscriptions'], ['Deals', '/deals'],
+  ['Home', '/'], ['Shop', '/products'], ['Categories', '/categories'], ['Deals', '/deals'],
+  ['Vendors', '/store'], ['Services', '/services'], ['Gift cards', '/gift-cards'], ['Live', '/live'],
+  ['Events', '/events'], ['Blog', '/blog'], ['Sell on WMPC', '/sell'], ['All pages', '/all-pages'],
 ];
 
 const CATEGORY_CHIP_HREFS: Record<string, string> = {
@@ -43,7 +44,7 @@ function categoryHref(category: HomeCategory) {
 
 function TemplateHero({ template, config }: { template: HomepageTemplate; config: ClassicConfig }) {
   const heading = config.heading || 'Windels Marketplace Community';
-  const sub = config.subheading || 'Shop trusted products from verified Nigerian vendors.';
+  const sub = config.subheading || 'Shop trusted products from verified vendors worldwide.';
   if (template === 'MINIMAL') {
     return (
       <section className="px-4 py-14 text-center sm:py-20" aria-label="Welcome">

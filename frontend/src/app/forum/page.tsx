@@ -3,14 +3,14 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import ProtectedRoute from '@/components/auth/ProtectedRoute';
-import DashboardLayout from '@/components/layout/DashboardLayout';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
 import { formatDate } from '@/lib/constants';
+import PublicFeaturePage from '@/components/layout/PublicFeaturePage';
+import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 
 interface Category {
   id: number;
@@ -39,6 +39,7 @@ function Forum() {
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [draft, setDraft] = useState({ categoryId: 0, title: '', body: '' });
+  const isAuthenticated = useIsAuthenticated();
 
   async function load() {
     setLoading(true);
@@ -77,10 +78,14 @@ function Forum() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Community forum</h1>
+          <h2 className="text-2xl font-bold text-gray-900">Community forum</h2>
           <p className="text-sm text-gray-500">Discuss products, vendors, and the marketplace.</p>
         </div>
-        <Button onClick={() => setShowForm(!showForm)}>{showForm ? 'Cancel' : '+ New topic'}</Button>
+        {isAuthenticated ? (
+          <Button onClick={() => setShowForm(!showForm)}>{showForm ? 'Cancel' : '+ New topic'}</Button>
+        ) : (
+          <Link href="/login?redirect=/forum" className="rounded-lg bg-violet-700 px-4 py-2 text-sm font-bold text-white hover:bg-violet-600">Sign in to post</Link>
+        )}
       </div>
 
       {showForm && (
@@ -168,10 +173,8 @@ function Forum() {
 
 export default function ForumPage() {
   return (
-    <ProtectedRoute>
-      <DashboardLayout>
-        <Forum />
-      </DashboardLayout>
-    </ProtectedRoute>
+    <PublicFeaturePage path="/forum">
+      <Forum />
+    </PublicFeaturePage>
   );
 }

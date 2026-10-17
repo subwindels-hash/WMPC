@@ -1,8 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import ProtectedRoute from '@/components/auth/ProtectedRoute';
-import DashboardLayout from '@/components/layout/DashboardLayout';
+import ServiceAccessGate from '@/components/layout/ServiceAccessGate';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
@@ -219,10 +218,9 @@ function SmmPanel() {
   }
 
   return (
-    <DashboardLayout>
-      <div className="space-y-6">
+    <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Social Media Marketing</h1>
+          <h2 className="text-2xl font-black text-slate-900">Social media services</h2>
           <p className="text-sm text-gray-600">
             Followers, likes, views, subscribers and comments — priced per 1,000 units and paid from your WMPC wallet.
           </p>
@@ -521,14 +519,13 @@ function SmmPanel() {
           </div>
         </Card>
       </div>
-    </DashboardLayout>
   );
 }
 
 export default function SmmPanelPage() {
   return (
-    <ProtectedRoute>
+    <ServiceAccessGate path="/smm">
       <SmmPanel />
-    </ProtectedRoute>
+    </ServiceAccessGate>
   );
 }

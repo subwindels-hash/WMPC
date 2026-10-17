@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   title: { default: DEFAULT_TITLE, template: `%s · ${SITE_NAME}` },
   description: DEFAULT_DESCRIPTION,
   applicationName: SITE_NAME,
-  keywords: ['WINDELS', 'WMPC', 'marketplace', 'Nigeria', 'shopping', 'vendors', 'services', 'secure commerce'],
+  keywords: ['WINDELS', 'WMPC', 'marketplace', 'global marketplace', 'shopping', 'vendors', 'services', 'secure commerce'],
   authors: [{ name: 'WINDELS Group', url: SITE_URL }],
   creator: 'WINDELS Group',
   publisher: 'WINDELS Group',

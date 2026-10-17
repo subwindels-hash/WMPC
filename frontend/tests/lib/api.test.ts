@@ -88,6 +88,15 @@ describe('request interceptor', () => {
     expect(headerOf(seen[0], 'Authorization')).toBe('Bearer access-abc');
   });
 
+  it('keeps an old logout tied to its saved credential rather than revoking a newer login', async () => {
+    setTokens('new-account-access', 'new-account-refresh');
+    await api.post('/auth/logout', { refreshToken: 'old-account-refresh' }, {
+      headers: { Authorization: 'Bearer old-account-access' },
+    });
+    expect(headerOf(seen[0], 'Authorization')).toBe('Bearer old-account-access');
+    expect(getAccessToken()).toBe('new-account-access');
+  });
+
   it('attaches X-Tenant-ID from the selected tenant', async () => {
     window.localStorage.setItem(TENANT_STORAGE_KEY, '42');
     await api.get('/products');
@@ -262,4 +271,53 @@ describe('401 handling', () => {
     expect(getRefreshToken()).toBeNull();
     expect(window.location.href).toBe('/login');
   });
+
+  it('never restores credentials if a refresh finishes after sign-out', async () => {
+    setTokens('expired', 'old-refresh');
+    let complete!: (value: unknown) => void;
+    const refresh = vi.spyOn(axios, 'post').mockImplementation(() => new Promise((resolve) => { complete = resolve; }) as never);
+    api.defaults.adapter = unauthorized;
+    const request = api.get('/wallet');
+    const rejected = expect(request).rejects.toThrow('Session changed');
+    await vi.waitFor(() => expect(refresh).toHaveBeenCalledOnce());
+    clearTokens();
+    complete({ data: { data: { accessToken: 'late-access', refreshToken: 'late-refresh' } } });
+    await rejected;
+    expect(getAccessToken()).toBeNull();
+    expect(getRefreshToken()).toBeNull();
+  });
+
+  it('does not overwrite a newer login when an old refresh finishes', async () => {
+    setTokens('expired', 'old-refresh');
+    let complete!: (value: unknown) => void;
+    const refresh = vi.spyOn(axios, 'post').mockImplementation(() => new Promise((resolve) => { complete = resolve; }) as never);
+    api.defaults.adapter = unauthorized;
+    const request = api.get('/wallet');
+    const rejected = expect(request).rejects.toThrow('Session changed');
+    await vi.waitFor(() => expect(refresh).toHaveBeenCalledOnce());
+    setTokens('different-account', 'different-refresh');
+    complete({ data: { data: { accessToken: 'late-access', refreshToken: 'late-refresh' } } });
+    await rejected;
+    expect(getAccessToken()).toBe('different-account');
+    expect(getRefreshToken()).toBe('different-refresh');
+  });
+
+  it('never refreshes failed sign-in or sign-out requests', async () => {
+    setTokens('access', 'refresh');
+    const refresh = vi.spyOn(axios, 'post');
+    api.defaults.adapter = unauthorized;
+    await expect(api.post('/auth/login', {})).rejects.toBeTruthy();
+    await expect(api.post('/auth/logout', {})).rejects.toBeTruthy();
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('clears a session if the renewed credential is also rejected', async () => {
+    setTokens('expired', 'refresh');
+    vi.spyOn(axios, 'post').mockResolvedValue({ data: { data: { accessToken: 'still-invalid', refreshToken: 'new-refresh' } } } as never);
+    api.defaults.adapter = unauthorized;
+    await expect(api.get('/wallet')).rejects.toBeTruthy();
+    expect(getAccessToken()).toBeNull();
+    expect(getRefreshToken()).toBeNull();
+  });
+
 });

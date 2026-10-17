@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import api, { getAccessToken } from '@/lib/api';
+import api from '@/lib/api';
+import { useWalletBalance } from '@/hooks/useWalletBalance';
 import { loadCustomerLocation } from '@/lib/cartStorage';
 import type { Product } from '@/types/product.types';
 import { vendorsFromProducts } from '@/components/marketplace-home/vendorDerivation';
@@ -70,6 +71,7 @@ const initial: SourcingHomeData = {
 export function useSourcingHome() {
   const [data, setData] = useState<SourcingHomeData>(initial);
   const [loading, setLoading] = useState(true);
+  const walletBalance = useWalletBalance();
 
   useEffect(() => {
     let cancelled = false;
@@ -87,7 +89,6 @@ export function useSourcingHome() {
         api.get('/search/trending'),
         api.get('/monetization/banners', { params: { placement: 'STOREFRONT_TOP', limit: 3 } }),
       ];
-      if (getAccessToken()) requests.push(api.get('/wallet'));
       const results = await Promise.allSettled(requests);
       if (cancelled) return;
 
@@ -98,7 +99,6 @@ export function useSourcingHome() {
       const announcementResponse = responseData(3);
       const trendingResponse = responseData(5);
       const bannerResponse = responseData(6);
-      const walletResponse = responseData(7);
 
       const products = Array.isArray(productResponse) && productResponse.length ? productResponse as Product[] : DEMO_PRODUCTS;
       const categories: HomeCategory[] = Array.isArray(categoryResponse) && categoryResponse.length
@@ -120,7 +120,7 @@ export function useSourcingHome() {
         products, categories, streams, announcements, vendors, manufacturers, wholesale,
         markets: DEMO_MARKETS, creators: DEMO_CREATORS, services: DEMO_SERVICES, banners,
         trendingSearches, homepage: responseData(4) ?? null,
-        walletBalance: walletResponse ? Number((walletResponse as any).balance ?? 0) : null,
+        walletBalance: null,
         locationLabel,
       });
       setLoading(false);
@@ -140,5 +140,5 @@ export function useSourcingHome() {
     return () => { cancelled = true; };
   }, []);
 
-  return { data, loading };
+  return { data: { ...data, walletBalance }, loading };
 }

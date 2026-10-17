@@ -1,18 +1,39 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import ProtectedRoute from '@/components/auth/ProtectedRoute';
-import DashboardLayout from '@/components/layout/DashboardLayout';
+import { useSelector } from 'react-redux';
+import PublicFeaturePage from '@/components/layout/PublicFeaturePage';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
 import { formatNaira } from '@/lib/constants';
+import type { RootState } from '@/store';
+import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 
 const STEPS = ['profile', 'store', 'payment', 'product'];
 
-function Creator() {
+const CREATOR_ROLES = ['VENDOR', 'SUPER_ADMIN'];
+
+const SELLABLE: Array<[string, string, string]> = [
+  ['📚', 'Ebooks & guides', 'PDF, EPUB and workbook downloads with optional licence keys.'],
+  ['🎓', 'Courses & lessons', 'Video or module-based learning with lifetime access control.'],
+  ['🎨', 'Templates & assets', 'Design systems, presets, spreadsheets and creative kits.'],
+  ['🎧', 'Audio & music', 'Sample packs, sound design and audio production assets.'],
+  ['📷', 'Photography', 'Licensed image packs delivered instantly after purchase.'],
+  ['💼', 'Consulting packs', 'Paid strategy sessions, audits and downloadable playbooks.'],
+];
+
+const CREATOR_TOOLS: Array<[string, string]> = [
+  ['Instant delivery', ' Files unlock in the buyer’s digital library the moment payment clears.'],
+  ['Licence keys', ' Issue and verify per-seat or per-download licence keys automatically.'],
+  ['Download controls', ' Set download limits, expiry windows and access revocation per product.'],
+  ['Creator analytics', ' Track sales, downloads, revenue and access grants in one dashboard.'],
+];
+
+function CreatorWorkspace() {
   const [onboarding, setOnboarding] = useState<{ current_step: string; completed_steps: string[]; status: string } | null>(null);
   const [stats, setStats] = useState<{ digitalSalesCount: number; digitalRevenue: number; totalRevenue: number; totalDownloads: number; totalAccess: number } | null>(null);
   const [digital, setDigital] = useState<Array<{ id: number; product: { name: string } }>>([]);
@@ -49,8 +70,9 @@ function Creator() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Creator dashboard</h1>
-        <p className="text-sm text-gray-500">Digital products, onboarding, and creator analytics.</p>
+        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-violet-700">Your workspace</p>
+        <h2 className="mt-1 text-2xl font-black text-slate-900">Creator dashboard</h2>
+        <p className="mt-1 text-sm text-slate-600">Digital products, onboarding and creator analytics.</p>
       </div>
 
       {onboarding && onboarding.status !== 'COMPLETED' && (
@@ -108,9 +130,85 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 export default function CreatorPage() {
+  const isAuthenticated = useIsAuthenticated();
+  const role = useSelector((state: RootState) => state.auth.user?.roleName);
+  const isCreator = isAuthenticated && Boolean(role && CREATOR_ROLES.includes(role));
+
   return (
-    <ProtectedRoute allowedRoles={['VENDOR', 'SUPER_ADMIN']}>
-      <DashboardLayout><Creator /></DashboardLayout>
-    </ProtectedRoute>
+    <PublicFeaturePage
+      path="/creator"
+      eyebrow="Sell & Grow · Creator economy"
+      actions={
+        isCreator ? (
+          <Link href="/vendor/products/new" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-violet-100">
+            Publish a digital product
+          </Link>
+        ) : (
+          <>
+            <Link href={isAuthenticated ? '/sell' : '/register'} className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-violet-100">
+              {isAuthenticated ? 'Open a creator store' : 'Become a creator'}
+            </Link>
+            <Link href="/learning" className="rounded-lg bg-white/10 px-5 py-2.5 text-xs font-bold text-white ring-1 ring-white/20 transition hover:bg-white/20">
+              Explore learning
+            </Link>
+          </>
+        )
+      }
+    >
+      {isCreator ? (
+        <CreatorWorkspace />
+      ) : (
+        <>
+          <section aria-labelledby="creator-intro-heading" className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <h2 id="creator-intro-heading" className="text-2xl font-black text-slate-900">
+              {isAuthenticated ? 'Turn your expertise into products' : 'Sell what you know to the world'}
+            </h2>
+            <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
+              WMPC creators publish ebooks, courses, templates, audio and photography to a global marketplace. Upload once,
+              get paid on every sale, and let WMPC handle delivery, licensing and buyer protection.
+            </p>
+            {isAuthenticated && (
+              <div className="mt-4 rounded-xl border border-violet-200 bg-violet-50/70 px-4 py-3">
+                <p className="text-xs font-extrabold text-violet-900">A creator store is required</p>
+                <p className="mt-1 text-[11px] leading-5 text-violet-800">
+                  Review the seller requirements and complete store onboarding to access the publishing workspace.
+                </p>
+                <Link href="/sell" className="mt-3 inline-flex rounded-lg bg-violet-700 px-4 py-2 text-xs font-bold text-white hover:bg-violet-600">
+                  Apply to start selling
+                </Link>
+              </div>
+            )}
+            <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {SELLABLE.map(([icon, title, copy]) => (
+                <div key={title} className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                  <span aria-hidden="true" className="text-xl">{icon}</span>
+                  <h3 className="mt-2 text-xs font-extrabold text-slate-900">{title}</h3>
+                  <p className="mt-1 text-[11px] leading-5 text-slate-600">{copy}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section aria-labelledby="creator-tools-heading" className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <h2 id="creator-tools-heading" className="text-2xl font-black text-slate-900">Everything runs on WMPC rails</h2>
+            <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+              {CREATOR_TOOLS.map(([title, copy]) => (
+                <li key={title} className="rounded-xl border border-slate-200 px-4 py-3">
+                  <p className="text-xs font-extrabold text-slate-900">{title}</p>
+                  <p className="mt-1 text-[11px] leading-5 text-slate-600">{copy.trim()}</p>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-950 px-5 py-4 text-white">
+              <div>
+                <p className="text-xs font-extrabold">Creator payouts</p>
+                <p className="mt-0.5 text-[11px] text-slate-300">Sales settle to your seller balance after delivery, with a full statement per product.</p>
+              </div>
+              <Link href="/sell" className="rounded-lg bg-white px-4 py-2 text-xs font-bold text-slate-950 hover:bg-violet-100">Start selling</Link>
+            </div>
+          </section>
+        </>
+      )}
+    </PublicFeaturePage>
   );
 }

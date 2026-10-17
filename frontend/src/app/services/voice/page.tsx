@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import ProtectedRoute from '@/components/auth/ProtectedRoute';
-import DashboardLayout from '@/components/layout/DashboardLayout';
+import ServiceAccessGate from '@/components/layout/ServiceAccessGate';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
@@ -214,8 +213,8 @@ function VoicePage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">WMPC Voice Calls</h1>
-        <p className="text-sm text-gray-500">Browser-based WebRTC calling between WMPC accounts — real peer-to-peer audio, recorded in your call history.</p>
+        <h2 className="text-2xl font-black text-slate-900">WMPC voice calls</h2>
+        <p className="text-sm text-gray-500">Secure browser calling between WMPC accounts, with peer-to-peer audio and a complete call history in your account.</p>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -274,10 +273,8 @@ function VoicePage() {
 
 export default function VoicePageRoute() {
   return (
-    <ProtectedRoute>
-      <DashboardLayout>
-        <VoicePage />
-      </DashboardLayout>
-    </ProtectedRoute>
+    <ServiceAccessGate path="/services/voice">
+      <VoicePage />
+    </ServiceAccessGate>
   );
 }

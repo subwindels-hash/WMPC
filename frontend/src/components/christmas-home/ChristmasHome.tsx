@@ -3,9 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import type { RootState } from '@/store';
-import { fetchProfile } from '@/store/authSlice';
 import { fetchWishlist } from '@/store/session3Slices';
-import { getAccessToken } from '@/lib/api';
 import CartDrawer from '@/components/cart/CartDrawer';
 import type { Product } from '@/types/product.types';
 
@@ -59,9 +57,6 @@ export default function ChristmasHome() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
 
-  useEffect(() => {
-    if (getAccessToken() && !auth.isAuthenticated && !auth.isLoading) dispatch(fetchProfile() as never);
-  }, [dispatch, auth.isAuthenticated, auth.isLoading]);
 
   useEffect(() => {
     if (auth.isAuthenticated) dispatch(fetchWishlist() as never);

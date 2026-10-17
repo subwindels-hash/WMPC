@@ -14,7 +14,7 @@ interface CartState {
 }
 
 const initialState: CartState = {
-  items: loadCart(),
+  items: [],
   open: false,
 };
 

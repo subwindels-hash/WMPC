@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import ProtectedRoute from '@/components/auth/ProtectedRoute';
-import DashboardLayout from '@/components/layout/DashboardLayout';
+import ServiceAccessGate from '@/components/layout/ServiceAccessGate';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
@@ -276,12 +275,12 @@ function Services() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Nigerian services</h1>
+        <h2 className="text-2xl font-black text-slate-900">Service orders</h2>
       <div className="mt-2 flex flex-wrap gap-2 text-xs">
-        <a href="/services/flights" className="rounded bg-black px-3 py-1 text-white">✈️ Flight Booking</a>
-        <a href="/services/voice" className="rounded bg-black px-3 py-1 text-white">📞 WMPC Voice (WebRTC)</a>
+        <a href="/services/flights" className="rounded-lg bg-violet-700 px-3 py-1.5 font-bold text-white hover:bg-violet-600">✈️ Flight booking</a>
+        <a href="/services/voice" className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-bold text-slate-700 hover:bg-slate-50">📞 WMPC voice</a>
       </div>
-        <p className="text-sm text-gray-500">Telecoms, utilities, education, identity, travel and communication services through one WMPC transaction flow.</p>
+        <p className="mt-1 text-sm text-slate-600">Airtime, data, eSIM, utilities, education, identity, travel and communication services through one secure WMPC checkout.</p>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -426,5 +425,9 @@ function Services() {
 }
 
 export default function ServicesPage() {
-  return <ProtectedRoute><DashboardLayout><Services /></DashboardLayout></ProtectedRoute>;
+  return (
+    <ServiceAccessGate path="/services">
+      <Services />
+    </ServiceAccessGate>
+  );
 }

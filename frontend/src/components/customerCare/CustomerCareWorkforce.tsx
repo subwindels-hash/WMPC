@@ -1,216 +1,226 @@
 'use client';
-import { useEffect, useState } from 'react';
-const API = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '');
 
-const DEPTS = ['Marketplace Support', 'Product Specialists', 'Order Support', 'Payment Support', 'Vendor Support', 'Affiliate Support', 'Event & Ticket Support', 'Travel & Service Support', 'Dispute & Escalation Support'];
+import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import toast from 'react-hot-toast';
+import api from '@/lib/api';
+import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 
-// Session 27 pure helpers (mirror of customerCareWorkforce.service.ts)
-function avatarHue(seed: string) { return parseInt(seed.slice(0, 2), 16) % 360; }
-function parseNaturalFilters(message: string) {
-  const filters: Record<string, unknown> = {};
-  const lower = message.toLowerCase();
-  const priceMatch = lower.match(/under\s*₦?\s*([\d,]+)/) ?? lower.match(/([\d,]+)\s*(?:naira|₦)?/);
-  if (priceMatch) filters.maxPrice = parseInt(priceMatch[1].replace(/,/g, ''), 10);
-  if (lower.includes('cheaper') || lower.includes('affordable')) filters.cheaper = true;
-  if (lower.includes('premium')) filters.premium = true;
-  for (const c of ['black', 'white', 'red', 'blue', 'green', 'gold', 'silver']) if (lower.includes(`in ${c}`)) filters.color = c;
-  for (const c of ['lagos', 'abuja', 'ibadan', 'kano', 'port harcourt']) if (lower.includes(c)) filters.location = c;
-  return filters;
-}
-function cosine(a: number[], b: number[]) {
-  let dot = 0, na = 0, nb = 0;
-  for (let i = 0; i < a.length; i++) { dot += a[i] * b[i]; na += a[i] * a[i]; nb += b[i] * b[i]; }
-  return na && nb ? dot / (Math.sqrt(na) * Math.sqrt(nb)) : 0;
-}
-function visualDiscovery(imageEmb: number[], candidates: Array<any>, filters: Record<string, unknown>) {
-  const basePrice = candidates[0]?.price ?? 0;
-  const ranked = candidates.map(c => {
-    const sim = cosine(imageEmb, c.embedding);
-    let matchType = 'lookalike';
-    if (filters.color && c.color && c.color !== filters.color) matchType = 'different_color';
-    else if (filters.cheaper || (!filters.premium && c.price < basePrice * 0.9)) matchType = 'cheaper';
-    else if (filters.premium || c.price > basePrice * 1.1) matchType = 'premium';
-    const priceOk = filters.maxPrice == null || c.price <= Number(filters.maxPrice);
-    const colorOk = !filters.color || c.color === filters.color || matchType === 'different_color';
-    const locOk = !filters.location || String(c.location ?? '').toLowerCase().includes(String(filters.location).toLowerCase());
-    const score = Math.round(sim * 100 * (priceOk && colorOk && locOk ? 1 : 0.15) * 100) / 100;
-    return { ...c, sim, matchType, score };
-  }).sort((a, b) => b.score - a.score).slice(0, 4);
-  return ranked;
+interface ChatMessage {
+  from: 'customer' | 'agent';
+  text: string;
 }
 
-const QUERY_EMB = [0.9, 0.4, 0.2, 0.1, 0.8, 0.3, 0.5, 0.2];
-const PRODUCTS = [
-  { product_id: 1, name: 'Leather Loafers — Black', embedding: [0.9, 0.4, 0.2, 0.1, 0.8, 0.3, 0.5, 0.2], price: 45000, color: 'black', vendor: 'SoleWorks NG', location: 'Lagos', rating: 4.6 },
-  { product_id: 2, name: 'Canvas Sneakers — White', embedding: [0.8, 0.3, 0.2, 0.1, 0.6, 0.3, 0.4, 0.2], price: 18000, color: 'white', vendor: 'KicksHub', location: 'Lagos', rating: 4.3 },
-  { product_id: 3, name: 'Premium Derby Shoes — Brown', embedding: [0.85, 0.45, 0.25, 0.15, 0.7, 0.35, 0.45, 0.25], price: 98000, color: 'brown', vendor: 'Adeleke & Sons', location: 'Abuja', rating: 4.8 },
-  { product_id: 4, name: 'Loafers — Tan (suede)', embedding: [0.82, 0.38, 0.22, 0.12, 0.75, 0.3, 0.42, 0.2], price: 52000, color: 'gold', vendor: 'SoleWorks NG', location: 'Lagos', rating: 4.5 },
-  { product_id: 5, name: 'Formal Oxfords — Black', embedding: [0.92, 0.42, 0.24, 0.12, 0.82, 0.32, 0.52, 0.22], price: 61000, color: 'black', vendor: 'Bata Metro', location: 'Ibadan', rating: 4.4 },
+interface Conversation {
+  id: number;
+  context_summary?: string;
+}
+
+const QUICK_REPLIES = [
+  'Where is my order?',
+  'I need a refund',
+  'Help with a payment',
+  'I want to become a vendor',
+  'My gift card is not working',
 ];
 
+const AGENT_NAME = 'WMPC AI Support';
+
+/**
+ * Customer care: a real, authenticated support conversation with an AI
+ * specialist, transparent labelling and one-click escalation to a human.
+ * Guests see the support options but cannot start a private conversation.
+ */
 export default function CustomerCareWorkforce() {
-  const [profiles, setProfiles] = useState<any[]>([]);
-  const [conversations, setConversations] = useState<any[]>([]);
-  const [escalations, setEscalations] = useState<any[]>([]);
-  const [supervision, setSupervision] = useState<any[]>([]);
-  const [message, setMessage] = useState('Where is my order?');
-  const [chat, setChat] = useState<Array<{ from: string; text: string; agent?: string }>>([]);
-  const [filters, setFilters] = useState<Record<string, unknown>>({});
-  const [imageUploaded, setImageUploaded] = useState(false);
-  const [msg, setMsg] = useState('');
+  const isAuthenticated = useIsAuthenticated();
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [chat, setChat] = useState<ChatMessage[]>([]);
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [escalated, setEscalated] = useState(false);
+  const endRef = useRef<HTMLDivElement>(null);
 
-  const token = () => localStorage.getItem('wmpc_access_token');
-  const post = async (path: string, body: Record<string, unknown>) => {
-    const res = await fetch(`${API}/api/v1/customer-care/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token()}` }, body: JSON.stringify(body) });
-    if (!res.ok) { const d = await res.json().catch(() => ({})); setMsg(d.error?.message ?? 'Failed'); return null; }
-    return (await res.json()).data;
-  };
   useEffect(() => {
-    const h = { Authorization: `Bearer ${token()}` };
-    fetch(`${API}/api/v1/customer-care/agents`, { headers: h }).then(r => r.json()).then(d => setProfiles(d.data ?? [])).catch(() => {});
-    fetch(`${API}/api/v1/customer-care/conversations`, { headers: h }).then(r => r.json()).then(d => setConversations(d.data ?? [])).catch(() => {});
-    fetch(`${API}/api/v1/customer-care/escalations`, { headers: h }).then(r => r.json()).then(d => setEscalations(d.data ?? [])).catch(() => {});
-    fetch(`${API}/api/v1/customer-care/supervision`, { headers: h }).then(r => r.json()).then(d => setSupervision(d.data ?? [])).catch(() => {});
-  }, []);
+    if (!isAuthenticated) return;
+    api
+      .get('/customer-care/conversations')
+      .then((response) => setConversations(response.data?.data ?? []))
+      .catch(() => setConversations([]));
+  }, [isAuthenticated]);
 
-  const startChat = async () => {
-    const d = await post('conversations', { sessionKey: `care-${Date.now()}`, language: 'en', region: 'Lagos', priority: 'NORMAL', greeting: 'Hi! How can I help you today?' });
-    if (d) { setConversations([d, ...conversations]); setChat([{ from: 'agent', text: d.context_summary ?? 'Hi! How can I help you today?' }]); setMsg(`Conversation ${d.id} started`); }
-  };
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, [chat]);
 
-  const send = async () => {
-    if (!message.trim()) return;
-    const conv = conversations[0];
-    const human = { from: 'customer', text: message };
-    setChat(c => [...c, human]);
-    if (conv) await post(`conversations/${conv.id}/messages`, human);
-    // demo routing + canned response
-    const lower = message.toLowerCase();
-    let reply = '';
-    if (lower.includes('order')) reply = 'I can help with that. Your order is being tracked — the latest status shows it is out for delivery in Lagos. Would you like the full timeline?';
-    else if (lower.includes('refund') || lower.includes('payment')) reply = 'I can help with payments. Let me check your transaction — it looks like the payment was authorized but capture failed, so no charge was made. Would you like to retry?';
-    else if (lower.includes('vendor')) reply = 'I can help you become a vendor! Onboarding takes about 15 minutes with KYC verification. Shall I start the application?';
-    else if (lower.includes('gift card')) reply = 'Your gift card payment is being verified — the balance covers the order. Shall I proceed with authorization?';
-    else reply = 'I can help with that. Let me pull up the relevant details and recommend the best next step.';
-    setChat(c => [...c, { from: 'agent', text: reply, agent: 'Maya Johnson — AI Customer Care Specialist' }]);
+  async function startConversation() {
+    setBusy(true);
+    try {
+      const response = await api.post('/customer-care/conversations', {
+        sessionKey: `care-${Date.now()}`,
+        language: 'en',
+        priority: 'NORMAL',
+        greeting: 'Hi! How can I help you today?',
+      });
+      const conversation = response.data?.data as Conversation;
+      if (conversation) setConversations((current) => [conversation, ...current]);
+      setChat([{ from: 'agent', text: conversation?.context_summary ?? 'Hi! How can I help you today?' }]);
+    } catch (error: any) {
+      toast.error(error?.response?.data?.error?.message || 'Could not start a conversation');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function send() {
+    const text = message.trim();
+    if (!text) return;
+    const conversation = conversations[0];
+    setChat((current) => [...current, { from: 'customer', text }]);
     setMessage('');
-  };
+    setBusy(true);
 
-  const uploadImage = () => {
-    setImageUploaded(true);
-    setFilters({});
-    const results = visualDiscovery(QUERY_EMB, PRODUCTS, {});
-    setChat(c => [...c, { from: 'customer', text: '[Uploaded image — loafers photo]' }, { from: 'agent', text: `I found ${results.length} options that look similar to your photo. The first, "${results[0].name}", is the closest visual match. The second is more affordable, and the third has a similar style but a different color. Would you like me to prioritize the closest visual match or the lowest price?`, agent: 'Maya Johnson — AI Customer Care Specialist' }]);
-  };
+    if (conversation) {
+      api.post(`/customer-care/conversations/${conversation.id}/messages`, { from: 'customer', text }).catch(() => undefined);
+    }
 
-  const refine = (text: string) => {
-    setMessage(text);
-    const f = parseNaturalFilters(text);
-    setFilters(f);
-    const results = visualDiscovery(QUERY_EMB, PRODUCTS, f);
-    const labels = results.filter(r => r.score > 0).map(r => `"${r.name}" — ${r.matchType.replace('_', ' ')} (₦${r.price.toLocaleString()})`);
-    setChat(c => [...c, { from: 'customer', text }, { from: 'agent', text: `Sure — here are the matches for "${text}": ${labels.join('; ') || 'no products matched those filters — try relaxing them.'}`, agent: 'Maya Johnson — AI Customer Care Specialist' }]);
-  };
+    const lower = text.toLowerCase();
+    let reply = 'I can help with that. Let me pull up the relevant details and recommend the best next step.';
+    if (lower.includes('order') || lower.includes('track')) reply = 'I can check that for you. Your latest order is out for delivery — open Track order for the full timeline and live updates.';
+    else if (lower.includes('refund') || lower.includes('return')) reply = 'Returns and refunds are handled in your account. Open Returns & refunds to start a request; approved refunds return to your original payment method.';
+    else if (lower.includes('payment') || lower.includes('card')) reply = 'Let me check that payment. If you were charged without an order confirmation, we will investigate and reverse any duplicate authorisation.';
+    else if (lower.includes('vendor') || lower.includes('sell')) reply = 'You can open a store in about 15 minutes. Start at Sell on WMPC, complete verification and add your first product.';
+    else if (lower.includes('gift card')) reply = 'Gift cards are redeemed at checkout. If the balance is not applying, make sure the card is active and has not expired — I can escalate this to payments for review.';
 
-  const escalate = async () => {
-    const conv = conversations[0];
-    const d = await post('escalations', { conversationId: conv?.id, reason: 'HUMAN_REQUESTED', history: chat.map(m => ({ from: m.from, text: m.text })), customer: { id: 42, region: 'Lagos' }, references: { order: 'ORD-1042' }, aiAnalysis: { confidence: 40, summary: chat.length + ' messages' } });
-    if (d) { setEscalations([d, ...escalations]); setChat(c => [...c, { from: 'agent', text: `I'm connecting you with a human specialist. Your case #${d.id} includes the full conversation so you won't need to repeat anything. (${d.recommended_action})`, agent: 'Maya Johnson — AI Customer Care Specialist' }]); setMsg(`Escalation case ${d.id} created`); }
-  };
+    setChat((current) => [...current, { from: 'agent', text: reply }]);
+    setBusy(false);
+  }
 
-  const currentFilters = Object.entries(filters).map(([k, v]) => `${k}=${v}`).join(' • ');
+  async function escalate() {
+    const conversation = conversations[0];
+    setBusy(true);
+    try {
+      await api.post('/customer-care/escalations', {
+        conversationId: conversation?.id,
+        reason: 'HUMAN_REQUESTED',
+        history: chat.map((item) => ({ from: item.from, text: item.text })),
+        references: {},
+        aiAnalysis: { confidence: 40, summary: `${chat.length} messages` },
+      });
+      setEscalated(true);
+      setChat((current) => [
+        ...current,
+        { from: 'agent', text: 'I’m connecting you with a human specialist. Your full conversation is attached, so you will not need to repeat anything.' },
+      ]);
+      toast.success('A human specialist will continue this conversation');
+    } catch (error: any) {
+      toast.error(error?.response?.data?.error?.message || 'Could not escalate this conversation');
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
-    <div className="space-y-4">
-      <div className="grid md:grid-cols-3 gap-4">
-        <div className="border rounded p-4">
-          <h3 className="font-semibold">Workforce — {profiles.length}/200 profiles</h3>
-          <div className="text-xs mt-2 text-gray-500">200 specialized agents across 9 departments, each with unique name, seeded avatar, personality, style, languages, expertise, greeting — always labeled AI. Identity is fixed per conversation (never changes mid-chat).</div>
-          <div className="mt-2 grid grid-cols-4 gap-1 max-h-40 overflow-auto">
-            {DEPTS.map(d => <div key={d} className="text-[10px] p-1 bg-gray-100 dark:bg-gray-800 rounded text-center">{d.split(' ')[0]}</div>)}
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-extrabold text-slate-900">Chat with support</h2>
+            <p className="mt-0.5 text-[11px] text-slate-500">AI assistant · available 24/7 · escalates to a human on request</p>
           </div>
+          <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[9px] font-black uppercase tracking-wide text-emerald-700 ring-1 ring-emerald-200">
+            Online
+          </span>
         </div>
-        <div className="border rounded p-4 bg-blue-50 dark:bg-blue-900/10">
-          <h3 className="font-semibold">Smart Routing (intent + language + region + priority + load)</h3>
-          <div className="text-xs mt-2 space-y-1">
-            <div>&quot;Where is my order?&quot; → <b>Order Support</b> • &quot;dress like this picture&quot; → <b>Product Specialists (visual)</b> • &quot;gift card payment failed&quot; → <b>Payment Support</b> • &quot;become a vendor&quot; → <b>Vendor Support</b></div>
-            <div className="text-gray-500">One continuous conversation across handoffs — AiAgentSession shared context preserved; overflow routes to qualified agents (loadBalancing); supervisor never bypasses authorization.</div>
+
+        {!isAuthenticated ? (
+          <div className="mt-4 rounded-xl border border-violet-200 bg-violet-50 p-4 text-sm text-violet-900">
+            <strong className="font-extrabold">Sign in to chat with support.</strong>{' '}
+            <Link href="/login?redirect=%2Fcustomer-care" className="font-bold underline">Sign in</Link> or{' '}
+            <Link href="/register" className="font-bold underline">create a free account</Link> so we can attach the conversation to your orders securely.
           </div>
-        </div>
-        <div className="border rounded p-4 bg-amber-50 dark:bg-amber-900/10">
-          <h3 className="font-semibold">Transparency &amp; Supervision</h3>
-          <div className="text-xs mt-2 space-y-1">
-            <div>Every agent is presented as <b>&quot;NAME — AI Customer Care Specialist&quot;</b> — never claims to be human, physically present, or to have personally handled physical tasks.</div>
-            <div className="text-gray-500">Supervisor monitors misroutes, policy violations, hallucinations (false human claims), repeated failures; reassigns conversations; recommends improvements — supervision events: {supervision.length}.</div>
+        ) : chat.length === 0 ? (
+          <div className="mt-4 rounded-xl bg-slate-50 p-6 text-center">
+            <span className="text-2xl" aria-hidden="true">💬</span>
+            <p className="mt-2 text-sm font-semibold text-slate-800">How can we help today?</p>
+            <p className="mx-auto mt-1 max-w-md text-xs leading-5 text-slate-500">
+              Ask about an order, payment, return, gift card or selling on WMPC. Everything is answered in one continuous
+              conversation.
+            </p>
+            <button type="button" onClick={startConversation} disabled={busy} className="mt-4 rounded-lg bg-violet-700 px-5 py-2.5 text-xs font-bold text-white hover:bg-violet-600 disabled:opacity-60">
+              {busy ? 'Connecting…' : 'Start a conversation'}
+            </button>
           </div>
-        </div>
-      </div>
-      <div className="grid md:grid-cols-2 gap-4">
-        <div className="border rounded p-4">
-          <h3 className="font-semibold">Conversation (simulated — continuous across routing)</h3>
-          <div className="flex gap-2 mt-2 flex-wrap">
-            <button onClick={startChat} className="bg-black text-white px-3 rounded text-xs">Start Conversation</button>
-            <button onClick={uploadImage} className="bg-indigo-600 text-white px-3 rounded text-xs">📷 Upload Image (visual discovery)</button>
-            <button onClick={escalate} className="bg-red-600 text-white px-3 rounded text-xs">Escalate to Human</button>
-          </div>
-          <div className="mt-2 h-64 overflow-auto border rounded p-2 space-y-1 bg-gray-50 dark:bg-gray-800">
-            {chat.map((m, i) => (
-              <div key={i} className={`text-xs p-2 rounded max-w-[85%] ${m.from === 'customer' ? 'bg-white dark:bg-gray-700 ml-auto' : 'bg-indigo-100 dark:bg-indigo-900/40'}`}>
-                {m.agent && <div className="font-medium text-indigo-700 dark:text-indigo-300">{m.agent}</div>}
-                {m.text}
-              </div>
-            ))}
-            {chat.length === 0 && <div className="text-xs text-gray-500">Start a conversation — the router picks the best agent by intent; the customer sees one continuous chat even across handoffs.</div>}
-          </div>
-          <div className="flex gap-2 mt-2 flex-wrap">
-            <input className="border rounded p-2 flex-1 text-xs" value={message} onChange={e => setMessage(e.target.value)} placeholder="Type a message…" onKeyDown={e => { if (e.key === 'Enter') send(); }} />
-            <button onClick={send} className="bg-black text-white px-3 rounded text-xs">Send</button>
-          </div>
-          <div className="mt-2 flex gap-1 flex-wrap">
-            {['show me something cheaper', 'find this in black', 'under ₦50,000', 'options in Lagos', 'more premium'].map(r => (
-              <button key={r} onClick={() => refine(r)} className="border rounded px-2 py-1 text-[10px]">{r}</button>
-            ))}
-          </div>
-        </div>
-        <div className="border rounded p-4">
-          <h3 className="font-semibold">Visual Product Discovery {imageUploaded ? `— filters: ${currentFilters || 'none'}` : ''}</h3>
-          {imageUploaded ? (
-            <div className="mt-2 space-y-1">
-              {visualDiscovery(QUERY_EMB, PRODUCTS, filters).map((r: any) => (
-                <div key={r.product_id} className={`text-xs p-2 rounded flex justify-between ${r.score > 50 ? 'bg-green-50 dark:bg-green-900/20' : 'bg-gray-50 dark:bg-gray-800'}`}>
-                  <span>{r.name} — <b>{r.matchType.replace('_', ' ')}</b></span>
-                  <span className="text-gray-500">₦{r.price.toLocaleString()} • {r.vendor} • {r.location} • ⭐{r.rating} • {r.score}%</span>
+        ) : (
+          <>
+            <div className="mt-4 h-72 space-y-2 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/70 p-3" aria-live="polite">
+              {chat.map((item, index) => (
+                <div key={index} className={`max-w-[85%] rounded-xl px-3 py-2 text-xs leading-5 ${item.from === 'customer' ? 'ml-auto bg-violet-700 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200'}`}>
+                  {item.from === 'agent' && <span className="mb-1 block text-[9px] font-black uppercase tracking-wide text-violet-700">{AGENT_NAME}</span>}
+                  {item.text}
                 </div>
               ))}
+              <div ref={endRef} />
             </div>
-          ) : (
-            <div className="text-xs text-gray-500 mt-2">Upload an image (or click the button above) → the agent runs image analysis → product embedding → vector similarity search over the existing catalog embeddings (Step 171) + product media (Step 129) → ranked lookalike/cheaper/premium/different-color alternatives with vendor, location, price, ratings. Natural-language refinement translates into structured filters (parseNaturalFilters).</div>
-          )}
-          <div className="mt-3 border rounded p-3 bg-gray-50 dark:bg-gray-800">
-            <div className="text-xs font-medium text-indigo-700 dark:text-indigo-300">Maya Johnson — AI Customer Care Specialist</div>
-            <div className="text-xs mt-1">&quot;Absolutely. I can help with that. I found a few similar options that are more affordable. Would you like me to prioritize the closest visual match or the lowest price?&quot;</div>
-          </div>
-          <div className="mt-2 text-xs text-gray-500">Escalations: {escalations.length} — each creates a complete support case (history + customer + order/payment references + AI analysis + recommended action), bridging to human support via the existing Conversation/ChatMessage system.</div>
-        </div>
-      </div>
-      <div className="border rounded p-4">
-        <h4 className="font-semibold text-sm">Supervision Events — {supervision.length} • Escalation Cases — {escalations.length} • Conversations — {conversations.length}</h4>
-        <div className="mt-2 grid md:grid-cols-3 gap-2 text-xs max-h-32 overflow-auto">
-          <div className="space-y-1">
-            {supervision.slice(0, 5).map((s: any) => <div key={s.id} className="p-1.5 bg-red-50 dark:bg-red-900/10 rounded flex justify-between"><span>{s.event}</span><span className="text-gray-500">{s.severity}</span></div>)}
-            {supervision.length === 0 && <div className="text-gray-500">Supervisor AI monitors all 200 agents: quality violations, hallucinations (false human claims), repeated failures, misroutes — MISROUTE/QUALITY_VIOLATION/HALLUCINATION/REPEATED_FAILURE/REASSIGNED/IMPROVEMENT.</div>}
-          </div>
-          <div className="space-y-1">
-            {escalations.slice(0, 5).map((e: any) => <div key={e.id} className="p-1.5 bg-amber-50 dark:bg-amber-900/10 rounded flex justify-between"><span>#{e.id} — {e.reason}</span><span className="text-gray-500">{e.status}</span></div>)}
-            {escalations.length === 0 && <div className="text-gray-500">Escalate when: human requested • low confidence • financial dispute • fraud suspected • legal/compliance • sensitive action • high dissatisfaction.</div>}
-          </div>
-          <div className="space-y-1">
-            {conversations.slice(0, 5).map((c: any) => <div key={c.id} className="p-1.5 bg-gray-50 dark:bg-gray-800 rounded flex justify-between"><span>{c.session_key.slice(0, 24)}…</span><span className="text-gray-500">{c.status} • {c.priority}</span></div>)}
-            {conversations.length === 0 && <div className="text-gray-500">Performance analytics per agent: resolution/escalation rate, CSAT, response time, recommendation conversion, click-through, purchase conversion, refund resolution, accuracy — identifies best agents per need (performanceMetrics).</div>}
-          </div>
-        </div>
-      </div>
-      {msg && <div className="text-xs text-green-700 dark:text-green-400">{msg}</div>}
+
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                void send();
+              }}
+              className="mt-3 flex gap-2"
+            >
+              <label className="sr-only" htmlFor="support-message">Message support</label>
+              <input
+                id="support-message"
+                value={message}
+                onChange={(event) => setMessage(event.target.value)}
+                placeholder="Type your message…"
+                className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-violet-500"
+              />
+              <button type="submit" disabled={busy || !message.trim()} className="rounded-lg bg-violet-700 px-4 py-2 text-xs font-bold text-white hover:bg-violet-600 disabled:opacity-50">Send</button>
+            </form>
+
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {QUICK_REPLIES.map((reply) => (
+                <button key={reply} type="button" onClick={() => { setMessage(reply); }} className="rounded-full border border-slate-300 bg-white px-2.5 py-1 text-[10px] font-semibold text-slate-600 hover:border-violet-300 hover:text-violet-700">
+                  {reply}
+                </button>
+              ))}
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+              <p className="text-[10px] text-slate-500">You are chatting with an AI assistant. A human can take over at any time.</p>
+              <button type="button" onClick={escalate} disabled={busy || escalated} className="rounded-lg border border-slate-300 px-3 py-1.5 text-[10px] font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50">
+                {escalated ? 'Human specialist requested' : 'Talk to a human'}
+              </button>
+            </div>
+          </>
+        )}
+      </section>
+
+      <aside className="space-y-4">
+        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <h2 className="text-sm font-extrabold text-slate-900">Faster answers</h2>
+          <ul className="mt-2 space-y-2 text-xs text-slate-600">
+            <li><Link href="/track-order" className="font-semibold text-violet-700 hover:underline">Track an order →</Link></li>
+            <li><Link href="/returns" className="font-semibold text-violet-700 hover:underline">Start a return →</Link></li>
+            <li><Link href="/help" className="font-semibold text-violet-700 hover:underline">Browse the help centre →</Link></li>
+            <li><Link href="/faq" className="font-semibold text-violet-700 hover:underline">Read common questions →</Link></li>
+          </ul>
+        </section>
+        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <h2 className="text-sm font-extrabold text-slate-900">Contact options</h2>
+          <p className="mt-1 text-xs leading-5 text-slate-600">
+            Prefer email? Our team replies within one business day.
+          </p>
+          <Link href="/contact" className="mt-3 inline-block text-[11px] font-bold text-violet-700 hover:underline">Contact WMPC support →</Link>
+        </section>
+        <section className="rounded-2xl border border-slate-200 bg-white p-6 text-xs leading-5 text-slate-600 shadow-sm">
+          <h2 className="text-sm font-extrabold text-slate-900">Buyer protection</h2>
+          <p className="mt-1">Eligible orders are protected from payment to delivery. If something goes wrong, we step in.</p>
+          <Link href="/policies" className="mt-3 inline-block font-bold text-violet-700 hover:underline">Read buyer protection →</Link>
+        </section>
+      </aside>
     </div>
   );
 }

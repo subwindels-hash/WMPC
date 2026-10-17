@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
-import DashboardLayout from '@/components/layout/DashboardLayout';
-import ProtectedRoute from '@/components/auth/ProtectedRoute';
+import PublicFeaturePage from '@/components/layout/PublicFeaturePage';
+import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
 import { formatNaira } from '@/lib/constants';
@@ -27,6 +27,7 @@ const fmt = (amount: string | number, currency: string) =>
   currency === 'NGN' ? formatNaira(Number(amount)) : `${currencySymbol[currency] ?? ''}${Number(amount).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
 
 function ExternalGiftCardBrowser() {
+  const isAuthenticated = useIsAuthenticated();
   const [products, setProducts] = useState<Product[]>([]);
   const [facets, setFacets] = useState<Facets>({ countries: [], currencies: [], categories: [] });
   const [brands, setBrands] = useState<Array<{ id: number; name: string; category: string | null }>>([]);
@@ -65,6 +66,10 @@ function ExternalGiftCardBrowser() {
   useEffect(() => { void load(); }, [load]);
 
   async function buy(product: Product, amount: number) {
+    if (!isAuthenticated) {
+      window.location.href = '/login?redirect=%2Fgift-cards%2Fexternal';
+      return;
+    }
     setBuying((b) => ({ ...b, [product.id]: true }));
     try {
       const key = `egc-buy-${product.id}-${amount}-${Date.now()}`;
@@ -85,11 +90,19 @@ function ExternalGiftCardBrowser() {
   return (
     <div className="max-w-7xl mx-auto p-6 space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">🎁 External Gift Cards</h1>
+        <h2 className="text-2xl font-black text-slate-900">🎁 External gift cards</h2>
         <p className="text-sm text-gray-500 mt-1">
-          Third-party gift cards from connected providers (Amazon, Apple, Google Play, Netflix, Spotify, gaming, travel & more) — the catalog is retrieved from provider APIs, not manually maintained.
+          Gift cards from the world’s leading brands and connected providers — delivered instantly to your account.
         </p>
       </div>
+
+      {!isAuthenticated && (
+        <div className="rounded-xl border border-violet-200 bg-violet-50 p-4 text-sm text-violet-900">
+          <strong className="font-extrabold">Browse freely — sign in to buy.</strong>{' '}
+          <a href="/login?redirect=%2Fgift-cards%2Fexternal" className="font-bold underline">Sign in</a> or{' '}
+          <a href="/register" className="font-bold underline">create a free account</a> to purchase and store gift cards securely.
+        </div>
+      )}
 
       <div className="flex flex-wrap gap-3">
         <input
@@ -158,10 +171,8 @@ function ExternalGiftCardBrowser() {
 
 export default function ExternalGiftCardsPage() {
   return (
-    <ProtectedRoute>
-      <DashboardLayout>
-        <ExternalGiftCardBrowser />
-      </DashboardLayout>
-    </ProtectedRoute>
+    <PublicFeaturePage path="/gift-cards/external">
+      <ExternalGiftCardBrowser />
+    </PublicFeaturePage>
   );
 }

@@ -9,7 +9,7 @@ Every figure below is measured from the repository at generation time.
 No count in this file is maintained by hand, and no status tier can be
 claimed without the evidence described in "How a tier is earned".
 
-Release status (docs/ops/production-status.json): **NOT_PRODUCTION_CERTIFIED** as of 2026-09-27.
+Release status (docs/ops/production-status.json): **NOT_PRODUCTION_CERTIFIED** as of 2026-10-17.
 
 ## How a tier is earned
 
@@ -72,7 +72,7 @@ which is the correct reading while hosted blockers remain open.
 
 | Capability | Implemented | Tested | Staged | Certified | Tier |
 |---|---|---|---|---|---|
-| B2B commerce (`b2b`) | yes | yes | no | no | `TESTED` |
+| B2B commerce (`b2b`) | yes | yes | yes | no | `STAGED` |
 | Creator tools (`creator`) | yes | yes | yes | no | `STAGED` |
 
 ### Intelligence
@@ -87,8 +87,8 @@ which is the correct reading while hosted blockers remain open.
 | Tier | Capabilities |
 |---|---|
 | `PRODUCTION_CERTIFIED` | 0 |
-| `STAGED` | 17 |
-| `TESTED` | 4 |
+| `STAGED` | 18 |
+| `TESTED` | 3 |
 | `IMPLEMENTED` | 0 |
 | `ABSENT` | 0 |
 
@@ -103,10 +103,10 @@ which is the correct reading while hosted blockers remain open.
 | Route modules | 203 | `backend/src/routes/*.routes.ts` |
 | Service modules | 301 | `backend/src/services/` |
 | Queue workers | 3 | `backend/src/queue/*.worker.ts` |
-| Backend test files | 258 | `backend/tests/` |
-| Frontend test files | 11 | `frontend/tests/` |
+| Backend test files | 259 | `backend/tests/` |
+| Frontend test files | 20 | `frontend/tests/` |
 | Browser E2E specs | 2 | `frontend/e2e/` |
-| Frontend pages | 211 | `frontend/src/app/**/page.tsx` |
+| Frontend pages | 223 | `frontend/src/app/**/page.tsx` |
 | CI/CD workflows | 7 | `.github/workflows/` |
 | Operational runbooks | 14 | `docs/ops/*-runbook.md` |
 
@@ -132,6 +132,7 @@ which is the correct reading while hosted blockers remain open.
 | `provider-certification` | integration-operations | Credentialed certification reports for all seven targets: payments, Nigerian services, storage, malware scanning, email, and AI services. Missing configuration is reported as a failure, never a silent pass. |
 | `hosted-disaster-recovery` | database-operations | Restored database identifiers, timestamps, checksum results, RTO/RPO measurements, and retained drill artifacts. |
 | `accessibility-compliance` | governance | Approved audit reports, remediation dispositions, and signed release attestations. |
+| `github-actions-billing` | github-account-owner | Successful hosted CI, browser-journey and deployment workflow URLs for the current marketplace revision. Historical success and local checks do not substitute for this evidence. |
 
 ---
 

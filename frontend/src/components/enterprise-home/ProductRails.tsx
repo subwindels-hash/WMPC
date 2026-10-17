@@ -7,7 +7,8 @@ import { useRouter } from 'next/navigation';
 import { useDispatch, useSelector } from 'react-redux';
 import type { RootState } from '@/store';
 import { addToCart } from '@/store/cartSlice';
-import api, { getAccessToken } from '@/lib/api';
+import api from '@/lib/api';
+import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 import { formatNaira } from '@/lib/constants';
 import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
 import type { Product } from '@/types/product.types';
@@ -146,7 +147,7 @@ export function ProductRail({ title, subtitle, products, loading, href, icon, ba
 }
 
 export function RecommendedSection({ products, loading }: { products: Product[]; loading: boolean }) {
-  const isAuthenticated = Boolean(getAccessToken());
+  const isAuthenticated = useIsAuthenticated();
   const [recommended, setRecommended] = useState<Product[] | null>(null);
   useEffect(() => {
     if (!isAuthenticated) { setRecommended(null); return; }

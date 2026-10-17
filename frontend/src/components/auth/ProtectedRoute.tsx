@@ -1,46 +1,38 @@
 'use client';
 
 import { ReactNode, useEffect } from 'react';
-import { useSelector, useDispatch } from 'react-redux';
-import { RootState } from '@/store';
-import { fetchProfile } from '@/store/authSlice';
-import { getAccessToken } from '@/lib/api';
+import { useSelector } from 'react-redux';
+import type { RootState } from '@/store';
 import { useRouter } from 'next/navigation';
 import Loading from '@/components/ui/Loading';
 
 interface ProtectedRouteProps {
   children: ReactNode;
   allowedRoles?: string[];
+  /** Where signed-out visitors are sent. Defaults to the portal chooser. */
+  redirectTo?: string;
 }
 
-export default function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) {
-  const { user, isAuthenticated, isLoading } = useSelector(
+export default function ProtectedRoute({ children, allowedRoles, redirectTo = '/portal' }: ProtectedRouteProps) {
+  const { user, isAuthenticated, isLoading, hasInitialized } = useSelector(
     (state: RootState) => state.auth
   );
-  const dispatch = useDispatch();
   const router = useRouter();
+  const authenticated = isAuthenticated && Boolean(user);
+  const allowed = Boolean(!allowedRoles || (user && allowedRoles.includes(user.roleName)));
 
   useEffect(() => {
-    const token = getAccessToken();
-    if (token && !isAuthenticated && !isLoading) {
-      dispatch(fetchProfile() as any);
-    } else if (!token && !isLoading) {
-      router.push('/portal');
-    }
-  }, [isAuthenticated, isLoading, dispatch, router]);
+    if (!hasInitialized || isLoading) return;
+    if (!authenticated) router.replace(redirectTo);
+    else if (!allowed) router.replace('/access-denied');
+  }, [hasInitialized, isLoading, authenticated, allowed, redirectTo, router]);
 
-  useEffect(() => {
-    if (isAuthenticated && user && allowedRoles) {
-      if (!allowedRoles.includes(user.roleName)) {
-        router.push('/dashboard');
-      }
-    }
-  }, [isAuthenticated, user, allowedRoles, router]);
-
-  if (isLoading || !isAuthenticated) {
+  // Do not mount children (or start their effects) until both session and
+  // role have been verified. AuthSession restores the session once globally.
+  if (!hasInitialized || isLoading || !authenticated || !allowed) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loading size="lg" text="Loading..." />
+      <div className="flex min-h-screen items-center justify-center bg-slate-50" aria-busy="true">
+        <Loading size="lg" text="Checking your account…" />
       </div>
     );
   }

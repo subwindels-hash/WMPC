@@ -2,12 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { isAuthOnlyHref } from '@/lib/navigation';
 import { usePathname } from 'next/navigation';
-import { useSelector } from 'react-redux';
-import type { RootState } from '@/store';
 import MarketplaceIcon, { type MarketplaceIconName } from './MarketplaceIcon';
 import type { HomeCategory } from './types';
 import { formatNaira } from '@/lib/constants';
+import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 
 export function MobileCategoryScroller({ categories }: { categories: HomeCategory[] }) {
   const first = [{ id: 0, name: 'All Categories', slug: '', icon: '◈' }, ...categories];
@@ -27,11 +27,12 @@ const MENU_LINKS: Array<{ label: string; href: string; icon: MarketplaceIconName
   { label: 'Notifications', href: '/notification-center', icon: 'bell' },
   { label: 'Wishlist', href: '/wishlist', icon: 'heart' },
   { label: 'My Account', href: '/profile', icon: 'user' },
+  { label: 'All pages', href: '/all-pages', icon: 'grid' },
 ];
 
 export default function MobileBottomNavigation({ walletBalance }: { walletBalance: number | null }) {
+  const isAuthenticated = useIsAuthenticated();
   const pathname = usePathname();
-  const isAuthenticated = useSelector((state: RootState) => state.auth.isAuthenticated);
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -46,7 +47,7 @@ export default function MobileBottomNavigation({ walletBalance }: { walletBalanc
 
   const items: Array<{ key: string; label: string; href?: string; icon: MarketplaceIconName; sub?: string }> = [
     { key: 'home', label: 'Home', href: '/', icon: 'home' }, { key: 'shop', label: 'Shop', href: '/products', icon: 'shop' },
-    ...(walletBalance !== null ? [{ key: 'wallet', label: 'Wallet', href: '/wallet', icon: 'wallet' as MarketplaceIconName, sub: formatNaira(walletBalance) }] : [{ key: 'deals', label: 'Deals', href: '/deals', icon: 'star' as MarketplaceIconName }]),
+    ...(isAuthenticated && walletBalance !== null ? [{ key: 'wallet', label: 'Wallet', href: '/wallet', icon: 'wallet' as MarketplaceIconName, sub: formatNaira(walletBalance) }] : [{ key: 'deals', label: 'Deals', href: '/deals', icon: 'star' as MarketplaceIconName }]),
     { key: 'orders', label: 'Orders', href: '/orders', icon: 'orders' }, { key: 'menu', label: 'Menu', icon: 'menu' },
   ];
 
@@ -60,7 +61,7 @@ export default function MobileBottomNavigation({ walletBalance }: { walletBalanc
             <button onClick={() => setMenuOpen(false)} aria-label="Close menu" className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-600"><MarketplaceIcon name="close" className="h-4 w-4"/></button>
           </div>
           <div className="grid grid-cols-3 gap-1 p-3">
-            {MENU_LINKS.filter(link => isAuthenticated || link.href !== '/wallet').map(link => (
+            {MENU_LINKS.filter(link => isAuthenticated || !isAuthOnlyHref(link.href)).map(link => (
               <Link key={link.label} href={link.href} onClick={() => setMenuOpen(false)} className="flex min-w-0 flex-col items-center gap-1.5 rounded-xl px-2 py-3 text-center text-[10px] font-semibold text-slate-700 transition hover:bg-violet-50 hover:text-violet-700">
                 <span className="flex h-10 w-10 items-center justify-center rounded-full bg-violet-50 text-violet-700"><MarketplaceIcon name={link.icon} className="h-5 w-5"/></span>
                 <span className="w-full truncate">{link.label}</span>

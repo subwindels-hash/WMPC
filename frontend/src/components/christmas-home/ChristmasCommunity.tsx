@@ -310,7 +310,7 @@ const TRUST: Array<[string, string, string]> = [
   ['✅', 'Verified Vendors', 'Every featured seller is identity-verified.'],
   ['🛡️', 'Buyer Protection', 'Covered from checkout to delivery.'],
   ['🎁', 'Easy Returns', '7-day returns on eligible Christmas orders.'],
-  ['🚚', 'Reliable Delivery', 'Tracked delivery across Nigeria.'],
+  ['🚚', 'Reliable Delivery', 'Tracked delivery worldwide.'],
   ['🎧', 'Customer Support', 'Real people, 24/7 through the season.'],
 ];
 

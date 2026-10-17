@@ -1,10 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
-import type { RootState } from '@/store';
-import { fetchProfile } from '@/store/authSlice';
-import { getAccessToken } from '@/lib/api';
+import { useMemo, useState } from 'react';
 import AnnouncementBar from '@/components/notifications/AnnouncementBar';
 import CartDrawer from '@/components/cart/CartDrawer';
 import { LiveTabsSection } from '@/components/commerce-home/LiveAndStories';
@@ -31,14 +27,9 @@ const SECTION_FALLBACKS: Record<string, number> = {
 };
 
 export default function B2BHome() {
-  const dispatch = useDispatch();
-  const auth = useSelector((state: RootState) => state.auth);
   const { data, loading } = useB2BHome();
   const [menuOpen, setMenuOpen] = useState(false);
 
-  useEffect(() => {
-    if (getAccessToken() && !auth.isAuthenticated && !auth.isLoading) dispatch(fetchProfile() as never);
-  }, [dispatch, auth.isAuthenticated, auth.isLoading]);
 
   const config = (data.homepage?.config ?? {}) as B2BHomepageConfig;
   const sections = useMemo(() => new Map((config.sections ?? []).map(section => [section.key, section])), [config.sections]);

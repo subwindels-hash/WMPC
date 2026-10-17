@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { isAuthOnlyHref } from '@/lib/navigation';
 import { usePathname, useRouter } from 'next/navigation';
 import { useDispatch, useSelector } from 'react-redux';
 import type { RootState } from '@/store';
@@ -121,9 +122,10 @@ const MENU_LINKS: Array<{ label: string; href: string; icon: MarketplaceIconName
   { label: 'Christmas Wishlist', href: '/wishlist', icon: 'heart', festive: '🎁' },
   { label: 'Orders', href: '/orders', icon: 'orders' },
   { label: 'Wallet', href: '/wallet', icon: 'wallet' },
-  { label: 'Sell on WMPC', href: '/vendor', icon: 'shop' },
-  { label: 'Community', href: '/community', icon: 'messages' },
+  { label: 'Sell on WMPC', href: '/sell', icon: 'shop' },
+  { label: 'Community', href: '/community-platform', icon: 'messages' },
   { label: 'Help', href: '/customer-care', icon: 'support' },
+  { label: 'All pages', href: '/all-pages', icon: 'grid' },
 ];
 
 export function MobileChristmasMenu({ onClose }: { onClose: () => void }) {
@@ -144,7 +146,7 @@ export function MobileChristmasMenu({ onClose }: { onClose: () => void }) {
           <button onClick={onClose} aria-label="Close menu" className="flex h-9 w-9 items-center justify-center rounded-full bg-white/20"><MarketplaceIcon name="close" className="h-4 w-4" /></button>
         </div>
         <div className="grid grid-cols-2 gap-1.5 p-3">
-          {MENU_LINKS.filter(link => isAuthenticated || link.href !== '/wallet').map(link => (
+          {MENU_LINKS.filter(link => isAuthenticated || !isAuthOnlyHref(link.href)).map(link => (
             <Link key={link.label} href={link.href} onClick={onClose} className="flex items-center gap-2.5 rounded-xl px-3 py-3 text-[11px] font-bold text-slate-700 transition hover:bg-red-50 hover:text-[#c1121f]">
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-red-50 text-[#c1121f]">
                 {link.festive ? <span aria-hidden="true">{link.festive}</span> : <MarketplaceIcon name={link.icon} className="h-4 w-4" />}

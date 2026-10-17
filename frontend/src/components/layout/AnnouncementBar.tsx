@@ -11,9 +11,9 @@ export type AnnouncementBarProps = {
 
 const DEFAULT_MESSAGES: string[] = [
   'Welcome to WINDELS MarketPlace Community — shop, sell, succeed.',
-  'Free delivery on orders over ₦25,000 nationwide.',
+  'Discover products and services from vendors worldwide.',
   'Verified vendors • Secure escrow payments • Buyer protection.',
-  'Become a vendor today and reach thousands of buyers.',
+  'Become a vendor and connect with customers across global markets.',
 ];
 
 const SEPARATOR = '•';

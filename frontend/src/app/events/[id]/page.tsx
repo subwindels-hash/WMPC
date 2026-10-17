@@ -5,32 +5,30 @@ import { useParams } from 'next/navigation';
 import { useDispatch, useSelector } from 'react-redux';
 import { RootState } from '@/store';
 import { fetchEventDetail, fetchMyTickets } from '@/store/session3Slices';
-import DashboardLayout from '@/components/layout/DashboardLayout';
-import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import EventDetail from '@/components/events/EventDetail';
+import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 
 export default function EventDetailPage() {
   const params = useParams();
   const eventId = Number(params.id);
   const dispatch = useDispatch();
   const { detail, myTickets } = useSelector((state: RootState) => state.events);
+  const isAuthenticated = useIsAuthenticated();
 
   // Deep Batch 2 (Session 5) — hydrate the buyer's previously purchased
   // tickets (with QR codes) on load; they were invisible after any reload.
   useEffect(() => {
     dispatch(fetchEventDetail(eventId) as never);
-    dispatch(fetchMyTickets() as never);
-  }, [dispatch, eventId]);
+    if (isAuthenticated) dispatch(fetchMyTickets() as never);
+  }, [dispatch, eventId, isAuthenticated]);
 
-  if (!detail) return <ProtectedRoute><DashboardLayout><div className="text-center py-16 text-gray-500">Loading event…</div></DashboardLayout></ProtectedRoute>;
+  if (!detail) return <div className="mx-auto max-w-4xl px-4 py-16 text-center text-slate-500 sm:px-6 lg:px-8">Loading event…</div>;
 
   const eventTickets = (myTickets ?? []).filter((t) => t.event_id === Number(eventId));
 
   return (
-    <ProtectedRoute>
-      <DashboardLayout>
-        <EventDetail event={detail} initialTickets={eventTickets} />
-      </DashboardLayout>
-    </ProtectedRoute>
+    <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
+      <EventDetail event={detail} initialTickets={eventTickets} />
+    </main>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import api from '@/lib/api';
+import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 import { Product } from '@/types/product.types';
 import ProductCard from '@/components/products/ProductCard';
 
@@ -11,15 +12,19 @@ import ProductCard from '@/components/products/ProductCard';
  */
 export default function RecentlyViewed({ limit = 6 }: { limit?: number }) {
   const [items, setItems] = useState<Product[]>([]);
+  const authenticated = useIsAuthenticated();
 
   useEffect(() => {
+    if (!authenticated) { setItems([]); return; }
+    let cancelled = false;
     api
       .get('/storefront/recently-viewed', { params: { limit } })
-      .then((res) => setItems(res.data?.data ?? []))
-      .catch(() => setItems([]));
-  }, [limit]);
+      .then((res) => { if (!cancelled) setItems(res.data?.data ?? []); })
+      .catch(() => { if (!cancelled) setItems([]); });
+    return () => { cancelled = true; };
+  }, [limit, authenticated]);
 
-  if (items.length === 0) return null;
+  if (!authenticated || items.length === 0) return null;
 
   return (
     <section>
