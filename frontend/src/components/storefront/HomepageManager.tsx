@@ -27,7 +27,7 @@ interface HeroSlide {
 }
 
 const MARKETPLACE_SECTION_LABELS: Record<string, string> = {
-  hero: 'Hero / Live / Subscriptions', trust: 'Trust bar', foodVendors: 'Food vendors (quick order)',
+  hero: 'Hero / Live / Subscriptions', nigeriaServices: 'Nigeria services (airtime & bills)', trust: 'Trust bar', foodVendors: 'Food vendors (quick order)',
   popularCategories: 'Popular categories', featuredProducts: 'Featured products', promotions: 'Promotional cards',
   topVendors: 'Top vendors', announcements: 'Announcements',
 };
