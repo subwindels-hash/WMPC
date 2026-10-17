@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import Providers from './Providers';
 import { DEFAULT_DESCRIPTION, DEFAULT_OG_IMAGE, DEFAULT_TITLE, SITE_NAME, SITE_URL } from '@/lib/seo';
 import './globals.css';
+import MarketplaceFooter from '@/components/layout/MarketplaceFooter';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -32,5 +33,5 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: '#5b21b6', width: 'device-width', initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return <html lang="en-NG"><body className="font-sans antialiased bg-gray-50 text-gray-900"><Providers>{children}</Providers></body></html>;
+  return <html lang="en-NG"><body className="font-sans antialiased bg-gray-50 text-gray-900"><Providers>{children}<MarketplaceFooter /></Providers></body></html>;
 }
