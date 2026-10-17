@@ -10,9 +10,27 @@ export const metadata: Metadata = {
 };
 
 const ADMIN_PORTALS = [
-  { role: 'ADMIN', href: '/admin/login', icon: '⚙️', copy: 'Operational management, moderation and support.' },
-  { role: 'SUPER_ADMIN', href: '/super-admin/login', icon: '🔐', copy: 'Platform governance and full administrative control.' },
-  { role: 'CONTROL_ADMIN', href: '/control-admin/login', icon: '🛡️', copy: 'Permission-limited administrative access.' },
+  {
+    role: 'SUPER_ADMIN',
+    href: '/super-admin/login',
+    icon: '🔐',
+    badge: 'First Sign-Up + Full Governance',
+    copy: 'First Super Admin signs up here on initial setup, then manually creates all other Admin and Control Admin accounts.',
+  },
+  {
+    role: 'ADMIN',
+    href: '/admin/login',
+    icon: '⚙️',
+    badge: 'Created Manually by Super Admin',
+    copy: 'Operational management, moderation and support. Sign in with credentials provisioned by Super Admin.',
+  },
+  {
+    role: 'CONTROL_ADMIN',
+    href: '/control-admin/login',
+    icon: '🛡️',
+    badge: 'Created Manually by Super Admin',
+    copy: 'Permission-limited administrative access. Sign in with credentials provisioned by Super Admin.',
+  },
 ];
 
 export default function AdminPortalPage() {
@@ -29,7 +47,8 @@ export default function AdminPortalPage() {
           <p className="mt-6 text-[11px] font-black uppercase tracking-[0.22em] text-primary-300">Restricted Access</p>
           <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">Administrative Portals</h1>
           <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-slate-400">
-            Dedicated gateway for authorized WMPC platform administrators, governance officers and control operators.
+            The first Super Admin signs up once to initialize platform governance, and then manually creates all Admin,
+            Control Admin and additional Super Admin accounts from the Super Admin Dashboard.
           </p>
         </header>
 
@@ -40,7 +59,12 @@ export default function AdminPortalPage() {
               href={portal.href}
               className="group rounded-2xl border border-white/10 bg-white/[0.04] p-5 transition hover:border-primary-400/40 hover:bg-white/[0.08]"
             >
-              <span className="text-2xl" aria-hidden="true">{portal.icon}</span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-2xl" aria-hidden="true">{portal.icon}</span>
+                <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-semibold text-primary-200">
+                  {portal.badge}
+                </span>
+              </div>
               <h2 className="mt-2 text-sm font-extrabold text-white">{ROLE_LABELS[portal.role] ?? portal.role}</h2>
               <p className="mt-1 text-[11px] leading-5 text-slate-400">{portal.copy}</p>
               <span className="mt-3 inline-block text-[10px] font-bold text-primary-300 opacity-0 transition group-hover:opacity-100">Continue →</span>

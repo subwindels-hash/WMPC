@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import jwt from 'jsonwebtoken';
 import { signAccessToken, verifyAccessToken, signRefreshToken, verifyRefreshToken } from '../src/utils/token.js';
 import { hashPassword, verifyPassword } from '../src/utils/hash.js';
-import { registerSchema, loginSchema, resetPasswordSchema } from '../src/controllers/auth.controller.js';
+import { registerSchema, loginSchema, resetPasswordSchema, bootstrapSuperAdminSchema } from '../src/controllers/auth.controller.js';
 import { validateBody, validateQuery, validateParams } from '../src/middleware/validate.middleware.js';
 
 // Session 1 Deep Batch 2 — Steps 1.4/1.5/1.6 auth-foundation coverage
@@ -54,9 +54,11 @@ describe('password hashing (Step 1.4)', () => {
 describe('register schema role guard (Steps 1.4/1.6 — RBAC boundary)', () => {
   const base = { email: 'u@wmpc.ng', password: 'password123', firstName: 'Ada', lastName: 'Lovelace' };
 
-  it('self-registration can NEVER mint ADMIN or SUPER_ADMIN accounts', () => {
+  it('self-registration can NEVER mint ADMIN or SUPER_ADMIN accounts, while bootstrapSuperAdminSchema requires literal bootstrapFirstSuperAdmin: true', () => {
     expect(registerSchema.safeParse({ ...base, roleName: 'ADMIN' }).success).toBe(false);
     expect(registerSchema.safeParse({ ...base, roleName: 'SUPER_ADMIN' }).success).toBe(false);
+    expect(bootstrapSuperAdminSchema.safeParse(base).success).toBe(false);
+    expect(bootstrapSuperAdminSchema.safeParse({ ...base, bootstrapFirstSuperAdmin: true }).success).toBe(true);
   });
 
   it('accepts CUSTOMER (default) and DELIVERY; defaults role to CUSTOMER', () => {

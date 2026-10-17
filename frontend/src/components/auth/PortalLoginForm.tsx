@@ -46,18 +46,61 @@ export default function PortalLoginForm({
 }: PortalLoginFormProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [isBootstrapMode, setIsBootstrapMode] = useState(false);
+  const [bootstrapError, setBootstrapError] = useState<string | null>(null);
+  const [bootstrapSubmitting, setBootstrapSubmitting] = useState(false);
   const { login, isLoading, error, clearError } = useAuth();
   const router = useRouter();
   const dispatch = useDispatch();
 
+  const isAdminRole = ['ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'].includes(portalRole);
+  const isSuperAdminPortal = portalRole === 'SUPER_ADMIN';
+
   const roleLabel = ROLE_LABELS[portalRole] || portalRole;
-  const displayTitle = title || `${roleLabel} sign in`;
-  const displayDescription = description || `Sign in to your ${roleLabel.toLowerCase()} account`;
+  const displayTitle = isBootstrapMode ? 'First Super Admin Sign-Up' : (title || `${roleLabel} sign in`);
+  const displayDescription = isBootstrapMode
+    ? 'Initialize the first Super Admin account, then manually create Admin and Control Admin accounts.'
+    : (description || `Sign in to your ${roleLabel.toLowerCase()} account`);
   const displayIcon = icon || ROLE_ICONS[portalRole] || '🛍️';
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     clearError();
+    setBootstrapError(null);
+
+    if (isSuperAdminPortal && isBootstrapMode) {
+      setBootstrapSubmitting(true);
+      try {
+        const apiUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '');
+        const res = await fetch(`${apiUrl}/api/v1/auth/register`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            firstName: firstName.trim(),
+            lastName: lastName.trim(),
+            email: email.trim(),
+            password,
+            bootstrapFirstSuperAdmin: true,
+          }),
+        });
+        const payload = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setBootstrapError(
+            payload?.error?.message ||
+              'First Super Admin already exists. Sign in below and create additional admins manually.',
+          );
+          setBootstrapSubmitting(false);
+          return;
+        }
+      } catch {
+        setBootstrapError('Unable to reach server for initial Super Admin setup.');
+        setBootstrapSubmitting(false);
+        return;
+      }
+      setBootstrapSubmitting(false);
+    }
 
     dispatch(setRedirectTo(DASHBOARD_ROUTES[portalRole] || '/dashboard'));
     const result = await login({ email, password });
@@ -104,13 +147,69 @@ export default function PortalLoginForm({
             <span className="text-emerald-700">Secure connection</span>
           </div>
 
-          {error && (
-            <Alert variant="error" className="mt-4" onClose={clearError}>
-              {error}
+          {isSuperAdminPortal && (
+            <div className="mt-3 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 text-xs font-semibold">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsBootstrapMode(false);
+                  setBootstrapError(null);
+                }}
+                className={`rounded-lg py-1.5 transition ${
+                  !isBootstrapMode ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Sign In
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsBootstrapMode(true);
+                  setBootstrapError(null);
+                }}
+                className={`rounded-lg py-1.5 transition ${
+                  isBootstrapMode ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                First Super Admin Sign-Up
+              </button>
+            </div>
+          )}
+
+          {(error || bootstrapError) && (
+            <Alert
+              variant="error"
+              className="mt-4"
+              onClose={() => {
+                clearError();
+                setBootstrapError(null);
+              }}
+            >
+              {bootstrapError || error}
             </Alert>
           )}
 
           <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+            {isSuperAdminPortal && isBootstrapMode && (
+              <div className="grid grid-cols-2 gap-3">
+                <Input
+                  id="firstName"
+                  label="First name"
+                  value={firstName}
+                  onChange={(event) => setFirstName(event.target.value)}
+                  placeholder="First name"
+                  required
+                />
+                <Input
+                  id="lastName"
+                  label="Last name"
+                  value={lastName}
+                  onChange={(event) => setLastName(event.target.value)}
+                  placeholder="Last name"
+                  required
+                />
+              </div>
+            )}
             <Input
               id="email"
               label="Email address"
@@ -129,6 +228,7 @@ export default function PortalLoginForm({
               onChange={(event) => setPassword(event.target.value)}
               placeholder="Enter your password"
               required
+              minLength={8}
               autoComplete="current-password"
             />
 
@@ -142,23 +242,31 @@ export default function PortalLoginForm({
               </Link>
             </div>
 
-            <Button type="submit" isLoading={isLoading} className="w-full">
-              Sign in
+            <Button type="submit" isLoading={isLoading || bootstrapSubmitting} className="w-full">
+              {isSuperAdminPortal && isBootstrapMode ? 'Create First Super Admin & Sign In' : 'Sign in'}
             </Button>
           </form>
 
-          <p className="mt-4 text-center text-[11px] text-slate-500">
-            New to WMPC?{' '}
-            <Link href="/register" className="font-bold text-primary-700 hover:underline">Create a free account</Link>
-          </p>
+          {!isAdminRole ? (
+            <p className="mt-4 text-center text-[11px] text-slate-500">
+              New to WMPC?{' '}
+              <Link href="/register" className="font-bold text-primary-700 hover:underline">Create a free account</Link>
+            </p>
+          ) : (
+            <p className="mt-4 text-center text-[11px] text-slate-500">
+              {isSuperAdminPortal
+                ? 'Only the first Super Admin can sign up here. All other admins are created manually in the Super Admin Dashboard.'
+                : 'Admin & Control Admin accounts cannot self-register — they are created manually by the Super Admin.'}
+            </p>
+          )}
 
           <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4 text-[11px]">
             <Link href="/" className="font-semibold text-slate-500 hover:text-primary-700">← Back to marketplace</Link>
             <Link
-              href={['ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'].includes(portalRole) ? '/admin' : '/portal'}
+              href={isAdminRole ? '/admin' : '/portal'}
               className="font-semibold text-slate-500 hover:text-primary-700"
             >
-              {['ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'].includes(portalRole) ? 'Admin portals' : 'Other portals'}
+              {isAdminRole ? 'Admin portals' : 'Other portals'}
             </Link>
           </div>
         </div>

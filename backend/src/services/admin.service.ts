@@ -74,6 +74,86 @@ export async function createAdminAccount(creatorId: number, input: CreateAdminIn
   };
   });}
 
+// ---- Bootstrap First Super Admin (One-Time Initial Setup) ----
+
+export async function bootstrapFirstSuperAdmin(input: {
+  email: string;
+  password: string;
+  firstName: string;
+  lastName: string;
+  phone?: string;
+}) {
+  const bootstrapCtx = {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'admin.bootstrap',
+    requestId: undefined,
+  };
+
+  return withTenantContext(bootstrapCtx, async (dbtx) => {
+    const superAdminCount = await dbtx.user.count({
+      where: { role: { name: 'SUPER_ADMIN' } },
+    });
+
+    if (superAdminCount > 0) {
+      throw createError(
+        403,
+        'SUPER_ADMIN_ALREADY_EXISTS',
+        'The first Super Admin has already been registered. All subsequent Admin, Control Admin, and Super Admin accounts must be created manually by a Super Admin.',
+      );
+    }
+
+    const existing = await dbtx.user.findUnique({ where: { email: input.email } });
+    if (existing) {
+      throw createError(409, 'EMAIL_EXISTS', 'An account with this email already exists');
+    }
+
+    let role = await dbtx.role.findUnique({ where: { name: 'SUPER_ADMIN' } });
+    if (!role) {
+      role = await dbtx.role.create({
+        data: { name: 'SUPER_ADMIN', description: 'Platform governance and full administrative control' },
+      });
+    }
+
+    const passwordHash = await hashPassword(input.password);
+
+    const user = await dbtx.user.create({
+      data: withTenantId({
+        email: input.email,
+        password_hash: passwordHash,
+        first_name: input.firstName,
+        last_name: input.lastName,
+        phone: input.phone || null,
+        role_id: role.id,
+        account_status: 'ACTIVE',
+        email_verified: true,
+      }),
+      include: { role: true },
+    });
+
+    await dbtx.auditLog.create({
+      data: withTenantId({
+        user_id: user.id,
+        action_type: 'bootstrap_first_super_admin',
+        entity_type: 'user',
+        entity_id: user.id,
+        metadata: { roleName: 'SUPER_ADMIN', email: input.email },
+      }),
+    });
+
+    return {
+      id: user.id,
+      email: user.email,
+      firstName: user.first_name,
+      lastName: user.last_name,
+      roleName: user.role.name,
+      accountStatus: user.account_status,
+    };
+  });
+}
+
 // ---- List Admin Accounts ----
 
 export async function listAdminAccounts(page = 1, limit = 20) {
@@ -82,7 +162,7 @@ export async function listAdminAccounts(page = 1, limit = 20) {
   const [admins, total] = await Promise.all([
     prisma.user.findMany({
       where: {
-        role: { name: { in: ['ADMIN', 'SUPER_ADMIN'] } },
+        role: { name: { in: ['ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'] } },
       },
       skip,
       take: limit,
@@ -93,7 +173,7 @@ export async function listAdminAccounts(page = 1, limit = 20) {
     }),
     prisma.user.count({
       where: {
-        role: { name: { in: ['ADMIN', 'SUPER_ADMIN'] } },
+        role: { name: { in: ['ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'] } },
       },
     }),
   ]);

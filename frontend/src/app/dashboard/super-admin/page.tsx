@@ -27,13 +27,13 @@ interface AdminRow {
 export default function SuperAdminDashboard() {
   const [admins, setAdmins] = useState<AdminRow[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [showCreateForm, setShowCreateForm] = useState(true);
   const [createForm, setCreateForm] = useState({
     email: '',
     password: '',
     firstName: '',
     lastName: '',
-    roleName: 'ADMIN' as 'ADMIN' | 'SUPER_ADMIN',
+    roleName: 'ADMIN' as 'ADMIN' | 'SUPER_ADMIN' | 'CONTROL_ADMIN',
   });
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
