@@ -80,6 +80,7 @@ export default function FoodDirectory() {
             <span>⏱ 15–40 min average prep</span>
             <span>🛡️ Buyer protection</span>
             <span>🛵 Local delivery</span>
+            <span>🍲 Ask for any dish — chat or call the kitchen</span>
           </p>
         </div>
       </section>

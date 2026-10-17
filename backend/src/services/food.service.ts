@@ -440,6 +440,200 @@ export async function getVendorMenu(vendorId: number) {
   });
 }
 
+// ------------------------------------------------------------------
+// Custom food requests — a shopper can ask a kitchen to cook something
+// that is not on the menu, either from the vendor page (this service)
+// or by calling the number the vendor publishes. Requests travel
+// through the existing chat system (one conversation per
+// shopper/vendor pair), so the vendor answers in the same inbox as
+// every other customer message instead of a parallel request store.
+// ------------------------------------------------------------------
+
+export const FOOD_REQUEST_FOOD_MIN = 3;
+export const FOOD_REQUEST_FOOD_MAX = 500;
+export const FOOD_REQUEST_SERVINGS_MAX = 500;
+export const FOOD_REQUEST_BUDGET_MAX = 10_000_000;
+export const FOOD_REQUEST_NOTES_MAX = 300;
+
+/** When the shopper wants the food. Labels are rendered in the chat message. */
+export const FOOD_REQUEST_TIMES = ['ASAP', 'TODAY', 'TOMORROW', 'THIS_WEEK'] as const;
+export type FoodRequestTime = (typeof FOOD_REQUEST_TIMES)[number];
+
+export const FOOD_REQUEST_TIME_LABELS: Record<FoodRequestTime, string> = {
+  ASAP: 'As soon as possible',
+  TODAY: 'Later today',
+  TOMORROW: 'Tomorrow',
+  THIS_WEEK: 'Sometime this week',
+};
+
+export interface FoodRequestInput {
+  food?: unknown;
+  servings?: unknown;
+  budget?: unknown;
+  neededBy?: unknown;
+  notes?: unknown;
+}
+
+export interface NormalisedFoodRequest {
+  food: string;
+  servings: number | null;
+  budget: number | null;
+  neededBy: FoodRequestTime;
+  notes: string | null;
+}
+
+function optionalNumber(value: unknown, field: string, min: number, max: number): number | null {
+  if (value === undefined || value === null || value === '') return null;
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < min || n > max) {
+    throw createError(400, 'INVALID_FOOD_REQUEST', `${field} must be between ${min} and ${max}`);
+  }
+  return n;
+}
+
+/**
+ * Validate and normalise a custom food request. Pure (unit-tested): the route
+ * never forwards raw request body values into a chat message.
+ */
+export function normaliseFoodRequest(input: FoodRequestInput): NormalisedFoodRequest {
+  const food = String(input.food ?? '').trim().replace(/\s+/g, ' ');
+  if (food.length < FOOD_REQUEST_FOOD_MIN || food.length > FOOD_REQUEST_FOOD_MAX) {
+    throw createError(
+      400,
+      'INVALID_FOOD_REQUEST',
+      `Tell the kitchen what you would like in ${FOOD_REQUEST_FOOD_MIN}–${FOOD_REQUEST_FOOD_MAX} characters`
+    );
+  }
+  const servings = optionalNumber(input.servings, 'Servings', 1, FOOD_REQUEST_SERVINGS_MAX);
+  const budget = optionalNumber(input.budget, 'Budget', 1, FOOD_REQUEST_BUDGET_MAX);
+  const time = String(input.neededBy ?? 'ASAP').toUpperCase().replace(/[\s-]+/g, '_');
+  if (!(FOOD_REQUEST_TIMES as readonly string[]).includes(time)) {
+    throw createError(400, 'INVALID_FOOD_REQUEST', 'Choose when you need the food');
+  }
+  const notes = String(input.notes ?? '').trim();
+  if (notes.length > FOOD_REQUEST_NOTES_MAX) {
+    throw createError(400, 'INVALID_FOOD_REQUEST', `Notes must be ${FOOD_REQUEST_NOTES_MAX} characters or fewer`);
+  }
+  return {
+    food,
+    servings,
+    budget,
+    neededBy: time as FoodRequestTime,
+    notes: notes || null,
+  };
+}
+
+/** Build the chat message a vendor receives for a custom food request. Pure. */
+export function composeFoodRequestMessage(
+  request: NormalisedFoodRequest,
+  options: { customerName?: string | null; vendorName?: string | null } = {}
+): string {
+  const customer = (options.customerName ?? '').trim() || 'A WMPC customer';
+  const lines = [
+    `🍲 Food request from ${customer}`,
+    '',
+    `What they would like: ${request.food}`,
+    `Needed: ${FOOD_REQUEST_TIME_LABELS[request.neededBy]}`,
+  ];
+  if (request.servings !== null) lines.push(`Servings: ${request.servings}`);
+  if (request.budget !== null) lines.push(`Budget: ₦${request.budget.toLocaleString('en-NG')}`);
+  if (request.notes) lines.push(`Notes: ${request.notes}`);
+  lines.push('', 'Reply here with what you can prepare, the price and the delivery time.');
+  return lines.join('\n');
+}
+
+export interface FoodVendorContact {
+  id: number;
+  name: string;
+  logo: string | null;
+  isVerified: boolean;
+  /** The number the vendor publishes for orders (store support number first). */
+  phone: string | null;
+  chatEnabled: boolean;
+  isFoodVendor: boolean;
+}
+
+/** Read the vendor's public contact card (phone + chat availability). */
+export async function getFoodVendorContact(vendorId: number): Promise<FoodVendorContact> {
+  // Public read: no tenant header on the storefront → platform scope.
+  return withTenantContext(foodPlatformContext(), async (dbtx) => {
+    const vendor = await dbtx.user.findUnique({
+      where: { id: vendorId },
+      select: {
+        id: true,
+        phone: true,
+        vendor_profile: {
+          select: { business_name: true, logo_url: true, is_verified: true, vendor_type: true },
+        },
+        vendor_store_setting: { select: { settings: true } },
+      },
+    });
+    if (!vendor || !vendor.vendor_profile) {
+      throw createError(404, 'VENDOR_NOT_FOUND', 'Vendor not found');
+    }
+    const settings = (vendor.vendor_store_setting?.settings ?? {}) as Record<string, unknown>;
+    const support = (settings.SUPPORT_CHANNELS ?? settings.support_channels ?? {}) as Record<string, unknown>;
+    const storePhone = typeof support.phone === 'string' ? support.phone.trim() : '';
+    const profilePhone = (vendor.phone ?? '').trim();
+    return {
+      id: vendor.id,
+      name: vendor.vendor_profile.business_name,
+      logo: vendor.vendor_profile.logo_url,
+      isVerified: vendor.vendor_profile.is_verified,
+      phone: storePhone || profilePhone || null,
+      chatEnabled: support.chat_enabled !== false,
+      isFoodVendor: vendor.vendor_profile.vendor_type === 'FOOD',
+    };
+  });
+}
+
+/**
+ * Send a custom food request through WMPC chat.
+ *
+ * The vendor must be a FOOD vendor. The request is posted into the existing
+ * DIRECT conversation between the shopper and the vendor (created on demand),
+ * so the vendor can answer with a price and delivery time in Messages.
+ */
+export async function createFoodRequest(
+  requesterId: number,
+  vendorId: number,
+  input: FoodRequestInput
+) {
+  const request = normaliseFoodRequest(input);
+  if (requesterId === vendorId) {
+    throw createError(400, 'INVALID_FOOD_REQUEST', 'You cannot send a food request to yourself');
+  }
+  const vendor = await getFoodVendorContact(vendorId);
+  if (!vendor.isFoodVendor) {
+    throw createError(400, 'NOT_FOOD_VENDOR', 'This vendor does not take food requests');
+  }
+  if (!vendor.chatEnabled) {
+    throw createError(400, 'CHAT_DISABLED', 'This vendor is not taking chat requests right now');
+  }
+  const customer = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({ where: { id: requesterId }, select: { first_name: true, last_name: true } })
+  );
+  const customerName = customer ? `${customer.first_name} ${customer.last_name}`.trim() : null;
+  const body = composeFoodRequestMessage(request, { customerName, vendorName: vendor.name });
+
+  // Imported here to keep the food module free of a static chat dependency.
+  const chatService = await import('./chat.service.js');
+  const conversation = await chatService.createDirectConversation(requesterId, vendorId);
+  const message = await chatService.sendMessage({
+    conversationId: conversation.id,
+    senderId: requesterId,
+    body,
+  });
+
+  return {
+    request,
+    message: body,
+    messageId: message.id,
+    conversationId: conversation.id,
+    vendor,
+  };
+}
+
 // ---- Kitchen workflow ----
 
 /**

@@ -8,6 +8,9 @@ import {
   canTransition,
   summariseFoodVendors,
   firstProductImage,
+  normaliseFoodRequest,
+  composeFoodRequestMessage,
+  FOOD_REQUEST_NOTES_MAX,
 } from '../src/services/food.service.js';
 import { createError } from '../src/middleware/errorHandler.js';
 
@@ -161,5 +164,77 @@ describe('food: public vendor discovery', () => {
     expect(firstProductImage('a.jpg')).toBe('a.jpg');
     expect(firstProductImage({ images: [] })).toBeNull();
     expect(firstProductImage(null)).toBeNull();
+  });
+});
+
+describe('food: custom food requests', () => {
+  const normalise = (input: Record<string, unknown>) => normaliseFoodRequest(input as never);
+
+  it('trims and normalises a valid request', () => {
+    const request = normalise({
+      food: '  Jollof rice   for six people ',
+      servings: '6',
+      budget: '25000',
+      neededBy: 'tomorrow',
+      notes: '  No pepper  ',
+    });
+    expect(request.food).toBe('Jollof rice for six people');
+    expect(request.servings).toBe(6);
+    expect(request.budget).toBe(25000);
+    expect(request.neededBy).toBe('TOMORROW');
+    expect(request.notes).toBe('No pepper');
+  });
+
+  it('defaults the timing to ASAP and keeps optional fields empty', () => {
+    const request = normalise({ food: 'Egusi and pounded yam' });
+    expect(request.neededBy).toBe('ASAP');
+    expect(request.servings).toBeNull();
+    expect(request.budget).toBeNull();
+    expect(request.notes).toBeNull();
+  });
+
+  it('rejects a missing or too-short dish description', () => {
+    for (const food of ['', '  ', 'ab', undefined]) {
+      expect(() => normalise({ food })).toThrow();
+      try { normalise({ food }); } catch (error) {
+        expect((error as { code?: string }).code).toBe('INVALID_FOOD_REQUEST');
+      }
+    }
+  });
+
+  it('rejects out-of-range servings, budget and timings', () => {
+    expect(() => normalise({ food: 'Suya platter', servings: 0 })).toThrow();
+    expect(() => normalise({ food: 'Suya platter', servings: 900 })).toThrow();
+    expect(() => normalise({ food: 'Suya platter', budget: -100 })).toThrow();
+    expect(() => normalise({ food: 'Suya platter', neededBy: 'NEXT_MONTH' })).toThrow();
+    expect(() => normalise({ food: 'Suya platter', notes: 'x'.repeat(FOOD_REQUEST_NOTES_MAX + 1) })).toThrow();
+  });
+
+  it('composes a chat message a kitchen can act on', () => {
+    const body = composeFoodRequestMessage(
+      normalise({
+        food: 'Party jollof for 20 guests',
+        servings: 20,
+        budget: 120000,
+        neededBy: 'TOMORROW',
+        notes: 'Deliver to Wuse 2 by 1pm',
+      }),
+      { customerName: 'Ada Obi' }
+    );
+
+    expect(body).toContain('Food request from Ada Obi');
+    expect(body).toContain('What they would like: Party jollof for 20 guests');
+    expect(body).toContain('Needed: Tomorrow');
+    expect(body).toContain('Servings: 20');
+    expect(body).toContain('Budget: ₦120,000');
+    expect(body).toContain('Notes: Deliver to Wuse 2 by 1pm');
+    expect(body).toContain('Reply here with what you can prepare');
+  });
+
+  it('falls back to a generic customer name when the shopper is unknown', () => {
+    const body = composeFoodRequestMessage(normalise({ food: 'Pepper soup' }));
+    expect(body).toContain('Food request from A WMPC customer');
+    expect(body).not.toContain('Budget:');
+    expect(body).not.toContain('Servings:');
   });
 });

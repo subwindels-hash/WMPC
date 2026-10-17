@@ -76,6 +76,36 @@ export async function getVendorMenu(req: Request, res: Response, next: NextFunct
   } catch (e) { next(e); }
 }
 
+// Public: the vendor's contact card (published phone + chat availability)
+export async function getFoodVendorProfile(req: Request, res: Response, next: NextFunction) {
+  try {
+    const vendorId = Number(req.params.vendorId);
+    if (!Number.isFinite(vendorId)) throw createError(400, 'INVALID_INPUT', 'Invalid vendor id');
+    const contact = await foodService.getFoodVendorContact(vendorId);
+    successResponse(res, contact);
+  } catch (e) { next(e); }
+}
+
+// Authenticated: ask a kitchen to cook something not on the menu
+const foodRequestSchema = z.object({
+  food: z.string(),
+  servings: z.union([z.number(), z.string()]).optional(),
+  budget: z.union([z.number(), z.string()]).optional(),
+  neededBy: z.string().max(20).optional(),
+  notes: z.string().max(400).optional(),
+});
+
+export async function createFoodRequest(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Sign in to send a food request');
+    const vendorId = Number(req.params.vendorId);
+    if (!Number.isFinite(vendorId)) throw createError(400, 'INVALID_INPUT', 'Invalid vendor id');
+    const data = foodRequestSchema.parse(req.body ?? {});
+    const request = await foodService.createFoodRequest(req.user.userId, vendorId, data);
+    successResponse(res, request, 201);
+  } catch (e) { next(e); }
+}
+
 // Kitchen queue + workflow
 export async function listKitchenQueue(req: Request, res: Response, next: NextFunction) {
   try {

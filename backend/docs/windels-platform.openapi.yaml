@@ -16883,6 +16883,53 @@ paths:
               schema: { type: object, additionalProperties: true }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/food/vendors/{vendorId}/profile:
+    parameters:
+      - name: vendorId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: food_getFoodVendorProfile
+      summary: Get food vendor profile
+      tags: [Food]
+      description: Handled by food.controller.getFoodVendorProfile
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/food/vendors/{vendorId}/requests:
+    parameters:
+      - name: vendorId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: food_createFoodRequest
+      summary: Create food request
+      tags: [Food]
+      description: Handled by food.controller.createFoodRequest
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/forms-builder/forms/from-template:
     post:
       operationId: formsBuilder_createFromTemplate
