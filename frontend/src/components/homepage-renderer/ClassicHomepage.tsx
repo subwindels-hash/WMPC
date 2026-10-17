@@ -12,6 +12,7 @@ import StorefrontGrid from '@/components/storefront/StorefrontGrid';
 import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
 import { DEMO_CATEGORIES, DEMO_PRODUCTS } from '@/components/marketplace-home/demoData';
 import type { HomeCategory } from '@/components/marketplace-home/types';
+import { BrandLockup } from '@/components/brand/BrandLogo';
 
 interface ClassicConfig {
   hero?: boolean;
@@ -154,9 +155,8 @@ export default function ClassicHomepage({ homepage }: { homepage: Homepage | nul
       <AnnouncementBar />
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3">
-          <Link href="/" className="flex items-center gap-2" aria-label="Windels Marketplace Community home">
-            <span className="flex h-9 w-12 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-violet-700 via-indigo-600 to-fuchsia-500 text-lg font-black text-white"><span className="-mr-1 -rotate-12">W</span><span className="rotate-12">W</span></span>
-            <span><strong className="block text-lg font-extrabold tracking-tight">Windels<span className="text-violet-700"> Marketplace</span></strong><span className="block text-[9px] font-medium tracking-wide text-slate-500">Shop. Sell. Succeed.</span></span>
+          <Link href="/" className="flex items-center" aria-label="Windels Marketplace Community home">
+            <BrandLockup className="h-8 sm:h-9" priority />
           </Link>
           <Link href="/search" className="ml-auto flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-400 shadow-sm sm:min-w-64 sm:max-w-md">
             <MarketplaceIcon name="search" className="h-4 w-4 shrink-0" />Search for products, brands and more...

@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
+import { BrandLockup } from '@/components/brand/BrandLogo';
 import {
   ALL_PAGES,
   ALL_PAGES_ENTRY,
@@ -77,15 +78,8 @@ export default function GlobalMenu() {
 
       {/* Primary row */}
       <div className="mx-auto flex max-w-[1600px] items-center gap-2 px-3 py-2 sm:px-5 lg:px-8">
-        <Link href="/" className="flex shrink-0 items-center gap-2" aria-label="Windels Marketplace Community home">
-          <span className="flex h-9 items-center justify-center rounded-lg bg-gradient-to-br from-violet-600 via-indigo-500 to-fuchsia-500 px-2.5 text-sm font-black text-white">
-            <span className="-mr-0.5 -rotate-12">W</span>
-            <span className="rotate-12">W</span>
-          </span>
-          <span className="hidden sm:block">
-            <strong className="block text-sm font-extrabold leading-none tracking-tight">WINDELS <span className="text-violet-300">MARKETPLACE</span></strong>
-            <span className="block text-[8px] font-semibold uppercase tracking-[0.18em] text-slate-400">Shop. Sell. Succeed.</span>
-          </span>
+        <Link href="/" className="flex shrink-0 items-center" aria-label="Windels Marketplace Community home">
+          <BrandLockup className="h-7 sm:h-9" priority />
         </Link>
 
         <nav aria-label="Global menu" className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">

@@ -14,6 +14,7 @@ import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
 import { parseNaturalLanguage } from '@/components/enterprise-home/EnterpriseHeader';
 import type { HomeCategory } from '@/components/marketplace-home/types';
 import { DEMO_NOTIFICATIONS } from './demoData';
+import { BrandLockup } from '@/components/brand/BrandLogo';
 
 /* ------------------------------------------------------------------ */
 /* §4 — WMPC brand                                                     */
@@ -22,16 +23,7 @@ import { DEMO_NOTIFICATIONS } from './demoData';
 export function ChristmasBrand({ compact = false }: { compact?: boolean }) {
   return (
     <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label="Windels Marketplace Community home">
-      <span className={`relative flex shrink-0 ${compact ? 'h-10 w-12' : 'h-10 w-12 sm:h-12 sm:w-14'} items-center justify-center rounded-xl bg-gradient-to-br from-[#c1121f] via-[#9b0f1c] to-[#14532d] text-white shadow-md`}>
-        <span className={`font-black tracking-tighter ${compact ? 'text-[12px]' : 'text-[12px] sm:text-[15px]'}`}>WMPC</span>
-        <span className="absolute -right-1 -top-2 text-xs" aria-hidden="true">🎅</span>
-      </span>
-      <span className="min-w-0">
-        <strong className={`block truncate font-black leading-none tracking-tight text-[#7f1020] ${compact ? 'text-base' : 'text-lg sm:text-xl'}`}>WMPC</strong>
-        <span className="block truncate text-[7px] font-bold uppercase tracking-[0.1em] text-[#14532d] sm:text-[9px] sm:tracking-[0.13em]">
-          Windels Marketplace Community
-        </span>
-      </span>
+      <BrandLockup className={compact ? 'h-8' : 'h-8 sm:h-9'} />
     </Link>
   );
 }

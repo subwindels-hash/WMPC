@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 import { ALL_PAGES_ENTRY, FOOTER_COLUMNS, visibleSections } from '@/lib/navigation';
+import { BrandLockup } from '@/components/brand/BrandLogo';
 
 /**
  * The one professional WMPC footer — generated from the navigation registry
@@ -58,17 +59,9 @@ export default function GlobalFooter() {
       <div className="mx-auto max-w-[1600px] px-4 py-10 sm:px-6 lg:px-8">
         <div className="grid gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,3.5fr)]">
           <div>
-            <Link href="/" className="flex items-center gap-2.5" aria-label="Windels Marketplace Community home">
-              <span className="flex h-11 items-center justify-center rounded-xl bg-gradient-to-br from-violet-700 via-indigo-600 to-fuchsia-500 px-3 text-xl font-black text-white">
-                <span className="-mr-1 -rotate-12">W</span>
-                <span className="rotate-12">W</span>
-              </span>
-              <span>
-                <strong className="block text-lg font-extrabold tracking-tight text-white">
-                  WINDELS <span className="text-violet-400">MARKETPLACE</span>
-                </strong>
-                <span className="block text-[9px] font-medium uppercase tracking-[0.18em] text-slate-400">Shop. Sell. Succeed — worldwide.</span>
-              </span>
+            <Link href="/" className="flex items-center" aria-label="Windels Marketplace Community home">
+              <BrandLockup className="h-10 sm:h-11" />
+              <span className="sr-only">Shop. Sell. Succeed — worldwide.</span>
             </Link>
             <p className="mt-4 max-w-sm text-xs leading-5 text-slate-400">
               WMPC is a global professional e-commerce marketplace connecting verified vendors, creators and service

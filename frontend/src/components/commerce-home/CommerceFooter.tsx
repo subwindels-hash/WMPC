@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { BrandLockup } from '@/components/brand/BrandLogo';
 
 const COLUMNS: Array<{ title: string; links: Array<[string, string]> }> = [
   { title: 'Get to Know WMPC', links: [['About WMPC', '/'], ['Careers', '/'], ['Press', '/blog'], ['Community', '/community'], ['Contact', '/customer-care']] },
@@ -14,12 +15,8 @@ export default function CommerceFooter() {
       <div className="mx-auto max-w-[1600px] px-4 py-10 sm:px-6 lg:px-8">
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,2fr)]">
           <div>
-            <Link href="/" className="flex items-center gap-2.5" aria-label="Windels Marketplace Community home">
-              <span className="flex h-11 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-violet-700 via-indigo-600 to-fuchsia-500 px-3 text-xl font-black text-white"><span className="-mr-1 -rotate-12">W</span><span className="rotate-12">W</span></span>
-              <span>
-                <strong className="block text-lg font-extrabold tracking-tight text-white">WINDELS <span className="text-violet-400">MARKETPLACE</span></strong>
-                <span className="block text-[9px] font-medium uppercase tracking-[0.18em] text-slate-400">Shop Everything. Discover More. Connect With Everyone.</span>
-              </span>
+            <Link href="/" className="flex items-center" aria-label="Windels Marketplace Community home">
+              <BrandLockup className="h-10 sm:h-11" />
             </Link>
             <p className="mt-4 max-w-sm text-xs leading-5 text-slate-400">Your marketplace for products, services, creators, vendors and more — one unified Windels ecosystem.</p>
             <div className="mt-5 flex flex-wrap items-center gap-2">

@@ -36,9 +36,11 @@ export default function BrandingPage() {
           heading: 'Colour and typography',
           body: (
             <p>
-              The primary palette anchors the brand in deep violet and slate neutrals; semantic accent colours are
-              reserved for status and calls to action. Typography uses the agreed sans-serif stack with generous
-              hierarchy and accessible contrast.
+              The official lockup — shopping trolley, WINDELS wordmark and &ldquo;MarketPlace Community&rdquo; — sits on the
+              brand orange field (<code>#E67817</code>) and is used everywhere on white and dark surfaces. Interface
+              chrome keeps the deep violet and slate neutrals, with semantic accent colours reserved for status and
+              calls to action. Typography uses the agreed sans-serif stack with generous hierarchy and accessible
+              contrast.
             </p>
           ),
         },

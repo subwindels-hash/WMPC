@@ -29,7 +29,7 @@ export const metadata: Metadata = {
   },
 };
 
-export const viewport: Viewport = { themeColor: '#5b21b6', width: 'device-width', initialScale: 1 };
+export const viewport: Viewport = { themeColor: '#e67817', width: 'device-width', initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return <html lang="en-NG"><body className="font-sans antialiased bg-gray-50 text-gray-900"><Providers>{children}</Providers></body></html>;

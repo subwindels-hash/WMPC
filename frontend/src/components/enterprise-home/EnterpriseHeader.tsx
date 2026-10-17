@@ -14,17 +14,12 @@ import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
 import type { HomeCategory, HomeLiveStream, HomeVendor } from '@/components/marketplace-home/types';
 import { formatNaira } from '@/lib/constants';
 import type { EnterpriseService, EnterpriseStore } from './types';
+import { BrandLockup } from '@/components/brand/BrandLogo';
 
 export function EnterpriseBrand({ compact = false }: { compact?: boolean }) {
   return (
     <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label="Windels Marketplace Community home">
-      <span className={`flex ${compact ? 'h-9 w-11' : 'h-10 w-12'} items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-violet-700 via-indigo-600 to-fuchsia-500 text-lg font-black text-white shadow-sm`}>
-        <span className="-mr-1 -rotate-12">W</span><span className="rotate-12">W</span>
-      </span>
-      <span className="min-w-0">
-        <strong className={`block truncate font-extrabold tracking-tight text-slate-900 ${compact ? 'text-lg' : 'text-xl'}`}>WINDELS<span className="text-violet-700"> MARKETPLACE</span></strong>
-        <span className="block truncate text-[9px] font-medium uppercase tracking-[0.14em] text-slate-500">Everything you need. People you can trust.</span>
-      </span>
+      <BrandLockup className={compact ? 'h-8' : 'h-8 sm:h-9'} />
     </Link>
   );
 }

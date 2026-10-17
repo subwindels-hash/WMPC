@@ -10,6 +10,7 @@ import { DASHBOARD_ROUTES, ROLE_LABELS } from '@/lib/constants';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import Alert from '@/components/ui/Alert';
+import { BrandLockup } from '@/components/brand/BrandLogo';
 
 interface PortalLoginFormProps {
   portalRole: string;
@@ -87,19 +88,8 @@ export default function PortalLoginForm({
 
       <div className="relative w-full max-w-md">
         <div className="text-center">
-          <Link href="/" className="inline-flex items-center gap-2.5" aria-label="Windels Marketplace Community home">
-            <span className="flex h-12 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 via-indigo-500 to-fuchsia-500 px-3 text-xl font-black text-white">
-              <span className="-mr-1 -rotate-12">W</span>
-              <span className="rotate-12">W</span>
-            </span>
-            <span className="text-left">
-              <strong className="block text-sm font-extrabold leading-none tracking-tight text-white">
-                WINDELS <span className="text-violet-300">MARKETPLACE</span>
-              </strong>
-              <span className="mt-1 block text-[9px] font-semibold uppercase tracking-[0.18em] text-slate-400">
-                Shop. Sell. Succeed.
-              </span>
-            </span>
+          <Link href="/" className="inline-flex items-center" aria-label="Windels Marketplace Community home">
+            <BrandLockup className="h-10" priority />
           </Link>
           <h1 className="mt-6 text-2xl font-black text-white">{displayTitle}</h1>
           <p className="mt-2 text-sm text-slate-400">{displayDescription}</p>

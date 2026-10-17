@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ROLE_LABELS } from '@/lib/constants';
+import { BrandLockup } from '@/components/brand/BrandLogo';
 
 export const metadata: Metadata = {
   title: 'Sign in to your account',
@@ -25,17 +26,8 @@ export default function PortalPage() {
 
       <div className="relative mx-auto max-w-5xl">
         <header className="text-center">
-          <Link href="/" className="inline-flex items-center gap-2.5" aria-label="Windels Marketplace Community home">
-            <span className="flex h-12 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 via-indigo-500 to-fuchsia-500 px-3 text-xl font-black text-white">
-              <span className="-mr-1 -rotate-12">W</span>
-              <span className="rotate-12">W</span>
-            </span>
-            <span className="text-left">
-              <strong className="block text-sm font-extrabold leading-none tracking-tight text-white">
-                WINDELS <span className="text-violet-300">MARKETPLACE</span>
-              </strong>
-              <span className="mt-1 block text-[9px] font-semibold uppercase tracking-[0.18em] text-slate-400">Shop. Sell. Succeed.</span>
-            </span>
+          <Link href="/" className="inline-flex items-center" aria-label="Windels Marketplace Community home">
+            <BrandLockup className="h-10" priority />
           </Link>
           <h1 className="mt-7 text-3xl font-black tracking-tight sm:text-4xl">Choose your account</h1>
           <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-slate-400">

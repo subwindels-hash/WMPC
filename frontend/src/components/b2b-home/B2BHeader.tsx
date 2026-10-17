@@ -12,6 +12,7 @@ import NotificationBell from '@/components/notifications/NotificationBell';
 import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
 import { parseNaturalLanguage } from '@/components/enterprise-home/EnterpriseHeader';
 import { CURRENCIES, LANGUAGES, initCurrencyRates, loadCurrency, loadLanguage, saveCurrency, saveLanguage } from '@/components/sourcing-home/preferences';
+import { BrandLockup } from '@/components/brand/BrandLogo';
 
 function CurrencySelector() {
   const [code, setCode] = useState(loadCurrency());
@@ -98,13 +99,7 @@ export function UtilityBar() {
 export function B2BBrand() {
   return (
     <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label="Windels Marketplace Community home">
-      <span className="flex h-11 w-13 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-violet-700 via-indigo-600 to-fuchsia-500 px-3 text-xl font-black text-white shadow-sm">
-        <span className="-mr-1 -rotate-12">W</span><span className="rotate-12">W</span>
-      </span>
-      <span className="min-w-0">
-        <strong className="block truncate text-base font-extrabold leading-tight tracking-tight text-slate-900 sm:text-lg">WINDELS</strong>
-        <span className="block truncate text-[9px] font-bold uppercase tracking-[0.14em] text-violet-700">Marketplace Community</span>
-      </span>
+      <BrandLockup className="h-8 sm:h-9" />
     </Link>
   );
 }
