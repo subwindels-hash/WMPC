@@ -94,7 +94,7 @@ export default function StreamProductPage() {
             ) : isAuthenticated ? (
               <p className="mt-4 text-[11px] text-primary-200">Playback tracking is on — your position is saved automatically.</p>
             ) : (
-              <Link href={`/login?redirect=/stream/${id}`} className="mt-4 inline-block rounded-lg bg-primary-600 px-4 py-2 text-xs font-bold text-white hover:bg-primary-600">
+              <Link href={`/login?redirect=/stream/${id}`} className="mt-4 inline-block rounded-lg bg-primary-600 px-4 py-2 text-xs font-bold text-white hover:bg-primary-700">
                 Sign in to watch
               </Link>
             )}

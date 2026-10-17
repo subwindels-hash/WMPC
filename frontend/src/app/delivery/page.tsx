@@ -78,7 +78,7 @@ export default function DeliveryPage() {
         </div>
         <div className="mt-4 flex flex-wrap gap-2 sm:mt-0">
           <Link href="/contact" className="rounded-lg bg-white px-4 py-2 text-xs font-bold text-slate-950 hover:bg-primary-100">Talk to logistics</Link>
-          <Link href="/services" className="rounded-lg bg-primary-600 px-4 py-2 text-xs font-bold text-white hover:bg-primary-600">Browse services</Link>
+          <Link href="/services" className="rounded-lg bg-primary-600 px-4 py-2 text-xs font-bold text-white hover:bg-primary-700">Browse services</Link>
         </div>
       </section>
     </PublicFeaturePage>

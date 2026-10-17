@@ -16,7 +16,7 @@ export default function OfflinePage() {
           on this device. Reconnect to browse, buy and message.
         </p>
         <div className="mt-6 flex flex-col gap-2">
-          <Link href="/store" className="rounded-lg bg-primary-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-primary-600">Retry the store</Link>
+          <Link href="/store" className="rounded-lg bg-primary-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-primary-700">Retry the store</Link>
           <Link href="/help" className="rounded-lg bg-white/10 px-5 py-2.5 text-sm font-bold text-white ring-1 ring-white/15 hover:bg-white/20">Read offline help</Link>
         </div>
       </div>

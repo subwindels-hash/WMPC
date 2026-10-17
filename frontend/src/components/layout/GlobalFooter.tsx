@@ -48,30 +48,37 @@ export default function GlobalFooter() {
           </div>
           <Link
             href={isAuthenticated ? '/profile#newsletter' : '/login?redirect=%2Fprofile%23newsletter'}
-            className="rounded-lg bg-primary-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-primary-600"
+            className="rounded-lg bg-primary-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-primary-700"
           >
             {isAuthenticated ? 'Manage email preferences' : 'Sign in to choose email updates'}
           </Link>
         </div>
       </div>
 
-      {/* Link columns (generated from the same registry as the menu).
-          The extra bottom padding keeps the closing credits clear of the
-          floating controls at the bottom of every page: the "Ask WMPC AI"
-          launcher and, below xl, the mobile bottom nav. Without it they
-          covered the credit and legal links. */}
+      {/* Brand row + link columns (the columns are generated from the same
+          registry as the menu). The extra bottom padding keeps the closing
+          credits clear of the floating controls at the bottom of every page:
+          the "Ask WMPC AI" launcher and, below xl, the mobile bottom nav.
+          Without it they covered the credit and legal links. */}
       <div className="mx-auto max-w-[1600px] px-4 pb-28 pt-10 sm:px-6 sm:pb-24 lg:px-8 xl:pb-24">
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,3.5fr)]">
+        {/* Brand row: the lockup with the one-line marketplace description
+            reading straight beside it, so the sentence sits on the logo's
+            baseline across the full footer width instead of wrapping inside
+            the narrow link column. Phones stack it. */}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-6">
+          <Link href="/" className="flex shrink-0 items-center" aria-label="Windels Marketplace Community home">
+            <BrandLockup className="h-10 sm:h-11" />
+            <span className="sr-only">Shop. Sell. Succeed — worldwide.</span>
+          </Link>
+          <p className="min-w-0 max-w-3xl text-xs leading-5 text-slate-400">
+            WMPC is a global professional e-commerce marketplace connecting verified vendors, creators and service
+            providers with buyers everywhere — with buyer protection, escrow-backed payments and tracked delivery.
+          </p>
+        </div>
+
+        <div className="mt-7 grid gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,3.5fr)]">
           <div>
-            <Link href="/" className="flex items-center" aria-label="Windels Marketplace Community home">
-              <BrandLockup className="h-10 sm:h-11" />
-              <span className="sr-only">Shop. Sell. Succeed — worldwide.</span>
-            </Link>
-            <p className="mt-4 max-w-sm text-xs leading-5 text-slate-400">
-              WMPC is a global professional e-commerce marketplace connecting verified vendors, creators and service
-              providers with buyers everywhere — with buyer protection, escrow-backed payments and tracked delivery.
-            </p>
-            <ul className="mt-5 space-y-1.5 text-xs text-slate-400">
+            <ul className="space-y-1.5 text-xs text-slate-400">
               <li>🛡️ Buyer protection &amp; escrow on eligible orders</li>
               <li>🚚 Tracked local &amp; international delivery</li>
               <li>⭐ Verified vendors &amp; transparent ratings</li>

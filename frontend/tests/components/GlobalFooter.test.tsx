@@ -31,3 +31,22 @@ describe('global footer credit', () => {
     expect(copyright.compareDocumentPosition(credit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
+
+describe('footer brand row', () => {
+  it('places the marketplace description beside the footer logo on one line', () => {
+    render(
+      <Provider store={store}>
+        <GlobalFooter />
+      </Provider>,
+    );
+
+    const logo = screen.getByRole('link', { name: 'Windels Marketplace Community home' });
+    const description = screen.getByText(/WMPC is a global professional e-commerce marketplace/);
+
+    expect(description).toHaveTextContent(
+      'WMPC is a global professional e-commerce marketplace connecting verified vendors, creators and service providers with buyers everywhere — with buyer protection, escrow-backed payments and tracked delivery.',
+    );
+    // Same row: the description is a sibling of the logo link.
+    expect(logo.parentElement).toBe(description.parentElement);
+  });
+});

@@ -181,7 +181,7 @@ export default function GlobalMenu() {
                   <Link
                     href={ALL_PAGES_ENTRY.href}
                     onClick={() => setOpen(false)}
-                    className="rounded-lg bg-primary-600 px-4 py-2 text-[11px] font-bold text-white hover:bg-primary-600"
+                    className="rounded-lg bg-primary-600 px-4 py-2 text-[11px] font-bold text-white hover:bg-primary-700"
                   >
                     Browse the full site directory →
                   </Link>

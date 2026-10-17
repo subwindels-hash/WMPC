@@ -27,7 +27,7 @@ export default function SiteDirectory() {
           </p>
           <div className="mt-6 flex flex-wrap gap-2">
             <Link href="/products" className="rounded-lg bg-white px-4 py-2 text-xs font-bold text-slate-950 hover:bg-primary-100">Start shopping</Link>
-            <Link href="/sell" className="rounded-lg bg-primary-600 px-4 py-2 text-xs font-bold text-white hover:bg-primary-600">Start selling</Link>
+            <Link href="/sell" className="rounded-lg bg-primary-600 px-4 py-2 text-xs font-bold text-white hover:bg-primary-700">Start selling</Link>
             <Link href="/help" className="rounded-lg bg-white/10 px-4 py-2 text-xs font-bold text-white ring-1 ring-white/20 hover:bg-white/20">Get help</Link>
           </div>
         </div>

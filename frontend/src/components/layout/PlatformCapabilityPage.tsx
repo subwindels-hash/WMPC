@@ -201,7 +201,7 @@ export default function PlatformCapabilityPage({
         </div>
         <div className="mt-4 flex flex-wrap gap-2 sm:mt-0">
           <Link href="/contact" className="rounded-lg bg-white px-4 py-2 text-xs font-bold text-slate-950 hover:bg-primary-100">Book a demo</Link>
-          <Link href="/sell" className="rounded-lg bg-primary-600 px-4 py-2 text-xs font-bold text-white hover:bg-primary-600">Start selling</Link>
+          <Link href="/sell" className="rounded-lg bg-primary-600 px-4 py-2 text-xs font-bold text-white hover:bg-primary-700">Start selling</Link>
         </div>
       </section>
     </PublicFeaturePage>
