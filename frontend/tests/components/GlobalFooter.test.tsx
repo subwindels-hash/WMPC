@@ -75,7 +75,13 @@ describe('footer trust row', () => {
     // Sits directly below the logo row, outside the link columns.
     const logo = screen.getByRole('link', { name: 'Windels Marketplace Community home' });
     expect(logo.compareDocumentPosition(promises) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(promises.previousElementSibling?.contains(logo)).toBe(true);
     expect(promises.querySelector('a')).toBeNull();
+
+    // A white hairline divides the logo row from the trust points.
+    const divider = screen.getByTestId('footer-brand-divider');
+    expect(divider).toHaveClass('bg-white/25');
+    expect(divider).toHaveAttribute('aria-hidden', 'true');
+    expect(divider.previousElementSibling?.contains(logo)).toBe(true);
+    expect(divider.nextElementSibling).toBe(promises);
   });
 });

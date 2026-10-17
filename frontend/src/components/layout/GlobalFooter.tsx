@@ -76,7 +76,10 @@ export default function GlobalFooter() {
           </p>
         </div>
 
-        {/* Trust points run in one straight line directly below the logo row,
+        {/* White hairline dividing the logo row from the trust points. */}
+        <div data-testid="footer-brand-divider" aria-hidden="true" className="mt-5 h-px w-full bg-white/25" />
+
+        {/* Trust points run in one straight line directly below the divider,
             wrapping only when the viewport cannot hold them. */}
         <ul className="mt-4 flex flex-wrap items-center gap-x-8 gap-y-2 text-xs text-slate-400" aria-label="Marketplace promises">
           <li>🛡️ Buyer protection &amp; escrow on eligible orders</li>
