@@ -1,20 +1,42 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
-import FoodVendorCard from './FoodVendorCard';
+import { useDispatch } from 'react-redux';
+import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
+import { addToCart } from '@/store/cartSlice';
+import { cuisineEmoji } from './demoFoodVendors';
 import { useFoodVendors } from './useFoodVendors';
+import type { FoodDish, FoodVendor } from './food.types';
+
+function deliveryEta(vendor: FoodVendor) {
+  return vendor.prepTimeMinutes + 10;
+}
+
+function ratingLabel(vendor: FoodVendor) {
+  return vendor.rating > 0 ? vendor.rating.toFixed(1) : 'New';
+}
+
+function menuHref(vendor: FoodVendor) {
+  return vendor.sample || vendor.id <= 0 ? '/food' : `/stores/${vendor.id}`;
+}
+
+// Same rail behaviour as the "Live Now" card: a horizontal scroll on phones and
+// a compact grid from tablet up, so the section stays one short strip instead
+// of four tall menu cards.
+const RAIL = 'flex gap-3 overflow-x-auto pb-1 md:grid md:grid-cols-2 md:overflow-visible xl:grid-cols-4';
 
 function FoodSkeletons({ count }: { count: number }) {
   return (
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-hidden="true">
+    <div className={RAIL} aria-hidden="true">
       {Array.from({ length: count }).map((_, index) => (
-        <div key={index} className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-          <div className="h-20 animate-pulse bg-amber-100/70" />
-          <div className="space-y-2 p-4">
-            <div className="h-3 w-2/3 animate-pulse rounded bg-slate-100" />
+        <div key={index} className="flex min-w-[270px] items-center gap-2 md:min-w-0">
+          <div className="h-[73px] w-28 shrink-0 animate-pulse rounded-lg bg-amber-50" />
+          <div className="flex-1 space-y-2">
+            <div className="h-2.5 w-3/4 animate-pulse rounded bg-slate-100" />
             <div className="h-2 w-1/2 animate-pulse rounded bg-slate-100" />
-            <div className="h-8 animate-pulse rounded bg-slate-100" />
-            <div className="h-8 animate-pulse rounded bg-slate-100" />
+            <div className="h-2 w-2/3 animate-pulse rounded bg-slate-100" />
+            <div className="h-2 w-1/3 animate-pulse rounded bg-slate-100" />
           </div>
         </div>
       ))}
@@ -23,54 +45,110 @@ function FoodSkeletons({ count }: { count: number }) {
 }
 
 /**
- * Homepage "Food vendors near you" rail — quick food ordering without leaving
- * the storefront. Data comes from the public food-vendor endpoint; sample
- * kitchens keep the section useful on a fresh install (their menus are not
- * orderable, and the footer says so).
+ * Homepage "Food vendors near you" rail — a compact strip in the same shape as
+ * the Live Now card: a small square thumbnail, the kitchen name, cuisines,
+ * rating + delivery estimate and a one-tap quick add for its first available
+ * dish. Full menus live on the /food directory and each vendor's store page.
  */
 export default function FoodQuickOrder({ limit = 4 }: { limit?: number }) {
   const { vendors, loading, sample } = useFoodVendors(limit);
+  const dispatch = useDispatch();
+
+  function quickAdd(vendor: FoodVendor, dish: FoodDish) {
+    if (vendor.sample || vendor.id <= 0 || dish.productId <= 0) return;
+    dispatch(
+      addToCart({
+        productId: dish.productId,
+        vendorId: vendor.id,
+        vendorName: vendor.name,
+        name: dish.name,
+        price: dish.price,
+        image: dish.image ?? undefined,
+        maxStock: dish.stock > 0 ? dish.stock : undefined,
+      }),
+    );
+  }
 
   return (
     <section
       aria-labelledby="food-vendors-heading"
-      className="rounded-2xl border border-amber-200/80 bg-gradient-to-br from-white via-white to-amber-50/70 p-4 shadow-sm"
+      className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm"
     >
-      <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="text-[9px] font-black uppercase tracking-[0.2em] text-amber-700">🍲 Quick food order</p>
-          <h2 id="food-vendors-heading" className="mt-1 text-base font-extrabold text-slate-900 sm:text-lg">
-            Food vendors near you
-          </h2>
-          <p className="mt-0.5 text-[11px] leading-4 text-slate-500">
-            Hot meals, local dishes and fresh bowls delivered from verified kitchens near your saved address.
-          </p>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <span className="hidden rounded-full bg-white px-3 py-1.5 text-[10px] font-bold text-slate-600 ring-1 ring-slate-200 sm:inline-flex">
-            ⚡ Ready in 15–40 min
-          </span>
-          <Link
-            href="/food"
-            className="rounded-full border border-amber-300 bg-white px-3 py-1.5 text-[10px] font-bold text-amber-800 transition hover:bg-amber-100"
-          >
-            View all food vendors
-          </Link>
-        </div>
+      <div className="flex items-center justify-between gap-2 px-1 pb-2">
+        <h2 id="food-vendors-heading" className="text-sm font-extrabold text-slate-900">
+          Food vendors near you
+        </h2>
+        <Link href="/food" aria-label="View all food vendors" className="shrink-0 text-[10px] font-bold text-violet-700">
+          See All
+        </Link>
       </div>
 
       {loading ? (
         <FoodSkeletons count={limit} />
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {vendors.map((vendor) => (
-            <FoodVendorCard key={vendor.id} vendor={vendor} />
-          ))}
+        <div className={RAIL}>
+          {vendors.map((vendor) => {
+            const quickDish = vendor.dishes.find((dish) => dish.stock > 0);
+            return (
+              <div key={vendor.id} className="flex min-w-[270px] items-center gap-2 md:min-w-0">
+                <Link href={menuHref(vendor)} className="group flex min-w-0 flex-1 items-center gap-2">
+                  <div className="relative h-[73px] w-28 shrink-0 overflow-hidden rounded-lg bg-gradient-to-br from-amber-100 via-orange-50 to-rose-50">
+                    {vendor.logo ? (
+                      <Image src={vendor.logo} alt="" width={112} height={73} className="h-full w-full object-cover" />
+                    ) : (
+                      <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center text-3xl drop-shadow-sm">
+                        {cuisineEmoji(vendor)}
+                      </span>
+                    )}
+                    <span
+                      className={`absolute left-1 top-1 rounded px-1.5 py-0.5 text-[8px] font-black ${
+                        vendor.isOpen ? 'bg-emerald-600 text-white' : 'bg-slate-700 text-white'
+                      }`}
+                    >
+                      {vendor.isOpen ? 'OPEN' : 'CLOSED'}
+                    </span>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="truncate text-[11px] font-bold leading-4 text-slate-900 group-hover:text-amber-700">
+                      {vendor.name}
+                      {vendor.isVerified && (
+                        <span aria-label="Verified vendor" className="ml-1 text-emerald-600">
+                          ✓
+                        </span>
+                      )}
+                    </h3>
+                    <p className="mt-0.5 truncate text-[9px] text-slate-500">{vendor.cuisines.join(' · ')}</p>
+                    <p className="mt-0.5 flex items-center gap-0.5 text-[9px] text-slate-500">
+                      <MarketplaceIcon name="star" className="h-3 w-3 fill-amber-400 text-amber-400" />
+                      <span>{ratingLabel(vendor)}</span>
+                      <span aria-hidden="true" className="mx-1 text-slate-300">·</span>
+                      <span>⏱ {deliveryEta(vendor)} min</span>
+                    </p>
+                    <span className="mt-1 inline-flex items-center gap-1 text-[9px] font-bold text-violet-700">
+                      {vendor.sample ? 'Browse kitchens' : 'Order now'}
+                      <MarketplaceIcon name="arrowRight" className="h-3 w-3" />
+                    </span>
+                  </div>
+                </Link>
+                {!vendor.sample && vendor.id > 0 && quickDish && (
+                  <button
+                    type="button"
+                    onClick={() => quickAdd(vendor, quickDish)}
+                    aria-label={`Add ${quickDish.name} to cart`}
+                    title={`Quick add ${quickDish.name}`}
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-violet-700 text-white transition hover:bg-violet-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700"
+                  >
+                    <MarketplaceIcon name="plus" className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
 
       {!loading && sample && (
-        <p className="mt-3 border-t border-amber-100 pt-2 text-[9px] leading-4 text-slate-500">
+        <p className="mt-2 border-t border-slate-100 pt-2 text-[9px] leading-4 text-slate-500">
           These are sample kitchens. Verified food vendors appear here automatically once they publish a menu.{' '}
           <Link href="/vendor/kitchen" className="font-bold text-amber-700 hover:text-amber-800">
             Publish your menu →

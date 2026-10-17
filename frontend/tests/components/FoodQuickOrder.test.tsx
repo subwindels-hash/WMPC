@@ -46,6 +46,9 @@ describe('homepage food vendors — quick order', () => {
     expect(screen.getByRole('heading', { name: /Abuja Grill House/ })).toBeVisible();
     expect(screen.getByText('Grills · Nigerian')).toBeVisible();
     expect(screen.getByText('⏱ 25 min')).toBeVisible(); // 15 min prep + 10 min delivery
+    expect(screen.getByRole('link', { name: /Abuja Grill House/ })).toHaveAttribute('href', '/stores/77');
+    // Compact Live-Now-style rail: no dish rows on the homepage.
+    expect(screen.queryByText('Peppered chicken')).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Add Peppered chicken to cart' }));
 
@@ -63,10 +66,12 @@ describe('homepage food vendors — quick order', () => {
 
     expect(await screen.findByText('Mama Nkechi Kitchen')).toBeVisible();
     expect(screen.getByText('Suya Republic')).toBeVisible();
-    expect(screen.getAllByText('Sample menu').length).toBe(4);
     expect(screen.queryByRole('button', { name: /^Add .* to cart$/ })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'View all food vendors' })).toHaveAttribute('href', '/food');
+    expect(screen.getByRole('link', { name: /Mama Nkechi Kitchen/ })).toHaveAttribute('href', '/food');
     expect(screen.getByText(/These are sample kitchens/)).toBeVisible();
+    // The strip shows all four sample kitchens without any dish list.
+    expect(screen.queryByText('Jollof rice & grilled chicken')).not.toBeInTheDocument();
   });
 
   it('keeps the sample kitchens when the food API is unreachable', async () => {
