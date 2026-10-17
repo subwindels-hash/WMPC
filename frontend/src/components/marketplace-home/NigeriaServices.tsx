@@ -5,10 +5,12 @@ import Link from 'next/link';
 /**
  * Nigeria quick-services strip.
  *
- * Sits directly below the hero (Live Now) on the marketplace homepage and
- * links straight into the matching entry of /services — airtime, data,
- * electricity, cable TV, water, gas, internet and school fees. Each service
- * tile is a deep link (`/services?type=…`) that opens the ready-to-buy form.
+ * Sits directly below the hero (Live Now) on the marketplace homepage. It is a
+ * single swipeable rail — on every screen size — so the full service catalogue
+ * (airtime, data, utilities, identity, business, messaging and social media
+ * marketing) stays one short strip instead of a tall grid. Each tile deep
+ * links into the matching /services entry (`?type=…`), which opens the quote
+ * form ready to fill.
  */
 const SERVICES = [
   { type: 'AIRTIME', label: 'Airtime', icon: '📱' },
@@ -19,6 +21,22 @@ const SERVICES = [
   { type: 'GAS', label: 'Gas', icon: '🔥' },
   { type: 'INTERNET', label: 'Internet', icon: '🌐' },
   { type: 'EDUCATION', label: 'School fees', icon: '🎓' },
+  { type: 'SMM', label: 'Social media', name: 'Social media marketing', icon: '📣' },
+  { type: 'BULK_SMS', label: 'Bulk SMS', icon: '💬' },
+  { type: 'FLIGHT', label: 'Flights', icon: '✈️' },
+  { type: 'NIN_BVN', label: 'NIN / BVN', icon: '🪪' },
+  { type: 'CAC', label: 'CAC', icon: '🏢' },
+  { type: 'TRADEMARK', label: 'Trademark', icon: '™️' },
+  { type: 'VTU', label: 'VTU top-up', icon: '📲' },
+  { type: 'VIRTUAL_NUMBER', label: 'Virtual number', icon: '☎️' },
+  { type: 'VOIP', label: 'VoIP calls', icon: '🎧' },
+  { type: 'SMS', label: 'SMS', icon: '✉️' },
+  { type: 'WHATSAPP', label: 'WhatsApp', icon: '🟢' },
+  { type: 'EMAIL', label: 'Email', icon: '📧' },
+  { type: 'OTP', label: 'OTP', icon: '🔐' },
+  { type: 'ESIM', label: 'eSIM', icon: '🌍' },
+  { type: 'BANK_WITHDRAWAL', label: 'Bank withdrawal', icon: '🏦' },
+  { type: 'USAGE_MONITORING', label: 'Usage', icon: '📊' },
 ] as const;
 
 function NigeriaFlag() {
@@ -53,12 +71,19 @@ export default function NigeriaServices() {
         </Link>
       </div>
 
-      <div className="flex gap-2 overflow-x-auto pb-1 sm:grid sm:grid-cols-4 sm:overflow-visible lg:grid-cols-8">
+      {/* One rail at every breakpoint: users swipe or scroll left ↔ right to
+          reach the next icons instead of the strip wrapping into a tall grid. */}
+      <div
+        data-testid="nigeria-services-rail"
+        className="flex snap-x snap-mandatory gap-2 overflow-x-auto rounded-lg pb-1"
+      >
         {SERVICES.map((service) => (
           <Link
             key={service.type}
             href={`/services?type=${service.type}`}
-            className="group flex min-w-[66px] flex-col items-center justify-center gap-1 rounded-lg border border-slate-100 bg-slate-50 px-2 py-2 text-center transition hover:border-emerald-300 hover:bg-emerald-50 sm:min-w-0"
+            aria-label={'name' in service ? service.name : undefined}
+            title={'name' in service ? service.name : service.label}
+            className="group flex min-w-[76px] snap-start flex-col items-center justify-center gap-1 rounded-lg border border-slate-100 bg-slate-50 px-2 py-2 text-center transition hover:border-emerald-300 hover:bg-emerald-50"
           >
             <span aria-hidden="true" className="text-lg leading-5">
               {service.icon}
