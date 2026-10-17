@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import Card from '@/components/ui/Card';
@@ -14,7 +14,8 @@ function LaunchReadiness() {
   const [queue, setQueue] = useState<Record<string, QueueCounts> | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  const load = useCallback(() => {
+    setLoading(true);
     Promise.all([
       api.get('/admin/launch-readiness').catch(() => null),
       api.get('/admin/queue-status').catch(() => null),
@@ -25,11 +26,25 @@ function LaunchReadiness() {
     });
   }, []);
 
+  useEffect(() => {
+    load();
+  }, [load]);
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">Launch readiness &amp; DR</h1>
-        <p className="text-sm text-gray-500">Production-readiness gates + background job queue health.</p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">Launch readiness &amp; DR</h1>
+          <p className="text-sm text-gray-500">Production-readiness gates + background job queue health.</p>
+        </div>
+        <button
+          type="button"
+          onClick={load}
+          disabled={loading}
+          className="rounded bg-slate-900 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
+        >
+          Re-run Readiness Audit
+        </button>
       </div>
 
       <Card title="Readiness checklist">
@@ -89,3 +104,4 @@ export default function LaunchReadinessPage() {
     </ProtectedRoute>
   );
 }
+
