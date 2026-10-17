@@ -79,6 +79,22 @@ describe('human handoff enforcement', () => {
   });
 });
 
+describe('customer-requested handoff files a real support case', () => {
+  it('opens a support ticket and an escalation case before flipping the session', () => {
+    const source = fs.readFileSync(path.join(root, 'services/commerceAssistant.service.ts'), 'utf8');
+    const start = source.indexOf('export async function escalateSession');
+    // escalateSession is the last export in the file.
+    const body = source.slice(start);
+    expect(body).toContain('createSupportTicket');
+    expect(body).toContain('escalationCase.create');
+    expect(body).toContain("reason: 'HUMAN_REQUESTED'");
+    expect(body).toContain("status: 'ESCALATED'");
+    // The ticket must be opened BEFORE the session is marked escalated.
+    expect(body.indexOf('createSupportTicket')).toBeLessThan(body.indexOf("status: 'ESCALATED'"));
+    expect(body).toContain('supportTicketId');
+  });
+});
+
 describe('orchestration schema', () => {
   const migration = fs.readFileSync(
     path.join('prisma/migrations/20261017000000_ai_workforce_orchestration/migration.sql'),

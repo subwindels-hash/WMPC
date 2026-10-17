@@ -137,8 +137,8 @@ fraud · consentPrivacy · workflow · notification · search · product · orde
 |---|---|---|
 | Backend typecheck | `npm run typecheck` | ✅ clean (3328 MiB budget) |
 | Frontend typecheck | `npx tsc --noEmit` | ✅ clean |
-| Backend suite | `npx vitest run --maxWorkers=2` | ✅ **213 files / 2586 tests passed**, 0 failed, 48 DB-gated files skipped |
-| New AI tests | `npx vitest run tests/aiWorkforce*` | ✅ **71 passed** (53 orchestration + 18 wiring) |
+| Backend suite | `npx vitest run --maxWorkers=2` | ✅ **213 files / 2587 tests passed**, 0 failed, 48 DB-gated files skipped |
+| New AI tests | `npx vitest run tests/aiWorkforce*` | ✅ **72 passed** (53 orchestration + 19 wiring) |
 | Frontend suite | `npx vitest run` | ✅ 21 files / 255 passed |
 | Lint | gate criterion #03 | ✅ 0 errors (backend + frontend) |
 | Baseline drift | `npm run db:migrate:baseline:check` | ✅ byte-identical |

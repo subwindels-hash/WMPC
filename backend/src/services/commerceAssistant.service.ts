@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
-import { PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
 import { authIdentityContext } from './auth.service.js';
@@ -372,12 +372,40 @@ export async function submitFeedback(userId: number, messageId: number, rating: 
 
 export async function escalateSession(userId: number, sessionKey: string) {
   const tenantId = await resolveAssistantUserTenant(userId);
+
+  const session = await withTenantContext(getServiceContext('commerceAssistant.service', { tenantId }), (dbtx) =>
+    dbtx.commerceAssistantSession.findFirst({ where: { session_key: sessionKey, user_id: userId } }),
+  );
+  if (!session) throw createError(404, 'SESSION_NOT_FOUND', 'Conversation not found');
+
+  // Open the ticket through the existing support service FIRST. Filing the
+  // handoff is the point of the request, so a failure here must fail loudly
+  // rather than leave a conversation marked escalated with nobody watching.
+  const { createSupportTicket } = await import('./customer360.service.js');
+  const ticket = await createSupportTicket(
+    userId,
+    `AI assistant handoff · ${session.title}`.slice(0, 180),
+    `Customer requested a human during an AI Commerce Assistant conversation (session ${sessionKey}). ` +
+      'The assistant has stopped replying; the conversation context remains attached to this session.',
+    'HIGH',
+  );
+
   return withTenantContext(getServiceContext('commerceAssistant.service', { tenantId }), async (dbtx) => {
-    const session = await dbtx.commerceAssistantSession.findFirst({ where: { session_key: sessionKey, user_id: userId } });
-    if (!session) throw createError(404, 'SESSION_NOT_FOUND', 'Conversation not found');
+    const escalation = await dbtx.escalationCase.create({
+      data: withTenantId({
+        reason: 'HUMAN_REQUESTED',
+        customer_info: { userId, sessionKey } as unknown as Prisma.InputJsonValue,
+        references: { supportTicketId: ticket.id, sessionKey } as unknown as Prisma.InputJsonValue,
+        ai_analysis: { source: 'commerce_assistant', sessionId: session.id } as unknown as Prisma.InputJsonValue,
+        recommended_action: 'Reply as a human agent; AI replies stay paused for this session until an admin hands it back.',
+        status: 'OPEN',
+      }),
+    });
+
     await dbtx.commerceAssistantMessage.create({
       data: withTenantId({ tenant_id: tenantId, session_id: session.id, role: 'SYSTEM', content: 'Escalated to a human agent with full conversation context.', intent: 'FALLBACK', grounded: false }),
     });
-    return dbtx.commerceAssistantSession.update({ where: { id: session.id }, data: { status: 'ESCALATED', updated_at: new Date() } });
+    const updated = await dbtx.commerceAssistantSession.update({ where: { id: session.id }, data: { status: 'ESCALATED', updated_at: new Date() } });
+    return { ...updated, supportTicketId: ticket.id, escalationCaseId: escalation.id };
   });
 }

@@ -426,7 +426,9 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // Re-pinned again the same day (admin controls): 1045 -> 1047 spans for
     // setAgentStatus and setAgentToolEnabled. Both write to the agent registry
     // row and both are tenant-scoped; file count is unchanged.
-    expect(spans).toBe(1047);
+    // +1 for the read that verifies conversation ownership before
+    // escalateSession files a support ticket (1048).
+    expect(spans).toBe(1048);
     expect(files).toBe(233);
   });
 
