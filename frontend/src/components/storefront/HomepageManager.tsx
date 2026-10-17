@@ -27,8 +27,9 @@ interface HeroSlide {
 }
 
 const MARKETPLACE_SECTION_LABELS: Record<string, string> = {
-  hero: 'Hero / Live / Subscriptions', trust: 'Trust bar', popularCategories: 'Popular categories',
-  featuredProducts: 'Featured products', promotions: 'Promotional cards', topVendors: 'Top vendors', announcements: 'Announcements',
+  hero: 'Hero / Live / Subscriptions', nigeriaServices: 'Nigeria services (airtime & bills)', trust: 'Trust bar', foodVendors: 'Food vendors (quick order)',
+  popularCategories: 'Popular categories', featuredProducts: 'Featured products', promotions: 'Promotional cards',
+  topVendors: 'Top vendors', announcements: 'Announcements',
 };
 
 const ENTERPRISE_SECTION_LABELS: Record<string, string> = {
@@ -290,9 +291,19 @@ export default function HomepageManager() {
                 const labels = sectionLabels(hp.template);
                 const fallback: MarketplaceSection[] = Object.keys(labels).map((key, order) => ({ key, enabled: true, order: (order + 1) * 10 }));
                 const rawSections: unknown[] = Array.isArray((hp.config as any)?.sections) ? (hp.config as any).sections : fallback;
-                const sections: MarketplaceSection[] = rawSections
+                const configured: MarketplaceSection[] = rawSections
                   .map((section: any) => ({ key: String(section.key), enabled: section.enabled !== false, order: Number(section.order ?? 0) }))
+                  .filter((section: MarketplaceSection) => Boolean(section.key))
                   .sort((a: MarketplaceSection, b: MarketplaceSection) => a.order - b.order);
+                // Sections added after a homepage was saved (e.g. the food
+                // vendor rail) still need a visibility toggle for admins.
+                const configuredKeys = new Set(configured.map((section: MarketplaceSection) => section.key));
+                const sections: MarketplaceSection[] = [
+                  ...configured,
+                  ...fallback
+                    .filter((section: MarketplaceSection) => !configuredKeys.has(section.key))
+                    .map((section: MarketplaceSection, index: number) => ({ ...section, order: (configured.length + index + 1) * 10 })),
+                ];
                 const update = (next: MarketplaceSection[]) => saveMarketplaceSections(hp, next.map((section: MarketplaceSection, index: number) => ({ ...section, order: (index + 1) * 10 })));
                 return <div className="mt-3 space-y-2 rounded-lg bg-white/70 p-2"><div className="space-y-1">{sections.map((section, index) => <div key={section.key} className="flex items-center gap-1 text-[10px]"><input type="checkbox" checked={section.enabled} onChange={() => update(sections.map(item => item.key === section.key ? { ...item, enabled: !item.enabled } : item))}/><span className="min-w-0 flex-1 truncate">{labels[section.key] ?? section.key}</span><button disabled={index === 0} onClick={() => { const next = [...sections]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; update(next); }} className="rounded border px-1 disabled:opacity-30" aria-label={`Move ${section.key} up`}>↑</button><button disabled={index === sections.length - 1} onClick={() => { const next = [...sections]; [next[index], next[index + 1]] = [next[index + 1], next[index]]; update(next); }} className="rounded border px-1 disabled:opacity-30" aria-label={`Move ${section.key} down`}>↓</button></div>)}</div><MarketplaceHeroEditor homepage={hp} onSave={config => saveMarketplaceConfig(hp, config)}/>{hp.template === 'CHRISTMAS' && <ChristmasCampaignEditor homepage={hp} onSave={config => saveMarketplaceConfig(hp, config)}/>}</div>;
               })()}

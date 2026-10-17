@@ -85,7 +85,7 @@ export default function IdentityVerificationMarketplace() {
             {providers.length === 0 && <div className="text-gray-500">VerificationProvider name/provider_type kyc|kyb|gov_id|face|liveness|aml|business_registry/cost_per_check/avg_latency_ms/success_rate. providerScore = 100 − cost(≤40) − latency(≤30) + success-rate premium. Failover chain: {chain.map(c => `${c.order}.${c.name}`).join(' → ') || 'add providers first'}.</div>}
           </div>
         </div>
-        <div className="border rounded p-4 bg-indigo-50 dark:bg-indigo-900/10">
+        <div className="border rounded p-4 bg-primary-50 dark:bg-primary-900/10">
           <h3 className="font-semibold">Verification Attempts — {attempts.length}</h3>
           <form onSubmit={createAttempt} className="flex gap-2 mt-3 flex-wrap">
             <input className="border rounded p-2 w-16" value={userId} onChange={e => setUserId(e.target.value)} required />

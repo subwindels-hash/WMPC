@@ -25,9 +25,9 @@ export default async function DocPage({ params }: { params: Promise<{ slug: stri
       <section className="border-b border-slate-200 bg-white">
         <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
           <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
-            <Link href="/" className="hover:text-violet-700">Home</Link>
+            <Link href="/" className="hover:text-primary-700">Home</Link>
             <span aria-hidden="true">/</span>
-            <Link href="/docs" className="hover:text-violet-700">Documentation</Link>
+            <Link href="/docs" className="hover:text-primary-700">Documentation</Link>
             {section && (
               <>
                 <span aria-hidden="true">/</span>
@@ -39,7 +39,7 @@ export default async function DocPage({ params }: { params: Promise<{ slug: stri
           {entry.excerpt && <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">{entry.excerpt}</p>}
           <div className="mt-4 flex flex-wrap gap-2">
             <Link href="/docs" className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-50">← All guides</Link>
-            <Link href="/developer" className="rounded-lg bg-violet-700 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-violet-600">Developer platform</Link>
+            <Link href="/developer" className="rounded-lg bg-primary-700 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-primary-700">Developer platform</Link>
             <Link href="/contact" className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-50">Ask a question</Link>
           </div>
         </div>
@@ -48,7 +48,7 @@ export default async function DocPage({ params }: { params: Promise<{ slug: stri
       <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
         <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
           {/* First-party HTML generated at build time from the repository's own documentation. */}
-          <div className="prose prose-sm max-w-none prose-headings:font-extrabold prose-headings:text-slate-900 prose-p:text-slate-600 prose-a:text-violet-700" dangerouslySetInnerHTML={{ __html: entry.html }} />
+          <div className="prose prose-sm max-w-none prose-headings:font-extrabold prose-headings:text-slate-900 prose-p:text-slate-600 prose-a:text-primary-700" dangerouslySetInnerHTML={{ __html: entry.html }} />
         </article>
 
         <section className="mt-6 rounded-2xl bg-slate-950 p-6 text-white sm:flex sm:items-center sm:justify-between">

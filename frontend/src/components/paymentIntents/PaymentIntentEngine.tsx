@@ -144,7 +144,7 @@ export default function PaymentIntentEngine() {
                 <div className="text-gray-500">{i.selected_provider ? `provider ${i.selected_provider}` : 'awaiting routing'} • {i.customer_country}→{i.merchant_country}</div>
                 <div className="flex gap-1 mt-1 flex-wrap">
                   {['PENDING', 'AUTHORIZED', 'SUCCEEDED'].map(s => <button key={s} onClick={() => advance(i.id, s)} className="bg-black text-white px-2 rounded text-xs">→ {s}</button>)}
-                  <button onClick={() => addAttempt(i.id, scored[attempts.filter(a => a.intent_id === i.id).length % scored.length]?.provider ?? 'PAYSTACK')} className="bg-indigo-600 text-white px-2 rounded text-xs">+Attempt</button>
+                  <button onClick={() => addAttempt(i.id, scored[attempts.filter(a => a.intent_id === i.id).length % scored.length]?.provider ?? 'PAYSTACK')} className="bg-primary-600 text-white px-2 rounded text-xs">+Attempt</button>
                   {i.status === 'SUCCEEDED' && <button onClick={() => dispute(i.id)} className="bg-red-600 text-white px-2 rounded text-xs">Dispute</button>}
                 </div>
               </div>
@@ -156,7 +156,7 @@ export default function PaymentIntentEngine() {
           <h3 className="font-semibold">Webhook Gateway + Reconciliation + Disputes</h3>
           <div className="flex gap-2 mt-2 flex-wrap">
             <button onClick={webhook} className="bg-black text-white px-2 rounded text-xs">Simulate Valid Webhook</button>
-            <button onClick={recon} className="bg-indigo-600 text-white px-2 rounded text-xs">Run Reconciliation (₦150 diff)</button>
+            <button onClick={recon} className="bg-primary-600 text-white px-2 rounded text-xs">Run Reconciliation (₦150 diff)</button>
           </div>
           <div className="mt-2 text-xs space-y-1 max-h-32 overflow-auto">
             {webhooks.slice(0, 6).map((w: any) => <div key={w.id} className="p-1.5 bg-gray-50 dark:bg-gray-800 rounded flex justify-between"><span>{w.event_id} — {w.event_type} ({w.provider})</span><span className={w.signature_valid ? 'text-green-600' : 'text-red-600'}>{w.signature_valid ? 'VERIFIED' : 'FAILED'} • {w.status}</span></div>)}

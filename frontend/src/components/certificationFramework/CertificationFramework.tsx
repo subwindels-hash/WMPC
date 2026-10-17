@@ -54,7 +54,7 @@ export default function CertificationFramework() {
           {certs.length === 0 && <div className="text-gray-500">2/3 checklist items → score <b>{cr.score}</b>, gate for {name}: min {gate.minScore} → {gate.passed ? '✓' : '✗ not yet'} (certificationResult + certificationGate). evidenceSufficiency requires URLs for every item. Architecture/security/performance/accessibility/AI-governance/compliance/DR/scalability/marketplace/payment/mobile per release.</div>}
         </div>
       </div>
-      <div className="border rounded p-4 bg-indigo-50 dark:bg-indigo-900/10">
+      <div className="border rounded p-4 bg-primary-50 dark:bg-primary-900/10">
         <h4 className="font-semibold text-sm">Batch 2 — Certification Checklist &amp; Evidence</h4>
         <div className="text-xs mt-2 space-y-1">
           <div>Gate: 2/3 items → score <b>{cr.score}</b>, {name} min {gate.minScore} → {gate.passed ? '✓' : '✗ not yet'} (certificationResult + certificationGate)</div>

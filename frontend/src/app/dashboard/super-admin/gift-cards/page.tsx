@@ -552,7 +552,7 @@ function GiftCardConsole() {
               <Button onClick={runBreakage} variant="secondary" size="sm">Run breakage forecast</Button>
             </div>
             {breakage && (
-              <div className="mb-3 grid grid-cols-2 gap-2 rounded border border-indigo-100 bg-indigo-50 p-3 text-sm lg:grid-cols-4">
+              <div className="mb-3 grid grid-cols-2 gap-2 rounded border border-primary-100 bg-primary-50 p-3 text-sm lg:grid-cols-4">
                 <div><p className="text-xs text-gray-500">Outstanding</p><b>{fmtMoney(breakage.total_outstanding)}</b></div>
                 <div><p className="text-xs text-gray-500">Expected redemptions</p><b>{fmtMoney(breakage.expected_redemptions)}</b></div>
                 <div><p className="text-xs text-gray-500">Forecast breakage</p><b>{fmtMoney(breakage.forecast_breakage)}</b></div>

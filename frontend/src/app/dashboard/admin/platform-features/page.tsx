@@ -65,7 +65,7 @@ const STATUS_META: Record<FeatureStatus, { icon: string; cls: string }> = {
   SUSPENDED: { icon: '🟠', cls: 'bg-orange-100 text-orange-800' },
   MAINTENANCE: { icon: '⚫', cls: 'bg-gray-200 text-gray-800' },
   BETA: { icon: '🔵', cls: 'bg-blue-100 text-blue-800' },
-  COMING_SOON: { icon: '🟣', cls: 'bg-purple-100 text-purple-800' },
+  COMING_SOON: { icon: '🟣', cls: 'bg-slate-100 text-slate-700' },
 };
 
 const ENVIRONMENTS: Environment[] = ['development', 'staging', 'production'];

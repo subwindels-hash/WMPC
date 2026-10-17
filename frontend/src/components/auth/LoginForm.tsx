@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import Alert from '@/components/ui/Alert';
+import { BrandLockup } from '@/components/brand/BrandLogo';
 
 export default function LoginForm() {
   const [email, setEmail] = useState('');
@@ -27,8 +28,8 @@ export default function LoginForm() {
     <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <div className="mx-auto h-12 w-12 bg-primary-600 rounded-xl flex items-center justify-center">
-            <span className="text-white font-bold text-xl">W</span>
+          <div className="flex justify-center">
+            <BrandLockup className="h-10" priority />
           </div>
           <h1 className="mt-4 text-2xl font-bold text-gray-900">Welcome back</h1>
           <p className="mt-2 text-sm text-gray-500">

@@ -28,7 +28,7 @@ export default function GiftCardsPage() {
       path="/gift-cards"
       actions={
         <>
-          <Link href="/gift-cards/external" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-violet-100">
+          <Link href="/gift-cards/external" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-primary-100">
             Browse gift card brands
           </Link>
           <Link href="/help" className="rounded-lg bg-white/10 px-5 py-2.5 text-xs font-bold text-white ring-1 ring-white/20 transition hover:bg-white/20">
@@ -40,7 +40,7 @@ export default function GiftCardsPage() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {STEPS.map(([number, title, copy]) => (
           <div key={title} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-violet-700 text-xs font-black text-white">{number}</span>
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-700 text-xs font-black text-white">{number}</span>
             <h2 className="mt-3 text-sm font-extrabold">{title}</h2>
             <p className="mt-1.5 text-xs leading-5 text-slate-600">{copy}</p>
           </div>
@@ -50,10 +50,10 @@ export default function GiftCardsPage() {
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
-            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-violet-700">Gift for every moment</p>
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary-700">Gift for every moment</p>
             <h2 className="mt-1 text-xl font-extrabold">One card. Endless choices.</h2>
           </div>
-          <Link href="/categories" className="text-[11px] font-bold text-violet-700 hover:underline">Explore the catalogue →</Link>
+          <Link href="/categories" className="text-[11px] font-bold text-primary-700 hover:underline">Explore the catalogue →</Link>
         </div>
         <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {OCCASIONS.map(([icon, title, copy]) => (
@@ -71,26 +71,26 @@ export default function GiftCardsPage() {
       <GiftCardRedemptionGate />
 
       <section className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-2xl bg-gradient-to-br from-violet-700 to-indigo-900 p-6 text-white">
-          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-violet-200">Global brands</p>
+        <div className="rounded-2xl bg-gradient-to-br from-primary-700 to-primary-900 p-6 text-white">
+          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary-200">Global brands</p>
           <h2 className="mt-2 text-xl font-extrabold">Gift cards from around the world</h2>
-          <p className="mt-2 max-w-md text-xs leading-5 text-violet-100">
+          <p className="mt-2 max-w-md text-xs leading-5 text-primary-100">
             Browse denominations from connected international brands, delivered digitally and protected by WMPC
             buyer protection.
           </p>
-          <Link href="/gift-cards/external" className="mt-5 inline-flex rounded-lg bg-white px-4 py-2 text-xs font-bold text-violet-800">
+          <Link href="/gift-cards/external" className="mt-5 inline-flex rounded-lg bg-white px-4 py-2 text-xs font-bold text-primary-800">
             Open the gift card marketplace
           </Link>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-violet-700">Corporate gifting</p>
+          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary-700">Corporate gifting</p>
           <h2 className="mt-2 text-xl font-extrabold">Reward teams and customers at scale</h2>
           <p className="mt-2 text-xs leading-5 text-slate-600">
             Bulk issuance, branded delivery, approval workflows and consolidated reporting for employee rewards,
             loyalty and customer campaigns.
           </p>
           <div className="mt-5 flex flex-wrap gap-2">
-            <Link href="/contact" className="rounded-lg bg-violet-700 px-4 py-2 text-xs font-bold text-white hover:bg-violet-600">Talk to sales</Link>
+            <Link href="/contact" className="rounded-lg bg-primary-700 px-4 py-2 text-xs font-bold text-white hover:bg-primary-700">Talk to sales</Link>
             <Link href="/partners" className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50">Partner with WMPC</Link>
           </div>
         </div>

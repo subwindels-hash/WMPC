@@ -45,10 +45,10 @@ const STATUS_STYLE: Record<string, string> = {
   PARTIAL: 'bg-amber-100 text-amber-800',
   IN_PROGRESS: 'bg-blue-100 text-blue-800',
   PROCESSING: 'bg-blue-50 text-blue-700',
-  CHARGED: 'bg-indigo-50 text-indigo-700',
+  CHARGED: 'bg-primary-50 text-primary-700',
   PENDING: 'bg-gray-100 text-gray-700',
   CANCELED: 'bg-red-100 text-red-800',
-  REFUNDED: 'bg-purple-100 text-purple-800',
+  REFUNDED: 'bg-slate-100 text-slate-700',
   FAILED: 'bg-red-100 text-red-800',
 };
 

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 import { ALL_PAGES_ENTRY, FOOTER_COLUMNS, visibleSections } from '@/lib/navigation';
+import { BrandLockup } from '@/components/brand/BrandLogo';
 
 /**
  * The one professional WMPC footer — generated from the navigation registry
@@ -47,40 +48,49 @@ export default function GlobalFooter() {
           </div>
           <Link
             href={isAuthenticated ? '/profile#newsletter' : '/login?redirect=%2Fprofile%23newsletter'}
-            className="rounded-lg bg-violet-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-violet-500"
+            className="rounded-lg bg-primary-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-primary-700"
           >
             {isAuthenticated ? 'Manage email preferences' : 'Sign in to choose email updates'}
           </Link>
         </div>
       </div>
 
-      {/* Link columns (generated from the same registry as the menu) */}
-      <div className="mx-auto max-w-[1600px] px-4 py-10 sm:px-6 lg:px-8">
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,3.5fr)]">
+      {/* Brand row + link columns (the columns are generated from the same
+          registry as the menu). The extra bottom padding keeps the closing
+          credits clear of the floating controls at the bottom of every page:
+          the "Ask WMPC AI" launcher and, below xl, the mobile bottom nav.
+          Without it they covered the credit and legal links. */}
+      <div className="mx-auto max-w-[1600px] px-4 pb-28 pt-10 sm:px-6 sm:pb-24 lg:px-8 xl:pb-24">
+        {/* Brand row: the lockup with the one-line marketplace description
+            reading straight beside it, so the sentence sits on the logo's
+            baseline across the full footer width instead of wrapping inside
+            the narrow link column. Phones stack it. */}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-6">
+          <Link href="/" className="flex shrink-0 items-center" aria-label="Windels Marketplace Community home">
+            <BrandLockup className="h-10 sm:h-11" />
+            <span className="sr-only">Shop. Sell. Succeed — worldwide.</span>
+          </Link>
+          <p className="min-w-0 max-w-3xl text-xs leading-5 text-slate-400">
+            WMPC is a global professional e-commerce marketplace connecting verified vendors, creators and service
+            providers with buyers everywhere — with buyer protection, escrow-backed payments and tracked delivery.
+          </p>
+        </div>
+
+        {/* White hairline dividing the logo row from the trust points. */}
+        <div data-testid="footer-brand-divider" aria-hidden="true" className="mt-5 h-px w-full bg-white/25" />
+
+        {/* Trust points run in one straight line directly below the divider,
+            wrapping only when the viewport cannot hold them. */}
+        <ul className="mt-4 flex flex-wrap items-center gap-x-8 gap-y-2 text-xs text-slate-400" aria-label="Marketplace promises">
+          <li>🛡️ Buyer protection &amp; escrow on eligible orders</li>
+          <li>🚚 Tracked local &amp; international delivery</li>
+          <li>⭐ Verified vendors &amp; transparent ratings</li>
+          {isAuthenticated && <li>💰 Wallet, orders &amp; refunds in your dashboard</li>}
+        </ul>
+
+        <div className="mt-7 grid gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,3.5fr)]">
           <div>
-            <Link href="/" className="flex items-center gap-2.5" aria-label="Windels Marketplace Community home">
-              <span className="flex h-11 items-center justify-center rounded-xl bg-gradient-to-br from-violet-700 via-indigo-600 to-fuchsia-500 px-3 text-xl font-black text-white">
-                <span className="-mr-1 -rotate-12">W</span>
-                <span className="rotate-12">W</span>
-              </span>
-              <span>
-                <strong className="block text-lg font-extrabold tracking-tight text-white">
-                  WINDELS <span className="text-violet-400">MARKETPLACE</span>
-                </strong>
-                <span className="block text-[9px] font-medium uppercase tracking-[0.18em] text-slate-400">Shop. Sell. Succeed — worldwide.</span>
-              </span>
-            </Link>
-            <p className="mt-4 max-w-sm text-xs leading-5 text-slate-400">
-              WMPC is a global professional e-commerce marketplace connecting verified vendors, creators and service
-              providers with buyers everywhere — with buyer protection, escrow-backed payments and tracked delivery.
-            </p>
-            <ul className="mt-5 space-y-1.5 text-xs text-slate-400">
-              <li>🛡️ Buyer protection &amp; escrow on eligible orders</li>
-              <li>🚚 Tracked local &amp; international delivery</li>
-              <li>⭐ Verified vendors &amp; transparent ratings</li>
-              {isAuthenticated && <li>💰 Wallet, orders &amp; refunds in your dashboard</li>}
-            </ul>
-            <div className="mt-5 flex flex-wrap gap-2 text-[10px] font-bold text-slate-300">
+            <div className="flex flex-wrap gap-2 text-[10px] font-bold text-slate-300">
               {['🌍 Global marketplace', '🗣️ Language preferences', '♿ Accessibility support', '🔐 Account protection'].map((item) => (
                 <span key={item} className="rounded bg-white/5 px-2 py-1 ring-1 ring-white/10">{item}</span>
               ))}
@@ -94,7 +104,7 @@ export default function GlobalFooter() {
                 <ul className="mt-3 space-y-2">
                   {column.links.map((link) => (
                     <li key={link.href + link.label}>
-                      <Link href={link.href} className="text-[11px] leading-4 text-slate-400 transition hover:text-violet-300">
+                      <Link href={link.href} className="text-[11px] leading-4 text-slate-400 transition hover:text-primary-300">
                         {link.label}
                       </Link>
                     </li>
@@ -106,20 +116,21 @@ export default function GlobalFooter() {
         </div>
 
         <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-6 sm:flex-row">
-          <p className="text-[10px] text-slate-500">
-            © {year} Windels Marketplace Community (WMPC). Proudly powered by <span className="font-bold text-slate-400">WIL.®</span> · A WINDELS GROUP company.
-          </p>
+          <div className="text-center text-[10px] text-slate-500 sm:text-left">
+            <p>© {year} Windels Marketplace Community (WMPC)</p>
+            <p className="mt-0.5">Proudly powered by <span className="font-bold text-slate-400">WINDELS GROUP &amp; COMPANY</span></p>
+          </div>
           <div className="flex flex-wrap items-center justify-center gap-2" aria-label="Accepted payments">
             {['💳 Cards', '🏦 Bank transfer', '🎁 Gift cards', ...(isAuthenticated ? ['💰 Wallet'] : [])].map((payment) => (
               <span key={payment} className="rounded bg-white/5 px-2 py-1 text-[9px] font-bold text-slate-300 ring-1 ring-white/10">{payment}</span>
             ))}
           </div>
           <nav className="flex flex-wrap justify-center gap-4 text-[10px] text-slate-500" aria-label="Legal">
-            <Link href="/privacy" className="hover:text-violet-300">Privacy</Link>
-            <Link href="/terms" className="hover:text-violet-300">Terms</Link>
-            <Link href="/policies" className="hover:text-violet-300">Policies</Link>
-            <Link href="/accessibility" className="hover:text-violet-300">Accessibility</Link>
-            <Link href={ALL_PAGES_ENTRY.href} className="font-bold text-violet-300 hover:text-violet-200">All pages</Link>
+            <Link href="/privacy" className="hover:text-primary-300">Privacy</Link>
+            <Link href="/terms" className="hover:text-primary-300">Terms</Link>
+            <Link href="/policies" className="hover:text-primary-300">Policies</Link>
+            <Link href="/accessibility" className="hover:text-primary-300">Accessibility</Link>
+            <Link href={ALL_PAGES_ENTRY.href} className="font-bold text-primary-300 hover:text-primary-200">All pages</Link>
           </nav>
         </div>
       </div>

@@ -161,7 +161,7 @@ function Checkout() {
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
       <nav aria-label="Breadcrumb" className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
-        <Link href="/cart" className="hover:text-violet-700">Cart</Link>
+        <Link href="/cart" className="hover:text-primary-700">Cart</Link>
         <span aria-hidden="true" className="mx-1.5 text-slate-300">/</span>
         <span className="text-slate-900">Checkout</span>
       </nav>
@@ -203,7 +203,7 @@ function Checkout() {
                   key={pm.value}
                   onClick={() => setPaymentMethod(pm.value)}
                   className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition ${
-                    paymentMethod === pm.value ? 'border-violet-500 bg-violet-50 ring-1 ring-violet-300' : 'border-slate-200 hover:border-violet-300'
+                    paymentMethod === pm.value ? 'border-primary-500 bg-primary-50 ring-1 ring-primary-300' : 'border-slate-200 hover:border-primary-300'
                   }`}
                 >
                   <span className="text-xl" aria-hidden="true">{pm.icon}</span>

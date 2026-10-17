@@ -206,7 +206,7 @@ export default function TelegramMiniAppPage() {
       <main className="px-4 py-4 space-y-4 max-w-lg mx-auto">
         {tab === 'home' && (
           <>
-            <section className="rounded-xl bg-gradient-to-br from-sky-600 to-indigo-700 text-white p-4">
+            <section className="rounded-xl bg-gradient-to-br from-sky-600 to-primary-700 text-white p-4">
               <h1 className="text-lg font-semibold">Shop WMPC inside Telegram</h1>
               <p className="text-xs opacity-90 mt-1">
                 One catalog · one cart · one checkout · one payment engine. Not a separate marketplace.

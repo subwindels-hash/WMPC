@@ -69,6 +69,16 @@ describe('global site navigation disclosure', () => {
     expect(container.querySelector('a[href="/wallet"]')).toBeNull();
   });
 
+  it('renders the disclosure on an opaque dark surface so every link stays readable', async () => {
+    render(<GlobalMenu />);
+    await userEvent.click(screen.getByRole('button', { name: /^All pages/ }));
+    const navigation = screen.getByRole('navigation', { name: 'All marketplace pages' });
+    // `bg-slate-950/98` is not in Tailwind's opacity scale, so it emitted no
+    // CSS at all and the panel was transparent over light page sections.
+    expect(navigation).toHaveClass('bg-slate-950');
+    expect(navigation.className).not.toMatch(/\/98\b/);
+  });
+
   it('has valid WCAG A/AA structure when the full navigation is open', async () => {
     const { container } = render(<GlobalMenu />);
     await userEvent.click(screen.getByRole('button', { name: /^All pages/ }));

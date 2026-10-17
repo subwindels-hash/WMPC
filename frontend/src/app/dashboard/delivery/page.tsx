@@ -70,7 +70,7 @@ export default function DeliveryDashboard() {
               { label: 'Active Deliveries', value: '0', icon: '🚚', color: 'bg-blue-50' },
               { label: 'Completed Today', value: '0', icon: '✅', color: 'bg-green-50' },
               { label: 'Rating', value: '—', icon: '⭐', color: 'bg-yellow-50' },
-              { label: 'Earnings Today', value: '₦0', icon: '💰', color: 'bg-purple-50' },
+              { label: 'Earnings Today', value: '₦0', icon: '💰', color: 'bg-primary-50' },
             ].map((stat) => (
               <Card key={stat.label} className={`${stat.color} border-0`}>
                 <div className="flex items-center gap-3">

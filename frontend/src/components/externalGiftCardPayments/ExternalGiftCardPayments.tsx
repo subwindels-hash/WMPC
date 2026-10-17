@@ -141,7 +141,7 @@ export default function ExternalGiftCardPayments() {
                 <div className="flex justify-between"><span>#{s.id} — {s.merchant_reference} • ₦{Number(s.amount)} {s.currency} [{s.environment}]</span><span className={s.status === 'CAPTURED' || s.status === 'SETTLED' ? 'text-green-600' : s.status === 'FAILED' || s.status === 'CANCELLED' ? 'text-red-600' : 'text-amber-600'}>{s.status}</span></div>
                 <div className="text-gray-500 text-xs">idem {s.idempotency_key.slice(0, 18)}… • risk {s.risk_score}</div>
                 <div className="flex gap-1 mt-1 flex-wrap">
-                  {s.status === 'CREATED' && <button onClick={() => verify(s.id)} className="bg-indigo-600 text-white px-2 rounded text-xs">Verify Card</button>}
+                  {s.status === 'CREATED' && <button onClick={() => verify(s.id)} className="bg-primary-600 text-white px-2 rounded text-xs">Verify Card</button>}
                   {s.status === 'PENDING' && <button onClick={() => authorize(s.id)} className="bg-black text-white px-2 rounded text-xs">Authorize</button>}
                   {s.status === 'AUTHORIZED' && <button onClick={() => capture(s.id)} className="bg-green-700 text-white px-2 rounded text-xs">Capture</button>}
                   {s.status === 'CAPTURED' && <span><button onClick={() => settle(s.id)} className="bg-blue-700 text-white px-2 rounded text-xs">Settle</button><button onClick={() => refund(s.id)} className="bg-amber-600 text-white px-2 rounded text-xs ml-1">Refund</button><button onClick={() => openCb(s.id)} className="bg-red-600 text-white px-2 rounded text-xs ml-1">Dispute</button></span>}

@@ -114,7 +114,7 @@ export default function UnifiedCommerceEngine() {
           <h3 className="font-semibold">12 Product Types — one product table</h3>
           <div className="mt-2 grid grid-cols-2 gap-1 max-h-48 overflow-auto">
             {TYPES.map(t => (
-              <button key={t.type} onClick={() => setSelected(t.type)} className={`text-[10px] p-1.5 rounded text-left ${selected === t.type ? 'bg-indigo-600 text-white' : 'bg-gray-100 dark:bg-gray-800'}`}>{t.name}</button>
+              <button key={t.type} onClick={() => setSelected(t.type)} className={`text-[10px] p-1.5 rounded text-left ${selected === t.type ? 'bg-primary-600 text-white' : 'bg-gray-100 dark:bg-gray-800'}`}>{t.name}</button>
             ))}
           </div>
           <button onClick={seed} className="mt-2 bg-black text-white px-3 rounded text-xs">Seed Capability Registry</button>
@@ -144,7 +144,7 @@ export default function UnifiedCommerceEngine() {
             <div className="text-gray-500 mt-1">{(selCaps?.shared_capabilities ?? FOUNDATION).length} shared capabilities — single Product row, single order/wallet/ledger/escrow pipeline.</div>
           </div>
           <div>
-            <div className="font-medium text-indigo-700 dark:text-indigo-300">Specialized features</div>
+            <div className="font-medium text-primary-700 dark:text-primary-300">Specialized features</div>
             <div className="mt-1 space-y-0.5">{(selCaps?.specialized_features ?? SPECIALIZED[selected] ?? []).map((f: string) => <div key={f}>• {f}</div>)}</div>
           </div>
           <div>

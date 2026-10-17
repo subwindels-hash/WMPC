@@ -104,7 +104,7 @@ export default function DeliveryFrameworkManager() {
       <div className="grid md:grid-cols-3 gap-4">
         <div className="border rounded p-4">
           <h3 className="font-semibold">Repository Coverage (Steps 221–240)</h3>
-          <div className="mt-2 h-2 bg-gray-200 rounded overflow-hidden"><div className="h-full bg-indigo-500" style={{ width: `${coverage.pct}%` }} /></div>
+          <div className="mt-2 h-2 bg-gray-200 rounded overflow-hidden"><div className="h-full bg-primary-500" style={{ width: `${coverage.pct}%` }} /></div>
           <div className="text-xs mt-1"><b>{coverage.pct}%</b> populated — {coverage.populated} populated / {coverage.draft} draft / {coverage.stale} stale</div>
           <button onClick={seedAll} className="mt-2 bg-black text-white px-3 rounded text-xs">Seed 20 Repositories</button>
         </div>

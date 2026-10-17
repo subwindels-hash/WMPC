@@ -11,11 +11,13 @@ import MobileBottomNavigation from './MobileMarketplaceNav';
 import { PopularCategories, TrustServiceBar } from './TrustAndCategories';
 import { AnnouncementsPanel, FeaturedProducts } from './FeaturedMarketplace';
 import { PromotionalCards, TopRatedVendors } from './PromotionsAndVendors';
+import FoodQuickOrder from '@/components/food/FoodQuickOrder';
+import NigeriaServices from './NigeriaServices';
 import { useMarketplaceHome } from './useMarketplaceHome';
 import type { MarketplaceHomepageConfig } from './types';
 
 function MobileSubscriptionPromo() {
-  return <section className="relative overflow-hidden rounded-xl bg-gradient-to-br from-violet-700 to-indigo-950 p-5 text-white xl:hidden"><p className="text-[9px] font-bold uppercase tracking-widest text-violet-200">Vendor subscriptions</p><h2 className="mt-2 text-2xl font-black leading-tight">Support. Save. Succeed.</h2><p className="mt-2 max-w-xs text-xs leading-5 text-violet-100">Subscribe to your favorite vendors and unlock exclusive products, discounts and community perks.</p><Link href="/subscriptions" className="mt-4 inline-flex rounded-lg bg-white px-4 py-2 text-[10px] font-bold text-violet-800">Explore Subscriptions</Link><span className="absolute -bottom-4 right-4 text-8xl text-violet-300/60">♛</span></section>;
+  return <section className="relative overflow-hidden rounded-xl bg-gradient-to-br from-primary-700 to-primary-950 p-5 text-white xl:hidden"><p className="text-[9px] font-bold uppercase tracking-widest text-primary-200">Vendor subscriptions</p><h2 className="mt-2 text-2xl font-black leading-tight">Support. Save. Succeed.</h2><p className="mt-2 max-w-xs text-xs leading-5 text-primary-100">Subscribe to your favorite vendors and unlock exclusive products, discounts and community perks.</p><Link href="/subscriptions" className="mt-4 inline-flex rounded-lg bg-white px-4 py-2 text-[10px] font-bold text-primary-800">Explore Subscriptions</Link><span className="absolute -bottom-4 right-4 text-8xl text-primary-300/60">♛</span></section>;
 }
 
 export default function MarketplaceHome() {
@@ -34,6 +36,10 @@ export default function MarketplaceHome() {
     <main className="mx-auto flex max-w-[1540px] flex-col gap-3 px-3 pb-24 pt-3 sm:px-5 xl:pb-10 xl:px-8">
       {enabled('hero') && <div style={{ order: order('hero', 10) }}><MarketplaceHero categories={data.categories} streams={data.streams} vendors={data.vendors} config={config.hero} loading={loading}/><div className="mt-3"><MobileSubscriptionPromo/></div></div>}
       {enabled('trust') && <div style={{ order: order('trust', 20) }}><TrustServiceBar/></div>}
+      {/* Food vendors sit above the product grid: quick food ordering is a
+          top-of-page job on mobile, not a discovery section further down. */}
+      {enabled('nigeriaServices') && <div style={{ order: order('nigeriaServices', 15) }}><NigeriaServices/></div>}
+      {enabled('foodVendors') && <div style={{ order: order('foodVendors', 25) }}><FoodQuickOrder limit={4}/></div>}
       <div className="grid gap-3 xl:grid-cols-[300px_minmax(0,1fr)_235px]" style={{ order: commerceOrder }}>
         {enabled('popularCategories') && <div style={{ order: order('popularCategories', 30) }}><div className="hidden xl:block"><PopularCategories categories={data.categories} loading={loading} dense/></div><div className="xl:hidden"><PopularCategories categories={data.categories} loading={loading}/></div></div>}
         {enabled('featuredProducts') && <div className="min-w-0" style={{ order: order('featuredProducts', 40) }}><FeaturedProducts products={data.products} loading={loading}/></div>}

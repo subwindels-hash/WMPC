@@ -77,12 +77,12 @@ export function RfqSection({ locationLabel }: { locationLabel: string }) {
     }
   }
 
-  const inputClass = 'w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-100';
+  const inputClass = 'w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100';
   return (
-    <section aria-label="Request for quotation" className="overflow-hidden rounded-2xl bg-gradient-to-br from-violet-950 via-indigo-950 to-slate-950 p-5 text-white shadow-lg sm:p-7">
+    <section aria-label="Request for quotation" className="overflow-hidden rounded-2xl bg-gradient-to-br from-primary-950 via-primary-950 to-slate-950 p-5 text-white shadow-lg sm:p-7">
       <div className="grid gap-6 lg:grid-cols-2">
         <div>
-          <p className="text-[9px] font-black uppercase tracking-[0.25em] text-violet-300">RFQ · Request for Quotation</p>
+          <p className="text-[9px] font-black uppercase tracking-[0.25em] text-primary-300">RFQ · Request for Quotation</p>
           <h2 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">Need Something Custom?</h2>
           <p className="mt-2 max-w-md text-xs leading-5 text-slate-300">Post your sourcing request — product, quantity, target price and deadline. Matching WMPC vendors receive it and submit quotes directly to you.</p>
           <ul className="mt-4 space-y-1.5">
@@ -96,38 +96,38 @@ export function RfqSection({ locationLabel }: { locationLabel: string }) {
         <form onSubmit={submit} className="rounded-2xl bg-white/8 p-4 ring-1 ring-white/10 backdrop-blur">
           <div className="grid gap-2.5 sm:grid-cols-2">
             <label className="sm:col-span-2">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-violet-200">Product name *</span>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-primary-200">Product name *</span>
               <input required value={productName} onChange={event => setProductName(event.target.value)} placeholder="e.g. 100 school uniforms" className={`${inputClass} mt-1`} />
             </label>
             <label className="sm:col-span-2">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-violet-200">Description</span>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-primary-200">Description</span>
               <textarea value={description} onChange={event => setDescription(event.target.value)} placeholder="Describe the product, materials, sizes, colors…" rows={2} className={`${inputClass} mt-1 resize-none`} />
             </label>
             <label>
-              <span className="text-[10px] font-bold uppercase tracking-widest text-violet-200">Quantity</span>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-primary-200">Quantity</span>
               <input value={quantity} onChange={event => setQuantity(event.target.value)} placeholder="e.g. 100 units" className={`${inputClass} mt-1`} />
             </label>
             <label>
-              <span className="text-[10px] font-bold uppercase tracking-widest text-violet-200">Target price</span>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-primary-200">Target price</span>
               <input value={targetPrice} onChange={event => setTargetPrice(event.target.value)} placeholder="e.g. ₦150,000 total" className={`${inputClass} mt-1`} />
             </label>
             <label>
-              <span className="text-[10px] font-bold uppercase tracking-widest text-violet-200">Delivery location</span>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-primary-200">Delivery location</span>
               <input value={location} onChange={event => setLocation(event.target.value)} placeholder="City / State" className={`${inputClass} mt-1`} />
             </label>
             <label>
-              <span className="text-[10px] font-bold uppercase tracking-widest text-violet-200">Deadline</span>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-primary-200">Deadline</span>
               <input type="date" value={deadline} onChange={event => setDeadline(event.target.value)} className={`${inputClass} mt-1`} />
             </label>
             <label className="sm:col-span-2">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-violet-200">Specifications</span>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-primary-200">Specifications</span>
               <input value={specs} onChange={event => setSpecs(event.target.value)} placeholder="Sizes, colors, certifications, packaging…" className={`${inputClass} mt-1`} />
             </label>
           </div>
-          <button type="submit" disabled={busy} className="mt-4 w-full rounded-xl bg-white py-3 text-xs font-extrabold text-violet-900 shadow-lg transition hover:bg-violet-50 disabled:opacity-60">
+          <button type="submit" disabled={busy} className="mt-4 w-full rounded-xl bg-white py-3 text-xs font-extrabold text-primary-900 shadow-lg transition hover:bg-primary-50 disabled:opacity-60">
             {busy ? 'Posting…' : 'Post Your Request'}
           </button>
-          <p className="mt-2 text-center text-[9px] text-violet-200/70">{isAuthenticated ? 'Vendors reply in Messages.' : 'Sign in to receive quote replies in your Messages.'}</p>
+          <p className="mt-2 text-center text-[9px] text-primary-200/70">{isAuthenticated ? 'Vendors reply in Messages.' : 'Sign in to receive quote replies in your Messages.'}</p>
         </form>
       </div>
     </section>
@@ -162,19 +162,19 @@ export function ShopWithPhoto() {
     <section aria-label="Shop with a photo" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
       <div className="grid items-center gap-5 lg:grid-cols-2">
         <div>
-          <p className="text-[9px] font-black uppercase tracking-[0.25em] text-violet-600">📷 Visual Search</p>
+          <p className="text-[9px] font-black uppercase tracking-[0.25em] text-primary-600">📷 Visual Search</p>
           <h2 className="mt-1.5 text-xl font-black tracking-tight text-slate-900">Shop With a Photo</h2>
           <p className="mt-2 max-w-md text-xs leading-5 text-slate-500">See something you like? Upload a photo and find similar products instantly — exact matches, similar styles and cheaper alternatives from local and international sellers.</p>
           <div className="mt-4 flex flex-wrap gap-2">
-            <button onClick={() => fileRef.current?.click()} disabled={busy} className="rounded-xl bg-violet-700 px-5 py-2.5 text-xs font-extrabold text-white transition hover:bg-violet-800 disabled:opacity-60">{busy ? 'Analyzing…' : 'Upload Image'}</button>
-            <Link href="/search?image=1" className="rounded-xl border-2 border-violet-200 px-5 py-2.5 text-xs font-extrabold text-violet-700 transition hover:bg-violet-50">Try Image Search</Link>
+            <button onClick={() => fileRef.current?.click()} disabled={busy} className="rounded-xl bg-primary-700 px-5 py-2.5 text-xs font-extrabold text-white transition hover:bg-primary-900 disabled:opacity-60">{busy ? 'Analyzing…' : 'Upload Image'}</button>
+            <Link href="/search?image=1" className="rounded-xl border-2 border-primary-200 px-5 py-2.5 text-xs font-extrabold text-primary-700 transition hover:bg-primary-50">Try Image Search</Link>
           </div>
           <p className="mt-2.5 text-[9px] text-slate-400">Drag &amp; drop, paste, or capture with your camera — AI visual matching finds the listing.</p>
         </div>
         <div className="flex items-center justify-center gap-3">
-          <span className="flex h-20 w-20 rotate-6 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-100 to-indigo-100 text-4xl shadow-sm">👟</span>
-          <span className="flex h-24 w-24 -rotate-3 items-center justify-center rounded-2xl bg-gradient-to-br from-fuchsia-100 to-pink-100 text-5xl shadow-sm">📷</span>
-          <span className="flex h-20 w-20 rotate-3 items-center justify-center rounded-2xl bg-gradient-to-br from-slate-100 to-violet-100 text-4xl shadow-sm">🛍️</span>
+          <span className="flex h-20 w-20 rotate-6 items-center justify-center rounded-2xl bg-gradient-to-br from-primary-100 to-primary-100 text-4xl shadow-sm">👟</span>
+          <span className="flex h-24 w-24 -rotate-3 items-center justify-center rounded-2xl bg-gradient-to-br from-primary-100 to-primary-100 text-5xl shadow-sm">📷</span>
+          <span className="flex h-20 w-20 rotate-3 items-center justify-center rounded-2xl bg-gradient-to-br from-slate-100 to-primary-100 text-4xl shadow-sm">🛍️</span>
         </div>
       </div>
       <input ref={fileRef} type="file" accept="image/*" capture="environment" onChange={image} className="hidden" />
@@ -205,17 +205,17 @@ export function VoiceShopping() {
     setListening(true);
   }
   return (
-    <section aria-label="Just ask WMPC" className="rounded-2xl border border-slate-200 bg-gradient-to-br from-violet-50 via-white to-indigo-50 p-4 shadow-sm sm:p-5">
+    <section aria-label="Just ask WMPC" className="rounded-2xl border border-slate-200 bg-gradient-to-br from-primary-50 via-white to-primary-50 p-4 shadow-sm sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-4">
-          <span className={`flex h-14 w-14 items-center justify-center rounded-full text-2xl shadow-lg ${listening ? 'animate-pulse bg-rose-100 text-rose-600' : 'bg-gradient-to-br from-violet-700 to-fuchsia-600 text-white'}`}>🎙️</span>
+          <span className={`flex h-14 w-14 items-center justify-center rounded-full text-2xl shadow-lg ${listening ? 'animate-pulse bg-rose-100 text-rose-600' : 'bg-gradient-to-br from-primary-700 to-primary-600 text-white'}`}>🎙️</span>
           <div>
-            <p className="text-[9px] font-black uppercase tracking-[0.25em] text-violet-600">Voice Shopping</p>
+            <p className="text-[9px] font-black uppercase tracking-[0.25em] text-primary-600">Voice Shopping</p>
             <h2 className="mt-1 text-xl font-black tracking-tight text-slate-900">Just Ask WMPC</h2>
             <p className="mt-1 text-xs text-slate-500">“Find me a black leather office chair under ₦150,000.”</p>
           </div>
         </div>
-        <button onClick={voice} className={`rounded-xl px-6 py-3 text-xs font-extrabold shadow-lg transition ${listening ? 'animate-pulse bg-rose-600 text-white' : 'bg-violet-700 text-white hover:-translate-y-0.5 hover:bg-violet-800'}`}>
+        <button onClick={voice} className={`rounded-xl px-6 py-3 text-xs font-extrabold shadow-lg transition ${listening ? 'animate-pulse bg-rose-600 text-white' : 'bg-primary-700 text-white hover:-translate-y-0.5 hover:bg-primary-900'}`}>
           {listening ? 'Listening…' : 'Try Voice Search'}
         </button>
       </div>
@@ -233,7 +233,7 @@ export function Inspiration({ items, loading }: { items: InspirationCard[]; load
           <h2 className="text-sm font-extrabold text-slate-900">Explore Product Inspiration</h2>
           <p className="mt-0.5 text-[10px] text-slate-500">Curated ideas for your home, business and next purchase.</p>
         </div>
-        <Link href="/blog" className="shrink-0 rounded-full border border-violet-200 px-3 py-1.5 text-[10px] font-bold text-violet-700 transition hover:bg-violet-50">More Inspiration</Link>
+        <Link href="/blog" className="shrink-0 rounded-full border border-primary-200 px-3 py-1.5 text-[10px] font-bold text-primary-700 transition hover:bg-primary-50">More Inspiration</Link>
       </div>
       {loading ? (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">{Array.from({ length: 6 }).map((_, index) => <div key={index} className="h-28 animate-pulse rounded-xl bg-slate-100" />)}</div>
@@ -263,14 +263,14 @@ export function FrequentlySearched({ searches, loading }: { searches: string[]; 
           <h2 className="text-sm font-extrabold text-slate-900">Frequently Searched</h2>
           <p className="mt-0.5 text-[10px] text-slate-500">What buyers across the marketplace are searching right now.</p>
         </div>
-        <Link href="/search" className="text-[10px] font-bold text-violet-700">Search WMPC</Link>
+        <Link href="/search" className="text-[10px] font-bold text-primary-700">Search WMPC</Link>
       </div>
       {loading ? (
         <div className="flex flex-wrap gap-2">{Array.from({ length: 10 }).map((_, index) => <div key={index} className="h-8 w-24 animate-pulse rounded-full bg-slate-100" />)}</div>
       ) : searches.length ? (
         <div className="flex flex-wrap gap-2">
           {searches.slice(0, 12).map(search => (
-            <Link key={search} href={`/search?q=${encodeURIComponent(search)}`} className="rounded-full bg-slate-100 px-3.5 py-2 text-[11px] font-semibold text-slate-600 transition hover:bg-violet-100 hover:text-violet-800">{search}</Link>
+            <Link key={search} href={`/search?q=${encodeURIComponent(search)}`} className="rounded-full bg-slate-100 px-3.5 py-2 text-[11px] font-semibold text-slate-600 transition hover:bg-primary-100 hover:text-primary-800">{search}</Link>
           ))}
         </div>
       ) : <div className="rounded-xl bg-slate-50 py-10 text-center text-xs text-slate-500">Search terms will appear as marketplace analytics collect.</div>}
@@ -317,16 +317,16 @@ export function AppPromo() {
     <section aria-label="Get the WMPC app" className="relative overflow-hidden rounded-2xl bg-slate-950 p-6 text-white shadow-lg sm:p-8">
       <div className="relative z-10 grid items-center gap-6 lg:grid-cols-[1fr_auto]">
         <div>
-          <p className="text-[9px] font-black uppercase tracking-[0.25em] text-violet-300">WMPC App</p>
+          <p className="text-[9px] font-black uppercase tracking-[0.25em] text-primary-300">WMPC App</p>
           <h2 className="mt-2 text-2xl font-black tracking-tight">Take the Marketplace With You</h2>
           <p className="mt-2 max-w-md text-xs leading-5 text-slate-300">Live shopping alerts, order tracking, image &amp; voice search and secure mobile payments — all on your phone.</p>
           <div className="mt-5 flex flex-wrap gap-3">
-            <span className="rounded-xl bg-white px-5 py-3 text-xs font-extrabold text-slate-900 shadow-lg transition hover:bg-violet-50">Download for Android</span>
+            <span className="rounded-xl bg-white px-5 py-3 text-xs font-extrabold text-slate-900 shadow-lg transition hover:bg-primary-50">Download for Android</span>
             <span className="rounded-xl border-2 border-white/40 px-5 py-3 text-xs font-extrabold text-white backdrop-blur transition hover:bg-white/10">Download for iOS</span>
           </div>
         </div>
         <div className="hidden items-center justify-center lg:flex">
-          <div className="flex h-44 w-24 rotate-3 flex-col justify-between rounded-2xl border-4 border-white/20 bg-gradient-to-b from-violet-800 to-indigo-950 p-3 shadow-2xl">
+          <div className="flex h-44 w-24 rotate-3 flex-col justify-between rounded-2xl border-4 border-white/20 bg-gradient-to-b from-primary-800 to-primary-950 p-3 shadow-2xl">
             <span className="text-center text-lg">W</span>
             <span className="space-y-1.5">{[1, 2, 3, 4, 5].map(i => <span key={i} className="block h-2.5 rounded-full bg-white/20" style={{ width: `${90 - i * 12}%` }} />)}</span>
             <span className="flex justify-center text-xl">🛒</span>

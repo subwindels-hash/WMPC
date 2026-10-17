@@ -64,6 +64,7 @@ export const SITE_PAGES: SitePage[] = [
   { href: '/categories', label: 'Categories', group: 'Shop', description: 'Explore every marketplace department — electronics, fashion, home, beauty, agriculture, services and more.', menu: true, featured: true },
   { href: '/deals', label: 'Deals & flash sales', group: 'Shop', description: 'Live discounts, flash sales and limited-time offers from verified WMPC vendors.', menu: true, featured: true, badge: 'HOT' },
   { href: '/store', label: 'Stores & vendors', group: 'Shop', description: 'Discover verified storefronts, local sellers and global brands trading on WMPC.', menu: true, featured: true },
+  { href: '/food', label: 'Food vendors', group: 'Shop', description: 'Order hot meals, local dishes, groceries and drinks from verified food vendors near you with quick local delivery.', menu: true, featured: true, badge: 'NEW' },
   { href: '/gift-cards', label: 'Gift cards', group: 'Shop', description: 'Buy, send and redeem WMPC gift cards for birthdays, celebrations and corporate rewards.', menu: true, featured: true },
   { href: '/subscriptions', label: 'Subscriptions', group: 'Shop', description: 'Subscribe to vendors, services and membership plans with flexible recurring billing.', menu: true },
   { href: '/live', label: 'Live shopping', group: 'Shop', description: 'Watch live shopping shows, product launches and creator events — then buy while you watch.', menu: true, featured: true },

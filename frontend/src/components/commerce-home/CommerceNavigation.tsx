@@ -62,7 +62,7 @@ export default function CommerceNavigation({ categories }: { categories: HomeCat
             <Link key={label} href={href} className="flex h-full shrink-0 items-center px-3.5 text-xs font-bold text-slate-200 transition hover:bg-white/10 hover:text-white">{label}</Link>
           ))}
         </div>
-        <span className="ml-auto flex items-center gap-2 text-[10px] font-bold text-violet-300">
+        <span className="ml-auto flex items-center gap-2 text-[10px] font-bold text-primary-300">
           <span className="relative flex h-2 w-2"><span className="h-2 w-2 animate-ping rounded-full bg-rose-500 opacity-75" /><span className="absolute h-2 w-2 rounded-full bg-rose-500" /></span>
           <Link href="/live" className="hover:text-white">LIVE</Link>
         </span>
@@ -78,7 +78,7 @@ export default function CommerceNavigation({ categories }: { categories: HomeCat
               ))}
             </div>
             <div className="flex-1 p-6" role="tabpanel" aria-label={current.label}>
-              <p className="text-[10px] font-black uppercase tracking-widest text-violet-300">{current.icon} {current.label}</p>
+              <p className="text-[10px] font-black uppercase tracking-widest text-primary-300">{current.icon} {current.label}</p>
               <div className="mt-3 grid grid-cols-3 gap-x-8 gap-y-2.5">
                 {current.items.map(([label, href]) => (
                   <Link key={label} href={href} onClick={() => setOpen(false)} className="text-xs text-slate-300 transition hover:text-white">{label}</Link>
@@ -88,7 +88,7 @@ export default function CommerceNavigation({ categories }: { categories: HomeCat
                 <p className="text-[10px] font-black uppercase tracking-widest text-slate-500">Live marketplace categories</p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {categories.slice(0, 8).map(category => (
-                    <Link key={category.id} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} onClick={() => setOpen(false)} className="rounded-full bg-white/8 px-3 py-1.5 text-[10px] font-semibold text-slate-300 ring-1 ring-white/10 transition hover:bg-violet-700 hover:text-white">
+                    <Link key={category.id} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} onClick={() => setOpen(false)} className="rounded-full bg-white/8 px-3 py-1.5 text-[10px] font-semibold text-slate-300 ring-1 ring-white/10 transition hover:bg-primary-800 hover:text-white">
                       {category.icon || '◈'} {category.name}
                     </Link>
                   ))}

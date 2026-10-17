@@ -1,0 +1,87 @@
+import { render, screen } from '@testing-library/react';
+import { Provider } from 'react-redux';
+import type { AnchorHTMLAttributes, ReactNode } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import GlobalFooter from '@/components/layout/GlobalFooter';
+import { store } from '@/store';
+
+vi.mock('next/link', () => ({
+  default: ({ href, children, ...props }: { href: string; children: ReactNode } & AnchorHTMLAttributes<HTMLAnchorElement>) => (
+    <a href={href} {...props}>{children}</a>
+  ),
+}));
+vi.mock('next/image', () => ({
+  default: ({ src, alt }: { src: string; alt: string }) => <img src={src} alt={alt} />,
+}));
+
+describe('global footer credit', () => {
+  it('shows the copyright line above the WINDELS GROUP credit', () => {
+    render(
+      <Provider store={store}>
+        <GlobalFooter />
+      </Provider>,
+    );
+
+    const copyright = screen.getByText(`© ${new Date().getFullYear()} Windels Marketplace Community (WMPC)`);
+    const credit = screen.getByText(/Proudly powered by/);
+
+    expect(copyright).toBeVisible();
+    expect(credit).toHaveTextContent('Proudly powered by WINDELS GROUP & COMPANY');
+    // The WINDELS GROUP credit sits below the copyright line.
+    expect(copyright.compareDocumentPosition(credit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe('footer brand row', () => {
+  it('places the marketplace description beside the footer logo on one line', () => {
+    render(
+      <Provider store={store}>
+        <GlobalFooter />
+      </Provider>,
+    );
+
+    const logo = screen.getByRole('link', { name: 'Windels Marketplace Community home' });
+    const description = screen.getByText(/WMPC is a global professional e-commerce marketplace/);
+
+    expect(description).toHaveTextContent(
+      'WMPC is a global professional e-commerce marketplace connecting verified vendors, creators and service providers with buyers everywhere — with buyer protection, escrow-backed payments and tracked delivery.',
+    );
+    // Same row: the description is a sibling of the logo link.
+    expect(logo.parentElement).toBe(description.parentElement);
+  });
+});
+
+describe('footer trust row', () => {
+  it('runs the marketplace promises in one straight line below the logo', () => {
+    render(
+      <Provider store={store}>
+        <GlobalFooter />
+      </Provider>,
+    );
+
+    const promises = screen.getByRole('list', { name: 'Marketplace promises' });
+    expect(promises).toHaveClass('flex');
+
+    const items = [
+      screen.getByText('🛡️ Buyer protection & escrow on eligible orders'),
+      screen.getByText('🚚 Tracked local & international delivery'),
+      screen.getByText('⭐ Verified vendors & transparent ratings'),
+    ];
+
+    for (const item of items) {
+      expect(item.parentElement).toBe(promises);
+    }
+
+    // Sits directly below the logo row, outside the link columns.
+    const logo = screen.getByRole('link', { name: 'Windels Marketplace Community home' });
+    expect(logo.compareDocumentPosition(promises) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(promises.querySelector('a')).toBeNull();
+
+    // A white hairline divides the logo row from the trust points.
+    const divider = screen.getByTestId('footer-brand-divider');
+    expect(divider).toHaveClass('bg-white/25');
+    expect(divider).toHaveAttribute('aria-hidden', 'true');
+    expect(divider.previousElementSibling?.contains(logo)).toBe(true);
+    expect(divider.nextElementSibling).toBe(promises);
+  });
+});

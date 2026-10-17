@@ -122,7 +122,7 @@ export default function VendorSettlementEngine() {
           <div className="text-xs mt-2 space-y-1">
             <div><b>{category} vendor → T+{delay}</b> settlement (settlementDelayFor) — due <b>{due.toLocaleDateString()}</b></div>
             <div>Net calc: gross ₦{Number(gross).toLocaleString()} − WMPC ₦{calc.wmpcFee} − processing ₦{calc.processingFee} − affiliate ₦{calc.affiliateCommission} − tax ₦{calc.tax} = <b>₦{calc.net.toLocaleString()}</b> (netSettlementFromLedger — derived from ledger, never wallet subtraction)</div>
-            <div className="flex gap-2 mt-1"><button onClick={seedRules} className="bg-black text-white px-2 rounded text-xs">Seed Default Rules</button><button onClick={createSettlement} className="bg-indigo-600 text-white px-2 rounded text-xs">Create Settlement</button><button onClick={runJob} className="bg-blue-700 text-white px-2 rounded text-xs">Run Daily Job</button></div>
+            <div className="flex gap-2 mt-1"><button onClick={seedRules} className="bg-black text-white px-2 rounded text-xs">Seed Default Rules</button><button onClick={createSettlement} className="bg-primary-600 text-white px-2 rounded text-xs">Create Settlement</button><button onClick={runJob} className="bg-blue-700 text-white px-2 rounded text-xs">Run Daily Job</button></div>
             <div className="text-gray-500">Rules: vendor_category + product_type → delay/trigger/min-max/frequency/holds/manual review — admin-changeable without code. Trigger configurable (PAYMENT_CONFIRMED/SHIPPED/DELIVERED/ORDER_COMPLETED).</div>
           </div>
         </div>

@@ -40,7 +40,7 @@ export default function CartPage() {
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
       <nav aria-label="Breadcrumb" className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
-        <Link href="/" className="hover:text-violet-700">Home</Link>
+        <Link href="/" className="hover:text-primary-700">Home</Link>
         <span aria-hidden="true" className="mx-1.5 text-slate-300">/</span>
         <span className="text-slate-900">Cart</span>
       </nav>
@@ -51,7 +51,7 @@ export default function CartPage() {
             {items.length} item{items.length === 1 ? '' : 's'} from {groups.length} vendor{groups.length === 1 ? '' : 's'} · orders are split per vendor automatically.
           </p>
         </div>
-        <Link href="/products" className="text-[11px] font-bold text-violet-700 hover:underline">Continue shopping →</Link>
+        <Link href="/products" className="text-[11px] font-bold text-primary-700 hover:underline">Continue shopping →</Link>
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
@@ -60,7 +60,7 @@ export default function CartPage() {
             <section key={group.vendorId} aria-label={`Cart items from ${group.vendorName}`} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
               <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-5 py-3">
                 <p className="text-xs font-extrabold text-slate-900">🏪 {group.vendorName}</p>
-                <Link href={`/stores/${group.vendorId}`} className="text-[11px] font-bold text-violet-700 hover:underline">Visit store</Link>
+                <Link href={`/stores/${group.vendorId}`} className="text-[11px] font-bold text-primary-700 hover:underline">Visit store</Link>
               </div>
               <div className="divide-y divide-slate-100">
                 {group.items.map((item) => (
@@ -74,7 +74,7 @@ export default function CartPage() {
                       )}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <Link href={`/products/${item.productId}`} className="line-clamp-2 text-sm font-semibold text-slate-900 hover:text-violet-700">
+                      <Link href={`/products/${item.productId}`} className="line-clamp-2 text-sm font-semibold text-slate-900 hover:text-primary-700">
                         {item.name}
                       </Link>
                       <p className="mt-0.5 text-xs text-slate-500">{formatNaira(item.price)} each</p>
@@ -132,7 +132,7 @@ export default function CartPage() {
             </dl>
             <div className="mt-4 flex justify-between border-t border-slate-100 pt-4">
               <span className="text-sm font-extrabold text-slate-900">Total</span>
-              <span className="text-base font-black text-violet-700">{formatNaira(total)}</span>
+              <span className="text-base font-black text-primary-700">{formatNaira(total)}</span>
             </div>
             <Button className="mt-5 w-full" size="lg" onClick={() => router.push('/checkout')}>
               Proceed to checkout

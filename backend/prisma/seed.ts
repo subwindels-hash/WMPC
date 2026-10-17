@@ -522,6 +522,7 @@ async function main() {
         sections: [
           { key: 'hero', enabled: true, order: 10 },
           { key: 'trust', enabled: true, order: 20 },
+          { key: 'foodVendors', enabled: true, order: 25 },
           { key: 'popularCategories', enabled: true, order: 30 },
           { key: 'featuredProducts', enabled: true, order: 40 },
           { key: 'promotions', enabled: true, order: 50 },

@@ -80,7 +80,7 @@ export default function StreamProductPage() {
       description="Watch live sessions and on-demand replays in high quality, with DRM protection and resume-where-you-left-off playback."
     >
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="flex aspect-video items-center justify-center bg-gradient-to-br from-slate-950 via-violet-950 to-indigo-950 text-center text-white">
+        <div className="flex aspect-video items-center justify-center bg-gradient-to-br from-slate-950 via-primary-950 to-primary-950 text-center text-white">
           <div className="px-6">
             <span className="text-4xl" aria-hidden="true">🎬</span>
             <h2 className="mt-3 text-lg font-extrabold">{nextSession?.title ?? 'Streaming player'}</h2>
@@ -92,9 +92,9 @@ export default function StreamProductPage() {
             {nextSession?.replay_url ? (
               <a href={nextSession.replay_url} target="_blank" rel="noreferrer" className="mt-4 inline-block rounded-lg bg-white px-4 py-2 text-xs font-bold text-slate-950">Watch replay</a>
             ) : isAuthenticated ? (
-              <p className="mt-4 text-[11px] text-violet-200">Playback tracking is on — your position is saved automatically.</p>
+              <p className="mt-4 text-[11px] text-primary-200">Playback tracking is on — your position is saved automatically.</p>
             ) : (
-              <Link href={`/login?redirect=/stream/${id}`} className="mt-4 inline-block rounded-lg bg-violet-600 px-4 py-2 text-xs font-bold text-white hover:bg-violet-500">
+              <Link href={`/login?redirect=/stream/${id}`} className="mt-4 inline-block rounded-lg bg-primary-600 px-4 py-2 text-xs font-bold text-white hover:bg-primary-700">
                 Sign in to watch
               </Link>
             )}
@@ -124,7 +124,7 @@ export default function StreamProductPage() {
                   </p>
                 </div>
                 {session.replay_url ? (
-                  <a href={session.replay_url} target="_blank" rel="noreferrer" className="rounded-lg bg-violet-700 px-3 py-1.5 text-[10px] font-bold text-white hover:bg-violet-600">Watch replay</a>
+                  <a href={session.replay_url} target="_blank" rel="noreferrer" className="rounded-lg bg-primary-700 px-3 py-1.5 text-[10px] font-bold text-white hover:bg-primary-700">Watch replay</a>
                 ) : (
                   <span className="rounded-full bg-white px-2.5 py-1 text-[9px] font-bold uppercase tracking-wide text-slate-500 ring-1 ring-slate-200">
                     {session.ended_at ? 'Ended' : 'Upcoming'}
@@ -151,7 +151,7 @@ export default function StreamProductPage() {
           )}
           <div className="mt-4 flex flex-wrap gap-1.5">
             {['start', 'pause', 'resume', 'seek', 'complete'].map((event) => (
-              <button key={event} type="button" onClick={() => track(event)} disabled={tracking} className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[10px] font-bold text-slate-600 transition hover:border-violet-300 hover:text-violet-700 disabled:opacity-50">
+              <button key={event} type="button" onClick={() => track(event)} disabled={tracking} className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[10px] font-bold text-slate-600 transition hover:border-primary-300 hover:text-primary-700 disabled:opacity-50">
                 Record {event}
               </button>
             ))}

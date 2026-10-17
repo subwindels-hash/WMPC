@@ -87,9 +87,9 @@ export default function EditProductPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-6">
       <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-slate-500">
-        <Link href="/vendor" className="hover:text-violet-700">Vendor hub</Link>
+        <Link href="/vendor" className="hover:text-primary-700">Vendor hub</Link>
         <span aria-hidden="true">/</span>
-        <Link href="/vendor/products" className="hover:text-violet-700">Products</Link>
+        <Link href="/vendor/products" className="hover:text-primary-700">Products</Link>
         <span aria-hidden="true">/</span>
         <span className="text-slate-900">{product.name}</span>
       </nav>
@@ -101,7 +101,7 @@ export default function EditProductPage() {
             {humanize(String(product.product_type ?? 'PHYSICAL'))} · Stock {product.stock ?? '—'} · ₦{Number(product.price ?? 0).toLocaleString()}
           </p>
         </div>
-        <span className="rounded-full bg-violet-100 px-3 py-1 text-[10px] font-black uppercase tracking-wide text-violet-800">
+        <span className="rounded-full bg-primary-100 px-3 py-1 text-[10px] font-black uppercase tracking-wide text-primary-800">
           {humanize(String(product.status ?? 'DRAFT'))}
         </span>
       </header>
@@ -118,8 +118,8 @@ export default function EditProductPage() {
               onClick={() => transition(state)}
               className={`rounded-lg border px-3 py-1.5 text-[10px] font-bold transition disabled:opacity-50 ${
                 product.status === state
-                  ? 'border-violet-600 bg-violet-700 text-white'
-                  : 'border-slate-300 bg-white text-slate-600 hover:border-violet-300 hover:text-violet-700'
+                  ? 'border-primary-600 bg-primary-700 text-white'
+                  : 'border-slate-300 bg-white text-slate-600 hover:border-primary-300 hover:text-primary-700'
               }`}
             >
               {humanize(state)}
@@ -129,7 +129,7 @@ export default function EditProductPage() {
         <label className="mt-3 block text-[11px] font-semibold text-slate-600">
           Note for the status history
           <input
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-violet-500"
+            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-primary-500"
             value={approvalNote}
             onChange={(event) => setApprovalNote(event.target.value)}
             placeholder="Optional note for reviewers"
@@ -144,7 +144,7 @@ export default function EditProductPage() {
             <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">SEO score {seo.seo_score}/100</span>
           </div>
           <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
-            <p className="text-sm font-semibold text-violet-800">{seo.seo_title}</p>
+            <p className="text-sm font-semibold text-primary-800">{seo.seo_title}</p>
             <p className="mt-1 text-xs leading-5 text-slate-600">{seo.seo_description}</p>
           </div>
           {Array.isArray(seo.meta_keywords) && seo.meta_keywords.length > 0 && (

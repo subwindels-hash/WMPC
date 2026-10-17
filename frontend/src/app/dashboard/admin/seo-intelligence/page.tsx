@@ -73,7 +73,7 @@ export default function SeoIntelligencePage() {
             <div className="grid gap-4 md:grid-cols-2">
               {Object.entries(seoConfig).map(([settingKey, settingValue]) => <label key={settingKey} className="text-xs font-semibold text-gray-700">{settingKey.replaceAll('_', ' ')}
                 {typeof settingValue === 'boolean' ? <select value={String(settingValue)} onChange={event => setSeoConfig(current => ({ ...current, [settingKey]: event.target.value === 'true' }))} className="mt-1 w-full rounded-lg border p-2 text-sm"><option value="true">Enabled</option><option value="false">Disabled</option></select> : <input value={Array.isArray(settingValue) ? settingValue.join(', ') : String(settingValue ?? '')} onChange={event => setSeoConfig(current => ({ ...current, [settingKey]: event.target.value }))} className="mt-1 w-full rounded-lg border p-2 text-sm"/>}
-                <button onClick={() => updateSeoSetting(settingKey, seoConfig[settingKey])} className="mt-1 text-[10px] font-bold text-violet-700">Save setting</button>
+                <button onClick={() => updateSeoSetting(settingKey, seoConfig[settingKey])} className="mt-1 text-[10px] font-bold text-primary-700">Save setting</button>
               </label>)}
             </div>
             <p className="mt-3 text-xs text-gray-500">Sitemap: https://www.windelslife.com/sitemap.xml · Robots: https://www.windelslife.com/robots.txt · URLs indexed: {sitemapCount ?? '—'}</p>

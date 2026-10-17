@@ -101,7 +101,7 @@ function Kitchen() {
                     <span className={`text-xs px-2 py-1 rounded-full font-semibold ${
                       ko.status === 'PREPARING' ? 'bg-amber-100 text-amber-700' :
                       ko.status === 'READY' ? 'bg-blue-100 text-blue-700' :
-                      ko.status === 'OUT_FOR_DELIVERY' ? 'bg-indigo-100 text-indigo-700' :
+                      ko.status === 'OUT_FOR_DELIVERY' ? 'bg-primary-100 text-primary-700' :
                       'bg-gray-100 text-gray-600'
                     }`}>
                       {ko.status.replace(/_/g, ' ')}

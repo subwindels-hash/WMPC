@@ -122,7 +122,7 @@ function Thread() {
           </form>
         </Card>
       ) : (
-        <div className="rounded-xl border border-violet-200 bg-violet-50 p-5 text-sm text-violet-900">
+        <div className="rounded-xl border border-primary-200 bg-primary-50 p-5 text-sm text-primary-900">
           <strong className="font-extrabold">Join the conversation.</strong>{' '}
           <Link href={`/login?redirect=/forum/${topicId}`} className="font-bold underline">Sign in</Link> or{' '}
           <Link href="/register" className="font-bold underline">create a free account</Link> to reply to this topic.

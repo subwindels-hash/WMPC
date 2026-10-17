@@ -39,15 +39,15 @@ export default function B2BNavigation({ categories }: { categories: HomeCategory
   return (
     <nav ref={ref} aria-label="Primary marketplace navigation" className="relative hidden border-b border-slate-200 bg-white lg:block">
       <div className="mx-auto flex h-11 max-w-[1600px] items-center gap-1 px-5 xl:px-8">
-        <button onClick={() => setOpen(value => !value)} aria-expanded={open} aria-haspopup="true" className={`mr-2 flex h-full items-center gap-2 px-4 text-xs font-bold transition ${open ? 'bg-violet-50 text-violet-700' : 'text-slate-700 hover:bg-slate-100 hover:text-violet-700'}`}>
+        <button onClick={() => setOpen(value => !value)} aria-expanded={open} aria-haspopup="true" className={`mr-2 flex h-full items-center gap-2 px-4 text-xs font-bold transition ${open ? 'bg-primary-50 text-primary-700' : 'text-slate-700 hover:bg-slate-100 hover:text-primary-700'}`}>
           <MarketplaceIcon name="menu" className="h-4 w-4" />All Categories<MarketplaceIcon name="chevronDown" className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
         </button>
         <div className="flex h-full min-w-0 flex-1 items-center gap-1 overflow-x-auto">
           {NAV_ITEMS.map(([label, href], index) => (
-            <Link key={label} href={href} className={`flex h-full shrink-0 items-center px-3 text-xs font-bold transition ${index === 0 ? 'text-violet-700' : 'text-slate-700 hover:bg-slate-100 hover:text-violet-700'}`}>{label}</Link>
+            <Link key={label} href={href} className={`flex h-full shrink-0 items-center px-3 text-xs font-bold transition ${index === 0 ? 'text-primary-700' : 'text-slate-700 hover:bg-slate-100 hover:text-primary-700'}`}>{label}</Link>
           ))}
         </div>
-        <span className="ml-auto flex shrink-0 items-center gap-2 text-[10px] font-bold text-violet-700">
+        <span className="ml-auto flex shrink-0 items-center gap-2 text-[10px] font-bold text-primary-700">
           <span className="relative flex h-2 w-2"><span className="h-2 w-2 animate-ping rounded-full bg-rose-500 opacity-75" /><span className="absolute h-2 w-2 rounded-full bg-rose-500" /></span>
           <Link href="/live" className="hover:underline">LIVE SHOPPING</Link>
         </span>
@@ -60,7 +60,7 @@ export default function B2BNavigation({ categories }: { categories: HomeCategory
                 <p className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-slate-400"><span>{column.icon}</span>{column.heading}</p>
                 <ul className="mt-2 space-y-1.5">
                   {column.items.map(([label, href]) => (
-                    <li key={label}><Link href={href} onClick={() => setOpen(false)} className="text-[11px] font-medium text-slate-600 transition hover:text-violet-700">{label}</Link></li>
+                    <li key={label}><Link href={href} onClick={() => setOpen(false)} className="text-[11px] font-medium text-slate-600 transition hover:text-primary-700">{label}</Link></li>
                   ))}
                 </ul>
               </div>
@@ -69,20 +69,20 @@ export default function B2BNavigation({ categories }: { categories: HomeCategory
               <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Featured</p>
               <ul className="mt-2 space-y-1.5">
                 {[['Trending Electronics', '/search?q=electronics'], ['Best Sellers', '/products?sort=best-selling'], ['New Arrivals', '/products?sort=newest'], ['Deals', '/products?deals=1']].map(([label, href]) => (
-                  <li key={label}><Link href={href} onClick={() => setOpen(false)} className="text-[11px] font-bold text-violet-700 hover:underline">{label}</Link></li>
+                  <li key={label}><Link href={href} onClick={() => setOpen(false)} className="text-[11px] font-bold text-primary-700 hover:underline">{label}</Link></li>
                 ))}
               </ul>
-              <div className="mt-3 rounded-xl bg-gradient-to-br from-violet-700 to-indigo-900 p-3 text-center text-white">
+              <div className="mt-3 rounded-xl bg-gradient-to-br from-primary-700 to-primary-900 p-3 text-center text-white">
                 <span className="text-xl">📸</span>
                 <p className="mt-1 text-[9px] font-black uppercase tracking-widest">Search by image</p>
-                <Link href="/search?image=1" onClick={() => setOpen(false)} className="mt-1.5 inline-block rounded-lg bg-white px-3 py-1 text-[9px] font-bold text-violet-800">Try It</Link>
+                <Link href="/search?image=1" onClick={() => setOpen(false)} className="mt-1.5 inline-block rounded-lg bg-white px-3 py-1 text-[9px] font-bold text-primary-800">Try It</Link>
               </div>
             </div>
           </div>
           <div className="border-t border-slate-100 bg-slate-50 px-6 py-2.5">
             <div className="flex flex-wrap gap-2">
               {categories.slice(0, 12).map(category => (
-                <Link key={category.id} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} onClick={() => setOpen(false)} className="rounded-full bg-white px-3 py-1 text-[10px] font-semibold text-slate-600 ring-1 ring-slate-200 transition hover:bg-violet-50 hover:text-violet-700 hover:ring-violet-200">
+                <Link key={category.id} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} onClick={() => setOpen(false)} className="rounded-full bg-white px-3 py-1 text-[10px] font-semibold text-slate-600 ring-1 ring-slate-200 transition hover:bg-primary-50 hover:text-primary-700 hover:ring-primary-200">
                   {category.icon || '◈'} {category.name}
                 </Link>
               ))}

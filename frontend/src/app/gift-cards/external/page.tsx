@@ -97,7 +97,7 @@ function ExternalGiftCardBrowser() {
       </div>
 
       {!isAuthenticated && (
-        <div className="rounded-xl border border-violet-200 bg-violet-50 p-4 text-sm text-violet-900">
+        <div className="rounded-xl border border-primary-200 bg-primary-50 p-4 text-sm text-primary-900">
           <strong className="font-extrabold">Browse freely — sign in to buy.</strong>{' '}
           <a href="/login?redirect=%2Fgift-cards%2Fexternal" className="font-bold underline">Sign in</a> or{' '}
           <a href="/register" className="font-bold underline">create a free account</a> to purchase and store gift cards securely.

@@ -29,7 +29,7 @@ export default function VendorDashboard() {
               { label: 'Products', value: '—', icon: '📦', color: 'bg-blue-50' },
               { label: 'Orders', value: '—', icon: '🛒', color: 'bg-green-50' },
               { label: 'Revenue', value: '—', icon: '💰', color: 'bg-yellow-50' },
-              { label: 'Wallet', value: '—', icon: '👛', color: 'bg-purple-50' },
+              { label: 'Wallet', value: '—', icon: '👛', color: 'bg-primary-50' },
             ].map((stat) => (
               <Card key={stat.label} className={`${stat.color} border-0`}>
                 <div className="flex items-center gap-3">

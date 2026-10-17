@@ -42,12 +42,12 @@ export default function AffiliatePage() {
       eyebrow="Sell & Grow · Partner programme"
       actions={
         isAuthenticated ? (
-          <Link href="/products" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-violet-100">
+          <Link href="/products" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-primary-100">
             Find products to promote
           </Link>
         ) : (
           <>
-            <Link href="/register" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-violet-100">
+            <Link href="/register" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-primary-100">
               Join the programme
             </Link>
             <Link href="/login?redirect=%2Faffiliate" className="rounded-lg bg-white/10 px-5 py-2.5 text-xs font-bold text-white ring-1 ring-white/20 transition hover:bg-white/20">
@@ -60,7 +60,7 @@ export default function AffiliatePage() {
       {isAuthenticated ? (
         <section aria-labelledby="affiliate-workspace-heading">
           <div className="mb-4">
-            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-violet-700">Your workspace</p>
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary-700">Your workspace</p>
             <h2 id="affiliate-workspace-heading" className="mt-1 text-2xl font-black text-slate-900">Referral performance</h2>
             <p className="mt-1 text-sm text-slate-600">Links, referrals and earnings update as your traffic converts.</p>
           </div>
@@ -72,7 +72,7 @@ export default function AffiliatePage() {
           <div className="mt-5 grid gap-3 sm:grid-cols-3">
             {STEPS.map(([step, title, copy]) => (
               <div key={step} className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-violet-700 text-[11px] font-black text-white">{step}</span>
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary-700 text-[11px] font-black text-white">{step}</span>
                 <h3 className="mt-3 text-xs font-extrabold text-slate-900">{title}</h3>
                 <p className="mt-1 text-[11px] leading-5 text-slate-600">{copy}</p>
               </div>
@@ -91,7 +91,7 @@ export default function AffiliatePage() {
                 <p className="text-sm font-extrabold text-slate-900">{category}</p>
                 <p className="text-[11px] text-slate-600">{copy}</p>
               </div>
-              <span className="rounded-full bg-violet-50 px-3 py-1 text-xs font-black text-violet-700">{rate}</span>
+              <span className="rounded-full bg-primary-50 px-3 py-1 text-xs font-black text-primary-700">{rate}</span>
             </div>
           ))}
         </div>
@@ -112,7 +112,7 @@ export default function AffiliatePage() {
             <p className="text-xs font-extrabold">Understand your earnings</p>
             <p className="mt-0.5 text-[11px] text-slate-300">Review your referrals and earnings in your signed-in affiliate workspace.</p>
           </div>
-          <Link href={isAuthenticated ? '/affiliate' : '/register'} className="rounded-lg bg-white px-4 py-2 text-xs font-bold text-slate-950 hover:bg-violet-100">
+          <Link href={isAuthenticated ? '/affiliate' : '/register'} className="rounded-lg bg-white px-4 py-2 text-xs font-bold text-slate-950 hover:bg-primary-100">
             {isAuthenticated ? 'View my links' : 'Create a free account'}
           </Link>
         </div>

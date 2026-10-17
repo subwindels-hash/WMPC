@@ -85,10 +85,10 @@ export function CommerceHero({ config, loading = false }: { config?: CommerceHer
       <div className="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-950/45 to-transparent" />
       <div className="relative z-10 flex flex-col justify-center px-6 py-10 sm:px-10 sm:py-12 lg:px-14" style={{ minHeight: '240px' }}>
         <div className="max-w-lg">
-          <p className="text-[10px] font-black uppercase tracking-[0.25em] text-violet-300">{slide.eyebrow}</p>
+          <p className="text-[10px] font-black uppercase tracking-[0.25em] text-primary-300">{slide.eyebrow}</p>
           <h1 className="mt-2 text-2xl font-black leading-[1.05] tracking-tight text-white sm:text-4xl lg:text-5xl">{slide.heading}</h1>
           <p className="mt-3 max-w-md text-xs leading-5 text-slate-200 sm:text-sm">{slide.description}</p>
-          <Link href={slide.ctaUrl} className="mt-6 inline-flex items-center gap-2 rounded-xl bg-white px-7 py-3 text-sm font-extrabold text-slate-900 shadow-lg transition hover:-translate-y-0.5 hover:bg-violet-50">{slide.ctaText}<MarketplaceIcon name="arrowRight" className="h-4 w-4" /></Link>
+          <Link href={slide.ctaUrl} className="mt-6 inline-flex items-center gap-2 rounded-xl bg-white px-7 py-3 text-sm font-extrabold text-slate-900 shadow-lg transition hover:-translate-y-0.5 hover:bg-primary-50">{slide.ctaText}<MarketplaceIcon name="arrowRight" className="h-4 w-4" /></Link>
         </div>
       </div>
       <div className="absolute right-3 top-3 z-20 flex gap-1.5">
@@ -96,15 +96,15 @@ export function CommerceHero({ config, loading = false }: { config?: CommerceHer
         <button onClick={() => setIndex(value => (value - 1 + slides.length) % slides.length)} aria-label="Previous campaign" className="flex h-8 w-8 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur transition hover:bg-black/60"><MarketplaceIcon name="chevronLeft" className="h-4 w-4" /></button>
         <button onClick={() => setIndex(value => (value + 1) % slides.length)} aria-label="Next campaign" className="flex h-8 w-8 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur transition hover:bg-black/60"><MarketplaceIcon name="chevronRight" className="h-4 w-4" /></button>
       </div>
-      <div className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 gap-2">{slides.map((_, dot) => <button key={dot} onClick={() => setIndex(dot)} aria-label={`Show campaign ${dot + 1}`} aria-current={dot === index ? 'true' : undefined} className={`h-1.5 rounded-full transition-all ${dot === index ? 'w-6 bg-violet-400' : 'w-1.5 bg-white/50'}`} />)}</div>
+      <div className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 gap-2">{slides.map((_, dot) => <button key={dot} onClick={() => setIndex(dot)} aria-label={`Show campaign ${dot + 1}`} aria-current={dot === index ? 'true' : undefined} className={`h-1.5 rounded-full transition-all ${dot === index ? 'w-6 bg-primary-400' : 'w-1.5 bg-white/50'}`} />)}</div>
     </section>
   );
 }
 
 const QUICK_CARDS: Array<{ icon: string; title: string; text: string; cta: string; href: string; className: string }> = [
   { icon: '⚡', title: 'Deals of the Day', text: "Shop today's biggest savings.", cta: 'Shop Deals', href: '/products?deals=1', className: 'from-amber-100 to-orange-50 text-orange-900' },
-  { icon: '📱', title: 'Electronics', text: 'Upgrade your technology.', cta: 'Shop Electronics', href: '/search?q=electronics', className: 'from-violet-100 to-indigo-50 text-violet-900' },
-  { icon: '👗', title: 'Fashion', text: 'Discover trending styles.', cta: 'Shop Fashion', href: '/search?q=fashion', className: 'from-fuchsia-100 to-pink-50 text-fuchsia-900' },
+  { icon: '📱', title: 'Electronics', text: 'Upgrade your technology.', cta: 'Shop Electronics', href: '/search?q=electronics', className: 'from-primary-100 to-primary-50 text-primary-900' },
+  { icon: '👗', title: 'Fashion', text: 'Discover trending styles.', cta: 'Shop Fashion', href: '/search?q=fashion', className: 'from-primary-100 to-primary-50 text-primary-900' },
   { icon: '📍', title: 'Local Vendors', text: 'Shop businesses near you.', cta: 'Explore Nearby', href: '/store', className: 'from-emerald-100 to-teal-50 text-emerald-900' },
 ];
 
@@ -130,16 +130,16 @@ export function CommerceCategoryGrid({ categories, loading }: { categories: Home
     <section aria-label="Shop by category" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-sm font-extrabold text-slate-900">Shop by Category</h2>
-        <Link href="/products" className="text-[10px] font-bold text-violet-700">View All</Link>
+        <Link href="/products" className="text-[10px] font-bold text-primary-700">View All</Link>
       </div>
       {loading ? (
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">{Array.from({ length: 12 }).map((_, index) => <div key={index} className="h-24 animate-pulse rounded-xl bg-slate-100" />)}</div>
       ) : categories.length ? (
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
           {categories.slice(0, 12).map((category, index) => (
-            <Link key={category.id} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} className={`group rounded-xl p-3.5 text-center ring-1 ring-slate-100 transition hover:-translate-y-0.5 hover:shadow-md ${index % 2 ? 'bg-gradient-to-b from-slate-50 to-violet-50/60' : 'bg-gradient-to-b from-violet-50/60 to-slate-50'}`}>
+            <Link key={category.id} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} className={`group rounded-xl p-3.5 text-center ring-1 ring-slate-100 transition hover:-translate-y-0.5 hover:shadow-md ${index % 2 ? 'bg-gradient-to-b from-slate-50 to-primary-50/60' : 'bg-gradient-to-b from-primary-50/60 to-slate-50'}`}>
               <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-white text-2xl shadow-sm ring-1 ring-slate-100 transition group-hover:scale-110">{category.icon || '◈'}</span>
-              <strong className="mt-2 block truncate text-[10px] font-bold text-slate-800 group-hover:text-violet-700">{category.name}</strong>
+              <strong className="mt-2 block truncate text-[10px] font-bold text-slate-800 group-hover:text-primary-700">{category.name}</strong>
               <span className="mt-0.5 block text-[8px] text-slate-400">{index % 3 === 0 ? 'Top deals' : index % 3 === 1 ? 'Trusted sellers' : 'New arrivals'}</span>
             </Link>
           ))}

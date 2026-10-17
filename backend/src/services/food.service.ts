@@ -190,6 +190,231 @@ export async function createDish(vendorId: number, input: DishInput) {
   });
   });}
 
+// ------------------------------------------------------------------
+// Public food-vendor discovery (homepage "Food vendors near you" rail and
+// the /food directory). Only vendors with an ACTIVE menu and at least one
+// available dish are returned — an empty menu must never advertise a
+// kitchen that cannot take an order.
+// ------------------------------------------------------------------
+
+export interface FoodVendorDishSource {
+  vendor_id: number;
+  product_id: number;
+  product_name: string;
+  price: number | string | Prisma.Decimal;
+  images?: unknown;
+  stock?: number;
+  average_rating?: number | string | Prisma.Decimal;
+  rating_count?: number;
+  sales_count?: number;
+  prep_time_minutes?: number;
+  spicy_level?: number;
+  category_name?: string | null;
+}
+
+export interface FoodVendorProfileSource {
+  id: number;
+  business_name: string;
+  logo_url?: string | null;
+  is_verified?: boolean;
+  business_description?: string | null;
+  what_are_you_selling?: string | null;
+  vendor_type?: string;
+}
+
+export interface FoodVendorDish {
+  productId: number;
+  name: string;
+  price: number;
+  image: string | null;
+  stock: number;
+  prepTimeMinutes: number;
+  spicyLevel: number;
+}
+
+export interface FoodVendorSummary {
+  id: number;
+  name: string;
+  logo: string | null;
+  isVerified: boolean;
+  description: string | null;
+  vendorType: string;
+  cuisines: string[];
+  rating: number;
+  reviews: number;
+  prepTimeMinutes: number;
+  dishCount: number;
+  isOpen: boolean;
+  dishes: FoodVendorDish[];
+}
+
+/** First image from the Product.images JSON (`{ images: string[] }`, array or string). */
+export function firstProductImage(images: unknown): string | null {
+  if (!images) return null;
+  if (typeof images === 'string') return images;
+  if (Array.isArray(images)) return typeof images[0] === 'string' ? images[0] : null;
+  if (typeof images === 'object') {
+    const list = (images as { images?: unknown }).images;
+    if (typeof list === 'string') return list;
+    if (Array.isArray(list)) return typeof list[0] === 'string' ? list[0] : null;
+  }
+  return null;
+}
+
+/**
+ * Group dish rows into one summary per vendor. Pure (unit-tested) so the
+ * ranking rules are pinned without a database: vendors are ordered by
+ * rating, then review volume, then name; every vendor keeps its 4
+ * best-selling available dishes for quick add-to-cart.
+ */
+export function summariseFoodVendors(
+  dishes: FoodVendorDishSource[],
+  profiles: FoodVendorProfileSource[],
+  limit = 8,
+): FoodVendorSummary[] {
+  const profileById = new Map(profiles.map((profile) => [profile.id, profile]));
+  const grouped = new Map<number, FoodVendorDishSource[]>();
+  for (const dish of dishes) {
+    if (!profileById.has(dish.vendor_id)) continue;
+    const list = grouped.get(dish.vendor_id) ?? [];
+    list.push(dish);
+    grouped.set(dish.vendor_id, list);
+  }
+
+  const summaries: FoodVendorSummary[] = [];
+  for (const [vendorId, rows] of grouped) {
+    const profile = profileById.get(vendorId)!;
+    const seen = new Set<number>();
+    const ranked = [...rows]
+      .sort((a, b) => Number(b.sales_count ?? 0) - Number(a.sales_count ?? 0) || a.product_id - b.product_id)
+      .filter((row) => {
+        if (seen.has(row.product_id)) return false;
+        seen.add(row.product_id);
+        return true;
+      });
+
+    let ratingWeight = 0;
+    let reviewTotal = 0;
+    let ratingSum = 0;
+    for (const row of ranked) {
+      const count = Number(row.rating_count ?? 0);
+      if (count > 0) {
+        ratingWeight += count;
+        ratingSum += Number(row.average_rating ?? 0) * count;
+        reviewTotal += count;
+      }
+    }
+
+    const cuisines = [...new Set(ranked.map((row) => (row.category_name ?? '').trim()).filter(Boolean))].slice(0, 3);
+    const prepTimes = ranked.map((row) => Number(row.prep_time_minutes ?? 15)).filter((value) => Number.isFinite(value) && value > 0);
+
+    summaries.push({
+      id: vendorId,
+      name: profile.business_name,
+      logo: profile.logo_url ?? null,
+      isVerified: Boolean(profile.is_verified),
+      description: profile.business_description ?? profile.what_are_you_selling ?? null,
+      vendorType: profile.vendor_type ?? 'FOOD',
+      cuisines: cuisines.length ? cuisines : ['Local dishes'],
+      rating: ratingWeight > 0 ? Math.round((ratingSum / ratingWeight) * 10) / 10 : 0,
+      reviews: reviewTotal,
+      prepTimeMinutes: prepTimes.length ? Math.min(...prepTimes) : 15,
+      dishCount: ranked.length,
+      isOpen: true,
+      dishes: ranked.slice(0, 4).map((row) => ({
+        productId: row.product_id,
+        name: row.product_name,
+        price: Number(row.price),
+        image: firstProductImage(row.images),
+        stock: Number(row.stock ?? 0),
+        prepTimeMinutes: Number(row.prep_time_minutes ?? 15),
+        spicyLevel: Number(row.spicy_level ?? 0),
+      })),
+    });
+  }
+
+  return summaries
+    .sort((a, b) => b.rating - a.rating || b.reviews - a.reviews || a.name.localeCompare(b.name))
+    .slice(0, Math.max(1, limit));
+}
+
+/** Public: food vendors with an active menu, for the homepage + /food directory. */
+export async function listFoodVendors(limit = 8) {
+  // Public read: no tenant header on the storefront, so the platform context
+  // is required for FORCE-RLS tables (same posture as getVendorMenu).
+  return withTenantContext(foodPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    const safeLimit = Math.max(1, Math.min(24, Number(limit) || 8));
+
+    const dishes = await prisma.dish.findMany({
+      where: {
+        is_available: true,
+        product: { status: 'ACTIVE' },
+        menu_category: { menu: { is_active: true } },
+      },
+      select: {
+        prep_time_minutes: true,
+        spicy_level: true,
+        product: {
+          select: {
+            id: true,
+            vendor_id: true,
+            name: true,
+            price: true,
+            images: true,
+            stock: true,
+            average_rating: true,
+            rating_count: true,
+            sales_count: true,
+          },
+        },
+        menu_category: { select: { name: true } },
+      },
+      orderBy: [{ product: { sales_count: 'desc' } }, { id: 'asc' }],
+      take: safeLimit * 40,
+    });
+    if (!dishes.length) return [];
+
+    const vendorIds = [...new Set(dishes.map((dish) => dish.product.vendor_id))].slice(0, 48);
+    const vendors = await prisma.user.findMany({
+      where: { id: { in: vendorIds } },
+      select: {
+        id: true,
+        vendor_profile: {
+          select: {
+            business_name: true,
+            logo_url: true,
+            is_verified: true,
+            business_description: true,
+            what_are_you_selling: true,
+            vendor_type: true,
+          },
+        },
+      },
+    });
+    const profiles: FoodVendorProfileSource[] = vendors
+      .filter((vendor) => vendor.vendor_profile !== null)
+      .map((vendor) => ({ id: vendor.id, ...vendor.vendor_profile! }));
+
+    const rows: FoodVendorDishSource[] = dishes.map((dish) => ({
+      vendor_id: dish.product.vendor_id,
+      product_id: dish.product.id,
+      product_name: dish.product.name,
+      price: dish.product.price,
+      images: dish.product.images,
+      stock: dish.product.stock,
+      average_rating: dish.product.average_rating,
+      rating_count: dish.product.rating_count,
+      sales_count: dish.product.sales_count,
+      prep_time_minutes: dish.prep_time_minutes,
+      spicy_level: dish.spicy_level,
+      category_name: dish.menu_category?.name ?? null,
+    }));
+
+    return summariseFoodVendors(rows, profiles, safeLimit);
+  });
+}
+
 /** Public: a vendor's full menu (for the vendor store page). */
 export async function getVendorMenu(vendorId: number) {
   // Module 15 — PUBLIC vendor menu page (no tenant header): platform scope.
@@ -213,6 +438,200 @@ export async function getVendorMenu(vendorId: number) {
   });
   return menus;
   });
+}
+
+// ------------------------------------------------------------------
+// Custom food requests — a shopper can ask a kitchen to cook something
+// that is not on the menu, either from the vendor page (this service)
+// or by calling the number the vendor publishes. Requests travel
+// through the existing chat system (one conversation per
+// shopper/vendor pair), so the vendor answers in the same inbox as
+// every other customer message instead of a parallel request store.
+// ------------------------------------------------------------------
+
+export const FOOD_REQUEST_FOOD_MIN = 3;
+export const FOOD_REQUEST_FOOD_MAX = 500;
+export const FOOD_REQUEST_SERVINGS_MAX = 500;
+export const FOOD_REQUEST_BUDGET_MAX = 10_000_000;
+export const FOOD_REQUEST_NOTES_MAX = 300;
+
+/** When the shopper wants the food. Labels are rendered in the chat message. */
+export const FOOD_REQUEST_TIMES = ['ASAP', 'TODAY', 'TOMORROW', 'THIS_WEEK'] as const;
+export type FoodRequestTime = (typeof FOOD_REQUEST_TIMES)[number];
+
+export const FOOD_REQUEST_TIME_LABELS: Record<FoodRequestTime, string> = {
+  ASAP: 'As soon as possible',
+  TODAY: 'Later today',
+  TOMORROW: 'Tomorrow',
+  THIS_WEEK: 'Sometime this week',
+};
+
+export interface FoodRequestInput {
+  food?: unknown;
+  servings?: unknown;
+  budget?: unknown;
+  neededBy?: unknown;
+  notes?: unknown;
+}
+
+export interface NormalisedFoodRequest {
+  food: string;
+  servings: number | null;
+  budget: number | null;
+  neededBy: FoodRequestTime;
+  notes: string | null;
+}
+
+function optionalNumber(value: unknown, field: string, min: number, max: number): number | null {
+  if (value === undefined || value === null || value === '') return null;
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < min || n > max) {
+    throw createError(400, 'INVALID_FOOD_REQUEST', `${field} must be between ${min} and ${max}`);
+  }
+  return n;
+}
+
+/**
+ * Validate and normalise a custom food request. Pure (unit-tested): the route
+ * never forwards raw request body values into a chat message.
+ */
+export function normaliseFoodRequest(input: FoodRequestInput): NormalisedFoodRequest {
+  const food = String(input.food ?? '').trim().replace(/\s+/g, ' ');
+  if (food.length < FOOD_REQUEST_FOOD_MIN || food.length > FOOD_REQUEST_FOOD_MAX) {
+    throw createError(
+      400,
+      'INVALID_FOOD_REQUEST',
+      `Tell the kitchen what you would like in ${FOOD_REQUEST_FOOD_MIN}–${FOOD_REQUEST_FOOD_MAX} characters`
+    );
+  }
+  const servings = optionalNumber(input.servings, 'Servings', 1, FOOD_REQUEST_SERVINGS_MAX);
+  const budget = optionalNumber(input.budget, 'Budget', 1, FOOD_REQUEST_BUDGET_MAX);
+  const time = String(input.neededBy ?? 'ASAP').toUpperCase().replace(/[\s-]+/g, '_');
+  if (!(FOOD_REQUEST_TIMES as readonly string[]).includes(time)) {
+    throw createError(400, 'INVALID_FOOD_REQUEST', 'Choose when you need the food');
+  }
+  const notes = String(input.notes ?? '').trim();
+  if (notes.length > FOOD_REQUEST_NOTES_MAX) {
+    throw createError(400, 'INVALID_FOOD_REQUEST', `Notes must be ${FOOD_REQUEST_NOTES_MAX} characters or fewer`);
+  }
+  return {
+    food,
+    servings,
+    budget,
+    neededBy: time as FoodRequestTime,
+    notes: notes || null,
+  };
+}
+
+/** Build the chat message a vendor receives for a custom food request. Pure. */
+export function composeFoodRequestMessage(
+  request: NormalisedFoodRequest,
+  options: { customerName?: string | null; vendorName?: string | null } = {}
+): string {
+  const customer = (options.customerName ?? '').trim() || 'A WMPC customer';
+  const lines = [
+    `🍲 Food request from ${customer}`,
+    '',
+    `What they would like: ${request.food}`,
+    `Needed: ${FOOD_REQUEST_TIME_LABELS[request.neededBy]}`,
+  ];
+  if (request.servings !== null) lines.push(`Servings: ${request.servings}`);
+  if (request.budget !== null) lines.push(`Budget: ₦${request.budget.toLocaleString('en-NG')}`);
+  if (request.notes) lines.push(`Notes: ${request.notes}`);
+  lines.push('', 'Reply here with what you can prepare, the price and the delivery time.');
+  return lines.join('\n');
+}
+
+export interface FoodVendorContact {
+  id: number;
+  name: string;
+  logo: string | null;
+  isVerified: boolean;
+  /** The number the vendor publishes for orders (store support number first). */
+  phone: string | null;
+  chatEnabled: boolean;
+  isFoodVendor: boolean;
+}
+
+/** Read the vendor's public contact card (phone + chat availability). */
+export async function getFoodVendorContact(vendorId: number): Promise<FoodVendorContact> {
+  // Public read: no tenant header on the storefront → platform scope.
+  return withTenantContext(foodPlatformContext(), async (dbtx) => {
+    const vendor = await dbtx.user.findUnique({
+      where: { id: vendorId },
+      select: {
+        id: true,
+        phone: true,
+        vendor_profile: {
+          select: { business_name: true, logo_url: true, is_verified: true, vendor_type: true },
+        },
+        vendor_store_setting: { select: { settings: true } },
+      },
+    });
+    if (!vendor || !vendor.vendor_profile) {
+      throw createError(404, 'VENDOR_NOT_FOUND', 'Vendor not found');
+    }
+    const settings = (vendor.vendor_store_setting?.settings ?? {}) as Record<string, unknown>;
+    const support = (settings.SUPPORT_CHANNELS ?? settings.support_channels ?? {}) as Record<string, unknown>;
+    const storePhone = typeof support.phone === 'string' ? support.phone.trim() : '';
+    const profilePhone = (vendor.phone ?? '').trim();
+    return {
+      id: vendor.id,
+      name: vendor.vendor_profile.business_name,
+      logo: vendor.vendor_profile.logo_url,
+      isVerified: vendor.vendor_profile.is_verified,
+      phone: storePhone || profilePhone || null,
+      chatEnabled: support.chat_enabled !== false,
+      isFoodVendor: vendor.vendor_profile.vendor_type === 'FOOD',
+    };
+  });
+}
+
+/**
+ * Send a custom food request through WMPC chat.
+ *
+ * The vendor must be a FOOD vendor. The request is posted into the existing
+ * DIRECT conversation between the shopper and the vendor (created on demand),
+ * so the vendor can answer with a price and delivery time in Messages.
+ */
+export async function createFoodRequest(
+  requesterId: number,
+  vendorId: number,
+  input: FoodRequestInput
+) {
+  const request = normaliseFoodRequest(input);
+  if (requesterId === vendorId) {
+    throw createError(400, 'INVALID_FOOD_REQUEST', 'You cannot send a food request to yourself');
+  }
+  const vendor = await getFoodVendorContact(vendorId);
+  if (!vendor.isFoodVendor) {
+    throw createError(400, 'NOT_FOOD_VENDOR', 'This vendor does not take food requests');
+  }
+  if (!vendor.chatEnabled) {
+    throw createError(400, 'CHAT_DISABLED', 'This vendor is not taking chat requests right now');
+  }
+  const customer = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({ where: { id: requesterId }, select: { first_name: true, last_name: true } })
+  );
+  const customerName = customer ? `${customer.first_name} ${customer.last_name}`.trim() : null;
+  const body = composeFoodRequestMessage(request, { customerName, vendorName: vendor.name });
+
+  // Imported here to keep the food module free of a static chat dependency.
+  const chatService = await import('./chat.service.js');
+  const conversation = await chatService.createDirectConversation(requesterId, vendorId);
+  const message = await chatService.sendMessage({
+    conversationId: conversation.id,
+    senderId: requesterId,
+    body,
+  });
+
+  return {
+    request,
+    message: body,
+    messageId: message.id,
+    conversationId: conversation.id,
+    vendor,
+  };
 }
 
 // ---- Kitchen workflow ----

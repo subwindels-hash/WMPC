@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import StorefrontGrid from '@/components/storefront/StorefrontGrid';
+import FoodRequestPanel from '@/components/food/FoodRequestPanel';
 import LocationIndicator from '@/components/storefront/LocationIndicator';
 import CurrencySwitcher from '@/components/i18n/CurrencySwitcher';
 import Card from '@/components/ui/Card';
@@ -33,17 +34,22 @@ function Store() {
   const [menus, setMenus] = useState<FoodMenu[]>([]);
   const [loading, setLoading] = useState(true);
   const [vendorName, setVendorName] = useState('WMPC Vendor');
-  const isFood = menus.length > 0;
+  const [isFoodVendor, setIsFoodVendor] = useState(false);
+  const isFood = isFoodVendor || menus.length > 0;
 
   useEffect(() => {
     Promise.all([
       api.get('/products', { params: { vendorId, limit: 24 } }).catch(() => null),
       api.get(`/food/vendors/${vendorId}/menu`).catch(() => null),
-    ]).then(([p, m]) => {
+      // Public contact card: the vendor's published phone + chat availability.
+      api.get(`/food/vendors/${vendorId}/profile`).catch(() => null),
+    ]).then(([p, m, profile]) => {
       if (p?.data?.data) {
         setProducts(p.data.data);
         setVendorName(p.data.data[0]?.vendor?.vendor_profile?.business_name || 'WMPC Vendor');
       }
+      if (profile?.data?.data?.name) setVendorName(profile.data.data.name);
+      if (profile?.data?.data?.isFoodVendor) setIsFoodVendor(true);
       if (m?.data?.data) setMenus(m.data.data);
       setLoading(false);
     });
@@ -76,6 +82,15 @@ function Store() {
           <CurrencySwitcher />
         </div>
       </div>
+
+      {/* Custom food requests — any dish, not just what is on the menu. */}
+      {isFood && (
+        <FoodRequestPanel
+          vendorId={vendorId}
+          vendorName={vendorName}
+          redirectPath={`/stores/${vendorId}`}
+        />
+      )}
 
       {/* Food menu (if vendor is a food vendor) */}
       {isFood && (

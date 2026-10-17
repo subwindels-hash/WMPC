@@ -20,7 +20,7 @@ export default function DeliveryPage() {
       path="/delivery"
       actions={
         <>
-          <Link href="/track-order" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-violet-100">Track an order</Link>
+          <Link href="/track-order" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-primary-100">Track an order</Link>
           <Link href="/delivery/login" className="rounded-lg bg-white/10 px-5 py-2.5 text-xs font-bold text-white ring-1 ring-white/20 transition hover:bg-white/20">Courier sign in</Link>
         </>
       }
@@ -52,7 +52,7 @@ export default function DeliveryPage() {
             <li>• Protected delivery on eligible orders.</li>
             <li>• Easy returns with tracked labels.</li>
           </ul>
-          <Link href="/track-order" className="mt-4 inline-block text-[11px] font-bold text-violet-700 hover:underline">Track your order →</Link>
+          <Link href="/track-order" className="mt-4 inline-block text-[11px] font-bold text-primary-700 hover:underline">Track your order →</Link>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <h2 className="text-base font-extrabold text-slate-900">For vendors &amp; couriers</h2>
@@ -63,8 +63,8 @@ export default function DeliveryPage() {
             <li>• Returns inspection and refund status in the same workflow.</li>
           </ul>
           <div className="mt-4 flex gap-3">
-            <Link href="/sell" className="text-[11px] font-bold text-violet-700 hover:underline">Start selling →</Link>
-            <Link href="/delivery/login" className="text-[11px] font-bold text-violet-700 hover:underline">Courier portal →</Link>
+            <Link href="/sell" className="text-[11px] font-bold text-primary-700 hover:underline">Start selling →</Link>
+            <Link href="/delivery/login" className="text-[11px] font-bold text-primary-700 hover:underline">Courier portal →</Link>
           </div>
         </div>
       </section>
@@ -77,8 +77,8 @@ export default function DeliveryPage() {
           </p>
         </div>
         <div className="mt-4 flex flex-wrap gap-2 sm:mt-0">
-          <Link href="/contact" className="rounded-lg bg-white px-4 py-2 text-xs font-bold text-slate-950 hover:bg-violet-100">Talk to logistics</Link>
-          <Link href="/services" className="rounded-lg bg-violet-600 px-4 py-2 text-xs font-bold text-white hover:bg-violet-500">Browse services</Link>
+          <Link href="/contact" className="rounded-lg bg-white px-4 py-2 text-xs font-bold text-slate-950 hover:bg-primary-100">Talk to logistics</Link>
+          <Link href="/services" className="rounded-lg bg-primary-600 px-4 py-2 text-xs font-bold text-white hover:bg-primary-700">Browse services</Link>
         </div>
       </section>
     </PublicFeaturePage>

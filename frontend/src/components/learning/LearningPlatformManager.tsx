@@ -106,7 +106,7 @@ export default function LearningPlatformManager() {
             <input className="border rounded p-2 w-16" value={completed} onChange={e => setCompleted(e.target.value)} />
             <span>/</span><input className="border rounded p-2 w-16" value={total} onChange={e => setTotal(e.target.value)} />
           </div>
-          <div className="mt-2 h-2 bg-gray-200 rounded overflow-hidden"><div className="h-full bg-indigo-500" style={{ width: `${prog}%` }} /></div>
+          <div className="mt-2 h-2 bg-gray-200 rounded overflow-hidden"><div className="h-full bg-primary-500" style={{ width: `${prog}%` }} /></div>
           <div className="text-xs mt-1"><b>{prog}%</b> — LearningProgress program_id/user_id/lesson/status; VendorAcademy/CustomerLearningCenter/StaffTraining are scoped catalogs over the same engine.</div>
         </div>
         <div className="border rounded p-4">
@@ -124,7 +124,7 @@ export default function LearningPlatformManager() {
           </div>
           <div className="text-xs mt-2"><b>{ce} CE credits</b> — CeCredit user_id/program_id/credits/hours/expires_at.</div>
         </div>
-        <div className="border rounded p-4 bg-indigo-50 dark:bg-indigo-900/10">
+        <div className="border rounded p-4 bg-primary-50 dark:bg-primary-900/10">
           <h4 className="font-semibold text-sm">Certification Eligibility</h4>
           <div className="text-xs mt-2"><b>{eligible ? '✓ ELIGIBLE' : '✗ NOT ELIGIBLE'}</b> — needs ≥80% progress + passed assessment. AiLearningAssistant (AI tutor) reuses AI Copilot Step 137 + Agent OS intent; LearningAnalytics period/enrollments/completion_rate/avg_score.</div>
         </div>

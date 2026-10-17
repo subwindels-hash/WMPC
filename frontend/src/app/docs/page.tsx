@@ -14,24 +14,24 @@ export const metadata: Metadata = pageMetadata('/docs', {
 export default function DocsPage() {
   return (
     <main className="bg-slate-50 text-slate-900">
-      <section className="relative overflow-hidden bg-gradient-to-br from-slate-950 via-violet-950 to-indigo-950 text-white">
-        <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-violet-500/20 blur-3xl" aria-hidden="true" />
+      <section className="relative overflow-hidden bg-gradient-to-br from-slate-950 via-primary-950 to-primary-950 text-white">
+        <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-primary-500/20 blur-3xl" aria-hidden="true" />
         <div className="relative mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
-          <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-violet-300">
+          <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-primary-300">
             <Link href="/" className="hover:text-white">Home</Link>
             <span aria-hidden="true" className="text-white/30">/</span>
             <span className="text-slate-300">Documentation</span>
           </nav>
-          <p className="mt-5 text-[11px] font-black uppercase tracking-[0.22em] text-violet-300">Developer resources</p>
+          <p className="mt-5 text-[11px] font-black uppercase tracking-[0.22em] text-primary-300">Developer resources</p>
           <h1 className="mt-3 max-w-3xl text-3xl font-black tracking-tight sm:text-4xl">WMPC documentation</h1>
           <p className="mt-4 max-w-2xl text-sm leading-6 text-slate-300">
             Everything you need to build, integrate and operate on Windels Marketplace Community — from storefront and
             checkout flows to APIs, SDKs, security and platform operations.
           </p>
           <div className="mt-6 flex flex-wrap gap-2">
-            <Link href="/developer" className="rounded-lg bg-white px-4 py-2 text-xs font-bold text-slate-950 hover:bg-violet-100">Developer platform</Link>
+            <Link href="/developer" className="rounded-lg bg-white px-4 py-2 text-xs font-bold text-slate-950 hover:bg-primary-100">Developer platform</Link>
             <Link href="/documentation" className="rounded-lg bg-white/10 px-4 py-2 text-xs font-bold text-white ring-1 ring-white/20 hover:bg-white/20">Documentation library</Link>
-            <Link href="/contact" className="rounded-lg bg-violet-600 px-4 py-2 text-xs font-bold text-white hover:bg-violet-500">Talk to our team</Link>
+            <Link href="/contact" className="rounded-lg bg-primary-600 px-4 py-2 text-xs font-bold text-white hover:bg-primary-700">Talk to our team</Link>
           </div>
         </div>
       </section>
@@ -41,7 +41,7 @@ export default function DocsPage() {
           <section key={section.id} aria-labelledby={`docs-${section.id}`}>
             <div className="flex flex-wrap items-end justify-between gap-2 border-b border-slate-200 pb-3">
               <div>
-                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-violet-700">Documentation</p>
+                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary-700">Documentation</p>
                 <h2 id={`docs-${section.id}`} className="mt-1 text-xl font-extrabold">{section.title}</h2>
               </div>
               <span className="text-[11px] text-slate-500">{section.entries.length} guides</span>
@@ -51,11 +51,11 @@ export default function DocsPage() {
                 <li key={entry.slug}>
                   <Link
                     href={`/docs/${entry.slug}`}
-                    className="group flex h-full flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-violet-300 hover:bg-violet-50"
+                    className="group flex h-full flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-primary-300 hover:bg-primary-50"
                   >
-                    <span className="text-sm font-bold text-slate-900 group-hover:text-violet-800">{entry.title}</span>
+                    <span className="text-sm font-bold text-slate-900 group-hover:text-primary-800">{entry.title}</span>
                     <span className="mt-1.5 line-clamp-2 text-[11px] leading-5 text-slate-500">{entry.excerpt}</span>
-                    <span className="mt-2 text-[10px] font-bold text-violet-700 opacity-0 transition group-hover:opacity-100">Read guide →</span>
+                    <span className="mt-2 text-[10px] font-bold text-primary-700 opacity-0 transition group-hover:opacity-100">Read guide →</span>
                   </Link>
                 </li>
               ))}
@@ -66,7 +66,7 @@ export default function DocsPage() {
         {catalog.artifacts.length > 0 && (
           <section aria-labelledby="docs-artifacts">
             <div className="border-b border-slate-200 pb-3">
-              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-violet-700">Reference</p>
+              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary-700">Reference</p>
               <h2 id="docs-artifacts" className="mt-1 text-xl font-extrabold">Generated reference artifacts</h2>
             </div>
             <ul className="mt-4 grid gap-3 sm:grid-cols-2">

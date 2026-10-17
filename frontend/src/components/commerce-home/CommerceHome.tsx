@@ -10,7 +10,8 @@ import { CommerceCategoryGrid, CommerceHero, QuickCategoryCards } from './Commer
 import { CommerceBestSellers, CommerceNewArrivals, CommerceTrending, ContinueShopping, BuyAgain, FlashDeals, RecommendedSection } from './CommerceRails';
 import { TodaysDeals } from '@/components/enterprise-home/DealSections';
 import { LiveTabsSection, VendorStories } from './LiveAndStories';
-import { CommerceAgriculture, CommerceDigital, CommerceFood, CommerceServices } from './MarketplacesSections';
+import { CommerceAgriculture, CommerceDigital, CommerceServices } from './MarketplacesSections';
+import FoodQuickOrder from '@/components/food/FoodQuickOrder';
 import { ShopLocal, VendorSpotlight } from './LocalAndVendors';
 import { AIShoppingSection } from './AIShoppingSection';
 import { CommerceDelivery, CommercePayments, CommerceTrust } from './CommerceTrust';
@@ -60,7 +61,7 @@ export default function CommerceHome() {
         {enabled('aiShopping') && <div style={{ order: order('aiShopping') }}><AIShoppingSection products={data.products} /></div>}
         {enabled('services') && <div style={{ order: order('services') }}><CommerceServices services={data.services} loading={loading} /></div>}
         {enabled('digital') && <div style={{ order: order('digital') }}><CommerceDigital loading={loading} /></div>}
-        {enabled('food') && <div style={{ order: order('food') }}><CommerceFood products={data.products} loading={loading} /></div>}
+        {enabled('food') && <div style={{ order: order('food') }}><FoodQuickOrder limit={4} /></div>}
         {enabled('agriculture') && <div style={{ order: order('agriculture') }}><CommerceAgriculture products={data.products} loading={loading} /></div>}
         {enabled('giftCards') && <div style={{ order: order('giftCards') }}><GiftCardSection /></div>}
         {enabled('trust') && <div style={{ order: order('trust') }}><CommerceTrust /><div className="mt-4"><CommercePayments /></div></div>}

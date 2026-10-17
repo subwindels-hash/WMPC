@@ -111,7 +111,7 @@ export default function CourseDetailPage() {
                           {lesson.duration_min ? <span className="ml-2 text-[10px] text-slate-400">{lesson.duration_min} min</span> : null}
                         </span>
                         <span className="flex shrink-0 gap-1.5">
-                          {lesson.quiz && <span className="rounded bg-violet-50 px-1.5 py-0.5 text-[9px] font-bold text-violet-700">Quiz</span>}
+                          {lesson.quiz && <span className="rounded bg-primary-50 px-1.5 py-0.5 text-[9px] font-bold text-primary-700">Quiz</span>}
                           {lesson.assignment && <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[9px] font-bold text-amber-700">Assignment</span>}
                           <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-semibold text-slate-500">
                             {lesson.video_url ? 'Video' : lesson.audio_url ? 'Audio' : 'Reading'}
@@ -132,7 +132,7 @@ export default function CourseDetailPage() {
             {!isAuthenticated ? (
               <div className="mt-3">
                 <p className="text-xs leading-5 text-slate-600">Sign in to enroll, track lessons and claim your certificate.</p>
-                <Link href={`/login?redirect=/courses/${id}`} className="mt-3 block rounded-lg bg-violet-700 px-4 py-2 text-center text-xs font-bold text-white hover:bg-violet-600">Sign in to enroll</Link>
+                <Link href={`/login?redirect=/courses/${id}`} className="mt-3 block rounded-lg bg-primary-700 px-4 py-2 text-center text-xs font-bold text-white hover:bg-primary-700">Sign in to enroll</Link>
                 <Link href="/register" className="mt-2 block rounded-lg border border-slate-300 px-4 py-2 text-center text-xs font-bold text-slate-800 hover:bg-slate-50">Create free account</Link>
               </div>
             ) : enrollment ? (
@@ -142,7 +142,7 @@ export default function CourseDetailPage() {
                     <span>Progress</span><span>{enrollment.progress_pct}%</span>
                   </div>
                   <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100">
-                    <div className="h-full rounded-full bg-violet-600" style={{ width: `${Math.min(100, Math.max(0, enrollment.progress_pct))}%` }} />
+                    <div className="h-full rounded-full bg-primary-600" style={{ width: `${Math.min(100, Math.max(0, enrollment.progress_pct))}%` }} />
                   </div>
                 </div>
                 <p>{enrollment.completed_lessons} lessons completed</p>
@@ -157,7 +157,7 @@ export default function CourseDetailPage() {
             ) : (
               <div className="mt-3">
                 <p className="text-xs leading-5 text-slate-600">Enroll once to unlock every lesson, quiz and certificate for this course.</p>
-                <button type="button" onClick={enroll} disabled={enrolling} className="mt-3 w-full rounded-lg bg-violet-700 px-4 py-2 text-xs font-bold text-white hover:bg-violet-600 disabled:opacity-60">
+                <button type="button" onClick={enroll} disabled={enrolling} className="mt-3 w-full rounded-lg bg-primary-700 px-4 py-2 text-xs font-bold text-white hover:bg-primary-700 disabled:opacity-60">
                   {enrolling ? 'Enrolling…' : 'Enroll now'}
                 </button>
               </div>
@@ -172,7 +172,7 @@ export default function CourseDetailPage() {
               <li>• Verifiable certificate on completion</li>
               <li>• Learning support from the course provider</li>
             </ul>
-            <Link href="/learning" className="mt-4 inline-block font-bold text-violet-700 hover:underline">Browse all courses →</Link>
+            <Link href="/learning" className="mt-4 inline-block font-bold text-primary-700 hover:underline">Browse all courses →</Link>
           </section>
         </aside>
       </div>

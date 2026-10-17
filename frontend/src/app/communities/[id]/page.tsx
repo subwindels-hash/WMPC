@@ -83,9 +83,9 @@ export default function CommunityDetailPage() {
           <p className="mt-0.5 text-[11px] text-slate-500">Owners, moderators and members · moderated to marketplace standards</p>
         </div>
         {!isAuthenticated ? (
-          <Link href={`/login?redirect=/communities/${id}`} className="rounded-lg bg-violet-700 px-4 py-2 text-xs font-bold text-white hover:bg-violet-600">Sign in to join</Link>
+          <Link href={`/login?redirect=/communities/${id}`} className="rounded-lg bg-primary-700 px-4 py-2 text-xs font-bold text-white hover:bg-primary-700">Sign in to join</Link>
         ) : (
-          <button type="button" onClick={join} disabled={joining} className="rounded-lg bg-violet-700 px-4 py-2 text-xs font-bold text-white transition hover:bg-violet-600 disabled:opacity-60">
+          <button type="button" onClick={join} disabled={joining} className="rounded-lg bg-primary-700 px-4 py-2 text-xs font-bold text-white transition hover:bg-primary-700 disabled:opacity-60">
             {joining ? 'Joining…' : 'Join community'}
           </button>
         )}
@@ -118,15 +118,15 @@ export default function CommunityDetailPage() {
                 value={body}
                 onChange={(event) => setBody(event.target.value)}
                 placeholder="Share something with the community…"
-                className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-violet-500"
+                className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-primary-500"
               />
-              <button type="submit" disabled={posting || !body.trim()} className="rounded-lg bg-violet-700 px-4 py-2 text-xs font-bold text-white transition hover:bg-violet-600 disabled:opacity-50">
+              <button type="submit" disabled={posting || !body.trim()} className="rounded-lg bg-primary-700 px-4 py-2 text-xs font-bold text-white transition hover:bg-primary-700 disabled:opacity-50">
                 {posting ? 'Posting…' : 'Post'}
               </button>
             </form>
           ) : (
             <p className="mt-3 rounded-xl bg-slate-50 p-4 text-xs text-slate-600">
-              <Link href={`/login?redirect=/communities/${id}`} className="font-bold text-violet-700 underline">Sign in</Link> to join the discussion.
+              <Link href={`/login?redirect=/communities/${id}`} className="font-bold text-primary-700 underline">Sign in</Link> to join the discussion.
             </p>
           )}
 

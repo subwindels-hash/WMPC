@@ -19,7 +19,7 @@ export default function Page() {
             <p>
               Eligible orders are protected from payment to delivery. If an item does not arrive, arrives damaged or is
               materially different from its listing, open a dispute from your order page and our resolution team will
-              step in. See <a className="font-semibold text-violet-700 underline" href="/returns">Returns &amp; refunds</a>.
+              step in. See <a className="font-semibold text-primary-700 underline" href="/returns">Returns &amp; refunds</a>.
             </p>
           ),
         },
@@ -47,7 +47,7 @@ export default function Page() {
           body: (
             <p>
               Sellers may only list content they own or are licensed to use. Rights holders can report infringement via{' '}
-              <a className="font-semibold text-violet-700 underline" href="/contact">Contact</a>; validated reports lead to
+              <a className="font-semibold text-primary-700 underline" href="/contact">Contact</a>; validated reports lead to
               removal and, where appropriate, account action.
             </p>
           ),
@@ -57,8 +57,8 @@ export default function Page() {
           body: (
             <p>
               Reviews must reflect genuine purchase or service experience. Harassment, hate speech, fraud and spam are
-              removed. Community rules apply across the <Link className="font-semibold text-violet-700 underline" href="/forum">forum</Link> and{' '}
-              <Link className="font-semibold text-violet-700 underline" href="/live">live shopping</Link>.
+              removed. Community rules apply across the <Link className="font-semibold text-primary-700 underline" href="/forum">forum</Link> and{' '}
+              <Link className="font-semibold text-primary-700 underline" href="/live">live shopping</Link>.
             </p>
           ),
         },
@@ -75,9 +75,9 @@ export default function Page() {
           heading: 'Data and privacy',
           body: (
             <p>
-              Personal data is handled under our <a className="font-semibold text-violet-700 underline" href="/privacy">Privacy Policy</a> and{' '}
-              <a className="font-semibold text-violet-700 underline" href="/terms">Terms of Service</a>. Signed-in customers can manage consent in the{' '}
-              <a className="font-semibold text-violet-700 underline" href="/consent-center">Consent Center</a>.
+              Personal data is handled under our <a className="font-semibold text-primary-700 underline" href="/privacy">Privacy Policy</a> and{' '}
+              <a className="font-semibold text-primary-700 underline" href="/terms">Terms of Service</a>. Signed-in customers can manage consent in the{' '}
+              <a className="font-semibold text-primary-700 underline" href="/consent-center">Consent Center</a>.
             </p>
           ),
         },
@@ -85,8 +85,8 @@ export default function Page() {
           heading: 'Report a concern',
           body: (
             <p>
-              Report a listing, seller or security concern through <a className="font-semibold text-violet-700 underline" href="/trust-reputation">Trust &amp; Safety</a>{' '}
-              or <a className="font-semibold text-violet-700 underline" href="/customer-care">Customer Care</a>. Urgent fraud matters are reviewed around the clock.
+              Report a listing, seller or security concern through <a className="font-semibold text-primary-700 underline" href="/trust-reputation">Trust &amp; Safety</a>{' '}
+              or <a className="font-semibold text-primary-700 underline" href="/customer-care">Customer Care</a>. Urgent fraud matters are reviewed around the clock.
             </p>
           ),
         },

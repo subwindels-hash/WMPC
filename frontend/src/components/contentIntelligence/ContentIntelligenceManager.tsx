@@ -97,7 +97,7 @@ export default function ContentIntelligenceManager() {
       <div className="grid md:grid-cols-3 gap-4">
         <div className="border rounded p-4">
           <h4 className="font-semibold text-sm">Transcoding (transcodeProgress)</h4>
-          <div className="mt-2 h-2 bg-gray-200 rounded overflow-hidden"><div className="h-full bg-indigo-500" style={{ width: `${tp.pct}%` }} /></div>
+          <div className="mt-2 h-2 bg-gray-200 rounded overflow-hidden"><div className="h-full bg-primary-500" style={{ width: `${tp.pct}%` }} /></div>
           <div className="text-xs mt-1"><b>{tp.pct}%</b> — {tp.done} done, {tp.running} running, {tp.failed} failed</div>
           <div className="text-gray-500 text-xs mt-1">TranscodeJob format mp4|webm|hls|mp3/resolution/status QUEUED→RUNNING→DONE|FAILED/progress — HLS ready for LiveStream Step 20 player reuse.</div>
         </div>

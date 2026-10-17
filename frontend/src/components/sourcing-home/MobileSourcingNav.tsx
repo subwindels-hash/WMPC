@@ -45,8 +45,8 @@ function MenuSheet({ onClose }: { onClose: () => void }) {
         </div>
         <div className="grid grid-cols-2 gap-1 p-3">
           {MENU_LINKS.filter(link => isAuthenticated || !isAuthOnlyHref(link.href)).map(link => (
-            <Link key={link.label} href={link.href} onClick={onClose} className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-violet-50 hover:text-violet-700">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-50 text-violet-700"><MarketplaceIcon name={link.icon} className="h-4 w-4" /></span>
+            <Link key={link.label} href={link.href} onClick={onClose} className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-primary-50 hover:text-primary-700">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-50 text-primary-700"><MarketplaceIcon name={link.icon} className="h-4 w-4" /></span>
               <span className="min-w-0 truncate">{link.label}</span>
             </Link>
           ))}
@@ -76,8 +76,8 @@ function CategoriesSheet({ categories, onClose }: { categories: HomeCategory[]; 
         </div>
         <div className="grid grid-cols-3 gap-1 p-3">
           {categories.map(category => (
-            <Link key={category.id} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} onClick={onClose} className="flex min-w-0 flex-col items-center gap-1.5 rounded-xl px-2 py-3 text-center text-[10px] font-semibold text-slate-700 transition hover:bg-violet-50 hover:text-violet-700">
-              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-violet-50 to-indigo-100 text-xl">{category.icon || '◈'}</span>
+            <Link key={category.id} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} onClick={onClose} className="flex min-w-0 flex-col items-center gap-1.5 rounded-xl px-2 py-3 text-center text-[10px] font-semibold text-slate-700 transition hover:bg-primary-50 hover:text-primary-700">
+              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-primary-50 to-primary-100 text-xl">{category.icon || '◈'}</span>
               <span className="w-full truncate">{category.name}</span>
             </Link>
           ))}
@@ -120,20 +120,20 @@ export default function MobileSourcingNav({ categories, menuOpen, onMenuClose }:
               : item.key === 'account' ? pathname.startsWith('/profile') || pathname.startsWith('/account')
               : false;
             if (item.key === 'categories') {
-              return <button key={item.key} onClick={() => setCategoriesOpen(value => !value)} aria-expanded={categoriesOpen} className={`flex flex-col items-center justify-center gap-0.5 text-[9px] font-semibold ${active ? 'text-violet-700' : 'text-slate-500'}`}><MarketplaceIcon name={item.icon} className="h-5 w-5" /><span>{item.label}</span></button>;
+              return <button key={item.key} onClick={() => setCategoriesOpen(value => !value)} aria-expanded={categoriesOpen} className={`flex flex-col items-center justify-center gap-0.5 text-[9px] font-semibold ${active ? 'text-primary-700' : 'text-slate-500'}`}><MarketplaceIcon name={item.icon} className="h-5 w-5" /><span>{item.label}</span></button>;
             }
             if (item.key === 'ai') {
               return (
-                <button key={item.key} onClick={() => router.push('/search?ai=1')} aria-label="AI search" className={`relative flex flex-col items-center justify-center gap-0.5 text-[9px] font-semibold ${active ? 'text-violet-700' : 'text-slate-500'}`}>
-                  <span className="flex h-10 w-10 -translate-y-1 items-center justify-center rounded-full bg-gradient-to-br from-violet-700 to-fuchsia-600 text-white shadow-lg shadow-violet-900/30">✨</span>
+                <button key={item.key} onClick={() => router.push('/search?ai=1')} aria-label="AI search" className={`relative flex flex-col items-center justify-center gap-0.5 text-[9px] font-semibold ${active ? 'text-primary-700' : 'text-slate-500'}`}>
+                  <span className="flex h-10 w-10 -translate-y-1 items-center justify-center rounded-full bg-gradient-to-br from-primary-700 to-primary-600 text-white shadow-lg shadow-primary-900/30">✨</span>
                   <span className="-mt-1.5">{item.label}</span>
                 </button>
               );
             }
             if (item.key === 'cart') {
-              return <button key={item.key} onClick={() => dispatch(setCartOpen(true))} aria-label={`Cart, ${count} items`} className={`relative flex flex-col items-center justify-center gap-0.5 text-[9px] font-semibold ${active ? 'text-violet-700' : 'text-slate-500'}`}><span className="relative"><MarketplaceIcon name={item.icon} className="h-5 w-5" />{count > 0 && <span className="absolute -right-2.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-violet-700 px-1 text-[8px] font-bold text-white">{count > 99 ? '99+' : count}</span>}</span><span>{item.label}</span></button>;
+              return <button key={item.key} onClick={() => dispatch(setCartOpen(true))} aria-label={`Cart, ${count} items`} className={`relative flex flex-col items-center justify-center gap-0.5 text-[9px] font-semibold ${active ? 'text-primary-700' : 'text-slate-500'}`}><span className="relative"><MarketplaceIcon name={item.icon} className="h-5 w-5" />{count > 0 && <span className="absolute -right-2.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-700 px-1 text-[8px] font-bold text-white">{count > 99 ? '99+' : count}</span>}</span><span>{item.label}</span></button>;
             }
-            return <Link key={item.key} href={item.key === 'home' ? '/' : item.key === 'live' ? '/live' : isAuthenticated ? '/profile' : '/login'} className={`flex flex-col items-center justify-center gap-0.5 text-[9px] font-semibold ${active ? 'text-violet-700' : 'text-slate-500'}`} aria-current={active ? 'page' : undefined}>{item.key === 'live' && <span className="relative"><MarketplaceIcon name={item.icon} className="h-5 w-5" /><span className="absolute -right-1.5 -top-1 h-2 w-2 animate-pulse rounded-full bg-rose-500 ring-2 ring-white" /></span>}{item.key !== 'live' && <MarketplaceIcon name={item.icon} className="h-5 w-5" />}<span>{item.label}</span></Link>;
+            return <Link key={item.key} href={item.key === 'home' ? '/' : item.key === 'live' ? '/live' : isAuthenticated ? '/profile' : '/login'} className={`flex flex-col items-center justify-center gap-0.5 text-[9px] font-semibold ${active ? 'text-primary-700' : 'text-slate-500'}`} aria-current={active ? 'page' : undefined}>{item.key === 'live' && <span className="relative"><MarketplaceIcon name={item.icon} className="h-5 w-5" /><span className="absolute -right-1.5 -top-1 h-2 w-2 animate-pulse rounded-full bg-rose-500 ring-2 ring-white" /></span>}{item.key !== 'live' && <MarketplaceIcon name={item.icon} className="h-5 w-5" />}<span>{item.label}</span></Link>;
           })}
         </div>
       </nav>

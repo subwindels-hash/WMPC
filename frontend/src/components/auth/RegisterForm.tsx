@@ -7,6 +7,7 @@ import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import Alert from '@/components/ui/Alert';
 import Link from 'next/link';
+import { BrandLockup } from '@/components/brand/BrandLogo';
 
 export default function RegisterForm() {
   const [step, setStep] = useState<'account' | 'vendor'>('account');
@@ -67,18 +68,12 @@ export default function RegisterForm() {
 
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-slate-950 px-4 py-10">
-      <div className="pointer-events-none absolute -left-32 top-0 h-80 w-80 rounded-full bg-violet-600/20 blur-3xl" aria-hidden="true" />
-      <div className="pointer-events-none absolute -right-24 bottom-0 h-72 w-72 rounded-full bg-fuchsia-500/10 blur-3xl" aria-hidden="true" />
+      <div className="pointer-events-none absolute -left-32 top-0 h-80 w-80 rounded-full bg-primary-600/20 blur-3xl" aria-hidden="true" />
+      <div className="pointer-events-none absolute -right-24 bottom-0 h-72 w-72 rounded-full bg-primary-500/10 blur-3xl" aria-hidden="true" />
       <div className="relative w-full max-w-md">
         <div className="mb-6 text-center">
-          <Link href="/" className="inline-flex items-center gap-2.5" aria-label="Windels Marketplace Community home">
-            <span className="flex h-12 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 via-indigo-500 to-fuchsia-500 px-3 text-xl font-black text-white">
-              <span className="-mr-1 -rotate-12">W</span><span className="rotate-12">W</span>
-            </span>
-            <span className="text-left">
-              <strong className="block text-sm font-extrabold leading-none tracking-tight text-white">WINDELS <span className="text-violet-300">MARKETPLACE</span></strong>
-              <span className="mt-1 block text-[9px] font-semibold uppercase tracking-[0.18em] text-slate-400">Shop. Sell. Succeed.</span>
-            </span>
+          <Link href="/" className="inline-flex items-center" aria-label="Windels Marketplace Community home">
+            <BrandLockup className="h-10" priority />
           </Link>
           <h1 className="mt-6 text-2xl font-black text-white">Create your account</h1>
           <p className="mt-2 text-sm text-slate-400">Join the global Windels Marketplace Community</p>
@@ -264,7 +259,7 @@ export default function RegisterForm() {
           <div className="mt-6 text-center">
             <p className="text-sm text-gray-500">
               Already have an account?{' '}
-              <Link href="/login" className="font-medium text-violet-700 hover:text-violet-800">
+              <Link href="/login" className="font-medium text-primary-700 hover:text-primary-800">
                 Sign in
               </Link>
             </p>

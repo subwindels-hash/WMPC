@@ -99,7 +99,7 @@ interface ProductActionsProps {
 }
 
 const buttonBase =
-  'inline-flex items-center justify-center rounded-lg font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex items-center justify-center rounded-lg font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
 
 const layoutClasses: Record<ProductActionsLayout, { wrapper: string; button: string }> = {
   card: {
@@ -117,8 +117,8 @@ const layoutClasses: Record<ProductActionsLayout, { wrapper: string; button: str
 };
 
 const variantClasses = {
-  add: 'border border-slate-300 bg-white text-slate-700 hover:border-violet-300 hover:bg-violet-50 hover:text-violet-700',
-  buy: 'bg-violet-700 text-white hover:bg-violet-600',
+  add: 'border border-slate-300 bg-white text-slate-700 hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700',
+  buy: 'bg-primary-700 text-white hover:bg-primary-700',
 };
 
 export default function ProductActions({

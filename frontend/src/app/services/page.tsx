@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import ServiceAccessGate from '@/components/layout/ServiceAccessGate';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
@@ -63,6 +64,11 @@ const ICON: Record<string, string> = {
 };
 
 function Services() {
+  // Deep links from the homepage Nigeria-services strip, e.g.
+  // /services?type=AIRTIME — the matching catalogue entry opens ready to buy.
+  const searchParams = useSearchParams();
+  const requestedType = (searchParams.get('type') ?? '').toUpperCase();
+  const preselectedType = useRef('');
   const [catalog, setCatalog] = useState<CatalogEntry[]>([]);
   const [orders, setOrders] = useState<NgOrder[]>([]);
   const [active, setActive] = useState<CatalogEntry | null>(null);
@@ -118,6 +124,19 @@ function Services() {
     setVerifiedCustomer(null);
     setIdempotencyKey('');
   }
+
+  useEffect(() => {
+    if (!requestedType || preselectedType.current === requestedType) return;
+    const match = catalog.find(entry => entry.service_type === requestedType);
+    if (!match) return;
+    preselectedType.current = requestedType;
+    resetPurchase(match);
+  }, [catalog, requestedType]);
+
+  useEffect(() => {
+    if (!active || !preselectedType.current) return;
+    document.getElementById('service-checkout')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+  }, [active]);
 
   function providerMetadata(): Record<string, unknown> | undefined {
     const data: Record<string, unknown> = {};
@@ -277,7 +296,7 @@ function Services() {
       <div>
         <h2 className="text-2xl font-black text-slate-900">Service orders</h2>
       <div className="mt-2 flex flex-wrap gap-2 text-xs">
-        <a href="/services/flights" className="rounded-lg bg-violet-700 px-3 py-1.5 font-bold text-white hover:bg-violet-600">✈️ Flight booking</a>
+        <a href="/services/flights" className="rounded-lg bg-primary-700 px-3 py-1.5 font-bold text-white hover:bg-primary-700">✈️ Flight booking</a>
         <a href="/services/voice" className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-bold text-slate-700 hover:bg-slate-50">📞 WMPC voice</a>
       </div>
         <p className="mt-1 text-sm text-slate-600">Airtime, data, eSIM, utilities, education, identity, travel and communication services through one secure WMPC checkout.</p>
@@ -299,6 +318,7 @@ function Services() {
       </div>
 
       {active && (
+        <div id="service-checkout" className="scroll-mt-24">
         <Card title={active.label} subtitle="WMPC calculates the authoritative price before any wallet debit.">
           <form onSubmit={requestQuote} className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <Input
@@ -384,6 +404,7 @@ function Services() {
             </Alert>
           )}
         </Card>
+        </div>
       )}
 
       <Card title="My service orders">
@@ -427,7 +448,9 @@ function Services() {
 export default function ServicesPage() {
   return (
     <ServiceAccessGate path="/services">
-      <Services />
+      <Suspense fallback={<p className="py-12 text-center text-sm text-slate-500" role="status">Loading services…</p>}>
+        <Services />
+      </Suspense>
     </ServiceAccessGate>
   );
 }

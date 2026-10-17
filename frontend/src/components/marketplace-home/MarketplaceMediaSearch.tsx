@@ -28,8 +28,23 @@ function isImageMatch(value: unknown): value is ImageMatch {
   return Boolean(product && typeof product === 'object' && 'id' in product && typeof product.id === 'number' && Number.isInteger(product.id) && product.id > 0);
 }
 
-/** Shared desktop/mobile media search: accessible errors, safe cancellation. */
-export default function MarketplaceMediaSearch({ inline = false, onTranscript }: { inline?: boolean; onTranscript?: (text: string) => void }) {
+/**
+ * Shared desktop/mobile media search: accessible errors, safe cancellation.
+ *
+ * `appearance="icon"` renders compact camera + microphone buttons that live
+ * *inside* the search bar (used by MarketplaceSearch). The default labeled
+ * appearance keeps the standalone buttons for any surface that renders them
+ * outside a search field.
+ */
+export default function MarketplaceMediaSearch({
+  inline = false,
+  appearance = 'labeled',
+  onTranscript,
+}: {
+  inline?: boolean;
+  appearance?: 'labeled' | 'icon';
+  onTranscript?: (text: string) => void;
+}) {
   const router = useRouter();
   const [error, setError] = useState('');
   const [imageBusy, setImageBusy] = useState(false);
@@ -152,8 +167,54 @@ export default function MarketplaceMediaSearch({ inline = false, onTranscript }:
   }
 
   const buttonClass = inline
-    ? 'flex items-center gap-2 px-3 py-2.5 text-xs font-semibold hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-600'
-    : 'flex flex-1 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-600';
+    ? 'flex items-center gap-2 px-3 py-2.5 text-xs font-semibold hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600'
+    : 'flex flex-1 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600';
+
+  // Icon variant: two square controls that sit inline at the end of the
+  // search field, separated from the text input by a hairline divider.
+  if (appearance === 'icon') {
+    const iconButton = 'flex h-full w-9 shrink-0 items-center justify-center rounded-md text-slate-500 transition hover:bg-slate-50 hover:text-primary-700 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-700';
+    return (
+      <>
+        <span role="group" aria-label="Image and voice search" className="flex shrink-0 items-center gap-0.5 self-stretch border-l border-slate-200 py-1 pl-1">
+          <button
+            type="button"
+            onClick={() => input.current?.click()}
+            disabled={imageBusy}
+            aria-busy={imageBusy}
+            aria-label={imageBusy ? 'Searching…' : 'Image Search'}
+            title="Search by image"
+            className={`${iconButton} disabled:cursor-wait disabled:opacity-60`}
+          >
+            {imageBusy ? (
+              <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-primary-200 border-t-primary-700" />
+            ) : (
+              <MarketplaceIcon name="camera" className="h-5 w-5" />
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={voice}
+            aria-label={listening ? 'Stop voice search' : 'Voice Search'}
+            aria-pressed={listening}
+            title="Search by voice"
+            className={`${iconButton} ${listening ? 'animate-pulse text-rose-600 motion-reduce:animate-none' : ''}`}
+          >
+            <MarketplaceIcon name="mic" className="h-5 w-5" />
+          </button>
+        </span>
+        <input ref={input} type="file" accept="image/*" aria-label="Upload image for visual search" onChange={image} hidden />
+        {error && (
+          <p
+            role="alert"
+            className="absolute right-0 top-full z-[70] mt-2 w-72 rounded-lg border border-rose-100 bg-rose-50 p-3 text-xs leading-5 text-rose-700 shadow-lg"
+          >
+            {error}
+          </p>
+        )}
+      </>
+    );
+  }
 
   return (
     <div className={inline ? 'relative shrink-0' : 'mt-2'}>

@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
+import { BrandLockup } from '@/components/brand/BrandLogo';
 import {
   ALL_PAGES,
   ALL_PAGES_ENTRY,
@@ -53,11 +54,15 @@ export default function GlobalMenu() {
   }, [open]);
 
   return (
-    <div className="relative z-40 bg-slate-950 text-white">
+    // No z-index on the bar itself: the mega-menu panel must be able to rise
+    // above sticky theme headers (Christmas is z-[60]) and light page sections.
+    // Giving this wrapper `z-40` created a stacking context that capped the
+    // panel at 40, so the panel was painted *behind* those headers.
+    <div className="relative bg-slate-950 text-white">
       {/* Utility strip */}
       <div className="border-b border-white/10">
         <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-3 px-3 py-1.5 text-[10px] sm:px-5 lg:px-8">
-          <p className="flex min-w-0 items-center gap-2 truncate font-semibold text-violet-200">
+          <p className="flex min-w-0 items-center gap-2 truncate font-semibold text-primary-200">
             <span aria-hidden="true">🌍</span>
             <span className="truncate">Global marketplace · Verified vendors · Secure worldwide checkout</span>
           </p>
@@ -73,15 +78,8 @@ export default function GlobalMenu() {
 
       {/* Primary row */}
       <div className="mx-auto flex max-w-[1600px] items-center gap-2 px-3 py-2 sm:px-5 lg:px-8">
-        <Link href="/" className="flex shrink-0 items-center gap-2" aria-label="Windels Marketplace Community home">
-          <span className="flex h-9 items-center justify-center rounded-lg bg-gradient-to-br from-violet-600 via-indigo-500 to-fuchsia-500 px-2.5 text-sm font-black text-white">
-            <span className="-mr-0.5 -rotate-12">W</span>
-            <span className="rotate-12">W</span>
-          </span>
-          <span className="hidden sm:block">
-            <strong className="block text-sm font-extrabold leading-none tracking-tight">WINDELS <span className="text-violet-300">MARKETPLACE</span></strong>
-            <span className="block text-[8px] font-semibold uppercase tracking-[0.18em] text-slate-400">Shop. Sell. Succeed.</span>
-          </span>
+        <Link href="/" className="flex shrink-0 items-center" aria-label="Windels Marketplace Community home">
+          <BrandLockup className="h-7 sm:h-9" priority />
         </Link>
 
         <nav aria-label="Global menu" className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -106,7 +104,7 @@ export default function GlobalMenu() {
           {isAuthenticated ? (
             <>
               {/* Wallet is rendered only for signed-in users. */}
-              <Link href="/wallet" className="hidden rounded-md bg-violet-700 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-violet-600 sm:block">
+              <Link href="/wallet" className="hidden rounded-md bg-primary-700 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-primary-700 sm:block">
                 💰 My wallet
               </Link>
               <Link href="/dashboard" className="hidden rounded-md px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:bg-white/10 lg:block">
@@ -118,7 +116,7 @@ export default function GlobalMenu() {
               <Link href="/login" className="rounded-md px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:bg-white/10">
                 Sign in
               </Link>
-              <Link href="/register" className="hidden rounded-md bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-950 hover:bg-violet-100 sm:block">
+              <Link href="/register" className="hidden rounded-md bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-950 hover:bg-primary-100 sm:block">
                 Join free
               </Link>
             </>
@@ -141,16 +139,21 @@ export default function GlobalMenu() {
               All pages {open ? '▴' : '▾'}
             </button>
 
+            {/* The panel needs an opaque, Tailwind-generated dark background:
+                `bg-slate-950/98` is not on the default opacity scale, so it
+                emitted no CSS and the panel rendered transparent over the
+                light page (light text on light background). `calc()` also
+                needs whitespace around `+` — `_` lets Tailwind emit it. */}
             {open && (
               <nav
                 id={panelId}
-                className="fixed inset-x-2 top-[calc(var(--wmpc-announcement-height,2.25rem)+5.2rem)] z-[90] max-h-[78vh] overflow-y-auto rounded-2xl border border-white/10 bg-slate-950/98 p-5 shadow-2xl backdrop-blur sm:inset-x-4 lg:absolute lg:inset-x-auto lg:right-0 lg:top-full lg:mt-2 lg:w-[min(1180px,calc(100vw-3rem))]"
+                className="fixed inset-x-2 top-[calc(var(--wmpc-announcement-height,2.25rem)_+_5.2rem)] z-[90] max-h-[78vh] overflow-y-auto rounded-2xl border border-white/15 bg-slate-950 p-5 text-slate-100 shadow-2xl shadow-black/50 sm:inset-x-4 lg:absolute lg:inset-x-auto lg:right-0 lg:top-full lg:mt-2 lg:w-[min(1180px,calc(100vw-3rem))]"
                 aria-label="All marketplace pages"
               >
                 <div className="grid grid-cols-2 gap-x-6 gap-y-7 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
                   {sections.map((section) => (
                     <div key={section.title}>
-                      <h3 className="text-[10px] font-black uppercase tracking-[0.18em] text-violet-300">{section.title}</h3>
+                      <h3 className="text-[10px] font-black uppercase tracking-[0.18em] text-primary-300">{section.title}</h3>
                       <ul className="mt-3 space-y-1.5">
                         {section.links.map((link) => (
                           <li key={link.href + link.label}>
@@ -158,7 +161,7 @@ export default function GlobalMenu() {
                               href={link.href}
                               onClick={() => setOpen(false)}
                               aria-current={pathname === link.href ? 'page' : undefined}
-                              className="block rounded-sm text-[11px] leading-5 text-slate-300 transition hover:text-white"
+                              className="-mx-2 block rounded-md px-2 py-1 text-[11px] leading-5 text-slate-200 transition hover:bg-white/10 hover:text-white focus-visible:bg-white/10 focus-visible:text-white focus-visible:outline-none aria-[current=page]:bg-white/10 aria-[current=page]:text-white"
                             >
                               {link.label}
                               {link.badge && (
@@ -178,7 +181,7 @@ export default function GlobalMenu() {
                   <Link
                     href={ALL_PAGES_ENTRY.href}
                     onClick={() => setOpen(false)}
-                    className="rounded-lg bg-violet-600 px-4 py-2 text-[11px] font-bold text-white hover:bg-violet-500"
+                    className="rounded-lg bg-primary-600 px-4 py-2 text-[11px] font-bold text-white hover:bg-primary-700"
                   >
                     Browse the full site directory →
                   </Link>

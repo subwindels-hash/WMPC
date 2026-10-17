@@ -24,13 +24,13 @@ export function LiveStreamCard({ stream }: { stream: HomeLiveStream }) {
       </div>
       <div className="p-3">
         <div className="flex items-center gap-2">
-          <span className="flex h-7 w-7 items-center justify-center overflow-hidden rounded-full bg-violet-700 text-[9px] font-black">{stream.vendor?.vendor_profile?.business_name?.[0] || 'W'}</span>
+          <span className="flex h-7 w-7 items-center justify-center overflow-hidden rounded-full bg-primary-700 text-[9px] font-black">{stream.vendor?.vendor_profile?.business_name?.[0] || 'W'}</span>
           <span className="min-w-0">
             <strong className="block truncate text-[11px]">{stream.vendor?.vendor_profile?.business_name || 'WMPC Vendor'}{stream.id > 0 ? '' : ' ✓'}</strong>
             <span className="block truncate text-[9px] text-slate-300">{stream.title}</span>
           </span>
         </div>
-        <span className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-lg bg-white py-2 text-[10px] font-extrabold text-slate-900 transition group-hover:bg-violet-50">Join Live<MarketplaceIcon name="play" className="h-3.5 w-3.5" /></span>
+        <span className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-lg bg-white py-2 text-[10px] font-extrabold text-slate-900 transition group-hover:bg-primary-50">Join Live<MarketplaceIcon name="play" className="h-3.5 w-3.5" /></span>
       </div>
     </Link>
   );
@@ -48,17 +48,17 @@ export function LiveShopping({ streams, loading }: { streams: HomeLiveStream[]; 
             <p className="text-[10px] text-slate-500">{live.length ? `${live.length} live stream${live.length === 1 ? '' : 's'} from sellers and creators` : 'Watch, ask and buy in real time'}</p>
           </div>
         </div>
-        <Link href="/live" className="shrink-0 rounded-full border border-violet-200 px-3 py-1.5 text-[10px] font-bold text-violet-700 transition hover:bg-violet-50">See All Live Streams</Link>
+        <Link href="/live" className="shrink-0 rounded-full border border-primary-200 px-3 py-1.5 text-[10px] font-bold text-primary-700 transition hover:bg-primary-50">See All Live Streams</Link>
       </div>
       {loading ? (
         <div className="flex gap-3 overflow-hidden">{Array.from({ length: 4 }).map((_, index) => <div key={index} className="min-w-[260px]"><div className="aspect-video animate-pulse rounded-2xl bg-slate-100" /><div className="mt-2 h-3 w-2/3 animate-pulse rounded bg-slate-100" /></div>)}</div>
       ) : live.length ? (
         <div className="flex snap-x gap-3 overflow-x-auto pb-1">{live.slice(0, 8).map(stream => <LiveStreamCard key={stream.id} stream={stream} />)}</div>
       ) : (
-        <div className="flex min-h-32 flex-col items-center justify-center rounded-xl bg-violet-50 px-4 text-center">
+        <div className="flex min-h-32 flex-col items-center justify-center rounded-xl bg-primary-50 px-4 text-center">
           <span className="text-2xl">📡</span>
           <p className="mt-2 text-xs font-bold text-slate-800">No one is live right now</p>
-          <Link href="/live" className="mt-1.5 text-[10px] font-bold text-violet-700">See upcoming streams</Link>
+          <Link href="/live" className="mt-1.5 text-[10px] font-bold text-primary-700">See upcoming streams</Link>
         </div>
       )}
     </section>
@@ -73,18 +73,18 @@ export function PopularCategoryGrid({ categories, loading }: { categories: HomeC
           <h2 className="text-sm font-extrabold text-slate-900">Popular Categories</h2>
           <p className="mt-0.5 text-[10px] text-slate-500">Explore the marketplace by category.</p>
         </div>
-        <Link href="/products" className="rounded-full border border-violet-200 px-3 py-1.5 text-[10px] font-bold text-violet-700 transition hover:bg-violet-50">View All</Link>
+        <Link href="/products" className="rounded-full border border-primary-200 px-3 py-1.5 text-[10px] font-bold text-primary-700 transition hover:bg-primary-50">View All</Link>
       </div>
       {loading ? (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{Array.from({ length: 8 }).map((_, index) => <div key={index} className="h-24 animate-pulse rounded-xl bg-slate-100" />)}</div>
       ) : categories.length ? (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {categories.slice(0, 8).map((category, index) => (
-            <Link key={category.id} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} className={`group relative overflow-hidden rounded-xl p-4 ring-1 ring-slate-100 transition hover:-translate-y-0.5 hover:shadow-lg ${index % 2 ? 'bg-gradient-to-br from-violet-50 to-indigo-50' : 'bg-gradient-to-br from-slate-50 to-violet-50'}`}>
+            <Link key={category.id} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} className={`group relative overflow-hidden rounded-xl p-4 ring-1 ring-slate-100 transition hover:-translate-y-0.5 hover:shadow-lg ${index % 2 ? 'bg-gradient-to-br from-primary-50 to-primary-50' : 'bg-gradient-to-br from-slate-50 to-primary-50'}`}>
               <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-xl shadow-sm ring-1 ring-slate-100">{category.icon || '◈'}</span>
-              <strong className="mt-3 block text-xs font-extrabold text-slate-900 group-hover:text-violet-700">{category.name}</strong>
+              <strong className="mt-3 block text-xs font-extrabold text-slate-900 group-hover:text-primary-700">{category.name}</strong>
               <span className="mt-1 block text-[9px] text-slate-500">Explore {category.name.toLowerCase()} from trusted sellers</span>
-              <span className="mt-2 inline-flex items-center gap-1 text-[10px] font-bold text-violet-700">Shop Now<MarketplaceIcon name="arrowRight" className="h-3 w-3 transition group-hover:translate-x-0.5" /></span>
+              <span className="mt-2 inline-flex items-center gap-1 text-[10px] font-bold text-primary-700">Shop Now<MarketplaceIcon name="arrowRight" className="h-3 w-3 transition group-hover:translate-x-0.5" /></span>
             </Link>
           ))}
         </div>
@@ -108,7 +108,7 @@ function StoreCard({ store }: { store: EnterpriseStore }) {
   }
   return (
     <div className="group min-w-[220px] snap-start overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
-      <div className="flex h-16 items-center justify-center bg-gradient-to-r from-violet-700 to-indigo-800">
+      <div className="flex h-16 items-center justify-center bg-gradient-to-r from-primary-700 to-primary-800">
         <span className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl border-2 border-white/40 bg-slate-900 text-sm font-black text-white shadow">{store.logo ? <img src={store.logo} alt="" className="h-full w-full object-cover" /> : store.initials}</span>
       </div>
       <div className="p-3 text-center">
@@ -116,8 +116,8 @@ function StoreCard({ store }: { store: EnterpriseStore }) {
         <p className="mt-1 flex items-center justify-center gap-1 text-[10px]"><span className="flex text-amber-400">★★★★★</span><b>{store.rating.toFixed(1)}</b><span className="text-slate-400">({store.reviews >= 1000 ? `${(store.reviews / 1000).toFixed(1)}K` : store.reviews}) · {store.products} products</span></p>
         <p className="mt-0.5 truncate text-[9px] text-slate-400">{store.location || 'Online store'}</p>
         <div className="mt-2.5 flex gap-2">
-          <button onClick={follow} disabled={busy} className={`flex-1 rounded-lg border py-1.5 text-[9px] font-extrabold transition ${following ? 'border-violet-700 bg-violet-700 text-white' : 'border-violet-200 text-violet-700 hover:bg-violet-50'}`}>{following ? 'Following' : 'Follow'}</button>
-          <Link href={store.id > 0 ? `/stores/${store.id}` : '/store'} className="flex-1 rounded-lg bg-violet-700 py-1.5 text-center text-[9px] font-extrabold text-white transition hover:bg-violet-800">Visit Store</Link>
+          <button onClick={follow} disabled={busy} className={`flex-1 rounded-lg border py-1.5 text-[9px] font-extrabold transition ${following ? 'border-primary-700 bg-primary-700 text-white' : 'border-primary-200 text-primary-700 hover:bg-primary-50'}`}>{following ? 'Following' : 'Follow'}</button>
+          <Link href={store.id > 0 ? `/stores/${store.id}` : '/store'} className="flex-1 rounded-lg bg-primary-700 py-1.5 text-center text-[9px] font-extrabold text-white transition hover:bg-primary-900">Visit Store</Link>
         </div>
       </div>
     </div>
@@ -132,7 +132,7 @@ export function PopularStores({ stores, loading }: { stores: EnterpriseStore[]; 
           <h2 className="text-sm font-extrabold text-slate-900">Popular Stores</h2>
           <p className="mt-0.5 text-[10px] text-slate-500">Trusted sellers with the happiest customers.</p>
         </div>
-        <Link href="/store" className="rounded-full border border-violet-200 px-3 py-1.5 text-[10px] font-bold text-violet-700 transition hover:bg-violet-50">View All Stores</Link>
+        <Link href="/store" className="rounded-full border border-primary-200 px-3 py-1.5 text-[10px] font-bold text-primary-700 transition hover:bg-primary-50">View All Stores</Link>
       </div>
       {loading ? (
         <div className="flex gap-3 overflow-hidden">{Array.from({ length: 5 }).map((_, index) => <div key={index} className="h-44 min-w-[220px] animate-pulse rounded-2xl bg-slate-100" />)}</div>
@@ -149,26 +149,26 @@ export function NearbyMarketplace({ stores, locationLabel, loading }: { stores: 
     <section aria-label="Near you" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <div className="mb-3 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-violet-50 text-violet-700"><MarketplaceIcon name="pin" className="h-4 w-4" /></span>
+          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary-50 text-primary-700"><MarketplaceIcon name="pin" className="h-4 w-4" /></span>
           <div>
             <h2 className="text-sm font-extrabold text-slate-900">Near You</h2>
             <p className="text-[10px] text-slate-500">Stores and services around <b>{locationLabel}</b></p>
           </div>
         </div>
-        <Link href="/services" className="shrink-0 rounded-full border border-violet-200 px-3 py-1.5 text-[10px] font-bold text-violet-700 transition hover:bg-violet-50">Explore Services</Link>
+        <Link href="/services" className="shrink-0 rounded-full border border-primary-200 px-3 py-1.5 text-[10px] font-bold text-primary-700 transition hover:bg-primary-50">Explore Services</Link>
       </div>
       {loading ? (
         <div className="flex gap-3 overflow-hidden">{Array.from({ length: 4 }).map((_, index) => <div key={index} className="h-20 min-w-[240px] animate-pulse rounded-xl bg-slate-100" />)}</div>
       ) : sorted.length ? (
         <div className="flex snap-x gap-3 overflow-x-auto pb-1">
           {sorted.slice(0, 6).map(store => (
-            <Link key={store.id} href={store.id > 0 ? `/stores/${store.id}` : '/store'} className="flex min-w-[240px] snap-start items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/50 p-3 transition hover:border-violet-300 hover:bg-violet-50/50">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-slate-900 to-violet-800 text-[10px] font-black text-white">{store.logo ? <img src={store.logo} alt="" className="h-full w-full object-cover" /> : store.initials}</span>
+            <Link key={store.id} href={store.id > 0 ? `/stores/${store.id}` : '/store'} className="flex min-w-[240px] snap-start items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/50 p-3 transition hover:border-primary-300 hover:bg-primary-50/50">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-slate-900 to-primary-800 text-[10px] font-black text-white">{store.logo ? <img src={store.logo} alt="" className="h-full w-full object-cover" /> : store.initials}</span>
               <span className="min-w-0 flex-1">
                 <strong className="block truncate text-[11px] text-slate-900">{store.name}{store.verified && <span className="ml-1 text-emerald-600">✓</span>}</strong>
                 <span className="block truncate text-[9px] text-slate-500">⭐ {store.rating.toFixed(1)} · {store.products} products</span>
               </span>
-              <span className="shrink-0 rounded-full bg-violet-100 px-2 py-1 text-[9px] font-bold text-violet-700">{store.distanceKm != null ? `${store.distanceKm.toFixed(1)} km away` : 'Near you'}</span>
+              <span className="shrink-0 rounded-full bg-primary-100 px-2 py-1 text-[9px] font-bold text-primary-700">{store.distanceKm != null ? `${store.distanceKm.toFixed(1)} km away` : 'Near you'}</span>
             </Link>
           ))}
         </div>
@@ -187,7 +187,7 @@ export function VideoShopping({ streams, products, loading }: { streams: HomeLiv
           <h2 className="flex items-center gap-2 text-sm font-extrabold text-slate-900"><span aria-hidden="true">🎬</span>Shop Through Video</h2>
           <p className="mt-0.5 text-[10px] text-slate-500">Product demos and seller stories — watch without leaving the marketplace.</p>
         </div>
-        <Link href="/live" className="rounded-full border border-violet-200 px-3 py-1.5 text-[10px] font-bold text-violet-700 transition hover:bg-violet-50">See All Videos</Link>
+        <Link href="/live" className="rounded-full border border-primary-200 px-3 py-1.5 text-[10px] font-bold text-primary-700 transition hover:bg-primary-50">See All Videos</Link>
       </div>
       {loading ? (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{Array.from({ length: 4 }).map((_, index) => <div key={index} className="aspect-video animate-pulse rounded-xl bg-slate-100" />)}</div>
@@ -202,8 +202,8 @@ export function VideoShopping({ streams, products, loading }: { streams: HomeLiv
               <div className="p-3">
                 <p className="truncate text-[10px] font-bold text-slate-800">{stream.title}</p>
                 <p className="mt-0.5 truncate text-[9px] text-slate-500">By {stream.vendor?.vendor_profile?.business_name || 'WMPC Vendor'}</p>
-                {index === 0 && item && <p className="mt-1.5 text-[10px] font-extrabold text-violet-700">{item.name} · {formatNaira(Number(item.price))}</p>}
-                <span className="mt-1.5 inline-flex items-center gap-1 rounded-lg bg-violet-700 px-2.5 py-1 text-[9px] font-bold text-white">Shop</span>
+                {index === 0 && item && <p className="mt-1.5 text-[10px] font-extrabold text-primary-700">{item.name} · {formatNaira(Number(item.price))}</p>}
+                <span className="mt-1.5 inline-flex items-center gap-1 rounded-lg bg-primary-700 px-2.5 py-1 text-[9px] font-bold text-white">Shop</span>
               </div>
             </Link>
           ))}

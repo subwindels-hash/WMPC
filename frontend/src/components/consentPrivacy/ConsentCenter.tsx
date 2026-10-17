@@ -77,7 +77,7 @@ export default function ConsentCenter() {
             {consents.length === 0 && <div className="text-gray-500">ConsentRecord user_id/consent_type cookie|marketing|email|sms|push|whatsapp|ai_personalization|data_sharing/status GRANTED|REVOKED|EXPIRED/source user|admin|system/version. ConsentVersion per type with effective_from; revokeAllowed/canGrant state machine.</div>}
           </div>
         </div>
-        <div className="border rounded p-4 bg-indigo-50 dark:bg-indigo-900/10">
+        <div className="border rounded p-4 bg-primary-50 dark:bg-primary-900/10">
           <h3 className="font-semibold">Privacy Requests (GDPR/NDPR self-service) — {requests.length}</h3>
           <form onSubmit={createRequest} className="flex gap-2 mt-3 flex-wrap">
             <select className="border rounded p-2" value={requestType} onChange={e => setRequestType(e.target.value)}>{['EXPORT','DELETION','CORRECTION','RESTRICT'].map(t => <option key={t} value={t}>{t}</option>)}</select>

@@ -60,7 +60,7 @@ export default function EsgIntelligence() {
           </div>
         </div>
       </div>
-      <div className="border rounded p-4 bg-indigo-50 dark:bg-indigo-900/10">
+      <div className="border rounded p-4 bg-primary-50 dark:bg-primary-900/10">
         <h4 className="font-semibold text-sm">Batch 2 — Carbon Goals &amp; Supplier ESG</h4>
         <div className="text-xs mt-2 space-y-1">
           <div>Goal: 800t target vs 950t current → <b>{gs}</b> (goalStatus; &gt;20% over → BEHIND)</div>

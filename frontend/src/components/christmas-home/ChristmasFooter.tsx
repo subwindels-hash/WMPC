@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ChristmasLights } from './ChristmasAtmosphere';
 import type { ChristmasCampaignConfig } from './types';
+import { BrandLockup } from '@/components/brand/BrandLogo';
 
 /* §41 + §42 — Christmas footer with WMPC branding. */
 
@@ -29,15 +30,8 @@ export default function ChristmasFooter({ campaign }: { campaign?: ChristmasCamp
       <div className="relative mx-auto max-w-[1600px] px-4 pb-8 pt-10 sm:px-6 lg:px-8">
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,2.2fr)]">
           <div>
-            <Link href="/" className="flex items-center gap-3" aria-label="Windels Marketplace Community home">
-              <span className="relative flex h-12 w-14 items-center justify-center rounded-xl bg-white/12 text-base font-black text-white ring-1 ring-amber-300/40 backdrop-blur">
-                WMPC
-                <span className="absolute -right-1 -top-2 text-xs" aria-hidden="true">🎅</span>
-              </span>
-              <span>
-                <strong className="block text-xl font-black leading-none tracking-tight text-white">WMPC</strong>
-                <span className="block text-[9px] font-bold uppercase tracking-[0.14em] text-amber-200">Windels Marketplace Community</span>
-              </span>
+            <Link href="/" className="flex items-center" aria-label="Windels Marketplace Community home">
+              <BrandLockup className="h-10 sm:h-11" />
             </Link>
             <p className="mt-4 max-w-sm text-[11px] leading-5 text-red-100/85">Your one-stop marketplace for everything you need.</p>
             {campaign?.footerMessage && (

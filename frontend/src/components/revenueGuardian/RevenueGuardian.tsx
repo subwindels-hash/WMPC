@@ -153,7 +153,7 @@ export default function RevenueGuardian() {
           <h3 className="font-semibold">Recovery Cases — {cases.length}</h3>
           <div className="flex gap-2 mt-2 flex-wrap">
             <button onClick={openCase} className="bg-black text-white px-3 rounded text-xs">Open Case (₦{amount}, {daysOverdue}d overdue)</button>
-            <button onClick={monitor} className="bg-indigo-600 text-white px-3 rounded text-xs">Monitor Promises</button>
+            <button onClick={monitor} className="bg-primary-600 text-white px-3 rounded text-xs">Monitor Promises</button>
           </div>
           <div className="mt-2 text-xs space-y-1 max-h-48 overflow-auto">
             {cases.map((c: any) => (
@@ -174,7 +174,7 @@ export default function RevenueGuardian() {
           <h3 className="font-semibold">AI Recommendation (labeled estimate)</h3>
           <div className="text-xs mt-2 space-y-1 p-2 bg-gray-50 dark:bg-gray-800 rounded">
             <div>Customer #{customerId} • Outstanding ₦{Number(amount).toLocaleString()} • Risk <b>{risk.level}</b></div>
-            <div className="text-indigo-700 dark:text-indigo-300 font-medium">→ {rec.recommendedAction}</div>
+            <div className="text-primary-700 dark:text-primary-300 font-medium">→ {rec.recommendedAction}</div>
             <div>Expected recovery: <b>₦{rec.min.toLocaleString()}–₦{rec.max.toLocaleString()}</b> ({rec.probability}%) — <span className="text-gray-500">estimate, not a guarantee</span></div>
           </div>
           <h4 className="font-semibold text-sm mt-3">Revenue Leakage Detection — {leakage.length}</h4>

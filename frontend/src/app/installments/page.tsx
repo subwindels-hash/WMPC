@@ -76,7 +76,7 @@ export default function InstallmentsPage() {
       path="/installments"
       actions={
         <>
-          <Link href="/products" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-violet-100">Shop eligible products</Link>
+          <Link href="/products" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-primary-100">Shop eligible products</Link>
           <Link href="/help" className="rounded-lg bg-white/10 px-5 py-2.5 text-xs font-bold text-white ring-1 ring-white/20 transition hover:bg-white/20">How it works</Link>
         </>
       }
@@ -84,7 +84,7 @@ export default function InstallmentsPage() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {STEPS.map(([number, title, copy]) => (
           <div key={title} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-violet-700 text-xs font-black text-white">{number}</span>
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-700 text-xs font-black text-white">{number}</span>
             <h2 className="mt-3 text-sm font-extrabold">{title}</h2>
             <p className="mt-1.5 text-xs leading-5 text-slate-600">{copy}</p>
           </div>
@@ -107,18 +107,18 @@ export default function InstallmentsPage() {
             Eligible customers in supported markets can split qualifying orders. Eligibility is confirmed securely at
             checkout and never affects your credit score.
           </p>
-          <Link href="/policies" className="mt-4 inline-block text-[11px] font-bold text-violet-700 hover:underline">Read payment terms →</Link>
+          <Link href="/policies" className="mt-4 inline-block text-[11px] font-bold text-primary-700 hover:underline">Read payment terms →</Link>
         </div>
       </section>
 
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base font-extrabold">Your payment plans</h2>
-          {isAuthenticated && <Link href="/orders" className="text-[11px] font-bold text-violet-700 hover:underline">Order history →</Link>}
+          {isAuthenticated && <Link href="/orders" className="text-[11px] font-bold text-primary-700 hover:underline">Order history →</Link>}
         </div>
 
         {!isAuthenticated ? (
-          <div className="mt-4 rounded-xl border border-violet-200 bg-violet-50 p-4 text-sm text-violet-900">
+          <div className="mt-4 rounded-xl border border-primary-200 bg-primary-50 p-4 text-sm text-primary-900">
             <strong className="font-extrabold">Sign in to manage installment plans.</strong>{' '}
             <Link href="/login?redirect=/installments" className="font-bold underline">Sign in</Link> or{' '}
             <Link href="/register" className="font-bold underline">create a free account</Link>. Your plans are private to your account.
@@ -143,7 +143,7 @@ export default function InstallmentsPage() {
                       ₦{plan.total_amount.toLocaleString()} total · ₦{plan.deposit_amount.toLocaleString()} deposit · {plan.installments} installments
                     </p>
                   </div>
-                  <span className="rounded-full bg-white px-2.5 py-1 text-[9px] font-black uppercase tracking-wide text-violet-800 ring-1 ring-violet-200">
+                  <span className="rounded-full bg-white px-2.5 py-1 text-[9px] font-black uppercase tracking-wide text-primary-800 ring-1 ring-primary-200">
                     {plan.status.replace(/_/g, ' ')}
                   </span>
                 </header>
@@ -161,7 +161,7 @@ export default function InstallmentsPage() {
                           type="button"
                           onClick={() => pay(schedule.id)}
                           disabled={busyId === schedule.id}
-                          className="rounded-lg bg-violet-700 px-3 py-1.5 text-[10px] font-bold text-white transition hover:bg-violet-600 disabled:opacity-60"
+                          className="rounded-lg bg-primary-700 px-3 py-1.5 text-[10px] font-bold text-white transition hover:bg-primary-700 disabled:opacity-60"
                         >
                           {busyId === schedule.id ? 'Processing…' : 'Pay installment'}
                         </button>

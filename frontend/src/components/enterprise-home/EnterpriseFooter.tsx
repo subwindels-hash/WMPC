@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { BrandLockup } from '@/components/brand/BrandLogo';
 
 const COLUMNS: Array<{ title: string; links: Array<[string, string]> }> = [
   { title: 'Shop', links: [['Categories', '/products'], ['Deals', '/products?deals=1'], ['New Arrivals', '/products?sort=newest'], ['Best Sellers', '/products?sort=best-selling'], ['Gift Cards', '/gift-cards'], ['Stores', '/store'], ['Services', '/services']] },
@@ -15,17 +16,13 @@ export default function EnterpriseFooter() {
       <div className="mx-auto max-w-[1600px] px-4 py-10 sm:px-6 lg:px-8">
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,2fr)]">
           <div>
-            <Link href="/" className="flex items-center gap-2.5" aria-label="Windels Marketplace Community home">
-              <span className="flex h-11 w-13 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-violet-700 via-indigo-600 to-fuchsia-500 px-3 text-xl font-black text-white"><span className="-mr-1 -rotate-12">W</span><span className="rotate-12">W</span></span>
-              <span>
-                <strong className="block text-lg font-extrabold tracking-tight text-white">WINDELS <span className="text-violet-400">MARKETPLACE</span></strong>
-                <span className="block text-[9px] font-medium uppercase tracking-[0.18em] text-slate-400">Everything you need. People you can trust.</span>
-              </span>
+            <Link href="/" className="flex items-center" aria-label="Windels Marketplace Community home">
+              <BrandLockup className="h-10 sm:h-11" />
             </Link>
             <p className="mt-4 max-w-sm text-xs leading-5 text-slate-400">Windels Marketplace Community connects shoppers with trusted vendors, creators and service providers — physical products, digital goods, livestream commerce and local services in one ecosystem.</p>
             <div className="mt-5 flex items-center gap-2">
               {['𝕏', 'f', 'in', '▶', 'ig'].map((icon, index) => (
-                <Link key={index} href="/" aria-label={`WMPC social link ${index + 1}`} className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/8 text-sm font-bold text-slate-300 ring-1 ring-white/10 transition hover:bg-violet-700 hover:text-white">{icon}</Link>
+                <Link key={index} href="/" aria-label={`WMPC social link ${index + 1}`} className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/8 text-sm font-bold text-slate-300 ring-1 ring-white/10 transition hover:bg-primary-800 hover:text-white">{icon}</Link>
               ))}
             </div>
             <div className="mt-6 flex flex-wrap items-center gap-2">
@@ -39,7 +36,7 @@ export default function EnterpriseFooter() {
                 <h3 className="text-[10px] font-black uppercase tracking-widest text-white">{column.title}</h3>
                 <ul className="mt-3 space-y-2">
                   {column.links.map(([label, href]) => (
-                    <li key={label}><Link href={href} className="text-[11px] text-slate-400 transition hover:text-violet-300">{label}</Link></li>
+                    <li key={label}><Link href={href} className="text-[11px] text-slate-400 transition hover:text-primary-300">{label}</Link></li>
                   ))}
                 </ul>
               </div>

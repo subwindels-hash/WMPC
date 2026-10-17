@@ -55,8 +55,8 @@ function locationFor(path: string): string {
 function priorityClasses(priority: string, type: string) {
   if (priority === 'CRITICAL_SYSTEM' || type === 'EMERGENCY_SYSTEM') return 'bg-red-600 text-white';
   if (priority === 'SECURITY') return 'bg-amber-600 text-white';
-  if (type === 'PROMOTIONAL' || type === 'VENDOR_PROMOTION') return 'bg-gradient-to-r from-violet-800 via-purple-700 to-fuchsia-600 text-white';
-  if (type === 'FEATURE_UPDATE') return 'bg-indigo-600 text-white';
+  if (type === 'PROMOTIONAL' || type === 'VENDOR_PROMOTION') return 'bg-gradient-to-r from-primary-800 via-primary-700 to-primary-600 text-white';
+  if (type === 'FEATURE_UPDATE') return 'bg-primary-600 text-white';
   return 'bg-gray-900 text-white';
 }
 
@@ -113,11 +113,11 @@ export default function AnnouncementBar() {
           {a.message && <span className="ml-1.5 truncate sm:ml-2">{a.message}</span>}
         </div>
         {href && (isExternal ? (
-          <a href={href} target="_blank" rel="noopener noreferrer" onClick={click} className="shrink-0 rounded-md bg-white px-3 py-1.5 text-[10px] font-extrabold text-violet-800 shadow-sm hover:bg-violet-50">
+          <a href={href} target="_blank" rel="noopener noreferrer" onClick={click} className="shrink-0 rounded-md bg-white px-3 py-1.5 text-[10px] font-extrabold text-primary-800 shadow-sm hover:bg-primary-50">
             {a.cta_text || 'Open'}
           </a>
         ) : (
-          <Link href={href} onClick={click} className="shrink-0 rounded-md bg-white px-3 py-1.5 text-[10px] font-extrabold text-violet-800 shadow-sm hover:bg-violet-50">
+          <Link href={href} onClick={click} className="shrink-0 rounded-md bg-white px-3 py-1.5 text-[10px] font-extrabold text-primary-800 shadow-sm hover:bg-primary-50">
             {a.cta_text || 'Open'}
           </Link>
         ))}

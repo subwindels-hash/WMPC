@@ -84,7 +84,7 @@ function Forum() {
         {isAuthenticated ? (
           <Button onClick={() => setShowForm(!showForm)}>{showForm ? 'Cancel' : '+ New topic'}</Button>
         ) : (
-          <Link href="/login?redirect=/forum" className="rounded-lg bg-violet-700 px-4 py-2 text-sm font-bold text-white hover:bg-violet-600">Sign in to post</Link>
+          <Link href="/login?redirect=/forum" className="rounded-lg bg-primary-700 px-4 py-2 text-sm font-bold text-white hover:bg-primary-700">Sign in to post</Link>
         )}
       </div>
 

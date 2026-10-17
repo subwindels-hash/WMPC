@@ -56,7 +56,7 @@ export default function KnowledgeLearning() {
           </div>
         </div>
       </div>
-      <div className="border rounded p-4 bg-indigo-50 dark:bg-indigo-900/10">
+      <div className="border rounded p-4 bg-primary-50 dark:bg-primary-900/10">
         <h4 className="font-semibold text-sm">Batch 2 — Assessment Runner &amp; Skill Gaps</h4>
         <div className="text-xs mt-2 space-y-1">
           <div>Skill assessment demo: 12 attempts / 5 passes → <b>{as.passRate}%</b> {as.needsReview ? '⚠ needs review' : '✓ ok'} (assessmentStats — review when &gt;10 attempts and &lt;60% pass)</div>
