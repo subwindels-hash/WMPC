@@ -21,7 +21,7 @@
     "graphQlQueries": 730,
     "graphQlMutations": 944,
     "backendTestsPassed": 2613,
-    "frontendTestsPassed": 280,
+    "frontendTestsPassed": 281,
     "frontendStaticPages": 332
   },
   "certifiedCapabilities": [],
