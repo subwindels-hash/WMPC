@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   ResponsiveContainer,
   AreaChart,
@@ -31,6 +31,7 @@ interface AuditRow {
 interface HealthCheck { ok: boolean; latencyMs?: number; note?: string }
 
 function Reports() {
+  const [days, setDays] = useState(30);
   const [series, setSeries] = useState<RevenuePoint[]>([]);
   const [revenueTotal, setRevenueTotal] = useState(0);
   const [payouts, setPayouts] = useState<{ completedAmount: number; completedCount: number; pendingAmount: number } | null>(null);
@@ -38,12 +39,15 @@ function Reports() {
   const [audit, setAudit] = useState<AuditRow[]>([]);
   const [health, setHealth] = useState<Record<string, HealthCheck> | null>(null);
   const [loading, setLoading] = useState(true);
+  const [scheduleName, setScheduleName] = useState('');
+  const [scheduleFrequency, setScheduleFrequency] = useState('WEEKLY');
 
-  useEffect(() => {
+  const load = useCallback(() => {
+    setLoading(true);
     Promise.all([
-      api.get('/admin/reports/revenue?days=30').catch(() => null),
+      api.get(`/admin/reports/revenue?days=${days}`).catch(() => null),
       api.get('/admin/reports/payouts').catch(() => null),
-      api.get('/admin/reports/tax?days=30').catch(() => null),
+      api.get(`/admin/reports/tax?days=${days}`).catch(() => null),
       api.get('/admin/audit-log?limit=20').catch(() => null),
       api.get('/admin/system-health').catch(() => null),
     ]).then(([rev, pay, t, aud, h]) => {
@@ -57,43 +61,92 @@ function Reports() {
       if (h?.data?.data) setHealth(h.data.data.checks);
       setLoading(false);
     });
-  }, []);
+  }, [days]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const scheduleReport = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!scheduleName.trim()) return;
+    await api.post('/bi/scheduled', {
+      name: scheduleName.trim(),
+      frequency: scheduleFrequency,
+      type: 'financial_summary',
+    }).catch(() => null);
+    setScheduleName('');
+  };
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Financial reports</h1>
           <p className="text-sm text-gray-500">Revenue, payouts, tax summary, audit log, system health.</p>
         </div>
-        <button
-          onClick={async (e) => {
-            e.preventDefault();
-            try {
-              const res = await api.get('/admin/audit-log/export.csv', { responseType: 'blob' });
-              const url = window.URL.createObjectURL(res.data);
-              const a = document.createElement('a');
-              a.href = url;
-              a.download = 'wmpc-audit-log.csv';
-              a.click();
-              window.URL.revokeObjectURL(url);
-            } catch {
-              // ignore
-            }
-          }}
-        >
-          <Button variant="secondary" size="sm">Export audit CSV</Button>
-        </button>
+        <div className="flex items-center gap-2">
+          <select
+            value={days}
+            onChange={(e) => setDays(Number(e.target.value))}
+            className="rounded-lg border px-3 py-1.5 text-xs"
+          >
+            <option value={7}>Last 7 days</option>
+            <option value={30}>Last 30 days</option>
+            <option value={90}>Last 90 days</option>
+          </select>
+          <button
+            onClick={async (e) => {
+              e.preventDefault();
+              try {
+                const res = await api.get('/admin/audit-log/export.csv', { responseType: 'blob' });
+                const url = window.URL.createObjectURL(res.data);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'wmpc-audit-log.csv';
+                a.click();
+                window.URL.revokeObjectURL(url);
+              } catch {
+                // ignore
+              }
+            }}
+          >
+            <Button variant="secondary" size="sm">Export audit CSV</Button>
+          </button>
+        </div>
       </div>
 
+      <Card title="Schedule recurring financial report">
+        <form onSubmit={scheduleReport} className="grid sm:grid-cols-3 gap-2">
+          <input
+            value={scheduleName}
+            onChange={(e) => setScheduleName(e.target.value)}
+            placeholder="Report title (e.g. Weekly Treasury & VAT Rollup)"
+            className="rounded border px-3 py-1.5 text-xs"
+          />
+          <select
+            value={scheduleFrequency}
+            onChange={(e) => setScheduleFrequency(e.target.value)}
+            className="rounded border px-3 py-1.5 text-xs"
+          >
+            <option value="DAILY">DAILY</option>
+            <option value="WEEKLY">WEEKLY</option>
+            <option value="MONTHLY">MONTHLY</option>
+          </select>
+          <button type="submit" className="rounded bg-slate-900 px-3 py-1.5 text-xs font-medium text-white">
+            Schedule Report
+          </button>
+        </form>
+      </Card>
+
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Stat label="Revenue (30d)" value={formatNaira(revenueTotal)} />
+        <Stat label={`Revenue (${days}d)`} value={formatNaira(revenueTotal)} />
         <Stat label="Payouts completed" value={payouts ? formatNaira(payouts.completedAmount) : '—'} sub={payouts ? `${payouts.completedCount} payouts` : ''} />
         <Stat label="Payouts pending" value={payouts ? formatNaira(payouts.pendingAmount) : '—'} />
         <Stat label={`Tax est. (${tax?.ratePct ?? 7.5}%)`} value={tax ? formatNaira(tax.tax) : '—'} sub={tax ? `on ${formatNaira(tax.gross)} gross` : ''} />
       </div>
 
-      <Card title="Revenue (last 30 days)">
+      <Card title={`Revenue (last ${days} days)`}>
         {loading ? (
           <div className="h-56 rounded-lg bg-gray-100 animate-pulse" />
         ) : (
@@ -174,3 +227,4 @@ export default function ReportsPage() {
     </ProtectedRoute>
   );
 }
+

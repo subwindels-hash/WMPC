@@ -1,22 +1,43 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 export default function KnowledgeGraphViewer() {
   const [nodes, setNodes] = useState<any[]>([]);
   const [search, setSearch] = useState('');
   const [results, setResults] = useState<any[]>([]);
+  const [nodeType, setNodeType] = useState('product');
+  const [entityLabel, setEntityLabel] = useState('');
+
+  const apiUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '');
+
+  const loadNodes = useCallback(() => {
+    const token = localStorage.getItem('wmpc_access_token');
+    fetch(`${apiUrl}/api/v1/knowledge-graph/nodes`, { headers: { Authorization: `Bearer ${token}` } })
+      .then(r => r.json()).then(d => setNodes(d.data ?? [])).catch(() => {});
+  }, [apiUrl]);
 
   useEffect(() => {
-    const token = localStorage.getItem('wmpc_access_token');
-    fetch(`${(process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '')}/api/v1/knowledge-graph/nodes`, { headers: { Authorization: `Bearer ${token}` } })
-      .then(r => r.json()).then(d => setNodes(d.data ?? [])).catch(() => {});
-  }, []);
+    loadNodes();
+  }, [loadNodes]);
 
   const doSearch = async () => {
     const token = localStorage.getItem('wmpc_access_token');
-    const res = await fetch(`${(process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '')}/api/v1/knowledge-graph/search?q=${encodeURIComponent(search)}`, { headers: { Authorization: `Bearer ${token}` } });
+    const res = await fetch(`${apiUrl}/api/v1/knowledge-graph/search?q=${encodeURIComponent(search)}`, { headers: { Authorization: `Bearer ${token}` } });
     const data = await res.json();
     setResults(data.data ?? []);
+  };
+
+  const addNode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!entityLabel.trim()) return;
+    const token = localStorage.getItem('wmpc_access_token');
+    await fetch(`${apiUrl}/api/v1/knowledge-graph/nodes`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ nodeType, entityType: nodeType, entityId: Date.now(), properties: { label: entityLabel.trim() } }),
+    }).catch(() => {});
+    setEntityLabel('');
+    loadNodes();
   };
 
   return (
@@ -25,8 +46,19 @@ export default function KnowledgeGraphViewer() {
         <h3 className="font-semibold">Knowledge Graph — nodes/edges/embeddings/search/insights + semantic search + AI intelligence</h3>
         <div className="flex gap-2 mt-3">
           <input className="border rounded p-2 flex-1 text-sm" placeholder="Semantic search NL e.g. buy shoes, fraud pattern, relationship" value={search} onChange={e => setSearch(e.target.value)} />
-          <button onClick={doSearch} className="bg-black text-white px-3 rounded text-sm">Search</button>
+          <button type="button" onClick={doSearch} className="bg-black text-white px-3 rounded text-sm">Search</button>
         </div>
+        <form onSubmit={addNode} className="mt-3 grid sm:grid-cols-3 gap-2">
+          <select value={nodeType} onChange={e => setNodeType(e.target.value)} className="border rounded px-2.5 py-1.5 text-xs">
+            <option value="product">product</option>
+            <option value="vendor">vendor</option>
+            <option value="customer">customer</option>
+            <option value="category">category</option>
+            <option value="security_event">security_event</option>
+          </select>
+          <input value={entityLabel} onChange={e => setEntityLabel(e.target.value)} placeholder="Entity label / semantic tag" className="border rounded px-2.5 py-1.5 text-xs" />
+          <button type="submit" className="rounded bg-slate-900 px-3 py-1.5 text-xs font-medium text-white">Add Graph Node</button>
+        </form>
         <div className="mt-3 grid md:grid-cols-2 gap-4">
           <div>
             <h4 className="text-sm font-medium">Nodes — {nodes.length} (product/vendor/customer/order/category/brand/location/warehouse/campaign/payment/security_event/ai_model/document)</h4>
@@ -51,3 +83,4 @@ export default function KnowledgeGraphViewer() {
     </div>
   );
 }
+

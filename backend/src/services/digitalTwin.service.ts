@@ -168,7 +168,16 @@ export async function simulate(assetId: number, simulationType: string, input: R
       days: Number(input.days ?? 30),
     });
   } else {
-    result = { simulated: true, input };
+    result = {
+      ...simulateWhatIf({
+        baselineUtilization: Number(input.baselineUtilization ?? 60),
+        loadIncreasePct: Number((Number(input.multiplier ?? 1) - 1) * 100 || (input.loadIncreasePct ?? 25)),
+        capacityAddedPct: Number(input.capacityAddedPct ?? 0),
+        days: Number(input.days ?? 30),
+      }),
+      simulationType,
+      input,
+    };
   }
 
   const derivedStatus = simulationType === 'failure' && (result as { willFail?: boolean }).willFail ? 'DEGRADED' : simulationType === 'maintenance' ? 'DEGRADED' : undefined;
