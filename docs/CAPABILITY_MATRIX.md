@@ -107,7 +107,7 @@ which is the correct reading while hosted blockers remain open.
 | Backend test files | 262 | `backend/tests/` |
 | Frontend test files | 27 | `frontend/tests/` |
 | Browser E2E specs | 2 | `frontend/e2e/` |
-| Frontend pages | 225 | `frontend/src/app/**/page.tsx` |
+| Frontend pages | 226 | `frontend/src/app/**/page.tsx` |
 | CI/CD workflows | 7 | `.github/workflows/` |
 | Operational runbooks | 14 | `docs/ops/*-runbook.md` |
 

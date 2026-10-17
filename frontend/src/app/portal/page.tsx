@@ -5,7 +5,7 @@ import { BrandLockup } from '@/components/brand/BrandLogo';
 
 export const metadata: Metadata = {
   title: 'Sign in to your account',
-  description: 'Choose the WMPC portal for customers, vendors, delivery partners and marketplace administrators.',
+  description: 'Choose the WMPC portal for customers, vendors and delivery partners.',
   robots: { index: false, follow: false },
 };
 
@@ -13,9 +13,6 @@ const PORTALS = [
   { role: 'CUSTOMER', href: '/customer/login', icon: '🛍️', copy: 'Shop, track orders, manage returns and your account.' },
   { role: 'VENDOR', href: '/vendor/login', icon: '🏪', copy: 'Manage your store, catalogue, orders and payouts.' },
   { role: 'DELIVERY', href: '/delivery/login', icon: '🚚', copy: 'Accept delivery jobs and manage your earnings.' },
-  { role: 'ADMIN', href: '/admin/login', icon: '⚙️', copy: 'Operational management, moderation and support.' },
-  { role: 'SUPER_ADMIN', href: '/super-admin/login', icon: '🔐', copy: 'Platform governance and full administrative control.' },
-  { role: 'CONTROL_ADMIN', href: '/control-admin/login', icon: '🛡️', copy: 'Permission-limited administrative access.' },
 ];
 
 export default function PortalPage() {
@@ -31,7 +28,7 @@ export default function PortalPage() {
           </Link>
           <h1 className="mt-7 text-3xl font-black tracking-tight sm:text-4xl">Choose your account</h1>
           <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-slate-400">
-            One marketplace, one secure sign-in. Customers, vendors, delivery partners and administrators each have a
+            One marketplace, one secure sign-in. Customers, vendors and delivery partners each have a
             dedicated workspace.
           </p>
         </header>

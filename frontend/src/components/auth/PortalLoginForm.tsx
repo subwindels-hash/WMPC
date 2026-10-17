@@ -154,7 +154,12 @@ export default function PortalLoginForm({
 
           <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4 text-[11px]">
             <Link href="/" className="font-semibold text-slate-500 hover:text-primary-700">← Back to marketplace</Link>
-            <Link href="/portal" className="font-semibold text-slate-500 hover:text-primary-700">Other portals</Link>
+            <Link
+              href={['ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'].includes(portalRole) ? '/admin' : '/portal'}
+              className="font-semibold text-slate-500 hover:text-primary-700"
+            >
+              {['ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'].includes(portalRole) ? 'Admin portals' : 'Other portals'}
+            </Link>
           </div>
         </div>
 
