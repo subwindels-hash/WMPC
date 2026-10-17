@@ -68,12 +68,16 @@ export function MarketplaceSearch({ categories, compact = false }: { categories:
   }
 
   return <div className={compact ? 'w-full' : 'min-w-0 flex-1'}>
-    <form onSubmit={search} className="flex h-11 overflow-hidden rounded-lg border border-slate-300 bg-white shadow-sm focus-within:border-violet-500 focus-within:ring-2 focus-within:ring-violet-100">
-      {!compact && <select aria-label="Search category" value={category} onChange={event => setCategory(event.target.value)} className="hidden w-32 border-r border-slate-200 bg-white px-3 text-xs font-semibold outline-none xl:block"><option value="">All Categories</option>{categories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select>}
+    {/* `relative` anchors the image/voice error popover; the bar itself keeps
+        its own rounded corners on the end controls instead of clipping with
+        overflow-hidden, so the popover can render below the field. */}
+    <form onSubmit={search} className="relative flex h-11 rounded-lg border border-slate-300 bg-white shadow-sm focus-within:border-violet-500 focus-within:ring-2 focus-within:ring-violet-100">
+      {!compact && <select aria-label="Search category" value={category} onChange={event => setCategory(event.target.value)} className="hidden w-32 rounded-l-lg border-r border-slate-200 bg-white px-3 text-xs font-semibold outline-none xl:block"><option value="">All Categories</option>{categories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select>}
       <input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search for products, brands and more..." aria-label="Search marketplace" className="min-w-0 flex-1 px-4 text-sm outline-none"/>
-      <button type="submit" aria-label="Search" className="flex w-12 items-center justify-center bg-violet-700 text-white transition hover:bg-violet-800"><MarketplaceIcon name="search"/></button>
+      {/* Image + voice search live inside the bar as icons. */}
+      <MarketplaceMediaSearch appearance="icon" onTranscript={setQuery} />
+      <button type="submit" aria-label="Search" className="flex w-12 shrink-0 items-center justify-center rounded-r-lg bg-violet-700 text-white transition hover:bg-violet-800"><MarketplaceIcon name="search"/></button>
     </form>
-    <div className={compact ? '' : 'xl:hidden'}><MarketplaceMediaSearch onTranscript={setQuery} /></div>
   </div>;
 }
 
@@ -104,7 +108,7 @@ export default function MarketplaceHeader({ categories, walletBalance }: { categ
 
         <div className="hidden items-center gap-7 py-3 xl:flex">
           <div className="w-56"><LocationControl/><div className="mt-3"><Brand/></div></div>
-          <div className="flex min-w-0 flex-1 items-center gap-3"><MarketplaceSearch categories={categories}/><MarketplaceMediaSearch inline /></div>
+          <div className="flex min-w-0 flex-1 items-center gap-3"><MarketplaceSearch categories={categories}/></div>
           <div className="flex shrink-0 items-center gap-5"><Link href="/wishlist" className="flex items-center gap-2 text-xs font-semibold"><MarketplaceIcon name="heart"/>Wishlist</Link><button onClick={() => dispatch(setCartOpen(true))} className="relative flex items-center gap-2 text-xs font-semibold"><MarketplaceIcon name="cart"/>Cart{count > 0 && <span className="absolute -right-2 -top-2 rounded-full bg-violet-700 px-1.5 py-0.5 text-[9px] text-white">{count}</span>}</button><div className="relative" ref={accountRef}><button onClick={() => setAccountOpen(value => !value)} aria-expanded={accountOpen} aria-haspopup="menu" className="flex items-center gap-2"><span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-slate-900 text-xs font-bold text-white">{avatar ? <img src={avatar} alt="" className="h-full w-full object-cover"/> : name[0]}</span><span className="text-left text-xs"><span className="block text-slate-500">Hi, {name}</span><strong>{isAuthenticated ? 'My Account' : 'Sign In'}</strong></span><MarketplaceIcon name="chevronDown" className="h-4 w-4"/></button>{accountOpen && <div className="absolute right-0 top-full z-[70] mt-2 w-48 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">{isAuthenticated ? <><Link href="/profile" className="block rounded-lg px-3 py-2 text-sm hover:bg-slate-50">Profile</Link><Link href="/dashboard" className="block rounded-lg px-3 py-2 text-sm hover:bg-slate-50">Dashboard</Link><Link href="/orders" className="block rounded-lg px-3 py-2 text-sm hover:bg-slate-50">Orders</Link></> : <><Link href="/login" className="block rounded-lg px-3 py-2 text-sm hover:bg-slate-50">Sign in</Link><Link href="/register" className="block rounded-lg px-3 py-2 text-sm hover:bg-slate-50">Create account</Link></>}</div>}</div></div>
         </div>
       </div>
