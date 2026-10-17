@@ -189,7 +189,7 @@ The audit above covered the workforce itself; these five defects sat in the surf
 
 Regression cover: `backend/tests/aiGovernanceRepairs.test.ts` — 14 tests (route guards and ordering, tenant-scope resolver, consent truth table, identity re-entry). Tenant-context census re-pinned **1054 spans / 233 files** (+6: four audit reads, one split campaign read, one revenue dashboard read).
 
-Dead code removed: `frontend/src/components/aiAgents/AiAgentOsConsole.tsx` — unreferenced, and the only place in the product that displayed fabricated AI results (hardcoded departments when the API failed, hardcoded success/latency values presented as agent health, and a pre-baked embedding matrix). Nothing imports it; `/ai-agents` renders `PlatformCapabilityPage`.
+Dead code removed: the unreferenced **AI Agent OS console component** (deleted in commit `9c3d396`; recoverable from Git history) — the only place in the product that displayed fabricated AI results (hardcoded departments when the API failed, hardcoded success/latency values presented as agent health, and a pre-baked embedding matrix). Nothing imports it; `/ai-agents` renders `PlatformCapabilityPage`.
 
 ## 7. How to exercise it
 
