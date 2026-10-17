@@ -6,27 +6,36 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || '/api/v1';
 
 const TOKEN_KEY = 'wmpc_access_token';
 const REFRESH_TOKEN_KEY = 'wmpc_refresh_token';
+export const AUTH_SESSION_CLEARED_EVENT = 'wmpc:session-cleared';
+let sessionVersion = 0;
 
 export function getAccessToken(): string | null {
   if (typeof window === 'undefined') return null;
-  return localStorage.getItem(TOKEN_KEY);
+  try { return localStorage.getItem(TOKEN_KEY); } catch { return null; }
 }
 
 export function getRefreshToken(): string | null {
   if (typeof window === 'undefined') return null;
-  return localStorage.getItem(REFRESH_TOKEN_KEY);
+  try { return localStorage.getItem(REFRESH_TOKEN_KEY); } catch { return null; }
 }
 
 export function setTokens(accessToken: string, refreshToken: string): void {
   if (typeof window === 'undefined') return;
   localStorage.setItem(TOKEN_KEY, accessToken);
   localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
+  sessionVersion += 1;
 }
 
 export function clearTokens(): void {
   if (typeof window === 'undefined') return;
-  localStorage.removeItem(TOKEN_KEY);
-  localStorage.removeItem(REFRESH_TOKEN_KEY);
+  sessionVersion += 1;
+  try {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(REFRESH_TOKEN_KEY);
+  } catch { /* Storage can be unavailable in privacy mode; still hide private UI. */ }
+  // Redux listeners hide private surfaces immediately, including when a
+  // failed refresh clears tokens outside an explicit sign-out action.
+  window.dispatchEvent(new Event(AUTH_SESSION_CLEARED_EVENT));
 }
 
 // ---- Axios instance ----
@@ -43,7 +52,7 @@ const api: AxiosInstance = axios.create({
 api.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
     const token = getAccessToken();
-    if (token && config.headers) {
+    if (token && config.headers && !config.headers.Authorization) {
       config.headers.Authorization = `Bearer ${token}`;
     }
     if (config.headers) {
@@ -84,7 +93,23 @@ api.interceptors.response.use(
   async (error: AxiosError) => {
     const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
 
-    // Only attempt refresh on 401 + not already retrying
+    // Auth failures belong to the sign-in form, not the refresh queue. In
+    // particular a logout must never renew the session it is revoking.
+    const authRequest = /\/auth\/(login|register|logout|refresh-token)(?:\?|$)/.test(originalRequest?.url ?? '');
+    if (!originalRequest || authRequest) return Promise.reject(error);
+
+    // Do not let a late 401 from the previous account invalidate a new one.
+    const sentAuthorization = originalRequest.headers?.Authorization;
+    if (error.response?.status === 401 && sentAuthorization && sentAuthorization !== `Bearer ${getAccessToken()}`) {
+      return Promise.reject(error);
+    }
+    if (error.response?.status === 401 && originalRequest._retry) {
+      clearTokens();
+      if (typeof window !== 'undefined') window.location.href = '/login';
+      return Promise.reject(error);
+    }
+
+    // Only attempt refresh once per request.
     if (error.response?.status === 401 && !originalRequest._retry) {
       const refreshToken = getRefreshToken();
 
@@ -100,21 +125,29 @@ api.interceptors.response.use(
         return new Promise((resolve, reject) => {
           failedQueue.push({ resolve, reject });
         }).then((token) => {
+          if (!token || token !== getAccessToken()) throw new Error('Session changed during refresh');
           if (originalRequest.headers) {
             originalRequest.headers.Authorization = `Bearer ${token}`;
           }
+          originalRequest._retry = true;
           return api(originalRequest);
         });
       }
 
       originalRequest._retry = true;
       isRefreshing = true;
+      const refreshSessionVersion = sessionVersion;
 
       try {
         const response = await axios.post(`${API_BASE_URL}/auth/refresh-token`, {
           refreshToken,
         });
 
+        // A response started before sign-out/account-switch must not restore
+        // revoked credentials or overwrite a newer user's session.
+        if (sessionVersion !== refreshSessionVersion || getRefreshToken() !== refreshToken) {
+          throw new Error('Session changed during refresh');
+        }
         const { accessToken: newAccess, refreshToken: newRefresh } = response.data.data;
         setTokens(newAccess, newRefresh);
 
@@ -126,9 +159,9 @@ api.interceptors.response.use(
         return api(originalRequest);
       } catch (refreshError) {
         processQueue(refreshError, null);
-        clearTokens();
-        if (typeof window !== 'undefined') {
-          window.location.href = '/login';
+        if (sessionVersion === refreshSessionVersion) {
+          clearTokens();
+          if (typeof window !== 'undefined') window.location.href = '/login';
         }
         return Promise.reject(refreshError);
       } finally {

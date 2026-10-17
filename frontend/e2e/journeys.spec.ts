@@ -1,6 +1,16 @@
 import { expect, test } from '@playwright/test';
 import { authenticate, customer, installCustomerApi, products } from './fixtures';
 
+// These are deterministic contract journeys, not third-party image-host checks.
+// Keep CDN availability and optimizer network timeouts out of navigation timing.
+test.beforeEach(async ({ page }) => {
+  await page.route('**/_next/image?**', route => route.fulfill({
+    status: 200,
+    contentType: 'image/svg+xml',
+    body: '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#ede9fe"/></svg>',
+  }));
+});
+
 test.describe('deterministic browser journeys (API contract stubs)', () => {
   test('registers a customer and routes them to the customer dashboard', async ({ page }) => {
     let registration: Record<string, unknown> | undefined;
@@ -20,12 +30,13 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
     });
 
     await page.goto('/portal');
-    await page.getByRole('link', { name: 'Create an account' }).click();
+    await page.getByRole('link', { name: 'Create account', exact: true }).click();
     await page.getByLabel('First name').fill('Ada');
     await page.getByLabel('Last name').fill('Okafor');
-    await page.getByLabel('Email', { exact: true }).fill(customer.email);
+    await page.getByLabel('Email address', { exact: true }).fill(customer.email);
     await page.getByLabel('Password', { exact: true }).fill('SecurePass123!');
-    await page.getByRole('button', { name: 'Create Account' }).click();
+    await page.getByLabel('Confirm password', { exact: true }).fill('SecurePass123!');
+    await page.getByRole('button', { name: 'Create account', exact: true }).click();
 
     await expect(page).toHaveURL(/\/dashboard$/);
     expect(registration).toMatchObject({ email: customer.email, firstName: 'Ada', lastName: 'Okafor', roleName: 'CUSTOMER' });
@@ -56,12 +67,14 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
   });
 
   test('completes a tenant-aware multi-vendor checkout without duplicate group keys', async ({ page }) => {
+    const pageErrors: string[] = [];
+    page.on('pageerror', error => pageErrors.push(error.message));
     const createdOrders: any[] = [];
     await authenticate(page);
     await installCustomerApi(page, createdOrders);
 
     await page.goto('/products');
-    await expect(page.getByRole('heading', { name: 'Browse products' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Shop all products', exact: true })).toBeVisible();
 
     for (const product of products) {
       await page.getByRole('link', { name: new RegExp(product.name) }).click();
@@ -73,7 +86,7 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
     await page.goto('/cart');
     await expect(page.getByText(products[0].name, { exact: true })).toBeVisible();
     await expect(page.getByText(products[1].name, { exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Increase quantity' }).first().click();
+    await page.getByRole('button', { name: /^Increase quantity/ }).first().click();
     await page.getByRole('button', { name: 'Proceed to checkout' }).click();
 
     await page.getByLabel('Full name').fill('Ada Okafor');
@@ -91,6 +104,7 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
     await expect(page.getByText('WMPC-E2E-1')).toBeVisible();
     // Outbound requests, rather than the paginated history projection, are
     // the authoritative assertion for multi-vendor splitting.
+    expect(pageErrors).toEqual([]);
     expect(createdOrders).toHaveLength(2);
     expect(createdOrders.map((order) => order.requestBody.vendorId)).toEqual([701, 702]);
     expect(new Set(createdOrders.map((order) => order.requestBody.idempotencyKey)).size).toBe(2);
@@ -270,5 +284,100 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
 
     await expect(page.getByText(/Created E2E Ankara Tote as PHYSICAL \(ACTIVE\)/)).toBeVisible();
     expect(published).toEqual({ name: 'E2E Ankara Tote', price: 15000, stock: 8, publish: true });
+  });
+});
+
+const homepageThemes = [
+  'MARKETPLACE', 'ENTERPRISE', 'COMMERCE', 'SOURCING', 'B2B', 'CHRISTMAS',
+  'CLASSIC', 'MINIMAL', 'BOLD', 'EDITORIAL', 'DEALS',
+];
+
+test.describe('global navigation and private wallet boundaries', () => {
+  for (const width of [1440, 390]) {
+    for (const template of homepageThemes) {
+      test(`${template} exposes the shared menu and footer without a guest wallet at ${width}px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        const privateRequests: string[] = [];
+        const pageErrors: string[] = [];
+        page.on('pageerror', error => pageErrors.push(error.message));
+        await installCustomerApi(page);
+        await page.route('**/api/v1/storefront/homepage*', async route => {
+          const homepage = { id: 1, name: template, template, config: {}, is_active: true, is_default: true };
+          return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: route.request().url().includes('/homepages') ? [homepage] : homepage }) });
+        });
+        await page.route('**/api/v1/wallet**', async route => {
+          privateRequests.push(route.request().url());
+          return route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ error: { message: 'Sign in required' } }) });
+        });
+        await page.goto(`/?preview=${template}`);
+        await expect(page.getByRole('status', { name: 'Loading homepage' })).toHaveCount(0);
+        const footer = page.getByRole('contentinfo', { name: 'WMPC footer' });
+        await expect(footer.getByRole('link', { name: 'All pages', exact: true })).toBeAttached();
+        for (const href of ['/products', '/services', '/creator', '/affiliate', '/library', '/help', '/terms', '/privacy']) {
+          await expect(footer.getByRole('navigation', { name: 'Footer', exact: true }).locator(`a[href="${href}"]`)).toHaveCount(1);
+        }
+        const allPages = page.getByRole('button', { name: /^All pages/ });
+        await expect(allPages).toBeVisible();
+        await allPages.click();
+        const menu = page.getByRole('menu', { name: 'All marketplace pages' });
+        await expect(menu).toBeVisible();
+        await expect(menu.locator('a[href="/services"]')).toHaveCount(1);
+        await expect(menu.locator('a[href="/all-pages"]')).toHaveCount(1);
+        expect(await page.locator('a[href^="/wallet"]').count()).toBe(0);
+        await expect(page.getByText(/WMPC Wallet|Top Up Wallet|Customer Wallet/)).toHaveCount(0);
+        expect(privateRequests).toEqual([]);
+        expect(pageErrors).toEqual([]);
+        await page.keyboard.press('Escape');
+        await expect(menu).toBeHidden();
+      });
+    }
+  }
+
+  test('redirects a guest wallet/payment-return visit without requesting private data', async ({ page }) => {
+    const privateRequests: string[] = [];
+    await installCustomerApi(page);
+    await page.route(/\/api\/v1\/(wallet|payments\/verify)/, async route => {
+      privateRequests.push(route.request().url());
+      await route.fulfill({ status: 401, contentType: 'application/json', body: '{}' });
+    });
+    await page.goto('/wallet?reference=guest-must-not-verify');
+    await expect(page).toHaveURL(/\/login\?redirect=%2Fwallet$/);
+    expect(privateRequests).toEqual([]);
+    await expect(page.locator('a[href="/wallet"]')).toHaveCount(0);
+  });
+
+  test('lets guests shop and build a cart but keeps monetary gifts private', async ({ page }) => {
+    const privateRequests: string[] = [];
+    await installCustomerApi(page);
+    await page.route(/\/api\/v1\/(wallet|show-love|creator\/library)/, async route => {
+      privateRequests.push(route.request().url());
+      await route.fulfill({ status: 401, contentType: 'application/json', body: '{}' });
+    });
+    await page.goto(`/products/${products[0].id}`);
+    await expect(page.getByRole('heading', { name: products[0].name, exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: /show love/i })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: /sign in to like/i })).toBeVisible();
+    await page.getByRole('button', { name: 'Add to cart', exact: true }).click();
+    await page.goto('/cart');
+    await expect(page.getByText(products[0].name, { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Proceed to checkout' }).click();
+    await expect(page).toHaveURL(/\/login\?redirect=%2Fcheckout$/);
+    expect(privateRequests).toEqual([]);
+  });
+
+  test('restores a signed-in session on a non-homepage and genuinely signs it out', async ({ page }) => {
+    await authenticate(page);
+    await installCustomerApi(page);
+    await page.goto('/all-pages');
+    await expect(page.getByRole('contentinfo', { name: 'WMPC footer' }).locator('a[href="/wallet"]')).toHaveCount(1);
+    await page.goto('/?preview=B2B');
+    await expect(page.getByRole('status', { name: 'Loading homepage' })).toHaveCount(0);
+    const account = page.locator('header button[aria-haspopup="menu"]').first();
+    await expect(account).toBeVisible();
+    await account.click();
+    await page.getByRole('button', { name: 'Sign Out', exact: true }).click();
+    await expect(page).toHaveURL(/\/portal$/);
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('wmpc_access_token'))).toBeNull();
+    await expect(page.locator('a[href="/wallet"]')).toHaveCount(0);
   });
 });

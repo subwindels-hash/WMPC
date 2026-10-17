@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import api, { getAccessToken } from '@/lib/api';
+import api from '@/lib/api';
+import { useWalletBalance } from '@/hooks/useWalletBalance';
 import { loadCustomerLocation } from '@/lib/cartStorage';
 import type { Product } from '@/types/product.types';
 import { vendorsFromProducts } from '@/components/marketplace-home/vendorDerivation';
@@ -59,6 +60,7 @@ const initial: ChristmasHomeData = {
 export function useChristmasHome() {
   const [data, setData] = useState<ChristmasHomeData>(initial);
   const [loading, setLoading] = useState(true);
+  const walletBalance = useWalletBalance();
 
   useEffect(() => {
     let cancelled = false;
@@ -77,7 +79,6 @@ export function useChristmasHome() {
         api.get('/search/trending'),
         api.get('/monetization/banners', { params: { placement: 'STOREFRONT_TOP', limit: 3 } }),
       ];
-      if (getAccessToken()) requests.push(api.get('/wallet'));
 
       const results = await Promise.allSettled(requests);
       if (cancelled) return;
@@ -93,7 +94,6 @@ export function useChristmasHome() {
       const announcementResponse = value(3);
       const trendingResponse = value(5);
       const bannerResponse = value(6);
-      const walletResponse = value(7);
 
       const apiUnreachable = results[0]?.status === 'rejected';
       const products: Product[] = Array.isArray(productResponse) && productResponse.length
@@ -135,7 +135,7 @@ export function useChristmasHome() {
         products, categories, streams, announcements, vendors, stores,
         creators: DEMO_CREATORS, services: DEMO_SERVICES, banners, community: DEMO_COMMUNITY,
         trendingSearches, homepage: value(4) ?? null,
-        walletBalance: walletResponse ? Number((walletResponse as any).balance ?? 0) : null,
+        walletBalance: null,
         locationLabel,
       });
       setLoading(false);
@@ -163,5 +163,5 @@ export function useChristmasHome() {
     return () => { cancelled = true; };
   }, []);
 
-  return { data, loading };
+  return { data: { ...data, walletBalance }, loading };
 }

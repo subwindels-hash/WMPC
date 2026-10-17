@@ -21,6 +21,7 @@ type PaymentMethod = 'WALLET' | 'PAYSTACK' | 'FLUTTERWAVE' | 'GIFT_CARD';
 function Checkout() {
   const router = useRouter();
   const dispatch = useDispatch<any>();
+  useEffect(() => { void dispatch(fetchWallet()); }, [dispatch]);
   const { items } = useSelector((state: RootState) => state.cart);
   const { wallet } = useSelector((state: RootState) => state.wallet);
   const groups = groupCartByVendor(items);
@@ -305,11 +306,6 @@ function Checkout() {
 }
 
 export default function CheckoutPage() {
-  // Refresh wallet balance on mount for the balance-aware checkout.
-  const dispatch = useDispatch<any>();
-  useEffect(() => {
-    dispatch(fetchWallet());
-  }, [dispatch]);
   return (
     <ProtectedRoute redirectTo="/login?redirect=%2Fcheckout">
       <Checkout />

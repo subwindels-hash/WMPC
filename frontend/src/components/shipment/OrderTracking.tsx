@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import { useSelector } from 'react-redux';
+import type { RootState } from '@/store';
 import { Shipment } from '@/types/session3.types';
 import { formatDate } from '@/lib/constants';
 import api from '@/lib/api';
@@ -9,6 +11,8 @@ import toast from 'react-hot-toast';
 const STEPS = ['PENDING', 'ASSIGNED', 'PICKED_UP', 'IN_TRANSIT', 'OUT_FOR_DELIVERY', 'DELIVERED'];
 
 export default function OrderTracking({ shipment }: { shipment: Shipment }) {
+  const role = useSelector((state: RootState) => state.auth.user?.roleName);
+  const canManage = Boolean(role && ['DELIVERY', 'ADMIN', 'SUPER_ADMIN'].includes(role));
   const [current, setCurrent] = useState(shipment);
   const stepIndex = STEPS.indexOf(current.status);
 
@@ -77,7 +81,7 @@ export default function OrderTracking({ shipment }: { shipment: Shipment }) {
       )}
 
       {/* Actions (delivery driver) */}
-      {['PENDING', 'ASSIGNED', 'PICKED_UP', 'IN_TRANSIT', 'OUT_FOR_DELIVERY', 'FAILED'].includes(current.status) && (
+      {canManage && ['PENDING', 'ASSIGNED', 'PICKED_UP', 'IN_TRANSIT', 'OUT_FOR_DELIVERY', 'FAILED'].includes(current.status) && (
         <div className="mt-4 flex flex-wrap gap-2">
           {current.status === 'PENDING' && <button onClick={() => advance('ASSIGNED')} className="text-xs bg-gray-100 hover:bg-gray-200 rounded-lg px-3 py-1.5">Accept job</button>}
           {current.status === 'ASSIGNED' && <button onClick={() => advance('PICKED_UP')} className="text-xs bg-primary-600 text-white hover:bg-primary-700 rounded-lg px-3 py-1.5">Mark picked up</button>}

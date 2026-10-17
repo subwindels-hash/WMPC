@@ -80,7 +80,7 @@ export default function ProfessionalPageShell({
         <section className="rounded-2xl bg-violet-700 p-6 text-white sm:flex sm:items-center sm:justify-between">
           <div>
             <h2 className="font-extrabold">Still need help?</h2>
-            <p className="mt-1 text-sm text-violet-100">Our global support team replies within one business day.</p>
+            <p className="mt-1 text-sm text-violet-100">Find guidance for your region or contact our support team.</p>
           </div>
           <div className="mt-4 flex gap-2 sm:mt-0">
             <Link href="/help" className="rounded-lg bg-white px-4 py-2 text-sm font-bold text-violet-800">Help centre</Link>

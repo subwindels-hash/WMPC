@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState, Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useEffect, useState, Suspense, type FormEvent } from 'react';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useDispatch, useSelector } from 'react-redux';
 import { RootState } from '@/store';
 import { fetchProducts } from '@/store/session3Slices';
@@ -19,9 +20,11 @@ interface ImageMatch {
 function SearchResults() {
   const params = useSearchParams();
   const q = params.get('q') || '';
+  const router = useRouter();
+  const [query, setQuery] = useState(q);
+  useEffect(() => { setQuery(q); }, [q]);
   const voice = params.get('voice') === '1';
   const imageMode = params.get('image') === '1';
-  const topMatchId = params.get('match');
   const dispatch = useDispatch();
   const { items, loading } = useSelector((state: RootState) => state.products);
   const [imageMatches, setImageMatches] = useState<ImageMatch[] | null>(null);
@@ -39,6 +42,7 @@ function SearchResults() {
     const loc = loadCustomerLocation();
     let cancelled = false;
     setSearching(true);
+    setGeoItems(null);
     setTrackingToken(null);
     // Every text search uses the measurable search endpoint. The generic
     // product list remains a resilience fallback only, never the primary path.
@@ -84,12 +88,10 @@ function SearchResults() {
     if (!imageMode) return;
     try {
       const raw = sessionStorage.getItem('wmpc:imageMatches');
-      if (raw) {
-        const parsed = JSON.parse(raw) as ImageMatch[];
-        if (Array.isArray(parsed) && parsed.length > 0) setImageMatches(parsed);
-      }
+      const parsed = raw ? JSON.parse(raw) as ImageMatch[] : [];
+      setImageMatches(Array.isArray(parsed) ? parsed : []);
     } catch {
-      setImageMatches(null);
+      setImageMatches([]);
     }
   }, [imageMode]);
 
@@ -98,8 +100,9 @@ function SearchResults() {
     return (
       <div className="space-y-6">
         <div>
-          <h2 className="text-2xl font-bold text-gray-900">📷 Visual matches</h2>
-          <p className="text-sm text-gray-500">
+          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-violet-700">Image search</p>
+          <h2 className="mt-1 text-2xl font-black text-slate-900">Visual matches</h2>
+          <p className="text-sm text-slate-600">
             {imageMatches === null
               ? 'Reading visual matches…'
               : products.length > 0
@@ -108,33 +111,48 @@ function SearchResults() {
           </p>
         </div>
         {imageMatches === null ? (
-          <div className="text-center py-16 text-gray-500">Loading visual matches…</div>
+          <div className="rounded-2xl border border-slate-200 bg-white py-16 text-center text-sm text-slate-500" aria-busy="true">Finding similar products…</div>
         ) : (
           <ProductGrid
             products={products}
             emptyMessage="No similar products found. Try another photo."
           />
         )}
-        {topMatchId && products.length > 1 && (
-          <p className="text-xs text-gray-400">Closest match: #{topMatchId}</p>
-        )}
+
       </div>
     );
   }
 
   return (
     <div className="space-y-6">
+      <form
+        role="search"
+        onSubmit={(event: FormEvent) => {
+          event.preventDefault();
+          if (query.trim()) router.push(`/search?q=${encodeURIComponent(query.trim())}`);
+        }}
+        className="flex gap-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm"
+      >
+        <label htmlFor="marketplace-search-query" className="sr-only">Search the marketplace</label>
+        <input id="marketplace-search-query" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search products, brands or keywords…" className="min-w-0 flex-1 rounded-xl border border-slate-300 px-4 py-2.5 text-sm outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-100" />
+        <button type="submit" className="rounded-xl bg-violet-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-violet-600">Search</button>
+      </form>
       <div>
-        <h2 className="text-2xl font-bold text-gray-900">
-          {voice ? '🎤 Voice search results' : 'Search results'}
-        </h2>
-        <p className="text-sm text-gray-500">
+        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-violet-700">{voice ? 'Voice search' : 'Marketplace search'}</p>
+        <h2 className="mt-1 text-2xl font-black text-slate-900">{voice ? 'Voice results' : 'Search results'}</h2>
+        <p className="text-sm text-slate-600">
           {q ? `Showing results for “${q}”` : 'Enter a search term to find products'}
-          {geoFiltered && ' · filtered to your location 📍'}
+          {geoFiltered && ' · filtered to your location'}
         </p>
       </div>
-      {(searching || loading) && geoItems === null ? (
-        <div className="text-center py-16 text-gray-500">Searching…</div>
+      {!q ? (
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
+          <h3 className="text-base font-extrabold text-slate-900">Find your next favourite</h3>
+          <p className="mt-2 text-sm text-slate-600">Search by product name, brand or keyword, or explore the marketplace.</p>
+          <div className="mt-4 flex justify-center gap-3"><Link href="/categories" className="text-xs font-bold text-violet-700 hover:underline">Browse categories</Link><Link href="/deals" className="text-xs font-bold text-violet-700 hover:underline">Explore deals</Link></div>
+        </div>
+      ) : (searching || loading) && geoItems === null ? (
+        <div className="rounded-2xl border border-slate-200 bg-white py-16 text-center text-sm text-slate-500" aria-busy="true">Searching the marketplace…</div>
       ) : (
         <ProductGrid products={geoItems ?? items} emptyMessage={`No products found for “${q}”`} onProductClick={trackClick} />
       )}

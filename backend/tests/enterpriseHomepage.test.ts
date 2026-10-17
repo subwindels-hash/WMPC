@@ -26,7 +26,8 @@ describe('WMPC enterprise marketplace homepage variant (HOMEPAGE 2)', () => {
     expect(home).toContain('EnterpriseHeader');
     expect(home).toContain('EnterpriseHero');
     expect(home).toContain('LiveShopping');
-    expect(home).toContain('EnterpriseFooter');
+    expect(read('frontend/src/app/Providers.tsx')).toContain('<SiteChrome>');
+    expect(read('frontend/src/components/layout/SiteChrome.tsx')).toContain('<GlobalFooter />');
     expect(home).not.toMatch(/bestbuy\.com|screenshot|homepage-reference/i);
   });
 
@@ -46,6 +47,8 @@ describe('WMPC enterprise marketplace homepage variant (HOMEPAGE 2)', () => {
   it('wires the five flagship features to real WMPC services', () => {
     const header = read('frontend/src/components/enterprise-home/EnterpriseHeader.tsx');
     const hook = read('frontend/src/components/enterprise-home/useEnterpriseHome.ts');
+    expect(hook).toContain('useWalletBalance()');
+    expect(hook).not.toContain("api.get('/wallet'");
     // Announcement bar (existing system)
     expect(home_contract('EnterpriseHome.tsx')).toContain('AnnouncementBar');
     // Image search
@@ -66,7 +69,7 @@ describe('WMPC enterprise marketplace homepage variant (HOMEPAGE 2)', () => {
     for (const endpoint of [
       '/storefront/feed', '/products/categories', '/livestreams', '/announcements',
       '/storefront/homepage', '/search/trending', '/blog/posts', '/monetization/banners',
-      '/reviews/product/', '/wallet', '/creator/leaderboard',
+      '/reviews/product/', '/creator/leaderboard',
     ]) expect(hook).toContain(endpoint);
   });
 

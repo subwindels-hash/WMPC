@@ -96,7 +96,7 @@ export default function PublicFeaturePage({
           <div>
             <h2 className="text-base font-extrabold">Need help or ready to sell?</h2>
             <p className="mt-1 max-w-xl text-xs leading-5 text-slate-300">
-              Our global support team replies within one business day, and opening a WMPC store is free.
+              Explore support for your region, or review the requirements to open your WMPC store.
             </p>
           </div>
           <div className="mt-4 flex flex-wrap gap-2 sm:mt-0">

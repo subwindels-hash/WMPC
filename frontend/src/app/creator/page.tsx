@@ -15,7 +15,7 @@ import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 
 const STEPS = ['profile', 'store', 'payment', 'product'];
 
-const CREATOR_ROLES = ['VENDOR', 'ADMIN', 'SUPER_ADMIN'];
+const CREATOR_ROLES = ['VENDOR', 'SUPER_ADMIN'];
 
 const SELLABLE: Array<[string, string, string]> = [
   ['📚', 'Ebooks & guides', 'PDF, EPUB and workbook downloads with optional licence keys.'],
@@ -169,9 +169,9 @@ export default function CreatorPage() {
             </p>
             {isAuthenticated && (
               <div className="mt-4 rounded-xl border border-violet-200 bg-violet-50/70 px-4 py-3">
-                <p className="text-xs font-extrabold text-violet-900">Your account is a buyer account</p>
+                <p className="text-xs font-extrabold text-violet-900">A creator store is required</p>
                 <p className="mt-1 text-[11px] leading-5 text-violet-800">
-                  Open a creator store to unlock the publishing workspace. Approval usually takes one business day.
+                  Review the seller requirements and complete store onboarding to access the publishing workspace.
                 </p>
                 <Link href="/sell" className="mt-3 inline-flex rounded-lg bg-violet-700 px-4 py-2 text-xs font-bold text-white hover:bg-violet-600">
                   Apply to start selling

@@ -25,7 +25,8 @@ describe('WMPC commerce marketplace homepage variant (HOMEPAGE 3)', () => {
     const home = read('frontend/src/components/commerce-home/CommerceHome.tsx');
     expect(home).toContain('CommerceHeader');
     expect(home).toContain('CommerceHero');
-    expect(home).toContain('CommerceFooter');
+    expect(read('frontend/src/app/Providers.tsx')).toContain('<SiteChrome>');
+    expect(read('frontend/src/components/layout/SiteChrome.tsx')).toContain('<GlobalFooter />');
     const all = ['CommerceHome', 'CommerceHeader', 'CommerceNavigation', 'CommerceHero'].map(f => read(`frontend/src/components/commerce-home/${f}.tsx`)).join('\n');
     expect(all).not.toMatch(/amazon\.com|amazonaws|alexa|prime\s*logo|screenshot/i);
     expect(all).toContain('WINDELS');
@@ -49,6 +50,8 @@ describe('WMPC commerce marketplace homepage variant (HOMEPAGE 3)', () => {
   it('wires the required flagship features to real WMPC services', () => {
     const header = read('frontend/src/components/commerce-home/CommerceHeader.tsx');
     const hook = read('frontend/src/components/commerce-home/useCommerceHome.ts');
+    expect(hook).toContain('useWalletBalance()');
+    expect(hook).not.toContain("api.get('/wallet'");
     expect(header).toContain('/search/image');
     expect(header).toContain('/search/voice');
     expect(header).toContain('webkitSpeechRecognition');
@@ -58,7 +61,7 @@ describe('WMPC commerce marketplace homepage variant (HOMEPAGE 3)', () => {
     expect(hook).toContain('/livestreams');
     expect(hook).toContain('/storefront/recently-viewed');
     expect(hook).toContain('/orders');
-    for (const endpoint of ['/storefront/feed', '/products/categories', '/announcements', '/storefront/homepage', '/search/trending', '/monetization/banners', '/wallet']) {
+    for (const endpoint of ['/storefront/feed', '/products/categories', '/announcements', '/storefront/homepage', '/search/trending', '/monetization/banners']) {
       expect(hook).toContain(endpoint);
     }
   });

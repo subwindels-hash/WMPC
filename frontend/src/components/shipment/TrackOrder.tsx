@@ -21,7 +21,11 @@ export default function TrackOrder() {
       (orders as any[]).map(async (o) => {
         try {
           const res = await api.get(`/shipments/order/${o.id}`);
-          return { orderId: o.id, shipment: res.data.data as Shipment };
+          const data = res.data?.data;
+          const shipment = data && !Array.isArray(data) && typeof data.id === 'number' && typeof data.status === 'string' && typeof data.tracking_number === 'string'
+            ? data as Shipment
+            : null;
+          return { orderId: o.id, shipment };
         } catch {
           return { orderId: o.id, shipment: null };
         }

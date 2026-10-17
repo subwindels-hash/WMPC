@@ -84,7 +84,7 @@ export const SITE_PAGES: SitePage[] = [
   { href: '/logistics', label: 'Logistics network', group: 'Services & Experiences', description: 'Connect with delivery partners and manage fulfilment across the WMPC logistics network.', menu: false },
   { href: '/delivery', label: 'Delivery & fulfilment', group: 'Services & Experiences', description: 'Track deliveries, manage shipment jobs and monitor fulfilment performance.', menu: true },
   { href: '/learning', label: 'Learning & certification', group: 'Services & Experiences', description: 'Courses, learning paths and professional certifications for buyers, creators and vendors.', menu: true },
-  { href: '/library', label: 'Digital library', group: 'Services & Experiences', description: 'Access purchased ebooks, courses, downloads and licensed digital assets.', menu: true, authOnly: true },
+  { href: '/library', label: 'Digital library', group: 'Services & Experiences', description: 'Access purchased ebooks, courses, downloads and licensed digital assets.', menu: true },
   { href: '/smm', label: 'Social media services', group: 'Services & Experiences', description: 'Order managed social media growth services with transparent pricing and live order tracking.', menu: true },
   { href: '/telegram-mini-app', label: 'Telegram shopping', group: 'Services & Experiences', description: 'Shop, track orders and manage your WMPC account inside the Telegram mini app.', menu: true },
   { href: '/external-gift-card-payments', label: 'External gift cards', group: 'Services & Experiences', description: 'Browse gift cards from connected global brands with secure delivery and settlement.', menu: true },

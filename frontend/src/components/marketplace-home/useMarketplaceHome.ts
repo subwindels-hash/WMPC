@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import api, { getAccessToken } from '@/lib/api';
+import api from '@/lib/api';
+import { useWalletBalance } from '@/hooks/useWalletBalance';
 import type { Product } from '@/types/product.types';
 import type { HomeAnnouncement, HomeCategory, HomeLiveStream, MarketplaceHomeData } from './types';
 import { DEMO_ANNOUNCEMENTS, DEMO_CATEGORIES, DEMO_PRODUCTS, DEMO_STREAMS } from './demoData';
@@ -17,6 +18,7 @@ const initial: MarketplaceHomeData = { products: [], categories: [], streams: []
 export function useMarketplaceHome() {
   const [data, setData] = useState<MarketplaceHomeData>(initial);
   const [loading, setLoading] = useState(true);
+  const walletBalance = useWalletBalance();
 
   useEffect(() => {
     let cancelled = false;
@@ -29,7 +31,6 @@ export function useMarketplaceHome() {
         api.get('/announcements', { params: { location: 'HOMEPAGE', limit: 6 } }),
         api.get('/storefront/homepage'),
       ];
-      if (getAccessToken()) requests.push(api.get('/wallet'));
       const results = await Promise.allSettled(requests);
       if (cancelled) return;
 
@@ -48,13 +49,12 @@ export function useMarketplaceHome() {
         : DEMO_CATEGORIES;
       const streams = Array.isArray(streamResponse) ? streamResponse as HomeLiveStream[] : DEMO_STREAMS;
       const announcements = Array.isArray(announcementResponse) ? announcementResponse as HomeAnnouncement[] : DEMO_ANNOUNCEMENTS;
-      const wallet = responseData(5);
-      setData({ products, categories, streams, announcements, vendors: vendorsFromProducts(products), homepage: responseData(4) ?? null, walletBalance: wallet ? Number(wallet.balance ?? 0) : null });
+      setData({ products, categories, streams, announcements, vendors: vendorsFromProducts(products), homepage: responseData(4) ?? null, walletBalance: null });
       setLoading(false);
     }
     load().catch(() => { if (!cancelled) { setData({ ...initial, products: DEMO_PRODUCTS, categories: DEMO_CATEGORIES, streams: DEMO_STREAMS, announcements: DEMO_ANNOUNCEMENTS, vendors: vendorsFromProducts(DEMO_PRODUCTS) }); setLoading(false); } });
     return () => { cancelled = true; };
   }, []);
 
-  return { data, loading };
+  return { data: { ...data, walletBalance }, loading };
 }

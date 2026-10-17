@@ -21,7 +21,8 @@ const status = JSON.parse(read('docs/ops/production-status.json')) as {
 describe('current production documentation status', () => {
   it('is explicit that Phase 2 and NOT production-certified are the current state', () => {
     expect(status.schemaVersion).toBe(1);
-    expect(status.asOf).toBe('2026-09-27');
+    expect(status.asOf).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(Number.isFinite(Date.parse(status.asOf))).toBe(true);
     expect(status.releaseStatus).toBe('NOT_PRODUCTION_CERTIFIED');
     expect(status.currentDirectivePhase).toBe(2);
     expect(status.currentPhaseName).toMatch(/real staging infrastructure/i);
@@ -43,7 +44,7 @@ describe('current production documentation status', () => {
 
   it('records actionable owners and required evidence for every release blocker', () => {
     expect(status.releaseBlockers.map((blocker) => blocker.id)).toEqual([
-      'hosted-staging', 'provider-certification', 'hosted-disaster-recovery', 'accessibility-compliance',
+      'hosted-staging', 'provider-certification', 'hosted-disaster-recovery', 'accessibility-compliance', 'github-actions-billing',
     ]);
     for (const blocker of status.releaseBlockers) {
       expect(blocker.owner.length).toBeGreaterThan(3);

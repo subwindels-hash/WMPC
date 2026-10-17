@@ -3,15 +3,11 @@
 import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import type { RootState } from '@/store';
-import { getAccessToken } from '@/lib/api';
 
 /**
- * True only for signed-in visitors. Redux is the source of truth; the stored
- * access token covers the brief period before /profile resolves.
- *
- * The mounted gate keeps the first client render identical to the server
- * render, so signed-in state never causes a hydration mismatch. Used to gate
- * every wallet surface: guests must never see a wallet.
+ * Only a server-verified account may reveal private UI. A stored access token
+ * can be expired or revoked, so it must never make a visitor "signed in".
+ * The mounted gate also keeps the initial server/client markup identical.
  */
 export function useIsAuthenticated(): boolean {
   const { isAuthenticated, user } = useSelector((state: RootState) => state.auth);
@@ -19,7 +15,5 @@ export function useIsAuthenticated(): boolean {
 
   useEffect(() => setMounted(true), []);
 
-  if (isAuthenticated && user) return true;
-  if (!mounted) return false;
-  return Boolean(getAccessToken());
+  return mounted && isAuthenticated && Boolean(user);
 }

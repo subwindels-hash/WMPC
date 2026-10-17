@@ -44,7 +44,9 @@ describe('WMPC premium marketplace homepage variant', () => {
 
   it('loads existing WMPC systems instead of a disconnected homepage API', () => {
     const hook = read('frontend/src/components/marketplace-home/useMarketplaceHome.ts');
-    for (const endpoint of ['/storefront/feed', '/products/categories', '/livestreams', '/announcements', '/storefront/homepage', '/wallet']) {
+    expect(hook).toContain('useWalletBalance()');
+    expect(hook).not.toContain("api.get('/wallet'");
+    for (const endpoint of ['/storefront/feed', '/products/categories', '/livestreams', '/announcements', '/storefront/homepage']) {
       expect(hook).toContain(endpoint);
     }
     const header = read('frontend/src/components/marketplace-home/MarketplaceHeader.tsx');

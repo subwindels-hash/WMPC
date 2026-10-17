@@ -4,7 +4,7 @@ import { DEFAULT_OG_IMAGE, SITE_URL } from '@/lib/seo';
 
 export const metadata: Metadata = {
   title: 'Windels Marketplace Community — Shop. Sell. Succeed.',
-  description: 'Discover trusted vendors, live shopping, digital products, subscriptions and secure marketplace deals across Nigeria.',
+  description: 'Discover trusted vendors, live shopping, digital products, subscriptions and secure marketplace deals from vendors worldwide.',
   alternates: { canonical: '/' },
   openGraph: {
     title: 'Windels Marketplace Community',

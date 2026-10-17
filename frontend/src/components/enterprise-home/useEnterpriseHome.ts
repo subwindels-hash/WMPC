@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import api, { getAccessToken } from '@/lib/api';
+import api from '@/lib/api';
+import { useWalletBalance } from '@/hooks/useWalletBalance';
+import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 import { loadCustomerLocation } from '@/lib/cartStorage';
 import type { Product } from '@/types/product.types';
 import { vendorsFromProducts } from '@/components/marketplace-home/vendorDerivation';
@@ -63,6 +65,8 @@ const initial: EnterpriseHomeData = {
 export function useEnterpriseHome() {
   const [data, setData] = useState<EnterpriseHomeData>(initial);
   const [loading, setLoading] = useState(true);
+  const walletBalance = useWalletBalance();
+  const isAuthenticated = useIsAuthenticated();
 
   useEffect(() => {
     let cancelled = false;
@@ -81,7 +85,6 @@ export function useEnterpriseHome() {
         api.get('/blog/posts', { params: { limit: 4 } }),
         api.get('/monetization/banners', { params: { placement: 'STOREFRONT_TOP', limit: 3 } }),
       ];
-      if (getAccessToken()) requests.push(api.get('/wallet'));
       const results = await Promise.allSettled(requests);
       if (cancelled) return;
 
@@ -93,7 +96,6 @@ export function useEnterpriseHome() {
       const trendingResponse = responseData(5);
       const blogResponse = responseData(6);
       const bannerResponse = responseData(7);
-      const walletResponse = responseData(8);
 
       const products = Array.isArray(productResponse) && productResponse.length ? productResponse as Product[] : DEMO_PRODUCTS;
       const categories: HomeCategory[] = Array.isArray(categoryResponse) && categoryResponse.length
@@ -140,7 +142,7 @@ export function useEnterpriseHome() {
       if (!reviews.length) reviews = DEMO_REVIEWS;
 
       let creators: EnterpriseCreator[] = DEMO_CREATORS;
-      if (getAccessToken()) {
+      if (isAuthenticated) {
         try {
           const creatorRes = await api.get('/creator/leaderboard', { params: { limit: 4 } });
           const list = creatorRes.data?.data;
@@ -164,7 +166,7 @@ export function useEnterpriseHome() {
       setData({
         products, categories, streams, announcements, vendors, stores, creators, services, reviews, discover,
         banners, trendingSearches, homepage: responseData(4) ?? null,
-        walletBalance: walletResponse ? Number(walletResponse.balance ?? 0) : null,
+        walletBalance: null,
         locationLabel,
       });
       setLoading(false);
@@ -181,7 +183,7 @@ export function useEnterpriseHome() {
       }
     });
     return () => { cancelled = true; };
-  }, []);
+  }, [isAuthenticated]);
 
-  return { data, loading };
+  return { data: { ...data, walletBalance }, loading };
 }

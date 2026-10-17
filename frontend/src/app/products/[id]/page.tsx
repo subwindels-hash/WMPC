@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useDispatch, useSelector } from 'react-redux';
-import { RootState } from '@/store';
+import type { AppDispatch, RootState } from '@/store';
 import { fetchProductDetail, fetchProductReviews } from '@/store/session3Slices';
 import { addToCart } from '@/store/cartSlice';
 import WishlistButton from '@/components/wishlist/WishlistButton';
@@ -26,24 +26,56 @@ export default function ProductDetailPage() {
   const params = useParams();
   const router = useRouter();
   const productId = Number(params.id);
-  const dispatch = useDispatch<any>();
+  const dispatch = useDispatch<AppDispatch>();
   const { detail } = useSelector((state: RootState) => state.products);
   const { reviews } = useSelector((state: RootState) => state.reviews);
   const [qty, setQty] = useState(1);
+  const [activeImage, setActiveImage] = useState(0);
+  const [detailError, setDetailError] = useState<string | null>(null);
+  const [isFetching, setIsFetching] = useState(true);
 
   useEffect(() => {
-    dispatch(fetchProductDetail(productId));
+    let cancelled = false;
+    setQty(1);
+    setActiveImage(0);
+    setDetailError(null);
+    if (!Number.isInteger(productId) || productId <= 0) {
+      setDetailError('This product link is not valid.');
+      setIsFetching(false);
+      return;
+    }
+    setIsFetching(true);
+    dispatch(fetchProductDetail(productId)).then((result) => {
+      if (cancelled) return;
+      if (result.meta.requestStatus !== 'fulfilled' || !result.payload?.id) {
+        setDetailError('This product is unavailable. It may have been removed or is temporarily offline.');
+      }
+      setIsFetching(false);
+    });
     dispatch(fetchProductReviews(productId));
-    // Session 5 — record a product view for "customers also viewed" + personalization (best-effort).
     api.post(`/storefront/products/${productId}/view`).catch(() => undefined);
-    return () => undefined;
+    return () => { cancelled = true; };
   }, [dispatch, productId]);
 
-  if (!detail) {
+  if (detailError) {
     return (
-      <div className="mx-auto max-w-6xl px-4 py-16 text-center text-slate-500 sm:px-6 lg:px-8">
-        Loading product…
-      </div>
+      <main className="mx-auto max-w-xl px-4 py-20 text-center">
+        <h1 className="text-2xl font-black text-slate-900">Product unavailable</h1>
+        <p className="mt-2 text-sm leading-6 text-slate-600">{detailError}</p>
+        <Link href="/products" className="mt-6 inline-flex rounded-lg bg-violet-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-violet-600">Browse products</Link>
+      </main>
+    );
+  }
+
+  if (isFetching || !detail || detail.id !== productId) {
+    return (
+      <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8" aria-busy="true" aria-label="Loading product">
+        <div className="grid gap-8 lg:grid-cols-2">
+          <div className="aspect-square animate-pulse rounded-2xl bg-slate-200" />
+          <div className="space-y-5 py-6"><div className="h-4 w-1/3 animate-pulse rounded bg-slate-200" /><div className="h-8 w-4/5 animate-pulse rounded bg-slate-200" /><div className="h-24 animate-pulse rounded-2xl bg-slate-200" /></div>
+        </div>
+        <p className="sr-only">Loading product…</p>
+      </main>
     );
   }
   const product = detail;
@@ -84,7 +116,7 @@ export default function ProductDetailPage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
+    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
         <nav aria-label="Breadcrumb" className="mb-5 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-slate-500">
           <Link href="/" className="hover:text-violet-700">Home</Link>
           <span aria-hidden="true">/</span>
@@ -123,11 +155,11 @@ export default function ProductDetailPage() {
         <div className="grid lg:grid-cols-2 gap-8">
           {/* Gallery */}
           <div className="space-y-3">
-            <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
-              <div className="aspect-square bg-gray-100 relative">
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <div className="relative aspect-square bg-slate-100">
                 {images[0] ? (
                   <Image
-                    src={images[0]}
+                    src={images[activeImage] || images[0]}
                     alt={product.name}
                     fill
                     priority
@@ -148,25 +180,34 @@ export default function ProductDetailPage() {
             {images.length > 1 && (
               <div className="flex gap-2 overflow-x-auto">
                 {images.map((src, i) => (
-                  <div key={i} className="h-20 w-20 rounded-lg bg-gray-100 overflow-hidden flex-shrink-0 relative">
-                    <Image src={src} alt={`${product.name} ${i + 1}`} fill sizes="80px" className="object-cover" />
-                  </div>
+                  <button
+                    key={`${src}:${i}`}
+                    type="button"
+                    onClick={() => setActiveImage(i)}
+                    aria-label={`View image ${i + 1} of ${product.name}`}
+                    aria-pressed={activeImage === i}
+                    className={`relative h-20 w-20 shrink-0 overflow-hidden rounded-xl border-2 bg-slate-100 transition ${activeImage === i ? 'border-violet-600 ring-2 ring-violet-100' : 'border-transparent hover:border-violet-300'}`}
+                  >
+                    <Image src={src} alt="" fill sizes="80px" className="object-cover" />
+                  </button>
                 ))}
               </div>
             )}
           </div>
 
           {/* Details */}
-          <div className="space-y-4">
+          <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">{product.name}</h1>
-              <p className="text-sm text-gray-500">{vendorName}</p>
+              <Link href={`/stores/${product.vendor_id}`} className="text-[11px] font-bold uppercase tracking-wider text-violet-700 hover:underline">
+                {vendorName}{product.vendor?.vendor_profile?.is_verified ? ' · Verified vendor' : ''}
+              </Link>
+              <h1 className="mt-2 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">{product.name}</h1>
             </div>
             <LocationIndicator vendorName={vendorName} />
             <div className="flex items-center gap-3 flex-wrap">
               {flash && product.display_price != null ? (
                 <>
-                  <span className="text-3xl font-bold text-red-600">{formatNaira(unitPrice)}</span>
+                  <span className="text-3xl font-black text-rose-600">{formatNaira(unitPrice)}</span>
                   <span className="text-lg text-gray-400 line-through">{formatNaira(Number(product.price))}</span>
                   <span className="text-xs font-semibold bg-red-100 text-red-700 px-2 py-1 rounded-full">
                     ⚡ Flash sale ends {new Date(flash.ends_at).toLocaleString()}
@@ -174,11 +215,11 @@ export default function ProductDetailPage() {
                   </span>
                 </>
               ) : (
-                <span className="text-3xl font-bold text-primary-700">{formatNaira(Number(product.price))}</span>
+                <span className="text-3xl font-black text-slate-950">{formatNaira(Number(product.price))}</span>
               )}
-              <span className="text-sm text-gray-500">
-                ⭐ {product.average_rating} ({product.rating_count} reviews)
-              </span>
+              <Link href="#reviews" className="rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800 hover:underline">
+                {product.rating_count > 0 ? `★ ${product.average_rating} · ${product.rating_count} reviews` : 'No reviews yet'}
+              </Link>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
               <span
@@ -188,13 +229,16 @@ export default function ProductDetailPage() {
               >
                 {product.stock > 0 ? `In stock (${product.stock})` : 'Out of stock'}
               </span>
-              {product.tags.map((tag: string) => (
+              {(product.tags ?? []).map((tag: string) => (
                 <span key={tag} className="px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 text-xs">
                   #{tag}
                 </span>
               ))}
             </div>
-            <p className="text-gray-700">{product.description || 'No description provided.'}</p>
+            <div className="border-y border-slate-100 py-4">
+              <h2 className="text-[11px] font-black uppercase tracking-wider text-slate-500">About this product</h2>
+              <p className="mt-2 whitespace-pre-line text-sm leading-6 text-slate-600">{product.description || 'Contact the seller for more information about this product.'}</p>
+            </div>
 
             {/* Food attributes (Session 4 seam; full food system in Session 5) */}
             {foodAttrs && Object.keys(foodAttrs).length > 0 && (
@@ -232,8 +276,8 @@ export default function ProductDetailPage() {
             )}
 
             {/* Quantity + actions */}
-            <div className="flex items-center gap-3">
-              <div className="inline-flex items-center rounded-lg border border-gray-200">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="inline-flex items-center rounded-lg border border-slate-200">
                 <button
                   onClick={() => setQty((q) => Math.max(1, q - 1))}
                   className="px-3 py-2 text-gray-600 hover:bg-gray-50"
@@ -254,7 +298,7 @@ export default function ProductDetailPage() {
                 Add to cart
               </Button>
             </div>
-            <div className="flex gap-3">
+            <div className="flex flex-wrap gap-3">
               <Button onClick={buyNow} disabled={product.stock === 0}>
                 Buy now · {formatNaira(unitPrice * qty)}
               </Button>
@@ -262,14 +306,20 @@ export default function ProductDetailPage() {
             </div>
             {/* Session 8 — Show Love (like / follow / gift) */}
             <ShowLoveButton productId={product.id} vendorId={product.vendor_id} />
+            <ul className="grid gap-2 border-t border-slate-100 pt-4 text-[11px] text-slate-600 sm:grid-cols-2">
+              <li>🔒 Secure checkout</li>
+              <li>🛡️ Buyer protection on eligible orders</li>
+              <li><Link href="/shipping" className="hover:text-violet-700 hover:underline">🚚 Delivery options at checkout</Link></li>
+              <li><Link href="/returns" className="hover:text-violet-700 hover:underline">↩ Read the returns policy</Link></li>
+            </ul>
           </div>
         </div>
 
         {/* Reviews */}
-        <div className="mt-10">
-          <h2 className="text-xl font-bold text-gray-900 mb-4">Ratings & reviews</h2>
+        <section id="reviews" className="mt-10 scroll-mt-24">
+          <h2 className="mb-4 text-2xl font-black text-slate-900">Ratings & reviews</h2>
           <ReviewList productId={productId} reviews={reviews} onChanged={() => dispatch(fetchProductReviews(productId))} />
-        </div>
+        </section>
 
         {/* Recommendations (Step 30) */}
         <Recommendations productId={productId} />
@@ -279,6 +329,6 @@ export default function ProductDetailPage() {
 
         {/* Step 192 (Part XVI) — similar + frequently-bought-with discovery rails */}
         <DiscoveryRail productId={productId} />
-    </div>
+    </main>
   );
 }

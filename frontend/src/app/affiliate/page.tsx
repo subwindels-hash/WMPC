@@ -13,24 +13,24 @@ import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
  * Guests never trigger affiliate API calls.
  */
 const STEPS: Array<[string, string, string]> = [
-  ['1', 'Join free', 'Open a WMPC account — no application, no minimum audience and no listing fee.'],
-  ['2', 'Share your links', 'Pick any product, store or service and generate a tracked referral link in one click.'],
-  ['3', 'Earn on every sale', 'Commission is credited when the order is delivered and the return window closes.'],
+  ['1', 'Join free', 'Create an account and explore participating vendors’ affiliate programmes.'],
+  ['2', 'Share your links', 'Choose an active vendor programme and create your personal referral link.'],
+  ['3', 'Earn on every sale', 'Track qualifying referrals and review approval and payout terms for each programme.'],
 ];
 
 const TIERS: Array<[string, string, string]> = [
-  ['Marketplace products', 'Up to 10%', 'Verified physical and digital products across every category.'],
-  ['Services & bookings', 'Up to 12%', 'Flights, appointments, learning and professional services.'],
-  ['Subscriptions', 'Up to 15%', 'Recurring vendor and membership plans, paid on each renewal.'],
+  ['Vendor commission', 'Programme-specific', 'Each participating vendor publishes its own commission rate.'],
+  ['Eligible referrals', 'Subject to approval', 'Review each programme’s eligibility and referral approval terms.'],
+  ['Payout thresholds', 'Vendor-defined', 'Minimum payout amounts are shown with the programme details.'],
 ];
 
 const TOOLS: Array<[string, string]> = [
   ['📊', 'Real-time dashboard'],
-  ['🔗', 'Deep links to any page'],
+  ['🔗', 'Tracked referral links'],
   ['🧾', 'Transparent payout ledger'],
-  ['📅', '30-day referral window'],
+  ['📅', 'Programme-specific terms'],
   ['🌍', 'Global traffic support'],
-  ['🤝', 'Dedicated partner support'],
+  ['🤝', 'Partner support resources'],
 ];
 
 export default function AffiliatePage() {
@@ -109,8 +109,8 @@ export default function AffiliatePage() {
         </div>
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-950 px-5 py-4 text-white">
           <div>
-            <p className="text-xs font-extrabold">Payouts are ledger-backed</p>
-            <p className="mt-0.5 text-[11px] text-slate-300">Commission, adjustments and withdrawals are recorded in your account statement.</p>
+            <p className="text-xs font-extrabold">Understand your earnings</p>
+            <p className="mt-0.5 text-[11px] text-slate-300">Review your referrals and earnings in your signed-in affiliate workspace.</p>
           </div>
           <Link href={isAuthenticated ? '/affiliate' : '/register'} className="rounded-lg bg-white px-4 py-2 text-xs font-bold text-slate-950 hover:bg-violet-100">
             {isAuthenticated ? 'View my links' : 'Create a free account'}

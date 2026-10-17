@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOf": "2026-09-27",
+  "asOf": "2026-10-17",
   "releaseStatus": "NOT_PRODUCTION_CERTIFIED",
   "currentDirectivePhase": 2,
   "currentPhaseName": "Build and validate real staging infrastructure",
@@ -9,7 +9,8 @@
     "runId": 36276839836,
     "url": "https://github.com/subwindels-hash/WMPC/actions/runs/36276839836",
     "result": "SUCCESS",
-    "browserJourneys": 8
+    "browserJourneys": 8,
+    "scope": "Historical successful hosted run; does not validate the current marketplace refresh."
   },
   "verifiedInventory": {
     "prismaModels": 720,
@@ -19,9 +20,9 @@
     "openApiOperations": 1656,
     "graphQlQueries": 723,
     "graphQlMutations": 933,
-    "backendTestsPassed": 2463,
-    "frontendTestsPassed": 120,
-    "frontendStaticPages": 311
+    "backendTestsPassed": 2500,
+    "frontendTestsPassed": 212,
+    "frontendStaticPages": 326
   },
   "certifiedCapabilities": [],
   "phases": [
@@ -95,6 +96,56 @@
       "owner": "governance",
       "action": "Complete independent accessibility, privacy, compliance, and legal reviews.",
       "requiredEvidence": "Approved audit reports, remediation dispositions, and signed release attestations."
+    },
+    {
+      "id": "github-actions-billing",
+      "owner": "github-account-owner",
+      "action": "Resolve the GitHub Actions account payment or spending-limit issue, then rerun the current pull request checks and preview deployment.",
+      "requiredEvidence": "Successful hosted CI, browser-journey and deployment workflow URLs for the current marketplace revision. Historical success and local checks do not substitute for this evidence."
     }
-  ]
+  ],
+  "latestHostedAttempt": {
+    "pullRequest": 51,
+    "runId": 38999466899,
+    "url": "https://github.com/subwindels-hash/WMPC/actions/runs/38999466899",
+    "result": "BLOCKED_ACCOUNT_BILLING",
+    "reason": "Jobs were not started because recent account payments failed or the spending limit needs to be increased.",
+    "inspectedAt": "2026-10-17",
+    "commit": "eed5615"
+  },
+  "localVerification": {
+    "asOf": "2026-10-17",
+    "scope": "Marketplace refresh on arena/df3a79b1-wmpc; local evidence is not hosted staging or production certification.",
+    "frontendUnitTests": {
+      "passed": 212,
+      "files": 14
+    },
+    "backendTests": {
+      "passed": 2500,
+      "skipped": 219
+    },
+    "frontendBuild": {
+      "staticPages": 326,
+      "sharedFirstLoadJavaScriptKb": 102
+    },
+    "browserJourneys": {
+      "passed": 33,
+      "homepageThemes": 11,
+      "viewportWidths": [
+        1440,
+        390
+      ],
+      "mode": "Deterministic API and CDN-image stubs against the production frontend build; not live-provider or staging certification."
+    },
+    "frontendTypecheck": "PASS",
+    "frontendAndBackendLint": "PASS",
+    "backendTypecheck": {
+      "result": "RESOURCE_LIMITED",
+      "detail": "The default compiler attempt exhausted sandbox memory. An isolated 3 GiB heap run hit the V8 heap limit; no current backend typecheck or backend build success is claimed."
+    },
+    "releaseGate": {
+      "result": "NOT_COMPLETED",
+      "reason": "Backend compiler/build steps require more memory than this 4 GiB sandbox can reliably provide. No complete release-gate success is claimed."
+    }
+  }
 }

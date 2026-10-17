@@ -4,6 +4,7 @@ import { useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useDispatch } from 'react-redux';
 import { logout } from '@/store/authSlice';
+import type { AppDispatch } from '@/store';
 
 /**
  * Sign out from any header/menu surface.
@@ -13,11 +14,11 @@ import { logout } from '@/store/authSlice';
  * private surface — wallet included — stays on screen.
  */
 export function useSignOut() {
-  const dispatch = useDispatch();
+  const dispatch = useDispatch<AppDispatch>();
   const router = useRouter();
 
-  return useCallback(async () => {
-    await dispatch(logout() as never);
-    router.push('/portal');
+  return useCallback(() => {
+    void dispatch(logout());
+    router.replace('/portal');
   }, [dispatch, router]);
 }

@@ -1,15 +1,19 @@
 'use client';
 
-import { useSelector, useDispatch } from 'react-redux';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import ProtectedRoute from '@/components/auth/ProtectedRoute';
-import DashboardLayout from '@/components/layout/DashboardLayout';
+import { useSelector, useDispatch } from 'react-redux';
 import Button from '@/components/ui/Button';
 import { RootState } from '@/store';
 import { incrementItem, decrementItem, removeItem, groupCartByVendor, selectCartTotal } from '@/store/cartSlice';
 import { formatNaira } from '@/lib/constants';
 
-function Cart() {
+/**
+ * Public shopping cart. Cart contents live on the device, so guests can build
+ * a basket freely; signing in is only required at checkout. No wallet or
+ * account data is shown on this page.
+ */
+export default function CartPage() {
   const router = useRouter();
   const dispatch = useDispatch();
   const { items } = useSelector((state: RootState) => state.cart);
@@ -18,117 +22,130 @@ function Cart() {
 
   if (items.length === 0) {
     return (
-      <div className="text-center py-20">
-        <div className="text-5xl mb-3">🛒</div>
-        <h1 className="text-xl font-semibold text-gray-900">Your cart is empty</h1>
-        <p className="mt-1 text-gray-500">Browse the marketplace and add items to get started.</p>
-        <div className="mt-6">
-          <Button onClick={() => router.push('/store')}>Go to storefront</Button>
+      <main className="bg-slate-50 py-20">
+        <div className="mx-auto max-w-md px-4 text-center">
+          <div className="text-5xl" aria-hidden="true">🛒</div>
+          <h1 className="mt-3 text-2xl font-black text-slate-900">Your cart is empty</h1>
+          <p className="mt-1 text-sm text-slate-600">Browse the marketplace and add something you love.</p>
+          <div className="mt-6 flex flex-wrap justify-center gap-2">
+            <Button onClick={() => router.push('/products')}>Browse products</Button>
+            <Button variant="secondary" onClick={() => router.push('/deals')}>See today&apos;s deals</Button>
+          </div>
+          <p className="mt-6 text-[11px] text-slate-500">Buyer protection · tracked delivery · verified vendors worldwide</p>
         </div>
-      </div>
+      </main>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-gray-900">Your cart</h1>
+    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+      <nav aria-label="Breadcrumb" className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
+        <Link href="/" className="hover:text-violet-700">Home</Link>
+        <span aria-hidden="true" className="mx-1.5 text-slate-300">/</span>
+        <span className="text-slate-900">Cart</span>
+      </nav>
+      <div className="mt-2 flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h1 className="text-3xl font-black tracking-tight text-slate-900">Your cart</h1>
+          <p className="mt-1 text-sm text-slate-600">
+            {items.length} item{items.length === 1 ? '' : 's'} from {groups.length} vendor{groups.length === 1 ? '' : 's'} · orders are split per vendor automatically.
+          </p>
+        </div>
+        <Link href="/products" className="text-[11px] font-bold text-violet-700 hover:underline">Continue shopping →</Link>
+      </div>
 
-      <div className="grid lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-6">
+      <div className="mt-6 grid gap-6 lg:grid-cols-3">
+        <div className="space-y-4 lg:col-span-2">
           {groups.map((group) => (
-            <div key={group.vendorId} className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-              <div className="px-5 py-3 border-b border-gray-100 bg-gray-50">
-                <p className="text-sm font-semibold text-gray-900">🏪 {group.vendorName}</p>
+            <section key={group.vendorId} aria-label={`Cart items from ${group.vendorName}`} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-5 py-3">
+                <p className="text-xs font-extrabold text-slate-900">🏪 {group.vendorName}</p>
+                <Link href={`/stores/${group.vendorId}`} className="text-[11px] font-bold text-violet-700 hover:underline">Visit store</Link>
               </div>
-              <div className="divide-y divide-gray-100">
+              <div className="divide-y divide-slate-100">
                 {group.items.map((item) => (
                   <div key={item.productId} className="flex gap-4 px-5 py-4">
-                    <div className="h-20 w-20 rounded-lg bg-gray-100 overflow-hidden flex-shrink-0">
+                    <div className="flex h-20 w-20 flex-shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-100">
                       {item.image ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
+                        <img src={item.image} alt={item.name} className="h-full w-full object-cover" />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center text-3xl">🛍️</div>
+                        <span className="text-2xl" aria-hidden="true">🛍️</span>
                       )}
                     </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-medium text-gray-900 line-clamp-2">{item.name}</p>
-                      <p className="text-sm text-gray-500">{formatNaira(item.price)} each</p>
-                      <div className="mt-2 flex items-center gap-3">
-                        <div className="inline-flex items-center rounded-md border border-gray-200">
+                    <div className="min-w-0 flex-1">
+                      <Link href={`/products/${item.productId}`} className="line-clamp-2 text-sm font-semibold text-slate-900 hover:text-violet-700">
+                        {item.name}
+                      </Link>
+                      <p className="mt-0.5 text-xs text-slate-500">{formatNaira(item.price)} each</p>
+                      <div className="mt-2 flex flex-wrap items-center gap-3">
+                        <div className="inline-flex items-center rounded-lg border border-slate-200 bg-white">
                           <button
                             onClick={() => dispatch(decrementItem(item.productId))}
-                            className="px-2.5 py-1 text-gray-600 hover:bg-gray-50"
-                            aria-label="Decrease quantity"
+                            className="px-2.5 py-1 text-slate-600 transition hover:bg-slate-50"
+                            aria-label={`Decrease quantity of ${item.name}`}
                           >
                             −
                           </button>
-                          <span className="px-3 text-sm">{item.quantity}</span>
+                          <span className="min-w-8 px-2 text-center text-xs font-bold text-slate-900">{item.quantity}</span>
                           <button
                             onClick={() => dispatch(incrementItem(item.productId))}
-                            className="px-2.5 py-1 text-gray-600 hover:bg-gray-50"
-                            aria-label="Increase quantity"
+                            className="px-2.5 py-1 text-slate-600 transition hover:bg-slate-50"
+                            aria-label={`Increase quantity of ${item.name}`}
                           >
                             +
                           </button>
                         </div>
                         <button
                           onClick={() => dispatch(removeItem(item.productId))}
-                          className="text-sm text-rose-500 hover:underline"
+                          className="text-[11px] font-bold text-rose-600 hover:underline"
                         >
                           Remove
                         </button>
                       </div>
                     </div>
                     <div className="text-right">
-                      <p className="font-semibold text-gray-900">{formatNaira(item.price * item.quantity)}</p>
+                      <p className="text-sm font-black text-slate-900">{formatNaira(item.price * item.quantity)}</p>
                     </div>
                   </div>
                 ))}
               </div>
-              <div className="px-5 py-3 border-t border-gray-100 text-right text-sm text-gray-500">
-                Subtotal: <span className="font-semibold text-gray-900">{formatNaira(group.subtotal)}</span>
+              <div className="border-t border-slate-100 px-5 py-3 text-right text-xs text-slate-500">
+                Vendor subtotal: <span className="font-bold text-slate-900">{formatNaira(group.subtotal)}</span>
               </div>
-            </div>
+            </section>
           ))}
         </div>
 
-        <div className="lg:col-span-1">
-          <div className="bg-white rounded-xl border border-gray-200 p-6 sticky top-20">
-            <h2 className="text-lg font-semibold text-gray-900">Order summary</h2>
-            <p className="mt-1 text-xs text-gray-500">
-              Items are split into a separate order per vendor (multi-vendor cart splitting).
-            </p>
-            <div className="mt-4 space-y-2 text-sm">
+        <aside className="lg:col-span-1">
+          <div className="sticky top-20 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <h2 className="text-lg font-extrabold text-slate-900">Order summary</h2>
+            <dl className="mt-4 space-y-2 text-sm">
               <div className="flex justify-between">
-                <span className="text-gray-500">Items ({items.length})</span>
-                <span className="text-gray-900">{formatNaira(total)}</span>
+                <dt className="text-slate-500">Items ({items.length})</dt>
+                <dd className="font-semibold text-slate-900">{formatNaira(total)}</dd>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-500">Shipping</span>
-                <span className="text-gray-500">Calculated at checkout</span>
+                <dt className="text-slate-500">Shipping</dt>
+                <dd className="text-slate-500">Calculated at checkout</dd>
               </div>
+            </dl>
+            <div className="mt-4 flex justify-between border-t border-slate-100 pt-4">
+              <span className="text-sm font-extrabold text-slate-900">Total</span>
+              <span className="text-base font-black text-violet-700">{formatNaira(total)}</span>
             </div>
-            <div className="mt-4 pt-4 border-t border-gray-100 flex justify-between">
-              <span className="font-semibold text-gray-900">Total</span>
-              <span className="font-bold text-primary-700">{formatNaira(total)}</span>
-            </div>
-            <Button className="w-full mt-5" size="lg" onClick={() => router.push('/checkout')}>
+            <Button className="mt-5 w-full" size="lg" onClick={() => router.push('/checkout')}>
               Proceed to checkout
             </Button>
+            <ul className="mt-4 space-y-1.5 text-[11px] text-slate-500">
+              <li>🛡️ Buyer protection on eligible orders</li>
+              <li>🚚 Tracked delivery worldwide</li>
+              <li>🔒 Secure checkout — sign in when you are ready</li>
+            </ul>
+            <p className="mt-4 text-[10px] text-slate-400">Prices shown in NGN. Review the final shipping, tax and payment details at checkout.</p>
           </div>
-        </div>
+        </aside>
       </div>
-    </div>
-  );
-}
-
-export default function CartPage() {
-  return (
-    <ProtectedRoute>
-      <DashboardLayout>
-        <Cart />
-      </DashboardLayout>
-    </ProtectedRoute>
+    </main>
   );
 }
