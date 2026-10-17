@@ -19,7 +19,6 @@ import { B2BHero, CategoriesForYou, QuickLinks } from './B2BHero';
 import { AppPromo, FrequentlySearched, Inspiration, RfqSection, ShopNigeria, ShopWithPhoto, VoiceShopping } from './B2BSections';
 import { DEMO_INSPIRATION } from './demoData';
 import MobileB2BNav from './MobileB2BNav';
-import B2BFooter from './B2BFooter';
 import { useB2BHome } from './useB2BHome';
 import type { B2BHomepageConfig } from './types';
 
@@ -77,7 +76,7 @@ export default function B2BHome() {
         {enabled('trust') && <div style={{ order: order('trust') }}><CommerceTrust /><div className="mt-4"><CommerceDelivery /></div></div>}
         {enabled('appPromo') && <div style={{ order: order('appPromo') }}><AppPromo /></div>}
       </main>
-      <B2BFooter />
+      {/* Footer: global professional footer (SiteChrome/GlobalFooter) renders for every theme */}
       <MobileB2BNav categories={data.categories} menuOpen={menuOpen} onMenuClose={() => setMenuOpen(false)} />
       <CartDrawer />
     </div>

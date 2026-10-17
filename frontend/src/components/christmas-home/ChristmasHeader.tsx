@@ -533,7 +533,7 @@ export function ChristmasAccountMenu() {
               <Link href="/register" role="menuitem" className="block rounded-xl border-2 border-emerald-200 px-3 py-2 text-center text-[11px] font-black text-emerald-800 hover:bg-emerald-50">Create Account</Link>
             </div>
           )}
-          {ACCOUNT_LINKS.map(([label, href]) => (
+          {ACCOUNT_LINKS.filter(([, href]) => isAuthenticated || href !== '/wallet').map(([label, href]) => (
             <Link key={label} href={href} role="menuitem" className="block rounded-lg px-3 py-2 text-[11px] font-semibold text-slate-700 transition hover:bg-red-50 hover:text-[#c1121f]">{label}</Link>
           ))}
           {isAuthenticated && (

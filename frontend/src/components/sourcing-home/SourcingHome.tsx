@@ -16,7 +16,6 @@ import SourcingNavigation from './SourcingNavigation';
 import SourcingHero, { AccountPanel, PromoBannerStrip, QuickServices } from './SourcingHero';
 import { DealsByCategory, GlobalSourcing, Manufacturers, SellerCTA, VerifiedSellers, WholesaleDirect } from './SourcingSections';
 import MobileSourcingNav from './MobileSourcingNav';
-import SourcingFooter from './SourcingFooter';
 import { useSourcingHome } from './useSourcingHome';
 import type { SourcingHomepageConfig } from './types';
 
@@ -67,7 +66,7 @@ export default function SourcingHome() {
         {enabled('sellerCta') && <div style={{ order: order('sellerCta') }}><SellerCTA /></div>}
         {enabled('promoBanner') && <div style={{ order: order('promoBanner') }}><PromoBannerStrip /></div>}
       </main>
-      <SourcingFooter />
+      {/* Footer: global professional footer (SiteChrome/GlobalFooter) renders for every theme */}
       <MobileSourcingNav categories={data.categories} menuOpen={menuOpen} onMenuClose={() => setMenuOpen(false)} />
       <CartDrawer />
     </div>

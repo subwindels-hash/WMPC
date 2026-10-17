@@ -27,7 +27,7 @@ interface ClassicConfig {
 
 const NAV_LINKS: Array<[string, string]> = [
   ['Home', '/'], ['Shop', '/products'], ['Vendors', '/store'], ['Deals', '/products?deals=1'],
-  ['Live', '/live'], ['Subscriptions', '/subscriptions'], ['Wallet', '/wallet'],
+  ['Live', '/live'], ['Subscriptions', '/subscriptions'], ['Deals', '/deals'],
 ];
 
 const CATEGORY_CHIP_HREFS: Record<string, string> = {

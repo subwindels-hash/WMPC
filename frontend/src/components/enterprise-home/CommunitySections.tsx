@@ -136,7 +136,7 @@ export function GiftCardSection() {
         <p className="mt-2 max-w-md text-xs leading-5 text-violet-100">Digital gift cards with custom amounts, scheduled delivery and a personal message — redeemable across the whole marketplace.</p>
         <div className="mt-5 flex flex-wrap gap-3">
           <Link href="/gift-cards" className="rounded-xl bg-white px-6 py-3 text-xs font-extrabold text-violet-800 shadow-lg transition hover:-translate-y-0.5 hover:bg-violet-50">Buy a Gift Card</Link>
-          <Link href="/wallet" className="rounded-xl border-2 border-white/40 px-6 py-3 text-xs font-extrabold text-white backdrop-blur transition hover:bg-white/10">Redeem a Card</Link>
+          <Link href="/gift-cards" className="rounded-xl border-2 border-white/40 px-6 py-3 text-xs font-extrabold text-white backdrop-blur transition hover:bg-white/10">Redeem a Card</Link>
         </div>
       </div>
       <div className="pointer-events-none absolute -right-8 -top-10 rotate-12 rounded-2xl bg-white/10 p-4 backdrop-blur-sm sm:right-10 sm:top-6">

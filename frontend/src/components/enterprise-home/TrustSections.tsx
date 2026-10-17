@@ -2,6 +2,7 @@
 
 import { useRef } from 'react';
 import Link from 'next/link';
+import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 import MarketplaceIcon, { type MarketplaceIconName } from '@/components/marketplace-home/MarketplaceIcon';
 import type { EnterpriseDiscoverItem, EnterpriseReview } from './types';
 
@@ -67,6 +68,7 @@ const PAYMENTS: Array<{ label: string; mark: string }> = [
 ];
 
 export function PaymentOptions() {
+  const isAuthenticated = useIsAuthenticated();
   return (
     <section aria-label="Payment options" className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
       <div>
@@ -79,7 +81,7 @@ export function PaymentOptions() {
             {payment.mark}
           </span>
         ))}
-        <Link href="/wallet" className="ml-1 rounded-lg bg-violet-700 px-3 py-2 text-[10px] font-bold text-white transition hover:bg-violet-800">Top Up Wallet</Link>
+        {isAuthenticated && <Link href="/wallet" className="ml-1 rounded-lg bg-violet-700 px-3 py-2 text-[10px] font-bold text-white transition hover:bg-violet-800">Top Up Wallet</Link>}
       </div>
     </section>
   );

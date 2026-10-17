@@ -4,7 +4,7 @@ const COLUMNS: Array<{ title: string; links: Array<[string, string]> }> = [
   { title: 'Shop', links: [['All Products', '/products'], ['Categories', '/products'], ['Deals', '/products?deals=1'], ['New Arrivals', '/products?sort=newest'], ['Wholesale', '/products?wholesale=1'], ['Local Marketplace', '/store']] },
   { title: 'Sell', links: [['Become a Seller', '/vendor'], ['Seller Center', '/vendor'], ['Seller Policies', '/trust-reputation'], ['Seller Resources', '/vendor'], ['Seller Support', '/customer-care']] },
   { title: 'Discover', links: [['Livestream', '/live'], ['Creators', '/creator'], ['Manufacturers', '/store'], ['Verified Sellers', '/store'], ['Trending', '/products?sort=trending']] },
-  { title: 'Support', links: [['Help Center', '/customer-care'], ['Contact Us', '/customer-care'], ['Buyer Protection', '/trust-reputation'], ['Returns', '/returns'], ['Shipping', '/delivery'], ['Payments', '/wallet']] },
+  { title: 'Support', links: [['Help Center', '/customer-care'], ['Contact Us', '/customer-care'], ['Buyer Protection', '/trust-reputation'], ['Returns', '/returns'], ['Shipping', '/delivery'], ['Payments', '/help']] },
   { title: 'Company', links: [['About Windels', '/'], ['Careers', '/'], ['Press', '/blog'], ['Community', '/community'], ['Contact', '/customer-care']] },
   { title: 'Legal', links: [['Privacy', '/legal'], ['Terms', '/legal'], ['Cookie Policy', '/legal'], ['Marketplace Rules', '/trust-reputation'], ['Seller Agreement', '/legal']] },
 ];
