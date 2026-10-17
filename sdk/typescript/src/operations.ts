@@ -4197,9 +4197,24 @@ export class WmpcOperations {
     return this.client.request('/api/v1/food/menus', { method: 'POST', body });
   }
 
+  /** GET /api/v1/food/vendors · operationId: food_listFoodVendors · public endpoint (no bearer token required) */
+  async food_listFoodVendors(): Promise<unknown> {
+    return this.client.request('/api/v1/food/vendors', { method: 'GET' });
+  }
+
   /** GET /api/v1/food/vendors/{vendorId}/menu · operationId: food_getVendorMenu · public endpoint (no bearer token required) */
   async food_getVendorMenu(vendorId: string): Promise<unknown> {
     return this.client.request('/api/v1/food/vendors/{vendorId}/menu', { method: 'GET', pathParams: { vendorId } });
+  }
+
+  /** GET /api/v1/food/vendors/{vendorId}/profile · operationId: food_getFoodVendorProfile · public endpoint (no bearer token required) */
+  async food_getFoodVendorProfile(vendorId: string): Promise<unknown> {
+    return this.client.request('/api/v1/food/vendors/{vendorId}/profile', { method: 'GET', pathParams: { vendorId } });
+  }
+
+  /** POST /api/v1/food/vendors/{vendorId}/requests · operationId: food_createFoodRequest · requires bearer JWT (tenant scoping server-side via RLS) */
+  async food_createFoodRequest(vendorId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/food/vendors/{vendorId}/requests', { method: 'POST', pathParams: { vendorId }, body });
   }
 
   /** POST /api/v1/forms-builder/forms/from-template · operationId: formsBuilder_createFromTemplate · requires bearer JWT (tenant scoping server-side via RLS) */

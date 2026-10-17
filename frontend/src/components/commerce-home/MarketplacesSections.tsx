@@ -1,5 +1,6 @@
 'use client';
 
+// MarketplacesSections: Services You Can Book, Digital Products, Food Near You (Order Now via FoodQuickOrder), Agriculture & Livestock
 import Link from 'next/link';
 import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
 import { formatNaira } from '@/lib/constants';

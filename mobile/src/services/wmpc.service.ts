@@ -344,3 +344,294 @@ export async function trackAnalytics(eventType: string, metadata: Record<string,
     /* non-fatal */
   }
 }
+
+export async function fetchNotifications(): Promise<any[]> {
+  try {
+    const res = await api.get('/notifications');
+    const data = unwrap<any>(res);
+    return Array.isArray(data) ? data : data?.items ?? data?.notifications ?? [];
+  } catch {
+    return [];
+  }
+}
+
+export async function markAllNotificationsRead(): Promise<boolean> {
+  try {
+    await api.patch('/notifications/read-all');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function fetchWishlist(): Promise<any[]> {
+  try {
+    const res = await api.get('/wishlist');
+    const data = unwrap<any>(res);
+    return Array.isArray(data) ? data : data?.items ?? [];
+  } catch {
+    return [];
+  }
+}
+
+export async function removeWishlistItem(productId: number): Promise<boolean> {
+  try {
+    await api.delete(`/wishlist/${productId}`);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function fetchSubscriptionPlans(): Promise<any[]> {
+  try {
+    const res = await api.get('/subscriptions/plans');
+    const data = unwrap<any>(res);
+    return Array.isArray(data) ? data : data?.items ?? [];
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchMySubscription(): Promise<any | null> {
+  try {
+    const res = await api.get('/subscriptions/me');
+    return unwrap<any>(res);
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchDigitalLibrary(): Promise<any[]> {
+  try {
+    const res = await api.get('/creator/library');
+    const data = unwrap<any>(res);
+    return Array.isArray(data) ? data : data?.items ?? [];
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchEvents(): Promise<any[]> {
+  try {
+    const res = await api.get('/events');
+    const data = unwrap<any>(res);
+    return Array.isArray(data) ? data : data?.items ?? [];
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchMyTickets(): Promise<any[]> {
+  try {
+    const res = await api.get('/events/my/tickets');
+    const data = unwrap<any>(res);
+    return Array.isArray(data) ? data : data?.items ?? [];
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchUpcomingAppointments(): Promise<any[]> {
+  try {
+    const res = await api.get('/appointments/my/upcoming');
+    const data = unwrap<any>(res);
+    return Array.isArray(data) ? data : data?.items ?? [];
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchAffiliatePrograms(): Promise<any[]> {
+  try {
+    const res = await api.get('/affiliate/programs');
+    const data = unwrap<any>(res);
+    return Array.isArray(data) ? data : data?.items ?? [];
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchMyAffiliateLinks(): Promise<any[]> {
+  try {
+    const res = await api.get('/affiliate/my-links');
+    const data = unwrap<any>(res);
+    return Array.isArray(data) ? data : data?.items ?? [];
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchMyAffiliateReferrals(): Promise<any[]> {
+  try {
+    const res = await api.get('/affiliate/my-referrals');
+    const data = unwrap<any>(res);
+    return Array.isArray(data) ? data : data?.items ?? [];
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchFaqItems(): Promise<any[]> {
+  try {
+    const res = await api.get('/cms/faq');
+    const data = unwrap<any>(res);
+    return Array.isArray(data) ? data : data?.items ?? [];
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchUserProfile(): Promise<any | null> {
+  try {
+    const res = await api.get('/users/profile');
+    return unwrap<any>(res);
+  } catch {
+    return null;
+  }
+}
+
+export async function updateUserProfile(input: { firstName?: string; lastName?: string; phone?: string }): Promise<any | null> {
+  try {
+    const res = await api.patch('/users/profile', input);
+    return unwrap<any>(res);
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchSecurityDevices(): Promise<any[]> {
+  try {
+    const res = await api.get('/security/devices');
+    const data = unwrap<any>(res);
+    return Array.isArray(data) ? data : data?.items ?? [];
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchTwoFactorStatus(): Promise<any | null> {
+  try {
+    const res = await api.get('/security/2fa/status');
+    return unwrap<any>(res);
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchAdminOperationsOverview(): Promise<any | null> {
+  try {
+    const res = await api.get('/admin/operations-overview');
+    return unwrap<any>(res);
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchAdminFeatures(): Promise<any[]> {
+  try {
+    const res = await api.get('/admin/features');
+    const data = unwrap<any>(res);
+    return Array.isArray(data) ? data : data?.features ?? data?.items ?? [];
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchVendorProducts(): Promise<Product[]> {
+  try {
+    const res = await api.get('/products');
+    const data = unwrap<any>(res);
+    const items = Array.isArray(data) ? data : data?.products ?? data?.items ?? [];
+    return items.length ? items : DEMO_PRODUCTS;
+  } catch {
+    return DEMO_PRODUCTS;
+  }
+}
+
+export async function fetchProductInventory(productId: number): Promise<any | null> {
+  try {
+    const res = await api.get(`/catalog/inventory/${productId}`);
+    return unwrap<any>(res);
+  } catch {
+    return null;
+  }
+}
+
+export async function adjustProductInventory(productId: number, delta: number, reason = 'Mobile inventory adjustment'): Promise<any | null> {
+  try {
+    const res = await api.post(`/catalog/inventory/${productId}/adjust`, { delta, reason });
+    return unwrap<any>(res);
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchVendorSettlements(): Promise<any[]> {
+  try {
+    const res = await api.get('/vendor-settlements/settlements');
+    const data = unwrap<any>(res);
+    return Array.isArray(data) ? data : data?.settlements ?? data?.items ?? [];
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchVendorLiveStreams(): Promise<HomeLiveStream[]> {
+  try {
+    const res = await api.get('/livestreams/vendor/my');
+    const data = unwrap<any>(res);
+    const list = Array.isArray(data) ? data : data?.items ?? data?.streams ?? [];
+    return list.length ? list : DEMO_STREAMS;
+  } catch {
+    return DEMO_STREAMS;
+  }
+}
+
+export async function fetchLiveStreamDetail(id: number): Promise<any | null> {
+  try {
+    const res = await api.get(`/livestreams/${id}`);
+    return unwrap<any>(res);
+  } catch {
+    return DEMO_STREAMS.find((s) => s.id === id) ?? DEMO_STREAMS[0] ?? null;
+  }
+}
+
+export async function fetchLiveStreamChat(id: number): Promise<any[]> {
+  try {
+    const res = await api.get(`/livestreams/${id}/chat`);
+    const data = unwrap<any>(res);
+    return Array.isArray(data) ? data : data?.messages ?? data?.items ?? [];
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchProductMedia(productId: number): Promise<any[]> {
+  try {
+    const res = await api.get(`/catalog/media/${productId}`);
+    const data = unwrap<any>(res);
+    return Array.isArray(data) ? data : data?.items ?? data?.media ?? [];
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchVendorCommissionSummary(): Promise<any | null> {
+  try {
+    const res = await api.get('/commissions/vendor/summary');
+    return unwrap<any>(res);
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchVendorAnalyticsDashboard(): Promise<any | null> {
+  try {
+    const res = await api.get('/analytics/vendor/dashboard');
+    return unwrap<any>(res);
+  } catch {
+    return null;
+  }
+}
+

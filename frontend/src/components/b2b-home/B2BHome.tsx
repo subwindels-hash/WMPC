@@ -1,5 +1,6 @@
 'use client';
 
+// WINDELS B2B/B2C Global Marketplace Homepage
 import { useMemo, useState } from 'react';
 import AnnouncementBar from '@/components/notifications/AnnouncementBar';
 import CartDrawer from '@/components/cart/CartDrawer';

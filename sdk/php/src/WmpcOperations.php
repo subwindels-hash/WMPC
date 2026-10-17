@@ -5035,10 +5035,28 @@ final class WmpcOperations
         return $this->client->request('POST', '/api/v1/food/menus', body: $body);
     }
 
+    /** GET /api/v1/food/vendors · operationId: food_listFoodVendors · public endpoint (no bearer token required) */
+    public function food_listFoodVendors(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/food/vendors');
+    }
+
     /** GET /api/v1/food/vendors/{vendorId}/menu · operationId: food_getVendorMenu · public endpoint (no bearer token required) */
     public function food_getVendorMenu(string $vendorId): mixed
     {
         return $this->client->request('GET', '/api/v1/food/vendors/{vendorId}/menu', ['vendorId' => $vendorId]);
+    }
+
+    /** GET /api/v1/food/vendors/{vendorId}/profile · operationId: food_getFoodVendorProfile · public endpoint (no bearer token required) */
+    public function food_getFoodVendorProfile(string $vendorId): mixed
+    {
+        return $this->client->request('GET', '/api/v1/food/vendors/{vendorId}/profile', ['vendorId' => $vendorId]);
+    }
+
+    /** POST /api/v1/food/vendors/{vendorId}/requests · operationId: food_createFoodRequest · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function food_createFoodRequest(string $vendorId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/food/vendors/{vendorId}/requests', ['vendorId' => $vendorId], body: $body);
     }
 
     /** POST /api/v1/forms-builder/forms/from-template · operationId: formsBuilder_createFromTemplate · requires bearer JWT (tenant scoping server-side via RLS) */

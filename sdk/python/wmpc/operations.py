@@ -3365,9 +3365,21 @@ class WmpcOperations:
         """POST /api/v1/food/menus · operationId: food_createMenu · public endpoint (no bearer token required)"""
         return self._client.request("POST", "/api/v1/food/menus", body=body)
 
+    def food_listFoodVendors(self) -> object:
+        """GET /api/v1/food/vendors · operationId: food_listFoodVendors · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/food/vendors")
+
     def food_getVendorMenu(self, vendorId: str) -> object:
         """GET /api/v1/food/vendors/{vendorId}/menu · operationId: food_getVendorMenu · public endpoint (no bearer token required)"""
         return self._client.request("GET", "/api/v1/food/vendors/{vendorId}/menu", path_params={"vendorId": vendorId})
+
+    def food_getFoodVendorProfile(self, vendorId: str) -> object:
+        """GET /api/v1/food/vendors/{vendorId}/profile · operationId: food_getFoodVendorProfile · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/food/vendors/{vendorId}/profile", path_params={"vendorId": vendorId})
+
+    def food_createFoodRequest(self, vendorId: str, body: object) -> object:
+        """POST /api/v1/food/vendors/{vendorId}/requests · operationId: food_createFoodRequest · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/food/vendors/{vendorId}/requests", path_params={"vendorId": vendorId}, body=body)
 
     def formsBuilder_createFromTemplate(self, body: object) -> object:
         """POST /api/v1/forms-builder/forms/from-template · operationId: formsBuilder_createFromTemplate · requires bearer JWT (tenant scoping server-side via RLS)"""

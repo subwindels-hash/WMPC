@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { locationModuleReady } from '../src/services/location.service.js';
+import {
+  getActiveVendorLocationOverride,
+  locationModuleReady,
+  parseLocationImportCsv,
+  setTemporaryVendorLocationOverride,
+} from '../src/services/location.service.js';
 import { isProductVisible, resolveRegionPrice } from '../src/services/locationEngine.js';
 
 // ============================================================
@@ -49,5 +54,11 @@ describe('step 125: §12 verification invariants (re-verified)', () => {
 
   it('region pricing falls back to base price when nothing applies (production behavior)', () => {
     expect(resolveRegionPrice([{ countryId: 1, price: 100, isActive: true, createdAt: new Date('2026-01-01') }], { countryId: 2 }, new Date('2026-08-09'))).toBeNull();
+    const csvRows = parseLocationImportCsv('countryIso2,stateCode,stateName,cityName,lat,lng\nng,fc,FCT Abuja,Abuja,9.0765,7.3986');
+    expect(csvRows).toEqual([{ countryIso2: 'NG', stateCode: 'FC', stateName: 'FCT Abuja', cityName: 'Abuja', lat: 9.0765, lng: 7.3986 }]);
+    const future = new Date(Date.now() + 60_000);
+    setTemporaryVendorLocationOverride({ vendorId: 77, countryIds: [1], ruleType: 'INCLUDE', expiresAt: future });
+    expect(getActiveVendorLocationOverride(77)?.countryIds).toEqual([1]);
+    expect(getActiveVendorLocationOverride(77, new Date(future.getTime() + 1000))).toBeNull();
   });
 });

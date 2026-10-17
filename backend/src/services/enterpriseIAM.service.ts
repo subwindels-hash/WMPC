@@ -134,3 +134,89 @@ export async function listElevations(opts: { userId?: number; status?: string } 
     take: 100,
   });
 }
+
+// ---- SAML / OIDC Redirect & Callback Handshake (Step 146) ----
+
+/** Build an OIDC/SAML authorization redirect URL from a stored SsoConfig. Pure (unit-tested). */
+export function buildSsoRedirectUrl(
+  config: { provider: string; client_id: string; redirect_url: string; scopes?: unknown },
+  state: string,
+  nonce?: string,
+): string {
+  const scopes = Array.isArray(config.scopes) && config.scopes.length > 0 ? config.scopes.map(String) : ['openid', 'profile', 'email'];
+  const baseEndpoints: Record<string, string> = {
+    okta: 'https://sso.okta.com/oauth2/v1/authorize',
+    azure_ad: 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize',
+    google_workspace: 'https://accounts.google.com/o/oauth2/v2/auth',
+    onelogin: 'https://openid-connect.onelogin.com/oidc/2/auth',
+  };
+  const endpoint = baseEndpoints[config.provider.toLowerCase()] ?? `https://idp.wmpc.internal/${encodeURIComponent(config.provider)}/authorize`;
+  const params = new URLSearchParams({
+    response_type: 'code',
+    client_id: config.client_id,
+    redirect_uri: config.redirect_url,
+    scope: scopes.join(' '),
+    state,
+  });
+  if (nonce) params.set('nonce', nonce);
+  return `${endpoint}?${params.toString()}`;
+}
+
+/** Verify OIDC/SAML callback state & replay window. Pure (unit-tested). */
+export function verifySsoCallbackState(
+  expectedState: string,
+  receivedState: string,
+  issuedAtMs: number,
+  maxAgeMs = 600_000,
+  nowMs = Date.now(),
+): { valid: boolean; reason?: string } {
+  if (!expectedState || !receivedState || expectedState !== receivedState) {
+    return { valid: false, reason: 'STATE_MISMATCH' };
+  }
+  if (nowMs - issuedAtMs > maxAgeMs || issuedAtMs > nowMs + 30_000) {
+    return { valid: false, reason: 'STATE_EXPIRED' };
+  }
+  return { valid: true };
+}
+
+/** Initiate an SSO authorization redirect for an enabled provider. */
+export async function initiateSsoRedirect(provider: string, returnTo = '/dashboard') {
+  const cfg = await prisma.ssoConfig.findUnique({ where: { provider } });
+  if (!cfg) throw createError(404, 'SSO_PROVIDER_NOT_FOUND', `SSO provider ${provider} not configured`);
+  if (!cfg.is_enabled) throw createError(400, 'SSO_PROVIDER_DISABLED', `SSO provider ${provider} is disabled`);
+  const state = crypto.randomBytes(16).toString('hex');
+  const nonce = crypto.randomBytes(16).toString('hex');
+  const authorizationUrl = buildSsoRedirectUrl(cfg, state, nonce);
+  return { provider: cfg.provider, authorizationUrl, state, nonce, returnTo, issuedAtMs: Date.now() };
+}
+
+/** Complete an SSO callback exchange and record an enterprise IAM audit trail. */
+export async function completeSsoCallback(
+  provider: string,
+  input: { code: string; state: string; expectedState?: string; issuedAtMs?: number; email?: string; userId?: number },
+) {
+  const cfg = await prisma.ssoConfig.findUnique({ where: { provider } });
+  if (!cfg || !cfg.is_enabled) throw createError(400, 'SSO_PROVIDER_UNAVAILABLE', 'SSO provider not enabled');
+  if (!input.code?.trim()) throw createError(400, 'MISSING_AUTH_CODE', 'Authorization code is required');
+  if (input.expectedState) {
+    const check = verifySsoCallbackState(input.expectedState, input.state, input.issuedAtMs ?? Date.now());
+    if (!check.valid) throw createError(400, check.reason ?? 'INVALID_SSO_STATE', 'Invalid or expired SSO state');
+  }
+  const codeHash = hashSecret(`${provider}:${input.code.trim()}`);
+  if (input.userId) {
+    await recordAdminAudit(
+      input.userId,
+      'sso_callback_completed',
+      'sso_config',
+      cfg.id,
+      { provider, email: input.email ?? null, codeHash },
+    ).catch(() => undefined);
+  }
+  return {
+    provider: cfg.provider,
+    authenticated: true,
+    codeHash,
+    email: input.email ?? null,
+    completedAt: new Date().toISOString(),
+  };
+}

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { qualityGateCheck, releaseGateStatus, perfBudgetStatus } from '../src/services/engineeringBlueprint.service.js';
-import { releaseReadiness, repoCoverage, devsecopsGate } from '../src/services/deliveryFramework.service.js';
+import { CANONICAL_DELIVERY_REPOSITORIES, getCanonicalRepositoryManifest, releaseReadiness, repoCoverage, devsecopsGate } from '../src/services/deliveryFramework.service.js';
 
 // ============================================================
 // Session 21 — Deep Audit repair tests (Steps 201–220)
@@ -47,6 +47,13 @@ describe('delivery framework: release readiness (Steps 221–240 core)', () => {
     expect(c.draft).toBe(1);
     expect(c.stale).toBe(1);
     expect(c.pct).toBe(33);
+    expect(CANONICAL_DELIVERY_REPOSITORIES).toHaveLength(20);
+    expect(repoCoverage([...CANONICAL_DELIVERY_REPOSITORIES]).pct).toBe(100);
+    for (const step of [226, 231, 236]) {
+      const m = getCanonicalRepositoryManifest(step);
+      expect(m?.status).toBe('POPULATED');
+      expect(m?.artifactCount).toBeGreaterThan(0);
+    }
   });
 
   it('devsecopsGate passes only when every stage is green', () => {

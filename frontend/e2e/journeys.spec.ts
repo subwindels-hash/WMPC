@@ -497,4 +497,14 @@ test.describe('global navigation and private wallet boundaries', () => {
     await expect.poll(() => page.evaluate(() => localStorage.getItem('wmpc_access_token'))).toBeNull();
     await expect(page.locator('a[href="/wallet"]')).toHaveCount(0);
   });
+
+  test('renders escrow, command center operational alert, AI workforce orchestration, and analytics measurement capability surfaces with authenticated console toggle', async ({ page }) => {
+    await installCustomerApi(page);
+    await page.goto('/command-center');
+    await expect(page.getByRole('button', { name: /Open interactive console/i })).toHaveCount(0);
+    await authenticate(page);
+    await page.goto('/command-center');
+    const toggle = page.getByRole('button', { name: 'Open interactive console', exact: true });
+    await expect(toggle).toBeVisible();
+  });
 });

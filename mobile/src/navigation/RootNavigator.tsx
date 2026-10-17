@@ -25,9 +25,36 @@ import { VoiceCallScreen } from '../screens/messages/VoiceCallScreen';
 import { NativeVoiceDialerScreen } from '../screens/messages/NativeVoiceDialerScreen';
 import { SupportScreen } from '../screens/messages/SupportScreen';
 import { VendorScreen } from '../screens/vendor/VendorScreen';
+import { VendorStoreScreen } from '../screens/vendor/VendorStoreScreen';
+import {
+  VendorAffiliateScreen,
+  VendorAnalyticsScreen,
+  VendorInventoryScreen,
+  VendorLiveScreen,
+  VendorMediaScreen,
+  VendorOrdersScreen,
+  VendorProductsScreen,
+  VendorSettlementScreen,
+} from '../screens/vendor/VendorModulesScreens';
 import { LiveScreen } from '../screens/live/LiveScreen';
+import { LivePlayerScreen } from '../screens/live/LivePlayerScreen';
+import { OrderDetailScreen } from '../screens/orders/OrderDetailScreen';
 import { LocationScreen } from '../screens/menu/LocationScreen';
-import { PlaceholderScreen } from '../screens/menu/PlaceholderScreen';
+import {
+  AccountScreen,
+  AdminScreen,
+  AffiliateScreen,
+  BookingsScreen,
+  ChannelsScreen,
+  DigitalLibraryScreen,
+  EventsScreen,
+  HelpScreen,
+  LocaleScreen,
+  NotificationsScreen,
+  SettingsScreen,
+  SubscriptionsScreen,
+  WishlistScreen,
+} from '../screens/menu/CustomerModulesScreens';
 import { colors } from '../theme/tokens';
 import type { MainTabParamList, RootStackParamList } from './types';
 
@@ -136,12 +163,6 @@ function MainTabs() {
   );
 }
 
-function shell(title: string, body: string) {
-  return function Shell() {
-    return <PlaceholderScreen title={title} body={body} />;
-  };
-}
-
 export function RootNavigator() {
   const dispatch = useAppDispatch();
   const bootstrapped = useAppSelector((s) => s.auth.bootstrapped);
@@ -180,53 +201,30 @@ export function RootNavigator() {
         <Stack.Screen name="Vendor" component={VendorScreen} options={{ headerShown: false }} />
         <Stack.Screen name="Live" component={LiveScreen} options={{ headerShown: false }} />
         <Stack.Screen name="Location" component={LocationScreen} options={{ title: 'Delivery location' }} />
-        <Stack.Screen name="VendorStore" component={shell('Vendor store', 'Vendor profile, products, ratings, livestreams and follow — same vendor system as web.')} options={{ title: 'Vendor' }} />
-        <Stack.Screen name="OrderDetail" component={shell('Order detail', 'Tracking, items, vendor and support from the authoritative order system.')} options={{ title: 'Order' }} />
-        <Stack.Screen name="Notifications" component={shell('Notifications', 'Order, payment, promo and livestream alerts via WMPC notification center + native push.')} />
-        <Stack.Screen name="Wishlist" component={shell('Wishlist', 'Existing WMPC wishlist API — same list as web.')} />
-        <Stack.Screen name="Subscriptions" component={shell('Subscriptions', 'Vendor subscriptions via the existing subscription engine.')} />
-        <Stack.Screen name="DigitalLibrary" component={shell('Digital library', 'Secure access to purchased digital goods and courses.')} />
-        <Stack.Screen name="Events" component={shell('Events & Tickets', 'Event discovery, ticket purchase and QR check-in.')} />
-        <Stack.Screen name="Bookings" component={shell('Bookings & Services', 'Service bookings powered by the existing bookings module.')} />
-        <Stack.Screen name="Affiliate" component={shell('Affiliate marketplace', 'Links, clicks, sales and commissions — same affiliate system as web.')} />
-        <Stack.Screen name="Help" component={shell('Help Center', 'FAQs and guides. For live help open AI Customer Care.')} />
-        <Stack.Screen
-          name="Channels"
-          component={shell(
-            'Telegram & WhatsApp',
-            'Your WMPC account works on Telegram and WhatsApp commerce bots. Deep links open this app when installed (wmpc:// and https universal links).'
-          )}
-          options={{ title: 'Channels' }}
-        />
-        <Stack.Screen name="Settings" component={shell('Settings & Security', 'Sessions, MFA, biometrics and privacy via existing WMPC security services.')} />
-        <Stack.Screen name="Locale" component={shell('Language & Currency', 'i18n and multi-currency ready. Nigeria (NGN) is the primary launch market.')} />
-        <Stack.Screen name="Admin" component={shell('Super Admin', 'Authorized admins manage platform controls via existing RBAC APIs.')} />
-        <Stack.Screen name="Account" component={shell('Account', 'Profile, security and linked channels (Telegram/WhatsApp).')} />
-        <Stack.Screen name="VendorProducts" component={shell('Vendor products', 'Create/edit all WMPC product types including 360° media.')} />
-        <Stack.Screen name="VendorInventory" component={shell('Inventory', 'Stock is the same Product inventory as web.')} />
-        <Stack.Screen name="VendorOrders" component={shell('Vendor orders', 'Fulfill multi-channel orders from the existing order system.')} />
-        <Stack.Screen
-          name="VendorSettlement"
-          component={shell(
-            'Vendor settlement',
-            'Pending/available balances from the existing settlement engine (Food/Digital T+1, Physical T+7).'
-          )}
-        />
-        <Stack.Screen name="VendorLive" component={shell('Vendor livestream', 'Start streams and attach products via the existing livestream module.')} />
-        <Stack.Screen
-          name="VendorMedia"
-          component={shell('360° / 3D capture', 'Multi-angle capture (front/back/left/right/top/bottom) feeding the existing media pipeline.')}
-        />
-        <Stack.Screen name="VendorAffiliate" component={shell('Affiliate settings', 'Commission rules on the existing affiliate system.')} />
-        <Stack.Screen name="VendorAnalytics" component={shell('Vendor analytics', 'channel=mobile events join the same AnalyticsEvent stream.')} />
-        <Stack.Screen
-          name="LivePlayer"
-          component={shell(
-            'Livestream player',
-            'Watch, comment, open product cards, add to cart and checkout without leaving the stream experience.'
-          )}
-          options={{ title: 'Live' }}
-        />
+        <Stack.Screen name="VendorStore" component={VendorStoreScreen} options={{ title: 'Vendor' }} />
+        <Stack.Screen name="OrderDetail" component={OrderDetailScreen} options={{ title: 'Order' }} />
+        <Stack.Screen name="Notifications" component={NotificationsScreen} />
+        <Stack.Screen name="Wishlist" component={WishlistScreen} />
+        <Stack.Screen name="Subscriptions" component={SubscriptionsScreen} />
+        <Stack.Screen name="DigitalLibrary" component={DigitalLibraryScreen} options={{ title: 'Digital Library' }} />
+        <Stack.Screen name="Events" component={EventsScreen} options={{ title: 'Events & Tickets' }} />
+        <Stack.Screen name="Bookings" component={BookingsScreen} options={{ title: 'Bookings & Services' }} />
+        <Stack.Screen name="Affiliate" component={AffiliateScreen} options={{ title: 'Affiliate Marketplace' }} />
+        <Stack.Screen name="Help" component={HelpScreen} options={{ title: 'Help Center' }} />
+        <Stack.Screen name="Channels" component={ChannelsScreen} options={{ title: 'Channels' }} />
+        <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: 'Settings & Security' }} />
+        <Stack.Screen name="Locale" component={LocaleScreen} options={{ title: 'Language & Currency' }} />
+        <Stack.Screen name="Admin" component={AdminScreen} options={{ title: 'Super Admin' }} />
+        <Stack.Screen name="Account" component={AccountScreen} options={{ title: 'Account' }} />
+        <Stack.Screen name="VendorProducts" component={VendorProductsScreen} options={{ title: 'Vendor Products' }} />
+        <Stack.Screen name="VendorInventory" component={VendorInventoryScreen} options={{ title: 'Inventory' }} />
+        <Stack.Screen name="VendorOrders" component={VendorOrdersScreen} options={{ title: 'Vendor Orders' }} />
+        <Stack.Screen name="VendorSettlement" component={VendorSettlementScreen} options={{ title: 'Vendor Settlement' }} />
+        <Stack.Screen name="VendorLive" component={VendorLiveScreen} options={{ title: 'Vendor Livestream' }} />
+        <Stack.Screen name="VendorMedia" component={VendorMediaScreen} options={{ title: '360° / 3D Media' }} />
+        <Stack.Screen name="VendorAffiliate" component={VendorAffiliateScreen} options={{ title: 'Affiliate Settings' }} />
+        <Stack.Screen name="VendorAnalytics" component={VendorAnalyticsScreen} options={{ title: 'Vendor Analytics' }} />
+        <Stack.Screen name="LivePlayer" component={LivePlayerScreen} options={{ title: 'Live' }} />
       </Stack.Navigator>
     </NavigationContainer>
   );

@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import AccessibilityFramework from '@/components/accessibilityFramework/AccessibilityFramework';
+import CapabilityWorkspaceGate from '@/components/layout/CapabilityWorkspaceGate';
 import ProfessionalPageShell from '@/components/layout/ProfessionalPageShell';
 import { pageMetadata } from '@/lib/siteCatalog';
 
@@ -66,6 +68,8 @@ export default function Page() {
           ),
         },
       ]}
-    />
+    >
+      <CapabilityWorkspaceGate workspace={<AccessibilityFramework />} />
+    </ProfessionalPageShell>
   );
 }

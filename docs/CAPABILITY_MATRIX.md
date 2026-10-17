@@ -42,7 +42,7 @@ which is the correct reading while hosted blockers remain open.
 |---|---|---|---|---|---|
 | Payments (`payments`) | yes | yes | yes | no | `STAGED` |
 | Wallet (`wallet`) | yes | yes | yes | no | `STAGED` |
-| Escrow (`escrow`) | yes | yes | no | no | `TESTED` |
+| Escrow (`escrow`) | yes | yes | yes | no | `STAGED` |
 | Settlements & payouts (`settlements`) | yes | yes | yes | no | `STAGED` |
 | Refunds & disputes (`refunds`) | yes | yes | yes | no | `STAGED` |
 
@@ -59,7 +59,7 @@ which is the correct reading while hosted blockers remain open.
 |---|---|---|---|---|---|
 | Logistics & delivery (`logistics`) | yes | yes | yes | no | `STAGED` |
 | Support & incidents (`support`) | yes | yes | yes | no | `STAGED` |
-| Operations command center (`ops-center`) | yes | yes | no | no | `TESTED` |
+| Operations command center (`ops-center`) | yes | yes | yes | no | `STAGED` |
 | Notifications (`notifications`) | yes | yes | yes | no | `STAGED` |
 
 ### Regional
@@ -80,16 +80,16 @@ which is the correct reading while hosted blockers remain open.
 | Capability | Implemented | Tested | Staged | Certified | Tier |
 |---|---|---|---|---|---|
 | AI services (`ai`) | yes | yes | yes | no | `STAGED` |
-| AI workforce orchestration (`ai-workforce`) | yes | yes | no | no | `TESTED` |
-| Analytics & reporting (`analytics`) | yes | yes | no | no | `TESTED` |
+| AI workforce orchestration (`ai-workforce`) | yes | yes | yes | no | `STAGED` |
+| Analytics & reporting (`analytics`) | yes | yes | yes | no | `STAGED` |
 
 ### Tier totals
 
 | Tier | Capabilities |
 |---|---|
 | `PRODUCTION_CERTIFIED` | 0 |
-| `STAGED` | 18 |
-| `TESTED` | 4 |
+| `STAGED` | 22 |
+| `TESTED` | 0 |
 | `IMPLEMENTED` | 0 |
 | `ABSENT` | 0 |
 
@@ -99,15 +99,15 @@ which is the correct reading while hosted blockers remain open.
 |---|---|---|
 | Prisma models | 720 | `backend/prisma/schema.prisma` |
 | Prisma enums | 80 | `backend/prisma/schema.prisma` |
-| Migrations | 85 | `backend/prisma/migrations/` |
+| Migrations | 86 | `backend/prisma/migrations/` |
 | Mounted API route groups | 204 | `backend/src/routes/index.ts` |
 | Route modules | 204 | `backend/src/routes/*.routes.ts` |
 | Service modules | 302 | `backend/src/services/` |
 | Queue workers | 4 | `backend/src/queue/*.worker.ts` |
 | Backend test files | 262 | `backend/tests/` |
-| Frontend test files | 21 | `frontend/tests/` |
+| Frontend test files | 27 | `frontend/tests/` |
 | Browser E2E specs | 2 | `frontend/e2e/` |
-| Frontend pages | 224 | `frontend/src/app/**/page.tsx` |
+| Frontend pages | 225 | `frontend/src/app/**/page.tsx` |
 | CI/CD workflows | 7 | `.github/workflows/` |
 | Operational runbooks | 14 | `docs/ops/*-runbook.md` |
 
