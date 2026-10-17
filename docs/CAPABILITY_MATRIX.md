@@ -103,7 +103,7 @@ which is the correct reading while hosted blockers remain open.
 | Mounted API route groups | 204 | `backend/src/routes/index.ts` |
 | Route modules | 204 | `backend/src/routes/*.routes.ts` |
 | Service modules | 302 | `backend/src/services/` |
-| Queue workers | 3 | `backend/src/queue/*.worker.ts` |
+| Queue workers | 4 | `backend/src/queue/*.worker.ts` |
 | Backend test files | 261 | `backend/tests/` |
 | Frontend test files | 21 | `frontend/tests/` |
 | Browser E2E specs | 2 | `frontend/e2e/` |

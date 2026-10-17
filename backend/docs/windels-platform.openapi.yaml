@@ -3406,6 +3406,58 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai-workforce/agents/{agentType}:
+    parameters:
+      - name: agentType
+        in: path
+        required: true
+        schema: { type: string }
+    patch:
+      operationId: aiWorkforce_setAgentStatus
+      summary: Set agent status
+      tags: [Ai Workforce]
+      description: Handled by aiWorkforce.controller.setAgentStatus
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai-workforce/agents/{agentType}/tools:
+    parameters:
+      - name: agentType
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      operationId: aiWorkforce_setAgentTool
+      summary: Set agent tool
+      tags: [Ai Workforce]
+      description: Handled by aiWorkforce.controller.setAgentTool
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-workforce/audit:
     get:
       operationId: aiWorkforce_auditTrail

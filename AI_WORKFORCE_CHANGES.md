@@ -98,8 +98,10 @@ fraud · consentPrivacy · workflow · notification · search · product · orde
 | `backend/src/controllers/aiWorkforce.controller.ts` | 13 handlers, Zod-validated |
 | `backend/src/routes/aiWorkforce.routes.ts` | admin-scoped surface |
 | `backend/tests/aiWorkforceOrchestration.test.ts` | 39 deterministic tests |
-| `backend/tests/aiWorkforceWiring.test.ts` | 10 wiring/contract tests |
-| `frontend/src/app/dashboard/admin/ai-workforce/page.tsx` | admin console (real endpoints only) |
+| `backend/tests/aiWorkforceWiring.test.ts` | 18 wiring/contract tests |
+| `backend/src/queue/aiWorkforce.worker.ts` | opt-in BullMQ worker for queued execution |
+| `backend/scripts/ai-workforce-staging-check.mjs` | runnable staging verification harness |
+| `frontend/src/app/dashboard/admin/ai-workforce/page.tsx` | admin console: tasks, approvals, handoff, audit, metrics, agent pause/retire and per-tool enablement |
 | `AI_WORKFORCE_AUDIT.md`, `AI_WORKFORCE_CHANGES.md` | audit + this record |
 
 ### Modified (core)
@@ -108,6 +110,10 @@ fraud · consentPrivacy · workflow · notification · search · product · orde
 | `backend/prisma/schema.prisma` | `AiAgentTask` orchestration columns |
 | `backend/prisma/migrations/000000000000_baseline/migration.sql` | regenerated |
 | `backend/src/routes/index.ts` | mounts `/ai-workforce` |
+| `backend/src/queue/queue.ts` | `aiWorkforce` queue, getter, worker registration, shutdown |
+| `backend/src/config/env.ts` | `AI_WORKFORCE_ASYNC` flag (default `false`) |
+| `backend/src/middleware/rateLimit.middleware.ts` | `aiWorkforceLimiter` (30 writes/min, per tenant+user) |
+| `backend/src/controllers/aiWorkforce.controller.ts` | agent status/tool handlers |
 | `backend/src/services/aiAgentRuntime.service.ts` | 7 read-only domain tools + extracted `runToolStep` primitive (no behaviour change to `executePlan`) |
 | `backend/src/services/commerceAssistant.service.ts` | **D4 fix** — refused replies after escalation/handoff |
 | `frontend/src/components/layout/Sidebar.tsx` | admin nav entry |
@@ -131,12 +137,12 @@ fraud · consentPrivacy · workflow · notification · search · product · orde
 |---|---|---|
 | Backend typecheck | `npm run typecheck` | ✅ clean (3328 MiB budget) |
 | Frontend typecheck | `npx tsc --noEmit` | ✅ clean |
-| Backend suite | `npx vitest run --maxWorkers=2` | ✅ **213 files / 2564 tests passed**, 0 failed, 48 DB-gated files skipped |
-| New AI tests | `npx vitest run tests/aiWorkforce*` | ✅ **49 passed** |
+| Backend suite | `npx vitest run --maxWorkers=2` | ✅ **213 files / 2586 tests passed**, 0 failed, 48 DB-gated files skipped |
+| New AI tests | `npx vitest run tests/aiWorkforce*` | ✅ **71 passed** (53 orchestration + 18 wiring) |
 | Frontend suite | `npx vitest run` | ✅ 21 files / 255 passed |
 | Lint | gate criterion #03 | ✅ 0 errors (backend + frontend) |
 | Baseline drift | `npm run db:migrate:baseline:check` | ✅ byte-identical |
-| Frontend build | `npm run build` | ✅ 328 static pages, shared JS 102 kB (budget 250) |
+| Frontend build | `npm run build` | ✅ 330 static pages, shared JS 102 kB (budget 250) |
 | Release gate | `node scripts/release-gate.mjs` | ✅ **14/14 criteria** |
 | Inventory | `verify-inventory.mjs --strict` | ✅ 11/11 values confirmed against real run output |
 
@@ -147,13 +153,27 @@ Test evidence files used for the measured pins: `/tmp/vitest-full3.log`, `/tmp/f
 ## 6. Limitations and open items
 
 1. **No staging environment was available.** Phase 5 (staging with synthetic data) and Phase 6 hosted certification were **not executed**. Nothing in this change claims staging or production certification, and `certifiedCapabilities` remains empty. The release gate above is the repository's local gate — it is not a hosted sign-off.
-2. **No live database in this sandbox.** 48 DB-gated suites (including any future lifecycle suite) were skipped, so the orchestration lifecycle was verified by pure-logic tests plus migration assertions, not by a live transaction. A staging run with `WMPC_RUN_DB_TESTS=1` is the next evidence step.
+2. **No live database or Redis in this sandbox.** 48 DB-gated suites were skipped, so the orchestration lifecycle was verified by pure-logic tests plus migration assertions. The queue path is wiring-tested, not executed. A staging run with `WMPC_RUN_DB_TESTS=1` and `AI_WORKFORCE_ASYNC=true` is the next evidence step — see `AI_WORKFORCE_STAGING_REPORT.md`.
 3. **`/ai-agents` public page** is still a `PlatformCapabilityPage` placeholder, and `AiAgentOsConsole` still carries a hardcoded department fallback and a simulated embedding demo. It is public and cosmetic; the brief required the *admin* surface to be real, which it now is. Flagged rather than silently rewritten.
 4. **Timeout semantics.** A timed-out tool step marks the task `FAILED/TIMEOUT`; because the underlying query may still complete, the error text tells the operator to verify before retrying a write. All non-approved steps are reads.
 5. **Approval is admin-only** (`ADMIN`/`SUPER_ADMIN`, role re-read from the database). Vendor-scoped approval routing would be a policy decision for the product owner, not something to invent here.
 6. **Campaign sending** remains entirely outside the workforce. The brief's consent requirement is enforced structurally (no send tool exists) rather than by a runtime flag.
 
 ---
+
+## 6b. Completion pass — what the re-issued brief added
+
+| Brief requirement | Implementation |
+|---|---|
+| §4 queue / retry / timeout / cancel / recovery | `aiWorkforce` BullMQ queue + worker (opt-in `AI_WORKFORCE_ASYNC=true`); retry accounting stays on the task row, so a lost job is recoverable from the admin surface. Inline execution remains the default when Redis is absent |
+| §6 rate limits | `aiWorkforceLimiter` — 30 writes/min per (tenant, user) on every mutating endpoint |
+| §6 prompt injection | `detectPromptInjection` + `sanitizeUntrusted` + `wrapUntrusted`; markers recorded at submission and surfaced in the admin UI, retrieved content delimited as untrusted in the summariser prompt |
+| §6 handoff to existing support workflow | `handoffToHuman` now opens an **`EscalationCase`** (`HUMAN_REQUESTED`) — the case system the support console already reads — and links it to the AI session |
+| §7 agent enablement / disablement | `PATCH /agents/:agentType` writes the registry status; a paused or retired agent is refused at submission (`AGENT_UNAVAILABLE`) |
+| §7 permission controls for agent tools | `PUT /agents/:agentType/tools` persists `disabled_tools` on the agent `config`; the task is planned and gated against the **effective** toolset at submit *and* at execution |
+| §7 usage / latency / failure / cost metrics | `summarizeMetrics` over the retained window: task counts, failure rate, total cost units (1 per completed tool call), average duration |
+| §12 staging report | `AI_WORKFORCE_STAGING_REPORT.md` + an executable harness that asserts the acceptance scenarios against a live staging URL |
+| §5 no new major module while gates are blocked | no new schema; conversation/agent tables unchanged |
 
 ## 7. How to exercise it
 

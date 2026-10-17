@@ -950,6 +950,18 @@ public final class WmpcOperations
         return client.request("GET", "/api/v1/ai-training-datasets/statistics", Map.of(), Map.of(), null);
     }
 
+    /** PATCH /api/v1/ai-workforce/agents/{agentType} · operationId: aiWorkforce_setAgentStatus · public endpoint (no bearer token required) */
+    public Object aiWorkforce_setAgentStatus(String agentType, String body)
+    {
+        return client.request("PATCH", "/api/v1/ai-workforce/agents/{agentType}", WmpcClient.of("agentType", agentType), Map.of(), body);
+    }
+
+    /** PUT /api/v1/ai-workforce/agents/{agentType}/tools · operationId: aiWorkforce_setAgentTool · public endpoint (no bearer token required) */
+    public Object aiWorkforce_setAgentTool(String agentType, String body)
+    {
+        return client.request("PUT", "/api/v1/ai-workforce/agents/{agentType}/tools", WmpcClient.of("agentType", agentType), Map.of(), body);
+    }
+
     /** GET /api/v1/ai-workforce/audit · operationId: aiWorkforce_auditTrail · public endpoint (no bearer token required) */
     public Object aiWorkforce_auditTrail()
     {

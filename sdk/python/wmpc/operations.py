@@ -637,6 +637,14 @@ class WmpcOperations:
         """GET /api/v1/ai-training-datasets/statistics · operationId: aiTrainingDataset_get_statistics · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/ai-training-datasets/statistics")
 
+    def aiWorkforce_setAgentStatus(self, agentType: str, body: object) -> object:
+        """PATCH /api/v1/ai-workforce/agents/{agentType} · operationId: aiWorkforce_setAgentStatus · public endpoint (no bearer token required)"""
+        return self._client.request("PATCH", "/api/v1/ai-workforce/agents/{agentType}", path_params={"agentType": agentType}, body=body)
+
+    def aiWorkforce_setAgentTool(self, agentType: str, body: object) -> object:
+        """PUT /api/v1/ai-workforce/agents/{agentType}/tools · operationId: aiWorkforce_setAgentTool · public endpoint (no bearer token required)"""
+        return self._client.request("PUT", "/api/v1/ai-workforce/agents/{agentType}/tools", path_params={"agentType": agentType}, body=body)
+
     def aiWorkforce_auditTrail(self) -> object:
         """GET /api/v1/ai-workforce/audit · operationId: aiWorkforce_auditTrail · public endpoint (no bearer token required)"""
         return self._client.request("GET", "/api/v1/ai-workforce/audit")

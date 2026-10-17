@@ -33,6 +33,8 @@ interface ProfileRow {
   description: string;
   reportingOnly: boolean;
   tools: string[];
+  effectiveTools: string[];
+  disabledTools: string[];
   registered: boolean;
   status: string;
   tasksCompleted: number;
@@ -41,6 +43,14 @@ interface ProfileRow {
 interface Overview {
   profiles: ProfileRow[];
   counts: Record<string, number>;
+  metrics: {
+    tasks: number;
+    completed: number;
+    failed: number;
+    failureRate: number;
+    totalCostUnits: number;
+    avgDurationMs: number | null;
+  };
   totalTasks: number;
   pendingApprovals: number;
   openHandoffs: number;
@@ -65,6 +75,8 @@ interface TaskRow {
   degraded: boolean;
   result_count: number;
   session_key: string | null;
+  injection_suspected: boolean;
+  injection_signals: string[];
   created_at: string;
 }
 
@@ -174,6 +186,28 @@ function AiWorkforceAdmin() {
     }
   }
 
+  async function setAgentStatus(agentType: string, status: 'ACTIVE' | 'PAUSED' | 'RETIRED') {
+    try {
+      await api.patch(`/ai-workforce/agents/${agentType}`, { status });
+      toast.success(`${agentType} → ${status}`);
+      await load();
+    } catch (error: unknown) {
+      const messageText = (error as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message;
+      toast.error(messageText || 'Could not change the agent status');
+    }
+  }
+
+  async function toggleTool(agentType: string, tool: string, enabled: boolean) {
+    try {
+      await api.put(`/ai-workforce/agents/${agentType}/tools`, { tool, enabled });
+      toast.success(`${tool} ${enabled ? 'enabled' : 'disabled'} for ${agentType}`);
+      await load();
+    } catch (error: unknown) {
+      const messageText = (error as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message;
+      toast.error(messageText || 'Could not change the tool permission');
+    }
+  }
+
   async function resume(sessionKey: string) {
     try {
       await api.post(`/ai-workforce/sessions/${encodeURIComponent(sessionKey)}/resume`, {});
@@ -227,6 +261,28 @@ function AiWorkforceAdmin() {
             <p className="mt-1 text-2xl font-bold text-gray-900">{loading ? '—' : stat.value}</p>
           </Card>
         ))}
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <Card>
+          <p className="text-xs uppercase tracking-wide text-gray-500">Cost units (last 200 tasks)</p>
+          <p className="mt-1 text-2xl font-bold text-gray-900">{overview?.metrics?.totalCostUnits ?? 0}</p>
+          <p className="mt-1 text-xs text-gray-500">One unit per completed tool call — deterministic, never estimated from tokens.</p>
+        </Card>
+        <Card>
+          <p className="text-xs uppercase tracking-wide text-gray-500">Average execution</p>
+          <p className="mt-1 text-2xl font-bold text-gray-900">
+            {overview?.metrics?.avgDurationMs != null ? `${overview.metrics.avgDurationMs} ms` : '—'}
+          </p>
+          <p className="mt-1 text-xs text-gray-500">Measured across the retained task window.</p>
+        </Card>
+        <Card>
+          <p className="text-xs uppercase tracking-wide text-gray-500">Failure rate</p>
+          <p className="mt-1 text-2xl font-bold text-gray-900">{overview?.metrics?.failureRate ?? 0}%</p>
+          <p className="mt-1 text-xs text-gray-500">
+            {overview?.metrics ? `${overview.metrics.failed} failed of ${overview.metrics.tasks} recent tasks` : 'No data yet'}
+          </p>
+        </Card>
       </div>
 
       <Card title="Submit a task" subtitle="The router picks the governed agent from the message, or you can pin one.">
@@ -292,6 +348,14 @@ function AiWorkforceAdmin() {
                     {task.approval_status === 'PENDING' && (
                       <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs text-amber-800">
                         approval pending
+                      </span>
+                    )}
+                    {task.injection_suspected && (
+                      <span
+                        className="rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-xs text-red-700"
+                        title={`Signals: ${task.injection_signals.join(', ')}`}
+                      >
+                        injection flags
                       </span>
                     )}
                   </div>
@@ -369,11 +433,61 @@ function AiWorkforceAdmin() {
                   </td>
                   <td className="py-2 pr-4 text-xs text-gray-600">{profile.department}</td>
                   <td className="py-2 pr-4 text-xs">
-                    <span className={`rounded px-1.5 py-0.5 ${profile.registered ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-600'}`}>
+                    <span className={`rounded px-1.5 py-0.5 ${profile.status === 'ACTIVE' ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-600'}`}>
                       {profile.status}
                     </span>
+                    <div className="mt-1 flex gap-1">
+                      {profile.status !== 'ACTIVE' && (
+                        <button
+                          type="button"
+                          className="rounded border border-gray-300 px-1.5 py-0.5 text-[11px] text-gray-700 hover:bg-gray-50"
+                          onClick={() => void setAgentStatus(profile.agentType, 'ACTIVE')}
+                        >
+                          Activate
+                        </button>
+                      )}
+                      {profile.status === 'ACTIVE' && (
+                        <button
+                          type="button"
+                          className="rounded border border-gray-300 px-1.5 py-0.5 text-[11px] text-gray-700 hover:bg-gray-50"
+                          onClick={() => void setAgentStatus(profile.agentType, 'PAUSED')}
+                        >
+                          Pause
+                        </button>
+                      )}
+                      {profile.status !== 'RETIRED' && (
+                        <button
+                          type="button"
+                          className="rounded border border-red-200 px-1.5 py-0.5 text-[11px] text-red-700 hover:bg-red-50"
+                          onClick={() => void setAgentStatus(profile.agentType, 'RETIRED')}
+                        >
+                          Retire
+                        </button>
+                      )}
+                    </div>
                   </td>
-                  <td className="py-2 pr-4 font-mono text-[11px] text-gray-500">{profile.tools.join(', ')}</td>
+                  <td className="py-2 pr-4">
+                    <div className="flex flex-wrap gap-1">
+                      {profile.tools.map((tool) => {
+                        const enabled = profile.effectiveTools.includes(tool);
+                        return (
+                          <button
+                            key={tool}
+                            type="button"
+                            title={enabled ? 'Disable this tool for this agent' : 'Enable this tool for this agent'}
+                            onClick={() => void toggleTool(profile.agentType, tool, !enabled)}
+                            className={`rounded border px-1.5 py-0.5 font-mono text-[11px] ${
+                              enabled
+                                ? 'border-green-200 bg-green-50 text-green-800 hover:bg-green-100'
+                                : 'border-gray-200 bg-gray-50 text-gray-400 line-through hover:bg-gray-100'
+                            }`}
+                          >
+                            {tool}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </td>
                   <td className="py-2 text-xs text-gray-600">{profile.tasksCompleted}</td>
                 </tr>
               ))}

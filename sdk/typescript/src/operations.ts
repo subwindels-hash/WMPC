@@ -787,6 +787,16 @@ export class WmpcOperations {
     return this.client.request('/api/v1/ai-training-datasets/statistics', { method: 'GET' });
   }
 
+  /** PATCH /api/v1/ai-workforce/agents/{agentType} · operationId: aiWorkforce_setAgentStatus · public endpoint (no bearer token required) */
+  async aiWorkforce_setAgentStatus(agentType: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/ai-workforce/agents/{agentType}', { method: 'PATCH', pathParams: { agentType }, body });
+  }
+
+  /** PUT /api/v1/ai-workforce/agents/{agentType}/tools · operationId: aiWorkforce_setAgentTool · public endpoint (no bearer token required) */
+  async aiWorkforce_setAgentTool(agentType: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/ai-workforce/agents/{agentType}/tools', { method: 'PUT', pathParams: { agentType }, body });
+  }
+
   /** GET /api/v1/ai-workforce/audit · operationId: aiWorkforce_auditTrail · public endpoint (no bearer token required) */
   async aiWorkforce_auditTrail(): Promise<unknown> {
     return this.client.request('/api/v1/ai-workforce/audit', { method: 'GET' });

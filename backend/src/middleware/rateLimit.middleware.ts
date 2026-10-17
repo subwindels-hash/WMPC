@@ -106,3 +106,26 @@ export const applauseLimiter = rateLimit({
     return `applause:${user?.userId ?? 'anon'}:${req.ip || 'unknown'}`;
   },
 });
+
+// AI workforce limiter — TRANSPORT-layer cap for task submission and
+// execution. Distinct from the agent-level policy gate: this only bounds
+// request volume so one operator (or a runaway integration) cannot saturate
+// the tool registry. Counted per authenticated user, per tenant.
+export const aiWorkforceLimiter = rateLimit({
+  windowMs: 60 * 1000, // 1 minute
+  max: Number(process.env.AI_WORKFORCE_RATE_MAX) || 30, // 30 writes/min by default
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: {
+      code: 'AI_WORKFORCE_RATE_LIMIT',
+      message: 'Too many AI workforce requests, please slow down',
+    },
+  },
+  keyGenerator: (req) => {
+    const user = (req as unknown as { user?: { userId?: number } }).user;
+    const tenant = req.headers['x-tenant-id'] ?? 'platform';
+    return `ai-workforce:${tenant}:${user?.userId ?? req.ip ?? 'unknown'}`;
+  },
+});

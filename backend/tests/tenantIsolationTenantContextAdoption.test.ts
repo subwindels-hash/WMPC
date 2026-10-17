@@ -423,7 +423,10 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // 232 -> 233 files. The new aiWorkforce.service.ts scopes every task
     // read, write, approval, handoff and audit behind one tenant transaction —
     // 13 wrappers, one file, zero unscoped access.
-    expect(spans).toBe(1045);
+    // Re-pinned again the same day (admin controls): 1045 -> 1047 spans for
+    // setAgentStatus and setAgentToolEnabled. Both write to the agent registry
+    // row and both are tenant-scoped; file count is unchanged.
+    expect(spans).toBe(1047);
     expect(files).toBe(233);
   });
 

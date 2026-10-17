@@ -943,6 +943,18 @@ final class WmpcOperations
         return $this->client->request('GET', '/api/v1/ai-training-datasets/statistics');
     }
 
+    /** PATCH /api/v1/ai-workforce/agents/{agentType} · operationId: aiWorkforce_setAgentStatus · public endpoint (no bearer token required) */
+    public function aiWorkforce_setAgentStatus(string $agentType, array $body): mixed
+    {
+        return $this->client->request('PATCH', '/api/v1/ai-workforce/agents/{agentType}', ['agentType' => $agentType], body: $body);
+    }
+
+    /** PUT /api/v1/ai-workforce/agents/{agentType}/tools · operationId: aiWorkforce_setAgentTool · public endpoint (no bearer token required) */
+    public function aiWorkforce_setAgentTool(string $agentType, array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/ai-workforce/agents/{agentType}/tools', ['agentType' => $agentType], body: $body);
+    }
+
     /** GET /api/v1/ai-workforce/audit · operationId: aiWorkforce_auditTrail · public endpoint (no bearer token required) */
     public function aiWorkforce_auditTrail(): mixed
     {

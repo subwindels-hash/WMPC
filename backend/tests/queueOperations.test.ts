@@ -23,6 +23,8 @@ describe('queue operations hardening', () => {
       'events',
       'windelsEvents',
       'financialEvents',
+      // 2026-10-17 — AI workforce task execution (opt-in async; inline is the default).
+      'aiWorkforce',
     ]);
     expect(new Set(Object.values(QUEUES)).size).toBe(QUEUE_KEYS.length);
   });

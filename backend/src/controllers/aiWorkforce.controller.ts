@@ -40,6 +40,7 @@ export async function submitTask(req: Request, res: Response, next: NextFunction
       sessionKey: z.string().max(200).optional(),
       parentTaskId: z.number().int().optional(),
       maxAttempts: z.number().int().min(1).max(5).optional(),
+      customerUserId: z.number().int().positive().optional(),
     }).parse(req.body);
     const result = await svc.submitTask(actor(req), body);
     successResponse(res, result, result.duplicate ? 200 : 201);
@@ -98,4 +99,18 @@ export async function auditTrail(req: Request, res: Response, next: NextFunction
 
 export async function runtimeStatus(_req: Request, res: Response, next: NextFunction) {
   try { successResponse(res, await svc.runtimeStatus()); } catch (e) { next(e); }
+}
+
+export async function setAgentStatus(req: Request, res: Response, next: NextFunction) {
+  try {
+    const body = z.object({ status: z.enum(svc.AGENT_STATUSES) }).parse(req.body);
+    successResponse(res, await svc.setAgentStatus(String(req.params.agentType), body.status, actor(req)));
+  } catch (e) { next(e); }
+}
+
+export async function setAgentTool(req: Request, res: Response, next: NextFunction) {
+  try {
+    const body = z.object({ tool: z.string().min(1), enabled: z.boolean() }).parse(req.body);
+    successResponse(res, await svc.setAgentToolEnabled(String(req.params.agentType), body.tool, body.enabled, actor(req)));
+  } catch (e) { next(e); }
 }

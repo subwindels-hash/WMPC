@@ -13678,6 +13678,10 @@ type Mutation {
   aiTrainingDataset_patch_id(id: String!, input: JSON!): JSON
   """DELETE /api/v1/ai-training-datasets/{id} · operationId `aiTrainingDataset_delete_id` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   aiTrainingDataset_delete_id(id: String!): JSON
+  """PATCH /api/v1/ai-workforce/agents/{agentType} · operationId `aiWorkforce_setAgentStatus` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  aiWorkforce_setAgentStatus(agentType: String!, input: JSON!): JSON
+  """PUT /api/v1/ai-workforce/agents/{agentType}/tools · operationId `aiWorkforce_setAgentTool` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  aiWorkforce_setAgentTool(agentType: String!, input: JSON!): JSON
   """POST /api/v1/ai-workforce/sessions/{sessionKey}/resume · operationId `aiWorkforce_resumeSession` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   aiWorkforce_resumeSession(sessionKey: String!, input: JSON!): JSON
   """POST /api/v1/ai-workforce/tasks · operationId `aiWorkforce_submitTask` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""

@@ -642,6 +642,14 @@ public sealed class WmpcOperations
     public Task<object?> AiTrainingDatasetGetStatistics() =>
         _client.Request("GET", "/api/v1/ai-training-datasets/statistics");
 
+    /// <summary>PATCH /api/v1/ai-workforce/agents/{agentType} · operationId: aiWorkforce_setAgentStatus · public endpoint (no bearer token required)</summary>
+    public Task<object?> AiWorkforceSetAgentStatus(string agentType, object? body) =>
+        _client.Request("PATCH", "/api/v1/ai-workforce/agents/{agentType}", new Dictionary<string, object?> { ["agentType"] = agentType }, body: body);
+
+    /// <summary>PUT /api/v1/ai-workforce/agents/{agentType}/tools · operationId: aiWorkforce_setAgentTool · public endpoint (no bearer token required)</summary>
+    public Task<object?> AiWorkforceSetAgentTool(string agentType, object? body) =>
+        _client.Request("PUT", "/api/v1/ai-workforce/agents/{agentType}/tools", new Dictionary<string, object?> { ["agentType"] = agentType }, body: body);
+
     /// <summary>GET /api/v1/ai-workforce/audit · operationId: aiWorkforce_auditTrail · public endpoint (no bearer token required)</summary>
     public Task<object?> AiWorkforceAuditTrail() =>
         _client.Request("GET", "/api/v1/ai-workforce/audit");
