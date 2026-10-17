@@ -7,6 +7,8 @@ import toast from 'react-hot-toast';
 import VariationManager from '@/components/products/VariationManager';
 import MediaManager from '@/components/products/MediaManager';
 import InventoryPanel from '@/components/products/InventoryPanel';
+import UnifiedProductForm from '@/components/products/UnifiedProductForm';
+import AdvancedLocationSelector from '@/components/location/AdvancedLocationSelector';
 import api from '@/lib/api';
 
 const APPROVAL_STATES = ['PENDING_REVIEW', 'APPROVED', 'PUBLISHED', 'FEATURED', 'ARCHIVED', 'REJECTED', 'DRAFT'];
@@ -160,6 +162,49 @@ export default function EditProductPage() {
       <VariationManager productId={Number(id)} />
       <MediaManager productId={Number(id)} />
       <InventoryPanel />
+
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <h2 className="text-sm font-extrabold text-slate-900">Edit product &amp; polymorphic type configuration</h2>
+        <p className="mt-1 mb-4 text-xs text-slate-500">
+          Update core catalog fields and type-specific configuration on the unified product engine.
+        </p>
+        <UnifiedProductForm
+          initial={product}
+          onSubmit={async (payload) => {
+            const response = await api.put(`/unified-products/${id}`, payload);
+            const updated = response.data?.data ?? response.data;
+            if (updated && typeof updated === 'object') {
+              setProduct((current: any) => ({ ...current, ...updated }));
+            }
+            toast.success('Product configuration updated');
+          }}
+        />
+      </section>
+
+      <section className="grid gap-4 md:grid-cols-2">
+        <AdvancedLocationSelector
+          mode="display"
+          productId={Number(id)}
+          onSave={({ worldwide, ruleType, locations }) => {
+            toast.success(
+              worldwide
+                ? 'Display visibility set to Worldwide'
+                : `Display visibility (${ruleType}) saved for ${locations.length} location(s)`
+            );
+          }}
+        />
+        <AdvancedLocationSelector
+          mode="shipping"
+          productId={Number(id)}
+          onSave={({ worldwide, ruleType, locations }) => {
+            toast.success(
+              worldwide
+                ? 'Shipping coverage set to Worldwide'
+                : `Shipping coverage (${ruleType}) saved for ${locations.length} location(s)`
+            );
+          }}
+        />
+      </section>
 
       {EXTENSIONS.map(([key, label]) =>
         product[key] && typeof product[key] === 'object' ? <ExtensionCard key={key} name={label} data={product[key]} /> : null,

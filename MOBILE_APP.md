@@ -99,7 +99,7 @@ Implements the approved marketplace mobile homepage:
 Home | Shop | Wallet | Orders | Menu
 ```
 
-Stack routes: Product, Cart, Checkout, Search, Support, Messages, Vendor Center, Live, Auth, and module shells (subscriptions, digital library, events, affiliate, admin, 360° capture, settlement, …).
+Stack routes: Product, Cart, Checkout, Search, Support, Messages, Vendor Center, Vendor Store, Order Detail, Live, Live Player, Auth, Register, Location, and full native module screens (`Notifications`, `Wishlist`, `Subscriptions`, `DigitalLibrary`, `Events`, `Bookings`, `Affiliate`, `Help`, `Channels`, `Settings`, `Locale`, `Admin`, `Account`, `VendorProducts`, `VendorInventory`, `VendorOrders`, `VendorSettlement`, `VendorLive`, `VendorMedia`, `VendorAffiliate`, `VendorAnalytics`).
 
 ## Deep links
 
@@ -187,14 +187,14 @@ Then press `i` (iOS simulator), `a` (Android emulator), or scan the QR with Expo
 | 9–10 Product + 360° | ✅ product page + 360 gallery hooks |
 | 11–13 Cart / checkout / pay | ✅ multi-vendor cart + WMPC orders + payment link |
 | 14–15 Wallet / orders | ✅ wallet + order list tabs |
-| 16–17 Messages / AI care | ✅ inbox shell + AI care chat |
-| 18 Live | ✅ Live Now row + live screen |
-| 19–23 Subscriptions…affiliate | ✅ navigable module shells → existing APIs |
-| 24–26 Vendor center | ✅ vendor dashboard shell + settlement copy |
-| 27 Notifications | ✅ menu route + push plugin |
-| 28 Telegram/WhatsApp deep links | ✅ scheme + Channels screen |
-| 29 Super Admin mobile | ✅ Admin route (RBAC on API) |
-| 30–35 Security, offline, analytics, perf, QA | ✅ foundations; continue hardening per release gate |
+| 16–17 Messages / AI care | ✅ inbox + AI care chat + native voice dialer |
+| 18 Live | ✅ Live Now row + live screen + interactive LivePlayerScreen |
+| 19–23 Subscriptions…affiliate | ✅ full native screens wired to authoritative OpenAPI endpoints |
+| 24–26 Vendor center | ✅ vendor dashboard + products, inventory, orders, settlement, live, 360° media, affiliate & analytics screens |
+| 27 Notifications | ✅ NotificationsScreen (`/notifications`, `/notifications/read-all`) + push plugin |
+| 28 Telegram/WhatsApp deep links | ✅ scheme + ChannelsScreen |
+| 29 Super Admin mobile | ✅ AdminScreen (`/admin/operations-overview`, `/admin/features`) |
+| 30–35 Security, offline, analytics, perf, QA | ✅ SettingsScreen (`/security/2fa/status`, `/security/devices`), AccountScreen (`/users/profile`), OrderDetailScreen, VendorStoreScreen |
 
 ## Consistency across clients
 

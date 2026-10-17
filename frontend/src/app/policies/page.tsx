@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import CapabilityWorkspaceGate from '@/components/layout/CapabilityWorkspaceGate';
 import ProfessionalPageShell from '@/components/layout/ProfessionalPageShell';
+import PolicyManagementCenter from '@/components/policyManagement/PolicyManagementCenter';
 import { pageMetadata } from '@/lib/siteCatalog';
 
 export const metadata: Metadata = pageMetadata('/policies');
@@ -91,6 +93,8 @@ export default function Page() {
           ),
         },
       ]}
-    />
+    >
+      <CapabilityWorkspaceGate workspace={<PolicyManagementCenter />} />
+    </ProfessionalPageShell>
   );
 }

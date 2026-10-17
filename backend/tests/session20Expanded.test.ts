@@ -8,7 +8,7 @@ import { policyEffective, enforcementCheck, approvalChain, evidenceChain, compli
 import { contentTypeByExtension, tagConfidence, classificationScore, transcodeProgress, copyrightCheck, moderationFlag } from '../src/services/contentIntelligence.service.js';
 import { workspacePermission, sessionTypeValid, messageSanitize, presenceState, aiMeetingSummary } from '../src/services/collaboration.service.js';
 import { syncStrategy, conflictResolution, queueBackoff, bandwidthOptimization, cacheFreshness } from '../src/services/edgeOffline.service.js';
-import { parseCommand, routeIntent, alertSeverityScore, widgetLayout, executiveSummary } from '../src/services/commandCenter.service.js';
+import { parseCommand, routeIntent, buildCommandDispatchPlan, alertSeverityScore, widgetLayout, executiveSummary } from '../src/services/commandCenter.service.js';
 
 // Session 20 — pure-helper verification for all ten Steps 181–190 (no DB)
 
@@ -293,6 +293,8 @@ describe('Step 190 command center', () => {
     expect(routeIntent('show_declining_vendors')).toEqual({ module: 'vendor-success', endpoint: '/api/v1/vendor-success/performance' });
     expect(routeIntent('create_coupon').module).toBe('coupons');
     expect(routeIntent(null)).toEqual({ module: null, endpoint: null });
+    expect(buildCommandDispatchPlan('freeze_account', { id: 42 }).actionType).toBe('MUTATION_DISPATCH');
+    expect(buildCommandDispatchPlan('agent_status').actionType).toBe('LIVE_QUERY_DISPATCH');
   });
   it('alertSeverityScore', () => {
     expect(alertSeverityScore([{ severity: 'CRITICAL', status: 'ACTIVE' }])).toMatchObject({ score: 75, criticalOpen: 1, level: 'RED' });

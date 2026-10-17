@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { revenueShare, listingApproval, licenseCompliant } from '../src/services/aiAgentMarketplace.service.js';
+import { computeListingInstallSettlement, revenueShare, listingApproval, licenseCompliant } from '../src/services/aiAgentMarketplace.service.js';
+import { computeAppInstallBilling } from '../src/services/appStore.service.js';
 import { settlementRun, reviewVerdict, moderationDecision } from '../src/services/marketplaceGovernance.service.js';
 import { approvalEligible, backwardCompatibility } from '../src/services/futureReadyStandards.service.js';
 
@@ -18,6 +19,12 @@ describe('agent marketplace: revenue share + approval (Step 247)', () => {
     expect(r.platform).toBe(1500);
     expect(r.publisher).toBe(8500);
     expect(r.platform + r.publisher).toBe(r.gross);
+    const paid = computeListingInstallSettlement(250, 1000, 20);
+    expect(paid.requiresPayment).toBe(true);
+    expect(paid.sufficient).toBe(true);
+    expect(paid.remainingBalance).toBe(750);
+    expect(paid.split.publisher).toBe(200);
+    expect(computeAppInstallBilling(500, 300).sufficient).toBe(false);
   });
 
   it('listingApproval requires APPROVED status + permissions', () => {

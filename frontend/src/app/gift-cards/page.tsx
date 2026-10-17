@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import PublicFeaturePage from '@/components/layout/PublicFeaturePage';
+import GiftCardPlatformManager from '@/components/giftCardPlatform/GiftCardPlatformManager';
 import GiftCardRedemptionGate from '@/components/giftCardPlatform/GiftCardRedemptionGate';
+import CapabilityWorkspaceGate from '@/components/layout/CapabilityWorkspaceGate';
+import PublicFeaturePage from '@/components/layout/PublicFeaturePage';
 import { pageMetadata } from '@/lib/siteCatalog';
 
 export const metadata: Metadata = pageMetadata('/gift-cards');
@@ -69,6 +71,7 @@ export default function GiftCardsPage() {
       </section>
 
       <GiftCardRedemptionGate />
+      <CapabilityWorkspaceGate workspace={<GiftCardPlatformManager />} />
 
       <section className="grid gap-4 lg:grid-cols-2">
         <div className="rounded-2xl bg-gradient-to-br from-primary-700 to-primary-900 p-6 text-white">

@@ -41,14 +41,14 @@ export default function GlobalFooter() {
 
       {/* Newsletter */}
       <div className="border-b border-white/10">
-        <div className="mx-auto flex max-w-[1600px] flex-col items-start justify-between gap-4 px-4 py-8 sm:px-6 lg:flex-row lg:items-center lg:px-8">
+        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-4 px-4 py-8 sm:gap-6 sm:px-6 lg:px-8">
           <div>
             <h2 className="text-lg font-extrabold text-white">Get deals, drops &amp; vendor offers first</h2>
             <p className="mt-1 text-xs text-slate-400">Choose marketplace news and offers in your account. You can unsubscribe at any time.</p>
           </div>
           <Link
             href={isAuthenticated ? '/profile#newsletter' : '/login?redirect=%2Fprofile%23newsletter'}
-            className="rounded-lg bg-primary-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-primary-700"
+            className="shrink-0 rounded-lg bg-primary-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-primary-700"
           >
             {isAuthenticated ? 'Manage email preferences' : 'Sign in to choose email updates'}
           </Link>

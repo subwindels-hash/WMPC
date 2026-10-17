@@ -273,3 +273,119 @@ async function assertOwnsProduct(vendorId: number, productId: number) {
   const product = await prisma.product.findFirst({ where: { id: productId, vendor_id: vendorId } });
   if (!product) throw createError(403, 'FORBIDDEN', 'You do not own this product');
 }
+
+// ---- Session 12 Steps 113–125 completion: bulk apply, temporary vendor location override, CSV import ----
+
+export interface TemporaryVendorLocationOverride {
+  vendorId: number;
+  countryIds: number[];
+  stateIds?: number[];
+  cityIds?: number[];
+  ruleType: 'INCLUDE' | 'EXCLUDE';
+  expiresAt: Date;
+}
+
+const temporaryVendorOverrides = new Map<number, TemporaryVendorLocationOverride>();
+
+/** Set or replace a temporary vendor location override with automatic expiry (Step 120). */
+export function setTemporaryVendorLocationOverride(override: TemporaryVendorLocationOverride): TemporaryVendorLocationOverride {
+  if (!(override.expiresAt instanceof Date) || override.expiresAt.getTime() <= Date.now()) {
+    throw createError(400, 'INVALID_OVERRIDE_EXPIRY', 'Temporary location override expiry must be in the future');
+  }
+  temporaryVendorOverrides.set(override.vendorId, override);
+  return override;
+}
+
+/** Resolve active temporary vendor location override if not expired; auto-evicts expired entries. */
+export function getActiveVendorLocationOverride(vendorId: number, now = new Date()): TemporaryVendorLocationOverride | null {
+  const entry = temporaryVendorOverrides.get(vendorId);
+  if (!entry) return null;
+  if (entry.expiresAt.getTime() <= now.getTime()) {
+    temporaryVendorOverrides.delete(vendorId);
+    return null;
+  }
+  return entry;
+}
+
+/** Parse and normalize CSV rows (`countryIso2,stateCode,stateName,cityName,lat,lng`) for admin location import/merge (Step 122). */
+export function parseLocationImportCsv(csvText: string): Array<{
+  countryIso2: string;
+  stateCode: string;
+  stateName: string;
+  cityName?: string;
+  lat?: number;
+  lng?: number;
+}> {
+  const lines = csvText
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0 && !l.startsWith('#'));
+  const results: Array<{ countryIso2: string; stateCode: string; stateName: string; cityName?: string; lat?: number; lng?: number }> = [];
+  for (let i = 0; i < lines.length; i++) {
+    const cols = lines[i].split(',').map((c) => c.trim());
+    if (i === 0 && cols[0].toLowerCase().includes('country')) continue;
+    const [countryIso2, stateCode, stateName, cityName, latRaw, lngRaw] = cols;
+    if (!countryIso2 || !stateCode || !stateName) continue;
+    const lat = latRaw ? Number(latRaw) : undefined;
+    const lng = lngRaw ? Number(lngRaw) : undefined;
+    results.push({
+      countryIso2: countryIso2.toUpperCase(),
+      stateCode: stateCode.toUpperCase(),
+      stateName,
+      ...(cityName ? { cityName } : {}),
+      ...(Number.isFinite(lat) ? { lat } : {}),
+      ...(Number.isFinite(lng) ? { lng } : {}),
+    });
+  }
+  return results;
+}
+
+/** Bulk-apply display and/or shipping location rules across multiple vendor products (Step 119). */
+export async function bulkApplyProductLocations(
+  vendorId: number,
+  productIds: number[],
+  input: {
+    display?: Parameters<typeof setProductDisplayLocations>[2];
+    shipping?: Parameters<typeof setProductShippingLocations>[2];
+  },
+) {
+  const uniqueIds = Array.from(new Set(productIds.filter((id) => Number.isInteger(id) && id > 0)));
+  if (uniqueIds.length === 0) throw createError(400, 'EMPTY_PRODUCTS', 'At least one productId is required');
+  for (const productId of uniqueIds) {
+    if (input.display) await setProductDisplayLocations(vendorId, productId, input.display);
+    if (input.shipping) await setProductShippingLocations(vendorId, productId, input.shipping);
+  }
+  return { updatedProducts: uniqueIds.length, productIds: uniqueIds };
+}
+
+/** Admin upsert state and optional city rows from parsed CSV or direct payload (Steps 121–122). */
+export async function adminImportLocationsCsv(csvText: string) {
+  const rows = parseLocationImportCsv(csvText);
+  let statesUpserted = 0;
+  let citiesUpserted = 0;
+  for (const row of rows) {
+    const country = await prisma.country.findUnique({ where: { iso2: row.countryIso2 } });
+    if (!country) continue;
+    const state = await prisma.state.upsert({
+      where: { country_id_code: { country_id: country.id, code: row.stateCode } },
+      update: { name: row.stateName, is_active: true },
+      create: { country_id: country.id, code: row.stateCode, name: row.stateName, is_active: true },
+    });
+    statesUpserted++;
+    if (row.cityName) {
+      const existingCity = await prisma.city.findFirst({ where: { state_id: state.id, name: row.cityName } });
+      if (existingCity) {
+        await prisma.city.update({
+          where: { id: existingCity.id },
+          data: { is_active: true, ...(row.lat !== undefined ? { lat: row.lat } : {}), ...(row.lng !== undefined ? { lng: row.lng } : {}) },
+        });
+      } else {
+        await prisma.city.create({
+          data: { country_id: country.id, state_id: state.id, name: row.cityName, is_active: true, lat: row.lat ?? null, lng: row.lng ?? null },
+        });
+      }
+      citiesUpserted++;
+    }
+  }
+  return { parsedRows: rows.length, statesUpserted, citiesUpserted };
+}

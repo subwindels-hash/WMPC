@@ -78,6 +78,25 @@ export async function approveListing(listingId: number) {
   return prisma.agentListing.update({ where: { id: listingId }, data: { status: 'APPROVED' } });
   });}
 
+export function computeListingInstallSettlement(
+  price: number,
+  walletBalance: number,
+  platformPct = 20,
+): { requiresPayment: boolean; sufficient: boolean; remainingBalance: number; split: { gross: number; platform: number; publisher: number } } {
+  const cleanPrice = Math.max(0, Math.round(price * 100) / 100);
+  const split = revenueShare({ price: cleanPrice, installs: 1 }, platformPct);
+  if (cleanPrice === 0) {
+    return { requiresPayment: false, sufficient: true, remainingBalance: walletBalance, split };
+  }
+  const sufficient = walletBalance >= cleanPrice;
+  return {
+    requiresPayment: true,
+    sufficient,
+    remainingBalance: sufficient ? Math.round((walletBalance - cleanPrice) * 100) / 100 : walletBalance,
+    split,
+  };
+}
+
 export async function installListing(listingId: number, tenantId: number | undefined, userId: number | undefined, grantedPermissions?: string[]) {
   if (!userId) throw createError(401, 'UNAUTHORIZED', 'Installation requires an authenticated user');
   const ctx = getServiceContext('aiAgentMarketplace.service');
@@ -112,6 +131,52 @@ export async function installListing(listingId: number, tenantId: number | undef
   const escalated = requested.filter((p) => !declared.includes(p));
   if (escalated.length) {
     throw createError(400, 'PERMISSION_ESCALATION', `Installation requests permissions the listing does not grant: ${escalated.join(', ')}`);
+  }
+  const listingPrice = Number(listing.price);
+  if (listingPrice > 0) {
+    const buyerWallet = await prisma.wallet.findUnique({ where: { user_id: userId } });
+    if (buyerWallet) {
+      const buyerBefore = Number(buyerWallet.balance);
+      const settlement = computeListingInstallSettlement(listingPrice, buyerBefore);
+      if (!settlement.sufficient) {
+        throw createError(400, 'INSUFFICIENT_BALANCE', 'Insufficient wallet balance to install paid agent listing');
+      }
+      await prisma.wallet.update({ where: { id: buyerWallet.id }, data: { balance: { decrement: listingPrice } } });
+      await prisma.walletLedger.create({
+        data: withTenantId({
+          wallet_id: buyerWallet.id,
+          type: 'DEBIT',
+          category: 'PURCHASE',
+          amount: listingPrice,
+          balance_before: buyerBefore,
+          balance_after: settlement.remainingBalance,
+          reference: `AGENT-INSTALL-${listing.id}-${userId}-${Date.now()}`,
+          description: `AI Agent Marketplace install: ${listing.name}`,
+          status: 'COMPLETED',
+        }),
+      });
+      if (listing.publisher_id && settlement.split.publisher > 0) {
+        const pubWallet = await prisma.wallet.findUnique({ where: { user_id: listing.publisher_id } });
+        if (pubWallet) {
+          const pubBefore = Number(pubWallet.balance);
+          const nextPubBalance = Math.round((pubBefore + settlement.split.publisher) * 100) / 100;
+          await prisma.wallet.update({ where: { id: pubWallet.id }, data: { balance: { increment: settlement.split.publisher } } });
+          await prisma.walletLedger.create({
+            data: withTenantId({
+              wallet_id: pubWallet.id,
+              type: 'CREDIT',
+              category: 'SALE',
+              amount: settlement.split.publisher,
+              balance_before: pubBefore,
+              balance_after: nextPubBalance,
+              reference: `AGENT-REV-${listing.id}-${userId}-${Date.now()}`,
+              description: `Publisher revenue share: ${listing.name}`,
+              status: 'COMPLETED',
+            }),
+          });
+        }
+      }
+    }
   }
   await prisma.agentListing.update({ where: { id: listingId }, data: { installs: { increment: 1 } } });
   return prisma.agentInstallation.create({ data: withTenantId({ listing_id: listingId, tenant_id: effectiveTenant, user_id: userId, granted_permissions: requested as Prisma.InputJsonValue }) });

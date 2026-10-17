@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import api from '@/lib/api';
 import Card from '@/components/ui/Card';
 
@@ -16,10 +16,28 @@ interface LoyaltyAccount {
  */
 export default function LoyaltyWidget() {
   const [account, setAccount] = useState<LoyaltyAccount | null>(null);
+  const [redeeming, setRedeeming] = useState(false);
 
-  useEffect(() => {
+  const loadAccount = useCallback(() => {
     api.get('/loyalty/account').then((res) => setAccount(res.data?.data ?? null)).catch(() => setAccount(null));
   }, []);
+
+  useEffect(() => {
+    loadAccount();
+  }, [loadAccount]);
+
+  const redeemPoints = async () => {
+    if (!account || account.points_balance < 100) return;
+    setRedeeming(true);
+    try {
+      await api.post('/loyalty/redeem', { points: 100 });
+      loadAccount();
+    } catch {
+      // ignore error
+    } finally {
+      setRedeeming(false);
+    }
+  };
 
   if (!account) return null;
 
@@ -41,7 +59,20 @@ export default function LoyaltyWidget() {
           {account.tier}
         </span>
       </div>
-      <p className="mt-2 text-xs text-gray-400">{account.lifetime_points} lifetime points · earn 1 pt per ₦100 spent</p>
+      <div className="mt-2 flex items-center justify-between">
+        <p className="text-xs text-gray-400">{account.lifetime_points} lifetime points · earn 1 pt per ₦100 spent</p>
+        {account.points_balance >= 100 && (
+          <button
+            type="button"
+            disabled={redeeming}
+            onClick={() => void redeemPoints()}
+            className="rounded bg-primary-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-primary-700 disabled:opacity-50"
+          >
+            Redeem 100 pts
+          </button>
+        )}
+      </div>
     </Card>
   );
 }
+

@@ -943,7 +943,7 @@ describe('module 14 — search/geo read posture', () => {
 describe('module 15 — food/vendor-storefront read posture', () => {
   it('food.service: public menu read platform-scoped, vendor reads tenant-ambient, guards identity-scoped', () => {
     const svc = read('src/services/food.service.ts');
-    expect((svc.match(/withTenantContext\(foodPlatformContext\(\)/g) ?? []).length).toBe(1);
+    expect((svc.match(/withTenantContext\(foodPlatformContext\(\)/g) ?? []).length).toBe(3); // getVendorMenu + listFoodVendors + getFoodVendorContact
     // listMenus + listKitchenQueue (vendor's OWN data, authenticated)
     expect((svc.match(/withTenantContext\(getServiceContext\('food\.service'\)/g) ?? []).length).toBe(8); // 6 pre-existing writers + listMenus + listKitchenQueue
     // assertFoodVendor identity read

@@ -6,8 +6,6 @@ import {
   MediaStream,
   mediaDevices,
   RTCPeerConnection,
-  RTCSessionDescription,
-  RTCIceCandidate,
 } from 'react-native-webrtc';
 
 // ============================================================

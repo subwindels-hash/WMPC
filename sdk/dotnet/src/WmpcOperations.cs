@@ -3370,9 +3370,21 @@ public sealed class WmpcOperations
     public Task<object?> FoodCreateMenu(object? body) =>
         _client.Request("POST", "/api/v1/food/menus", body: body);
 
+    /// <summary>GET /api/v1/food/vendors · operationId: food_listFoodVendors · public endpoint (no bearer token required)</summary>
+    public Task<object?> FoodListFoodVendors() =>
+        _client.Request("GET", "/api/v1/food/vendors");
+
     /// <summary>GET /api/v1/food/vendors/{vendorId}/menu · operationId: food_getVendorMenu · public endpoint (no bearer token required)</summary>
     public Task<object?> FoodGetVendorMenu(string vendorId) =>
         _client.Request("GET", "/api/v1/food/vendors/{vendorId}/menu", new Dictionary<string, object?> { ["vendorId"] = vendorId });
+
+    /// <summary>GET /api/v1/food/vendors/{vendorId}/profile · operationId: food_getFoodVendorProfile · public endpoint (no bearer token required)</summary>
+    public Task<object?> FoodGetFoodVendorProfile(string vendorId) =>
+        _client.Request("GET", "/api/v1/food/vendors/{vendorId}/profile", new Dictionary<string, object?> { ["vendorId"] = vendorId });
+
+    /// <summary>POST /api/v1/food/vendors/{vendorId}/requests · operationId: food_createFoodRequest · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FoodCreateFoodRequest(string vendorId, object? body) =>
+        _client.Request("POST", "/api/v1/food/vendors/{vendorId}/requests", new Dictionary<string, object?> { ["vendorId"] = vendorId }, body: body);
 
     /// <summary>POST /api/v1/forms-builder/forms/from-template · operationId: formsBuilder_createFromTemplate · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> FormsBuilderCreateFromTemplate(object? body) =>

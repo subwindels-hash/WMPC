@@ -5042,10 +5042,28 @@ public final class WmpcOperations
         return client.request("POST", "/api/v1/food/menus", Map.of(), Map.of(), body);
     }
 
+    /** GET /api/v1/food/vendors · operationId: food_listFoodVendors · public endpoint (no bearer token required) */
+    public Object food_listFoodVendors()
+    {
+        return client.request("GET", "/api/v1/food/vendors", Map.of(), Map.of(), null);
+    }
+
     /** GET /api/v1/food/vendors/{vendorId}/menu · operationId: food_getVendorMenu · public endpoint (no bearer token required) */
     public Object food_getVendorMenu(String vendorId)
     {
         return client.request("GET", "/api/v1/food/vendors/{vendorId}/menu", WmpcClient.of("vendorId", vendorId), Map.of(), null);
+    }
+
+    /** GET /api/v1/food/vendors/{vendorId}/profile · operationId: food_getFoodVendorProfile · public endpoint (no bearer token required) */
+    public Object food_getFoodVendorProfile(String vendorId)
+    {
+        return client.request("GET", "/api/v1/food/vendors/{vendorId}/profile", WmpcClient.of("vendorId", vendorId), Map.of(), null);
+    }
+
+    /** POST /api/v1/food/vendors/{vendorId}/requests · operationId: food_createFoodRequest · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object food_createFoodRequest(String vendorId, String body)
+    {
+        return client.request("POST", "/api/v1/food/vendors/{vendorId}/requests", WmpcClient.of("vendorId", vendorId), Map.of(), body);
     }
 
     /** POST /api/v1/forms-builder/forms/from-template · operationId: formsBuilder_createFromTemplate · requires bearer JWT (tenant scoping server-side via RLS) */

@@ -51,6 +51,25 @@ describe('footer brand row', () => {
   });
 });
 
+describe('footer newsletter row', () => {
+  it('places Sign in to choose email updates directly beside Get deals, drops & vendor offers first', () => {
+    render(
+      <Provider store={store}>
+        <GlobalFooter />
+      </Provider>,
+    );
+
+    const heading = screen.getByRole('heading', { name: 'Get deals, drops & vendor offers first' });
+    const subtitle = screen.getByText('Choose marketplace news and offers in your account. You can unsubscribe at any time.');
+    const cta = screen.getByRole('link', { name: 'Sign in to choose email updates' });
+
+    expect(heading.parentElement).toBe(subtitle.parentElement);
+    expect(heading.parentElement?.parentElement).toBe(cta.parentElement);
+    expect(cta.parentElement).toHaveClass('flex');
+    expect(cta.parentElement).not.toHaveClass('justify-between');
+  });
+});
+
 describe('footer trust row', () => {
   it('runs the marketplace promises in one straight line below the logo', () => {
     render(

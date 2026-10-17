@@ -12789,8 +12789,12 @@ type Query {
   food_listKitchenQueue: JSON
   """GET /api/v1/food/menus · operationId `food_listMyMenus` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   food_listMyMenus: JSON
+  """GET /api/v1/food/vendors · operationId `food_listFoodVendors` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  food_listFoodVendors: JSON
   """GET /api/v1/food/vendors/{vendorId}/menu · operationId `food_getVendorMenu` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   food_getVendorMenu(vendorId: String!): JSON
+  """GET /api/v1/food/vendors/{vendorId}/profile · operationId `food_getFoodVendorProfile` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  food_getFoodVendorProfile(vendorId: String!): JSON
   """GET /api/v1/forms-builder/templates · operationId `formsBuilder_listTemplates` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   formsBuilder_listTemplates: JSON
   """GET /api/v1/forum/categories · operationId `forum_listCategories` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
@@ -14454,6 +14458,8 @@ type Mutation {
   food_createMenuCategory(input: JSON!): JSON
   """POST /api/v1/food/menus · operationId `food_createMenu` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   food_createMenu(input: JSON!): JSON
+  """POST /api/v1/food/vendors/{vendorId}/requests · operationId `food_createFoodRequest` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  food_createFoodRequest(vendorId: String!, input: JSON!): JSON
   """POST /api/v1/forms-builder/forms/from-template · operationId `formsBuilder_createFromTemplate` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   formsBuilder_createFromTemplate(input: JSON!): JSON
   """POST /api/v1/forms-builder/templates · operationId `formsBuilder_createTemplate` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { canTransitionElevation, elevationEffective } from '../src/services/enterpriseIAM.service.js';
+import { buildSsoRedirectUrl, canTransitionElevation, elevationEffective, verifySsoCallbackState } from '../src/services/enterpriseIAM.service.js';
 
 // ============================================================
 // Session 16 Deep Batch 2 — repair tests (Step 146 IAM elevation)
@@ -41,5 +41,14 @@ describe('IAM: elevation effectiveness window (Deep Batch 2)', () => {
 
   it('treats exact-expiry as expired (boundary)', () => {
     expect(elevationEffective('APPROVED', now, now)).toBe(false);
+    const url = buildSsoRedirectUrl(
+      { provider: 'okta', client_id: 'wmpc-client', redirect_url: 'https://wmpc.windels.com/api/v1/enterprise/sso/okta/callback', scopes: ['openid', 'email'] },
+      'state-123',
+      'nonce-456',
+    );
+    expect(url).toContain('https://sso.okta.com/oauth2/v1/authorize');
+    expect(url).toContain('state=state-123');
+    expect(verifySsoCallbackState('state-123', 'state-123', 1000, 600_000, 5000).valid).toBe(true);
+    expect(verifySsoCallbackState('state-123', 'wrong', 1000, 600_000, 5000).reason).toBe('STATE_MISMATCH');
   });
 });

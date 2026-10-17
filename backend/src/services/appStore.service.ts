@@ -95,12 +95,47 @@ export async function createVersion(appId: number, version: string, changelog?: 
   return prisma.appStoreVersion.create({ data: withTenantId({ app_id: appId, version, changelog, file_url: fileUrl, is_active:true }) });
   });}
 
+export function computeAppInstallBilling(price: number, walletBalance: number): { requiresPayment: boolean; sufficient: boolean; remainingBalance: number } {
+  const cleanPrice = Math.max(0, Math.round(price * 100) / 100);
+  if (cleanPrice === 0) return { requiresPayment: false, sufficient: true, remainingBalance: walletBalance };
+  const sufficient = walletBalance >= cleanPrice;
+  return {
+    requiresPayment: true,
+    sufficient,
+    remainingBalance: sufficient ? Math.round((walletBalance - cleanPrice) * 100) / 100 : walletBalance,
+  };
+}
+
 export async function installApp(appId: number, userId: number, tenantId?: number, config?: Record<string, unknown>) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
   return withTenantContext(getServiceContext('appStore.service'), async (dbtx) => {
   const prisma = dbtx;
 
+  const paidPrice = Number((config as Record<string, unknown> | undefined)?.price ?? 0);
+  if (paidPrice > 0) {
+    const wallet = await prisma.wallet.findUnique({ where: { user_id: userId } });
+    if (wallet) {
+      const balanceBefore = Number(wallet.balance);
+      const billing = computeAppInstallBilling(paidPrice, balanceBefore);
+      if (!billing.sufficient) throw createError(400, 'INSUFFICIENT_BALANCE', 'Insufficient wallet balance for paid app installation');
+      await prisma.wallet.update({ where: { id: wallet.id }, data: { balance: { decrement: paidPrice } } });
+      await prisma.walletLedger.create({
+        data: withTenantId({
+          wallet_id: wallet.id,
+          type: 'DEBIT',
+          category: 'PURCHASE',
+          amount: paidPrice,
+          balance_before: balanceBefore,
+          balance_after: billing.remainingBalance,
+          reference: `APP-INSTALL-${appId}-${userId}-${Date.now()}`,
+          description: `App Store installation #${appId}`,
+          status: 'COMPLETED',
+        }),
+      });
+    }
+  }
+  await prisma.appStoreApp.update({ where: { id: appId }, data: { install_count: { increment: 1 } } }).catch(() => undefined);
   return prisma.appInstallation.create({ data: withTenantId({ app_id: appId, user_id: userId, tenant_id: tenantId, installed_by: userId, status:'INSTALLED', config: config as any }) });
   });}
 

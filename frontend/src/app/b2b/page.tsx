@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import B2BAccountManager from '@/components/b2b/B2BAccountManager';
+import CapabilityWorkspaceGate from '@/components/layout/CapabilityWorkspaceGate';
 import PublicFeaturePage from '@/components/layout/PublicFeaturePage';
 import { pageMetadata } from '@/lib/siteCatalog';
 
@@ -86,6 +88,8 @@ export default function B2BPage() {
           </div>
         </div>
       </section>
+
+      <CapabilityWorkspaceGate workspace={<B2BAccountManager />} />
     </PublicFeaturePage>
   );
 }

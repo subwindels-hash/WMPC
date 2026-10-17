@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import api from '@/lib/api';
 import { formatDate } from '@/lib/constants';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, LineChart, Line } from 'recharts';
@@ -10,19 +10,41 @@ export default function FraudDashboard() {
   const [breakdown, setBreakdown] = useState<any>(null);
   const [atRisk, setAtRisk] = useState<any[]>([]);
   const [alerts, setAlerts] = useState<any[]>([]);
+  const [resolvingId, setResolvingId] = useState<number | null>(null);
 
-  useEffect(() => {
+  const load = useCallback(() => {
     api.get('/fraud/dashboard/trend', { params: { days: 14 } }).then((res) => setTrend(res.data.data.trend)).catch(() => null);
     api.get('/fraud/dashboard/breakdown').then((res) => setBreakdown(res.data.data)).catch(() => null);
     api.get('/fraud/dashboard/at-risk').then((res) => setAtRisk(res.data.data)).catch(() => null);
     api.get('/fraud', { params: { limit: 10 } }).then((res) => setAlerts(res.data.data)).catch(() => null);
   }, []);
 
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const resolveAlert = async (id: number, status: 'CONFIRMED_FRAUD' | 'FALSE_POSITIVE' | 'RESOLVED') => {
+    setResolvingId(id);
+    try {
+      await api.post(`/fraud/${id}/resolve`, { status, resolutionNotes: `Reviewed via FraudDashboard (${status})` });
+      load();
+    } catch {
+      // ignore error
+    } finally {
+      setResolvingId(null);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Trend chart */}
       <div className="bg-white rounded-xl border border-gray-200 p-5">
-        <h3 className="font-semibold text-gray-900 mb-3">Alert trend (14 days)</h3>
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="font-semibold text-gray-900">Alert trend (14 days)</h3>
+          <button type="button" onClick={load} className="rounded border px-2.5 py-1 text-xs font-medium hover:bg-gray-50">
+            Refresh
+          </button>
+        </div>
         {trend.length === 0 ? (
           <p className="text-sm text-gray-500">No fraud alert data yet.</p>
         ) : (
@@ -103,6 +125,26 @@ export default function FraudDashboard() {
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <span className={`px-2 py-0.5 rounded-full text-xs ${a.status === 'PENDING_REVIEW' ? 'bg-amber-100 text-amber-700' : 'bg-green-100 text-green-700'}`}>{a.status.replace(/_/g, ' ')}</span>
+                  {a.status === 'PENDING_REVIEW' && (
+                    <>
+                      <button
+                        type="button"
+                        disabled={resolvingId === a.id}
+                        onClick={() => void resolveAlert(a.id, 'FALSE_POSITIVE')}
+                        className="rounded border px-2 py-0.5 text-xs text-emerald-700 hover:bg-emerald-50"
+                      >
+                        Dismiss
+                      </button>
+                      <button
+                        type="button"
+                        disabled={resolvingId === a.id}
+                        onClick={() => void resolveAlert(a.id, 'CONFIRMED_FRAUD')}
+                        className="rounded border border-rose-200 px-2 py-0.5 text-xs text-rose-700 hover:bg-rose-50"
+                      >
+                        Confirm Fraud
+                      </button>
+                    </>
+                  )}
                   <span className="text-xs text-gray-400">{formatDate(a.created_at)}</span>
                 </div>
               </div>
@@ -113,3 +155,4 @@ export default function FraudDashboard() {
     </div>
   );
 }
+

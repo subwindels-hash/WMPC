@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import * as authService from '../services/auth.service.js';
+import * as adminService from '../services/admin.service.js';
 import { successResponse, errorResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -47,10 +48,32 @@ export const resetPasswordSchema = z.object({
   newPassword: z.string().min(8, 'Password must be at least 8 characters'),
 });
 
+export const bootstrapSuperAdminSchema = z.object({
+  email: z.string().email('Invalid email address'),
+  password: z.string().min(8, 'Password must be at least 8 characters'),
+  firstName: z.string().min(1, 'First name is required').max(100),
+  lastName: z.string().min(1, 'Last name is required').max(100),
+  phone: z.string().optional(),
+  bootstrapFirstSuperAdmin: z.literal(true),
+});
+
 // ---- Controllers ----
 
 export async function register(req: Request, res: Response, next: NextFunction) {
   try {
+    if (req.body?.bootstrapFirstSuperAdmin === true) {
+      const data = bootstrapSuperAdminSchema.parse(req.body);
+      const result = await adminService.bootstrapFirstSuperAdmin({
+        email: data.email,
+        password: data.password,
+        firstName: data.firstName,
+        lastName: data.lastName,
+        phone: data.phone,
+      });
+      successResponse(res, result, 201);
+      return;
+    }
+
     const data = registerSchema.parse(req.body);
     const result = await authService.register({
       email: data.email,

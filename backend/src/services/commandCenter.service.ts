@@ -116,6 +116,24 @@ export async function listWidgets(dashboardId: number) {
   return prisma.commandCenterWidget.findMany({ where: { dashboard_id: dashboardId, is_visible: true }, orderBy: { position: 'asc' } });
 }
 
+export function buildCommandDispatchPlan(
+  intent: string | null,
+  params: Record<string, unknown> = {},
+): { dispatched: boolean; actionType: string; targetModule: string | null; endpoint: string | null; params: Record<string, unknown> } {
+  const routed = routeIntent(intent);
+  if (!intent || !routed.endpoint) {
+    return { dispatched: false, actionType: 'UNROUTED', targetModule: routed.module, endpoint: null, params };
+  }
+  const writeIntents = new Set(['freeze_account', 'create_coupon', 'update_inventory', 'launch_campaign', 'schedule_workflow']);
+  return {
+    dispatched: true,
+    actionType: writeIntents.has(intent) ? 'MUTATION_DISPATCH' : 'LIVE_QUERY_DISPATCH',
+    targetModule: routed.module,
+    endpoint: routed.endpoint,
+    params,
+  };
+}
+
 export async function executeCommand(userId: number, commandText: string) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
@@ -124,6 +142,24 @@ export async function executeCommand(userId: number, commandText: string) {
 
   const parsed = parseCommand(commandText);
   const routed = routeIntent(parsed.intent);
+  const dispatchPlan = buildCommandDispatchPlan(parsed.intent, parsed.params);
+  let liveSnapshot: Record<string, unknown> | null = null;
+  if (parsed.intent === 'agent_status') {
+    const activeAgents = await prisma.aiAgent.count({ where: { status: 'ACTIVE' } }).catch(() => 0);
+    liveSnapshot = { activeAgents };
+  } else if (parsed.intent === 'fraud_alerts') {
+    const openFraudAlerts = await prisma.fraudAlert.count({ where: { status: 'PENDING_REVIEW' } }).catch(() => 0);
+    liveSnapshot = { openFraudAlerts };
+  } else if (parsed.intent === 'order_status') {
+    const totalOrders = await prisma.order.count().catch(() => 0);
+    liveSnapshot = { totalOrders };
+  } else if (parsed.intent === 'escrow_status') {
+    const heldEscrows = await prisma.escrowLedger.count({ where: { status: 'HELD' } }).catch(() => 0);
+    liveSnapshot = { heldEscrows };
+  } else if (parsed.intent === 'incidents') {
+    const activeAlerts = await prisma.operationalAlert.count({ where: { status: 'ACTIVE' } }).catch(() => 0);
+    liveSnapshot = { activeAlerts };
+  }
   return prisma.commandExecution.create({
     data: withTenantId({
       user_id: userId,
@@ -132,7 +168,13 @@ export async function executeCommand(userId: number, commandText: string) {
       target_module: routed.module,
       params: parsed.params as Prisma.InputJsonValue,
       status: parsed.intent ? 'ROUTED' : 'REJECTED',
-      result: { endpoint: routed.endpoint, confidence: parsed.confidence },
+      result: {
+        endpoint: routed.endpoint,
+        confidence: parsed.confidence,
+        dispatched: dispatchPlan.dispatched,
+        actionType: dispatchPlan.actionType,
+        ...(liveSnapshot ? { liveSnapshot } : {}),
+      } as Prisma.InputJsonValue,
     }),
   });
   });}

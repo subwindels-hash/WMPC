@@ -1,5 +1,7 @@
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { getPage, pageDescription, pageTitle } from '@/lib/siteCatalog';
+import CapabilityWorkspaceGate from './CapabilityWorkspaceGate';
 import PublicFeaturePage from './PublicFeaturePage';
 
 type Focus = 'data' | 'identity' | 'finance' | 'commerce' | 'growth' | 'global' | 'developer' | 'trust' | 'operations';
@@ -109,10 +111,12 @@ export default function PlatformCapabilityPage({
   path,
   focus = 'operations',
   featureOverride,
+  workspace,
 }: {
   path: string;
   focus?: Focus;
   featureOverride?: Array<[string, string]>;
+  workspace?: ReactNode;
 }) {
   const page = getPage(path);
   const title = page?.label ?? pageTitle(path);
@@ -191,6 +195,8 @@ export default function PlatformCapabilityPage({
           </Link>
         </div>
       </section>
+
+      {workspace ? <CapabilityWorkspaceGate workspace={workspace} /> : null}
 
       <section className="rounded-2xl bg-slate-950 p-6 text-white sm:flex sm:items-center sm:justify-between">
         <div>

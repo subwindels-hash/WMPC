@@ -1,6 +1,11 @@
 'use client';
 import { useEffect, useState } from 'react';
 import GlobalBrandingFooter from '@/components/branding/GlobalBrandingFooter';
+import B2BFooter from '@/components/b2b-home/B2BFooter';
+import ChristmasFooter from '@/components/christmas-home/ChristmasFooter';
+import CommerceFooter from '@/components/commerce-home/CommerceFooter';
+import EnterpriseFooter from '@/components/enterprise-home/EnterpriseFooter';
+import SourcingFooter from '@/components/sourcing-home/SourcingFooter';
 
 export default function ThemeStudio() {
   const [packages, setPackages] = useState<any[]>([]);
@@ -9,6 +14,7 @@ export default function ThemeStudio() {
   const [primary, setPrimary] = useState('#000000');
   const [footerTheme, setFooterTheme] = useState<'light' | 'dark' | 'system'>('light');
   const [footerLayout, setFooterLayout] = useState<'horizontal' | 'stacked' | 'responsive'>('responsive');
+  const [templateFooterPreview, setTemplateFooterPreview] = useState<'NONE' | 'B2B' | 'CHRISTMAS' | 'COMMERCE' | 'ENTERPRISE' | 'SOURCING'>('NONE');
 
   useEffect(() => {
     const token = localStorage.getItem('wmpc_access_token');
@@ -61,6 +67,28 @@ export default function ThemeStudio() {
           <div><div className="text-xs text-gray-500 p-2">System theme — responsive (light/dark via dark:)</div><GlobalBrandingFooter theme="system" layout="responsive" /></div>
         </div>
         <div className="text-xs text-gray-500 mt-3 border rounded p-3 bg-yellow-50 dark:bg-yellow-900/10">Exact wording: left Proudly Powered by WIL.® right © {new Date().getFullYear()} WINDELS GROUP dynamic year via new Date().getFullYear() never hardcoded. Horizontal two-sided layout on web/Windows/macOS flex justify-between, horizontal-or-stacked on iOS/Android depending on available width less than 768 stacked. Light/dark/system theme, any existing theme variant, small/large phones/tablets/desktop/resizable windows. Reused wherever footer appropriate across web, iOS, Android, Windows, macOS — implemented once here, not per platform. Backend provides config via /api/v1/themes/branding-footer PlatformSetting key global_branding_footer with JSON left/right/year_dynamic true/year/layout responsive/themes light/dark/system. Pure footerYear dynamic never hardcoded, footerLayout horizontal vs stacked based on width.</div>
+      </div>
+      <div className="border rounded p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-semibold">Homepage Template Footers Preview (B2B · Christmas · Commerce · Enterprise · Sourcing)</h3>
+          <select
+            className="border rounded p-2 text-sm"
+            value={templateFooterPreview}
+            onChange={(e) => setTemplateFooterPreview(e.target.value as any)}
+          >
+            <option value="NONE">Hide template footer preview</option>
+            <option value="B2B">B2B Marketplace Footer</option>
+            <option value="CHRISTMAS">Seasonal Christmas Footer</option>
+            <option value="COMMERCE">Commerce Marketplace Footer</option>
+            <option value="ENTERPRISE">Enterprise Marketplace Footer</option>
+            <option value="SOURCING">Global Sourcing Footer</option>
+          </select>
+        </div>
+        {templateFooterPreview === 'B2B' && <div className="mt-3 overflow-hidden rounded border"><B2BFooter /></div>}
+        {templateFooterPreview === 'CHRISTMAS' && <div className="mt-3 overflow-hidden rounded border"><ChristmasFooter /></div>}
+        {templateFooterPreview === 'COMMERCE' && <div className="mt-3 overflow-hidden rounded border"><CommerceFooter /></div>}
+        {templateFooterPreview === 'ENTERPRISE' && <div className="mt-3 overflow-hidden rounded border"><EnterpriseFooter /></div>}
+        {templateFooterPreview === 'SOURCING' && <div className="mt-3 overflow-hidden rounded border"><SourcingFooter /></div>}
       </div>
     </div>
   );
