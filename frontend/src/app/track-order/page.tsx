@@ -11,9 +11,9 @@ export default function TrackOrderPage() {
 
   return (
     <main className="bg-slate-50 text-slate-900">
-      <section className="bg-gradient-to-br from-violet-950 via-indigo-950 to-slate-950 text-white">
+      <section className="bg-gradient-to-br from-primary-950 via-primary-950 to-slate-950 text-white">
         <div className="mx-auto max-w-3xl px-4 py-14 sm:px-6">
-          <p className="text-[11px] font-black uppercase tracking-[0.22em] text-violet-300">Orders</p>
+          <p className="text-[11px] font-black uppercase tracking-[0.22em] text-primary-300">Orders</p>
           <h1 className="mt-3 text-3xl font-black sm:text-4xl">Track your order</h1>
           <p className="mt-3 max-w-xl text-sm leading-6 text-slate-300">Enter the order reference from your confirmation email. Signed-in customers get live, item-level tracking for every order.</p>
         </div>
@@ -23,11 +23,11 @@ export default function TrackOrderPage() {
           <label htmlFor="order-ref" className="text-sm font-bold">Order reference</label>
           <div className="mt-3 flex gap-2">
             <input id="order-ref" value={ref} onChange={(e) => setRef(e.target.value)} required placeholder="e.g. WMPC-2026-001234"
-              className="min-w-0 flex-1 rounded-lg px-3 py-2.5 text-sm ring-1 ring-slate-300 focus:outline-none focus:ring-violet-500" />
-            <button type="submit" className="shrink-0 rounded-lg bg-violet-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-violet-600">Track</button>
+              className="min-w-0 flex-1 rounded-lg px-3 py-2.5 text-sm ring-1 ring-slate-300 focus:outline-none focus:ring-primary-500" />
+            <button type="submit" className="shrink-0 rounded-lg bg-primary-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-primary-700">Track</button>
           </div>
           {submitted && (
-            <div className="mt-4 rounded-lg bg-violet-50 p-4 text-sm text-violet-900 ring-1 ring-violet-200">
+            <div className="mt-4 rounded-lg bg-primary-50 p-4 text-sm text-primary-900 ring-1 ring-primary-200">
               {isAuthenticated ? (
                 <>We&apos;re locating <strong>{ref}</strong>. View live status in <Link href="/orders" className="font-bold underline">My Orders</Link>.</>
               ) : (

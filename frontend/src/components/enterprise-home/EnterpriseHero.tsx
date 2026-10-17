@@ -82,11 +82,11 @@ function Countdown({ to }: { to: string }) {
   const seconds = Math.floor((left % 60_000) / 1000);
   return (
     <div className="mt-4 flex items-center gap-2" role="timer" aria-label="Offer ends in">
-      <span className="text-[10px] font-bold uppercase tracking-widest text-violet-200">Ends in</span>
+      <span className="text-[10px] font-bold uppercase tracking-widest text-primary-200">Ends in</span>
       <span className="flex gap-1">{[[days, 'd'], [hours, 'h'], [minutes, 'm'], [seconds, 's']].map(([value, unit]) => (
         <span key={unit as string} className="flex min-w-11 flex-col items-center rounded-lg bg-white/15 px-2 py-1 backdrop-blur">
           <b className="text-sm font-black text-white tabular-nums">{pad(value as number)}</b>
-          <span className="text-[8px] font-bold uppercase text-violet-200">{unit}</span>
+          <span className="text-[8px] font-bold uppercase text-primary-200">{unit}</span>
         </span>
       ))}</span>
     </div>
@@ -94,7 +94,7 @@ function Countdown({ to }: { to: string }) {
 }
 
 function HeroSkeleton() {
-  return <section aria-label="Loading promotions" className="relative h-[300px] overflow-hidden rounded-2xl bg-slate-900 sm:h-[360px] lg:h-[420px]"><div className="absolute inset-0 animate-pulse bg-gradient-to-r from-slate-900 via-indigo-950 to-violet-950" /><div className="relative z-10 flex h-full flex-col justify-center gap-4 px-8 sm:px-14"><div className="h-3 w-40 animate-pulse rounded bg-white/20" /><div className="h-10 w-96 max-w-full animate-pulse rounded bg-white/20" /><div className="h-3 w-72 max-w-full animate-pulse rounded bg-white/15" /><div className="mt-2 flex gap-3"><div className="h-10 w-28 animate-pulse rounded-xl bg-white/25" /><div className="h-10 w-28 animate-pulse rounded-xl bg-white/15" /></div></div></section>;
+  return <section aria-label="Loading promotions" className="relative h-[300px] overflow-hidden rounded-2xl bg-slate-900 sm:h-[360px] lg:h-[420px]"><div className="absolute inset-0 animate-pulse bg-gradient-to-r from-slate-900 via-primary-950 to-primary-950" /><div className="relative z-10 flex h-full flex-col justify-center gap-4 px-8 sm:px-14"><div className="h-3 w-40 animate-pulse rounded bg-white/20" /><div className="h-10 w-96 max-w-full animate-pulse rounded bg-white/20" /><div className="h-3 w-72 max-w-full animate-pulse rounded bg-white/15" /><div className="mt-2 flex gap-3"><div className="h-10 w-28 animate-pulse rounded-xl bg-white/25" /><div className="h-10 w-28 animate-pulse rounded-xl bg-white/15" /></div></div></section>;
 }
 
 export function EnterpriseHero({ config, loading = false }: { config?: EnterpriseHeroConfig; loading?: boolean }) {
@@ -118,12 +118,12 @@ export function EnterpriseHero({ config, loading = false }: { config?: Enterpris
       <div className="relative z-10 flex flex-col justify-center px-6 py-10 sm:px-12 sm:py-14 lg:px-16" style={{ minHeight: '300px' }}>
         <div className="max-w-xl">
           {slide.badge && <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[9px] font-black uppercase tracking-widest text-white backdrop-blur">{slide.badge}</span>}
-          <p className="mt-4 text-[10px] font-black uppercase tracking-[0.25em] text-violet-300">{slide.eyebrow}</p>
+          <p className="mt-4 text-[10px] font-black uppercase tracking-[0.25em] text-primary-300">{slide.eyebrow}</p>
           <h1 className="mt-2 text-3xl font-black leading-[1.05] tracking-tight text-white sm:text-4xl lg:text-5xl">{slide.heading}</h1>
           <p className="mt-4 max-w-md text-sm leading-6 text-slate-200 sm:text-base">{slide.description}</p>
           {slide.countdownTo && <Countdown to={slide.countdownTo} />}
           <div className="mt-7 flex flex-wrap gap-3">
-            <Link href={slide.ctaUrl} className="inline-flex items-center gap-2 rounded-xl bg-white px-7 py-3.5 text-sm font-extrabold text-slate-900 shadow-lg transition hover:-translate-y-0.5 hover:bg-violet-50">{slide.ctaText}<MarketplaceIcon name="arrowRight" className="h-4 w-4" /></Link>
+            <Link href={slide.ctaUrl} className="inline-flex items-center gap-2 rounded-xl bg-white px-7 py-3.5 text-sm font-extrabold text-slate-900 shadow-lg transition hover:-translate-y-0.5 hover:bg-primary-50">{slide.ctaText}<MarketplaceIcon name="arrowRight" className="h-4 w-4" /></Link>
             {slide.ctaSecondaryText && (
               <Link href={slide.ctaSecondaryUrl || '/products'} className="inline-flex items-center gap-2 rounded-xl border-2 border-white/40 px-7 py-3.5 text-sm font-extrabold text-white backdrop-blur transition hover:border-white hover:bg-white/10">{slide.ctaSecondaryText}</Link>
             )}
@@ -132,7 +132,7 @@ export function EnterpriseHero({ config, loading = false }: { config?: Enterpris
       </div>
       <button onClick={() => setIndex(value => (value - 1 + slides.length) % slides.length)} className="absolute left-3 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur transition hover:bg-white/30" aria-label="Previous campaign"><MarketplaceIcon name="chevronLeft" className="h-5 w-5" /></button>
       <button onClick={() => setIndex(value => (value + 1) % slides.length)} className="absolute right-3 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur transition hover:bg-white/30" aria-label="Next campaign"><MarketplaceIcon name="chevronRight" className="h-5 w-5" /></button>
-      <div className="absolute bottom-5 left-1/2 z-20 flex -translate-x-1/2 gap-2">{slides.map((_, dot) => <button key={dot} onClick={() => setIndex(dot)} aria-label={`Show campaign ${dot + 1}`} aria-current={dot === index ? 'true' : undefined} className={`h-1.5 rounded-full transition-all ${dot === index ? 'w-6 bg-violet-400' : 'w-1.5 bg-white/50'}`} />)}</div>
+      <div className="absolute bottom-5 left-1/2 z-20 flex -translate-x-1/2 gap-2">{slides.map((_, dot) => <button key={dot} onClick={() => setIndex(dot)} aria-label={`Show campaign ${dot + 1}`} aria-current={dot === index ? 'true' : undefined} className={`h-1.5 rounded-full transition-all ${dot === index ? 'w-6 bg-primary-400' : 'w-1.5 bg-white/50'}`} />)}</div>
     </section>
   );
 }
@@ -144,9 +144,9 @@ export function QuickCategories({ categories, loading = false }: { categories: H
         <div className="flex gap-3 overflow-hidden">{Array.from({ length: 8 }).map((_, index) => <div key={index} className="min-w-20 shrink-0 text-center"><div className="mx-auto h-12 w-12 animate-pulse rounded-full bg-slate-100" /><div className="mx-auto mt-2 h-2 w-12 animate-pulse rounded bg-slate-100" /></div>)}</div>
       ) : categories.length ? (
         <div className="flex snap-x gap-1 overflow-x-auto pb-1">{categories.slice(0, 14).map(category => (
-          <Link key={category.id} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} className="group flex shrink-0 snap-start flex-col items-center gap-1.5 rounded-xl px-2.5 py-2 text-center transition hover:bg-violet-50">
-            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-violet-50 to-indigo-100 text-2xl ring-1 ring-violet-100 transition group-hover:ring-violet-300">{category.icon || '◈'}</span>
-            <span className="max-w-20 truncate text-[10px] font-semibold text-slate-700 group-hover:text-violet-700">{category.name}</span>
+          <Link key={category.id} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} className="group flex shrink-0 snap-start flex-col items-center gap-1.5 rounded-xl px-2.5 py-2 text-center transition hover:bg-primary-50">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-primary-50 to-primary-100 text-2xl ring-1 ring-primary-100 transition group-hover:ring-primary-300">{category.icon || '◈'}</span>
+            <span className="max-w-20 truncate text-[10px] font-semibold text-slate-700 group-hover:text-primary-700">{category.name}</span>
           </Link>
         ))}</div>
       ) : <p className="py-6 text-center text-xs text-slate-400">Categories will appear when the catalog is published.</p>}

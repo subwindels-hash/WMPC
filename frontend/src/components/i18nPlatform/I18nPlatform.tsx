@@ -54,7 +54,7 @@ export default function I18nPlatform() {
           </div>
         </div>
       </div>
-      <div className="border rounded p-4 bg-indigo-50 dark:bg-indigo-900/10">
+      <div className="border rounded p-4 bg-primary-50 dark:bg-primary-900/10">
         <h4 className="font-semibold text-sm">Batch 2 — Translation Memory Match &amp; Job Progress</h4>
         <div className="text-xs mt-2 space-y-1">
           <div>translationMatch: exact → 100% • fuzzy ≥80% Jaccard → match with pct • else null — memory grows with hits</div>

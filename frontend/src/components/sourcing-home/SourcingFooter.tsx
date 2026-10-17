@@ -31,7 +31,7 @@ export default function SourcingFooter() {
                 <h3 className="text-[10px] font-black uppercase tracking-widest text-white">{column.title}</h3>
                 <ul className="mt-3 space-y-2">
                   {column.links.map(([label, href]) => (
-                    <li key={label}><Link href={href} className="text-[11px] text-slate-400 transition hover:text-violet-300">{label}</Link></li>
+                    <li key={label}><Link href={href} className="text-[11px] text-slate-400 transition hover:text-primary-300">{label}</Link></li>
                   ))}
                 </ul>
               </div>

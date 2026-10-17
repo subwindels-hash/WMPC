@@ -33,7 +33,7 @@ export default function DealsPage() {
               <div className="text-4xl">⚡</div>
               <h2 className="mt-3 font-extrabold">New flash sales are being prepared</h2>
               <p className="mx-auto mt-2 max-w-md text-sm text-slate-600">Meanwhile, thousands of discounted products are live in the main catalogue.</p>
-              <Link href="/products" className="mt-4 inline-block rounded-lg bg-violet-700 px-5 py-2.5 text-sm font-bold text-white">Shop all products</Link>
+              <Link href="/products" className="mt-4 inline-block rounded-lg bg-primary-700 px-5 py-2.5 text-sm font-bold text-white">Shop all products</Link>
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">

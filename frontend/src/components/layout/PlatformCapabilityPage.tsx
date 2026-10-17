@@ -128,7 +128,7 @@ export default function PlatformCapabilityPage({
       description={description}
       actions={
         <>
-          <Link href="/contact" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-violet-100">
+          <Link href="/contact" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-primary-100">
             Talk to our team
           </Link>
           <Link href="/all-pages" className="rounded-lg bg-white/10 px-5 py-2.5 text-xs font-bold text-white ring-1 ring-white/20 transition hover:bg-white/20">
@@ -186,7 +186,7 @@ export default function PlatformCapabilityPage({
             <li>• Region-aware data handling and retention</li>
             <li>• Documented availability and incident response</li>
           </ul>
-          <Link href="/security" className="mt-3 inline-block text-[11px] font-bold text-violet-700 hover:underline">
+          <Link href="/security" className="mt-3 inline-block text-[11px] font-bold text-primary-700 hover:underline">
             Read our security overview →
           </Link>
         </div>
@@ -200,8 +200,8 @@ export default function PlatformCapabilityPage({
           </p>
         </div>
         <div className="mt-4 flex flex-wrap gap-2 sm:mt-0">
-          <Link href="/contact" className="rounded-lg bg-white px-4 py-2 text-xs font-bold text-slate-950 hover:bg-violet-100">Book a demo</Link>
-          <Link href="/sell" className="rounded-lg bg-violet-600 px-4 py-2 text-xs font-bold text-white hover:bg-violet-500">Start selling</Link>
+          <Link href="/contact" className="rounded-lg bg-white px-4 py-2 text-xs font-bold text-slate-950 hover:bg-primary-100">Book a demo</Link>
+          <Link href="/sell" className="rounded-lg bg-primary-600 px-4 py-2 text-xs font-bold text-white hover:bg-primary-600">Start selling</Link>
         </div>
       </section>
     </PublicFeaturePage>

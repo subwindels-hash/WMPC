@@ -16,7 +16,7 @@ export default function GlobalBrandingFooter({ theme = 'light', layout = 'respon
       <div className={`mx-auto max-w-7xl px-4 py-3 flex ${isResponsive ? 'flex-col md:flex-row' : layout === 'stacked' ? 'flex-col' : 'flex-row'} justify-between items-center gap-2`}>
         {/* Left — exact wording */}
         <div className="text-xs sm:text-sm font-medium tracking-wide">
-          Proudly Powered by WIL.®
+          Proudly Powered by WINDELS GROUP &amp; COMPANY
         </div>
         {/* Right — exact wording with dynamic year */}
         <div className="text-xs sm:text-sm font-medium">

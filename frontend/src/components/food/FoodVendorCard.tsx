@@ -105,7 +105,7 @@ export default function FoodVendorCard({ vendor }: { vendor: FoodVendor }) {
             <li key={dish.productId} className="flex items-center gap-2 py-1.5">
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[11px] font-semibold leading-4 text-slate-800">{dish.name}</span>
-                <span className="block text-[10px] font-bold text-violet-700">
+                <span className="block text-[10px] font-bold text-primary-700">
                   {formatNaira(dish.price)}
                   <span className="ml-1 font-medium text-slate-400">· {dish.prepTimeMinutes} min</span>
                   {dish.spicyLevel > 0 && (
@@ -120,7 +120,7 @@ export default function FoodVendorCard({ vendor }: { vendor: FoodVendor }) {
                   type="button"
                   onClick={() => addDish(dish)}
                   aria-label={`Add ${dish.name} to cart`}
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-violet-700 text-white transition hover:bg-violet-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-700 text-white transition hover:bg-primary-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700"
                 >
                   <MarketplaceIcon name="plus" className="h-3.5 w-3.5" />
                 </button>

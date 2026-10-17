@@ -54,27 +54,27 @@ function MegaPanel({ categories, onNavigate }: { categories: HomeCategory[]; onN
       <div className="mx-auto flex max-w-[1600px]">
         <nav className="w-56 shrink-0 border-r border-slate-100 bg-slate-50/60 py-3" aria-label="Shop sections" onMouseLeave={() => setSection(0)}>
           {SHOP_SECTIONS.map((item, index) => (
-            <button key={item.label} onMouseEnter={() => setSection(index)} onFocus={() => setSection(index)} onClick={onNavigate} className={`flex w-full items-center justify-between px-4 py-2 text-left text-xs font-semibold transition ${index === section ? 'bg-white text-violet-700 shadow-sm' : 'text-slate-600 hover:text-violet-700'}`}>
+            <button key={item.label} onMouseEnter={() => setSection(index)} onFocus={() => setSection(index)} onClick={onNavigate} className={`flex w-full items-center justify-between px-4 py-2 text-left text-xs font-semibold transition ${index === section ? 'bg-white text-primary-700 shadow-sm' : 'text-slate-600 hover:text-primary-700'}`}>
               {item.label}<MarketplaceIcon name="chevronRight" className="h-3.5 w-3.5 text-slate-400" />
             </button>
           ))}
         </nav>
         <div className="grid flex-1 grid-cols-3 gap-x-8 gap-y-3 p-6">
           {current.items.map(([label, href]) => (
-            <Link key={label} href={href} onClick={onNavigate} className="text-xs font-medium text-slate-700 transition hover:text-violet-700">{label}</Link>
+            <Link key={label} href={href} onClick={onNavigate} className="text-xs font-medium text-slate-700 transition hover:text-primary-700">{label}</Link>
           ))}
           {categories.slice(0, 3).map(category => (
-            <Link key={`cat-${category.id}`} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} onClick={onNavigate} className="flex items-center gap-2 text-xs font-medium text-violet-700">
+            <Link key={`cat-${category.id}`} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} onClick={onNavigate} className="flex items-center gap-2 text-xs font-medium text-primary-700">
               <span>{category.icon || '◈'}</span>{category.name}
             </Link>
           ))}
         </div>
-        <div className="hidden w-64 shrink-0 items-center justify-center border-l border-slate-100 bg-gradient-to-br from-violet-700 to-indigo-900 p-6 text-white xl:flex">
+        <div className="hidden w-64 shrink-0 items-center justify-center border-l border-slate-100 bg-gradient-to-br from-primary-700 to-primary-900 p-6 text-white xl:flex">
           <div className="text-center">
             <span className="text-3xl">🛍️</span>
             <p className="mt-3 text-sm font-black leading-snug">Everything you need.</p>
-            <p className="mt-1 text-[11px] text-violet-200">From people and businesses you can trust.</p>
-            <Link href="/products" onClick={onNavigate} className="mt-4 inline-block rounded-lg bg-white px-4 py-2 text-[10px] font-bold text-violet-800">Shop All</Link>
+            <p className="mt-1 text-[11px] text-primary-200">From people and businesses you can trust.</p>
+            <Link href="/products" onClick={onNavigate} className="mt-4 inline-block rounded-lg bg-white px-4 py-2 text-[10px] font-bold text-primary-800">Shop All</Link>
           </div>
         </div>
       </div>
@@ -119,13 +119,13 @@ export default function EnterpriseNavigation({ categories }: { categories: HomeC
               )}
               {item.more && isOpen && (
                 <div onMouseEnter={cancelClose} className="absolute right-0 top-full z-[85] w-52 rounded-b-xl border border-t-0 border-slate-200 bg-white p-2 shadow-2xl">
-                  {MORE_LINKS.map(([label, href]) => <Link key={label} href={href} onClick={() => setOpen(null)} className="block rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-violet-50 hover:text-violet-700">{label}</Link>)}
+                  {MORE_LINKS.map(([label, href]) => <Link key={label} href={href} onClick={() => setOpen(null)} className="block rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-primary-50 hover:text-primary-700">{label}</Link>)}
                 </div>
               )}
             </span>
           );
         })}
-        <span className="ml-auto flex items-center gap-2 text-[10px] font-bold text-violet-300">
+        <span className="ml-auto flex items-center gap-2 text-[10px] font-bold text-primary-300">
           <span className="flex h-2 w-2"><span className="h-2 w-2 animate-ping rounded-full bg-rose-500 opacity-75" /><span className="absolute h-2 w-2 rounded-full bg-rose-500" /></span>
           <Link href="/live" className="hover:text-white">LIVE SHOPPING</Link>
         </span>

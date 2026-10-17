@@ -51,7 +51,7 @@ export default function AccessibilityFramework() {
           </div>
         </div>
       </div>
-      <div className="border rounded p-4 bg-indigo-50 dark:bg-indigo-900/10">
+      <div className="border rounded p-4 bg-primary-50 dark:bg-primary-900/10">
         <h4 className="font-semibold text-sm">Batch 2 — WCAG Rule Checklist &amp; Color-Blind Check</h4>
         <div className="text-xs mt-2 space-y-1">
           <div>AA rules: 1.1.1 Non-text Content • 1.4.3 Contrast • 2.1.1 Keyboard • 2.4.7 Focus Visible • 3.1.1 Language (wcagRuleList)</div>

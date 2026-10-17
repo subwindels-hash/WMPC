@@ -128,7 +128,7 @@ export default function GiftCardPlatformManager() {
           </form>
           <div className="flex gap-2 mt-2 flex-wrap text-xs">
             <input className="border rounded p-2 w-20" value={quantity} onChange={e => setQuantity(e.target.value)} title="quantity" />
-            <button onClick={generateBatch} className="bg-indigo-600 text-white px-3 rounded text-xs">Generate Batch (code minting)</button>
+            <button onClick={generateBatch} className="bg-primary-600 text-white px-3 rounded text-xs">Generate Batch (code minting)</button>
           </div>
           <div className="mt-2 text-xs space-y-1 max-h-32 overflow-auto">
             {batches.map((b: any) => <div key={b.id} className="p-2 bg-gray-50 dark:bg-gray-800 rounded flex justify-between"><span>{b.batch_number}</span><span className="text-gray-500">{b.quantity} cards • {b.status}</span></div>)}
@@ -194,7 +194,7 @@ export default function GiftCardPlatformManager() {
                 <div className="flex justify-between"><span>{o.business_name} (merchant {o.merchant_id})</span><span className={o.status === 'PRODUCTION' ? 'text-green-600' : o.status === 'REJECTED' ? 'text-red-600' : 'text-amber-600'}>{o.status} • {prog.pct}%</span></div>
                 <div className="mt-1 h-1.5 bg-gray-200 rounded overflow-hidden"><div className={`h-full ${o.status === 'PRODUCTION' ? 'bg-green-500' : 'bg-amber-500'}`} style={{ width: `${prog.pct}%` }} /></div>
                 <div className="text-gray-500 mt-1">Env: <b>{sps.environment}</b> — {sps.note}{o.webhook_secret ? ' • webhook HMAC secret issued' : ''} (keysRotated → {keysRotated(o.updated_at ?? null, 90).due ? 'rotation due' : `${keysRotated(o.updated_at ?? null, 90).daysLeft}d left`})</div>
-                {prog.next && <button onClick={() => advanceOnboarding(o.id, prog.next!)} className="mt-1 bg-indigo-600 text-white px-2 rounded text-xs">Advance → {prog.next}</button>}
+                {prog.next && <button onClick={() => advanceOnboarding(o.id, prog.next!)} className="mt-1 bg-primary-600 text-white px-2 rounded text-xs">Advance → {prog.next}</button>}
               </div>
             );
           })}

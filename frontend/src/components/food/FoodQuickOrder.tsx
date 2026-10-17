@@ -78,7 +78,7 @@ export default function FoodQuickOrder({ limit = 4 }: { limit?: number }) {
         <h2 id="food-vendors-heading" className="text-sm font-extrabold text-slate-900">
           Food vendors near you
         </h2>
-        <Link href="/food" aria-label="View all food vendors" className="shrink-0 text-[10px] font-bold text-violet-700">
+        <Link href="/food" aria-label="View all food vendors" className="shrink-0 text-[10px] font-bold text-primary-700">
           See All
         </Link>
       </div>
@@ -124,7 +124,7 @@ export default function FoodQuickOrder({ limit = 4 }: { limit?: number }) {
                       <span aria-hidden="true" className="mx-1 text-slate-300">·</span>
                       <span>⏱ {deliveryEta(vendor)} min</span>
                     </p>
-                    <span className="mt-1 inline-flex items-center gap-1 text-[9px] font-bold text-violet-700">
+                    <span className="mt-1 inline-flex items-center gap-1 text-[9px] font-bold text-primary-700">
                       {vendor.sample ? 'Browse kitchens' : 'Order now'}
                       <MarketplaceIcon name="arrowRight" className="h-3 w-3" />
                     </span>
@@ -136,7 +136,7 @@ export default function FoodQuickOrder({ limit = 4 }: { limit?: number }) {
                     onClick={() => quickAdd(vendor, quickDish)}
                     aria-label={`Add ${quickDish.name} to cart`}
                     title={`Quick add ${quickDish.name}`}
-                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-violet-700 text-white transition hover:bg-violet-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700"
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-700 text-white transition hover:bg-primary-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700"
                   >
                     <MarketplaceIcon name="plus" className="h-3.5 w-3.5" />
                   </button>

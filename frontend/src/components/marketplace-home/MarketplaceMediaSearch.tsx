@@ -167,13 +167,13 @@ export default function MarketplaceMediaSearch({
   }
 
   const buttonClass = inline
-    ? 'flex items-center gap-2 px-3 py-2.5 text-xs font-semibold hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-600'
-    : 'flex flex-1 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-600';
+    ? 'flex items-center gap-2 px-3 py-2.5 text-xs font-semibold hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600'
+    : 'flex flex-1 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600';
 
   // Icon variant: two square controls that sit inline at the end of the
   // search field, separated from the text input by a hairline divider.
   if (appearance === 'icon') {
-    const iconButton = 'flex h-full w-9 shrink-0 items-center justify-center rounded-md text-slate-500 transition hover:bg-slate-50 hover:text-violet-700 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-violet-700';
+    const iconButton = 'flex h-full w-9 shrink-0 items-center justify-center rounded-md text-slate-500 transition hover:bg-slate-50 hover:text-primary-700 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-700';
     return (
       <>
         <span role="group" aria-label="Image and voice search" className="flex shrink-0 items-center gap-0.5 self-stretch border-l border-slate-200 py-1 pl-1">
@@ -187,7 +187,7 @@ export default function MarketplaceMediaSearch({
             className={`${iconButton} disabled:cursor-wait disabled:opacity-60`}
           >
             {imageBusy ? (
-              <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-violet-200 border-t-violet-700" />
+              <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-primary-200 border-t-primary-700" />
             ) : (
               <MarketplaceIcon name="camera" className="h-5 w-5" />
             )}

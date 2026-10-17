@@ -62,7 +62,7 @@ export default function GlobalMenu() {
       {/* Utility strip */}
       <div className="border-b border-white/10">
         <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-3 px-3 py-1.5 text-[10px] sm:px-5 lg:px-8">
-          <p className="flex min-w-0 items-center gap-2 truncate font-semibold text-violet-200">
+          <p className="flex min-w-0 items-center gap-2 truncate font-semibold text-primary-200">
             <span aria-hidden="true">🌍</span>
             <span className="truncate">Global marketplace · Verified vendors · Secure worldwide checkout</span>
           </p>
@@ -104,7 +104,7 @@ export default function GlobalMenu() {
           {isAuthenticated ? (
             <>
               {/* Wallet is rendered only for signed-in users. */}
-              <Link href="/wallet" className="hidden rounded-md bg-violet-700 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-violet-600 sm:block">
+              <Link href="/wallet" className="hidden rounded-md bg-primary-700 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-primary-700 sm:block">
                 💰 My wallet
               </Link>
               <Link href="/dashboard" className="hidden rounded-md px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:bg-white/10 lg:block">
@@ -116,7 +116,7 @@ export default function GlobalMenu() {
               <Link href="/login" className="rounded-md px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:bg-white/10">
                 Sign in
               </Link>
-              <Link href="/register" className="hidden rounded-md bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-950 hover:bg-violet-100 sm:block">
+              <Link href="/register" className="hidden rounded-md bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-950 hover:bg-primary-100 sm:block">
                 Join free
               </Link>
             </>
@@ -153,7 +153,7 @@ export default function GlobalMenu() {
                 <div className="grid grid-cols-2 gap-x-6 gap-y-7 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
                   {sections.map((section) => (
                     <div key={section.title}>
-                      <h3 className="text-[10px] font-black uppercase tracking-[0.18em] text-violet-300">{section.title}</h3>
+                      <h3 className="text-[10px] font-black uppercase tracking-[0.18em] text-primary-300">{section.title}</h3>
                       <ul className="mt-3 space-y-1.5">
                         {section.links.map((link) => (
                           <li key={link.href + link.label}>
@@ -181,7 +181,7 @@ export default function GlobalMenu() {
                   <Link
                     href={ALL_PAGES_ENTRY.href}
                     onClick={() => setOpen(false)}
-                    className="rounded-lg bg-violet-600 px-4 py-2 text-[11px] font-bold text-white hover:bg-violet-500"
+                    className="rounded-lg bg-primary-600 px-4 py-2 text-[11px] font-bold text-white hover:bg-primary-600"
                   >
                     Browse the full site directory →
                   </Link>

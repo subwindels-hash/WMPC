@@ -14,21 +14,21 @@ export function WholesaleDirect({ offers, loading }: { offers: WholesaleOffer[];
           <h2 className="flex items-center gap-2 text-sm font-extrabold text-slate-900">📦 Wholesale Direct</h2>
           <p className="mt-0.5 text-[10px] text-slate-500">Buy directly from verified businesses and suppliers — bulk pricing, MOQ and lead times.</p>
         </div>
-        <Link href="/products?wholesale=1" className="shrink-0 rounded-full border border-violet-200 px-3 py-1.5 text-[10px] font-bold text-violet-700 transition hover:bg-violet-50">All Wholesale</Link>
+        <Link href="/products?wholesale=1" className="shrink-0 rounded-full border border-primary-200 px-3 py-1.5 text-[10px] font-bold text-primary-700 transition hover:bg-primary-50">All Wholesale</Link>
       </div>
       {loading ? (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{Array.from({ length: 6 }).map((_, index) => <div key={index} className="h-36 animate-pulse rounded-xl bg-slate-100" />)}</div>
       ) : offers.length ? (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {offers.slice(0, 6).map(offer => (
-            <div key={offer.id} className="group rounded-xl border border-slate-100 bg-slate-50/50 p-3 transition hover:-translate-y-0.5 hover:border-violet-300 hover:bg-white hover:shadow-lg">
+            <div key={offer.id} className="group rounded-xl border border-slate-100 bg-slate-50/50 p-3 transition hover:-translate-y-0.5 hover:border-primary-300 hover:bg-white hover:shadow-lg">
               <div className="flex gap-3">
                 <div className="h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-white">
                   {offer.image ? <img src={offer.image} alt="" loading="lazy" className="h-full w-full object-contain p-1.5 transition group-hover:scale-105" /> : <span className="flex h-full items-center justify-center text-2xl">📦</span>}
                 </div>
                 <div className="min-w-0 flex-1">
                   <h3 className="line-clamp-2 text-[11px] font-bold leading-4 text-slate-900">{offer.name}</h3>
-                  <p className="mt-1 text-sm font-extrabold text-violet-700">{formatMoney(offer.unitPrice)}<span className="ml-1 text-[9px] font-semibold text-slate-400">/unit</span></p>
+                  <p className="mt-1 text-sm font-extrabold text-primary-700">{formatMoney(offer.unitPrice)}<span className="ml-1 text-[9px] font-semibold text-slate-400">/unit</span></p>
                   <p className="mt-0.5 text-[9px] font-bold text-slate-500">MOQ: {offer.minOrder} units {offer.moqDiscount > 0 && <span className="text-emerald-600">· bulk -{offer.moqDiscount}%</span>}</p>
                 </div>
               </div>
@@ -40,8 +40,8 @@ export function WholesaleDirect({ offers, loading }: { offers: WholesaleOffer[];
               </div>
               <p className="mt-1 text-[9px] font-bold text-emerald-600">{offer.availableQuantity.toLocaleString()} units available</p>
               <div className="mt-2.5 flex gap-1.5">
-                <Link href={offer.id > 0 ? `/products/${offer.id}` : '/products?wholesale=1'} className="flex-1 rounded-lg bg-violet-700 py-2 text-center text-[9px] font-extrabold text-white transition hover:bg-violet-800">Buy Wholesale</Link>
-                <Link href={offer.id > 0 ? `/messages?to=${offer.id}` : '/messages'} className="flex-1 rounded-lg border border-violet-200 py-2 text-center text-[9px] font-extrabold text-violet-700 transition hover:bg-violet-50">Contact Supplier</Link>
+                <Link href={offer.id > 0 ? `/products/${offer.id}` : '/products?wholesale=1'} className="flex-1 rounded-lg bg-primary-700 py-2 text-center text-[9px] font-extrabold text-white transition hover:bg-primary-900">Buy Wholesale</Link>
+                <Link href={offer.id > 0 ? `/messages?to=${offer.id}` : '/messages'} className="flex-1 rounded-lg border border-primary-200 py-2 text-center text-[9px] font-extrabold text-primary-700 transition hover:bg-primary-50">Contact Supplier</Link>
                 <Link href={offer.id > 0 ? `/messages?to=${offer.id}&quote=1` : '/messages'} className="flex-1 rounded-lg border border-slate-200 py-2 text-center text-[9px] font-extrabold text-slate-600 transition hover:bg-slate-50">Request Quote</Link>
               </div>
             </div>
@@ -60,23 +60,23 @@ export function Manufacturers({ manufacturers, loading }: { manufacturers: Manuf
           <h2 className="flex items-center gap-2 text-sm font-extrabold text-slate-900">🏭 Find a Manufacturer</h2>
           <p className="mt-0.5 text-[10px] text-slate-500">Factories and producers with capacity, ratings and response rates.</p>
         </div>
-        <Link href="/store" className="shrink-0 rounded-full border border-violet-200 px-3 py-1.5 text-[10px] font-bold text-violet-700 transition hover:bg-violet-50">All Manufacturers</Link>
+        <Link href="/store" className="shrink-0 rounded-full border border-primary-200 px-3 py-1.5 text-[10px] font-bold text-primary-700 transition hover:bg-primary-50">All Manufacturers</Link>
       </div>
       {loading ? (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{Array.from({ length: 4 }).map((_, index) => <div key={index} className="h-44 animate-pulse rounded-xl bg-slate-100" />)}</div>
       ) : manufacturers.length ? (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {manufacturers.slice(0, 4).map(manufacturer => (
-            <div key={manufacturer.id} className="group rounded-xl border border-slate-100 bg-gradient-to-b from-slate-50 to-white p-4 transition hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-lg">
+            <div key={manufacturer.id} className="group rounded-xl border border-slate-100 bg-gradient-to-b from-slate-50 to-white p-4 transition hover:-translate-y-0.5 hover:border-primary-300 hover:shadow-lg">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-slate-900 to-violet-800 text-xs font-black text-white">{manufacturer.logo ? <img src={manufacturer.logo} alt="" className="h-full w-full object-cover" /> : manufacturer.initials}</span>
+                <span className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-slate-900 to-primary-800 text-xs font-black text-white">{manufacturer.logo ? <img src={manufacturer.logo} alt="" className="h-full w-full object-cover" /> : manufacturer.initials}</span>
                 <span className="min-w-0">
                   <h3 className="truncate text-xs font-extrabold text-slate-900">{manufacturer.name}{manufacturer.verified && <span className="ml-1 text-emerald-600" title="Verified manufacturer">✓</span>}</h3>
                   <p className="truncate text-[9px] text-slate-500">📍 {manufacturer.location} · {manufacturer.yearsActive} yrs</p>
                 </span>
               </div>
               <p className="mt-2.5 flex flex-wrap gap-1">
-                {manufacturer.categories.map(category => <span key={category} className="rounded-full bg-violet-50 px-2 py-0.5 text-[8px] font-bold text-violet-700">{category}</span>)}
+                {manufacturer.categories.map(category => <span key={category} className="rounded-full bg-primary-50 px-2 py-0.5 text-[8px] font-bold text-primary-700">{category}</span>)}
               </p>
               <div className="mt-2.5 space-y-1 text-[9px] font-semibold text-slate-500">
                 <p className="flex justify-between"><span>Production capacity</span><b className="text-slate-700">{manufacturer.capacity}</b></p>
@@ -84,8 +84,8 @@ export function Manufacturers({ manufacturers, loading }: { manufacturers: Manuf
                 <p className="flex justify-between"><span>Response rate</span><b className="text-emerald-600">{manufacturer.responseRate}%</b></p>
               </div>
               <div className="mt-3 flex gap-1.5">
-                <Link href={manufacturer.id > 0 ? `/stores/${manufacturer.id}` : '/store'} className="flex-1 rounded-lg bg-violet-700 py-2 text-center text-[9px] font-extrabold text-white transition hover:bg-violet-800">View Factory</Link>
-                <Link href="/messages" className="flex-1 rounded-lg border border-violet-200 py-2 text-center text-[9px] font-extrabold text-violet-700 transition hover:bg-violet-50">Contact</Link>
+                <Link href={manufacturer.id > 0 ? `/stores/${manufacturer.id}` : '/store'} className="flex-1 rounded-lg bg-primary-700 py-2 text-center text-[9px] font-extrabold text-white transition hover:bg-primary-900">View Factory</Link>
+                <Link href="/messages" className="flex-1 rounded-lg border border-primary-200 py-2 text-center text-[9px] font-extrabold text-primary-700 transition hover:bg-primary-50">Contact</Link>
                 <Link href="/messages" className="flex-1 rounded-lg border border-slate-200 py-2 text-center text-[9px] font-extrabold text-slate-600 transition hover:bg-slate-50">Request Quote</Link>
               </div>
             </div>
@@ -104,21 +104,21 @@ export function VerifiedSellers({ vendors, loading }: { vendors: Array<{ id: num
           <h2 className="flex items-center gap-2 text-sm font-extrabold text-slate-900">✓ Verified Sellers</h2>
           <p className="mt-0.5 text-[10px] text-slate-500">Trusted vendors with identity checks, ratings and responsive support.</p>
         </div>
-        <Link href="/store" className="shrink-0 rounded-full border border-violet-200 px-3 py-1.5 text-[10px] font-bold text-violet-700 transition hover:bg-violet-50">View All Sellers</Link>
+        <Link href="/store" className="shrink-0 rounded-full border border-primary-200 px-3 py-1.5 text-[10px] font-bold text-primary-700 transition hover:bg-primary-50">View All Sellers</Link>
       </div>
       {loading ? (
         <div className="flex gap-3 overflow-hidden">{Array.from({ length: 5 }).map((_, index) => <div key={index} className="h-24 min-w-[210px] animate-pulse rounded-xl bg-slate-100" />)}</div>
       ) : vendors.length ? (
         <div className="flex snap-x gap-3 overflow-x-auto pb-1">
           {vendors.slice(0, 6).map((vendor, index) => (
-            <div key={vendor.id} className="flex min-w-[210px] shrink-0 snap-start items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/50 p-3 transition hover:border-violet-300 hover:bg-violet-50/50">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-slate-900 to-violet-800 text-[10px] font-black text-white">{vendor.logo ? <img src={vendor.logo} alt="" className="h-full w-full object-cover" /> : vendor.initials}</span>
+            <div key={vendor.id} className="flex min-w-[210px] shrink-0 snap-start items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/50 p-3 transition hover:border-primary-300 hover:bg-primary-50/50">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-slate-900 to-primary-800 text-[10px] font-black text-white">{vendor.logo ? <img src={vendor.logo} alt="" className="h-full w-full object-cover" /> : vendor.initials}</span>
               <span className="min-w-0 flex-1">
                 <strong className="block truncate text-[11px] text-slate-900">{vendor.name} <span className="text-emerald-600">✓</span></strong>
                 <span className="block text-[9px] text-slate-500">⭐ {vendor.rating.toFixed(1)} · {vendor.reviews >= 1000 ? `${(vendor.reviews / 1000).toFixed(1)}K` : vendor.reviews} reviews</span>
                 <span className="block text-[8px] font-bold text-slate-400">Response rate {90 - (index % 5) * 3}% · {2 + index} yrs active</span>
               </span>
-              <Link href={vendor.id > 0 ? `/stores/${vendor.id}` : '/store'} className="shrink-0 rounded-lg bg-violet-700 px-3 py-2 text-[9px] font-extrabold text-white transition hover:bg-violet-800">Visit Store</Link>
+              <Link href={vendor.id > 0 ? `/stores/${vendor.id}` : '/store'} className="shrink-0 rounded-lg bg-primary-700 px-3 py-2 text-[9px] font-extrabold text-white transition hover:bg-primary-900">Visit Store</Link>
             </div>
           ))}
         </div>
@@ -169,14 +169,14 @@ export function DealsByCategory({ products, loading }: { products: Product[]; lo
                   {shown.slice(0, 3).map(product => {
                     const image = (product.images as { images?: string[] } | null)?.images?.[0];
                     return (
-                      <Link key={product.id} href={product.id > 0 ? `/products/${product.id}` : '/products?deals=1'} className="group relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-white ring-1 ring-slate-100 transition hover:ring-violet-300">
+                      <Link key={product.id} href={product.id > 0 ? `/products/${product.id}` : '/products?deals=1'} className="group relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-white ring-1 ring-slate-100 transition hover:ring-primary-300">
                         {image ? <img src={image} alt="" loading="lazy" className="h-full w-full object-contain p-1" /> : <span className="flex h-full items-center justify-center text-lg">🛍️</span>}
                         <span className="absolute bottom-0 inset-x-0 bg-rose-600/90 py-0.5 text-center text-[7px] font-black text-white">-{Math.round(((Number(product.price) - (product.display_price ?? Number(product.price))) / Number(product.price)) * 100) || 10}%</span>
                       </Link>
                     );
                   })}
                 </div>
-                <Link href={category.href} className="mt-2.5 inline-flex items-center gap-1 text-[9px] font-bold text-violet-700 hover:underline">Shop All<MarketplaceIcon name="arrowRight" className="h-3 w-3" /></Link>
+                <Link href={category.href} className="mt-2.5 inline-flex items-center gap-1 text-[9px] font-bold text-primary-700 hover:underline">Shop All<MarketplaceIcon name="arrowRight" className="h-3 w-3" /></Link>
               </div>
             );
           })}
@@ -194,14 +194,14 @@ export function GlobalSourcing({ markets, loading }: { markets: GlobalMarket[]; 
           <h2 className="flex items-center gap-2 text-sm font-extrabold text-slate-900">🌍 Global Sourcing</h2>
           <p className="mt-0.5 text-[10px] text-slate-500">Source from sellers across Africa and around the world, with shipping and delivery estimates.</p>
         </div>
-        <Link href="/store" className="shrink-0 rounded-full border border-violet-200 px-3 py-1.5 text-[10px] font-bold text-violet-700 transition hover:bg-violet-50">Explore All Markets</Link>
+        <Link href="/store" className="shrink-0 rounded-full border border-primary-200 px-3 py-1.5 text-[10px] font-bold text-primary-700 transition hover:bg-primary-50">Explore All Markets</Link>
       </div>
       {loading ? (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">{Array.from({ length: 10 }).map((_, index) => <div key={index} className="h-24 animate-pulse rounded-xl bg-slate-100" />)}</div>
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {markets.map(market => (
-            <Link key={market.code} href={`/store?country=${market.code}`} className="group rounded-xl border border-slate-100 bg-slate-50/50 p-3 transition hover:-translate-y-0.5 hover:border-violet-300 hover:bg-violet-50/50">
+            <Link key={market.code} href={`/store?country=${market.code}`} className="group rounded-xl border border-slate-100 bg-slate-50/50 p-3 transition hover:-translate-y-0.5 hover:border-primary-300 hover:bg-primary-50/50">
               <p className="flex items-center gap-2 text-[11px] font-extrabold text-slate-900"><span className="text-lg">{market.flag}</span>{market.name}</p>
               <p className="mt-1.5 text-[9px] font-semibold text-slate-500">{market.sellers.toLocaleString()} sellers · {market.currency}</p>
               <p className="mt-0.5 text-[9px] font-semibold text-slate-500">🚚 {market.shipping}</p>
@@ -220,10 +220,10 @@ export function SellerCTA() {
     ['💳', 'Accept payments'], ['📋', 'Manage orders'], ['📣', 'Promote products'], ['📊', 'Access analytics'], ['✨', 'Use AI tools'],
   ];
   return (
-    <section aria-label="Start selling on Windels" className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-violet-950 via-indigo-950 to-slate-950 p-6 text-white shadow-lg sm:p-8">
+    <section aria-label="Start selling on Windels" className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-primary-950 via-primary-950 to-slate-950 p-6 text-white shadow-lg sm:p-8">
       <div className="relative z-10 grid gap-6 lg:grid-cols-[1fr_auto]">
         <div>
-          <p className="text-[9px] font-black uppercase tracking-[0.25em] text-violet-300">For businesses &amp; creators</p>
+          <p className="text-[9px] font-black uppercase tracking-[0.25em] text-primary-300">For businesses &amp; creators</p>
           <h2 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">Start Selling on Windels</h2>
           <p className="mt-2 max-w-lg text-xs leading-5 text-slate-300">Reach customers locally and globally. Open your store, sell wholesale or retail, go live, accept payments and grow with AI tools.</p>
           <div className="mt-4 grid max-w-xl grid-cols-3 gap-2">
@@ -232,7 +232,7 @@ export function SellerCTA() {
             ))}
           </div>
           <div className="mt-5 flex flex-wrap gap-3">
-            <Link href="/vendor" className="rounded-xl bg-white px-6 py-3 text-xs font-extrabold text-slate-900 shadow-lg transition hover:-translate-y-0.5 hover:bg-violet-50">Become a Seller</Link>
+            <Link href="/vendor" className="rounded-xl bg-white px-6 py-3 text-xs font-extrabold text-slate-900 shadow-lg transition hover:-translate-y-0.5 hover:bg-primary-50">Become a Seller</Link>
             <Link href="/vendor" className="rounded-xl border-2 border-white/40 px-6 py-3 text-xs font-extrabold text-white backdrop-blur transition hover:bg-white/10">Learn More</Link>
           </div>
         </div>

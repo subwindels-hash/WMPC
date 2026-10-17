@@ -11,7 +11,7 @@ import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 
 export function MobileCategoryScroller({ categories }: { categories: HomeCategory[] }) {
   const first = [{ id: 0, name: 'All Categories', slug: '', icon: '◈' }, ...categories];
-  return <nav aria-label="Mobile categories" className="border-b border-slate-200 bg-white xl:hidden"><div className="flex snap-x gap-5 overflow-x-auto px-4 py-3">{first.slice(0, 10).map((category, index) => <Link key={category.id} href={index ? (category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`) : '/products'} className={`relative flex shrink-0 snap-start flex-col items-center gap-1 pb-2 text-[9px] font-semibold ${index === 0 ? 'text-violet-700 after:absolute after:bottom-0 after:h-0.5 after:w-full after:bg-violet-700' : 'text-slate-600'}`}><span className={`flex h-8 w-8 items-center justify-center rounded-full ${index === 0 ? 'bg-violet-100' : 'bg-slate-50'} text-base`}>{category.icon || '◈'}</span>{index === 0 ? 'All Categories' : category.name}</Link>)}</div></nav>;
+  return <nav aria-label="Mobile categories" className="border-b border-slate-200 bg-white xl:hidden"><div className="flex snap-x gap-5 overflow-x-auto px-4 py-3">{first.slice(0, 10).map((category, index) => <Link key={category.id} href={index ? (category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`) : '/products'} className={`relative flex shrink-0 snap-start flex-col items-center gap-1 pb-2 text-[9px] font-semibold ${index === 0 ? 'text-primary-700 after:absolute after:bottom-0 after:h-0.5 after:w-full after:bg-primary-700' : 'text-slate-600'}`}><span className={`flex h-8 w-8 items-center justify-center rounded-full ${index === 0 ? 'bg-primary-100' : 'bg-slate-50'} text-base`}>{category.icon || '◈'}</span>{index === 0 ? 'All Categories' : category.name}</Link>)}</div></nav>;
 }
 
 const MENU_LINKS: Array<{ label: string; href: string; icon: MarketplaceIconName }> = [
@@ -63,13 +63,13 @@ export default function MobileBottomNavigation({ walletBalance }: { walletBalanc
           </div>
           <div className="grid grid-cols-3 gap-1 p-3">
             {MENU_LINKS.filter(link => isAuthenticated || !isAuthOnlyHref(link.href)).map(link => (
-              <Link key={link.label} href={link.href} onClick={() => setMenuOpen(false)} className="flex min-w-0 flex-col items-center gap-1.5 rounded-xl px-2 py-3 text-center text-[10px] font-semibold text-slate-700 transition hover:bg-violet-50 hover:text-violet-700">
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-violet-50 text-violet-700"><MarketplaceIcon name={link.icon} className="h-5 w-5"/></span>
+              <Link key={link.label} href={link.href} onClick={() => setMenuOpen(false)} className="flex min-w-0 flex-col items-center gap-1.5 rounded-xl px-2 py-3 text-center text-[10px] font-semibold text-slate-700 transition hover:bg-primary-50 hover:text-primary-700">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-50 text-primary-700"><MarketplaceIcon name={link.icon} className="h-5 w-5"/></span>
                 <span className="w-full truncate">{link.label}</span>
               </Link>
             ))}
           </div>
-          <Link href={isAuthenticated ? '/profile' : '/login'} onClick={() => setMenuOpen(false)} className="mx-3 block rounded-xl bg-gradient-to-r from-violet-700 to-indigo-600 px-4 py-3 text-center text-xs font-bold text-white">
+          <Link href={isAuthenticated ? '/profile' : '/login'} onClick={() => setMenuOpen(false)} className="mx-3 block rounded-xl bg-gradient-to-r from-primary-700 to-primary-600 px-4 py-3 text-center text-xs font-bold text-white">
             {isAuthenticated ? 'My Account' : 'Sign in to WMPC'}
           </Link>
         </div>
@@ -83,9 +83,9 @@ export default function MobileBottomNavigation({ walletBalance }: { walletBalanc
         {item.sub && <span className="max-w-20 truncate text-[7px] font-bold">{item.sub}</span>}
       </>;
       return item.href ? (
-        <Link key={item.key} href={item.href} className={`flex flex-col items-center justify-center gap-0.5 text-[9px] font-semibold ${active ? 'text-violet-700' : 'text-slate-500'}`} aria-current={active ? 'page' : undefined}>{content}</Link>
+        <Link key={item.key} href={item.href} className={`flex flex-col items-center justify-center gap-0.5 text-[9px] font-semibold ${active ? 'text-primary-700' : 'text-slate-500'}`} aria-current={active ? 'page' : undefined}>{content}</Link>
       ) : (
-        <button key={item.key} type="button" onClick={() => setMenuOpen(value => !value)} aria-expanded={menuOpen} aria-haspopup="dialog" className={`flex flex-col items-center justify-center gap-0.5 text-[9px] font-semibold ${active ? 'text-violet-700' : 'text-slate-500'}`}>{content}</button>
+        <button key={item.key} type="button" onClick={() => setMenuOpen(value => !value)} aria-expanded={menuOpen} aria-haspopup="dialog" className={`flex flex-col items-center justify-center gap-0.5 text-[9px] font-semibold ${active ? 'text-primary-700' : 'text-slate-500'}`}>{content}</button>
       );
     })}</div></nav>
   </>;

@@ -118,7 +118,7 @@ export default function DataPlatformManager() {
           <input className="border rounded p-2 mt-2 w-32 text-xs" value={bytes} onChange={e => setBytes(e.target.value)} />
           <div className="text-xs mt-2"><b>{ds.size}</b> ({ds.bytes.toLocaleString()} bytes) — AI training datasets versioned + lineage-tracked.</div>
         </div>
-        <div className="border rounded p-4 bg-indigo-50 dark:bg-indigo-900/10">
+        <div className="border rounded p-4 bg-primary-50 dark:bg-primary-900/10">
           <h4 className="font-semibold text-sm">Self-Service Query (selfServiceQuery)</h4>
           <input className="border rounded p-2 mt-2 w-full text-xs" value={query} onChange={e => setQuery(e.target.value)} />
           <div className="text-xs mt-2">{sq.valid ? `✓ valid — tables: ${sq.tables.join(', ')}` : '✗ not a valid SELECT'}</div>

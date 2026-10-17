@@ -101,8 +101,8 @@ function Reports() {
             <AreaChart data={series}>
               <defs>
                 <linearGradient id="rev" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#4f46e5" stopOpacity={0.4} />
-                  <stop offset="95%" stopColor="#4f46e5" stopOpacity={0} />
+                  <stop offset="5%" stopColor="#e67817" stopOpacity={0.4} />
+                  <stop offset="95%" stopColor="#e67817" stopOpacity={0} />
                 </linearGradient>
               </defs>
               <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
@@ -112,7 +112,7 @@ function Reports() {
                 formatter={(value) => formatNaira(Number(value))}
                 labelFormatter={(l) => String(l)}
               />
-              <Area type="monotone" dataKey="value" stroke="#4f46e5" fill="url(#rev" strokeWidth={2} />
+              <Area type="monotone" dataKey="value" stroke="#e67817" fill="url(#rev" strokeWidth={2} />
             </AreaChart>
           </ResponsiveContainer>
         )}

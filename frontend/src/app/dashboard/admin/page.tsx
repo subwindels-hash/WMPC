@@ -108,7 +108,7 @@ export default function AdminDashboard() {
                   {[
                     { label: 'Total Users', value: stats?.totalUsers || 0, icon: '👥', color: 'bg-blue-50' },
                     { label: 'Customers', value: stats?.totalCustomers || 0, icon: '🛒', color: 'bg-green-50' },
-                    { label: 'Vendors', value: stats?.totalVendors || 0, icon: '🏪', color: 'bg-purple-50' },
+                    { label: 'Vendors', value: stats?.totalVendors || 0, icon: '🏪', color: 'bg-primary-50' },
                     { label: 'Admins', value: stats?.totalAdmins || 0, icon: '👤', color: 'bg-yellow-50' },
                     { label: 'Active', value: stats?.activeUsers || 0, icon: '✅', color: 'bg-emerald-50' },
                     { label: 'Suspended', value: stats?.suspendedUsers || 0, icon: '⚠️', color: 'bg-red-50' },

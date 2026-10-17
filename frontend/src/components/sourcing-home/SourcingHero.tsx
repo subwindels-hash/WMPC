@@ -36,7 +36,7 @@ export function CategorySidebar() {
       <ul className="py-1.5">
         {DEPARTMENTS.map((department, index) => (
           <li key={department.label} onMouseEnter={() => setHovered(index)}>
-            <Link href={department.href} className="flex items-center gap-2.5 px-4 py-2 text-[11px] font-semibold text-slate-700 transition hover:bg-violet-50 hover:text-violet-700">
+            <Link href={department.href} className="flex items-center gap-2.5 px-4 py-2 text-[11px] font-semibold text-slate-700 transition hover:bg-primary-50 hover:text-primary-700">
               <span className="text-base">{department.icon}</span>
               <span className="min-w-0 flex-1 truncate">{department.label}</span>
               <MarketplaceIcon name="chevronRight" className="h-3.5 w-3.5 shrink-0 text-slate-400" />
@@ -51,15 +51,15 @@ export function CategorySidebar() {
               <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">{column.heading}</p>
               <ul className="mt-2 space-y-1.5">
                 {column.items.map(([label, href]) => (
-                  <li key={label}><Link href={href} className="text-[11px] font-medium text-slate-600 transition hover:text-violet-700">{label}</Link></li>
+                  <li key={label}><Link href={href} className="text-[11px] font-medium text-slate-600 transition hover:text-primary-700">{label}</Link></li>
                 ))}
               </ul>
             </div>
           ))}
-          <div className="flex w-28 shrink-0 flex-col items-center justify-center gap-2 rounded-xl bg-gradient-to-br from-violet-700 to-indigo-900 p-3 text-center text-white">
+          <div className="flex w-28 shrink-0 flex-col items-center justify-center gap-2 rounded-xl bg-gradient-to-br from-primary-700 to-primary-900 p-3 text-center text-white">
             <span className="text-2xl">{current.icon}</span>
             <span className="text-[9px] font-black uppercase tracking-widest">New Arrivals · Best Sellers · Wholesale Deals</span>
-            <Link href={current.href} className="rounded-lg bg-white px-3 py-1.5 text-[9px] font-bold text-violet-800">Shop {current.label}</Link>
+            <Link href={current.href} className="rounded-lg bg-white px-3 py-1.5 text-[9px] font-bold text-primary-800">Shop {current.label}</Link>
           </div>
         </div>
       )}
@@ -145,17 +145,17 @@ export function SourcingCarousel({ config, loading = false }: { config?: Sourcin
       <Image src={slide.image} alt={`${slide.heading} — WMPC marketplace promotion`} fill priority sizes="(max-width: 1024px) 100vw, 56vw" className="object-cover object-center" />
       <div className="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-950/45 to-transparent" />
       <div className="relative z-10 flex min-h-[340px] max-w-[70%] flex-col justify-center px-6 sm:px-10">
-        <p className="text-[10px] font-black uppercase tracking-[0.22em] text-violet-300">{slide.eyebrow}</p>
+        <p className="text-[10px] font-black uppercase tracking-[0.22em] text-primary-300">{slide.eyebrow}</p>
         <h1 className="mt-2 text-2xl font-black leading-[1.05] tracking-tight text-white sm:text-3xl xl:text-4xl">{slide.heading}</h1>
         <p className="mt-3 hidden max-w-md text-xs leading-5 text-slate-200 sm:block">{slide.description}</p>
-        <Link href={slide.ctaUrl} className="mt-5 w-fit rounded-xl bg-white px-6 py-3 text-xs font-extrabold text-slate-900 shadow-lg transition hover:-translate-y-0.5 hover:bg-violet-50">{slide.ctaText}</Link>
+        <Link href={slide.ctaUrl} className="mt-5 w-fit rounded-xl bg-white px-6 py-3 text-xs font-extrabold text-slate-900 shadow-lg transition hover:-translate-y-0.5 hover:bg-primary-50">{slide.ctaText}</Link>
       </div>
       <div className="absolute right-3 top-3 z-20 flex gap-1.5">
         <button onClick={() => setPaused(value => !value)} aria-label={paused ? 'Resume rotation' : 'Pause rotation'} className="flex h-8 w-8 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur transition hover:bg-black/60">{paused ? <MarketplaceIcon name="play" className="h-3.5 w-3.5" /> : <span className="flex gap-0.5"><span className="h-2.5 w-0.5 rounded bg-white" /><span className="h-2.5 w-0.5 rounded bg-white" /></span>}</button>
         <button onClick={() => setIndex(value => (value - 1 + slides.length) % slides.length)} aria-label="Previous campaign" className="flex h-8 w-8 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur transition hover:bg-black/60"><MarketplaceIcon name="chevronLeft" className="h-4 w-4" /></button>
         <button onClick={() => setIndex(value => (value + 1) % slides.length)} aria-label="Next campaign" className="flex h-8 w-8 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur transition hover:bg-black/60"><MarketplaceIcon name="chevronRight" className="h-4 w-4" /></button>
       </div>
-      <div className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 gap-2">{slides.map((_, dot) => <button key={dot} onClick={() => setIndex(dot)} aria-label={`Show campaign ${dot + 1}`} aria-current={dot === index ? 'true' : undefined} className={`h-1.5 rounded-full transition-all ${dot === index ? 'w-6 bg-violet-400' : 'w-1.5 bg-white/50'}`} />)}</div>
+      <div className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 gap-2">{slides.map((_, dot) => <button key={dot} onClick={() => setIndex(dot)} aria-label={`Show campaign ${dot + 1}`} aria-current={dot === index ? 'true' : undefined} className={`h-1.5 rounded-full transition-all ${dot === index ? 'w-6 bg-primary-400' : 'w-1.5 bg-white/50'}`} />)}</div>
     </section>
   );
 }
@@ -170,7 +170,7 @@ export function AccountPanel({ walletBalance }: { walletBalance: number | null }
           <p className="text-xs font-extrabold text-slate-900">Welcome back, {name}</p>
           <div className="mt-3 grid grid-cols-2 gap-1.5">
             {[['My Orders', '/orders'], ['Wishlist', '/wishlist'], ['Messages', '/messages'], ['Coupons', '/vendor/coupons'], ['Wallet', '/wallet'], ['Followed Sellers', '/store'], ['Recently Viewed', '/products']].map(([label, href]) => (
-              <Link key={label} href={href} className="rounded-lg bg-slate-50 px-2.5 py-2 text-[10px] font-semibold text-slate-700 transition hover:bg-violet-50 hover:text-violet-700">{label}</Link>
+              <Link key={label} href={href} className="rounded-lg bg-slate-50 px-2.5 py-2 text-[10px] font-semibold text-slate-700 transition hover:bg-primary-50 hover:text-primary-700">{label}</Link>
             ))}
           </div>
           <p className="mt-4 border-t border-slate-100 pt-3 text-[9px] font-black uppercase tracking-widest text-slate-400">Orders</p>
@@ -184,12 +184,12 @@ export function AccountPanel({ walletBalance }: { walletBalance: number | null }
         </>
       ) : (
         <div className="flex flex-1 flex-col justify-center text-center">
-          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-violet-100 to-indigo-100 text-2xl">👋</span>
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-primary-100 to-primary-100 text-2xl">👋</span>
           <h2 className="mt-3 text-sm font-extrabold text-slate-900">Welcome to Windels Marketplace Community</h2>
           <p className="mt-1 text-[10px] text-slate-500">Sign in to get personalized recommendations and exclusive deals.</p>
           <div className="mt-4 space-y-2">
-            <Link href="/login" className="block rounded-lg bg-violet-700 py-2.5 text-xs font-extrabold text-white transition hover:bg-violet-800">Sign In</Link>
-            <Link href="/register" className="block rounded-lg border-2 border-violet-200 py-2.5 text-xs font-extrabold text-violet-700 transition hover:bg-violet-50">Create Account</Link>
+            <Link href="/login" className="block rounded-lg bg-primary-700 py-2.5 text-xs font-extrabold text-white transition hover:bg-primary-900">Sign In</Link>
+            <Link href="/register" className="block rounded-lg border-2 border-primary-200 py-2.5 text-xs font-extrabold text-primary-700 transition hover:bg-primary-50">Create Account</Link>
             <Link href="/vendor" className="block rounded-lg border-2 border-slate-200 py-2.5 text-xs font-extrabold text-slate-700 transition hover:bg-slate-50">Become a Seller</Link>
           </div>
           <ul className="mt-4 space-y-1.5 text-left">
@@ -223,9 +223,9 @@ export function QuickServices() {
     <section aria-label="Quick services" className="rounded-xl border border-slate-200 bg-white px-2 py-3 shadow-sm">
       <div className="grid grid-cols-5 gap-1 lg:grid-cols-10">
         {services.map(([icon, label, href]) => (
-          <Link key={label} href={href} className="group flex min-w-0 flex-col items-center gap-1 rounded-lg px-1 py-2 text-center transition hover:bg-violet-50">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-slate-50 to-violet-50 text-lg ring-1 ring-slate-100 transition group-hover:ring-violet-300">{icon}</span>
-            <span className="w-full truncate text-[9px] font-semibold text-slate-700 group-hover:text-violet-700">{label}</span>
+          <Link key={label} href={href} className="group flex min-w-0 flex-col items-center gap-1 rounded-lg px-1 py-2 text-center transition hover:bg-primary-50">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-slate-50 to-primary-50 text-lg ring-1 ring-slate-100 transition group-hover:ring-primary-300">{icon}</span>
+            <span className="w-full truncate text-[9px] font-semibold text-slate-700 group-hover:text-primary-700">{label}</span>
           </Link>
         ))}
       </div>
@@ -235,14 +235,14 @@ export function QuickServices() {
 
 export function PromoBannerStrip() {
   return (
-    <section aria-label="Marketplace promotion" className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-rose-600 via-violet-700 to-indigo-800 px-5 py-6 text-white shadow-lg sm:px-8">
+    <section aria-label="Marketplace promotion" className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-rose-600 via-primary-700 to-primary-800 px-5 py-6 text-white shadow-lg sm:px-8">
       <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-[9px] font-black uppercase tracking-[0.25em] text-rose-200">Weekend Sale · Back to School · Vendor Festival</p>
           <h2 className="mt-1.5 text-xl font-black tracking-tight sm:text-2xl">Marketplace promotions, managed by admins</h2>
-          <p className="mt-1 max-w-md text-[11px] text-violet-100">Scheduled campaigns from the WMPC announcement &amp; promotion engine appear here.</p>
+          <p className="mt-1 max-w-md text-[11px] text-primary-100">Scheduled campaigns from the WMPC announcement &amp; promotion engine appear here.</p>
         </div>
-        <Link href="/products?deals=1" className="rounded-xl bg-white px-6 py-3 text-xs font-extrabold text-violet-800 shadow-lg transition hover:-translate-y-0.5 hover:bg-violet-50">See All Promotions</Link>
+        <Link href="/products?deals=1" className="rounded-xl bg-white px-6 py-3 text-xs font-extrabold text-primary-800 shadow-lg transition hover:-translate-y-0.5 hover:bg-primary-50">See All Promotions</Link>
       </div>
       <span className="pointer-events-none absolute -bottom-10 -right-6 text-[10rem] text-white/10">%</span>
     </section>

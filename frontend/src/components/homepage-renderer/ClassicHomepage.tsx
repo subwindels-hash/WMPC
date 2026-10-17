@@ -60,10 +60,10 @@ function TemplateHero({ template, config }: { template: HomepageTemplate; config
     return (
       <section className="bg-slate-950 px-4 py-10 sm:px-6" aria-label="Featured promotions">
         <div className="mx-auto grid max-w-7xl gap-4 sm:grid-cols-2">
-          <Link href="/products?deals=1" className="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-violet-700 to-fuchsia-600 p-8 text-white transition hover:scale-[1.01]">
-            <span className="text-[10px] font-black uppercase tracking-widest text-violet-200">Mega deals</span>
+          <Link href="/products?deals=1" className="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary-700 to-primary-600 p-8 text-white transition hover:scale-[1.01]">
+            <span className="text-[10px] font-black uppercase tracking-widest text-primary-200">Mega deals</span>
             <h2 className="mt-2 max-w-xs text-2xl font-black leading-tight sm:text-3xl">Up to 70% off on best deals</h2>
-            <span className="mt-5 inline-flex rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-violet-800">Shop Now <MarketplaceIcon name="arrowRight" className="ml-1 inline h-3.5 w-3.5" /></span>
+            <span className="mt-5 inline-flex rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-primary-800">Shop Now <MarketplaceIcon name="arrowRight" className="ml-1 inline h-3.5 w-3.5" /></span>
             <span className="absolute -bottom-8 -right-8 text-9xl text-white/10 transition group-hover:scale-110">%</span>
           </Link>
           <Link href="/live" className="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-800 to-slate-950 p-8 text-white transition hover:scale-[1.01]">
@@ -79,12 +79,12 @@ function TemplateHero({ template, config }: { template: HomepageTemplate; config
   if (template === 'EDITORIAL') {
     return (
       <section className="px-4 py-12 sm:px-6" aria-label="Editorial welcome">
-        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-violet-700">WMPC · The Marketplace Issue</p>
+        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-primary-700">WMPC · The Marketplace Issue</p>
         <h1 className="mt-3 max-w-3xl text-3xl font-black leading-tight tracking-tight text-slate-900 sm:text-5xl">{heading}</h1>
-        <p className="mt-4 max-w-xl border-l-4 border-violet-700 pl-4 text-sm italic text-slate-500">{sub}</p>
+        <p className="mt-4 max-w-xl border-l-4 border-primary-700 pl-4 text-sm italic text-slate-500">{sub}</p>
         <div className="mt-8 flex flex-wrap gap-2">
           {['New Arrivals', 'Top Rated', 'Deals', 'Live Shopping', 'Digital Products'].map(label => (
-            <Link key={label} href="/products" className="rounded-full border border-slate-200 px-4 py-2 text-[11px] font-semibold text-slate-700 transition hover:border-violet-300 hover:text-violet-700">{label}</Link>
+            <Link key={label} href="/products" className="rounded-full border border-slate-200 px-4 py-2 text-[11px] font-semibold text-slate-700 transition hover:border-primary-300 hover:text-primary-700">{label}</Link>
           ))}
         </div>
       </section>
@@ -108,11 +108,11 @@ function TemplateHero({ template, config }: { template: HomepageTemplate; config
   // CLASSIC
   return (
     <section className="px-4 py-8 sm:px-6" aria-label="Welcome">
-      <div className="relative mx-auto max-w-7xl overflow-hidden rounded-2xl bg-gradient-to-r from-violet-800 via-indigo-700 to-violet-600 p-8 text-white shadow-lg sm:p-12">
-        <p className="text-[10px] font-black uppercase tracking-[0.25em] text-violet-200">Shop. Sell. Succeed.</p>
+      <div className="relative mx-auto max-w-7xl overflow-hidden rounded-2xl bg-gradient-to-r from-primary-800 via-primary-700 to-primary-600 p-8 text-white shadow-lg sm:p-12">
+        <p className="text-[10px] font-black uppercase tracking-[0.25em] text-primary-200">Shop. Sell. Succeed.</p>
         <h1 className="mt-3 max-w-2xl text-3xl font-black leading-tight sm:text-4xl">{heading}</h1>
-        <p className="mt-3 max-w-lg text-sm text-violet-100">{sub}</p>
-        <Link href="/products" className="mt-6 inline-flex rounded-lg bg-white px-6 py-3 text-xs font-bold text-violet-800 shadow transition hover:-translate-y-0.5">Shop Now</Link>
+        <p className="mt-3 max-w-lg text-sm text-primary-100">{sub}</p>
+        <Link href="/products" className="mt-6 inline-flex rounded-lg bg-white px-6 py-3 text-xs font-bold text-primary-800 shadow transition hover:-translate-y-0.5">Shop Now</Link>
         <span className="pointer-events-none absolute -bottom-16 -right-10 text-[11rem] text-white/10">W</span>
       </div>
     </section>
@@ -173,7 +173,7 @@ export default function ClassicHomepage({ homepage }: { homepage: Homepage | nul
         </div>
         <nav aria-label="Storefront navigation" className="mx-auto flex max-w-7xl items-center gap-5 overflow-x-auto px-4 pb-3 text-xs font-bold">
           {NAV_LINKS.map(([label, href], index) => (
-            <Link key={label} href={href} className={`shrink-0 ${index === 0 ? 'text-violet-700' : 'text-slate-700 hover:text-violet-700'}`}>{label}</Link>
+            <Link key={label} href={href} className={`shrink-0 ${index === 0 ? 'text-primary-700' : 'text-slate-700 hover:text-primary-700'}`}>{label}</Link>
           ))}
         </nav>
       </header>
@@ -183,7 +183,7 @@ export default function ClassicHomepage({ homepage }: { homepage: Homepage | nul
           <section aria-label="Categories" className="px-4 pb-4 sm:px-6">
             <div className="flex gap-2 overflow-x-auto rounded-xl border border-slate-200 bg-white p-3">
               {categories.slice(0, 10).map(category => (
-                <Link key={category.id} href={categoryHref(category)} className="flex shrink-0 items-center gap-2 rounded-full bg-violet-50 px-3 py-1.5 text-[11px] font-semibold text-violet-800 transition hover:bg-violet-100">
+                <Link key={category.id} href={categoryHref(category)} className="flex shrink-0 items-center gap-2 rounded-full bg-primary-50 px-3 py-1.5 text-[11px] font-semibold text-primary-800 transition hover:bg-primary-100">
                   <span>{category.icon || '◈'}</span>{category.name}
                 </Link>
               ))}
@@ -196,7 +196,7 @@ export default function ClassicHomepage({ homepage }: { homepage: Homepage | nul
         <section className="px-4 pb-16 pt-2 sm:px-6" aria-label="Products">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-sm font-extrabold">{template === 'DEALS' ? 'Deals for you' : template === 'EDITORIAL' ? 'Curated for you' : 'Products for you'}</h2>
-            <Link href="/products" className="text-[11px] font-bold text-violet-700">View All</Link>
+            <Link href="/products" className="text-[11px] font-bold text-primary-700">View All</Link>
           </div>
           {loading ? (
             <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
@@ -217,7 +217,7 @@ export default function ClassicHomepage({ homepage }: { homepage: Homepage | nul
               <span className="text-4xl">🛍️</span>
               <p className="mt-3 text-sm font-bold text-slate-700">No products available yet</p>
               <p className="mt-1 text-xs text-slate-500">Published marketplace products will appear here.</p>
-              <Link href="/products" className="mt-4 inline-block rounded-lg bg-violet-700 px-4 py-2 text-xs font-bold text-white">Browse the marketplace</Link>
+              <Link href="/products" className="mt-4 inline-block rounded-lg bg-primary-700 px-4 py-2 text-xs font-bold text-white">Browse the marketplace</Link>
             </div>
           )}
         </section>

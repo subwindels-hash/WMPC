@@ -68,8 +68,8 @@ export default function RegisterForm() {
 
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-slate-950 px-4 py-10">
-      <div className="pointer-events-none absolute -left-32 top-0 h-80 w-80 rounded-full bg-violet-600/20 blur-3xl" aria-hidden="true" />
-      <div className="pointer-events-none absolute -right-24 bottom-0 h-72 w-72 rounded-full bg-fuchsia-500/10 blur-3xl" aria-hidden="true" />
+      <div className="pointer-events-none absolute -left-32 top-0 h-80 w-80 rounded-full bg-primary-600/20 blur-3xl" aria-hidden="true" />
+      <div className="pointer-events-none absolute -right-24 bottom-0 h-72 w-72 rounded-full bg-primary-500/10 blur-3xl" aria-hidden="true" />
       <div className="relative w-full max-w-md">
         <div className="mb-6 text-center">
           <Link href="/" className="inline-flex items-center" aria-label="Windels Marketplace Community home">
@@ -259,7 +259,7 @@ export default function RegisterForm() {
           <div className="mt-6 text-center">
             <p className="text-sm text-gray-500">
               Already have an account?{' '}
-              <Link href="/login" className="font-medium text-violet-700 hover:text-violet-800">
+              <Link href="/login" className="font-medium text-primary-700 hover:text-primary-800">
                 Sign in
               </Link>
             </p>

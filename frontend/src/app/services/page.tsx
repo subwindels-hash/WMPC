@@ -296,7 +296,7 @@ function Services() {
       <div>
         <h2 className="text-2xl font-black text-slate-900">Service orders</h2>
       <div className="mt-2 flex flex-wrap gap-2 text-xs">
-        <a href="/services/flights" className="rounded-lg bg-violet-700 px-3 py-1.5 font-bold text-white hover:bg-violet-600">✈️ Flight booking</a>
+        <a href="/services/flights" className="rounded-lg bg-primary-700 px-3 py-1.5 font-bold text-white hover:bg-primary-700">✈️ Flight booking</a>
         <a href="/services/voice" className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-bold text-slate-700 hover:bg-slate-50">📞 WMPC voice</a>
       </div>
         <p className="mt-1 text-sm text-slate-600">Airtime, data, eSIM, utilities, education, identity, travel and communication services through one secure WMPC checkout.</p>

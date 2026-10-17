@@ -97,7 +97,7 @@ export default function VendorLocationControl() {
         <button
           onClick={handleSave}
           disabled={saving}
-          className="rounded-lg bg-violet-700 px-8 py-3 text-xs font-bold text-white transition hover:bg-violet-800 disabled:opacity-60"
+          className="rounded-lg bg-primary-700 px-8 py-3 text-xs font-bold text-white transition hover:bg-primary-900 disabled:opacity-60"
         >
           {saving ? 'Saving...' : 'Save Location Settings'}
         </button>

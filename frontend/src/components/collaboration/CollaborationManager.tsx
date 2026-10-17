@@ -111,7 +111,7 @@ export default function CollaborationManager() {
         </div>
       </div>
       <div className="grid md:grid-cols-3 gap-4">
-        <div className="border rounded p-4 bg-indigo-50 dark:bg-indigo-900/10">
+        <div className="border rounded p-4 bg-primary-50 dark:bg-primary-900/10">
           <h4 className="font-semibold text-sm">AI Meeting Summary</h4>
           <div className="text-xs mt-2">{summary.summary}</div>
           <div className="text-gray-500 text-xs mt-1">Action keywords: {summary.actionItems.join(', ') || 'none'}</div>

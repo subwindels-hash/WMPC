@@ -92,13 +92,13 @@ function Storefront() {
       <section>
         <div className="mb-3 flex items-end justify-between gap-2">
           <h2 className="text-2xl font-black text-slate-900">Shop by category</h2>
-          <Link href="/categories" className="text-[11px] font-bold text-violet-700 hover:underline">All categories →</Link>
+          <Link href="/categories" className="text-[11px] font-bold text-primary-700 hover:underline">All categories →</Link>
         </div>
         <div className="flex flex-wrap gap-2">
           <button
             onClick={() => setActiveCategory(undefined)}
             className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
-              !activeCategory ? 'bg-violet-700 text-white shadow-sm' : 'border border-slate-200 bg-white text-slate-600 hover:border-violet-300 hover:text-violet-700'
+              !activeCategory ? 'bg-primary-700 text-white shadow-sm' : 'border border-slate-200 bg-white text-slate-600 hover:border-primary-300 hover:text-primary-700'
             }`}
           >
             All
@@ -108,7 +108,7 @@ function Storefront() {
               key={c.id}
               onClick={() => setActiveCategory(c.id)}
               className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
-                activeCategory === c.id ? 'bg-violet-700 text-white shadow-sm' : 'border border-slate-200 bg-white text-slate-600 hover:border-violet-300 hover:text-violet-700'
+                activeCategory === c.id ? 'bg-primary-700 text-white shadow-sm' : 'border border-slate-200 bg-white text-slate-600 hover:border-primary-300 hover:text-primary-700'
               }`}
             >
               {c.name}
@@ -157,8 +157,8 @@ export default function StorePage() {
       path="/store"
       actions={
         <>
-          <Link href="/sell" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-violet-100">Open a store</Link>
-          <Link href="/categories" className="rounded-lg bg-violet-600 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-violet-500">Browse categories</Link>
+          <Link href="/sell" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-primary-100">Open a store</Link>
+          <Link href="/categories" className="rounded-lg bg-primary-600 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-primary-600">Browse categories</Link>
         </>
       }
     >

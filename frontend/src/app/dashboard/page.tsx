@@ -37,7 +37,7 @@ export default function CustomerDashboard() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {[
               { label: 'Orders', value: '0', icon: '📦', color: 'bg-blue-50', href: '/orders' },
-              { label: 'Wishlist', value: '0', icon: '❤️', color: 'bg-pink-50' },
+              { label: 'Wishlist', value: '0', icon: '❤️', color: 'bg-primary-50' },
               { label: 'Wallet', value: '₦0.00', icon: '💰', color: 'bg-green-50', href: '/wallet' },
               { label: 'Reviews', value: '0', icon: '⭐', color: 'bg-yellow-50' },
             ].map((stat) => (

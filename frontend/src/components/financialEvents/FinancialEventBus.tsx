@@ -12,7 +12,7 @@ const STATUS_STYLES: Record<string, string> = {
 };
 
 const CONSUMER_COLORS: Record<string, string> = {
-  'vendor-settlement': 'border-indigo-400 bg-indigo-50',
+  'vendor-settlement': 'border-primary-400 bg-primary-50',
   'revenue-guardian': 'border-emerald-400 bg-emerald-50',
   'vendor-notifier': 'border-orange-400 bg-orange-50',
 };

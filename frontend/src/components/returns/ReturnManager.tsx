@@ -60,7 +60,7 @@ export default function ReturnManager({
           <label className="text-xs font-semibold text-slate-700">
             Order reference
             <input
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-violet-500"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-primary-500"
               placeholder="e.g. WMPC-2026-001234"
               value={orderId}
               onChange={(event) => setOrderId(event.target.value)}
@@ -70,7 +70,7 @@ export default function ReturnManager({
           <label className="text-xs font-semibold text-slate-700">
             Reason
             <input
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-violet-500"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-primary-500"
               placeholder="Damaged, wrong item, not as described…"
               value={reason}
               onChange={(event) => setReason(event.target.value)}
@@ -98,7 +98,7 @@ export default function ReturnManager({
                     <h3 className="text-sm font-extrabold text-slate-900">Order #{request.order_id}</h3>
                     <p className="text-[11px] text-slate-500">{request.reason || 'Return request'}</p>
                   </div>
-                  <span className="rounded-full bg-violet-100 px-2.5 py-1 text-[9px] font-black uppercase tracking-wide text-violet-800">
+                  <span className="rounded-full bg-primary-100 px-2.5 py-1 text-[9px] font-black uppercase tracking-wide text-primary-800">
                     {request.status.replace(/_/g, ' ')}
                   </span>
                 </div>
@@ -108,7 +108,7 @@ export default function ReturnManager({
                       key={status}
                       type="button"
                       onClick={() => onTransition?.(request.id, status)}
-                      className="rounded-md border border-slate-300 bg-white px-2 py-1 text-[10px] font-bold text-slate-600 transition hover:border-violet-300 hover:text-violet-700"
+                      className="rounded-md border border-slate-300 bg-white px-2 py-1 text-[10px] font-bold text-slate-600 transition hover:border-primary-300 hover:text-primary-700"
                     >
                       Mark {status.toLowerCase()}
                     </button>

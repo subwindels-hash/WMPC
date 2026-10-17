@@ -39,7 +39,7 @@ export default function ServiceAccessGate({
       description={description}
       actions={
         <>
-          <Link href={`/login?redirect=${encodeURIComponent(path)}`} className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-violet-100">
+          <Link href={`/login?redirect=${encodeURIComponent(path)}`} className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-primary-100">
             Sign in to continue
           </Link>
           <Link href="/register" className="rounded-lg bg-white/10 px-5 py-2.5 text-xs font-bold text-white ring-1 ring-white/20 transition hover:bg-white/20">
@@ -76,7 +76,7 @@ export default function ServiceAccessGate({
         </div>
         <div className="mt-4 flex flex-wrap gap-2 sm:mt-0">
           <Link href="/help" className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50">Help centre</Link>
-          <Link href="/contact" className="rounded-lg bg-violet-700 px-4 py-2 text-xs font-bold text-white hover:bg-violet-600">Contact us</Link>
+          <Link href="/contact" className="rounded-lg bg-primary-700 px-4 py-2 text-xs font-bold text-white hover:bg-primary-700">Contact us</Link>
         </div>
       </section>
     </PublicFeaturePage>

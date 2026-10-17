@@ -40,7 +40,7 @@ export function LiveTabsSection({ streams, loading }: { streams: HomeLiveStream[
       </div>
       <div className="mb-3 flex gap-1.5 overflow-x-auto pb-0.5" role="tablist" aria-label="Live shopping tabs">
         {TABS.map(item => (
-          <button key={item} role="tab" aria-selected={tab === item} onClick={() => setTab(item)} className={`shrink-0 rounded-full px-3.5 py-1.5 text-[10px] font-bold transition ${tab === item ? 'bg-violet-700 text-white' : 'bg-slate-100 text-slate-600 hover:bg-violet-100 hover:text-violet-800'}`}>
+          <button key={item} role="tab" aria-selected={tab === item} onClick={() => setTab(item)} className={`shrink-0 rounded-full px-3.5 py-1.5 text-[10px] font-bold transition ${tab === item ? 'bg-primary-700 text-white' : 'bg-slate-100 text-slate-600 hover:bg-primary-100 hover:text-primary-800'}`}>
             {item}{item === 'Live Now' && lists.live.length > 0 && <span className="ml-1 rounded-full bg-rose-600 px-1.5 text-[8px] text-white">{lists.live.length}</span>}
           </button>
         ))}
@@ -55,7 +55,7 @@ export function LiveTabsSection({ streams, loading }: { streams: HomeLiveStream[
           <p className="mt-2 text-xs font-bold text-slate-800">
             {tab === 'Following' ? (isAuthenticated ? 'Follow sellers to see their streams here.' : 'Sign in to see streams from sellers you follow.') : tab === 'Starting Soon' ? 'No scheduled streams right now.' : 'No one is live right now.'}
           </p>
-          <Link href={tab === 'Following' ? (isAuthenticated ? '/store' : '/login') : '/live'} className="mt-1.5 text-[10px] font-bold text-violet-700">{tab === 'Following' ? (isAuthenticated ? 'Find sellers to follow' : 'Sign in') : 'See upcoming streams'}</Link>
+          <Link href={tab === 'Following' ? (isAuthenticated ? '/store' : '/login') : '/live'} className="mt-1.5 text-[10px] font-bold text-primary-700">{tab === 'Following' ? (isAuthenticated ? 'Find sellers to follow' : 'Sign in') : 'See upcoming streams'}</Link>
         </div>
       )}
     </section>
@@ -103,7 +103,7 @@ function StoryViewer({ stories, startIndex, onClose }: { stories: CommerceStory[
           {stories.map((item, i) => <span key={item.id} className="h-0.5 flex-1 overflow-hidden rounded-full bg-white/30"><span className={`block h-full bg-white transition-all ${i === index ? 'duration-75' : ''}`} style={{ width: i < index ? '100%' : i === index ? `${progress}%` : '0%' }} /></span>)}
         </div>
         <div className="absolute left-3 top-5 z-10 flex items-center gap-2.5">
-          <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-violet-600 to-fuchsia-500 text-xs font-black text-white ring-2 ring-white">{story.avatar ? <img src={story.avatar} alt="" className="h-full w-full object-cover" /> : story.initials}</span>
+          <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-primary-600 to-primary-500 text-xs font-black text-white ring-2 ring-white">{story.avatar ? <img src={story.avatar} alt="" className="h-full w-full object-cover" /> : story.initials}</span>
           <span>
             <strong className="block text-xs font-bold text-white">{story.vendorName}</strong>
             {story.live && <span className="flex items-center gap-1 text-[9px] font-bold text-rose-300"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-rose-500" />LIVE NOW</span>}
@@ -115,9 +115,9 @@ function StoryViewer({ stories, startIndex, onClose }: { stories: CommerceStory[
             <div className="mt-3 flex items-center gap-3 rounded-xl bg-white/95 p-3 backdrop-blur">
               <span className="min-w-0 flex-1">
                 <strong className="block truncate text-xs text-slate-900">{story.product.name}</strong>
-                <span className="text-sm font-extrabold text-violet-700">{formatNaira(Number(story.product.price))}</span>
+                <span className="text-sm font-extrabold text-primary-700">{formatNaira(Number(story.product.price))}</span>
               </span>
-              <Link href="/products" onClick={onClose} className="shrink-0 rounded-lg bg-violet-700 px-4 py-2 text-[10px] font-extrabold text-white">Shop Now</Link>
+              <Link href="/products" onClick={onClose} className="shrink-0 rounded-lg bg-primary-700 px-4 py-2 text-[10px] font-extrabold text-white">Shop Now</Link>
             </div>
           )}
           <button onClick={() => pausedRef.current = !pausedRef.current} aria-label="Pause story" className="mt-2 rounded-full bg-black/40 px-3 py-1.5 text-[9px] font-bold text-white backdrop-blur">Pause / Resume</button>
@@ -139,7 +139,7 @@ export function VendorStories({ stories, loading }: { stories: CommerceStory[]; 
           <h2 className="text-sm font-extrabold text-slate-900">Vendor Stories</h2>
           <p className="mt-0.5 text-[10px] text-slate-500">New products, deals and behind-the-scenes from sellers.</p>
         </div>
-        <Link href="/store" className="text-[10px] font-bold text-violet-700">Discover Vendors</Link>
+        <Link href="/store" className="text-[10px] font-bold text-primary-700">Discover Vendors</Link>
       </div>
       {loading ? (
         <div className="flex gap-3 overflow-hidden">{Array.from({ length: 6 }).map((_, index) => <div key={index} className="text-center"><div className="h-16 w-16 animate-pulse rounded-full bg-slate-100 ring-4 ring-slate-50" /><div className="mx-auto mt-2 h-2 w-14 animate-pulse rounded bg-slate-100" /></div>)}</div>
@@ -147,7 +147,7 @@ export function VendorStories({ stories, loading }: { stories: CommerceStory[]; 
         <div className="flex snap-x gap-4 overflow-x-auto pb-1">
           {stories.map((story, index) => (
             <button key={story.id} onClick={() => setViewerIndex(index)} className="group shrink-0 snap-start text-center" aria-label={`Open story from ${story.vendorName}`}>
-              <span className={`block rounded-full p-0.5 transition group-hover:scale-105 ${story.live ? 'bg-gradient-to-tr from-rose-500 via-fuchsia-500 to-violet-600' : 'bg-gradient-to-tr from-violet-400 to-indigo-500'}`}>
+              <span className={`block rounded-full p-0.5 transition group-hover:scale-105 ${story.live ? 'bg-gradient-to-tr from-rose-500 via-primary-500 to-primary-600' : 'bg-gradient-to-tr from-primary-400 to-primary-500'}`}>
                 <span className="block h-16 w-16 overflow-hidden rounded-full ring-[3px] ring-white">
                   <img src={story.image} alt="" loading="lazy" className="h-full w-full object-cover" />
                 </span>

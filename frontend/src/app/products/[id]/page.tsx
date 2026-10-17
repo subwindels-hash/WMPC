@@ -97,7 +97,7 @@ export default function ProductDetailPage() {
       <main className="mx-auto max-w-xl px-4 py-20 text-center">
         <h1 className="text-2xl font-black text-slate-900">Product unavailable</h1>
         <p className="mt-2 text-sm leading-6 text-slate-600">{detailError}</p>
-        <Link href="/products" className="mt-6 inline-flex rounded-lg bg-violet-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-violet-600">Browse products</Link>
+        <Link href="/products" className="mt-6 inline-flex rounded-lg bg-primary-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-primary-700">Browse products</Link>
       </main>
     );
   }
@@ -132,9 +132,9 @@ export default function ProductDetailPage() {
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
         <nav aria-label="Breadcrumb" className="mb-5 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-slate-500">
-          <Link href="/" className="hover:text-violet-700">Home</Link>
+          <Link href="/" className="hover:text-primary-700">Home</Link>
           <span aria-hidden="true">/</span>
-          <Link href="/products" className="hover:text-violet-700">Shop</Link>
+          <Link href="/products" className="hover:text-primary-700">Shop</Link>
           <span aria-hidden="true">/</span>
           <span className="text-slate-900">{product.name}</span>
         </nav>
@@ -200,7 +200,7 @@ export default function ProductDetailPage() {
                     onClick={() => setActiveImage(i)}
                     aria-label={`View image ${i + 1} of ${product.name}`}
                     aria-pressed={activeImage === i}
-                    className={`relative h-20 w-20 shrink-0 overflow-hidden rounded-xl border-2 bg-slate-100 transition ${activeImage === i ? 'border-violet-600 ring-2 ring-violet-100' : 'border-transparent hover:border-violet-300'}`}
+                    className={`relative h-20 w-20 shrink-0 overflow-hidden rounded-xl border-2 bg-slate-100 transition ${activeImage === i ? 'border-primary-600 ring-2 ring-primary-100' : 'border-transparent hover:border-primary-300'}`}
                   >
                     <Image src={src} alt="" fill sizes="80px" className="object-cover" />
                   </button>
@@ -212,7 +212,7 @@ export default function ProductDetailPage() {
           {/* Details */}
           <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
             <div>
-              <Link href={`/stores/${product.vendor_id}`} className="text-[11px] font-bold uppercase tracking-wider text-violet-700 hover:underline">
+              <Link href={`/stores/${product.vendor_id}`} className="text-[11px] font-bold uppercase tracking-wider text-primary-700 hover:underline">
                 {vendorName}{product.vendor?.vendor_profile?.is_verified ? ' · Verified vendor' : ''}
               </Link>
               <h1 className="mt-2 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">{product.name}</h1>
@@ -320,8 +320,8 @@ export default function ProductDetailPage() {
             <ul className="grid gap-2 border-t border-slate-100 pt-4 text-[11px] text-slate-600 sm:grid-cols-2">
               <li>🔒 Secure checkout</li>
               <li>🛡️ Buyer protection on eligible orders</li>
-              <li><Link href="/shipping" className="hover:text-violet-700 hover:underline">🚚 Delivery options at checkout</Link></li>
-              <li><Link href="/returns" className="hover:text-violet-700 hover:underline">↩ Read the returns policy</Link></li>
+              <li><Link href="/shipping" className="hover:text-primary-700 hover:underline">🚚 Delivery options at checkout</Link></li>
+              <li><Link href="/returns" className="hover:text-primary-700 hover:underline">↩ Read the returns policy</Link></li>
             </ul>
           </div>
         </div>

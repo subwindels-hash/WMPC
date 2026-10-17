@@ -85,7 +85,7 @@ export default function TaxIntelligenceManager() {
         </div>
       </div>
       <div className="grid md:grid-cols-2 gap-4">
-        <div className="border rounded p-4 bg-indigo-50 dark:bg-indigo-900/10">
+        <div className="border rounded p-4 bg-primary-50 dark:bg-primary-900/10">
           <h4 className="font-semibold text-sm">Reverse Charge Check (reverseChargeApplicable)</h4>
           <div className="flex gap-2 mt-2 flex-wrap items-center text-xs">
             <input className="border rounded p-2 w-16" value={sellerCountry} onChange={e => setSellerCountry(e.target.value)} title="seller country" />

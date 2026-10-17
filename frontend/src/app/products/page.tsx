@@ -83,7 +83,7 @@ function ProductsContent() {
       path="/products"
       actions={
         <>
-          <Link href="/sell" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-violet-100">Start selling</Link>
+          <Link href="/sell" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-primary-100">Start selling</Link>
           <Link href="/deals" className="rounded-lg bg-rose-600 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-rose-500">See today&apos;s deals</Link>
         </>
       }
@@ -92,7 +92,7 @@ function ProductsContent() {
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-2 text-xs font-semibold text-slate-600">
               <LocationIndicator />
-              <span className="rounded-full bg-violet-50 px-3 py-1 text-[10px] font-bold text-violet-700 ring-1 ring-violet-100">
+              <span className="rounded-full bg-primary-50 px-3 py-1 text-[10px] font-bold text-primary-700 ring-1 ring-primary-100">
                 {sorted.length} product{sorted.length === 1 ? '' : 's'} on this page
               </span>
             </div>
@@ -103,7 +103,7 @@ function ProductsContent() {
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="Search products, brands, stores…"
                 aria-label="Search products"
-                className="w-64 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-violet-500 focus:ring-2 focus:ring-violet-100"
+                className="w-64 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
               />
             </label>
           </div>
@@ -112,7 +112,7 @@ function ProductsContent() {
           <div className="flex flex-wrap gap-2">
             <button
               onClick={() => setCategoryId(undefined)}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${!categoryId ? 'bg-violet-700 text-white shadow-sm' : 'border border-slate-200 bg-white text-slate-600 hover:border-violet-300 hover:text-violet-700'}`}
+              className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${!categoryId ? 'bg-primary-700 text-white shadow-sm' : 'border border-slate-200 bg-white text-slate-600 hover:border-primary-300 hover:text-primary-700'}`}
             >
               All
             </button>
@@ -120,7 +120,7 @@ function ProductsContent() {
               <button
                 key={c.id}
                 onClick={() => setCategoryId(c.id)}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${categoryId === c.id ? 'bg-violet-700 text-white shadow-sm' : 'border border-slate-200 bg-white text-slate-600 hover:border-violet-300 hover:text-violet-700'}`}
+                className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${categoryId === c.id ? 'bg-primary-700 text-white shadow-sm' : 'border border-slate-200 bg-white text-slate-600 hover:border-primary-300 hover:text-primary-700'}`}
               >
                 {c.name}
               </button>
@@ -138,7 +138,7 @@ function ProductsContent() {
                 value={minPrice}
                 onChange={(e) => setMinPrice(e.target.value)}
                 placeholder="Min"
-                className="w-24 rounded-lg border border-slate-300 px-2 py-1.5 text-sm text-slate-900 outline-none focus:border-violet-500"
+                className="w-24 rounded-lg border border-slate-300 px-2 py-1.5 text-sm text-slate-900 outline-none focus:border-primary-500"
               />
               <span className="text-slate-400">–</span>
               <input
@@ -148,7 +148,7 @@ function ProductsContent() {
                 value={maxPrice}
                 onChange={(e) => setMaxPrice(e.target.value)}
                 placeholder="Max"
-                className="w-24 rounded-lg border border-slate-300 px-2 py-1.5 text-sm text-slate-900 outline-none focus:border-violet-500"
+                className="w-24 rounded-lg border border-slate-300 px-2 py-1.5 text-sm text-slate-900 outline-none focus:border-primary-500"
               />
             </div>
             <div className="flex items-center gap-2">
@@ -157,7 +157,7 @@ function ProductsContent() {
                 aria-label="Sort products on this page"
                 value={sort}
                 onChange={(e) => setSort(e.target.value as SortOption)}
-                className="rounded-lg border border-slate-300 px-2 py-1.5 text-sm text-slate-900 outline-none focus:border-violet-500"
+                className="rounded-lg border border-slate-300 px-2 py-1.5 text-sm text-slate-900 outline-none focus:border-primary-500"
               >
                 {(Object.keys(SORT_LABELS) as SortOption[]).map((s) => (
                   <option key={s} value={s}>

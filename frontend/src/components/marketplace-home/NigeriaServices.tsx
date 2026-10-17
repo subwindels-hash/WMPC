@@ -66,7 +66,7 @@ export default function NigeriaServices() {
           <NigeriaFlag />
           <span className="truncate">Nigeria services</span>
         </h2>
-        <Link href="/services" className="shrink-0 text-[10px] font-bold text-violet-700">
+        <Link href="/services" className="shrink-0 text-[10px] font-bold text-primary-700">
           See all services
         </Link>
       </div>

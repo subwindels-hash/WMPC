@@ -42,7 +42,7 @@ export default function BusinessRuleBuilder() {
           {rules.length === 0 && <div className="text-xs text-gray-500">No rules — BusinessRule name/domain condition field/operator equals/not equals/greater than/less than/in/not_in/contains/starts_with/ends_with/value/action type approve/reject/escalate/notify/freeze/retry/route/calculate/schedule/execute_workflow/priority/is_active/version + Version + Execution + Template. Pure evaluateRuleCondition field/operator/value, executeRuleAction approve/reject/escalate/notify/freeze/retry/route/calculate/schedule/execute_workflow, validateRuleGraph nodes must have condition or action, versionRule current+1, testRuleSandbox matched/actionResult, aiSuggestRule frequency-based field.</div>}
         </div>
       </div>
-      <div className="border rounded p-4 bg-purple-50 dark:bg-purple-900/10">
+      <div className="border rounded p-4 bg-primary-50 dark:bg-primary-900/10">
         <h4 className="font-semibold text-sm">Rule Categories + Actions + AI Suggestions + Sandbox</h4>
         <div className="text-xs text-gray-600 mt-1">Categories: payments/orders/shipping/marketplace/promotions/fraud/KYC/compliance/inventory/vendor approval/customer eligibility/returns/notifications/taxes. Actions: approve/reject/escalate/notify/freeze/retry/route/calculate/schedule/execute workflow. Visual builder drag-drop conditional/nested logic, expressions/variables, AI rule suggestions, testing sandbox, rule versioning, testing sandbox matched/actionResult, versioning, templates, AI suggestions frequency-based top field.</div>
       </div>

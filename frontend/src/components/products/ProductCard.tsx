@@ -19,7 +19,7 @@ export default function ProductCard({ product, onClick }: { product: Product; on
   // Add to cart + Buy now, and interactive controls cannot be nested inside an
   // anchor. The image/title link still opens the product page.
   return (
-    <article className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-lg">
+    <article className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-primary-300 hover:shadow-lg">
       <Link href={`/products/${product.id}`} onClick={onClick} className="block">
         <div className="relative aspect-square overflow-hidden bg-slate-100">
           {image ? (
@@ -47,7 +47,7 @@ export default function ProductCard({ product, onClick }: { product: Product; on
             <span className="truncate">{product.vendor?.vendor_profile?.business_name || 'WMPC Vendor'}</span>
             {product.vendor?.vendor_profile?.is_verified && <span aria-label="Verified vendor" className="text-emerald-600">✓</span>}
           </div>
-          <h3 className="mt-1 line-clamp-2 min-h-[2.5rem] text-sm font-semibold text-slate-900 group-hover:text-violet-700">{product.name}</h3>
+          <h3 className="mt-1 line-clamp-2 min-h-[2.5rem] text-sm font-semibold text-slate-900 group-hover:text-primary-700">{product.name}</h3>
           <div className="mt-1.5 flex items-end justify-between gap-2">
             {flash && displayPrice !== null ? (
               <span className="flex items-baseline gap-1.5">

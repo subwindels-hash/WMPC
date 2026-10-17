@@ -57,11 +57,11 @@ function LibraryWorkspace() {
       <section aria-labelledby="library-heading">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
-            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-violet-700">Your workspace</p>
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary-700">Your workspace</p>
             <h2 id="library-heading" className="mt-1 text-2xl font-black text-slate-900">Your digital library</h2>
             <p className="mt-1 text-sm text-slate-600">Purchased ebooks, videos, courses and downloads.</p>
           </div>
-          <Link href="/products" className="text-[11px] font-bold text-violet-700 hover:underline">Browse digital products →</Link>
+          <Link href="/products" className="text-[11px] font-bold text-primary-700 hover:underline">Browse digital products →</Link>
         </div>
       </section>
 
@@ -107,12 +107,12 @@ export default function LibraryPage() {
       eyebrow="Services & Experiences · Digital library"
       actions={
         isAuthenticated ? (
-          <Link href="/products" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-violet-100">
+          <Link href="/products" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-primary-100">
             Find your next download
           </Link>
         ) : (
           <>
-            <Link href="/login?redirect=%2Flibrary" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-violet-100">
+            <Link href="/login?redirect=%2Flibrary" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-primary-100">
               Sign in to open your library
             </Link>
             <Link href="/register" className="rounded-lg bg-white/10 px-5 py-2.5 text-xs font-bold text-white ring-1 ring-white/20 transition hover:bg-white/20">
@@ -154,7 +154,7 @@ export default function LibraryPage() {
               <p className="mt-1 text-xs text-slate-300">Sign in and your downloads are waiting — nothing is ever shown to signed-out visitors.</p>
             </div>
             <div className="flex gap-2">
-              <Link href="/login?redirect=%2Flibrary" className="rounded-lg bg-white px-4 py-2 text-xs font-bold text-slate-950 hover:bg-violet-100">Sign in</Link>
+              <Link href="/login?redirect=%2Flibrary" className="rounded-lg bg-white px-4 py-2 text-xs font-bold text-slate-950 hover:bg-primary-100">Sign in</Link>
               <Link href="/help" className="rounded-lg bg-white/10 px-4 py-2 text-xs font-bold text-white ring-1 ring-white/20 hover:bg-white/20">Get help</Link>
             </div>
           </section>

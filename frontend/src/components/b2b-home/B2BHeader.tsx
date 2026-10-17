@@ -27,13 +27,13 @@ function CurrencySelector() {
   }, []);
   return (
     <div className="relative" ref={ref}>
-      <button onClick={() => setOpen(value => !value)} aria-expanded={open} aria-label={`Currency: ${code}`} className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold text-slate-500 hover:text-violet-700">
+      <button onClick={() => setOpen(value => !value)} aria-expanded={open} aria-label={`Currency: ${code}`} className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold text-slate-500 hover:text-primary-700">
         {code}<MarketplaceIcon name="chevronDown" className="h-3 w-3" />
       </button>
       {open && (
         <div className="absolute right-0 top-full z-[90] mt-1 max-h-64 w-48 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xl">
           {CURRENCIES.map(currency => (
-            <button key={currency.code} onClick={() => { saveCurrency(currency.code); setOpen(false); }} className={`flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-[11px] font-semibold ${currency.code === code ? 'bg-violet-50 text-violet-700' : 'text-slate-700 hover:bg-slate-50'}`}>
+            <button key={currency.code} onClick={() => { saveCurrency(currency.code); setOpen(false); }} className={`flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-[11px] font-semibold ${currency.code === code ? 'bg-primary-50 text-primary-700' : 'text-slate-700 hover:bg-slate-50'}`}>
               {currency.label}<span className="text-[9px] text-slate-400">{currency.symbol}</span>
             </button>
           ))}
@@ -57,13 +57,13 @@ function LanguageSelector() {
   const current = LANGUAGES.find(language => language.code === code)?.label ?? 'English';
   return (
     <div className="relative" ref={ref}>
-      <button onClick={() => setOpen(value => !value)} aria-expanded={open} aria-label={`Language: ${current}`} className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold text-slate-500 hover:text-violet-700">
+      <button onClick={() => setOpen(value => !value)} aria-expanded={open} aria-label={`Language: ${current}`} className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold text-slate-500 hover:text-primary-700">
         🌐 {current}<MarketplaceIcon name="chevronDown" className="h-3 w-3" />
       </button>
       {open && (
         <div className="absolute right-0 top-full z-[90] mt-1 w-40 rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xl">
           {LANGUAGES.map(language => (
-            <button key={language.code} onClick={() => { saveLanguage(language.code); setOpen(false); }} className={`block w-full rounded-lg px-3 py-1.5 text-left text-[11px] font-semibold ${language.code === code ? 'bg-violet-50 text-violet-700' : 'text-slate-700 hover:bg-slate-50'}`}>{language.label}</button>
+            <button key={language.code} onClick={() => { saveLanguage(language.code); setOpen(false); }} className={`block w-full rounded-lg px-3 py-1.5 text-left text-[11px] font-semibold ${language.code === code ? 'bg-primary-50 text-primary-700' : 'text-slate-700 hover:bg-slate-50'}`}>{language.label}</button>
           ))}
         </div>
       )}
@@ -80,16 +80,16 @@ export function UtilityBar() {
           <span className="text-slate-400">Welcome to Windels Marketplace Community</span>
           <span className="h-3 w-px bg-slate-200" />
           {[['Sell on WMPC', '/vendor'], ['Become a Vendor', '/vendor'], ['Become a Manufacturer', '/vendor'], ['Affiliate Program', '/affiliate'], ['Business Solutions', '/b2b']].map(([label, href]) => (
-            <Link key={label} href={href} className="transition hover:text-violet-700">{label}</Link>
+            <Link key={label} href={href} className="transition hover:text-primary-700">{label}</Link>
           ))}
         </div>
         <div className="flex items-center gap-3">
-          <Link href="/customer-care" className="transition hover:text-violet-700">Help Center</Link>
-          <Link href="/orders" className="transition hover:text-violet-700">Track Order</Link>
+          <Link href="/customer-care" className="transition hover:text-primary-700">Help Center</Link>
+          <Link href="/orders" className="transition hover:text-primary-700">Track Order</Link>
           <LanguageSelector />
           <CurrencySelector />
-          <Link href="/profile" className="flex items-center gap-1 transition hover:text-violet-700"><MarketplaceIcon name="pin" className="h-3.5 w-3.5" />Ship To: Nigeria</Link>
-          <Link href="/app-store" className="transition hover:text-violet-700">Download App</Link>
+          <Link href="/profile" className="flex items-center gap-1 transition hover:text-primary-700"><MarketplaceIcon name="pin" className="h-3.5 w-3.5" />Ship To: Nigeria</Link>
+          <Link href="/app-store" className="transition hover:text-primary-700">Download App</Link>
         </div>
       </div>
     </div>
@@ -193,23 +193,23 @@ export function B2BSearch({ compact = false }: { compact?: boolean }) {
     <div className={`${compact ? 'w-full' : 'min-w-0 flex-1'}`} role="search" onPaste={onPaste}>
       <div className="mb-1 flex gap-1 overflow-x-auto" role="tablist" aria-label="Search modes">
         {SEARCH_TABS.map(tab => (
-          <button key={tab.key} role="tab" aria-selected={mode === tab.key} onClick={() => setMode(tab.key)} className={`shrink-0 rounded-full px-3 py-1 text-[10px] font-bold transition ${mode === tab.key ? 'bg-violet-700 text-white' : 'bg-slate-100 text-slate-600 hover:bg-violet-100 hover:text-violet-800'}`}>
+          <button key={tab.key} role="tab" aria-selected={mode === tab.key} onClick={() => setMode(tab.key)} className={`shrink-0 rounded-full px-3 py-1 text-[10px] font-bold transition ${mode === tab.key ? 'bg-primary-700 text-white' : 'bg-slate-100 text-slate-600 hover:bg-primary-100 hover:text-primary-800'}`}>
             {tab.label}
           </button>
         ))}
       </div>
-      <form onSubmit={event => { event.preventDefault(); submit(); }} className={`flex ${compact ? 'h-11' : 'h-12'} overflow-hidden rounded-xl border border-slate-300 bg-white shadow-sm focus-within:border-violet-500 focus-within:ring-2 focus-within:ring-violet-100`}>
+      <form onSubmit={event => { event.preventDefault(); submit(); }} className={`flex ${compact ? 'h-11' : 'h-12'} overflow-hidden rounded-xl border border-slate-300 bg-white shadow-sm focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-100`}>
         <input value={query} onChange={event => setQuery(event.target.value)} placeholder={mode === 'ai' ? 'Ask Windels AI… e.g. "Find me 100 affordable school uniforms from Nigerian vendors"' : 'What are you looking for?'} aria-label="Search the marketplace" className="min-w-0 flex-1 px-4 text-sm outline-none" />
-        <button type="button" onClick={() => fileRef.current?.click()} disabled={imageBusy} title="Search by image" aria-label="Search by image" className={`flex ${compact ? 'w-10' : 'w-12'} items-center justify-center text-slate-500 transition hover:text-violet-700`}>{imageBusy ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-violet-200 border-t-violet-700" /> : <MarketplaceIcon name="camera" className="h-5 w-5" />}</button>
-        <button type="button" onClick={voice} title="Search by voice" aria-label="Search by voice" className={`flex ${compact ? 'w-10' : 'w-12'} items-center justify-center transition ${listening ? 'animate-pulse text-rose-600' : 'text-slate-500 hover:text-violet-700'}`}><MarketplaceIcon name="mic" className="h-5 w-5" /></button>
-        <button type="submit" aria-label="Search" className={`flex ${compact ? 'w-12' : 'w-16'} items-center justify-center bg-violet-700 text-white transition hover:bg-violet-800`}><MarketplaceIcon name="search" /></button>
+        <button type="button" onClick={() => fileRef.current?.click()} disabled={imageBusy} title="Search by image" aria-label="Search by image" className={`flex ${compact ? 'w-10' : 'w-12'} items-center justify-center text-slate-500 transition hover:text-primary-700`}>{imageBusy ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-primary-200 border-t-primary-700" /> : <MarketplaceIcon name="camera" className="h-5 w-5" />}</button>
+        <button type="button" onClick={voice} title="Search by voice" aria-label="Search by voice" className={`flex ${compact ? 'w-10' : 'w-12'} items-center justify-center transition ${listening ? 'animate-pulse text-rose-600' : 'text-slate-500 hover:text-primary-700'}`}><MarketplaceIcon name="mic" className="h-5 w-5" /></button>
+        <button type="submit" aria-label="Search" className={`flex ${compact ? 'w-12' : 'w-16'} items-center justify-center bg-primary-700 text-white transition hover:bg-primary-900`}><MarketplaceIcon name="search" /></button>
       </form>
       <input ref={fileRef} type="file" accept="image/*" capture="environment" onChange={onFile} className="hidden" />
       {pastedImage && (
-        <div className="mt-2 flex items-center gap-2 rounded-xl border border-violet-200 bg-violet-50 px-3 py-2 text-xs font-semibold text-violet-800">
+        <div className="mt-2 flex items-center gap-2 rounded-xl border border-primary-200 bg-primary-50 px-3 py-2 text-xs font-semibold text-primary-800">
           📷 Image pasted — combine with your text and search.
-          <button onClick={() => runImage(pastedImage, query)} className="ml-auto rounded-lg bg-violet-700 px-3 py-1.5 text-[10px] font-bold text-white">Search with this image</button>
-          <button onClick={() => setPastedImage(null)} aria-label="Remove pasted image" className="rounded-lg px-2 py-1.5 text-[10px] font-bold text-slate-500 hover:bg-violet-100">Remove</button>
+          <button onClick={() => runImage(pastedImage, query)} className="ml-auto rounded-lg bg-primary-700 px-3 py-1.5 text-[10px] font-bold text-white">Search with this image</button>
+          <button onClick={() => setPastedImage(null)} aria-label="Remove pasted image" className="rounded-lg px-2 py-1.5 text-[10px] font-bold text-slate-500 hover:bg-primary-100">Remove</button>
         </div>
       )}
     </div>
@@ -257,7 +257,7 @@ export default function B2BHeader({ onMenuOpen }: { onMenuOpen?: () => void }) {
             <Link href="/wishlist" aria-label="Favorites" className="hidden rounded-lg p-2 hover:bg-slate-100 lg:block"><MarketplaceIcon name="heart" className="h-5 w-5 text-slate-700" /></Link>
             <button onClick={() => dispatch(setCartOpen(true))} aria-label={`Cart, ${count} items`} className="relative rounded-lg p-2 hover:bg-slate-100">
               <MarketplaceIcon name="cart" className="h-5 w-5 text-slate-700" />
-              {count > 0 && <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-violet-700 px-1 text-[9px] font-bold text-white">{count > 99 ? '99+' : count}</span>}
+              {count > 0 && <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-700 px-1 text-[9px] font-bold text-white">{count > 99 ? '99+' : count}</span>}
             </button>
             <div className="relative" ref={accountRef}>
               <button onClick={() => setAccountOpen(value => !value)} aria-expanded={accountOpen} aria-haspopup="menu" className="flex items-center gap-2 rounded-lg p-1.5 hover:bg-slate-100">
@@ -272,13 +272,13 @@ export default function B2BHeader({ onMenuOpen }: { onMenuOpen?: () => void }) {
                 <div className="absolute right-0 top-full z-[85] mt-2 max-h-96 w-60 overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 shadow-2xl" role="menu">
                   {isAuthenticated ? (
                     <>
-                      {accountLinks.map(([label, href]) => <Link key={label} href={href} role="menuitem" className="block rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-violet-50 hover:text-violet-700">{label}</Link>)}
+                      {accountLinks.map(([label, href]) => <Link key={label} href={href} role="menuitem" className="block rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-primary-50 hover:text-primary-700">{label}</Link>)}
                       <button onClick={() => { void signOut(); }} className="mt-1 block w-full rounded-lg border-t border-slate-100 px-3 py-2 text-left text-xs font-bold text-rose-600 hover:bg-rose-50">Sign Out</button>
                     </>
                   ) : (
                     <>
-                      <Link href="/login" role="menuitem" className="block rounded-lg bg-violet-700 px-3 py-2 text-center text-xs font-extrabold text-white hover:bg-violet-800">Sign In</Link>
-                      <Link href="/register" role="menuitem" className="mt-1.5 block rounded-lg border-2 border-violet-200 px-3 py-2 text-center text-xs font-extrabold text-violet-700 hover:bg-violet-50">Join Free</Link>
+                      <Link href="/login" role="menuitem" className="block rounded-lg bg-primary-700 px-3 py-2 text-center text-xs font-extrabold text-white hover:bg-primary-900">Sign In</Link>
+                      <Link href="/register" role="menuitem" className="mt-1.5 block rounded-lg border-2 border-primary-200 px-3 py-2 text-center text-xs font-extrabold text-primary-700 hover:bg-primary-50">Join Free</Link>
                     </>
                   )}
                 </div>

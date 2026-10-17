@@ -27,7 +27,7 @@ export default function InventoryPanel({ inventory }: Props) {
         <div className={`p-3 rounded ${isLow ? 'bg-red-100 dark:bg-red-900/20' : 'bg-green-50 dark:bg-green-900/10'}`}><div className="text-[10px] text-gray-500">AVAILABLE</div><div className="font-bold">{inv.available}</div></div>
         <div className="bg-blue-50 dark:bg-blue-900/10 p-3 rounded"><div className="text-[10px] text-gray-500">INCOMING</div><div className="font-bold">{inv.incoming}</div></div>
         <div className="bg-red-50 dark:bg-red-900/10 p-3 rounded"><div className="text-[10px] text-gray-500">DAMAGED</div><div className="font-bold">{inv.damaged}</div></div>
-        <div className="bg-purple-50 dark:bg-purple-900/10 p-3 rounded"><div className="text-[10px] text-gray-500">LOW THRESH</div><div className="font-bold">{inv.low_stock_threshold}</div></div>
+        <div className="bg-primary-50 dark:bg-primary-900/10 p-3 rounded"><div className="text-[10px] text-gray-500">LOW THRESH</div><div className="font-bold">{inv.low_stock_threshold}</div></div>
       </div>
       {isLow && <div className="text-xs bg-red-100 dark:bg-red-900/20 text-red-700 dark:text-red-300 p-2 rounded">⚠️ Low stock — triggers restock workflow (Step 139 Workflow Automation). Reuses existing Warehouse (Step 132).</div>}
       {shouldRestock && !isLow && <div className="text-xs bg-yellow-100 dark:bg-yellow-900/20 text-yellow-700 dark:text-yellow-300 p-2 rounded">📦 Restock recommended — safety stock check.</div>}

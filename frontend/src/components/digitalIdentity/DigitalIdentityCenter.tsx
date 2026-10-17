@@ -87,7 +87,7 @@ export default function DigitalIdentityCenter() {
             {identities.length === 0 && <div className="text-gray-500">DigitalIdentity user_id/did unique/wallet_address/verification_level BASIC|VERIFIED|PREMIUM/credentials JSON — DID readiness (did:wmpc:…) + credential wallet. generateDid pure helper mints hashed DIDs.</div>}
           </div>
         </div>
-        <div className="border rounded p-4 bg-indigo-50 dark:bg-indigo-900/10">
+        <div className="border rounded p-4 bg-primary-50 dark:bg-primary-900/10">
           <h3 className="font-semibold">Verifiable Credentials — {vcs.length}</h3>
           <form onSubmit={issueVc} className="flex gap-2 mt-3 flex-wrap">
             <input className="border rounded p-2 w-16" value={userId} onChange={e => setUserId(e.target.value)} required />

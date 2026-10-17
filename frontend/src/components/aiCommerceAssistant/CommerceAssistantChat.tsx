@@ -146,7 +146,7 @@ export default function CommerceAssistantChat() {
 
   if (!isAuthenticated) {
     return (
-      <section className="rounded-2xl border border-violet-200 bg-white p-8 text-center shadow-sm">
+      <section className="rounded-2xl border border-primary-200 bg-white p-8 text-center shadow-sm">
         <span className="text-3xl" aria-hidden="true">✨</span>
         <h2 className="mt-3 text-lg font-extrabold text-slate-900">Your private shopping assistant</h2>
         <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-slate-600">
@@ -154,7 +154,7 @@ export default function CommerceAssistantChat() {
           account data — never from anyone else&apos;s.
         </p>
         <div className="mt-5 flex flex-wrap justify-center gap-2">
-          <Link href="/login?redirect=%2Fai-commerce-assistant" className="rounded-lg bg-violet-700 px-5 py-2.5 text-xs font-bold text-white hover:bg-violet-600">Sign in</Link>
+          <Link href="/login?redirect=%2Fai-commerce-assistant" className="rounded-lg bg-primary-700 px-5 py-2.5 text-xs font-bold text-white hover:bg-primary-700">Sign in</Link>
           <Link href="/register" className="rounded-lg border border-slate-300 px-5 py-2.5 text-xs font-bold text-slate-800 hover:bg-slate-50">Create account</Link>
           <Link href="/help" className="rounded-lg border border-slate-300 px-5 py-2.5 text-xs font-bold text-slate-800 hover:bg-slate-50">Browse help</Link>
         </div>

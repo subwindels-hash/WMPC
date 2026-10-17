@@ -49,7 +49,7 @@ export default function NotificationCenter() {
 
   if (!isAuthenticated) {
     return (
-      <section className="rounded-2xl border border-violet-200 bg-white p-6 shadow-sm sm:flex sm:items-center sm:justify-between">
+      <section className="rounded-2xl border border-primary-200 bg-white p-6 shadow-sm sm:flex sm:items-center sm:justify-between">
         <div>
           <h2 className="text-base font-extrabold text-slate-900">Your notifications are private</h2>
           <p className="mt-1 max-w-xl text-xs leading-5 text-slate-600">
@@ -58,7 +58,7 @@ export default function NotificationCenter() {
           </p>
         </div>
         <div className="mt-4 flex shrink-0 gap-2 sm:mt-0">
-          <Link href="/login?redirect=/notification-center" className="rounded-lg bg-violet-700 px-4 py-2 text-xs font-bold text-white hover:bg-violet-600">Sign in</Link>
+          <Link href="/login?redirect=/notification-center" className="rounded-lg bg-primary-700 px-4 py-2 text-xs font-bold text-white hover:bg-primary-700">Sign in</Link>
           <Link href="/register" className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50">Create account</Link>
         </div>
       </section>
@@ -106,7 +106,7 @@ export default function NotificationCenter() {
                     <span className={`rounded-full px-2 py-0.5 text-[9px] font-black uppercase tracking-wide ${PRIORITY_STYLES[item.priority ?? 'MED'] ?? PRIORITY_STYLES.MED}`}>
                       {item.priority ?? 'MED'}
                     </span>
-                    {!item.is_read && <span className="rounded-full bg-violet-700 px-2 py-0.5 text-[9px] font-black uppercase tracking-wide text-white">New</span>}
+                    {!item.is_read && <span className="rounded-full bg-primary-700 px-2 py-0.5 text-[9px] font-black uppercase tracking-wide text-white">New</span>}
                   </div>
                 </div>
                 {item.message && <p className="mt-1.5 text-xs leading-5 text-slate-600">{item.message}</p>}
@@ -123,12 +123,12 @@ export default function NotificationCenter() {
           <p className="mt-1 text-xs leading-5 text-slate-600">
             Control order updates, delivery alerts, price drops and marketing messages from your profile preferences.
           </p>
-          <Link href="/profile" className="mt-3 inline-block text-[11px] font-bold text-violet-700 hover:underline">Notification preferences →</Link>
+          <Link href="/profile" className="mt-3 inline-block text-[11px] font-bold text-primary-700 hover:underline">Notification preferences →</Link>
         </section>
         <section className="rounded-2xl border border-slate-200 bg-white p-6 text-xs leading-5 text-slate-600 shadow-sm">
           <h2 className="text-sm font-extrabold text-slate-900">Need help?</h2>
           <p className="mt-1">Our support team can help with an order, refund or account question.</p>
-          <Link href="/support" className="mt-3 inline-block font-bold text-violet-700 hover:underline">Contact support →</Link>
+          <Link href="/support" className="mt-3 inline-block font-bold text-primary-700 hover:underline">Contact support →</Link>
         </section>
       </aside>
     </div>

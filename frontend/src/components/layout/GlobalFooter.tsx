@@ -48,7 +48,7 @@ export default function GlobalFooter() {
           </div>
           <Link
             href={isAuthenticated ? '/profile#newsletter' : '/login?redirect=%2Fprofile%23newsletter'}
-            className="rounded-lg bg-violet-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-violet-500"
+            className="rounded-lg bg-primary-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-primary-600"
           >
             {isAuthenticated ? 'Manage email preferences' : 'Sign in to choose email updates'}
           </Link>
@@ -87,7 +87,7 @@ export default function GlobalFooter() {
                 <ul className="mt-3 space-y-2">
                   {column.links.map((link) => (
                     <li key={link.href + link.label}>
-                      <Link href={link.href} className="text-[11px] leading-4 text-slate-400 transition hover:text-violet-300">
+                      <Link href={link.href} className="text-[11px] leading-4 text-slate-400 transition hover:text-primary-300">
                         {link.label}
                       </Link>
                     </li>
@@ -109,11 +109,11 @@ export default function GlobalFooter() {
             ))}
           </div>
           <nav className="flex flex-wrap justify-center gap-4 text-[10px] text-slate-500" aria-label="Legal">
-            <Link href="/privacy" className="hover:text-violet-300">Privacy</Link>
-            <Link href="/terms" className="hover:text-violet-300">Terms</Link>
-            <Link href="/policies" className="hover:text-violet-300">Policies</Link>
-            <Link href="/accessibility" className="hover:text-violet-300">Accessibility</Link>
-            <Link href={ALL_PAGES_ENTRY.href} className="font-bold text-violet-300 hover:text-violet-200">All pages</Link>
+            <Link href="/privacy" className="hover:text-primary-300">Privacy</Link>
+            <Link href="/terms" className="hover:text-primary-300">Terms</Link>
+            <Link href="/policies" className="hover:text-primary-300">Policies</Link>
+            <Link href="/accessibility" className="hover:text-primary-300">Accessibility</Link>
+            <Link href={ALL_PAGES_ENTRY.href} className="font-bold text-primary-300 hover:text-primary-200">All pages</Link>
           </nav>
         </div>
       </div>

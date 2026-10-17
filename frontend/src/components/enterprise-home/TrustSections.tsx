@@ -21,8 +21,8 @@ export function ShopWithConfidence() {
       <p className="mx-auto mt-1 max-w-md text-center text-[11px] text-slate-500">Everything you need, from people and businesses you can trust.</p>
       <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {CONFIDENCE.map(item => (
-          <Link key={item.title} href={item.href} className="group rounded-xl border border-slate-100 bg-slate-50/50 p-4 text-center transition hover:-translate-y-0.5 hover:border-violet-300 hover:bg-violet-50/60">
-            <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-white text-violet-700 shadow-sm ring-1 ring-slate-100 transition group-hover:scale-110"><MarketplaceIcon name={item.icon} className="h-5 w-5" /></span>
+          <Link key={item.title} href={item.href} className="group rounded-xl border border-slate-100 bg-slate-50/50 p-4 text-center transition hover:-translate-y-0.5 hover:border-primary-300 hover:bg-primary-50/60">
+            <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-white text-primary-700 shadow-sm ring-1 ring-slate-100 transition group-hover:scale-110"><MarketplaceIcon name={item.icon} className="h-5 w-5" /></span>
             <strong className="mt-2.5 block text-[11px] text-slate-900">{item.title}</strong>
             <span className="mt-0.5 block text-[9px] leading-4 text-slate-500">{item.text}</span>
           </Link>
@@ -42,7 +42,7 @@ export function ShopSafely() {
     <section aria-label="Shop safely on WMPC" className="overflow-hidden rounded-2xl bg-slate-950 p-5 text-white shadow-lg sm:p-6">
       <div className="grid items-center gap-6 lg:grid-cols-[1fr_auto]">
         <div>
-          <p className="text-[9px] font-black uppercase tracking-[0.25em] text-violet-300">Trust &amp; Safety</p>
+          <p className="text-[9px] font-black uppercase tracking-[0.25em] text-primary-300">Trust &amp; Safety</p>
           <h2 className="mt-2 text-xl font-black tracking-tight sm:text-2xl">Shop Safely on WMPC</h2>
           <p className="mt-2 max-w-xl text-xs leading-5 text-slate-300">Escrow-protected payments, verified sellers, monitored transactions and a support team that has your back — every step of the way.</p>
           <div className="mt-4 grid max-w-xl grid-cols-2 gap-2 sm:grid-cols-4">
@@ -50,7 +50,7 @@ export function ShopSafely() {
               <span key={item[1]} className="flex items-center gap-2 rounded-lg bg-white/8 px-3 py-2 text-[10px] font-semibold text-slate-200 ring-1 ring-white/10"><span className="text-emerald-400">{item[0]}</span>{item[1]}</span>
             ))}
           </div>
-          <Link href="/trust-reputation" className="mt-5 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-[11px] font-extrabold text-slate-900 transition hover:bg-violet-50">Learn about buyer protection<MarketplaceIcon name="arrowRight" className="h-4 w-4" /></Link>
+          <Link href="/trust-reputation" className="mt-5 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-[11px] font-extrabold text-slate-900 transition hover:bg-primary-50">Learn about buyer protection<MarketplaceIcon name="arrowRight" className="h-4 w-4" /></Link>
         </div>
         <div className="hidden flex-col items-center gap-3 rounded-2xl bg-white/5 p-6 ring-1 ring-white/10 lg:flex">
           <span className="text-4xl">🛡️</span>
@@ -81,7 +81,7 @@ export function PaymentOptions() {
             {payment.mark}
           </span>
         ))}
-        {isAuthenticated && <Link href="/wallet" className="ml-1 rounded-lg bg-violet-700 px-3 py-2 text-[10px] font-bold text-white transition hover:bg-violet-800">Top Up Wallet</Link>}
+        {isAuthenticated && <Link href="/wallet" className="ml-1 rounded-lg bg-primary-700 px-3 py-2 text-[10px] font-bold text-white transition hover:bg-primary-900">Top Up Wallet</Link>}
       </div>
     </section>
   );
@@ -98,8 +98,8 @@ export function ReviewsSection({ reviews, loading }: { reviews: EnterpriseReview
           <p className="mt-0.5 text-[10px] text-slate-500">Real reviews from verified WMPC shoppers.</p>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
-          <button onClick={() => scroll(-1)} aria-label="Scroll reviews left" className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 text-slate-600 transition hover:border-violet-300 hover:text-violet-700"><MarketplaceIcon name="chevronLeft" className="h-4 w-4" /></button>
-          <button onClick={() => scroll(1)} aria-label="Scroll reviews right" className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 text-slate-600 transition hover:border-violet-300 hover:text-violet-700"><MarketplaceIcon name="chevronRight" className="h-4 w-4" /></button>
+          <button onClick={() => scroll(-1)} aria-label="Scroll reviews left" className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 text-slate-600 transition hover:border-primary-300 hover:text-primary-700"><MarketplaceIcon name="chevronLeft" className="h-4 w-4" /></button>
+          <button onClick={() => scroll(1)} aria-label="Scroll reviews right" className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 text-slate-600 transition hover:border-primary-300 hover:text-primary-700"><MarketplaceIcon name="chevronRight" className="h-4 w-4" /></button>
         </div>
       </div>
       {loading ? (
@@ -107,9 +107,9 @@ export function ReviewsSection({ reviews, loading }: { reviews: EnterpriseReview
       ) : reviews.length ? (
         <div ref={railRef} className="flex snap-x gap-3 overflow-x-auto pb-1 scroll-smooth">
           {reviews.map(review => (
-            <figure key={review.id} className="min-w-[300px] snap-start rounded-2xl border border-slate-100 bg-gradient-to-b from-white to-violet-50/40 p-4">
+            <figure key={review.id} className="min-w-[300px] snap-start rounded-2xl border border-slate-100 bg-gradient-to-b from-white to-primary-50/40 p-4">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-violet-600 to-indigo-700 text-xs font-black text-white">{review.initials}</span>
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-primary-600 to-primary-700 text-xs font-black text-white">{review.initials}</span>
                 <span className="min-w-0">
                   <figcaption className="truncate text-xs font-extrabold text-slate-900">{review.author}</figcaption>
                   {review.verified && <span className="flex items-center gap-1 text-[9px] font-bold text-emerald-600">✓ Verified purchase</span>}
@@ -134,17 +134,17 @@ export function DiscoverSection({ items, loading }: { items: EnterpriseDiscoverI
           <h2 className="text-sm font-extrabold text-slate-900">Discover</h2>
           <p className="mt-0.5 text-[10px] text-slate-500">Buying guides, seller stories and marketplace news.</p>
         </div>
-        <Link href="/blog" className="shrink-0 rounded-full border border-violet-200 px-3 py-1.5 text-[10px] font-bold text-violet-700 transition hover:bg-violet-50">Visit the Blog</Link>
+        <Link href="/blog" className="shrink-0 rounded-full border border-primary-200 px-3 py-1.5 text-[10px] font-bold text-primary-700 transition hover:bg-primary-50">Visit the Blog</Link>
       </div>
       {loading ? (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{Array.from({ length: 4 }).map((_, index) => <div key={index} className="h-32 animate-pulse rounded-xl bg-slate-100" />)}</div>
       ) : items.length ? (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {items.map(item => (
-            <Link key={item.id} href={item.href} className="group rounded-xl border border-slate-100 bg-slate-50/50 p-4 transition hover:-translate-y-0.5 hover:border-violet-300 hover:bg-white hover:shadow-lg">
+            <Link key={item.id} href={item.href} className="group rounded-xl border border-slate-100 bg-slate-50/50 p-4 transition hover:-translate-y-0.5 hover:border-primary-300 hover:bg-white hover:shadow-lg">
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-lg shadow-sm ring-1 ring-slate-100 transition group-hover:scale-110">{item.icon}</span>
-              <p className="mt-2.5 text-[9px] font-black uppercase tracking-widest text-violet-600">{item.kind}</p>
-              <h3 className="mt-1 line-clamp-2 text-xs font-extrabold leading-4 text-slate-900 group-hover:text-violet-700">{item.title}</h3>
+              <p className="mt-2.5 text-[9px] font-black uppercase tracking-widest text-primary-600">{item.kind}</p>
+              <h3 className="mt-1 line-clamp-2 text-xs font-extrabold leading-4 text-slate-900 group-hover:text-primary-700">{item.title}</h3>
               {item.description && <p className="mt-1 line-clamp-2 text-[9px] leading-4 text-slate-500">{item.description}</p>}
             </Link>
           ))}

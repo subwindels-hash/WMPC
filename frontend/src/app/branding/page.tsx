@@ -38,9 +38,9 @@ export default function BrandingPage() {
             <p>
               The official lockup — shopping trolley, WINDELS wordmark and &ldquo;MarketPlace Community&rdquo; — sits on the
               brand orange field (<code>#E67817</code>) and is used everywhere on white and dark surfaces. Interface
-              chrome keeps the deep violet and slate neutrals, with semantic accent colours reserved for status and
-              calls to action. Typography uses the agreed sans-serif stack with generous hierarchy and accessible
-              contrast.
+              chrome is built from that same brand orange — deep burnt-orange actions on light surfaces — with slate
+              neutrals for text and structure, and semantic status colours reserved for feedback. Typography uses the
+              agreed sans-serif stack with generous hierarchy and accessible contrast.
             </p>
           ),
         },
@@ -48,16 +48,16 @@ export default function BrandingPage() {
           heading: 'Footer signature',
           body: (
             <p>
-              Every web and app surface uses the same global footer signature: <em>Proudly powered by WIL.®</em> and the
-              dynamically generated <em>© WINDELS GROUP</em> year. The signature adapts responsively from horizontal to
-              stacked on narrow screens.
+              Every web and app surface uses the same global footer signature: <em>© Windels Marketplace Community
+              (WMPC)</em> with <em>Proudly powered by WINDELS GROUP &amp; COMPANY</em> beneath it, using the dynamically
+              generated year. The signature adapts responsively from horizontal to stacked on narrow screens.
             </p>
           ),
         },
       ]}
     >
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-violet-700">Signature preview</p>
+        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary-700">Signature preview</p>
         <h2 className="mt-1 text-base font-extrabold">Global branding footer</h2>
         <div className="mt-4 overflow-hidden rounded-xl border border-slate-200">
           <GlobalBrandingFooter theme="light" layout="responsive" />

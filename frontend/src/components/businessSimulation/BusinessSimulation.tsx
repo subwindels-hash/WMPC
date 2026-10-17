@@ -70,7 +70,7 @@ export default function BusinessSimulation() {
           </div>
         </div>
       </div>
-      <div className="border rounded p-4 bg-indigo-50 dark:bg-indigo-900/10">
+      <div className="border rounded p-4 bg-primary-50 dark:bg-primary-900/10">
         <h4 className="font-semibold text-sm">Batch 2 — Scenario Comparison &amp; Impact Analysis</h4>
         <div className="text-xs mt-2 space-y-1">
           <div>Scenario A: ₦100k revenue / risk 5 • Scenario B: ₦80k / risk 1 → best <b>A</b>, safest <b>B</b> (scenarioCompare)</div>

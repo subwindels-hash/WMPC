@@ -17,7 +17,7 @@ export default function ShowLoveButton({ productId, vendorId }: { productId: num
   if (!authenticated) {
     return (
       <p className="text-xs text-slate-600">
-        <Link href={`/login?redirect=${encodeURIComponent(`/products/${productId}`)}`} className="font-bold text-violet-700 hover:underline">
+        <Link href={`/login?redirect=${encodeURIComponent(`/products/${productId}`)}`} className="font-bold text-primary-700 hover:underline">
           Sign in to like products or follow this seller
         </Link>
       </p>

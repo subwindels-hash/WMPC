@@ -76,17 +76,17 @@ export function B2BHero({ config, loading = false }: { config?: B2BHeroConfig; l
       <div className="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-950/45 to-transparent" />
       <div className="relative z-10 flex flex-col justify-center px-6 py-8 sm:px-10 sm:py-12 lg:px-14" style={{ minHeight: '220px' }}>
         <div className="max-w-lg">
-          <p className="text-[10px] font-black uppercase tracking-[0.25em] text-violet-300">{slide.eyebrow}</p>
+          <p className="text-[10px] font-black uppercase tracking-[0.25em] text-primary-300">{slide.eyebrow}</p>
           <h1 className="mt-2 text-xl font-black leading-[1.08] tracking-tight text-white sm:text-3xl lg:text-4xl">{slide.heading}</h1>
           <p className="mt-3 hidden max-w-md text-xs leading-5 text-slate-200 sm:block">{slide.description}</p>
-          <Link href={slide.ctaUrl} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 text-xs font-extrabold text-slate-900 shadow-lg transition hover:-translate-y-0.5 hover:bg-violet-50">{slide.ctaText}<MarketplaceIcon name="arrowRight" className="h-4 w-4" /></Link>
+          <Link href={slide.ctaUrl} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 text-xs font-extrabold text-slate-900 shadow-lg transition hover:-translate-y-0.5 hover:bg-primary-50">{slide.ctaText}<MarketplaceIcon name="arrowRight" className="h-4 w-4" /></Link>
         </div>
       </div>
       <div className="absolute right-3 top-3 z-20 flex gap-1.5">
         <button onClick={() => setIndex(value => (value - 1 + slides.length) % slides.length)} aria-label="Previous campaign" className="flex h-8 w-8 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur transition hover:bg-black/60"><MarketplaceIcon name="chevronLeft" className="h-4 w-4" /></button>
         <button onClick={() => setIndex(value => (value + 1) % slides.length)} aria-label="Next campaign" className="flex h-8 w-8 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur transition hover:bg-black/60"><MarketplaceIcon name="chevronRight" className="h-4 w-4" /></button>
       </div>
-      <div className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 gap-2">{slides.map((_, dot) => <button key={dot} onClick={() => setIndex(dot)} aria-label={`Show campaign ${dot + 1}`} aria-current={dot === index ? 'true' : undefined} className={`h-1.5 rounded-full transition-all ${dot === index ? 'w-6 bg-violet-400' : 'w-1.5 bg-white/50'}`} />)}</div>
+      <div className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 gap-2">{slides.map((_, dot) => <button key={dot} onClick={() => setIndex(dot)} aria-label={`Show campaign ${dot + 1}`} aria-current={dot === index ? 'true' : undefined} className={`h-1.5 rounded-full transition-all ${dot === index ? 'w-6 bg-primary-400' : 'w-1.5 bg-white/50'}`} />)}</div>
     </section>
   );
 }
@@ -103,9 +103,9 @@ export function QuickLinks() {
     <section aria-label="Quick marketplace links" className="rounded-xl border border-slate-200 bg-white px-2 py-3 shadow-sm">
       <div className="grid grid-cols-4 gap-1 sm:grid-cols-6 lg:grid-cols-12">
         {QUICK_LINKS.map(([icon, label, href]) => (
-          <Link key={label} href={href} className="group flex min-w-0 flex-col items-center gap-1 rounded-lg px-1 py-2 text-center transition hover:bg-violet-50">
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-slate-50 to-violet-50 text-base ring-1 ring-slate-100 transition group-hover:ring-violet-300">{icon}</span>
-            <span className="w-full truncate text-[9px] font-semibold text-slate-700 group-hover:text-violet-700">{label}</span>
+          <Link key={label} href={href} className="group flex min-w-0 flex-col items-center gap-1 rounded-lg px-1 py-2 text-center transition hover:bg-primary-50">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-slate-50 to-primary-50 text-base ring-1 ring-slate-100 transition group-hover:ring-primary-300">{icon}</span>
+            <span className="w-full truncate text-[9px] font-semibold text-slate-700 group-hover:text-primary-700">{label}</span>
           </Link>
         ))}
       </div>
@@ -121,16 +121,16 @@ export function CategoriesForYou({ categories, loading }: { categories: HomeCate
           <h2 className="text-sm font-extrabold text-slate-900">Categories for You</h2>
           <p className="mt-0.5 text-[10px] text-slate-500">Browse the marketplace by department — curated from your activity.</p>
         </div>
-        <Link href="/products" className="shrink-0 rounded-full border border-violet-200 px-3 py-1.5 text-[10px] font-bold text-violet-700 transition hover:bg-violet-50">All Categories</Link>
+        <Link href="/products" className="shrink-0 rounded-full border border-primary-200 px-3 py-1.5 text-[10px] font-bold text-primary-700 transition hover:bg-primary-50">All Categories</Link>
       </div>
       {loading ? (
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-8">{Array.from({ length: 16 }).map((_, index) => <div key={index} className="h-20 animate-pulse rounded-xl bg-slate-100" />)}</div>
       ) : categories.length ? (
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-8">
           {categories.slice(0, 16).map((category, index) => (
-            <Link key={category.id} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} className={`group rounded-xl p-3 text-center ring-1 ring-slate-100 transition hover:-translate-y-0.5 hover:shadow-md ${index % 2 ? 'bg-gradient-to-b from-slate-50 to-violet-50/60' : 'bg-gradient-to-b from-violet-50/60 to-slate-50'}`}>
+            <Link key={category.id} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} className={`group rounded-xl p-3 text-center ring-1 ring-slate-100 transition hover:-translate-y-0.5 hover:shadow-md ${index % 2 ? 'bg-gradient-to-b from-slate-50 to-primary-50/60' : 'bg-gradient-to-b from-primary-50/60 to-slate-50'}`}>
               <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-white text-xl shadow-sm ring-1 ring-slate-100 transition group-hover:scale-110">{category.icon || '◈'}</span>
-              <strong className="mt-1.5 block truncate text-[9px] font-bold text-slate-800 group-hover:text-violet-700">{category.name}</strong>
+              <strong className="mt-1.5 block truncate text-[9px] font-bold text-slate-800 group-hover:text-primary-700">{category.name}</strong>
               <span className="text-[8px] text-slate-400">{index % 3 === 0 ? 'Trending' : index % 3 === 1 ? 'New' : 'Top rated'}</span>
             </Link>
           ))}

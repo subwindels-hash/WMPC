@@ -22,7 +22,7 @@ export default function EnterpriseFooter() {
             <p className="mt-4 max-w-sm text-xs leading-5 text-slate-400">Windels Marketplace Community connects shoppers with trusted vendors, creators and service providers — physical products, digital goods, livestream commerce and local services in one ecosystem.</p>
             <div className="mt-5 flex items-center gap-2">
               {['𝕏', 'f', 'in', '▶', 'ig'].map((icon, index) => (
-                <Link key={index} href="/" aria-label={`WMPC social link ${index + 1}`} className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/8 text-sm font-bold text-slate-300 ring-1 ring-white/10 transition hover:bg-violet-700 hover:text-white">{icon}</Link>
+                <Link key={index} href="/" aria-label={`WMPC social link ${index + 1}`} className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/8 text-sm font-bold text-slate-300 ring-1 ring-white/10 transition hover:bg-primary-800 hover:text-white">{icon}</Link>
               ))}
             </div>
             <div className="mt-6 flex flex-wrap items-center gap-2">
@@ -36,7 +36,7 @@ export default function EnterpriseFooter() {
                 <h3 className="text-[10px] font-black uppercase tracking-widest text-white">{column.title}</h3>
                 <ul className="mt-3 space-y-2">
                   {column.links.map(([label, href]) => (
-                    <li key={label}><Link href={href} className="text-[11px] text-slate-400 transition hover:text-violet-300">{label}</Link></li>
+                    <li key={label}><Link href={href} className="text-[11px] text-slate-400 transition hover:text-primary-300">{label}</Link></li>
                   ))}
                 </ul>
               </div>

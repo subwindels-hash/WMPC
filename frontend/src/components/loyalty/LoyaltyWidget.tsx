@@ -27,7 +27,7 @@ export default function LoyaltyWidget() {
     BRONZE: 'bg-amber-100 text-amber-700',
     SILVER: 'bg-gray-200 text-gray-700',
     GOLD: 'bg-yellow-100 text-yellow-700',
-    PLATINUM: 'bg-indigo-100 text-indigo-700',
+    PLATINUM: 'bg-primary-100 text-primary-700',
   };
 
   return (

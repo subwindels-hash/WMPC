@@ -23,7 +23,7 @@ interface MyCard {
 const statusColor: Record<string, string> = {
   PENDING: 'bg-yellow-100 text-yellow-800', PROCESSING: 'bg-blue-100 text-blue-800',
   FULFILLED: 'bg-green-100 text-green-800', DELIVERED: 'bg-green-100 text-green-800',
-  FAILED: 'bg-red-100 text-red-800', CANCELLED: 'bg-gray-100 text-gray-600', REFUNDED: 'bg-purple-100 text-purple-800',
+  FAILED: 'bg-red-100 text-red-800', CANCELLED: 'bg-gray-100 text-gray-600', REFUNDED: 'bg-slate-100 text-slate-700',
 };
 
 export default function MyExternalGiftCardsPage() {

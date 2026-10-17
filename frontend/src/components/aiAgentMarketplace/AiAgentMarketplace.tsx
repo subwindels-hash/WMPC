@@ -58,7 +58,7 @@ export default function AiAgentMarketplace() {
           {listings.length === 0 && <div className="text-gray-500">AgentListing (10 types) draws capabilities from Step 181 agent categories; per-agent permissions at install (AgentInstallation granted_permissions); approval gate: {app.approved ? '✓' : `✗ ${app.reasons.join('; ')}`}. Revenue share at 20%: ₦{rs.gross} gross → platform ₦{rs.platform}, publisher ₦{rs.publisher}.</div>}
         </div>
       </div>
-      <div className="border rounded p-4 bg-indigo-50 dark:bg-indigo-900/10">
+      <div className="border rounded p-4 bg-primary-50 dark:bg-primary-900/10">
         <h4 className="font-semibold text-sm">Batch 2 — Install Permission Review &amp; Revenue Analytics</h4>
         <div className="text-xs mt-2 space-y-1">
           <div>Install grants <b>{permissions}</b> — per-agent permissions reviewed at install time (AgentInstallation granted_permissions); listingApproval requires declared permissions.</div>

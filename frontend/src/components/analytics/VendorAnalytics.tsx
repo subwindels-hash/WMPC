@@ -68,7 +68,7 @@ export default function VendorAnalytics() {
               <XAxis dataKey="date" tick={{ fontSize: 11 }} />
               <YAxis tick={{ fontSize: 11 }} />
               <Tooltip formatter={(v: any) => formatNaira(Number(v))} />
-              <Line type="monotone" dataKey="revenue" stroke="#4f46e5" strokeWidth={2} />
+              <Line type="monotone" dataKey="revenue" stroke="#e67817" strokeWidth={2} />
             </LineChart>
           </ResponsiveContainer>
         )}
@@ -105,7 +105,7 @@ export default function VendorAnalytics() {
             <XAxis dataKey="name" tick={{ fontSize: 11 }} />
             <YAxis tick={{ fontSize: 11 }} />
             <Tooltip />
-            <Bar dataKey="count" fill="#8b5cf6" radius={[6, 6, 0, 0]} />
+            <Bar dataKey="count" fill="#f0b429" radius={[6, 6, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
       </div>

@@ -27,7 +27,7 @@ export default function B2BPage() {
       path="/b2b"
       actions={
         <>
-          <Link href="/contact" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-violet-100">Request a quote</Link>
+          <Link href="/contact" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-primary-100">Request a quote</Link>
           <Link href="/products?wholesale=1" className="rounded-lg bg-white/10 px-5 py-2.5 text-xs font-bold text-white ring-1 ring-white/20 transition hover:bg-white/20">Browse wholesale</Link>
         </>
       }
@@ -55,7 +55,7 @@ export default function B2BPage() {
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {STEPS.map(([number, title, copy]) => (
             <div key={title} className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-violet-700 text-[10px] font-black text-white">{number}</span>
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary-700 text-[10px] font-black text-white">{number}</span>
               <h3 className="mt-2 text-xs font-extrabold text-slate-900">{title}</h3>
               <p className="mt-1 text-[11px] leading-5 text-slate-600">{copy}</p>
             </div>
@@ -68,12 +68,12 @@ export default function B2BPage() {
           <h2 className="text-base font-extrabold text-slate-900">Popular sourcing categories</h2>
           <div className="mt-3 flex flex-wrap gap-2">
             {['Electronics', 'Industrial equipment', 'Building materials', 'Agriculture & food', 'Fashion & textiles', 'Packaging', 'Office supplies', 'Solar & energy'].map((category) => (
-              <Link key={category} href={`/search?q=${encodeURIComponent(category)}`} className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:border-violet-300 hover:text-violet-700">
+              <Link key={category} href={`/search?q=${encodeURIComponent(category)}`} className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:border-primary-300 hover:text-primary-700">
                 {category}
               </Link>
             ))}
           </div>
-          <Link href="/categories" className="mt-4 inline-block text-[11px] font-bold text-violet-700 hover:underline">View all categories →</Link>
+          <Link href="/categories" className="mt-4 inline-block text-[11px] font-bold text-primary-700 hover:underline">View all categories →</Link>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <h2 className="text-base font-extrabold text-slate-900">Already buying on WMPC?</h2>
@@ -81,7 +81,7 @@ export default function B2BPage() {
             Sign in to manage your organisation, teams, quotes, purchase orders and invoices.
           </p>
           <div className="mt-4 flex flex-col gap-2">
-            <Link href="/login?redirect=%2Fb2b" className="rounded-lg bg-violet-700 px-4 py-2 text-center text-xs font-bold text-white hover:bg-violet-600">Sign in to your organisation</Link>
+            <Link href="/login?redirect=%2Fb2b" className="rounded-lg bg-primary-700 px-4 py-2 text-center text-xs font-bold text-white hover:bg-primary-700">Sign in to your organisation</Link>
             <Link href="/sell" className="rounded-lg border border-slate-300 px-4 py-2 text-center text-xs font-bold text-slate-800 hover:bg-slate-50">Become a supplier</Link>
           </div>
         </div>

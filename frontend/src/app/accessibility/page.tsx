@@ -58,8 +58,8 @@ export default function Page() {
           heading: 'Tell us about a barrier',
           body: (
             <p>
-              Email our accessibility team through <a className="font-semibold text-violet-700 underline" href="/contact">Contact</a> or open a{' '}
-              <a className="font-semibold text-violet-700 underline" href="/support">support request</a> (signed-in customers).
+              Email our accessibility team through <a className="font-semibold text-primary-700 underline" href="/contact">Contact</a> or open a{' '}
+              <a className="font-semibold text-primary-700 underline" href="/support">support request</a> (signed-in customers).
               Please include the page, device and assistive technology you used. We aim to acknowledge accessibility
               reports within two business days.
             </p>

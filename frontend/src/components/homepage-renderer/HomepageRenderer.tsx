@@ -38,7 +38,7 @@ function ResolverSkeleton() {
   return (
     <div className="flex min-h-[70vh] items-center justify-center bg-[#f7f7fb]" role="status" aria-label="Loading homepage">
       <div className="flex flex-col items-center gap-3">
-        <div className="h-11 w-16 animate-pulse rounded-xl bg-violet-200" />
+        <div className="h-11 w-16 animate-pulse rounded-xl bg-primary-200" />
         <div className="h-2.5 w-40 animate-pulse rounded bg-slate-200" />
         <div className="h-2 w-28 animate-pulse rounded bg-slate-200" />
         <span className="sr-only">Loading homepage</span>

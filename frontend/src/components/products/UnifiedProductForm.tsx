@@ -127,7 +127,7 @@ export default function UnifiedProductForm({ onSubmit, initial }: Props) {
       )}
 
       {type === 'MEMBERSHIP' && (
-        <div className="border rounded p-4 bg-purple-50 dark:bg-purple-900/10 space-y-3">
+        <div className="border rounded p-4 bg-primary-50 dark:bg-primary-900/10 space-y-3">
           <h4 className="font-semibold">Membership — tiers + benefits (reuses Step 11 billing + Step 157 tiering)</h4>
           <div className="grid md:grid-cols-2 gap-3">
             <input className="border rounded p-2" placeholder="Tier name e.g. Gold" value={tierName} onChange={e => setTierName(e.target.value)} />
