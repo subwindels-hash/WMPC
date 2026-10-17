@@ -1,0 +1,31 @@
+{
+  "generatedAt": "2026-10-17T21:39:50.908Z",
+  "placement": "Complete RFQ section directly below Explore WMPC apps and integrations",
+  "checks": [
+    {
+      "width": 360,
+      "rfqDirectlyBelowApps": true,
+      "rfqRenderedOnce": true
+    },
+    {
+      "width": 390,
+      "rfqDirectlyBelowApps": true,
+      "rfqRenderedOnce": true
+    },
+    {
+      "width": 768,
+      "rfqDirectlyBelowApps": true,
+      "rfqRenderedOnce": true
+    },
+    {
+      "width": 1024,
+      "rfqDirectlyBelowApps": true,
+      "rfqRenderedOnce": true
+    },
+    {
+      "width": 1440,
+      "rfqDirectlyBelowApps": true,
+      "rfqRenderedOnce": true
+    }
+  ]
+}

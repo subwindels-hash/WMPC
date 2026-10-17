@@ -1,37 +1,42 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import api from '@/lib/api';
+import styles from '@/components/marketplace/marketplace.module.css';
 
-interface Props {
-  inventory?: {
-    quantity: number;
-    reserved: number;
-    available: number;
-    incoming: number;
-    damaged: number;
-    low_stock_threshold: number;
-    restock_threshold: number;
-  };
+export interface ProductInventory {
+  quantity: number;
+  reserved: number;
+  available: number;
+  incoming: number;
+  damaged: number;
+  low_stock_threshold: number;
+  restock_threshold: number;
 }
+const fields = [['quantity', 'Quantity'], ['reserved', 'Reserved'], ['available', 'Available'], ['incoming', 'Incoming'], ['damaged', 'Damaged'], ['low_stock_threshold', 'Low-stock threshold']] as const;
 
-export default function InventoryPanel({ inventory }: Props) {
-  const inv = inventory ?? { quantity: 100, reserved: 5, available: 95, incoming: 20, damaged: 0, low_stock_threshold: 5, restock_threshold: 10 };
-  const isLow = inv.available <= inv.low_stock_threshold;
-  const shouldRestock = inv.available <= inv.restock_threshold;
-
-  return (
-    <div className="border rounded p-4 space-y-3">
-      <h4 className="font-semibold">Inventory Engine — quantity / reserved / available / incoming / damaged / returned / safety / min / max / low-stock / restock</h4>
-      <div className="grid grid-cols-3 md:grid-cols-6 gap-3 text-center">
-        <div className="bg-gray-50 dark:bg-gray-800 p-3 rounded"><div className="text-[10px] text-gray-500">QUANTITY</div><div className="font-bold">{inv.quantity}</div></div>
-        <div className="bg-yellow-50 dark:bg-yellow-900/10 p-3 rounded"><div className="text-[10px] text-gray-500">RESERVED</div><div className="font-bold">{inv.reserved}</div></div>
-        <div className={`p-3 rounded ${isLow ? 'bg-red-100 dark:bg-red-900/20' : 'bg-green-50 dark:bg-green-900/10'}`}><div className="text-[10px] text-gray-500">AVAILABLE</div><div className="font-bold">{inv.available}</div></div>
-        <div className="bg-blue-50 dark:bg-blue-900/10 p-3 rounded"><div className="text-[10px] text-gray-500">INCOMING</div><div className="font-bold">{inv.incoming}</div></div>
-        <div className="bg-red-50 dark:bg-red-900/10 p-3 rounded"><div className="text-[10px] text-gray-500">DAMAGED</div><div className="font-bold">{inv.damaged}</div></div>
-        <div className="bg-primary-50 dark:bg-primary-900/10 p-3 rounded"><div className="text-[10px] text-gray-500">LOW THRESH</div><div className="font-bold">{inv.low_stock_threshold}</div></div>
-      </div>
-      {isLow && <div className="text-xs bg-red-100 dark:bg-red-900/20 text-red-700 dark:text-red-300 p-2 rounded">⚠️ Low stock — triggers restock workflow (Step 139 Workflow Automation). Reuses existing Warehouse (Step 132).</div>}
-      {shouldRestock && !isLow && <div className="text-xs bg-yellow-100 dark:bg-yellow-900/20 text-yellow-700 dark:text-yellow-300 p-2 rounded">📦 Restock recommended — safety stock check.</div>}
-      <div className="text-xs text-gray-500">FIFO/LIFO, batch/lot tracking, serial numbers, expiration dates — via `product_batches` + `product_serial_numbers` tables. Warehouse bin/shelf via `warehouses` + `warehouse_items`.</div>
-    </div>
-  );
+/** Existing owner-protected inventory service; no fictional stock or adjustments.
+ * Its GET initializes the ledger from catalog stock when no ledger exists. */
+export default function InventoryPanel({ productId }: { productId: number }) {
+  const [inventory, setInventory] = useState<ProductInventory | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [revision, setRevision] = useState(0);
+  useEffect(() => {
+    let cancelled = false; const controller = new AbortController();
+    setLoading(true); setError(''); setInventory(null);
+    api.get(`/catalog/inventory/${productId}`, { signal: controller.signal }).then(response => {
+      const value = response.data?.data;
+      if (!value || !fields.every(([key]) => typeof value[key] === 'number' && Number.isFinite(value[key]))) throw new Error('Invalid inventory response');
+      if (!cancelled) setInventory(value);
+    }).catch(() => { if (!cancelled) setError('Inventory records could not be loaded. No stock values have been substituted.'); }).finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; controller.abort(); };
+  }, [productId, revision]);
+  return <section className={styles.panel} aria-label="Product inventory records">
+    <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-sm font-bold">Inventory records</h2><button className={styles.secondary} disabled={loading} onClick={() => setRevision(value => value + 1)}>Refresh inventory</button></div>
+    <p className="my-3 text-xs leading-5 text-neutral-600">Recorded inventory-ledger values, not a live stock guarantee. Catalog stock is shown above; records may differ. The existing service initializes a missing ledger from catalog stock. Checkout remains authoritative.</p>
+    {loading ? <p role="status">Loading inventory…</p> : error ? <p role="alert" className="text-sm text-red-800">{error}</p> : inventory && <>
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">{fields.map(([key, label]) => <div key={key} className="rounded border border-neutral-200 p-3"><dt className="text-xs text-neutral-600">{label}</dt><dd className="mt-1 text-lg font-bold">{inventory[key].toLocaleString()}</dd></div>)}</dl>
+      {inventory.available <= inventory.low_stock_threshold && <p className="mt-3 text-xs font-semibold text-red-800">Recorded availability is at or below the low-stock threshold.</p>}
+    </>}
+  </section>;
 }

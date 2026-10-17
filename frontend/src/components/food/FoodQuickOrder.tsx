@@ -5,13 +5,9 @@ import Link from 'next/link';
 import { useDispatch } from 'react-redux';
 import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
 import { addToCart } from '@/store/cartSlice';
-import { cuisineEmoji } from './demoFoodVendors';
+import { useId } from 'react';
 import { useFoodVendors } from './useFoodVendors';
 import type { FoodDish, FoodVendor } from './food.types';
-
-function deliveryEta(vendor: FoodVendor) {
-  return vendor.prepTimeMinutes + 10;
-}
 
 function ratingLabel(vendor: FoodVendor) {
   return vendor.rating > 0 ? vendor.rating.toFixed(1) : 'New';
@@ -45,17 +41,18 @@ function FoodSkeletons({ count }: { count: number }) {
 }
 
 /**
- * Homepage "Food vendors near you" rail — a compact strip in the same shape as
+ * Homepage "Food vendors · Quick food order" rail — a compact strip in the same shape as
  * the Live Now card: a small square thumbnail, the kitchen name, cuisines,
- * rating + delivery estimate and a one-tap quick add for its first available
+ * rating + published prep time and a one-tap quick add for its first available
  * dish. Full menus live on the /food directory and each vendor's store page.
  */
 export default function FoodQuickOrder({ limit = 4 }: { limit?: number }) {
-  const { vendors, loading, sample } = useFoodVendors(limit);
+  const { vendors, loading, error, retry } = useFoodVendors(limit, false);
+  const headingId = useId();
   const dispatch = useDispatch();
 
   function quickAdd(vendor: FoodVendor, dish: FoodDish) {
-    if (vendor.sample || vendor.id <= 0 || dish.productId <= 0) return;
+    if (vendor.sample || vendor.id <= 0 || !vendor.isOpen || !Number.isSafeInteger(dish.productId) || dish.productId <= 0 || !Number.isSafeInteger(dish.stock) || dish.stock <= 0 || !Number.isFinite(dish.price) || dish.price < 0) return;
     dispatch(
       addToCart({
         productId: dish.productId,
@@ -71,12 +68,12 @@ export default function FoodQuickOrder({ limit = 4 }: { limit?: number }) {
 
   return (
     <section
-      aria-labelledby="food-vendors-heading"
+      aria-labelledby={headingId}
       className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm"
     >
       <div className="flex items-center justify-between gap-2 px-1 pb-2">
-        <h2 id="food-vendors-heading" className="text-sm font-extrabold text-slate-900">
-          Food vendors near you
+        <h2 id={headingId} className="text-sm font-extrabold text-slate-900">
+          Food vendors · Quick food order
         </h2>
         <Link href="/food" aria-label="View all food vendors" className="shrink-0 text-[10px] font-bold text-primary-700">
           See All
@@ -85,10 +82,16 @@ export default function FoodQuickOrder({ limit = 4 }: { limit?: number }) {
 
       {loading ? (
         <FoodSkeletons count={limit} />
+      ) : error ? (
+        <div role="alert" className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-950">
+          <p>{error}</p><button type="button" onClick={retry} className="mt-1 underline">Retry food vendors</button>
+        </div>
+      ) : !vendors.length ? (
+        <p className="rounded-lg bg-slate-50 px-3 py-3 text-xs text-slate-600">No published food menus are available right now. <Link href="/food" className="font-semibold text-primary-700 underline">Browse food vendors</Link></p>
       ) : (
         <div className={RAIL}>
           {vendors.map((vendor) => {
-            const quickDish = vendor.dishes.find((dish) => dish.stock > 0);
+            const quickDish = vendor.dishes.find((dish) => Number.isSafeInteger(dish.productId) && dish.productId > 0 && Number.isSafeInteger(dish.stock) && dish.stock > 0 && Number.isFinite(dish.price) && dish.price >= 0);
             return (
               <div key={vendor.id} className="flex min-w-[270px] items-center gap-2 md:min-w-0">
                 <Link href={menuHref(vendor)} className="group flex min-w-0 flex-1 items-center gap-2">
@@ -97,7 +100,7 @@ export default function FoodQuickOrder({ limit = 4 }: { limit?: number }) {
                       <Image src={vendor.logo} alt="" width={112} height={73} className="h-full w-full object-cover" />
                     ) : (
                       <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center text-3xl drop-shadow-sm">
-                        {cuisineEmoji(vendor)}
+                        <MarketplaceIcon name="shop" className="h-6 w-6 text-amber-800" />
                       </span>
                     )}
                     <span
@@ -122,7 +125,7 @@ export default function FoodQuickOrder({ limit = 4 }: { limit?: number }) {
                       <MarketplaceIcon name="star" className="h-3 w-3 fill-amber-400 text-amber-400" />
                       <span>{ratingLabel(vendor)}</span>
                       <span aria-hidden="true" className="mx-1 text-slate-300">·</span>
-                      <span>⏱ {deliveryEta(vendor)} min</span>
+                      <span>{Number.isFinite(vendor.prepTimeMinutes) && vendor.prepTimeMinutes > 0 ? `${vendor.prepTimeMinutes} min prep` : 'See menu'}</span>
                     </p>
                     <span className="mt-1 inline-flex items-center gap-1 text-[9px] font-bold text-primary-700">
                       {vendor.sample ? 'Browse kitchens' : 'Order now'}
@@ -130,7 +133,7 @@ export default function FoodQuickOrder({ limit = 4 }: { limit?: number }) {
                     </span>
                   </div>
                 </Link>
-                {!vendor.sample && vendor.id > 0 && quickDish && (
+                {!vendor.sample && vendor.id > 0 && vendor.isOpen && quickDish && (
                   <button
                     type="button"
                     onClick={() => quickAdd(vendor, quickDish)}
@@ -147,14 +150,7 @@ export default function FoodQuickOrder({ limit = 4 }: { limit?: number }) {
         </div>
       )}
 
-      {!loading && sample && (
-        <p className="mt-2 border-t border-slate-100 pt-2 text-[9px] leading-4 text-slate-500">
-          These are sample kitchens. Verified food vendors appear here automatically once they publish a menu.{' '}
-          <Link href="/vendor/kitchen" className="font-bold text-amber-700 hover:text-amber-800">
-            Publish your menu →
-          </Link>
-        </p>
-      )}
+
     </section>
   );
 }

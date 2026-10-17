@@ -13,8 +13,9 @@ export default function JsonLd({ data }: { data: Record<string, unknown> | Recor
         <script
           key={i}
           type="application/ld+json"
-          // Structured data is server-shaped JSON we control; safe to inject.
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(obj) }}
+          // Product titles/descriptions can be supplier-provided. Escape tag
+          // openings so strings cannot terminate this script during SSR.
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(obj).replace(/</g, '\\u003c') }}
         />
       ))}
     </>

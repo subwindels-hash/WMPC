@@ -5,7 +5,6 @@ import { store } from '@/store';
 import { Toaster } from 'react-hot-toast';
 import { useEffect } from 'react';
 import GlobalAiAgentChat from '@/components/aiAgent/GlobalAiAgentChat';
-import AnnouncementBar from '@/components/layout/AnnouncementBar';
 import SiteChrome from '@/components/layout/SiteChrome';
 import AuthSession from '@/components/auth/AuthSession';
 import CartSession from '@/components/cart/CartSession';
@@ -29,7 +28,6 @@ export default function Providers({ children }: { children: React.ReactNode }) {
     <Provider store={store}>
       <AuthSession />
       <CartSession />
-      <AnnouncementBar />
       <SiteChrome>{children}</SiteChrome>
       <GlobalAiAgentChat />
       <Toaster

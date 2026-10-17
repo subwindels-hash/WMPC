@@ -8,6 +8,7 @@ import Card from '@/components/ui/Card';
 import Badge from '@/components/ui/Badge';
 import Loading from '@/components/ui/Loading';
 import Link from 'next/link';
+import { formatMoney } from '@/components/marketplace/formatMoney';
 
 const statusVariant = (s: string) => {
   switch (s) {
@@ -23,18 +24,19 @@ const statusVariant = (s: string) => {
 
 export default function OrderList() {
   const dispatch = useDispatch();
-  const { orders, isLoading } = useSelector((state: RootState) => state.orders);
+  const { orders, isLoading, error } = useSelector((state: RootState) => state.orders);
 
   useEffect(() => {
     dispatch(fetchOrders() as any);
   }, [dispatch]);
 
-  const fmt = (val: any) => `₦${Number(val || 0).toLocaleString('en-NG', { minimumFractionDigits: 2 })}`;
 
   if (isLoading) return <Loading text="Loading orders..." />;
 
+  if (error) return <Card title="Orders"><div role="alert"><p className="text-sm text-red-800">{error}. Your order history is unavailable, not empty.</p><button type="button" className="mt-3 rounded border border-neutral-300 px-4 py-2 text-sm" onClick={() => dispatch(fetchOrders() as any)}>Retry orders</button></div></Card>;
+
   return (
-    <Card title="Orders" subtitle="Your order history">
+    <Card title="Orders" subtitle="Your most recent 20 orders. Open Orders & tracking for full history.">
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
@@ -61,8 +63,8 @@ export default function OrderList() {
                   </td>
                   <td className="py-2 px-2 text-gray-500">{o.items?.length || 0} item(s)</td>
                   {/* Session 11 — shipping fee is now real (Session 10 zone rates); show the breakdown */}
-                  <td className="py-2 px-2 text-right text-gray-500">{fmt(o.shipping_fee ?? 0)}</td>
-                  <td className="py-2 px-2 text-right font-medium">{fmt(o.total_amount || o.totalAmount)}</td>
+                  <td className="py-2 px-2 text-right text-gray-500">{formatMoney(o.shipping_fee ?? o.shippingFee ?? 0, o.currency || 'NGN')}</td>
+                  <td className="py-2 px-2 text-right font-medium">{formatMoney(o.total_amount ?? o.totalAmount, o.currency || 'NGN')}</td>
                   <td className="py-2 px-2">
                     <Badge variant={statusVariant(o.status) as any}>{o.status}</Badge>
                   </td>

@@ -59,10 +59,10 @@ const SOURCING_SECTION_LABELS: Record<string, string> = {
 };
 
 const B2B_SECTION_LABELS: Record<string, string> = {
-  hero: 'Hero carousel', quickLinks: 'Quick marketplace links', flashDeals: 'Flash deals',
+  hero: 'Hero carousel', foodVendors: 'Food vendors (quick order)', quickLinks: 'Quick marketplace links', flashDeals: 'Flash deals',
   liveShopping: 'Live shopping', categoriesForYou: 'Categories for you', trending: 'Trending products',
   topDeals: 'Top deals', newArrivals: 'New arrivals', verifiedVendors: 'Verified WMPC vendors',
-  manufacturers: 'Discover manufacturers', wholesale: 'Wholesale & bulk buying', rfq: 'Request for quotation',
+  manufacturers: 'Discover manufacturers', wholesale: 'Wholesale & bulk buying', events: 'Upcoming events & tickets (below bulk buying)', rfq: 'Request for quotation',
   shopWithPhoto: 'Shop with a photo', aiAssistant: 'AI shopping assistant', voiceShopping: 'Voice shopping',
   shopNearYou: 'Shop near you', shopNigeria: 'Shop Nigeria', bestSellers: 'Best sellers',
   inspiration: 'Product inspiration', liveNow: 'Live Now', services: 'Services marketplace',

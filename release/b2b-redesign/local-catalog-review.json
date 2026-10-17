@@ -1,0 +1,67 @@
+{
+  "generatedAt": "2026-10-17T23:29:44.054Z",
+  "environment": "Local production frontend with real local PostgreSQL/backend. No listings seeded. No API mocks.",
+  "api": [
+    {
+      "endpoint": "/api/v1/storefront/feed?limit=4&template=B2B",
+      "status": 200,
+      "success": true,
+      "records": 0
+    },
+    {
+      "endpoint": "/api/v1/food/vendors?limit=4",
+      "status": 200,
+      "success": true,
+      "records": 0
+    }
+  ],
+  "viewports": [
+    {
+      "width": 360,
+      "productSection": true,
+      "foodSection": true,
+      "noCatalogError": true,
+      "noFoodError": true,
+      "noSampleKitchens": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "width": 390,
+      "productSection": true,
+      "foodSection": true,
+      "noCatalogError": true,
+      "noFoodError": true,
+      "noSampleKitchens": true,
+      "noHorizontalOverflow": true,
+      "axeViolations": 0
+    },
+    {
+      "width": 768,
+      "productSection": true,
+      "foodSection": true,
+      "noCatalogError": true,
+      "noFoodError": true,
+      "noSampleKitchens": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "width": 1024,
+      "productSection": true,
+      "foodSection": true,
+      "noCatalogError": true,
+      "noFoodError": true,
+      "noSampleKitchens": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "width": 1440,
+      "productSection": true,
+      "foodSection": true,
+      "noCatalogError": true,
+      "noFoodError": true,
+      "noSampleKitchens": true,
+      "noHorizontalOverflow": true,
+      "axeViolations": 0
+    }
+  ]
+}

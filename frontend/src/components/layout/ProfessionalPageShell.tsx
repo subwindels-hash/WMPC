@@ -46,7 +46,7 @@ export default function ProfessionalPageShell({
           <p className="mt-4 max-w-2xl text-sm leading-6 text-slate-300">{intro}</p>
           <div className="mt-6 flex flex-wrap gap-2 text-[10px] font-bold text-slate-200">
             <span className="rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/15">🌍 Global marketplace</span>
-            <span className="rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/15">🛡️ Buyer protection</span>
+            <span className="rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/15">🛡️ Order support</span>
             <span className="rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/15">🔒 Secure payments</span>
           </div>
         </div>

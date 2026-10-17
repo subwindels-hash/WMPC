@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type { AnchorHTMLAttributes, ReactNode } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import NigeriaServices from '@/components/marketplace-home/NigeriaServices';
 import { analyze } from '../a11y/harness';
 
@@ -37,6 +37,8 @@ const SERVICES = [
   ['Usage', 'USAGE_MONITORING'],
 ] as const;
 
+afterEach(() => { vi.unstubAllGlobals(); });
+
 describe('homepage Nigeria services strip', () => {
   it('renders the Nigeria icon, heading and every service link', () => {
     render(<NigeriaServices />);
@@ -46,6 +48,8 @@ describe('homepage Nigeria services strip', () => {
     for (const [label, type] of SERVICES) {
       const link = screen.getByRole('link', { name: label });
       expect(link).toHaveAttribute('href', `/services?type=${type}`);
+      expect(link.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+      expect(link.querySelector('svg')?.children.length).toBeGreaterThan(0);
     }
 
     expect(screen.getByRole('link', { name: 'See all services' })).toHaveAttribute('href', '/services');
@@ -65,4 +69,42 @@ describe('homepage Nigeria services strip', () => {
     const { container } = render(<NigeriaServices />);
     expect(await analyze(container)).toEqual([]);
   });
+  it('scrolls left and right with visible controls and disables the reached end', () => {
+    render(<NigeriaServices />);
+    const rail = screen.getByTestId('nigeria-services-rail');
+    const scrollBy = vi.fn();
+    Object.defineProperties(rail, { clientWidth: { value: 400, configurable: true }, scrollWidth: { value: 2400, configurable: true }, scrollBy: { value: scrollBy, configurable: true } });
+    fireEvent.scroll(rail);
+    const left = screen.getByRole('button', { name: 'Scroll Nigeria services left' });
+    const right = screen.getByRole('button', { name: 'Scroll Nigeria services right' });
+    expect(left).toBeDisabled(); expect(right).toBeEnabled();
+    fireEvent.click(right); expect(scrollBy).toHaveBeenLastCalledWith({ left: 300, behavior: 'smooth' });
+    rail.scrollLeft = 300; fireEvent.scroll(rail); fireEvent.click(left);
+    expect(scrollBy).toHaveBeenLastCalledWith({ left: -300, behavior: 'smooth' });
+    rail.scrollLeft = 2000; fireEvent.scroll(rail);
+    expect(right).toBeDisabled(); expect(left).toBeEnabled();
+  });
+  it('provides native keyboard-accessible arrow buttons and respects reduced motion', () => {
+    vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: true })));
+    render(<NigeriaServices />); const rail = screen.getByTestId('nigeria-services-rail'); const scrollBy = vi.fn();
+    Object.defineProperties(rail, { scrollBy: { value: scrollBy, configurable: true }, clientWidth: { value: 100, configurable: true }, scrollWidth: { value: 2400, configurable: true } });
+    fireEvent.scroll(rail);
+    const right = screen.getByRole('button', { name: 'Scroll Nigeria services right' });
+    const left = screen.getByRole('button', { name: 'Scroll Nigeria services left' });
+    expect(right.tagName).toBe('BUTTON'); expect(left.tagName).toBe('BUTTON');
+    fireEvent.click(right);
+    expect(scrollBy).toHaveBeenLastCalledWith({ left: 160, behavior: 'auto' });
+    rail.scrollLeft = 160; fireEvent.scroll(rail); fireEvent.click(left);
+    expect(scrollBy).toHaveBeenLastCalledWith({ left: -160, behavior: 'auto' });
+  });
+  it('updates controls after a viewport resize without wrapping the icons', () => {
+    render(<NigeriaServices />); const rail = screen.getByTestId('nigeria-services-rail');
+    Object.defineProperties(rail, { clientWidth: { value: 400, configurable: true }, scrollWidth: { value: 2400, configurable: true } });
+    fireEvent(window, new Event('resize'));
+    expect(screen.getByRole('button', { name: 'Scroll Nigeria services right' })).toBeEnabled();
+    expect(rail).toHaveClass('flex-nowrap');
+    expect(rail.querySelectorAll('a')).toHaveLength(24);
+    for (const link of rail.querySelectorAll('a')) expect(link).toHaveClass('shrink-0');
+  });
+
 });

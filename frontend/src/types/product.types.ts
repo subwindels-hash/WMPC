@@ -2,6 +2,7 @@ export interface ProductCategory {
   id: number;
   name: string;
   slug: string;
+  children?: ProductCategory[];
 }
 
 export interface ProductVendor {

@@ -51,7 +51,7 @@ export default function GlobalAiAgentChat() {
     } finally { setBusy(false); }
   }
 
-  return <div className="fixed bottom-3 right-4 z-[100] sm:right-6">
+  return <div className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-4 z-[100] sm:right-6 lg:bottom-1">
     {open && <section className="mb-3 flex h-[min(620px,75vh)] w-[min(390px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-primary-200 bg-white shadow-2xl" role="dialog" aria-label="WMPC AI Agent chat">
       <header className="flex items-center justify-between bg-gradient-to-r from-primary-800 to-primary-700 p-4 text-white">
         <div className="flex items-center gap-3"><Image src="/brand/wmpc-ai-agent.png" alt="WMPC AI Agent" width={44} height={44} className="rounded-full border-2 border-white/70" priority/><div><strong className="block text-sm">WMPC AI Agent</strong><span className="text-[10px] text-primary-100">Private local intelligence · inside WMPC</span></div></div>

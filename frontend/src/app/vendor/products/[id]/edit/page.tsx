@@ -4,6 +4,10 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import toast from 'react-hot-toast';
+import { useSelector } from 'react-redux';
+import type { RootState } from '@/store';
+import { formatMoney } from '@/components/marketplace/formatMoney';
+import styles from '@/components/marketplace/marketplace.module.css';
 import VariationManager from '@/components/products/VariationManager';
 import MediaManager from '@/components/products/MediaManager';
 import InventoryPanel from '@/components/products/InventoryPanel';
@@ -11,7 +15,15 @@ import UnifiedProductForm from '@/components/products/UnifiedProductForm';
 import AdvancedLocationSelector from '@/components/location/AdvancedLocationSelector';
 import api from '@/lib/api';
 
-const APPROVAL_STATES = ['PENDING_REVIEW', 'APPROVED', 'PUBLISHED', 'FEATURED', 'ARCHIVED', 'REJECTED', 'DRAFT'];
+// Presentation subset of productApproval.service's state machine. The server
+// remains authoritative; reviewer-only approval/rejection/featuring is not offered.
+const VENDOR_TRANSITIONS: Record<string, string[]> = {
+  DRAFT: ['PENDING_REVIEW', 'ARCHIVED'], PENDING_REVIEW: ['DRAFT'],
+  APPROVED: ['PUBLISHED', 'ARCHIVED'], PUBLISHED: ['ACTIVE', 'INACTIVE', 'DRAFT', 'ARCHIVED'],
+  ACTIVE: ['PUBLISHED', 'INACTIVE', 'ARCHIVED'], FEATURED: ['PUBLISHED', 'ACTIVE', 'ARCHIVED'],
+  REJECTED: ['DRAFT', 'PENDING_REVIEW'], INACTIVE: ['DRAFT', 'PENDING_REVIEW', 'ACTIVE', 'PUBLISHED'],
+  OUT_OF_STOCK: ['ACTIVE', 'INACTIVE', 'ARCHIVED'], ARCHIVED: ['DRAFT'],
+};
 
 const EXTENSIONS: Array<[string, string]> = [
   ['service_extension', 'Service details'],
@@ -23,7 +35,7 @@ const EXTENSIONS: Array<[string, string]> = [
 ];
 
 function humanize(value: string) {
-  return value.replace(/_/g, ' ').replace(/\b\w/g, (character) => character.toUpperCase());
+  return value.toLowerCase().replace(/_/g, ' ').replace(/\b\w/g, (character) => character.toUpperCase());
 }
 
 function formatValue(value: unknown): string {
@@ -41,7 +53,7 @@ function ExtensionCard({ name, data }: { name: string; data: Record<string, unkn
       <dl className="mt-3 grid gap-2 text-xs sm:grid-cols-2">
         {Object.entries(data).map(([key, value]) => (
           <div key={key} className="rounded-lg bg-slate-50 px-3 py-2">
-            <dt className="text-[9px] font-black uppercase tracking-wide text-slate-400">{humanize(key)}</dt>
+            <dt className="text-[9px] font-black uppercase tracking-wide text-slate-600">{humanize(key)}</dt>
             <dd className="mt-0.5 break-words text-slate-700">{formatValue(value)}</dd>
           </div>
         ))}
@@ -53,33 +65,53 @@ function ExtensionCard({ name, data }: { name: string; data: Record<string, unkn
 export default function EditProductPage() {
   const params = useParams();
   const id = String(params.id);
+  const productId = Number(id);
+  const userId = useSelector((state: RootState) => state.auth.user?.id);
   const [product, setProduct] = useState<any>(null);
   const [seo, setSeo] = useState<any>(null);
   const [approvalNote, setApprovalNote] = useState('');
   const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState('');
+  const [transitionError, setTransitionError] = useState('');
+  const [revision, setRevision] = useState(0);
 
   useEffect(() => {
-    api.get(`/unified-products/${id}`).then((response) => setProduct(response.data?.data ?? response.data)).catch(() => toast.error('Could not load this product'));
-    api.get(`/catalog/seo/${id}`).then((response) => setSeo(response.data?.data ?? response.data)).catch(() => setSeo(null));
-  }, [id]);
+    let cancelled = false; const controller = new AbortController();
+    setProduct(null); setSeo(null); setLoadError(''); setTransitionError('');
+    if (!Number.isSafeInteger(productId) || productId <= 0) { setLoadError('Invalid product reference.'); return; }
+    if (!userId) return;
+    api.get(`/unified-products/${productId}`, { signal: controller.signal }).then(response => {
+      const value = response.data?.data;
+      if (!value || value.id !== productId) throw new Error('Product unavailable');
+      if (value.vendor_id !== userId) throw new Error('You can only manage your own products.');
+      if (!cancelled) setProduct(value);
+    }).catch(() => { if (!cancelled) setLoadError('This product could not be opened for editing. It may be unavailable, belong to another supplier, or your connection may be offline.'); });
+    api.get(`/catalog/seo/${productId}`, { signal: controller.signal }).then(response => { if (!cancelled) setSeo(response.data?.data ?? null); }).catch(() => undefined);
+    return () => { cancelled = true; controller.abort(); };
+  }, [productId, userId, revision]);
 
   async function transition(to: string) {
-    setBusy(true);
+    if (busy || !VENDOR_TRANSITIONS[product.status]?.includes(to)) return;
+    setBusy(true); setTransitionError('');
     try {
-      await api.post(`/catalog/approval/${id}/transition`, { toStatus: to, note: approvalNote });
-      setProduct((current: any) => (current ? { ...current, status: to } : current));
+      const response = await api.post(`/catalog/approval/${id}/transition`, { toStatus: to, note: approvalNote });
+      const updated = response.data?.data;
+      if (updated?.id !== productId || typeof updated.status !== 'string') throw new Error('Unconfirmed status response');
+      setProduct((current: any) => ({ ...current, ...updated }));
       setApprovalNote('');
-      toast.success(`Product status updated to ${humanize(to).toLowerCase()}`);
+      toast.success(`Product status updated to ${humanize(updated.status).toLowerCase()}`);
     } catch (error: any) {
-      toast.error(error?.response?.data?.error?.message || 'Could not update the product status');
+      setTransitionError('Product status was not confirmed saved. Reload the product before retrying if the connection was interrupted.');
     } finally {
       setBusy(false);
     }
   }
 
-  if (!product) {
+  if (loadError) return <section role="alert" className={styles.panel}><h1 className={styles.title}>Product editor unavailable</h1><p className="my-4 text-sm text-neutral-600">{loadError}</p><button onClick={() => setRevision(value => value + 1)} className={styles.secondary}>Retry product</button><Link href="/vendor/products" className={`${styles.secondary} ml-3`}>Back to listings</Link></section>;
+
+  if (!product || product.id !== productId) {
     return (
-      <div className="mx-auto max-w-6xl space-y-4 p-6">
+      <div role="status" aria-label="Loading product editor" className="mx-auto max-w-6xl space-y-4 p-6">
         <div className="h-8 w-56 animate-pulse rounded bg-slate-200" />
         <div className="h-40 animate-pulse rounded-2xl bg-slate-100" />
       </div>
@@ -100,7 +132,7 @@ export default function EditProductPage() {
         <div>
           <h1 className="text-2xl font-black text-slate-900">{product.name}</h1>
           <p className="mt-1 text-xs text-slate-500">
-            {humanize(String(product.product_type ?? 'PHYSICAL'))} · Stock {product.stock ?? '—'} · ₦{Number(product.price ?? 0).toLocaleString()}
+            {humanize(String(product.product_type ?? 'PHYSICAL'))} · Stock {product.stock ?? '—'} · {formatMoney(product.price, product.currency)}
           </p>
         </div>
         <span className="rounded-full bg-primary-100 px-3 py-1 text-[10px] font-black uppercase tracking-wide text-primary-800">
@@ -110,9 +142,9 @@ export default function EditProductPage() {
 
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <h2 className="text-sm font-extrabold text-slate-900">Approval &amp; visibility</h2>
-        <p className="mt-1 text-xs text-slate-500">Submit for review, publish, feature or archive this product. Every change is recorded in the audit history.</p>
+        <p className="mt-1 text-xs text-slate-500">Only applicable supplier actions are shown; this screen does not offer review decisions. The existing server validates transitions and ownership and records the status history. Backend role policies are unchanged.</p>
         <div className="mt-3 flex flex-wrap gap-2">
-          {APPROVAL_STATES.map((state) => (
+          {(VENDOR_TRANSITIONS[product.status] ?? []).map((state) => (
             <button
               key={state}
               type="button"
@@ -128,6 +160,7 @@ export default function EditProductPage() {
             </button>
           ))}
         </div>
+        {transitionError && <p role="alert" className="mt-3 text-sm text-red-800">{transitionError}</p>}
         <label className="mt-3 block text-[11px] font-semibold text-slate-600">
           Note for the status history
           <input
@@ -159,24 +192,22 @@ export default function EditProductPage() {
         </section>
       )}
 
-      <VariationManager productId={Number(id)} />
+      <VariationManager key={Number(id)} productId={Number(id)} initial={product?.variations ?? []} />
       <MediaManager productId={Number(id)} />
-      <InventoryPanel />
+      <InventoryPanel key={`${id}:${product.stock}`} productId={productId} />
 
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <h2 className="text-sm font-extrabold text-slate-900">Edit product &amp; polymorphic type configuration</h2>
+        <h2 className="text-sm font-extrabold text-slate-900">Edit product details</h2>
         <p className="mt-1 mb-4 text-xs text-slate-500">
-          Update core catalog fields and type-specific configuration on the unified product engine.
+          Update supported catalog fields through the existing product service. Existing type-specific configuration is displayed below and is not overwritten by this form.
         </p>
         <UnifiedProductForm
           initial={product}
           onSubmit={async (payload) => {
-            const response = await api.put(`/unified-products/${id}`, payload);
-            const updated = response.data?.data ?? response.data;
-            if (updated && typeof updated === 'object') {
-              setProduct((current: any) => ({ ...current, ...updated }));
-            }
-            toast.success('Product configuration updated');
+            const response = await api.put(`/products/${productId}`, payload);
+            const updated = response.data?.data;
+            if (updated?.id !== productId) throw new Error('Unconfirmed product response');
+            setProduct((current: any) => ({ ...current, ...updated }));
           }}
         />
       </section>

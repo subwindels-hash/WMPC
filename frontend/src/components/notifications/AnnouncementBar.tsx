@@ -5,19 +5,6 @@ import Link from 'next/link';
 import api from '@/lib/api';
 import { usePathname } from 'next/navigation';
 
-const FALLBACK_ANNOUNCEMENT = {
-  id: -1,
-  title: 'Mega August Sale!',
-  message: 'Up to 70% Off on Best Deals. Limited time offer!',
-  icon: '🎉',
-  cta_text: 'Shop Now',
-  internal_url: '/products?deals=1',
-  priority: 'HIGH',
-  type: 'PROMOTIONAL',
-  dismissible: true,
-  rotation_seconds: 8,
-};
-
 interface Announcement {
   id: number;
   title: string;
@@ -70,7 +57,7 @@ export default function AnnouncementBar() {
   useEffect(() => {
     api.get('/announcements/bar', { params: { location } })
       .then((res) => setItems(res.data?.data ?? []))
-      .catch(() => setItems([FALLBACK_ANNOUNCEMENT]));
+      .catch(() => setItems([]));
   }, [location]);
 
   const visible = useMemo(() => items.filter((a) => !dismissed.has(a.id)), [items, dismissed]);

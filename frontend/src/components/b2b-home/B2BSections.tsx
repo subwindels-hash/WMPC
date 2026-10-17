@@ -63,7 +63,7 @@ export function RfqSection({ locationLabel }: { locationLabel: string }) {
         if (!rfqId) throw new Error('RFQ endpoint returned no id');
         window.sessionStorage.setItem('wmpc:last-rfq', String(rfqId));
       } else {
-        // Guests: persist locally until sign-in (requests are re-posted later).
+        // Device-only guest draft; this does not post or automatically submit after sign-in.
         const drafts = loadDrafts();
         drafts.unshift(draft);
         window.localStorage.setItem(RFQ_KEY, JSON.stringify(drafts.slice(0, 20)));
@@ -77,57 +77,57 @@ export function RfqSection({ locationLabel }: { locationLabel: string }) {
     }
   }
 
-  const inputClass = 'w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100';
+  const inputClass = 'w-full rounded-xl border border-slate-200 bg-white text-neutral-900 px-3.5 py-2.5 text-xs outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100';
   return (
-    <section aria-label="Request for quotation" className="overflow-hidden rounded-2xl bg-gradient-to-br from-primary-950 via-primary-950 to-slate-950 p-5 text-white shadow-lg sm:p-7">
+    <section aria-label="Request for quotation" className="overflow-hidden rounded-xl border border-neutral-200 bg-white p-5 text-neutral-900 sm:p-6">
       <div className="grid gap-6 lg:grid-cols-2">
         <div>
-          <p className="text-[9px] font-black uppercase tracking-[0.25em] text-primary-300">RFQ · Request for Quotation</p>
+          <p className="text-[9px] font-black uppercase tracking-[0.25em] text-orange-800">RFQ · Request for Quotation</p>
           <h2 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">Need Something Custom?</h2>
-          <p className="mt-2 max-w-md text-xs leading-5 text-slate-300">Post your sourcing request — product, quantity, target price and deadline. Matching WMPC vendors receive it and submit quotes directly to you.</p>
+          <p className="mt-2 max-w-md text-xs leading-5 text-neutral-600">Post your sourcing request — product, quantity, target price and deadline. Eligible WMPC vendors can review published requests and submit quotes.</p>
           <ul className="mt-4 space-y-1.5">
-            {['Matched to verified vendors & manufacturers', 'Quotes with pricing, MOQ and lead times', 'Compare quotes and contact suppliers in Messages', 'No obligation — request as many quotes as you like'].map(benefit => (
-              <li key={benefit} className="flex items-center gap-2 text-[11px] font-semibold text-slate-200"><span className="text-emerald-400">✓</span>{benefit}</li>
+            {['Matched to eligible published suppliers', 'Request pricing, quantities and lead times', 'Compare quotes and contact suppliers in Messages', 'No obligation — request as many quotes as you like'].map(benefit => (
+              <li key={benefit} className="flex items-center gap-2 text-[11px] font-semibold text-neutral-600"><span className="text-emerald-400">✓</span>{benefit}</li>
             ))}
           </ul>
-          {done && <p className="mt-4 rounded-xl bg-emerald-500/15 px-4 py-3 text-xs font-bold text-emerald-300 ring-1 ring-emerald-400/30">✓ Request posted! Matching vendors will respond with quotes.</p>}
-          {error && <p className="mt-4 rounded-xl bg-rose-500/15 px-4 py-3 text-xs font-bold text-rose-300 ring-1 ring-rose-400/30">{error}</p>}
+          {done && <p className="mt-4 rounded-xl bg-emerald-500/15 px-4 py-3 text-xs font-bold text-emerald-800 ring-1 ring-emerald-400/30">{isAuthenticated ? 'Request posted. Eligible suppliers can review it and respond.' : 'Draft saved on this device only. Sign in and submit a request to contact suppliers.'}</p>}
+          {error && <p className="mt-4 rounded-xl bg-rose-500/15 px-4 py-3 text-xs font-bold text-rose-800 ring-1 ring-rose-400/30">{error}</p>}
         </div>
-        <form onSubmit={submit} className="rounded-2xl bg-white/8 p-4 ring-1 ring-white/10 backdrop-blur">
+        <form onSubmit={submit} className="rounded-2xl bg-neutral-50 p-4 ring-1 ring-white/10 backdrop-blur">
           <div className="grid gap-2.5 sm:grid-cols-2">
             <label className="sm:col-span-2">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-primary-200">Product name *</span>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-600">Product name *</span>
               <input required value={productName} onChange={event => setProductName(event.target.value)} placeholder="e.g. 100 school uniforms" className={`${inputClass} mt-1`} />
             </label>
             <label className="sm:col-span-2">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-primary-200">Description</span>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-600">Description</span>
               <textarea value={description} onChange={event => setDescription(event.target.value)} placeholder="Describe the product, materials, sizes, colors…" rows={2} className={`${inputClass} mt-1 resize-none`} />
             </label>
             <label>
-              <span className="text-[10px] font-bold uppercase tracking-widest text-primary-200">Quantity</span>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-600">Quantity</span>
               <input value={quantity} onChange={event => setQuantity(event.target.value)} placeholder="e.g. 100 units" className={`${inputClass} mt-1`} />
             </label>
             <label>
-              <span className="text-[10px] font-bold uppercase tracking-widest text-primary-200">Target price</span>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-600">Target price</span>
               <input value={targetPrice} onChange={event => setTargetPrice(event.target.value)} placeholder="e.g. ₦150,000 total" className={`${inputClass} mt-1`} />
             </label>
             <label>
-              <span className="text-[10px] font-bold uppercase tracking-widest text-primary-200">Delivery location</span>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-600">Delivery location</span>
               <input value={location} onChange={event => setLocation(event.target.value)} placeholder="City / State" className={`${inputClass} mt-1`} />
             </label>
             <label>
-              <span className="text-[10px] font-bold uppercase tracking-widest text-primary-200">Deadline</span>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-600">Deadline</span>
               <input type="date" value={deadline} onChange={event => setDeadline(event.target.value)} className={`${inputClass} mt-1`} />
             </label>
             <label className="sm:col-span-2">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-primary-200">Specifications</span>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-600">Specifications</span>
               <input value={specs} onChange={event => setSpecs(event.target.value)} placeholder="Sizes, colors, certifications, packaging…" className={`${inputClass} mt-1`} />
             </label>
           </div>
-          <button type="submit" disabled={busy} className="mt-4 w-full rounded-xl bg-white py-3 text-xs font-extrabold text-primary-900 shadow-lg transition hover:bg-primary-50 disabled:opacity-60">
-            {busy ? 'Posting…' : 'Post Your Request'}
+          <button type="submit" disabled={busy} className="mt-4 w-full rounded-xl bg-orange-800 py-3 text-xs font-bold text-white transition hover:bg-orange-900 disabled:opacity-60">
+            {busy ? 'Saving…' : isAuthenticated ? 'Post Your Request' : 'Save request draft'}
           </button>
-          <p className="mt-2 text-center text-[9px] text-primary-200/70">{isAuthenticated ? 'Vendors reply in Messages.' : 'Sign in to receive quote replies in your Messages.'}</p>
+          <p className="mt-2 text-center text-[9px] text-neutral-500">{isAuthenticated ? 'Vendors reply in Messages.' : 'Sign in to receive quote replies in your Messages.'}</p>
         </form>
       </div>
     </section>
@@ -169,7 +169,7 @@ export function ShopWithPhoto() {
             <button onClick={() => fileRef.current?.click()} disabled={busy} className="rounded-xl bg-primary-700 px-5 py-2.5 text-xs font-extrabold text-white transition hover:bg-primary-900 disabled:opacity-60">{busy ? 'Analyzing…' : 'Upload Image'}</button>
             <Link href="/search?image=1" className="rounded-xl border-2 border-primary-200 px-5 py-2.5 text-xs font-extrabold text-primary-700 transition hover:bg-primary-50">Try Image Search</Link>
           </div>
-          <p className="mt-2.5 text-[9px] text-slate-400">Drag &amp; drop, paste, or capture with your camera — AI visual matching finds the listing.</p>
+          <p className="mt-2.5 text-[9px] text-slate-600">Drag &amp; drop, paste, or capture with your camera — AI visual matching finds the listing.</p>
         </div>
         <div className="flex items-center justify-center gap-3">
           <span className="flex h-20 w-20 rotate-6 items-center justify-center rounded-2xl bg-gradient-to-br from-primary-100 to-primary-100 text-4xl shadow-sm">👟</span>

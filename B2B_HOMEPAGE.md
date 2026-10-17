@@ -1,87 +1,108 @@
-# WMPC Global B2B/B2C Marketplace Homepage Variant (HOMEPAGE 5)
+# WMPC Global B2B Marketplace
 
-## Purpose
+## Status
 
-`B2B` is the Alibaba-inspired flagship homepage for Windels Marketplace Community. It reproduces the *marketplace architecture* of a major global B2B/B2C platform — top utility bar, search-first header, dense category navigation, promotional carousel, flash deals, vendor/manufacturer discovery, wholesale, RFQ sourcing, inspiration, local marketplace — entirely with original WMPC branding, components and data.
+Integrated redesign in progress — **not staging-approved or production-ready**.
+See [implementation and verification report](docs/design/b2b-redesign-report.md)
+and [pre-development audit](docs/design/b2b-redesign-audit.md).
 
-> **Buy. Sell. Source. Connect.** — Everything you need, one marketplace.
+This is an original WMPC implementation inspired by dense wholesale marketplace
+architecture. It does not copy third-party source, logos or protected assets.
+The reference website could not be inspected directly in this restricted environment.
 
-No Alibaba branding, colors, wording, assets or source are used anywhere (contract-enforced).
+## Existing application integration
 
-## Multi-homepage system integration
+The Next.js/React application, Redux cart, authentication, protected routes and
+Express/Prisma services remain the application architecture. No separate app,
+commerce engine, order calculator or payment flow has been introduced.
 
-- `HomepageTemplate` enum extended with `B2B` (baseline regenerated + additive `ALTER TYPE ... ADD VALUE IF NOT EXISTS` migration).
-- Seeded **WMPC Global B2B Marketplace** homepage (inactive by default) with 25 ordered sections and hero config.
-- `HomepageRenderer` renders `B2B` → `B2BHome`; the Homepage Manager activates it and toggles/reorders all 25 sections. `/` follows the active template.
+- `HomepageRenderer` keeps admin-selected templates. B2B is the fresh-install and
+  unavailable-config fallback; alternative templates remain available.
+- `SiteChrome` shares the B2B header, real category navigation, footer and mobile
+  navigation across public commerce routes. Other themes retain their chrome.
+- `marketplace/marketplace.module.css` defines reusable surface, typography,
+  spacing, focus, responsive, button, card, catalog and workspace styles.
+- `ProductCatalog` drives `/products`, `/search` and supplier catalog sections
+  using existing `/search` filters, sort and server pagination. State lives in
+  the URL; errors do not become fictional listings or empty successes.
+- Shared product cards, supplier cards, compact product detail, purchasing
+  progress, cart/checkout surfaces and buyer/vendor workspaces reuse existing
+  business components. Financial handlers and cart/order payloads are unchanged.
+- The vendor list uses `/products` with the signed-in user's numeric `vendorId`.
+  This endpoint exposes published ACTIVE products only. Full owner inventory,
+  including drafts, remains blocked pending explicit API approval. There is no
+  `/products/mine` addition in this patch.
+- Variations save through the existing unified-product service. They are **not**
+  represented as purchasable variants in a cart contract that lacks their identity.
+- Supplier contact opens `/messages?recipientId=…`; conversation creation requires
+  an explicit button click and preserves the recipient through sign-in.
 
-## Component architecture
+## Data integrity
 
-```text
-B2BHome (25 admin-configurable sections)
-├── AnnouncementBar           (existing scheduled/rotating system)
-├── B2BHeader
-│   ├── UtilityBar            — Welcome · Sell on WMPC · Become a Vendor/Manufacturer ·
-│   │                           Affiliate Program · Business Solutions | Help Center · Track
-│   │                           Order · Language · Currency · Ship To · Download App
-│   ├── B2BBrand              — WINDELS / MARKETPLACE COMMUNITY
-│   ├── B2BSearch             — mode tabs (AI Search / Products / Vendors / Services /
-│   │                           Livestreams) + text 📷 image 🎙 voice in the bar, image PASTE
-│   │                           support, natural-language price/location hints
-│   └── account / orders / messages / notifications / favorites / cart (Sign In + Join Free)
-├── B2BNavigation            — primary nav + All Categories mega menu (9 columns incl.
-│                              Industrial, Agriculture, Solar/Renewable, Business) + Featured
-├── B2BHero                  — campaign carousel (touch swipe, dots, arrows)
-├── QuickLinks               — 12 compact marketplace links (Flash, Top Deals, New, Best,
-│                              Trending, Local, Verified, Live, Wholesale, Dropshipping, Custom, Services)
-├── FlashDeals               — ⚡ countdown + claim progress (shared)
-├── LiveTabsSection          — 🔴 Live Now / Starting Soon / Popular / Following
-├── CategoriesForYou         — dense 8-column category grid
-├── CommerceTrending         — 🔥 Trending + popular searches
-├── CommerceBestSellers      — Top Deals ranked by sales
-├── CommerceNewArrivals      — filterable new arrivals
-├── VerifiedSellers          — vendor cards: Visit Store / Follow / Message surface
-├── Manufacturers            — capacity, years, response rate, Request Quote
-├── WholesaleDirect          — MOQ, bulk discount, lead time, Buy Wholesale / Contact / Quote
-├── RfqSection               — "Need Something Custom?" RFQ form (name, description, quantity,
-│                              target price, location, specs, deadline) — POST /marketplace/rfq seam
-├── ShopWithPhoto            — "Shop With a Photo" visual-search marketing section
-├── VoiceShopping            — "Just Ask WMPC" voice-search section
-├── ShopLocal                — 📍 nearby vendors (distance, open status)
-├── ShopNigeria              — 🇳🇬 local marketplace: Made in Nigeria, agriculture, fashion, food
-├── Inspiration              — Product Inspiration cards (home/fashion/business/gift/tech/agro)
-├── LiveTabsSection (Live Now)
-├── ServicesSection          — services marketplace
-├── RecommendedSection       — personalized API for users / popular for guests
-├── FrequentlySearched       — dynamic terms from /search/trending
-├── CommerceTrust + Delivery — Shop with Confidence + logistics
-├── AppPromo                 — mobile app download promo
-├── B2BFooter                — 6-column enterprise footer + security/payment/country badges
-└── MobileB2BNav             — 6-tab bottom nav: Home · Categories · Live · ✨ AI Search · Cart ·
-                               Account, menu + category sheets, safe-area insets
-```
+The active B2B implementation never substitutes demo inventory, invented
+categories, verification, reviews, manufacturer status, MOQ, capacity, response
+rates, sales figures or discounts when data is unavailable. Homepage selection
+filters are explicitly scoped to the loaded feed, not the entire marketplace.
+Catalog filtering and pagination run on the server.
 
-## RFQ seam (documented interface)
+Slim AI assistant matches do not assert stock levels or link to fabricated
+supplier IDs; buyers open the real product detail before purchasing.
+Listing prices use their recorded currency. No exchange conversion or change to
+payment currency authority is introduced. The existing language/currency
+preferences do not imply that every page supports translation/conversion.
 
-The RFQ form validates and posts to `POST /marketplace/rfq` (target shape: `productName, description, quantity, targetPrice, location, specs, deadline`) — the endpoint for vendor matching, quote collection and notification. Until the endpoint ships, requests persist locally (`wmpc:rfq-drafts`) so the flow is fully functional; the existing `/b2b-quotes` system covers account-scoped B2B quotes.
+## Search
 
-## Search architecture
+The global header exposes supported Products and AI Search modes, real server
+autocomplete, user-scoped recent searches, and existing image/paste/voice search.
+AI queries are handed to the existing `/recommendations/assistant` service.
+Services, stores and live commerce remain separate linked channels; unsupported
+search-type filters are not presented as working catalog filters.
 
-- Modes route to `/search` with `type=products|vendors|services|livestreams` and `ai=1` params (documented interface for the results page).
-- Text + image paste + voice combine (multimodal): pasted images attach to the current query and submit through `/search/image`.
-- Voice routes through `/search/voice` with Web Speech transcription; natural-language hints (under/over ₦X) become price filters.
+## Admin campaigns and sections
 
-## Existing WMPC data reused
+Homepage Manager still controls section `enabled` and `order` values and hero
+content. `hero` renders the sourcing hub, `trending` renders feed discovery.
+Existing section keys are retained for compatibility:
 
-`/storefront/feed`, `/storefront/homepage`, `/products/categories`, `/livestreams`, `/announcements` + bar, `/search/trending`, `/search/voice`, `/search/image`, `/storefront/recommendations/personalized`, `/wallet`, `/monetization/banners`, plus cart/wishlist/follow/notification surfaces and the `/ai-copilot` assistant. Demo data only when APIs are unreachable.
+- Real discounts, newest listings, actual sales counts and verified suppliers
+  render only when corresponding data exists.
+- `manufacturers` now means published supplier catalogs: factory/manufacturer
+  classification is not inferred from generic vendor verification.
+- `wholesale` links to the existing sourcing workspace; it does not invent MOQ
+  or tier-adjusted checkout prices.
+- `shopNearYou`/`shopNigeria` provide honest store/regional sourcing entry points;
+  they do not assert proximity, origin, delivery coverage or open status.
+- `inspiration` uses database departments instead of fictional product cards.
+- `recommended` currently displays authenticated recently-viewed products.
+- `liveNow` is a compatibility fallback when `liveShopping` is disabled, avoiding
+  duplicate sessions. Services and app sections link to their actual channels.
+- Disabled/expired/future campaign slides do not become a replacement sale.
+  Without campaign configuration, one neutral WMPC catalog-navigation panel is
+  available. Configured hero content does not receive appended default offers.
+- Existing announcement admin rotation, impression, click and dismiss APIs are
+  retained. Failed announcement requests render nothing, never a fake sale.
 
-## Admin control
+## RFQ
 
-Homepage Manager: activate, toggle/reorder all 25 sections, edit hero campaigns. Announcements, banners, flash sales and vendor placements stay with their existing admin systems. Structure is data-driven (`config.sections[]`).
+`POST /marketplace/rfq` **already exists** and accepts the form's string fields
+`productName, description, quantity, targetPrice, location, specs, deadline`.
+Signed-in submission is confirmed only when the endpoint returns an RFQ ID.
+Guests save a device-only draft under `wmpc:rfq-drafts`; it is not posted and is
+not automatically submitted after sign-in. The existing RFQ service retains
+vendor matching, quote collection, permissions and notifications. Quote
+acceptance does not replace authoritative checkout.
 
-## Validation
+## Activation and deployment
 
-- Frontend TypeScript: pass · changed-file ESLint: pass · production build: pass.
-- B2B homepage contracts: 11/11 · sourcing 11/11 · commerce 11/11 · enterprise 11/11 · marketplace 8/8 · full backend suite: 1676 passed.
-- Prisma baseline check: pass (regenerated with the `B2B` enum value).
-- Live dev preview: full tree compiles (491 modules) and `/` responds HTTP 200 (verified with the B2B fallback active).
-- Fixed a latent admin bug found during this pass: COMMERCE/SOURCING/B2B section editors are now shown in the Homepage Manager conditional.
+Fresh seeds select B2B and retain existing active/default flags on re-seed.
+`20261018110000_activate_global_b2b_marketplace` is an **unapplied** one-time
+activation migration that preserves saved homepage configurations. It must be
+reviewed and tested in staging before any deployment database is changed.
+No production deployment or migration has been performed.
+
+## Verification
+
+Current results, screenshots, limitations, exact commands and remaining release
+gates are recorded in `docs/design/b2b-redesign-report.md`. Historical homepage-only
+or whole-repository pass counts are not evidence for the expanded redesign.

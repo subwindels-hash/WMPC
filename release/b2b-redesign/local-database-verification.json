@@ -1,0 +1,15 @@
+{
+  "generatedAt": "2026-10-17T23:30:57.737Z",
+  "environment": "isolated local development database; no production connection",
+  "restartPreserved": true,
+  "productionGuardsPassed": true,
+  "counts": {
+    "users": 0,
+    "products": 0,
+    "food_menus": 0,
+    "roles": 6,
+    "permissions": 59,
+    "migrations": 87,
+    "encoding": "UTF8"
+  }
+}

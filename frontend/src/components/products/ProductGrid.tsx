@@ -2,6 +2,7 @@
 
 import { Product } from '@/types/product.types';
 import ProductCard from './ProductCard';
+import styles from '@/components/marketplace/marketplace.module.css';
 
 export default function ProductGrid({ products, emptyMessage = 'No products found', onProductClick }: { products: Product[]; emptyMessage?: string; onProductClick?: (product: Product, position: number) => void }) {
   if (products.length === 0) {
@@ -14,7 +15,7 @@ export default function ProductGrid({ products, emptyMessage = 'No products foun
     );
   }
   return (
-    <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+    <div className={styles.grid}>
       {products.map((product, index) => (
         <ProductCard key={product.id} product={product} onClick={onProductClick ? () => onProductClick(product, index + 1) : undefined} />
       ))}

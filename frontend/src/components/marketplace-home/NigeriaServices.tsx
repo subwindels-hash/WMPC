@@ -1,6 +1,9 @@
 'use client';
 
 import Link from 'next/link';
+import NigeriaServiceIcon from './NigeriaServiceIcon';
+import MarketplaceIcon from './MarketplaceIcon';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 
 /**
  * Nigeria quick-services strip.
@@ -53,29 +56,62 @@ function NigeriaFlag() {
 }
 
 export default function NigeriaServices() {
+  const id = useId();
+  const railRef = useRef<HTMLDivElement>(null);
+  const [scroll, setScroll] = useState({ left: false, right: false });
+  const updateScroll = useCallback(() => {
+    const rail = railRef.current;
+    if (!rail) return;
+    const next = { left: rail.scrollLeft > 1, right: rail.scrollLeft + rail.clientWidth < rail.scrollWidth - 1 };
+    setScroll(previous => previous.left === next.left && previous.right === next.right ? previous : next);
+  }, []);
+  useEffect(() => {
+    updateScroll();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateScroll) : null;
+    if (railRef.current) observer?.observe(railRef.current);
+    window.addEventListener('resize', updateScroll);
+    return () => { observer?.disconnect(); window.removeEventListener('resize', updateScroll); };
+  }, [updateScroll]);
+  function move(direction: -1 | 1) {
+    const rail = railRef.current;
+    if (!rail) return;
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    rail.scrollBy({ left: direction * Math.max(160, rail.clientWidth * 0.75), behavior: reducedMotion ? 'auto' : 'smooth' });
+  }
   return (
     <section
-      aria-labelledby="nigeria-services-heading"
+      aria-labelledby={`${id}-heading`}
       className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm"
     >
       <div className="flex items-center justify-between gap-2 px-1 pb-2">
         <h2
-          id="nigeria-services-heading"
+          id={`${id}-heading`}
           className="flex min-w-0 items-center gap-1.5 text-sm font-extrabold text-slate-900"
         >
           <NigeriaFlag />
           <span className="truncate">Nigeria services</span>
         </h2>
-        <Link href="/services" className="shrink-0 text-[10px] font-bold text-primary-700">
-          See all services
-        </Link>
+        <div className="flex shrink-0 items-center gap-2">
+          <Link href="/services" className="text-[10px] font-bold text-primary-700">See all services</Link>
+          <div className="flex gap-1">
+            <button type="button" aria-label="Scroll Nigeria services left" aria-controls={`${id}-rail`} disabled={!scroll.left} onClick={() => move(-1)} className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-700 disabled:cursor-not-allowed disabled:opacity-40"><MarketplaceIcon name="chevronLeft" className="h-4 w-4" /></button>
+            <button type="button" aria-label="Scroll Nigeria services right" aria-controls={`${id}-rail`} disabled={!scroll.right} onClick={() => move(1)} className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-700 disabled:cursor-not-allowed disabled:opacity-40"><MarketplaceIcon name="chevronRight" className="h-4 w-4" /></button>
+          </div>
+        </div>
       </div>
 
+      <p id={`${id}-hint`} className="sr-only">Swipe or use the arrow buttons to scroll left and right. Tab to move through the service links.</p>
       {/* One rail at every breakpoint: users swipe or scroll left ↔ right to
           reach the next icons instead of the strip wrapping into a tall grid. */}
       <div
+        ref={railRef}
+        id={`${id}-rail`}
+        role="region"
+        aria-label="Nigeria service links"
+        aria-describedby={`${id}-hint`}
+        onScroll={updateScroll}
         data-testid="nigeria-services-rail"
-        className="flex snap-x snap-mandatory gap-2 overflow-x-auto rounded-lg pb-1"
+        className="flex flex-nowrap snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain rounded-lg pb-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-700"
       >
         {SERVICES.map((service) => (
           <Link
@@ -83,12 +119,10 @@ export default function NigeriaServices() {
             href={`/services?type=${service.type}`}
             aria-label={'name' in service ? service.name : undefined}
             title={'name' in service ? service.name : service.label}
-            className="group flex min-w-[76px] snap-start flex-col items-center justify-center gap-1 rounded-lg border border-slate-100 bg-slate-50 px-2 py-2 text-center transition hover:border-emerald-300 hover:bg-emerald-50"
+            className="group flex w-[88px] shrink-0 snap-start flex-col items-center justify-center gap-1 rounded-lg border border-slate-100 bg-slate-50 px-2 py-2 text-center transition hover:border-emerald-300 hover:bg-emerald-50"
           >
-            <span aria-hidden="true" className="text-lg leading-5">
-              {service.icon}
-            </span>
-            <span className="text-[9px] font-semibold leading-3 text-slate-700 group-hover:text-emerald-800">
+            <NigeriaServiceIcon type={service.type} />
+            <span className="whitespace-nowrap text-[9px] font-semibold leading-3 text-slate-700 group-hover:text-emerald-800">
               {service.label}
             </span>
           </Link>

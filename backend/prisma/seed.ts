@@ -10,6 +10,13 @@ import { prismaClientOptions } from '../src/config/prismaAdapter.js';
 const prisma = new PrismaClient(prismaClientOptions());
 
 async function main() {
+  const referenceOnly = process.argv.includes('--reference-only');
+  if (referenceOnly) {
+    const url = new URL(process.env.DATABASE_URL || '');
+    if (process.env.NODE_ENV !== 'development' || url.hostname !== '127.0.0.1' || url.port !== '55433' || url.pathname !== '/wmpc_local') {
+      throw new Error('Reference-only local bootstrap requires the isolated development database');
+    }
+  }
   console.log('🌱 Seeding database...');
 
   // ---- Create the default Tenant ----
@@ -275,6 +282,11 @@ async function main() {
     });
   }
 
+  if (referenceOnly) {
+    console.log('Reference-only local bootstrap complete: tenant, roles and permissions. No users, products, menus or financial records created.');
+    return;
+  }
+
   // ---- Create Default Super Admin ----
   // bcryptjs is CommonJS, so `await import()` yields a namespace object whose
   // callables hang off `.default` — `bcrypt.hash` was undefined and the seed
@@ -510,7 +522,7 @@ async function main() {
 
   // ---- Session 4: Multi-homepage template system (5 templates) ----
   const homepageTemplates = [
-    { name: 'Classic Storefront', template: 'CLASSIC', is_default: true, is_active: true, config: { hero: true, categoryRail: true, dealsRail: false } },
+    { name: 'Classic Storefront', template: 'CLASSIC', config: { hero: true, categoryRail: true, dealsRail: false } },
     { name: 'Minimal', template: 'MINIMAL', config: { hero: false, categoryRail: false, singleColumn: true } },
     { name: 'Bold Promo', template: 'BOLD', config: { hero: true, promoTiles: true, highContrast: true } },
     { name: 'Editorial', template: 'EDITORIAL', config: { magazine: true, collections: true } },
@@ -542,6 +554,8 @@ async function main() {
     {
       name: 'WMPC Global B2B Marketplace',
       template: 'B2B',
+      is_default: true,
+      is_active: true,
       config: {
         sections: [
           { key: 'hero', enabled: true, order: 10 },
@@ -549,7 +563,7 @@ async function main() {
           { key: 'flashDeals', enabled: true, order: 30 },
           { key: 'liveShopping', enabled: true, order: 40 },
           { key: 'categoriesForYou', enabled: true, order: 50 },
-          { key: 'trending', enabled: true, order: 60 },
+          { key: 'trending', enabled: true, order: 25 },
           { key: 'topDeals', enabled: true, order: 70 },
           { key: 'newArrivals', enabled: true, order: 80 },
           { key: 'verifiedVendors', enabled: true, order: 90 },

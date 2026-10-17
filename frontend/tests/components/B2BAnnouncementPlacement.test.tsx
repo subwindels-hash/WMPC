@@ -1,0 +1,40 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import SiteChrome from '@/components/layout/SiteChrome';
+import api from '@/lib/api';
+
+const state = vi.hoisted(() => ({ pathname: '/' }));
+vi.mock('next/navigation', () => ({ usePathname: () => state.pathname }));
+vi.mock('@/lib/api', () => ({ default: { get: vi.fn() } }));
+vi.mock('@/components/b2b-home/B2BHeader', () => ({ default: () => <header aria-label="Marketplace header" /> }));
+vi.mock('@/components/b2b-home/B2BNavigation', () => ({ default: () => <nav aria-label="Primary marketplace navigation" /> }));
+vi.mock('@/components/b2b-home/MobileB2BNav', () => ({ default: () => null }));
+vi.mock('@/components/cart/CartDrawer', () => ({ default: () => null }));
+vi.mock('@/components/marketplace/MarketplaceFooter', () => ({ default: () => null }));
+vi.mock('@/components/layout/GlobalMenu', () => ({ default: () => <nav aria-label="Original menu" /> }));
+vi.mock('@/components/layout/GlobalFooter', () => ({ default: () => null }));
+vi.mock('@/components/notifications/AnnouncementBar', () => ({ default: () => <aside aria-label="Admin announcements" /> }));
+
+beforeEach(() => { state.pathname = '/'; vi.mocked(api.get).mockReset(); });
+
+describe('announcement bar above marketplace menu', () => {
+  it('shows one neutral site announcement bar before the shared B2B header and menu, even offline', async () => {
+    vi.mocked(api.get).mockRejectedValue(new Error('offline'));
+    render(<SiteChrome><main>Home content</main></SiteChrome>);
+    const bar = screen.getByRole('region', { name: 'Site announcements' });
+    const header = screen.getByRole('banner', { name: 'Marketplace header' });
+    expect(bar.compareDocumentPosition(header) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(header.nextElementSibling).toBe(screen.getByRole('navigation', { name: 'Primary marketplace navigation' }));
+    expect(screen.getAllByRole('region', { name: 'Site announcements' })).toHaveLength(1);
+    expect(screen.getByRole('complementary', { name: 'Admin announcements' })).toBeInTheDocument();
+    expect(bar).not.toHaveTextContent(/free delivery|guaranteed|discount/i);
+    await waitFor(() => expect(api.get).toHaveBeenCalled());
+  });
+  it('retains a single announcement bar when another theme is selected', async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: { data: { template: 'MARKETPLACE' } } });
+    render(<SiteChrome><main>Home content</main></SiteChrome>);
+    await screen.findByRole('navigation', { name: 'Original menu' });
+    expect(screen.getAllByRole('region', { name: 'Site announcements' })).toHaveLength(1);
+    expect(screen.queryByRole('complementary', { name: 'Admin announcements' })).not.toBeInTheDocument();
+  });
+});

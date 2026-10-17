@@ -58,7 +58,7 @@ export default function ServiceAccessGate({
           {[
             ['🔒', 'Secure account', 'Orders and payment details are protected by your account.'],
             ['📦', 'Order tracking', 'Follow every order from payment to fulfilment in one place.'],
-            ['🛡️', 'Buyer protection', 'Eligible orders are covered by WMPC buyer protection.'],
+            ['🛡️', 'Order support', 'Review the applicable return, refund and dispute policies before ordering.'],
           ].map(([icon, heading, copy]) => (
             <div key={heading} className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
               <span className="text-xl" aria-hidden="true">{icon}</span>
