@@ -210,7 +210,7 @@ export const SITE_PAGES: SitePage[] = [
   { href: '/dashboard', label: 'Dashboard', group: 'My Account', description: 'Your WMPC overview: orders, wallet activity, saved items and recommendations.', menu: true, authOnly: true },
   { href: '/wallet', label: 'My wallet', group: 'My Account', description: 'Your private WMPC wallet balance, top-ups and transaction history.', menu: true, authOnly: true },
   { href: '/orders', label: 'My orders', group: 'My Account', description: 'Track current orders, review past purchases and manage returns.', menu: true, authOnly: true },
-  { href: '/cart', label: 'Shopping cart', group: 'My Account', description: 'Review items in your cart before secure checkout.', menu: true, authOnly: true },
+  { href: '/cart', label: 'Shopping cart', group: 'Shop', description: 'Review items saved on this device before secure checkout.', menu: true },
   { href: '/wishlist', label: 'Wishlist', group: 'My Account', description: 'Saved products, price-drop alerts and seasonal wish lists.', menu: true, authOnly: true },
   { href: '/messages', label: 'Messages', group: 'My Account', description: 'Chat securely with vendors, creators and WMPC support.', menu: true, authOnly: true },
   { href: '/notification-center', label: 'Notifications', group: 'My Account', description: 'Order updates, deal alerts and account notifications in one feed.', menu: true, authOnly: true },
@@ -232,11 +232,11 @@ export function menuGroups(): Array<{ title: PageGroup; pages: SitePage[] }> {
   })).filter((group) => group.pages.length > 0);
 }
 
-/** All groups, including directory-only pages. */
-export function directoryGroups(): Array<{ title: PageGroup; pages: SitePage[] }> {
+/** All visible groups, including directory-only pages. Guests are the safe default. */
+export function directoryGroups(isAuthenticated = false): Array<{ title: PageGroup; pages: SitePage[] }> {
   return PAGE_GROUPS.map((title) => ({
     title,
-    pages: SITE_PAGES.filter((page) => page.group === title),
+    pages: SITE_PAGES.filter((page) => page.group === title && (isAuthenticated || !page.authOnly)),
   })).filter((group) => group.pages.length > 0);
 }
 

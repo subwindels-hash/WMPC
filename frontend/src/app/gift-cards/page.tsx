@@ -19,7 +19,7 @@ const STEPS = [
   ['1', 'Choose a card', 'Pick a WMPC gift card or a card from one of our connected global brands.'],
   ['2', 'Personalise it', 'Add a message, choose delivery and schedule it for the right moment.'],
   ['3', 'Send securely', 'Your recipient receives a protected digital card with clear redemption steps.'],
-  ['4', 'Spend with confidence', 'Redeem at checkout or, when signed in, into your private WMPC wallet.'],
+  ['4', 'Spend with confidence', 'Follow the redemption options and eligibility terms shown on your card.'],
 ];
 
 export default function GiftCardsPage() {

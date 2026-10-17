@@ -7,9 +7,9 @@ import { useDispatch, useSelector } from 'react-redux';
 import type { RootState } from '@/store';
 import { selectCartCount, setCartOpen } from '@/store/cartSlice';
 import { loadCustomerLocation, saveCustomerLocation } from '@/lib/cartStorage';
-import api from '@/lib/api';
 import NotificationBell from '@/components/notifications/NotificationBell';
 import MarketplaceIcon from './MarketplaceIcon';
+import MarketplaceMediaSearch from './MarketplaceMediaSearch';
 import type { HomeCategory } from './types';
 import { formatNaira } from '@/lib/constants';
 import BrandLogo from '@/components/brand/BrandLogo';
@@ -17,22 +17,40 @@ import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 
 function Brand() { return <BrandLogo />; }
 
-function LocationControl() {
-  const stored = typeof window !== 'undefined' ? loadCustomerLocation() : null;
-  const [location, setLocation] = useState(stored?.city ? `${stored.city}${stored.country ? `, ${stored.country}` : ''}` : 'Lagos, Nigeria');
+export function LocationControl() {
+  const [location, setLocation] = useState('Choose location');
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(location);
+  const [draft, setDraft] = useState('');
+
+  useEffect(() => {
+    const stored = loadCustomerLocation();
+    if (!stored?.city) return;
+    const value = `${stored.city}${stored.country ? `, ${stored.country}` : ''}`;
+    setLocation(value);
+    setDraft(value);
+  }, []);
+
   function save() {
-    const value = draft.trim() || 'Lagos, Nigeria';
-    const [city, country = 'Nigeria'] = value.split(',').map(part => part.trim());
-    saveCustomerLocation({ city, country, source: 'manual' }); setLocation(value); setEditing(false);
+    const value = draft.trim();
+    const [city, ...countryParts] = value.split(',').map(part => part.trim());
+    if (!city) return;
+    saveCustomerLocation({ city, country: countryParts.join(', ') || undefined, source: 'manual' });
+    setLocation(value);
+    setEditing(false);
   }
+
   return <div className="relative">
     <button onClick={() => setEditing(value => !value)} className="flex items-center gap-2 text-left" aria-expanded={editing} aria-label={`Delivery location: ${location}`}>
-      <MarketplaceIcon name="pin" className="h-5 w-5 text-slate-800"/><span><span className="block text-[10px] leading-none text-slate-500">Deliver to</span><strong className="block max-w-36 truncate text-xs text-slate-900">{location}</strong></span>
+      <MarketplaceIcon name="pin" className="h-5 w-5 text-slate-800" /><span><span className="block text-[10px] leading-none text-slate-500">Deliver to</span><strong className="block max-w-36 truncate text-xs text-slate-900">{location}</strong></span>
     </button>
-    {/* eslint-disable-next-line jsx-a11y/no-autofocus -- this field is inside a popover the user has just deliberately opened, and focusing it is the reason they opened it. Autofocus is harmful when it moves focus unrequested on page load; here it prevents an extra tab for keyboard users rather than stealing focus from them. */}
-    {editing && <div className="absolute left-0 top-full z-[70] mt-2 w-64 rounded-xl border border-slate-200 bg-white p-3 shadow-xl"><label className="text-xs font-semibold text-slate-700">Delivery city and country<input autoFocus value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => event.key === 'Enter' && save()} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-violet-500"/></label><button onClick={save} className="mt-2 rounded-lg bg-violet-700 px-3 py-1.5 text-xs font-bold text-white">Use location</button></div>}
+    {editing && (
+      <form onSubmit={event => { event.preventDefault(); save(); }} className="absolute left-0 top-full z-[70] mt-2 w-64 rounded-xl border border-slate-200 bg-white p-3 shadow-xl">
+        <label className="text-xs font-semibold text-slate-700">Delivery city and country
+          <input value={draft} onChange={event => setDraft(event.target.value)} required className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-violet-500" />
+        </label>
+        <button type="submit" className="mt-2 rounded-lg bg-violet-700 px-3 py-1.5 text-xs font-bold text-white">Use location</button>
+      </form>
+    )}
   </div>;
 }
 
@@ -40,9 +58,6 @@ export function MarketplaceSearch({ categories, compact = false }: { categories:
   const router = useRouter();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
-  const [listening, setListening] = useState(false);
-  const [imageBusy, setImageBusy] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
 
   function search(event?: React.FormEvent) {
     event?.preventDefault();
@@ -51,18 +66,6 @@ export function MarketplaceSearch({ categories, compact = false }: { categories:
     if (category) params.set('categoryId', category);
     router.push(`/search?${params.toString()}`);
   }
-  function voice() {
-    const win = window as any; const Recognition = win.SpeechRecognition || win.webkitSpeechRecognition;
-    if (!Recognition) { window.alert('Voice search is not supported in this browser.'); return; }
-    const recognition = new Recognition(); recognition.lang = 'en-NG'; recognition.interimResults = false;
-    recognition.onresult = (event: any) => { const value = event.results[0][0].transcript; setQuery(value); setListening(false); router.push(`/search?q=${encodeURIComponent(value)}&voice=1`); };
-    recognition.onerror = recognition.onend = () => setListening(false); recognition.start(); setListening(true);
-  }
-  async function image(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0]; if (!file) return; setImageBusy(true);
-    try { const form = new FormData(); form.append('image', file); const response = await api.post('/search/image', form, { headers: { 'Content-Type': 'multipart/form-data' } }); const matches = response.data?.data?.matches ?? []; sessionStorage.setItem('wmpc:imageMatches', JSON.stringify(matches)); router.push(matches.length ? `/search?image=1&match=${matches[0].product.id}` : '/search?image=1'); }
-    catch { window.alert('Image search failed. Please try another image.'); } finally { setImageBusy(false); event.target.value = ''; }
-  }
 
   return <div className={compact ? 'w-full' : 'min-w-0 flex-1'}>
     <form onSubmit={search} className="flex h-11 overflow-hidden rounded-lg border border-slate-300 bg-white shadow-sm focus-within:border-violet-500 focus-within:ring-2 focus-within:ring-violet-100">
@@ -70,11 +73,7 @@ export function MarketplaceSearch({ categories, compact = false }: { categories:
       <input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search for products, brands and more..." aria-label="Search marketplace" className="min-w-0 flex-1 px-4 text-sm outline-none"/>
       <button type="submit" aria-label="Search" className="flex w-12 items-center justify-center bg-violet-700 text-white transition hover:bg-violet-800"><MarketplaceIcon name="search"/></button>
     </form>
-    <div className={`mt-2 flex gap-2 ${compact ? '' : 'xl:hidden'}`}>
-      <button onClick={() => fileRef.current?.click()} disabled={imageBusy} className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700"><MarketplaceIcon name="camera" className="h-4 w-4"/>{imageBusy ? 'Searching…' : 'Image Search'}</button>
-      <button onClick={voice} className={`flex flex-1 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold ${listening ? 'text-rose-600' : 'text-slate-700'}`}><MarketplaceIcon name="mic" className="h-4 w-4"/>{listening ? 'Listening…' : 'Voice Search'}</button>
-    </div>
-    <input ref={fileRef} type="file" accept="image/*" capture="environment" onChange={image} className="hidden"/>
+    <div className={compact ? '' : 'xl:hidden'}><MarketplaceMediaSearch onTranscript={setQuery} /></div>
   </div>;
 }
 
@@ -105,10 +104,7 @@ export default function MarketplaceHeader({ categories, walletBalance }: { categ
 
         <div className="hidden items-center gap-7 py-3 xl:flex">
           <div className="w-56"><LocationControl/><div className="mt-3"><Brand/></div></div>
-          <div className="flex min-w-0 flex-1 items-center gap-3"><MarketplaceSearch categories={categories}/><div className="flex shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-white">
-            <label className="flex cursor-pointer items-center gap-2 px-3 py-2.5 text-xs font-semibold hover:bg-slate-50"><MarketplaceIcon name="camera" className="h-4 w-4"/>Image Search<input type="file" accept="image/*" className="hidden" onChange={async event => { const file = event.target.files?.[0]; if (!file) return; const form = new FormData(); form.append('image', file); try { const response = await api.post('/search/image', form, { headers: { 'Content-Type': 'multipart/form-data' } }); const matches = response.data?.data?.matches ?? []; sessionStorage.setItem('wmpc:imageMatches', JSON.stringify(matches)); window.location.href = matches.length ? `/search?image=1&match=${matches[0].product.id}` : '/search?image=1'; } catch { window.alert('Image search failed.'); } }}/></label>
-            <button onClick={() => { const win = window as any; const Recognition = win.SpeechRecognition || win.webkitSpeechRecognition; if (!Recognition) return window.alert('Voice search is unavailable.'); const recognition = new Recognition(); recognition.lang = 'en-NG'; recognition.onresult = (event: any) => window.location.href = `/search?q=${encodeURIComponent(event.results[0][0].transcript)}&voice=1`; recognition.start(); }} className="flex items-center gap-2 border-l border-slate-200 px-3 py-2.5 text-xs font-semibold hover:bg-slate-50"><MarketplaceIcon name="mic" className="h-4 w-4"/>Voice Search</button>
-          </div></div>
+          <div className="flex min-w-0 flex-1 items-center gap-3"><MarketplaceSearch categories={categories}/><MarketplaceMediaSearch inline /></div>
           <div className="flex shrink-0 items-center gap-5"><Link href="/wishlist" className="flex items-center gap-2 text-xs font-semibold"><MarketplaceIcon name="heart"/>Wishlist</Link><button onClick={() => dispatch(setCartOpen(true))} className="relative flex items-center gap-2 text-xs font-semibold"><MarketplaceIcon name="cart"/>Cart{count > 0 && <span className="absolute -right-2 -top-2 rounded-full bg-violet-700 px-1.5 py-0.5 text-[9px] text-white">{count}</span>}</button><div className="relative" ref={accountRef}><button onClick={() => setAccountOpen(value => !value)} aria-expanded={accountOpen} aria-haspopup="menu" className="flex items-center gap-2"><span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-slate-900 text-xs font-bold text-white">{avatar ? <img src={avatar} alt="" className="h-full w-full object-cover"/> : name[0]}</span><span className="text-left text-xs"><span className="block text-slate-500">Hi, {name}</span><strong>{isAuthenticated ? 'My Account' : 'Sign In'}</strong></span><MarketplaceIcon name="chevronDown" className="h-4 w-4"/></button>{accountOpen && <div className="absolute right-0 top-full z-[70] mt-2 w-48 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">{isAuthenticated ? <><Link href="/profile" className="block rounded-lg px-3 py-2 text-sm hover:bg-slate-50">Profile</Link><Link href="/dashboard" className="block rounded-lg px-3 py-2 text-sm hover:bg-slate-50">Dashboard</Link><Link href="/orders" className="block rounded-lg px-3 py-2 text-sm hover:bg-slate-50">Orders</Link></> : <><Link href="/login" className="block rounded-lg px-3 py-2 text-sm hover:bg-slate-50">Sign in</Link><Link href="/register" className="block rounded-lg px-3 py-2 text-sm hover:bg-slate-50">Create account</Link></>}</div>}</div></div>
         </div>
       </div>

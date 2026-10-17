@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ALL_PAGES, ALL_PAGES_ENTRY, FOOTER_COLUMNS, MAIN_MENU, themePrimaryLinks, visibleLinks, visibleSections } from '@/lib/navigation';
-import { SITE_PAGES } from '@/lib/siteCatalog';
+import { directoryGroups, SITE_PAGES } from '@/lib/siteCatalog';
 
 const SYSTEM_ROUTES = new Set([
   '/', '/login', '/register', '/forgot-password', '/reset-password', '/portal', '/access-denied',
@@ -33,6 +33,14 @@ describe('global navigation registry', () => {
       expect(col.links.map((l) => l.href)).not.toContain('/wallet');
     }
     expect(visibleLinks([{ label: 'Wallet', href: '/wallet', authOnly: true }], false)).toEqual([]);
+  });
+
+  it('the full directory defaults to public-only routes, not just the shared menus', () => {
+    const guest = directoryGroups().flatMap(group => group.pages);
+    expect(guest.some(page => page.href === '/wallet')).toBe(false);
+    expect(guest.every(page => !page.authOnly)).toBe(true);
+    expect(guest.map(page => page.href)).toContain('/cart');
+    expect(directoryGroups(true).flatMap(group => group.pages).map(page => page.href)).toContain('/wallet');
   });
 
   it('signed-in users DO see their wallet', () => {

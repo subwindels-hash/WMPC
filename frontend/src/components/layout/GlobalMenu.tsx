@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
@@ -26,6 +26,8 @@ export default function GlobalMenu() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const panelId = useId();
   const sections = visibleSections(ALL_PAGES, isAuthenticated);
   const primaryLinks = visibleLinks(MAIN_MENU, isAuthenticated);
 
@@ -37,7 +39,10 @@ export default function GlobalMenu() {
       if (panelRef.current && !panelRef.current.contains(event.target as Node)) setOpen(false);
     }
     function onEscape(event: KeyboardEvent) {
-      if (event.key === 'Escape') setOpen(false);
+      if (event.key !== 'Escape') return;
+      const restoreFocus = panelRef.current?.contains(document.activeElement);
+      setOpen(false);
+      if (restoreFocus) buttonRef.current?.focus();
     }
     document.addEventListener('mousedown', onOutside);
     document.addEventListener('keydown', onEscape);
@@ -84,6 +89,7 @@ export default function GlobalMenu() {
             <Link
               key={link.href}
               href={link.href}
+              aria-current={pathname === link.href ? 'page' : undefined}
               className={`relative shrink-0 rounded-md px-2.5 py-1.5 text-[11px] font-semibold transition hover:bg-white/10 hover:text-white ${
                 pathname === link.href ? 'bg-white/10 text-white' : 'text-slate-200'
               }`}
@@ -117,21 +123,28 @@ export default function GlobalMenu() {
               </Link>
             </>
           )}
-          <div className="relative" ref={panelRef}>
+          <div
+            className="relative"
+            ref={panelRef}
+            onBlur={event => {
+              if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+            }}
+          >
             <button
+              ref={buttonRef}
               type="button"
               onClick={() => setOpen((value) => !value)}
               aria-expanded={open}
-              aria-haspopup="true"
+              aria-controls={open ? panelId : undefined}
               className="rounded-md bg-white/10 px-2.5 py-1.5 text-[11px] font-bold text-white ring-1 ring-white/15 hover:bg-white/20"
             >
               All pages {open ? '▴' : '▾'}
             </button>
 
             {open && (
-              <div
+              <nav
+                id={panelId}
                 className="fixed inset-x-2 top-[calc(var(--wmpc-announcement-height,2.25rem)+5.2rem)] z-[90] max-h-[78vh] overflow-y-auto rounded-2xl border border-white/10 bg-slate-950/98 p-5 shadow-2xl backdrop-blur sm:inset-x-4 lg:absolute lg:inset-x-auto lg:right-0 lg:top-full lg:mt-2 lg:w-[min(1180px,calc(100vw-3rem))]"
-                role="menu"
                 aria-label="All marketplace pages"
               >
                 <div className="grid grid-cols-2 gap-x-6 gap-y-7 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
@@ -144,7 +157,8 @@ export default function GlobalMenu() {
                             <Link
                               href={link.href}
                               onClick={() => setOpen(false)}
-                              className="block text-[11px] leading-5 text-slate-300 transition hover:text-white"
+                              aria-current={pathname === link.href ? 'page' : undefined}
+                              className="block rounded-sm text-[11px] leading-5 text-slate-300 transition hover:text-white"
                             >
                               {link.label}
                               {link.badge && (
@@ -169,7 +183,7 @@ export default function GlobalMenu() {
                     Browse the full site directory →
                   </Link>
                 </div>
-              </div>
+              </nav>
             )}
           </div>
         </div>

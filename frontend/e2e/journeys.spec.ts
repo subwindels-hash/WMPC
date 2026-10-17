@@ -319,7 +319,7 @@ test.describe('global navigation and private wallet boundaries', () => {
         const allPages = page.getByRole('button', { name: /^All pages/ });
         await expect(allPages).toBeVisible();
         await allPages.click();
-        const menu = page.getByRole('menu', { name: 'All marketplace pages' });
+        const menu = page.getByRole('navigation', { name: 'All marketplace pages' });
         await expect(menu).toBeVisible();
         await expect(menu.locator('a[href="/services"]')).toHaveCount(1);
         await expect(menu.locator('a[href="/all-pages"]')).toHaveCount(1);
@@ -332,6 +332,101 @@ test.describe('global navigation and private wallet boundaries', () => {
       });
     }
   }
+
+  test('recovers from an image-search failure and retries the same photo without a dialog', async ({ page }) => {
+    await installCustomerApi(page);
+    const dialogs: string[] = [];
+    page.on('dialog', async dialog => { dialogs.push(dialog.message()); await dialog.dismiss(); });
+    let attempts = 0;
+    await page.route('**/api/v1/search/image', async route => {
+      attempts += 1;
+      return route.fulfill({
+        status: attempts === 1 ? 503 : 200,
+        contentType: 'application/json',
+        body: JSON.stringify(attempts === 1 ? { error: { message: 'Temporarily unavailable' } } : { data: { matches: [{ product: products[0], similarity: 95 }] } }),
+      });
+    });
+    await page.goto('/?preview=MARKETPLACE');
+    const upload = page.getByLabel('Upload image for visual search').last();
+    const photo = { name: 'sample.png', mimeType: 'image/png', buffer: Buffer.from('contract-stub-image') };
+    await upload.setInputFiles(photo);
+    await expect(page.getByRole('banner').getByRole('alert')).toContainText('Image search failed.');
+    await upload.setInputFiles(photo);
+    await expect(page).toHaveURL(/\/search\?image=1&match=101$/);
+    await expect(page.getByRole('link', { name: new RegExp(products[0].name) })).toBeVisible();
+    expect(attempts).toBe(2);
+    expect(dialogs).toEqual([]);
+  });
+
+  test('offers a typed-search fallback when voice recognition is not supported', async ({ page }) => {
+    await installCustomerApi(page);
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'SpeechRecognition', { configurable: true, value: undefined });
+      Object.defineProperty(window, 'webkitSpeechRecognition', { configurable: true, value: undefined });
+    });
+    await page.goto('/?preview=MARKETPLACE');
+    await page.getByRole('button', { name: 'Voice Search', exact: true }).click();
+    await expect(page.getByRole('banner').getByRole('alert')).toContainText('You can type your search instead.');
+    await page.getByRole('textbox', { name: 'Search marketplace', exact: true }).fill('handwoven');
+    await page.getByRole('textbox', { name: 'Search marketplace', exact: true }).press('Enter');
+    await expect(page).toHaveURL(/\/search\?q=handwoven$/);
+  });
+
+  test('hydrates a saved international delivery location without a page error', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await installCustomerApi(page);
+    await page.addInitScript(() => localStorage.setItem('wmpc_customer_location_v1', JSON.stringify({ city: 'London', country: 'United Kingdom', source: 'manual' })));
+    await page.goto('/?preview=MARKETPLACE');
+    await expect(page.getByRole('button', { name: 'Delivery location: London, United Kingdom' })).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  for (const path of ['/about', '/help', '/faq', '/sell', '/gift-cards', '/terms', '/animal-livestock']) {
+    test(`keeps guest marketing and support copy free of wallet promotions on ${path}`, async ({ page }) => {
+      await installCustomerApi(page);
+      const privateRequests: string[] = [];
+      page.on('request', request => {
+        if (/\/api\/v1\/wallet(?:[/?]|$)/.test(request.url())) privateRequests.push(request.url());
+      });
+      await page.goto(path);
+      await expect(page.locator('main')).toBeVisible();
+      await expect(page.locator('a[href^="/wallet"]')).toHaveCount(0);
+      await expect(page.getByText(/\bwallet\b/i)).toHaveCount(0);
+      await expect(page.getByRole('link', { name: 'Super Admin controls' })).toHaveCount(0);
+      expect(privateRequests).toEqual([]);
+    });
+  }
+
+  test('keeps the entire site directory and its server HTML free of guest wallet links', async ({ page }) => {
+    await installCustomerApi(page);
+    const privateRequests: string[] = [];
+    page.on('request', request => {
+      if (/\/api\/v1\/wallet(?:[/?]|$)/.test(request.url())) privateRequests.push(request.url());
+    });
+    const response = await page.goto('/all-pages');
+    expect(await response!.text()).not.toMatch(/href="\/wallet(?:[/?#"])/);
+    await expect(page.getByRole('heading', { name: 'Every WMPC page, in one place' })).toBeVisible();
+    await expect(page.locator('a[href^="/wallet"]')).toHaveCount(0);
+    await expect(page.getByText(/My wallet|private WMPC wallet|wallet activity/)).toHaveCount(0);
+    await expect(page.locator('main').getByRole('link', { name: /Shopping cart/ })).toBeVisible();
+    expect(privateRequests).toEqual([]);
+  });
+
+  test('opens and closes the shared page navigation using only the keyboard', async ({ page }) => {
+    await installCustomerApi(page);
+    await page.goto('/all-pages');
+    const trigger = page.getByRole('button', { name: /^All pages/ });
+    await trigger.focus();
+    await page.keyboard.press('Enter');
+    const navigation = page.getByRole('navigation', { name: 'All marketplace pages' });
+    await expect(navigation).toBeVisible();
+    await page.keyboard.press('Tab');
+    await expect(navigation.getByRole('link').first()).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(navigation).toBeHidden();
+    await expect(trigger).toBeFocused();
+  });
 
   test('redirects a guest wallet/payment-return visit without requesting private data', async ({ page }) => {
     const privateRequests: string[] = [];

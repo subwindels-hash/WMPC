@@ -20,8 +20,8 @@
     "openApiOperations": 1656,
     "graphQlQueries": 723,
     "graphQlMutations": 933,
-    "backendTestsPassed": 2500,
-    "frontendTestsPassed": 212,
+    "backendTestsPassed": 2515,
+    "frontendTestsPassed": 247,
     "frontendStaticPages": 326
   },
   "certifiedCapabilities": [],
@@ -104,48 +104,70 @@
       "requiredEvidence": "Successful hosted CI, browser-journey and deployment workflow URLs for the current marketplace revision. Historical success and local checks do not substitute for this evidence."
     }
   ],
-  "latestHostedAttempt": {
-    "pullRequest": 51,
-    "runId": 38999466899,
-    "url": "https://github.com/subwindels-hash/WMPC/actions/runs/38999466899",
-    "result": "BLOCKED_ACCOUNT_BILLING",
-    "reason": "Jobs were not started because recent account payments failed or the spending limit needs to be increased.",
-    "inspectedAt": "2026-10-17",
-    "commit": "eed5615"
-  },
   "localVerification": {
     "asOf": "2026-10-17",
-    "scope": "Marketplace refresh on arena/df3a79b1-wmpc; local evidence is not hosted staging or production certification.",
+    "scope": "Marketplace follow-up on arena/df3a79b1-wmpc; local repository checks are not hosted staging or production certification.",
     "frontendUnitTests": {
-      "passed": 212,
-      "files": 14
+      "passed": 247,
+      "files": 20
     },
     "backendTests": {
-      "passed": 2500,
+      "passed": 2515,
       "skipped": 219
     },
     "frontendBuild": {
       "staticPages": 326,
-      "sharedFirstLoadJavaScriptKb": 102
+      "sharedFirstLoadJavaScriptKb": 102,
+      "result": "PASS"
     },
     "browserJourneys": {
-      "passed": 33,
       "homepageThemes": 11,
       "viewportWidths": [
         1440,
         390
       ],
-      "mode": "Deterministic API and CDN-image stubs against the production frontend build; not live-provider or staging certification."
+      "mode": "Deterministic API and CDN-image stubs against the production frontend build; not live-provider or staging certification.",
+      "result": "PASS",
+      "previousBaselinePassed": 33,
+      "passed": 45
     },
     "frontendTypecheck": "PASS",
     "frontendAndBackendLint": "PASS",
     "backendTypecheck": {
-      "result": "RESOURCE_LIMITED",
-      "detail": "The default compiler attempt exhausted sandbox memory. An isolated 3 GiB heap run hit the V8 heap limit; no current backend typecheck or backend build success is claimed."
+      "result": "PASS",
+      "command": "npm --prefix backend run typecheck",
+      "heapMiB": 3328,
+      "detail": "Normal package-script verification passed inside the complete repository gate, with unchanged strict project checks. Schema validation ran in a short-lived child to release its memory before compilation."
     },
     "releaseGate": {
-      "result": "NOT_COMPLETED",
-      "reason": "Backend compiler/build steps require more memory than this 4 GiB sandbox can reliably provide. No complete release-gate success is claimed."
+      "result": "PASS",
+      "reason": "All 14 repository criteria passed, including normal backend typecheck/build, both unit suites, frontend production build, drift guards and strict inventory from fresh command output.",
+      "productionCertificationInferred": false,
+      "previousAttempt": {
+        "result": "TIMEOUT",
+        "boundSeconds": 1200,
+        "criterion": 1,
+        "detail": "The initial parent retained the Prisma schema parser while compiling and hit the bounded timeout. Isolating the parser released that memory; the subsequent complete run passed all 14 criteria."
+      },
+      "criteriaPassed": 14,
+      "criteriaTotal": 14,
+      "durationSeconds": 575
+    },
+    "backendBuild": {
+      "result": "PASS",
+      "command": "npm --prefix backend run build",
+      "heapMiB": 3328,
+      "configuration": "Unchanged TypeScript project checks, source coverage, declarations and source maps."
     }
+  },
+  "lastRecordedHostedAttempt": {
+    "pullRequest": 51,
+    "runId": 39003367423,
+    "url": "https://github.com/subwindels-hash/WMPC/actions/runs/39003367423",
+    "result": "BLOCKED_ACCOUNT_BILLING",
+    "reason": "Jobs were not started because recent account payments failed or the spending limit needs to be increased.",
+    "inspectedAt": "2026-10-17",
+    "commit": "fb46c88",
+    "scope": "Last inspected published baseline before the follow-up push; see PR 51 for current-head checks."
   }
 }

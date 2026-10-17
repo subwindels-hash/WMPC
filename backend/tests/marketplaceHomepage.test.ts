@@ -31,7 +31,7 @@ describe('WMPC premium marketplace homepage variant', () => {
 
   it('contains every required desktop/mobile marketplace section', () => {
     const files = [
-      'MarketplaceHome.tsx', 'MarketplaceHeader.tsx', 'MarketplaceHero.tsx', 'TrustAndCategories.tsx',
+      'MarketplaceHome.tsx', 'MarketplaceHeader.tsx', 'MarketplaceMediaSearch.tsx', 'MarketplaceHero.tsx', 'TrustAndCategories.tsx',
       'FeaturedMarketplace.tsx', 'PromotionsAndVendors.tsx', 'MobileMarketplaceNav.tsx',
     ].map(file => read(`frontend/src/components/marketplace-home/${file}`)).join('\n');
     for (const contract of [
@@ -50,7 +50,8 @@ describe('WMPC premium marketplace homepage variant', () => {
       expect(hook).toContain(endpoint);
     }
     const header = read('frontend/src/components/marketplace-home/MarketplaceHeader.tsx');
-    expect(header).toContain('/search/image');
+    expect(header).toContain('MarketplaceMediaSearch');
+    expect(read('frontend/src/components/marketplace-home/MarketplaceMediaSearch.tsx')).toContain('/search/image');
     expect(header).toContain("router.push(`/search?");
   });
 

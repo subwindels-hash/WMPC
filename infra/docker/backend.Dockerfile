@@ -14,6 +14,7 @@ RUN npm ci
 # Prisma schema + migrations + offline client generator.
 COPY backend/prisma ./prisma
 COPY backend/scripts/generate-client.mjs ./scripts/generate-client.mjs
+COPY backend/scripts/run-typescript.mjs ./scripts/run-typescript.mjs
 
 # Generate the Prisma client WITHOUT downloading a native engine
 # (WASM query compiler is embedded in @prisma/client on Prisma 6).

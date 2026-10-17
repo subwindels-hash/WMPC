@@ -12,9 +12,9 @@ export default function Page() {
     <ProfessionalPageShell eyebrow="About WMPC" title="A global marketplace built on trust" intro="Windels Marketplace Community (WMPC) connects verified vendors, creators and service providers with buyers across Nigeria and worldwide — one professional marketplace for products, services, digital goods, events and live shopping."
       path="/about"
       sections={[
-        { heading: 'What you can do on WMPC', body: <><p>Shop millions of products from verified stores, book services and flights, buy gift cards, learn from creators, join live shopping and events — and pay securely by card, bank transfer or (when signed in) your WMPC wallet.</p><p>Sellers get a complete commerce operating system: storefronts in multiple homepage themes, analytics, escrow-backed payouts and global reach.</p></> },
-        { heading: 'Trust by design', body: <><p>Every order is covered by buyer protection, transparent vendor ratings and tracked delivery. Payments run through licensed gateways with escrow on eligible orders, and our fraud and moderation teams review the marketplace around the clock.</p></> },
-        { heading: 'Global, with local roots', body: <><p>Founded in Nigeria and built for the world, WMPC supports multi-currency pricing, local services and international shipping partners so anyone, anywhere can shop, sell and succeed.</p></> },
+        { heading: 'What you can do on WMPC', body: <><p>Browse products from independent vendors, explore available services and travel, buy gift cards, discover creators and join live shopping and events. Review the payment options available at checkout.</p><p>Sellers get a complete commerce operating system: storefronts in multiple homepage themes, analytics, escrow-backed payouts and global reach.</p></> },
+        { heading: 'Trust by design', body: <><p>Review vendor ratings, product details and protection terms before ordering. Eligible orders may use escrow-backed payments; delivery, returns and protection coverage depend on the product, vendor and destination.</p></> },
+        { heading: 'Global, with local roots', body: <><p>Founded in Nigeria and built for the world, WMPC connects local commerce with international discovery. Product availability, supported payment methods, displayed currencies and delivery coverage vary by vendor and region.</p></> },
       ]}>
 
     </ProfessionalPageShell>

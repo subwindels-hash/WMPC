@@ -1,0 +1,77 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import GlobalMenu from '@/components/layout/GlobalMenu';
+import { analyze } from '../a11y/harness';
+
+const state = vi.hoisted(() => ({ pathname: '/products', authenticated: false }));
+vi.mock('next/navigation', () => ({ usePathname: () => state.pathname }));
+vi.mock('@/hooks/useIsAuthenticated', () => ({ useIsAuthenticated: () => state.authenticated }));
+
+beforeEach(() => { state.pathname = '/products'; state.authenticated = false; });
+
+describe('global site navigation disclosure', () => {
+  it('marks the current page and identifies the expanded navigation from its trigger', async () => {
+    render(<GlobalMenu />);
+    const button = screen.getByRole('button', { name: /^All pages/ });
+    expect(within(screen.getByRole('navigation', { name: 'Global menu' })).getByRole('link', { name: 'Shop all products' })).toHaveAttribute('aria-current', 'page');
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(button);
+    const navigation = screen.getByRole('navigation', { name: 'All marketplace pages' });
+    expect(button).toHaveAttribute('aria-controls', navigation.id);
+    expect(button).not.toHaveAttribute('aria-haspopup');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
+  it('lets Enter open, Tab reach the links, and Escape restore focus to the trigger', async () => {
+    render(<GlobalMenu />);
+    const user = userEvent.setup();
+    const button = screen.getByRole('button', { name: /^All pages/ });
+    button.focus();
+    await user.keyboard('{Enter}');
+    const navigation = screen.getByRole('navigation', { name: 'All marketplace pages' });
+    await user.tab();
+    expect(within(navigation).getAllByRole('link')[0]).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(navigation).not.toBeInTheDocument();
+    expect(button).toHaveFocus();
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('closes when keyboard focus leaves the disclosure without trapping or stealing focus', async () => {
+    render(<><GlobalMenu /><button>Continue shopping</button></>);
+    await userEvent.click(screen.getByRole('button', { name: /^All pages/ }));
+    const links = within(screen.getByRole('navigation', { name: 'All marketplace pages' })).getAllByRole('link');
+    links.at(-1)!.focus();
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'Continue shopping' })).toHaveFocus();
+    expect(screen.queryByRole('navigation', { name: 'All marketplace pages' })).not.toBeInTheDocument();
+  });
+
+  it('closes on an outside pointer interaction or route change', async () => {
+    const { rerender } = render(<GlobalMenu />);
+    await userEvent.click(screen.getByRole('button', { name: /^All pages/ }));
+    fireEvent.mouseDown(document.body);
+    expect(screen.queryByRole('navigation', { name: 'All marketplace pages' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /^All pages/ }));
+    state.pathname = '/services';
+    rerender(<GlobalMenu />);
+    expect(screen.queryByRole('navigation', { name: 'All marketplace pages' })).not.toBeInTheDocument();
+  });
+
+  it('removes private links from an open disclosure when the session clears', async () => {
+    state.authenticated = true;
+    const { container, rerender } = render(<GlobalMenu />);
+    await userEvent.click(screen.getByRole('button', { name: /^All pages/ }));
+    expect(container.querySelector('a[href="/wallet"]')).not.toBeNull();
+    state.authenticated = false;
+    rerender(<GlobalMenu />);
+    expect(container.querySelector('a[href="/wallet"]')).toBeNull();
+  });
+
+  it('has valid WCAG A/AA structure when the full navigation is open', async () => {
+    const { container } = render(<GlobalMenu />);
+    await userEvent.click(screen.getByRole('button', { name: /^All pages/ }));
+    expect(await analyze(container)).toEqual([]);
+  });
+});
