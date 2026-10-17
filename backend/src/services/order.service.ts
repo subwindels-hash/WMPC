@@ -11,6 +11,7 @@ import { authIdentityContext } from './auth.service.js';
 // does not import order.service).
 import { installmentInitialPayment } from './checkoutEntitlement.service.js';
 import { redactError } from '../utils/redact.js';
+export type * from '../types/payment.types.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 

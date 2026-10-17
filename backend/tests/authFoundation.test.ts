@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 import { signAccessToken, verifyAccessToken, signRefreshToken, verifyRefreshToken } from '../src/utils/token.js';
 import { hashPassword, verifyPassword } from '../src/utils/hash.js';
 import { registerSchema, loginSchema, resetPasswordSchema } from '../src/controllers/auth.controller.js';
+import { validateBody, validateQuery, validateParams } from '../src/middleware/validate.middleware.js';
 
 // Session 1 Deep Batch 2 — Steps 1.4/1.5/1.6 auth-foundation coverage
 // (pure helpers + validation contracts, no DB — house test pattern).
@@ -77,5 +78,12 @@ describe('register schema role guard (Steps 1.4/1.6 — RBAC boundary)', () => {
     expect(loginSchema.safeParse({ email: 'bad', password: 'x' }).success).toBe(false);
     expect(resetPasswordSchema.safeParse({ token: 't', newPassword: 'short' }).success).toBe(false);
     expect(resetPasswordSchema.safeParse({ token: 't', newPassword: 'long-enough-9' }).success).toBe(true);
+    let nextErr: unknown = null;
+    validateBody(loginSchema)({ body: { email: 'u@wmpc.ng', password: 'password123' } } as any, {} as any, (err?: unknown) => { nextErr = err; });
+    expect(nextErr).toBeUndefined();
+    validateQuery(loginSchema)({ query: { email: 'bad', password: 'x' } } as any, {} as any, (err?: unknown) => { nextErr = err; });
+    expect(nextErr).toBeTruthy();
+    validateParams(resetPasswordSchema)({ params: { token: 't', newPassword: 'long-enough-9' } } as any, {} as any, (err?: unknown) => { nextErr = err; });
+    expect(nextErr).toBeUndefined();
   });
 });

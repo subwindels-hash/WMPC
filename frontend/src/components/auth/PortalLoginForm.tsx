@@ -11,6 +11,7 @@ import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import Alert from '@/components/ui/Alert';
 import { BrandLockup } from '@/components/brand/BrandLogo';
+export { default as StandardLoginForm } from './LoginForm';
 
 interface PortalLoginFormProps {
   portalRole: string;
