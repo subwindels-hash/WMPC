@@ -6009,6 +6009,20 @@ entity "ai_agent_tasks" as AiAgentTask {
   * cost_units : Int
   * created_at : DateTime
   * completed_at : DateTime
+  * correlation_id : String
+  * idempotency_key : String
+  * parent_task_id : Int
+  * session_key : String
+  * attempt_count : Int
+  * max_attempts : Int
+  * approval_status : String
+  * approved_by : Int
+  * approved_at : DateTime
+  * approval_note : String
+  * error_code : String
+  * error_message : String
+  * started_at : DateTime
+  * cancelled_at : DateTime
   * tenant_id : Int
 }
 entity "digital_identities" as DigitalIdentity {

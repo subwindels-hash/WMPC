@@ -66,6 +66,8 @@ tags:
     description: Operations mounted at /api/v1/ai-soc
   - name: Ai Training Dataset
     description: Operations mounted at /api/v1/ai-training-datasets
+  - name: Ai Workforce
+    description: Operations mounted at /api/v1/ai-workforce
   - name: Aml Transaction Monitoring
     description: Operations mounted at /api/v1/aml-monitoring
   - name: Analytics
@@ -1952,6 +1954,7 @@ paths:
       tags: [Ai Agent Marketplace]
       description: Handled by aiAgentMarketplace.controller.approveListing
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -1964,6 +1967,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-agent/public/messages:
@@ -2459,6 +2463,7 @@ paths:
       summary: DELETE /api/v1/ai-audit-logs/{id}
       tags: [Ai Audit Log]
       x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -2466,6 +2471,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-commerce-assistant/messages/{messageId}/feedback:
@@ -3402,6 +3408,340 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai-workforce/agents/{agentType}:
+    parameters:
+      - name: agentType
+        in: path
+        required: true
+        schema: { type: string }
+    patch:
+      operationId: aiWorkforce_setAgentStatus
+      summary: Set agent status
+      tags: [Ai Workforce]
+      description: Handled by aiWorkforce.controller.setAgentStatus
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai-workforce/agents/{agentType}/tools:
+    parameters:
+      - name: agentType
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      operationId: aiWorkforce_setAgentTool
+      summary: Set agent tool
+      tags: [Ai Workforce]
+      description: Handled by aiWorkforce.controller.setAgentTool
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai-workforce/audit:
+    get:
+      operationId: aiWorkforce_auditTrail
+      summary: Audit trail
+      tags: [Ai Workforce]
+      description: Handled by aiWorkforce.controller.auditTrail
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai-workforce/overview:
+    get:
+      operationId: aiWorkforce_overview
+      summary: Overview
+      tags: [Ai Workforce]
+      description: Handled by aiWorkforce.controller.overview
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai-workforce/runtime:
+    get:
+      operationId: aiWorkforce_runtimeStatus
+      summary: Runtime status
+      tags: [Ai Workforce]
+      description: Handled by aiWorkforce.controller.runtimeStatus
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai-workforce/sessions/{sessionKey}/resume:
+    parameters:
+      - name: sessionKey
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: aiWorkforce_resumeSession
+      summary: Resume session
+      tags: [Ai Workforce]
+      description: Handled by aiWorkforce.controller.resumeSession
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai-workforce/tasks:
+    get:
+      operationId: aiWorkforce_listTasks
+      summary: List tasks
+      tags: [Ai Workforce]
+      description: Handled by aiWorkforce.controller.listTasks
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: aiWorkforce_submitTask
+      summary: Submit task
+      tags: [Ai Workforce]
+      description: Handled by aiWorkforce.controller.submitTask
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai-workforce/tasks/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: aiWorkforce_getTask
+      summary: Get task
+      tags: [Ai Workforce]
+      description: Handled by aiWorkforce.controller.getTask
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai-workforce/tasks/{id}/approve:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: aiWorkforce_approveTask
+      summary: Approve task
+      tags: [Ai Workforce]
+      description: Handled by aiWorkforce.controller.approveTask
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai-workforce/tasks/{id}/cancel:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: aiWorkforce_cancelTask
+      summary: Cancel task
+      tags: [Ai Workforce]
+      description: Handled by aiWorkforce.controller.cancelTask
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai-workforce/tasks/{id}/handoff:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: aiWorkforce_handoffTask
+      summary: Handoff task
+      tags: [Ai Workforce]
+      description: Handled by aiWorkforce.controller.handoffTask
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai-workforce/tasks/{id}/reject:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: aiWorkforce_rejectTask
+      summary: Reject task
+      tags: [Ai Workforce]
+      description: Handled by aiWorkforce.controller.rejectTask
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai-workforce/tasks/{id}/run:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: aiWorkforce_runTask
+      summary: Run task
+      tags: [Ai Workforce]
+      description: Handled by aiWorkforce.controller.runTask
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai-workforce/tasks/{id}/summarize:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: aiWorkforce_summarizeTask
+      summary: Summarize task
+      tags: [Ai Workforce]
+      description: Handled by aiWorkforce.controller.summarizeTask
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/aml-monitoring:

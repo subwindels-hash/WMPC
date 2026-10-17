@@ -11482,14 +11482,35 @@ model AiAgentTask {
   agent_id    Int      @map("agent_id")
   input       Json     @default("{}") @map("input") // task parameters
   output      Json?    @map("output") // result
-  status      String   @default("PENDING") // PENDING|RUNNING|COMPLETED|FAILED
+  // Orchestration lifecycle. The original four values are retained; the
+  // governed layer adds AWAITING_APPROVAL and CANCELLED. The column is a
+  // String in Postgres (never a DB enum), so this is additive at runtime.
+  status      String   @default("PENDING") @map("status") // PENDING|AWAITING_APPROVAL|RUNNING|COMPLETED|FAILED|CANCELLED
   cost_units  Int      @default(0) @map("cost_units") // AI consumption units
   created_at  DateTime @default(now()) @map("created_at")
   completed_at DateTime? @map("completed_at")
 
+  // ---- AI workforce orchestration (2026-10-17) ----
+  correlation_id   String?  @unique @map("correlation_id") // stable id returned to the caller
+  idempotency_key  String?  @unique @map("idempotency_key") // SHA-256(tenant|actor|client key)
+  parent_task_id   Int?     @map("parent_task_id") // delegation lineage
+  session_key      String?  @map("session_key") // joins AiAgentSession for handoff state
+  attempt_count    Int      @default(0) @map("attempt_count")
+  max_attempts     Int      @default(3) @map("max_attempts")
+  approval_status  String   @default("NOT_REQUIRED") @map("approval_status") // NOT_REQUIRED|PENDING|APPROVED|REJECTED
+  approved_by      Int?     @map("approved_by")
+  approved_at      DateTime? @map("approved_at")
+  approval_note    String?  @map("approval_note")
+  error_code       String?  @map("error_code")
+  error_message    String?  @map("error_message")
+  started_at       DateTime? @map("started_at")
+  cancelled_at     DateTime? @map("cancelled_at")
+
   tenant_id    Int?     @map("tenant_id")
   @@index([tenant_id])
   @@index([agent_id, status])
+  @@index([status, created_at])
+  @@index([session_key])
   @@map("ai_agent_tasks")
 }
 

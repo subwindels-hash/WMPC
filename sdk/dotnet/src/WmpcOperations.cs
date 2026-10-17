@@ -642,6 +642,66 @@ public sealed class WmpcOperations
     public Task<object?> AiTrainingDatasetGetStatistics() =>
         _client.Request("GET", "/api/v1/ai-training-datasets/statistics");
 
+    /// <summary>PATCH /api/v1/ai-workforce/agents/{agentType} · operationId: aiWorkforce_setAgentStatus · public endpoint (no bearer token required)</summary>
+    public Task<object?> AiWorkforceSetAgentStatus(string agentType, object? body) =>
+        _client.Request("PATCH", "/api/v1/ai-workforce/agents/{agentType}", new Dictionary<string, object?> { ["agentType"] = agentType }, body: body);
+
+    /// <summary>PUT /api/v1/ai-workforce/agents/{agentType}/tools · operationId: aiWorkforce_setAgentTool · public endpoint (no bearer token required)</summary>
+    public Task<object?> AiWorkforceSetAgentTool(string agentType, object? body) =>
+        _client.Request("PUT", "/api/v1/ai-workforce/agents/{agentType}/tools", new Dictionary<string, object?> { ["agentType"] = agentType }, body: body);
+
+    /// <summary>GET /api/v1/ai-workforce/audit · operationId: aiWorkforce_auditTrail · public endpoint (no bearer token required)</summary>
+    public Task<object?> AiWorkforceAuditTrail() =>
+        _client.Request("GET", "/api/v1/ai-workforce/audit");
+
+    /// <summary>GET /api/v1/ai-workforce/overview · operationId: aiWorkforce_overview · public endpoint (no bearer token required)</summary>
+    public Task<object?> AiWorkforceOverview() =>
+        _client.Request("GET", "/api/v1/ai-workforce/overview");
+
+    /// <summary>GET /api/v1/ai-workforce/runtime · operationId: aiWorkforce_runtimeStatus · public endpoint (no bearer token required)</summary>
+    public Task<object?> AiWorkforceRuntimeStatus() =>
+        _client.Request("GET", "/api/v1/ai-workforce/runtime");
+
+    /// <summary>POST /api/v1/ai-workforce/sessions/{sessionKey}/resume · operationId: aiWorkforce_resumeSession · public endpoint (no bearer token required)</summary>
+    public Task<object?> AiWorkforceResumeSession(string sessionKey, object? body) =>
+        _client.Request("POST", "/api/v1/ai-workforce/sessions/{sessionKey}/resume", new Dictionary<string, object?> { ["sessionKey"] = sessionKey }, body: body);
+
+    /// <summary>GET /api/v1/ai-workforce/tasks · operationId: aiWorkforce_listTasks · public endpoint (no bearer token required)</summary>
+    public Task<object?> AiWorkforceListTasks() =>
+        _client.Request("GET", "/api/v1/ai-workforce/tasks");
+
+    /// <summary>POST /api/v1/ai-workforce/tasks · operationId: aiWorkforce_submitTask · public endpoint (no bearer token required)</summary>
+    public Task<object?> AiWorkforceSubmitTask(object? body) =>
+        _client.Request("POST", "/api/v1/ai-workforce/tasks", body: body);
+
+    /// <summary>GET /api/v1/ai-workforce/tasks/{id} · operationId: aiWorkforce_getTask · public endpoint (no bearer token required)</summary>
+    public Task<object?> AiWorkforceGetTask(string id) =>
+        _client.Request("GET", "/api/v1/ai-workforce/tasks/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/ai-workforce/tasks/{id}/approve · operationId: aiWorkforce_approveTask · public endpoint (no bearer token required)</summary>
+    public Task<object?> AiWorkforceApproveTask(string id, object? body) =>
+        _client.Request("POST", "/api/v1/ai-workforce/tasks/{id}/approve", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/ai-workforce/tasks/{id}/cancel · operationId: aiWorkforce_cancelTask · public endpoint (no bearer token required)</summary>
+    public Task<object?> AiWorkforceCancelTask(string id, object? body) =>
+        _client.Request("POST", "/api/v1/ai-workforce/tasks/{id}/cancel", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/ai-workforce/tasks/{id}/handoff · operationId: aiWorkforce_handoffTask · public endpoint (no bearer token required)</summary>
+    public Task<object?> AiWorkforceHandoffTask(string id, object? body) =>
+        _client.Request("POST", "/api/v1/ai-workforce/tasks/{id}/handoff", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/ai-workforce/tasks/{id}/reject · operationId: aiWorkforce_rejectTask · public endpoint (no bearer token required)</summary>
+    public Task<object?> AiWorkforceRejectTask(string id, object? body) =>
+        _client.Request("POST", "/api/v1/ai-workforce/tasks/{id}/reject", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/ai-workforce/tasks/{id}/run · operationId: aiWorkforce_runTask · public endpoint (no bearer token required)</summary>
+    public Task<object?> AiWorkforceRunTask(string id, object? body) =>
+        _client.Request("POST", "/api/v1/ai-workforce/tasks/{id}/run", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/ai-workforce/tasks/{id}/summarize · operationId: aiWorkforce_summarizeTask · public endpoint (no bearer token required)</summary>
+    public Task<object?> AiWorkforceSummarizeTask(string id, object? body) =>
+        _client.Request("POST", "/api/v1/ai-workforce/tasks/{id}/summarize", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
     /// <summary>GET /api/v1/aml-monitoring · operationId: amlTransactionMonitoring_get_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> AmlTransactionMonitoringGet() =>
         _client.Request("GET", "/api/v1/aml-monitoring");

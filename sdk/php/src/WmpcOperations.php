@@ -943,6 +943,96 @@ final class WmpcOperations
         return $this->client->request('GET', '/api/v1/ai-training-datasets/statistics');
     }
 
+    /** PATCH /api/v1/ai-workforce/agents/{agentType} · operationId: aiWorkforce_setAgentStatus · public endpoint (no bearer token required) */
+    public function aiWorkforce_setAgentStatus(string $agentType, array $body): mixed
+    {
+        return $this->client->request('PATCH', '/api/v1/ai-workforce/agents/{agentType}', ['agentType' => $agentType], body: $body);
+    }
+
+    /** PUT /api/v1/ai-workforce/agents/{agentType}/tools · operationId: aiWorkforce_setAgentTool · public endpoint (no bearer token required) */
+    public function aiWorkforce_setAgentTool(string $agentType, array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/ai-workforce/agents/{agentType}/tools', ['agentType' => $agentType], body: $body);
+    }
+
+    /** GET /api/v1/ai-workforce/audit · operationId: aiWorkforce_auditTrail · public endpoint (no bearer token required) */
+    public function aiWorkforce_auditTrail(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/ai-workforce/audit');
+    }
+
+    /** GET /api/v1/ai-workforce/overview · operationId: aiWorkforce_overview · public endpoint (no bearer token required) */
+    public function aiWorkforce_overview(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/ai-workforce/overview');
+    }
+
+    /** GET /api/v1/ai-workforce/runtime · operationId: aiWorkforce_runtimeStatus · public endpoint (no bearer token required) */
+    public function aiWorkforce_runtimeStatus(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/ai-workforce/runtime');
+    }
+
+    /** POST /api/v1/ai-workforce/sessions/{sessionKey}/resume · operationId: aiWorkforce_resumeSession · public endpoint (no bearer token required) */
+    public function aiWorkforce_resumeSession(string $sessionKey, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/ai-workforce/sessions/{sessionKey}/resume', ['sessionKey' => $sessionKey], body: $body);
+    }
+
+    /** GET /api/v1/ai-workforce/tasks · operationId: aiWorkforce_listTasks · public endpoint (no bearer token required) */
+    public function aiWorkforce_listTasks(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/ai-workforce/tasks');
+    }
+
+    /** POST /api/v1/ai-workforce/tasks · operationId: aiWorkforce_submitTask · public endpoint (no bearer token required) */
+    public function aiWorkforce_submitTask(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/ai-workforce/tasks', body: $body);
+    }
+
+    /** GET /api/v1/ai-workforce/tasks/{id} · operationId: aiWorkforce_getTask · public endpoint (no bearer token required) */
+    public function aiWorkforce_getTask(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/ai-workforce/tasks/{id}', ['id' => $id]);
+    }
+
+    /** POST /api/v1/ai-workforce/tasks/{id}/approve · operationId: aiWorkforce_approveTask · public endpoint (no bearer token required) */
+    public function aiWorkforce_approveTask(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/ai-workforce/tasks/{id}/approve', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/ai-workforce/tasks/{id}/cancel · operationId: aiWorkforce_cancelTask · public endpoint (no bearer token required) */
+    public function aiWorkforce_cancelTask(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/ai-workforce/tasks/{id}/cancel', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/ai-workforce/tasks/{id}/handoff · operationId: aiWorkforce_handoffTask · public endpoint (no bearer token required) */
+    public function aiWorkforce_handoffTask(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/ai-workforce/tasks/{id}/handoff', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/ai-workforce/tasks/{id}/reject · operationId: aiWorkforce_rejectTask · public endpoint (no bearer token required) */
+    public function aiWorkforce_rejectTask(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/ai-workforce/tasks/{id}/reject', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/ai-workforce/tasks/{id}/run · operationId: aiWorkforce_runTask · public endpoint (no bearer token required) */
+    public function aiWorkforce_runTask(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/ai-workforce/tasks/{id}/run', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/ai-workforce/tasks/{id}/summarize · operationId: aiWorkforce_summarizeTask · public endpoint (no bearer token required) */
+    public function aiWorkforce_summarizeTask(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/ai-workforce/tasks/{id}/summarize', ['id' => $id], body: $body);
+    }
+
     /** GET /api/v1/aml-monitoring · operationId: amlTransactionMonitoring_get_ · requires bearer JWT (tenant scoping server-side via RLS) */
     public function amlTransactionMonitoring_get_(): mixed
     {

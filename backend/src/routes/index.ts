@@ -134,6 +134,7 @@ import { trustReputationRoutes } from './trustReputation.routes.js';
 import { experimentationRoutes } from './experimentation.routes.js';
 import { governanceRepositoryRoutes } from './governanceRepository.routes.js';
 import { aiAgentOsRoutes } from './aiAgentOs.routes.js';
+import { aiWorkforceRoutes } from './aiWorkforce.routes.js';
 import { digitalIdentityRoutes } from './digitalIdentity.routes.js';
 import { enterpriseAssetRoutes } from './enterpriseAsset.routes.js';
 import { contractLifecycleRoutes } from './contractLifecycle.routes.js';
@@ -374,6 +375,8 @@ router.use('/experiments', experimentationRoutes);
 router.use('/governance-repository', governanceRepositoryRoutes);
 // Session 20 — Commerce OS & Enterprise Intelligence (Steps 181–190)
 router.use('/ai-agents', aiAgentOsRoutes);
+// 2026-10-17 — governed AI workforce orchestration (admin)
+router.use('/ai-workforce', aiWorkforceRoutes);
 router.use('/digital-identity', digitalIdentityRoutes);
 router.use('/enterprise-assets', enterpriseAssetRoutes);
 router.use('/contracts-clm', contractLifecycleRoutes);

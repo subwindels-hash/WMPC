@@ -91,6 +91,93 @@ export const WMPC_AGENT_TOOLS: AgentTool[] = [
       return db.aiAgentTask.create({ data: withTenantId({ agent_id: agent.id, input: (args.task as Prisma.InputJsonValue) ?? {}, status: 'PENDING' }), select: { id: true, agent_id: true, status: true, created_at: true } });
     },
   },
+
+  // ---- Domain read tools (2026-10-17 AI workforce) ----
+  // Read-only projections used by the governed workforce. Every one is
+  // tenant-scoped by the ambient RLS policy and by the actor's own row
+  // filter where ownership applies. Deliberately NO financial writer is
+  // registered: refunds, payouts, escrow releases and ledger entries remain
+  // human-only operations behind the existing WMPC services.
+  {
+    name: 'revenue.cases', description: 'Read revenue recovery cases and promises', roles: ADMIN_ROLES, risk: 'READ', approvalRequired: false,
+    async execute(args, _actor, db) {
+      const status = typeof args.status === 'string' ? args.status : undefined;
+      const cases = await db.revenueRecoveryCase.findMany({
+        where: status ? { status } : {},
+        select: { id: true, case_number: true, customer_id: true, outstanding_amount: true, days_overdue: true, risk_level: true, status: true },
+        orderBy: { days_overdue: 'desc' }, take: 20,
+      });
+      return cases.map((row) => ({ ...row, outstanding_amount: Number(row.outstanding_amount) }));
+    },
+  },
+  {
+    name: 'fraud.alerts', description: 'Read open fraud alerts (no enforcement action)', roles: ADMIN_ROLES, risk: 'READ', approvalRequired: false,
+    async execute(args, _actor, db) {
+      const status = typeof args.status === 'string' ? args.status : 'PENDING_REVIEW';
+      return db.fraudAlert.findMany({
+        where: { status: status as never },
+        select: { id: true, alert_type: true, severity: true, status: true, target_user_id: true, title: true, created_at: true },
+        orderBy: { created_at: 'desc' }, take: 20,
+      });
+    },
+  },
+  {
+    name: 'disputes.list', description: 'Read disputes in the caller scope', roles: ALL_ROLES, risk: 'READ', approvalRequired: false,
+    async execute(args, actor, db) {
+      const status = typeof args.status === 'string' ? args.status : undefined;
+      const scoped = actor.role === 'CUSTOMER' ? { opened_by: actor.userId }
+        : actor.role === 'VENDOR' ? { order: { vendor_id: actor.userId } }
+        : {};
+      return db.dispute.findMany({
+        where: { ...scoped, ...(status ? { status: status as never } : {}) },
+        select: { id: true, order_id: true, opened_by: true, reason: true, status: true, created_at: true },
+        orderBy: { created_at: 'desc' }, take: 20,
+      });
+    },
+  },
+  {
+    name: 'refunds.list', description: 'Read refund requests (never approves or issues one)', roles: ALL_ROLES, risk: 'READ', approvalRequired: false,
+    async execute(args, actor, db) {
+      const status = typeof args.status === 'string' ? args.status : undefined;
+      const scoped = actor.role === 'CUSTOMER' ? { order: { customer_id: actor.userId } }
+        : actor.role === 'VENDOR' ? { order: { vendor_id: actor.userId } }
+        : {};
+      return db.refund.findMany({
+        where: { ...scoped, ...(status ? { status: status as never } : {}) },
+        select: { id: true, order_id: true, amount: true, reason: true, status: true, created_at: true },
+        orderBy: { created_at: 'desc' }, take: 20,
+      });
+    },
+  },
+  {
+    name: 'inventory.low_stock', description: 'List low-stock products for the caller vendor scope', roles: STAFF_ROLES, risk: 'READ', approvalRequired: false,
+    async execute(_args, actor, db) {
+      return db.product.findMany({
+        where: { stock: { lte: 5 }, ...(actor.role === 'VENDOR' ? { vendor_id: actor.userId } : {}) },
+        select: { id: true, name: true, stock: true, price: true, vendor_id: true, status: true },
+        orderBy: { stock: 'asc' }, take: 20,
+      });
+    },
+  },
+  {
+    name: 'care.handoff_status', description: 'Check whether a conversation is owned by a human', roles: ALL_ROLES, risk: 'READ', approvalRequired: false,
+    async execute(args, _actor, db) {
+      const sessionKey = String(args.sessionKey ?? '');
+      if (!sessionKey) return { sessionKey: '', status: 'UNKNOWN', aiMayReply: true };
+      const session = await db.aiAgentSession.findUnique({ where: { session_key: sessionKey }, select: { status: true, context: true } });
+      return { sessionKey, status: session?.status ?? 'NOT_FOUND', aiMayReply: (session?.status ?? 'OPEN') === 'OPEN' };
+    },
+  },
+  {
+    name: 'campaign.consent_status', description: 'Read a recipient marketing consent before any campaign draft', roles: ADMIN_ROLES, risk: 'READ', approvalRequired: false,
+    async execute(args, _actor, db) {
+      const userId = Number(args.userId);
+      if (!Number.isInteger(userId)) return { userId: null, granted: false, reason: 'userId is required' };
+      const record = await db.consentRecord.findFirst({ where: { user_id: userId, consent_type: 'marketing' }, orderBy: { granted_at: 'desc' } });
+      const granted = record?.status === 'GRANTED' && (!record.expires_at || record.expires_at > new Date());
+      return { userId, granted, status: record?.status ?? 'MISSING', expiresAt: record?.expires_at ?? null };
+    },
+  },
 ];
 
 export function toolMetadata() { return WMPC_AGENT_TOOLS.map(({ execute: _execute, ...tool }) => tool); }
@@ -135,6 +222,27 @@ async function audit(db: Prisma.TransactionClient, actor: AgentActor, action: st
   await db.auditLog.create({ data: withTenantId({ user_id: actor.userId, role: actor.role, action_type: action, entity_type: 'wmpc_ai_agent', metadata: metadata as Prisma.InputJsonValue }) });
 }
 
+/**
+ * Execute one registered tool step. Single execution primitive shared by the
+ * in-turn runtime and the governed workforce orchestrator, so authorization
+ * and tool resolution can never drift between them.
+ */
+export async function runToolStep(
+  step: { tool: string; args: Record<string, unknown> },
+  actor: AgentActor,
+  db: Prisma.TransactionClient,
+): Promise<{ tool: string; status: 'COMPLETED' | 'FAILED'; data?: unknown }> {
+  const tool = WMPC_AGENT_TOOLS.find(candidate => candidate.name === step.tool);
+  if (!tool) throw createError(400, 'UNKNOWN_AGENT_TOOL', step.tool);
+  authorizeTool(tool, actor);
+  try {
+    const data = await tool.execute(step.args, actor, db);
+    return { tool: tool.name, status: 'COMPLETED', data };
+  } catch (error) {
+    return { tool: tool.name, status: 'FAILED', data: { error: (error as Error).message, code: (error as { code?: string }).code ?? 'TOOL_FAILED' } };
+  }
+}
+
 export async function executePlan(plan: AgentPlan, actor: AgentActor, approved = false) {
   return withTenantContext(getServiceContext('aiAgentRuntime.service'), async db => {
     const results: Array<{ tool: string; status: string; data?: unknown }> = [];
@@ -143,13 +251,12 @@ export async function executePlan(plan: AgentPlan, actor: AgentActor, approved =
       if (!tool) throw createError(400, 'UNKNOWN_AGENT_TOOL', step.tool);
       authorizeTool(tool, actor);
       if (tool.approvalRequired && !approved) { results.push({ tool: tool.name, status: 'AWAITING_APPROVAL', data: step.args }); continue; }
-      try {
-        const data = await tool.execute(step.args, actor, db);
-        results.push({ tool: tool.name, status: 'COMPLETED', data });
+      const result = await runToolStep(step, actor, db);
+      results.push(result);
+      if (result.status === 'COMPLETED') {
         await audit(db, actor, 'agent_tool_executed', { tool: tool.name, risk: tool.risk, args: step.args });
-      } catch (error) {
-        results.push({ tool: tool.name, status: 'FAILED', data: { error: (error as Error).message } });
-        await audit(db, actor, 'agent_tool_failed', { tool: tool.name, error: (error as Error).message });
+      } else {
+        await audit(db, actor, 'agent_tool_failed', { tool: tool.name, error: (result.data as { error?: string })?.error ?? 'failed' });
       }
     }
     return results;

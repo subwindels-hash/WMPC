@@ -34,6 +34,7 @@ export const QUEUES = {
   events: 'wmpc-events',
   windelsEvents: 'wmpc-windels-events',
   financialEvents: 'wmpc:financial-events',
+  aiWorkforce: 'wmpc:ai-workforce',
 } as const;
 
 export type QueueKey = keyof typeof QUEUES;
@@ -112,6 +113,26 @@ export function getWindelsEventQueue(): Queue {
   return windelsEventQueueInstance;
 }
 
+let aiWorkforceQueueInstance: Queue | null = null;
+
+// 2026-10-17 — AI workforce task execution.
+// Opt-in async (AI_WORKFORCE_ASYNC=true). Inline execution stays the default so
+// a deployment without Redis keeps working; the task row is the source of truth
+// either way, and an un-enqueued task can always be run from the admin surface.
+export function getAiWorkforceQueue(): Queue {
+  if (!aiWorkforceQueueInstance) {
+    aiWorkforceQueueInstance = new Queue(QUEUES.aiWorkforce, {
+      connection: getRedisConnection(),
+      defaultJobOptions: {
+        attempts: 1, // the orchestrator owns retry accounting, not BullMQ
+        removeOnComplete: { count: 1000 },
+        removeOnFail: { count: 500 },
+      },
+    });
+  }
+  return aiWorkforceQueueInstance;
+}
+
 let financialEventQueueInstance: Queue | null = null;
 
 // Session 32 — financial event bus (async dispatch opt-in; inline dispatch stays the default)
@@ -141,6 +162,10 @@ export interface NotificationJobPayload {
   channels?: ('IN_APP' | 'EMAIL' | 'SMS' | 'PUSH' | 'WHATSAPP')[];
 }
 
+export interface AiWorkforceJobPayload {
+  taskId: number;
+}
+
 export interface SubscriptionRenewalJobPayload {
   userSubscriptionId: number;
 }
@@ -162,6 +187,7 @@ export function getQueue(queueKey: QueueKey): Queue {
     case 'events': return getEventQueue();
     case 'windelsEvents': return getWindelsEventQueue();
     case 'financialEvents': return getFinancialEventQueue();
+    case 'aiWorkforce': return getAiWorkforceQueue();
   }
 }
 
@@ -241,12 +267,13 @@ export async function closeQueueConnection(): Promise<void> {
   workerStartupPromise = null;
   await Promise.allSettled(workers.map((worker) => worker.close(false)));
 
-  const queues = [notificationQueueInstance, subscriptionQueueInstance, eventQueueInstance, windelsEventQueueInstance, financialEventQueueInstance].filter((queue): queue is Queue => Boolean(queue));
+  const queues = [notificationQueueInstance, subscriptionQueueInstance, eventQueueInstance, windelsEventQueueInstance, financialEventQueueInstance, aiWorkforceQueueInstance].filter((queue): queue is Queue => Boolean(queue));
   notificationQueueInstance = null;
   subscriptionQueueInstance = null;
   eventQueueInstance = null;
   windelsEventQueueInstance = null;
   financialEventQueueInstance = null;
+  aiWorkforceQueueInstance = null;
   await Promise.allSettled(queues.map((queue) => queue.close()));
 
   if (redisConnectionInstance) {
@@ -262,9 +289,10 @@ export function startWorkers(): Promise<Worker[]> {
     // Imported lazily to avoid circular dependencies at module load. A failed
     // import rejects startup: a hosted worker must never report ready with a
     // silently missing processor.
-    const [notification, financial, subscription, event, escrow, fraud, sweeps, windels] = await Promise.all([
+    const [notification, financial, aiWorkforce, subscription, event, escrow, fraud, sweeps, windels] = await Promise.all([
       import('../queue/notification.worker.js'),
       import('../queue/financialEvents.worker.js'),
+      import('../queue/aiWorkforce.worker.js'),
       import('../jobs/subscriptionRenewal.job.js'),
       import('../jobs/eventReminder.job.js'),
       import('../jobs/escrowRelease.job.js'),
@@ -275,6 +303,7 @@ export function startWorkers(): Promise<Worker[]> {
 
     registerWorker('notifications', notification.startNotificationWorker());
     registerWorker('financialEvents', financial.startFinancialEventsWorker());
+    registerWorker('aiWorkforce', aiWorkforce.startAiWorkforceWorker());
     registerWorker('subscriptions', subscription.startSubscriptionWorker());
     registerWorker('events', event.startEventWorker());
     escrow.startEscrowReleaseWorker();

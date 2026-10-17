@@ -2,6 +2,7 @@ import { withTenantId, withTenantContext, getServiceContext } from '../config/da
 import { PrismaClient, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
+import { authIdentityContext } from './auth.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -55,7 +56,10 @@ export async function createListing(input: { agentId?: number; name: string; slu
   });}
 
 export async function listListings(listingType?: string, status?: string) {
-  return prisma.agentListing.findMany({ where: { ...(listingType ? { listing_type: listingType } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 50 });
+  return withTenantContext(getServiceContext('aiAgentMarketplace.service'), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.agentListing.findMany({ where: { ...(listingType ? { listing_type: listingType } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 50 });
+  });
 }
 
 export async function approveListing(listingId: number) {
@@ -64,23 +68,58 @@ export async function approveListing(listingId: number) {
   return withTenantContext(getServiceContext('aiAgentMarketplace.service'), async (dbtx) => {
   const prisma = dbtx;
 
+  const listing = await prisma.agentListing.findUnique({ where: { id: listingId } });
+  if (!listing) throw createError(404, 'NOT_FOUND', 'Listing not found');
+  if (listing.status === 'APPROVED') return listing;
+  if (listing.status === 'REJECTED') throw createError(409, 'LISTING_REJECTED', 'Rejected listings need a new submission');
+  const permissions = (listing.permissions as string[]) ?? [];
+  if (!permissions.length) throw createError(400, 'NOT_APPROVED', 'no permissions declared — agent cannot operate');
+  if (Number(listing.price) < 0) throw createError(400, 'NOT_APPROVED', 'negative price');
   return prisma.agentListing.update({ where: { id: listingId }, data: { status: 'APPROVED' } });
   });}
 
 export async function installListing(listingId: number, tenantId: number | undefined, userId: number | undefined, grantedPermissions?: string[]) {
-  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('aiAgentMarketplace.service'), async (dbtx) => {
+  if (!userId) throw createError(401, 'UNAUTHORIZED', 'Installation requires an authenticated user');
+  const ctx = getServiceContext('aiAgentMarketplace.service');
+  // The tenant is taken from the caller's OWN record, not from the request.
+  // The tenant middleware accepts X-Tenant-ID from any client, so trusting it
+  // here would let a logged-in user install an agent into another tenant by
+  // editing a header (or the body). Platform staff (no home tenant) may act
+  // for an explicit tenant; everyone else is pinned to theirs.
+  const identity = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({ where: { id: userId }, select: { tenant_id: true } }),
+  );
+  if (!identity) throw createError(401, 'UNAUTHORIZED', 'User not found');
+  const homeTenant = identity.tenant_id ?? null;
+  const requestedTenant = ctx.tenantId ?? tenantId ?? null;
+  if (homeTenant !== null && requestedTenant !== null && requestedTenant !== homeTenant) {
+    throw createError(403, 'TENANT_MISMATCH', 'Cannot install a listing into another tenant');
+  }
+  const effectiveTenant = homeTenant ?? requestedTenant;
+  if (effectiveTenant === null) {
+    throw createError(400, 'TENANT_REQUIRED', 'Tenant context is required to install a listing');
+  }
+  return withTenantContext({ ...ctx, tenantId: effectiveTenant }, async (dbtx) => {
   const prisma = dbtx;
 
   const listing = await prisma.agentListing.findUnique({ where: { id: listingId } });
   if (!listing) throw createError(404, 'NOT_FOUND', 'Listing not found');
-  const app = listingApproval({ status: listing.status, permissions: (listing.permissions as string[]) ?? [], price: Number(listing.price) });
+  const declared = (listing.permissions as string[]) ?? [];
+  const app = listingApproval({ status: listing.status, permissions: declared, price: Number(listing.price) });
   if (!app.approved) throw createError(400, 'NOT_APPROVED', app.reasons.join('; '));
+  // An installation may narrow the published permission set, never widen it.
+  const requested = grantedPermissions?.length ? grantedPermissions : declared;
+  const escalated = requested.filter((p) => !declared.includes(p));
+  if (escalated.length) {
+    throw createError(400, 'PERMISSION_ESCALATION', `Installation requests permissions the listing does not grant: ${escalated.join(', ')}`);
+  }
   await prisma.agentListing.update({ where: { id: listingId }, data: { installs: { increment: 1 } } });
-  return prisma.agentInstallation.create({ data: withTenantId({ listing_id: listingId, tenant_id: tenantId, user_id: userId, granted_permissions: (grantedPermissions ?? (listing.permissions as string[]) ?? []) as Prisma.InputJsonValue }) });
+  return prisma.agentInstallation.create({ data: withTenantId({ listing_id: listingId, tenant_id: effectiveTenant, user_id: userId, granted_permissions: requested as Prisma.InputJsonValue }) });
   });}
 
 export async function listInstallations(status?: string) {
-  return prisma.agentInstallation.findMany({ where: status ? { status } : {}, orderBy: { installed_at: 'desc' }, take: 50 });
+  return withTenantContext(getServiceContext('aiAgentMarketplace.service'), async (dbtx) => {
+    const prisma = dbtx;
+    return prisma.agentInstallation.findMany({ where: status ? { status } : {}, orderBy: { installed_at: 'desc' }, take: 50 });
+  });
 }

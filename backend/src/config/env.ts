@@ -29,6 +29,9 @@ export const envSchema = z.object({
   OBSERVABILITY_METRICS_TOKEN: z.string().min(24).optional(),
   // Session 32 — financial event bus: 'true' = dispatch via BullMQ worker, 'false' = inline dispatch (dev/test default)
   FINANCIAL_EVENTS_ASYNC: z.enum(['true', 'false']).default('false'),
+  // 2026-10-17 — AI workforce: 'true' = execute tasks on the BullMQ worker,
+  // 'false' = inline execution (default, and required for Redis-less deploys).
+  AI_WORKFORCE_ASYNC: z.enum(['true', 'false']).default('false'),
   JWT_ACCESS_SECRET: z.string().min(32),
   JWT_REFRESH_SECRET: z.string().min(32),
   JWT_ACCESS_EXPIRY: z.string().default('15m'),

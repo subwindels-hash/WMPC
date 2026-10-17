@@ -3,8 +3,8 @@
 **Generated artifact (STEP 217 / STEP 222) — do not edit by hand.**
 
 - Language: TypeScript
-- Operations: 1656 (723 queries / 933 mutations)
-- Source: `backend/docs/windels-platform.openapi.yaml` (sha256 `a68738d011c11426…`)
+- Operations: 1671 (728 queries / 943 mutations)
+- Source: `backend/docs/windels-platform.openapi.yaml` (sha256 `338de1bf161cd7be…`)
 - Regenerate: `npm --prefix backend run sdk:generate`
 - Verify in CI: `npm --prefix backend run sdk:check`
 

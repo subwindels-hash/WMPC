@@ -787,6 +787,81 @@ export class WmpcOperations {
     return this.client.request('/api/v1/ai-training-datasets/statistics', { method: 'GET' });
   }
 
+  /** PATCH /api/v1/ai-workforce/agents/{agentType} · operationId: aiWorkforce_setAgentStatus · public endpoint (no bearer token required) */
+  async aiWorkforce_setAgentStatus(agentType: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/ai-workforce/agents/{agentType}', { method: 'PATCH', pathParams: { agentType }, body });
+  }
+
+  /** PUT /api/v1/ai-workforce/agents/{agentType}/tools · operationId: aiWorkforce_setAgentTool · public endpoint (no bearer token required) */
+  async aiWorkforce_setAgentTool(agentType: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/ai-workforce/agents/{agentType}/tools', { method: 'PUT', pathParams: { agentType }, body });
+  }
+
+  /** GET /api/v1/ai-workforce/audit · operationId: aiWorkforce_auditTrail · public endpoint (no bearer token required) */
+  async aiWorkforce_auditTrail(): Promise<unknown> {
+    return this.client.request('/api/v1/ai-workforce/audit', { method: 'GET' });
+  }
+
+  /** GET /api/v1/ai-workforce/overview · operationId: aiWorkforce_overview · public endpoint (no bearer token required) */
+  async aiWorkforce_overview(): Promise<unknown> {
+    return this.client.request('/api/v1/ai-workforce/overview', { method: 'GET' });
+  }
+
+  /** GET /api/v1/ai-workforce/runtime · operationId: aiWorkforce_runtimeStatus · public endpoint (no bearer token required) */
+  async aiWorkforce_runtimeStatus(): Promise<unknown> {
+    return this.client.request('/api/v1/ai-workforce/runtime', { method: 'GET' });
+  }
+
+  /** POST /api/v1/ai-workforce/sessions/{sessionKey}/resume · operationId: aiWorkforce_resumeSession · public endpoint (no bearer token required) */
+  async aiWorkforce_resumeSession(sessionKey: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/ai-workforce/sessions/{sessionKey}/resume', { method: 'POST', pathParams: { sessionKey }, body });
+  }
+
+  /** GET /api/v1/ai-workforce/tasks · operationId: aiWorkforce_listTasks · public endpoint (no bearer token required) */
+  async aiWorkforce_listTasks(): Promise<unknown> {
+    return this.client.request('/api/v1/ai-workforce/tasks', { method: 'GET' });
+  }
+
+  /** POST /api/v1/ai-workforce/tasks · operationId: aiWorkforce_submitTask · public endpoint (no bearer token required) */
+  async aiWorkforce_submitTask(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/ai-workforce/tasks', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/ai-workforce/tasks/{id} · operationId: aiWorkforce_getTask · public endpoint (no bearer token required) */
+  async aiWorkforce_getTask(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/ai-workforce/tasks/{id}', { method: 'GET', pathParams: { id } });
+  }
+
+  /** POST /api/v1/ai-workforce/tasks/{id}/approve · operationId: aiWorkforce_approveTask · public endpoint (no bearer token required) */
+  async aiWorkforce_approveTask(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/ai-workforce/tasks/{id}/approve', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/ai-workforce/tasks/{id}/cancel · operationId: aiWorkforce_cancelTask · public endpoint (no bearer token required) */
+  async aiWorkforce_cancelTask(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/ai-workforce/tasks/{id}/cancel', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/ai-workforce/tasks/{id}/handoff · operationId: aiWorkforce_handoffTask · public endpoint (no bearer token required) */
+  async aiWorkforce_handoffTask(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/ai-workforce/tasks/{id}/handoff', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/ai-workforce/tasks/{id}/reject · operationId: aiWorkforce_rejectTask · public endpoint (no bearer token required) */
+  async aiWorkforce_rejectTask(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/ai-workforce/tasks/{id}/reject', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/ai-workforce/tasks/{id}/run · operationId: aiWorkforce_runTask · public endpoint (no bearer token required) */
+  async aiWorkforce_runTask(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/ai-workforce/tasks/{id}/run', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/ai-workforce/tasks/{id}/summarize · operationId: aiWorkforce_summarizeTask · public endpoint (no bearer token required) */
+  async aiWorkforce_summarizeTask(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/ai-workforce/tasks/{id}/summarize', { method: 'POST', pathParams: { id }, body });
+  }
+
   /** GET /api/v1/aml-monitoring · operationId: amlTransactionMonitoring_get_ · requires bearer JWT (tenant scoping server-side via RLS) */
   async amlTransactionMonitoring_get_(): Promise<unknown> {
     return this.client.request('/api/v1/aml-monitoring', { method: 'GET' });

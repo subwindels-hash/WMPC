@@ -1,7 +1,6 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
-import type { RequestContext } from '../config/database.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -48,7 +47,7 @@ export async function createAiAuditLog(input: {
  * List AI audit log entries
  */
 export async function listAiAuditLogs(modelId?: number, action?: string, limit?: number) {
-  return withTenantContext(aiAuditLogPlatformContext(), async (dbtx) => {
+  return withTenantContext(getServiceContext('aiAuditLog.service'), async (dbtx) => {
     const prisma = dbtx;
     return prisma.aiAuditLog.findMany({
     where: {
@@ -66,7 +65,7 @@ export async function listAiAuditLogs(modelId?: number, action?: string, limit?:
  * Get a specific AI audit log entry by ID
  */
 export async function getAiAuditLog(id: number) {
-  return withTenantContext(aiAuditLogPlatformContext(), async (dbtx) => {
+  return withTenantContext(getServiceContext('aiAuditLog.service'), async (dbtx) => {
     const prisma = dbtx;
     return prisma.aiAuditLog.findUnique({
     where: { id },
@@ -93,7 +92,7 @@ export async function deleteAiAuditLog(id: number) {
  * Get AI audit logs by date range
  */
 export async function getAiAuditLogsByDate(startDate: Date, endDate: Date) {
-  return withTenantContext(aiAuditLogPlatformContext(), async (dbtx) => {
+  return withTenantContext(getServiceContext('aiAuditLog.service'), async (dbtx) => {
     const prisma = dbtx;
     return prisma.aiAuditLog.findMany({
     where: {
@@ -113,7 +112,7 @@ export async function getAiAuditLogsByDate(startDate: Date, endDate: Date) {
  * Get high-risk AI audit logs (risk_score packed into metadata at write time)
  */
 export async function getHighRiskAiAuditLogs(threshold: number = 70) {
-  return withTenantContext(aiAuditLogPlatformContext(), async (dbtx) => {
+  return withTenantContext(getServiceContext('aiAuditLog.service'), async (dbtx) => {
     const prisma = dbtx;
     return prisma.aiAuditLog.findMany({
     where: {
@@ -124,19 +123,4 @@ export async function getHighRiskAiAuditLogs(threshold: number = 70) {
   });
 
   });
-}
-
-/**
- * Platform read context (FORCE RLS): public/admin catalog reads by id are
- * the credential — reads run under SUPER_ADMIN platform scope.
- */
-export function aiAuditLogPlatformContext(): RequestContext {
-  return {
-    tenantId: null,
-    userId: null,
-    platformRole: 'SUPER_ADMIN',
-    tenantRole: null,
-    serviceIdentity: 'aiAuditLog.public',
-    requestId: undefined,
-  };
 }

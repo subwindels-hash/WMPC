@@ -61,6 +61,7 @@ Dispatch is **inline by default**; the BullMQ queue below is the opt-in async pa
 | `subscriptions` | `wmpc-subscriptions` | 3 | exponential, 5000ms | 500 | 500 |
 | `events` | `wmpc-events` | 3 | exponential, 5000ms | 500 | 500 |
 | `windelsEvents` | `wmpc-windels-events` | 5 | exponential, 5000ms | 1000 | 1000 |
+| `aiWorkforce` | `wmpc:ai-workforce` | 1 | — | 1000 | 500 |
 | `financialEvents` | `wmpc:financial-events` | 3 | exponential, 3000ms | 1000 | 500 |
 
 **Dead-letter behaviour.** A financial event whose consumers do not all succeed

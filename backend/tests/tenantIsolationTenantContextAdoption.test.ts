@@ -419,8 +419,23 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // context — a rights request always runs under the subject's own tenant.
     // fulfillDataRequest and completePrivacyRequest each gained a read
     // transaction so they can refuse to re-run a completed erasure.
-    expect(spans).toBe(1032);
-    expect(files).toBe(232);
+    // Re-pinned 2026-10-17 (AI workforce orchestration): 1032 -> 1045 spans,
+    // 232 -> 233 files. The new aiWorkforce.service.ts scopes every task
+    // read, write, approval, handoff and audit behind one tenant transaction —
+    // 13 wrappers, one file, zero unscoped access.
+    // Re-pinned again the same day (admin controls): 1045 -> 1047 spans for
+    // setAgentStatus and setAgentToolEnabled. Both write to the agent registry
+    // row and both are tenant-scoped; file count is unchanged.
+    // +1 for the read that verifies conversation ownership before
+    // escalateSession files a support ticket (1048).
+    // Re-pinned 2026-10-17 (governance defects): 1048 -> 1054 spans, files
+    // unchanged. Four aiAuditLog.service reads moved off the hard-coded
+    // SUPER_ADMIN context and onto the ambient request context (+4), campaign
+    // consent/preference reads were split into two scoped helpers (+1 net) and
+    // revenueGuardian dashboardSnapshot/listExecutiveSummaries stopped reading
+    // through the raw module client (+1).
+    expect(spans).toBe(1054);
+    expect(files).toBe(233);
   });
 
   it('no writer function escapes adoption (documented exclusions only)', () => {

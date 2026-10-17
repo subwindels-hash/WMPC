@@ -3,10 +3,32 @@ import { verifyAccessToken } from '../utils/token.js';
 import { createError } from './errorHandler.js';
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
-import { withTenantContext } from '../config/database.js';
+import { withTenantContext, tenantContextStorage, type RequestContext } from '../config/database.js';
 import { authIdentityContext } from '../services/auth.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
+
+/**
+ * Re-enter the AsyncLocalStorage request context once the caller's identity is
+ * known. `databaseContextMiddleware` runs globally BEFORE per-route auth, so
+ * at that point `req.user` does not exist yet and it could only record the
+ * tenant (from X-Tenant-ID). That left `app.user_id` / `app.platform_role`
+ * empty for every HTTP request, which silently disabled the RLS SUPER_ADMIN
+ * bypass and any service that resolves its scope from the ambient context.
+ * Re-running the remainder of the chain with the verified identity fixes the
+ * GUCs without trusting anything the client sends beyond its token.
+ */
+function continueWithRequestContext(req: Request, next: NextFunction): void {
+  const ctx: RequestContext = {
+    tenantId: req.tenantId ?? null,
+    userId: req.user?.userId ?? null,
+    platformRole: req.user?.roleName ?? null,
+    tenantRole: (req.headers['x-tenant-role'] as string) || null,
+    serviceIdentity: (req.headers['x-service-identity'] as string) || null,
+    requestId: (req.headers['x-request-id'] as string) || undefined,
+  };
+  tenantContextStorage.run(ctx, () => next());
+}
 
 /**
  * Verify JWT access token from Authorization header
@@ -42,10 +64,11 @@ export async function authenticate(
     }
 
     req.user = payload;
-    next();
   } catch (error) {
     next(error);
+    return;
   }
+  continueWithRequestContext(req, next);
 }
 
 /**
@@ -72,9 +95,10 @@ export async function optionalAuthenticate(
         req.user = payload;
       }
     }
-    next();
   } catch {
     // Silently continue without authentication
     next();
+    return;
   }
+  continueWithRequestContext(req, next);
 }
