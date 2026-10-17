@@ -107,11 +107,11 @@ export default function MarketplaceHeader({ categories, walletBalance }: { categ
         <div data-testid="header-mobile" className="xl:hidden">
           <div className="flex flex-wrap items-center gap-2 py-2.5">
             <div className="shrink-0"><LocationControl/></div>
-            <div className="order-last flex w-full min-w-0 items-center gap-2 md:order-none md:w-auto md:flex-1">
+            <div className="order-last flex w-full min-w-0 items-center gap-2 sm:order-none sm:w-auto sm:flex-1">
               <div className="min-w-0 flex-1"><MarketplaceSearch categories={categories} compact/></div>
               <Link href="/wishlist" aria-label="Wishlist" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:border-violet-300 hover:text-violet-700"><MarketplaceIcon name="heart"/></Link>
             </div>
-            <div className="ml-auto flex items-center gap-1 md:ml-0">
+            <div className="ml-auto flex items-center gap-1 sm:ml-0">
               <button onClick={() => dispatch(setCartOpen(true))} aria-label="Cart" className="relative flex h-9 w-9 items-center justify-center rounded-lg text-slate-700 transition hover:bg-slate-100"><MarketplaceIcon name="cart"/>{count > 0 && <span className="absolute right-0 top-0 rounded-full bg-violet-700 px-1 text-[9px] font-bold text-white">{count}</span>}</button>
               {isAuthenticated ? <NotificationBell/> : <Link href="/login" aria-label="Notifications" className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-700 transition hover:bg-slate-100"><MarketplaceIcon name="bell"/></Link>}
               <Link href={isAuthenticated ? '/profile' : '/login'} aria-label={isAuthenticated ? 'My profile' : 'Sign in'} title={isAuthenticated ? 'My profile' : 'Sign in'} className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-violet-100 text-xs font-bold text-violet-700 ring-1 ring-slate-200">{avatar ? <img src={avatar} alt="" className="h-full w-full object-cover"/> : isAuthenticated ? name[0] : <MarketplaceIcon name="user"/>}</Link>

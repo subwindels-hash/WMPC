@@ -99,9 +99,10 @@ export default function GlobalFooter() {
         </div>
 
         <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-6 sm:flex-row">
-          <p className="text-[10px] text-slate-500">
-            © {year} Windels Marketplace Community (WMPC). Proudly powered by <span className="font-bold text-slate-400">WIL.®</span> · A WINDELS GROUP company.
-          </p>
+          <div className="text-center text-[10px] text-slate-500 sm:text-left">
+            <p>© {year} Windels Marketplace Community (WMPC)</p>
+            <p className="mt-0.5">Proudly powered by <span className="font-bold text-slate-400">WINDELS GROUP &amp; COMPANY</span></p>
+          </div>
           <div className="flex flex-wrap items-center justify-center gap-2" aria-label="Accepted payments">
             {['💳 Cards', '🏦 Bank transfer', '🎁 Gift cards', ...(isAuthenticated ? ['💰 Wallet'] : [])].map((payment) => (
               <span key={payment} className="rounded bg-white/5 px-2 py-1 text-[9px] font-bold text-slate-300 ring-1 ring-white/10">{payment}</span>
