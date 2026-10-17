@@ -55,8 +55,12 @@ export default function GlobalFooter() {
         </div>
       </div>
 
-      {/* Link columns (generated from the same registry as the menu) */}
-      <div className="mx-auto max-w-[1600px] px-4 py-10 sm:px-6 lg:px-8">
+      {/* Link columns (generated from the same registry as the menu).
+          The extra bottom padding keeps the closing credits clear of the
+          floating controls at the bottom of every page: the "Ask WMPC AI"
+          launcher and, below xl, the mobile bottom nav. Without it they
+          covered the credit and legal links. */}
+      <div className="mx-auto max-w-[1600px] px-4 pb-28 pt-10 sm:px-6 sm:pb-24 lg:px-8 xl:pb-24">
         <div className="grid gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,3.5fr)]">
           <div>
             <Link href="/" className="flex items-center" aria-label="Windels Marketplace Community home">
