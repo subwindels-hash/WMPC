@@ -12,6 +12,7 @@ import StorefrontGrid from '@/components/storefront/StorefrontGrid';
 import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
 import { DEMO_CATEGORIES, DEMO_PRODUCTS } from '@/components/marketplace-home/demoData';
 import type { HomeCategory } from '@/components/marketplace-home/types';
+import FoodQuickOrder from '@/components/food/FoodQuickOrder';
 import { BrandLockup } from '@/components/brand/BrandLogo';
 
 interface ClassicConfig {
@@ -189,6 +190,9 @@ export default function ClassicHomepage({ homepage }: { homepage: Homepage | nul
             </div>
           </section>
         )}
+        <section className="px-4 pb-6 pt-2 sm:px-6" aria-label="Food vendors">
+          <FoodQuickOrder limit={4} />
+        </section>
         <section className="px-4 pb-16 pt-2 sm:px-6" aria-label="Products">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-sm font-extrabold">{template === 'DEALS' ? 'Deals for you' : template === 'EDITORIAL' ? 'Curated for you' : 'Products for you'}</h2>

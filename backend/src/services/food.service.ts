@@ -190,6 +190,231 @@ export async function createDish(vendorId: number, input: DishInput) {
   });
   });}
 
+// ------------------------------------------------------------------
+// Public food-vendor discovery (homepage "Food vendors near you" rail and
+// the /food directory). Only vendors with an ACTIVE menu and at least one
+// available dish are returned — an empty menu must never advertise a
+// kitchen that cannot take an order.
+// ------------------------------------------------------------------
+
+export interface FoodVendorDishSource {
+  vendor_id: number;
+  product_id: number;
+  product_name: string;
+  price: number | string | Prisma.Decimal;
+  images?: unknown;
+  stock?: number;
+  average_rating?: number | string | Prisma.Decimal;
+  rating_count?: number;
+  sales_count?: number;
+  prep_time_minutes?: number;
+  spicy_level?: number;
+  category_name?: string | null;
+}
+
+export interface FoodVendorProfileSource {
+  id: number;
+  business_name: string;
+  logo_url?: string | null;
+  is_verified?: boolean;
+  business_description?: string | null;
+  what_are_you_selling?: string | null;
+  vendor_type?: string;
+}
+
+export interface FoodVendorDish {
+  productId: number;
+  name: string;
+  price: number;
+  image: string | null;
+  stock: number;
+  prepTimeMinutes: number;
+  spicyLevel: number;
+}
+
+export interface FoodVendorSummary {
+  id: number;
+  name: string;
+  logo: string | null;
+  isVerified: boolean;
+  description: string | null;
+  vendorType: string;
+  cuisines: string[];
+  rating: number;
+  reviews: number;
+  prepTimeMinutes: number;
+  dishCount: number;
+  isOpen: boolean;
+  dishes: FoodVendorDish[];
+}
+
+/** First image from the Product.images JSON (`{ images: string[] }`, array or string). */
+export function firstProductImage(images: unknown): string | null {
+  if (!images) return null;
+  if (typeof images === 'string') return images;
+  if (Array.isArray(images)) return typeof images[0] === 'string' ? images[0] : null;
+  if (typeof images === 'object') {
+    const list = (images as { images?: unknown }).images;
+    if (typeof list === 'string') return list;
+    if (Array.isArray(list)) return typeof list[0] === 'string' ? list[0] : null;
+  }
+  return null;
+}
+
+/**
+ * Group dish rows into one summary per vendor. Pure (unit-tested) so the
+ * ranking rules are pinned without a database: vendors are ordered by
+ * rating, then review volume, then name; every vendor keeps its 4
+ * best-selling available dishes for quick add-to-cart.
+ */
+export function summariseFoodVendors(
+  dishes: FoodVendorDishSource[],
+  profiles: FoodVendorProfileSource[],
+  limit = 8,
+): FoodVendorSummary[] {
+  const profileById = new Map(profiles.map((profile) => [profile.id, profile]));
+  const grouped = new Map<number, FoodVendorDishSource[]>();
+  for (const dish of dishes) {
+    if (!profileById.has(dish.vendor_id)) continue;
+    const list = grouped.get(dish.vendor_id) ?? [];
+    list.push(dish);
+    grouped.set(dish.vendor_id, list);
+  }
+
+  const summaries: FoodVendorSummary[] = [];
+  for (const [vendorId, rows] of grouped) {
+    const profile = profileById.get(vendorId)!;
+    const seen = new Set<number>();
+    const ranked = [...rows]
+      .sort((a, b) => Number(b.sales_count ?? 0) - Number(a.sales_count ?? 0) || a.product_id - b.product_id)
+      .filter((row) => {
+        if (seen.has(row.product_id)) return false;
+        seen.add(row.product_id);
+        return true;
+      });
+
+    let ratingWeight = 0;
+    let reviewTotal = 0;
+    let ratingSum = 0;
+    for (const row of ranked) {
+      const count = Number(row.rating_count ?? 0);
+      if (count > 0) {
+        ratingWeight += count;
+        ratingSum += Number(row.average_rating ?? 0) * count;
+        reviewTotal += count;
+      }
+    }
+
+    const cuisines = [...new Set(ranked.map((row) => (row.category_name ?? '').trim()).filter(Boolean))].slice(0, 3);
+    const prepTimes = ranked.map((row) => Number(row.prep_time_minutes ?? 15)).filter((value) => Number.isFinite(value) && value > 0);
+
+    summaries.push({
+      id: vendorId,
+      name: profile.business_name,
+      logo: profile.logo_url ?? null,
+      isVerified: Boolean(profile.is_verified),
+      description: profile.business_description ?? profile.what_are_you_selling ?? null,
+      vendorType: profile.vendor_type ?? 'FOOD',
+      cuisines: cuisines.length ? cuisines : ['Local dishes'],
+      rating: ratingWeight > 0 ? Math.round((ratingSum / ratingWeight) * 10) / 10 : 0,
+      reviews: reviewTotal,
+      prepTimeMinutes: prepTimes.length ? Math.min(...prepTimes) : 15,
+      dishCount: ranked.length,
+      isOpen: true,
+      dishes: ranked.slice(0, 4).map((row) => ({
+        productId: row.product_id,
+        name: row.product_name,
+        price: Number(row.price),
+        image: firstProductImage(row.images),
+        stock: Number(row.stock ?? 0),
+        prepTimeMinutes: Number(row.prep_time_minutes ?? 15),
+        spicyLevel: Number(row.spicy_level ?? 0),
+      })),
+    });
+  }
+
+  return summaries
+    .sort((a, b) => b.rating - a.rating || b.reviews - a.reviews || a.name.localeCompare(b.name))
+    .slice(0, Math.max(1, limit));
+}
+
+/** Public: food vendors with an active menu, for the homepage + /food directory. */
+export async function listFoodVendors(limit = 8) {
+  // Public read: no tenant header on the storefront, so the platform context
+  // is required for FORCE-RLS tables (same posture as getVendorMenu).
+  return withTenantContext(foodPlatformContext(), async (dbtx) => {
+    const prisma = dbtx;
+    const safeLimit = Math.max(1, Math.min(24, Number(limit) || 8));
+
+    const dishes = await prisma.dish.findMany({
+      where: {
+        is_available: true,
+        product: { status: 'ACTIVE' },
+        menu_category: { menu: { is_active: true } },
+      },
+      select: {
+        prep_time_minutes: true,
+        spicy_level: true,
+        product: {
+          select: {
+            id: true,
+            vendor_id: true,
+            name: true,
+            price: true,
+            images: true,
+            stock: true,
+            average_rating: true,
+            rating_count: true,
+            sales_count: true,
+          },
+        },
+        menu_category: { select: { name: true } },
+      },
+      orderBy: [{ product: { sales_count: 'desc' } }, { id: 'asc' }],
+      take: safeLimit * 40,
+    });
+    if (!dishes.length) return [];
+
+    const vendorIds = [...new Set(dishes.map((dish) => dish.product.vendor_id))].slice(0, 48);
+    const vendors = await prisma.user.findMany({
+      where: { id: { in: vendorIds } },
+      select: {
+        id: true,
+        vendor_profile: {
+          select: {
+            business_name: true,
+            logo_url: true,
+            is_verified: true,
+            business_description: true,
+            what_are_you_selling: true,
+            vendor_type: true,
+          },
+        },
+      },
+    });
+    const profiles: FoodVendorProfileSource[] = vendors
+      .filter((vendor) => vendor.vendor_profile !== null)
+      .map((vendor) => ({ id: vendor.id, ...vendor.vendor_profile! }));
+
+    const rows: FoodVendorDishSource[] = dishes.map((dish) => ({
+      vendor_id: dish.product.vendor_id,
+      product_id: dish.product.id,
+      product_name: dish.product.name,
+      price: dish.product.price,
+      images: dish.product.images,
+      stock: dish.product.stock,
+      average_rating: dish.product.average_rating,
+      rating_count: dish.product.rating_count,
+      sales_count: dish.product.sales_count,
+      prep_time_minutes: dish.prep_time_minutes,
+      spicy_level: dish.spicy_level,
+      category_name: dish.menu_category?.name ?? null,
+    }));
+
+    return summariseFoodVendors(rows, profiles, safeLimit);
+  });
+}
+
 /** Public: a vendor's full menu (for the vendor store page). */
 export async function getVendorMenu(vendorId: number) {
   // Module 15 — PUBLIC vendor menu page (no tenant header): platform scope.

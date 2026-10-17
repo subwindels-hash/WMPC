@@ -57,6 +57,15 @@ export async function createDish(req: Request, res: Response, next: NextFunction
   } catch (e) { next(e); }
 }
 
+// Public: food vendors with an active menu (homepage rail + /food directory)
+export async function listFoodVendors(req: Request, res: Response, next: NextFunction) {
+  try {
+    const limit = Math.max(1, Math.min(24, Number(req.query.limit) || 8));
+    const vendors = await foodService.listFoodVendors(limit);
+    successResponse(res, { vendors });
+  } catch (e) { next(e); }
+}
+
 // Public vendor menu (store page)
 export async function getVendorMenu(req: Request, res: Response, next: NextFunction) {
   try {

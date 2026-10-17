@@ -11,6 +11,7 @@ import MobileBottomNavigation from './MobileMarketplaceNav';
 import { PopularCategories, TrustServiceBar } from './TrustAndCategories';
 import { AnnouncementsPanel, FeaturedProducts } from './FeaturedMarketplace';
 import { PromotionalCards, TopRatedVendors } from './PromotionsAndVendors';
+import FoodQuickOrder from '@/components/food/FoodQuickOrder';
 import { useMarketplaceHome } from './useMarketplaceHome';
 import type { MarketplaceHomepageConfig } from './types';
 
@@ -34,6 +35,9 @@ export default function MarketplaceHome() {
     <main className="mx-auto flex max-w-[1540px] flex-col gap-3 px-3 pb-24 pt-3 sm:px-5 xl:pb-10 xl:px-8">
       {enabled('hero') && <div style={{ order: order('hero', 10) }}><MarketplaceHero categories={data.categories} streams={data.streams} vendors={data.vendors} config={config.hero} loading={loading}/><div className="mt-3"><MobileSubscriptionPromo/></div></div>}
       {enabled('trust') && <div style={{ order: order('trust', 20) }}><TrustServiceBar/></div>}
+      {/* Food vendors sit above the product grid: quick food ordering is a
+          top-of-page job on mobile, not a discovery section further down. */}
+      {enabled('foodVendors') && <div style={{ order: order('foodVendors', 25) }}><FoodQuickOrder limit={4}/></div>}
       <div className="grid gap-3 xl:grid-cols-[300px_minmax(0,1fr)_235px]" style={{ order: commerceOrder }}>
         {enabled('popularCategories') && <div style={{ order: order('popularCategories', 30) }}><div className="hidden xl:block"><PopularCategories categories={data.categories} loading={loading} dense/></div><div className="xl:hidden"><PopularCategories categories={data.categories} loading={loading}/></div></div>}
         {enabled('featuredProducts') && <div className="min-w-0" style={{ order: order('featuredProducts', 40) }}><FeaturedProducts products={data.products} loading={loading}/></div>}

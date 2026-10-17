@@ -5,6 +5,9 @@ import { requireRoles } from '../middleware/rbac.middleware.js';
 
 const router = Router();
 
+// Public: food vendors with an active menu (homepage quick-order rail + /food)
+router.get('/vendors', foodController.listFoodVendors);
+
 // Public: a vendor's food menu (store page)
 router.get('/vendors/:vendorId/menu', foodController.getVendorMenu);
 

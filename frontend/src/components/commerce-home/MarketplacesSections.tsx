@@ -1,8 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { useDispatch } from 'react-redux';
-import { addToCart } from '@/store/cartSlice';
 import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
 import { formatNaira } from '@/lib/constants';
 import type { Product } from '@/types/product.types';
@@ -65,44 +63,6 @@ export function CommerceDigital({ loading }: { loading: boolean }) {
           ))}
         </div>
       )}
-    </section>
-  );
-}
-
-function FoodCard({ product }: { product: Product }) {
-  const dispatch = useDispatch();
-  const price = productPrice(product);
-  const add = () => dispatch(addToCart({ productId: product.id, vendorId: product.vendor_id, vendorName: product.vendor?.vendor_profile?.business_name || 'WMPC Vendor', name: product.name, slug: product.slug, price, image: productImage(product), maxStock: product.stock }));
-  return (
-    <div className="group min-w-[210px] snap-start overflow-hidden rounded-xl border border-slate-200 bg-white transition hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-lg">
-      <div className="relative h-28 overflow-hidden bg-slate-50">
-        {productImage(product) ? <img src={productImage(product)} alt="" loading="lazy" className="h-full w-full object-cover transition group-hover:scale-105" /> : <span className="flex h-full items-center justify-center text-3xl">🍲</span>}
-        <span className="absolute left-2 top-2 rounded bg-emerald-600 px-1.5 py-0.5 text-[8px] font-black text-white">25-40 min</span>
-      </div>
-      <div className="p-3">
-        <h3 className="line-clamp-1 text-[11px] font-bold text-slate-900">{product.name}</h3>
-        <p className="mt-0.5 flex items-center gap-1 text-[9px]"><span className="flex text-amber-400">★★★★★</span><b>{Number(product.average_rating).toFixed(1)}</b><span className="text-slate-400">({product.rating_count})</span></p>
-        <p className="mt-1 text-sm font-extrabold text-violet-700">{formatNaira(price)}</p>
-        <button onClick={add} className="mt-2 w-full rounded-lg bg-violet-700 py-2 text-[10px] font-extrabold text-white transition hover:bg-violet-800">Order Now</button>
-      </div>
-    </div>
-  );
-}
-
-export function CommerceFood({ products, loading }: { products: Product[]; loading: boolean }) {
-  const food = products.filter(product => String(product.product_type || '').toUpperCase() === 'FOOD' || /jollof|meal|basket|chops|food|rice/i.test(product.name)).slice(0, 8);
-  return (
-    <section aria-label="Food near you" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <div>
-          <h2 className="flex items-center gap-2 text-sm font-extrabold text-slate-900">🍲 Food Near You</h2>
-          <p className="mt-0.5 text-[10px] text-slate-500">Restaurants and food vendors with delivery estimates and live ratings.</p>
-        </div>
-        <Link href="/search?q=food" className="shrink-0 rounded-full border border-violet-200 px-3 py-1.5 text-[10px] font-bold text-violet-700 transition hover:bg-violet-50">See All Food</Link>
-      </div>
-      {loading ? <div className="flex gap-3 overflow-hidden">{Array.from({ length: 4 }).map((_, index) => <div key={index} className="h-44 min-w-[210px] animate-pulse rounded-xl bg-slate-100" />)}</div> : food.length ? (
-        <div className="flex snap-x gap-3 overflow-x-auto pb-1">{food.map(product => <FoodCard key={product.id} product={product} />)}</div>
-      ) : <div className="rounded-xl bg-slate-50 py-12 text-center text-xs text-slate-500">Food vendors will appear as they publish menus.</div>}
     </section>
   );
 }
