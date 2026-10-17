@@ -5,7 +5,7 @@ import { useSelector } from 'react-redux';
 import type { RootState } from '@/store';
 import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 import Link from 'next/link';
-import ProductCard from '@/components/products/ProductCard';
+import ProductActions from '@/components/products/ProductActions';
 import api from '@/lib/api';
 import { formatNaira } from '@/lib/constants';
 import PublicFeaturePage from '@/components/layout/PublicFeaturePage';
@@ -103,7 +103,10 @@ export default function AnimalLivestockPage() {
                       {a.documents_provided?.length ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-amber-800">Vendor documents</span> : null}
                       {a.verification_status === 'VERIFIED' ? <span className="rounded-full bg-green-100 px-2 py-0.5 text-green-800">WMPC verified</span> : null}
                     </div>
-                    <Link href={`/products/${p.id}`} className="mt-4 inline-block rounded-lg bg-black px-3 py-2 text-sm text-white">View listing</Link>
+                    <div className="mt-4">
+                      <ProductActions product={p} layout="card" />
+                    </div>
+                    <Link href={`/products/${p.id}`} className="mt-2 inline-block text-xs font-semibold text-emerald-800 hover:underline">View full listing</Link>
                   </div>
                 );
               })}

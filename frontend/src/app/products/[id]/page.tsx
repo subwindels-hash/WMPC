@@ -2,12 +2,13 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useDispatch, useSelector } from 'react-redux';
 import type { AppDispatch, RootState } from '@/store';
 import { fetchProductDetail, fetchProductReviews } from '@/store/session3Slices';
 import { addToCart } from '@/store/cartSlice';
+import ProductActions, { toCartPayload } from '@/components/products/ProductActions';
 import WishlistButton from '@/components/wishlist/WishlistButton';
 import ShowLoveButton from '@/components/showLove/ShowLoveButton';
 import ApplauseButton from '@/components/applause/ApplauseButton';
@@ -17,7 +18,6 @@ import AdvancedRecommendations from '@/components/recommendations/AdvancedRecomm
 import DiscoveryRail from '@/components/products/DiscoveryRail';
 import LocationIndicator from '@/components/storefront/LocationIndicator';
 import JsonLd from '@/components/seo/JsonLd';
-import Button from '@/components/ui/Button';
 import { formatNaira } from '@/lib/constants';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
@@ -33,6 +33,9 @@ export default function ProductDetailPage() {
   const [activeImage, setActiveImage] = useState(0);
   const [detailError, setDetailError] = useState<string | null>(null);
   const [isFetching, setIsFetching] = useState(true);
+  // Store-builder product tiles deep-link here with ?add=1 / ?buy=1. The
+  // intent is captured once on arrival and consumed after the product loads.
+  const pendingAction = useRef<'add' | 'buy' | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -56,6 +59,38 @@ export default function ProductDetailPage() {
     api.post(`/storefront/products/${productId}/view`).catch(() => undefined);
     return () => { cancelled = true; };
   }, [dispatch, productId]);
+
+  // Deep-link purchase intents: /products/:id?add=1 (add to cart) and
+  // /products/:id?buy=1 (add + open checkout). Used by store-builder product
+  // tiles and campaign links so those buttons reach the real cart flow.
+  useEffect(() => {
+    if (!Number.isInteger(productId) || productId <= 0) return;
+    const params = new URLSearchParams(window.location.search);
+    const intent = params.get('buy') === '1' ? 'buy' : params.get('add') === '1' ? 'add' : null;
+    if (!intent) return;
+    pendingAction.current = intent;
+    // Strip the intent from the URL so a refresh or a shared link never
+    // silently adds the same item twice.
+    router.replace(`/products/${productId}`, { scroll: false });
+  }, [productId, router]);
+
+  // Consume the captured intent once the real product row has loaded.
+  useEffect(() => {
+    const intent = pendingAction.current;
+    if (!intent || !detail || detail.id !== productId) return;
+    pendingAction.current = null;
+    if (Number(detail.stock) <= 0) {
+      toast.error('This product is out of stock');
+      return;
+    }
+    dispatch(addToCart(toCartPayload(detail, 1)));
+    if (intent === 'buy') {
+      toast.success('Added to cart — opening checkout');
+      router.push('/checkout');
+    } else {
+      toast.success('Added to cart');
+    }
+  }, [detail, productId, dispatch, router]);
 
   if (detailError) {
     return (
@@ -89,31 +124,10 @@ export default function ProductDetailPage() {
   const flash = product.flash_sale ?? null;
   const unitPrice = Number(product.display_price ?? product.price);
 
-  // Deep Batch 2 (Session 4): Buy Now routes through the checkout flow —
-  // inherits server-authoritative pricing, idempotency keys, shipping
-  // address capture and shipping-zone validation (the previous direct
-  // POST /orders created addressless, keyless orders that could duplicate).
-  function buyNow() {
-    addCart();
-    router.push('/checkout');
-  }
-
-  function addCart() {
-    dispatch(
-      addToCart({
-        productId: product.id,
-        vendorId: product.vendor_id,
-        vendorName,
-        name: product.name,
-        slug: product.slug,
-        price: unitPrice,
-        image: images[0],
-        maxStock: product.stock,
-        quantity: qty,
-      })
-    );
-    toast.success('Added to cart');
-  }
+  // Buy Now (ProductActions) routes through the checkout flow — inherits
+  // server-authoritative pricing, idempotency keys, shipping address capture
+  // and shipping-zone validation (a direct POST /orders would create
+  // addressless, keyless orders that could duplicate).
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
@@ -275,7 +289,9 @@ export default function ProductDetailPage() {
               </div>
             )}
 
-            {/* Quantity + actions */}
+            {/* Quantity + actions — Add to cart and Buy now come from the
+                shared ProductActions component, exactly like every product
+                card and storefront tile in the marketplace. */}
             <div className="flex flex-wrap items-center gap-3">
               <div className="inline-flex items-center rounded-lg border border-slate-200">
                 <button
@@ -294,14 +310,9 @@ export default function ProductDetailPage() {
                   +
                 </button>
               </div>
-              <Button variant="secondary" onClick={addCart} disabled={product.stock === 0}>
-                Add to cart
-              </Button>
+              <ProductActions product={product} quantity={qty} layout="detail" />
             </div>
             <div className="flex flex-wrap gap-3">
-              <Button onClick={buyNow} disabled={product.stock === 0}>
-                Buy now · {formatNaira(unitPrice * qty)}
-              </Button>
               <WishlistButton productId={product.id} />
             </div>
             {/* Session 8 — Show Love (like / follow / gift) */}

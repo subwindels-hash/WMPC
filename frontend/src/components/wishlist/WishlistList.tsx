@@ -6,6 +6,7 @@ import { fetchWishlist, removeFromWishlist } from '@/store/session3Slices';
 import { useEffect } from 'react';
 import Link from 'next/link';
 import Button from '@/components/ui/Button';
+import ProductActions from '@/components/products/ProductActions';
 import { formatNaira } from '@/lib/constants';
 
 export default function WishlistList() {
@@ -57,6 +58,9 @@ export default function WishlistList() {
                 >
                   Remove
                 </button>
+              </div>
+              <div className="mt-2">
+                <ProductActions product={product} layout="card" />
               </div>
             </div>
           </div>

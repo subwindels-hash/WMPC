@@ -64,7 +64,9 @@ export function ProductTile({ product, showPrice = true, showRating = true, show
   const image = firstImage(product.images);
   return (
     <article className="group overflow-hidden rounded-xl border border-gray-200 bg-white transition-shadow hover:shadow-md">
-      <Link href={`/products/${product.slug}`} className="block">
+      {/* The catalogue route is /products/<id>; slug URLs resolve to NaN and
+          land on "Product unavailable", so every builder link uses the id. */}
+      <Link href={`/products/${product.id}`} className="block">
         <div className="relative aspect-square bg-gray-50">
           {image
             ? <Image src={image} alt={product.name} fill sizes="(max-width:768px) 50vw, 25vw" className="object-cover" />
@@ -81,13 +83,20 @@ export function ProductTile({ product, showPrice = true, showRating = true, show
       </Link>
       {showAddToCart && (
         // Links into the EXISTING WMPC product/checkout flow — the builder
-        // never reimplements cart or checkout (§46).
-        <div className="px-3 pb-3">
+        // never reimplements cart or checkout (§46). The product page turns
+        // ?add=1 / ?buy=1 into the same cart action the catalogue buttons use.
+        <div className="flex gap-2 px-3 pb-3">
           <Link
-            href={`/products/${product.slug}?add=1`}
-            className="wb-btn block rounded-lg bg-primary-600 px-3 py-2 text-center text-sm font-medium text-white hover:bg-primary-700"
+            href={`/products/${product.id}?add=1`}
+            className="wb-btn flex-1 rounded-lg border border-gray-300 px-2 py-2 text-center text-xs font-medium text-gray-700 hover:bg-gray-50"
           >
             Add to cart
+          </Link>
+          <Link
+            href={`/products/${product.id}?buy=1`}
+            className="wb-btn flex-1 rounded-lg bg-primary-600 px-2 py-2 text-center text-xs font-medium text-white hover:bg-primary-700"
+          >
+            Buy now
           </Link>
         </div>
       )}
@@ -374,8 +383,8 @@ export const WIDGET_RENDERERS: Record<string, Renderer> = {
     const product = data as ProductCard | null;
     return (
       <Link
-        href={product ? `/products/${product.slug}?add=1` : '/products'}
-        className={`wb-btn inline-flex items-center justify-center rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white ${prop(node, 'fullWidth', false) ? 'w-full' : ''}`}
+        href={product ? `/products/${product.id}?add=1` : '/products'}
+        className={`wb-btn inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 ${prop(node, 'fullWidth', false) ? 'w-full' : ''}`}
       >
         {prop(node, 'label', 'Add to cart')}
       </Link>
@@ -383,8 +392,9 @@ export const WIDGET_RENDERERS: Record<string, Renderer> = {
   },
   buy_now: ({ node, data }) => {
     const product = data as ProductCard | null;
-    // Routes into the EXISTING checkout — the builder never replaces it.
-    return <Link href={product ? `/checkout?product=${product.slug}` : '/checkout'} className="wb-btn inline-flex rounded-lg bg-gray-900 px-4 py-2 text-sm font-medium text-white">{prop(node, 'label', 'Buy now')}</Link>;
+    // Routes into the EXISTING product + checkout flow — the builder never
+    // replaces cart or checkout.
+    return <Link href={product ? `/products/${product.id}?buy=1` : '/products'} className="wb-btn inline-flex rounded-lg bg-gray-900 px-4 py-2 text-sm font-medium text-white">{prop(node, 'label', 'Buy now')}</Link>;
   },
   wishlist_button: ({ node }) => <Link href="/wishlist" className="inline-flex items-center gap-1 text-sm text-gray-700">❤️ {!prop(node, 'iconOnly', false) && prop(node, 'label', 'Wishlist')}</Link>,
   compare_button: ({ node }) => <button type="button" className="text-sm text-gray-700">⇄ {prop(node, 'label', 'Compare')}</button>,

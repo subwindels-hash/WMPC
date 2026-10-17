@@ -295,6 +295,13 @@ export default function TelegramMiniAppPage() {
                         >
                           Add to cart
                         </button>
+                        <button
+                          type="button"
+                          onClick={() => { addToCart(p); window.location.href = '/checkout'; }}
+                          className="text-[11px] px-2 py-1 rounded bg-sky-700 text-white"
+                        >
+                          Buy now
+                        </button>
                         <Link href={`/products/${p.id}`} className="text-[11px] px-2 py-1 rounded bg-gray-50 border">
                           View
                         </Link>

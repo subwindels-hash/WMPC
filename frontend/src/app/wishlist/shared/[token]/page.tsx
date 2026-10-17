@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import api from '@/lib/api';
 import { formatNaira } from '@/lib/constants';
+import ProductActions from '@/components/products/ProductActions';
 
 /**
  * Public shared wishlist (§47). Readable by anyone holding the unguessable
@@ -17,7 +18,11 @@ interface SharedItem {
   product: {
     id: number;
     name: string;
+    slug?: string;
     price: string;
+    stock?: number;
+    vendor_id?: number;
+    display_price?: number | null;
     images?: { images?: string[] } | null;
     vendor?: { vendor_profile?: { business_name?: string; is_verified?: boolean } };
   };
@@ -111,12 +116,9 @@ export default function SharedWishlistPage() {
                     {item.product.vendor?.vendor_profile?.is_verified ? ' ✓' : ''}
                   </p>
                   <p className="mt-1.5 text-sm font-black text-[#c1121f]">{formatNaira(Number(item.product.price))}</p>
-                  <Link
-                    href={`/products/${item.product.id}`}
-                    className="mt-2 block rounded-lg bg-[#14532d] py-2 text-center text-[10px] font-black text-white transition hover:bg-[#0b3d20]"
-                  >
-                    Buy this gift
-                  </Link>
+                  <div className="mt-2">
+                    <ProductActions product={item.product} layout="card" buyNowLabel="Buy this gift" />
+                  </div>
                 </div>
               </article>
             );

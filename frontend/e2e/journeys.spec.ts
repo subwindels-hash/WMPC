@@ -66,6 +66,21 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
     await expect.poll(() => clickPayload).toEqual({ trackingToken: 'v1.42.signed-test-token', productId: products[0].id, position: 1 });
   });
 
+  test('offers Add to cart and Buy now on every catalogue product card', async ({ page }) => {
+    await installCustomerApi(page);
+    await page.goto('/products');
+    await expect(page.getByRole('heading', { name: 'Shop all products', exact: true })).toBeVisible();
+
+    for (const product of products) {
+      await expect(page.getByRole('button', { name: `Add to cart — ${product.name}` })).toBeVisible();
+      await expect(page.getByRole('button', { name: `Buy now — ${product.name}` })).toBeVisible();
+    }
+
+    // The card action feeds the same persisted cart the cart page and checkout read.
+    await page.getByRole('button', { name: `Add to cart — ${products[0].name}`, exact: true }).click();
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('wmpc_cart_v1') || '[]').length)).toBe(1);
+  });
+
   test('completes a tenant-aware multi-vendor checkout without duplicate group keys', async ({ page }) => {
     const pageErrors: string[] = [];
     page.on('pageerror', error => pageErrors.push(error.message));
@@ -452,6 +467,8 @@ test.describe('global navigation and private wallet boundaries', () => {
     await expect(page.getByRole('heading', { name: products[0].name, exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: /show love/i })).toHaveCount(0);
     await expect(page.getByRole('link', { name: /sign in to like/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Add to cart', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Buy now · ₦/ })).toBeVisible();
     await page.getByRole('button', { name: 'Add to cart', exact: true }).click();
     await page.goto('/cart');
     await expect(page.getByText(products[0].name, { exact: true })).toBeVisible();
