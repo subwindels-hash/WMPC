@@ -117,9 +117,12 @@ const navItemsByRole: Record<string, NavItem[]> = {
 
 export default function Sidebar() {
   const pathname = usePathname();
-  const { user } = useSelector((state: RootState) => state.auth);
+  const { user, isAuthenticated } = useSelector((state: RootState) => state.auth);
   const roleName = user?.roleName || 'CUSTOMER';
-  const navItems = navItemsByRole[roleName] || navItemsByRole.CUSTOMER;
+  // Never expose wallet navigation to anonymous visitors, even during auth hydration.
+  const navItems = (navItemsByRole[roleName] || navItemsByRole.CUSTOMER).filter(item =>
+    isAuthenticated || !['/wallet'].includes(item.href)
+  );
 
   const isActive = (href: string) => {
     if (href.includes('#')) return pathname === href.split('#')[0];

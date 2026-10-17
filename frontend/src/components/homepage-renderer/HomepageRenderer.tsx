@@ -12,6 +12,7 @@ import ChristmasHome from '@/components/christmas-home/ChristmasHome';
 import { campaignIsLive, fallbackTemplate } from '@/components/christmas-home/campaign';
 import type { ChristmasHomepageConfig } from '@/components/christmas-home/types';
 import ClassicHomepage from './ClassicHomepage';
+import MarketplaceFooter from '@/components/layout/MarketplaceFooter';
 
 /**
  * Multi-homepage system renderer.
@@ -100,14 +101,15 @@ export default function HomepageRenderer() {
   // season.
   if (template === 'CHRISTMAS') {
     const christmasConfig = (homepage?.config ?? {}) as ChristmasHomepageConfig;
-    if (campaignIsLive(christmasConfig.campaign)) return <ChristmasHome />;
+    if (campaignIsLive(christmasConfig.campaign)) return <><ChristmasHome /><MarketplaceFooter /></>;
     template = fallbackTemplate(christmasConfig) as HomepageTemplate;
   }
 
-  if (template === 'MARKETPLACE') return <MarketplaceHome />;
-  if (template === 'ENTERPRISE') return <EnterpriseHome />;
-  if (template === 'COMMERCE') return <CommerceHome />;
-  if (template === 'SOURCING') return <SourcingHome />;
-  if (template === 'B2B') return <B2BHome />;
-  return <ClassicHomepage homepage={homepage} />;
+  const themedHome = template === 'MARKETPLACE' ? <MarketplaceHome />
+    : template === 'ENTERPRISE' ? <EnterpriseHome />
+    : template === 'COMMERCE' ? <CommerceHome />
+    : template === 'SOURCING' ? <SourcingHome />
+    : template === 'B2B' ? <B2BHome />
+    : <ClassicHomepage homepage={homepage} />;
+  return <>{themedHome}<MarketplaceFooter /></>;
 }
