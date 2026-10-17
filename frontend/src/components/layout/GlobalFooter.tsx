@@ -76,15 +76,18 @@ export default function GlobalFooter() {
           </p>
         </div>
 
+        {/* Trust points run in one straight line directly below the logo row,
+            wrapping only when the viewport cannot hold them. */}
+        <ul className="mt-4 flex flex-wrap items-center gap-x-8 gap-y-2 text-xs text-slate-400" aria-label="Marketplace promises">
+          <li>🛡️ Buyer protection &amp; escrow on eligible orders</li>
+          <li>🚚 Tracked local &amp; international delivery</li>
+          <li>⭐ Verified vendors &amp; transparent ratings</li>
+          {isAuthenticated && <li>💰 Wallet, orders &amp; refunds in your dashboard</li>}
+        </ul>
+
         <div className="mt-7 grid gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,3.5fr)]">
           <div>
-            <ul className="space-y-1.5 text-xs text-slate-400">
-              <li>🛡️ Buyer protection &amp; escrow on eligible orders</li>
-              <li>🚚 Tracked local &amp; international delivery</li>
-              <li>⭐ Verified vendors &amp; transparent ratings</li>
-              {isAuthenticated && <li>💰 Wallet, orders &amp; refunds in your dashboard</li>}
-            </ul>
-            <div className="mt-5 flex flex-wrap gap-2 text-[10px] font-bold text-slate-300">
+            <div className="flex flex-wrap gap-2 text-[10px] font-bold text-slate-300">
               {['🌍 Global marketplace', '🗣️ Language preferences', '♿ Accessibility support', '🔐 Account protection'].map((item) => (
                 <span key={item} className="rounded bg-white/5 px-2 py-1 ring-1 ring-white/10">{item}</span>
               ))}

@@ -50,3 +50,32 @@ describe('footer brand row', () => {
     expect(logo.parentElement).toBe(description.parentElement);
   });
 });
+
+describe('footer trust row', () => {
+  it('runs the marketplace promises in one straight line below the logo', () => {
+    render(
+      <Provider store={store}>
+        <GlobalFooter />
+      </Provider>,
+    );
+
+    const promises = screen.getByRole('list', { name: 'Marketplace promises' });
+    expect(promises).toHaveClass('flex');
+
+    const items = [
+      screen.getByText('🛡️ Buyer protection & escrow on eligible orders'),
+      screen.getByText('🚚 Tracked local & international delivery'),
+      screen.getByText('⭐ Verified vendors & transparent ratings'),
+    ];
+
+    for (const item of items) {
+      expect(item.parentElement).toBe(promises);
+    }
+
+    // Sits directly below the logo row, outside the link columns.
+    const logo = screen.getByRole('link', { name: 'Windels Marketplace Community home' });
+    expect(logo.compareDocumentPosition(promises) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(promises.previousElementSibling?.contains(logo)).toBe(true);
+    expect(promises.querySelector('a')).toBeNull();
+  });
+});
