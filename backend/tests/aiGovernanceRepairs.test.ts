@@ -100,11 +100,16 @@ describe('campaign consent', () => {
 describe('revenue guardian tenant scope', () => {
   it('refuses a tenant-bound caller asking for another tenant', async () => {
     const { resolveDashboardTenantScope } = await import('../src/services/revenueGuardian.service.js');
-    expect(resolveDashboardTenantScope(1, undefined)).toBe(1);
-    expect(resolveDashboardTenantScope(1, 1)).toBe(1);
-    expect(resolveDashboardTenantScope(null, 5)).toBe(5);
-    expect(resolveDashboardTenantScope(null, undefined)).toBeNull();
-    expect(() => resolveDashboardTenantScope(1, 2)).toThrow(/another tenant/i);
+    expect(resolveDashboardTenantScope(1, undefined, 'ADMIN')).toBe(1);
+    expect(resolveDashboardTenantScope(1, 1, 'ADMIN')).toBe(1);
+    expect(resolveDashboardTenantScope(null, 5, 'ADMIN')).toBe(5);
+    expect(resolveDashboardTenantScope(null, 5, 'SUPER_ADMIN')).toBe(5);
+    // Only platform authority may aggregate across tenants.
+    expect(resolveDashboardTenantScope(null, undefined, 'SUPER_ADMIN')).toBeNull();
+    expect(() => resolveDashboardTenantScope(1, 2, 'ADMIN')).toThrow(/another tenant/i);
+    expect(() => resolveDashboardTenantScope(1, 2, 'SUPER_ADMIN')).toThrow(/another tenant/i);
+    // A scoped admin must choose a tenant rather than read NULL-tenant rows.
+    expect(() => resolveDashboardTenantScope(null, undefined, 'ADMIN')).toThrow(/Select a tenant/i);
   });
 
   it('administrator-gates every revenue-guardian endpoint', () => {

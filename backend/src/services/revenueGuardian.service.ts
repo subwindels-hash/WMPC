@@ -391,21 +391,34 @@ export async function createExecutiveSummary(input: { tenantId?: number; period:
   });}
 
 /**
- * Resolve which tenant a dashboard read may see. A caller bound to a tenant
- * (the ambient context is derived from the validated X-Tenant-ID header)
- * cannot widen the read by passing another id in the query string; platform
- * staff with no tenant context may scope explicitly or read platform-wide.
+ * Decide which tenant a revenue-recovery read may see.
+ *
+ *  - a caller bound to a tenant can never widen the read (header wins);
+ *  - platform staff may scope explicitly;
+ *  - only SUPER_ADMIN may read platform-wide. An ADMIN with no tenant header
+ *    is asked to choose one instead of silently aggregating the NULL-tenant
+ *    rows that RLS would leave visible — a number that looks like "the whole
+ *    platform" but is not.
  */
-export function resolveDashboardTenantScope(ambientTenantId: number | null, requestedTenantId?: number): number | null {
-  if (ambientTenantId !== null && requestedTenantId !== undefined && requestedTenantId !== ambientTenantId) {
-    throw createError(403, 'TENANT_SCOPE', "Cannot read another tenant's revenue data");
+export function resolveDashboardTenantScope(
+  ambientTenantId: number | null,
+  requestedTenantId: number | undefined,
+  role: string | null,
+): number | null {
+  if (ambientTenantId !== null) {
+    if (requestedTenantId !== undefined && requestedTenantId !== ambientTenantId) {
+      throw createError(403, 'TENANT_SCOPE', "Cannot read another tenant's revenue data");
+    }
+    return ambientTenantId;
   }
-  return ambientTenantId ?? requestedTenantId ?? null;
+  if (requestedTenantId !== undefined && requestedTenantId !== null) return requestedTenantId;
+  if (role === 'SUPER_ADMIN') return null;
+  throw createError(400, 'TENANT_REQUIRED', 'Select a tenant before reading revenue data');
 }
 
 export async function listExecutiveSummaries(tenantId?: number) {
   const ctx = getServiceContext('revenueGuardian.service');
-  const scope = resolveDashboardTenantScope(getTenantContext()?.tenantId ?? null, tenantId);
+  const scope = resolveDashboardTenantScope(getTenantContext()?.tenantId ?? null, tenantId, ctx.platformRole);
   return withTenantContext({ ...ctx, tenantId: scope }, async (dbtx) => {
     const prisma = dbtx;
     return prisma.revenueExecutiveSummary.findMany({ where: scope !== null ? { tenant_id: scope } : {}, orderBy: { period: 'desc' }, take: 50 });
@@ -414,7 +427,7 @@ export async function listExecutiveSummaries(tenantId?: number) {
 
 export async function dashboardSnapshot(tenantId?: number) {
   const ctx = getServiceContext('revenueGuardian.service');
-  const scope = resolveDashboardTenantScope(getTenantContext()?.tenantId ?? null, tenantId);
+  const scope = resolveDashboardTenantScope(getTenantContext()?.tenantId ?? null, tenantId, ctx.platformRole);
   return withTenantContext({ ...ctx, tenantId: scope }, async (dbtx) => {
   const prisma = dbtx;
   const cases = await prisma.revenueRecoveryCase.findMany({ where: scope !== null ? { tenant_id: scope } : {} });
