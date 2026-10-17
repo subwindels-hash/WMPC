@@ -53,7 +53,11 @@ export default function GlobalMenu() {
   }, [open]);
 
   return (
-    <div className="relative z-40 bg-slate-950 text-white">
+    // No z-index on the bar itself: the mega-menu panel must be able to rise
+    // above sticky theme headers (Christmas is z-[60]) and light page sections.
+    // Giving this wrapper `z-40` created a stacking context that capped the
+    // panel at 40, so the panel was painted *behind* those headers.
+    <div className="relative bg-slate-950 text-white">
       {/* Utility strip */}
       <div className="border-b border-white/10">
         <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-3 px-3 py-1.5 text-[10px] sm:px-5 lg:px-8">
@@ -141,10 +145,15 @@ export default function GlobalMenu() {
               All pages {open ? '▴' : '▾'}
             </button>
 
+            {/* The panel needs an opaque, Tailwind-generated dark background:
+                `bg-slate-950/98` is not on the default opacity scale, so it
+                emitted no CSS and the panel rendered transparent over the
+                light page (light text on light background). `calc()` also
+                needs whitespace around `+` — `_` lets Tailwind emit it. */}
             {open && (
               <nav
                 id={panelId}
-                className="fixed inset-x-2 top-[calc(var(--wmpc-announcement-height,2.25rem)+5.2rem)] z-[90] max-h-[78vh] overflow-y-auto rounded-2xl border border-white/10 bg-slate-950/98 p-5 shadow-2xl backdrop-blur sm:inset-x-4 lg:absolute lg:inset-x-auto lg:right-0 lg:top-full lg:mt-2 lg:w-[min(1180px,calc(100vw-3rem))]"
+                className="fixed inset-x-2 top-[calc(var(--wmpc-announcement-height,2.25rem)_+_5.2rem)] z-[90] max-h-[78vh] overflow-y-auto rounded-2xl border border-white/15 bg-slate-950 p-5 text-slate-100 shadow-2xl shadow-black/50 sm:inset-x-4 lg:absolute lg:inset-x-auto lg:right-0 lg:top-full lg:mt-2 lg:w-[min(1180px,calc(100vw-3rem))]"
                 aria-label="All marketplace pages"
               >
                 <div className="grid grid-cols-2 gap-x-6 gap-y-7 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
@@ -158,7 +167,7 @@ export default function GlobalMenu() {
                               href={link.href}
                               onClick={() => setOpen(false)}
                               aria-current={pathname === link.href ? 'page' : undefined}
-                              className="block rounded-sm text-[11px] leading-5 text-slate-300 transition hover:text-white"
+                              className="-mx-2 block rounded-md px-2 py-1 text-[11px] leading-5 text-slate-200 transition hover:bg-white/10 hover:text-white focus-visible:bg-white/10 focus-visible:text-white focus-visible:outline-none aria-[current=page]:bg-white/10 aria-[current=page]:text-white"
                             >
                               {link.label}
                               {link.badge && (

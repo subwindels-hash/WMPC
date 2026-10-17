@@ -336,6 +336,11 @@ test.describe('global navigation and private wallet boundaries', () => {
         await allPages.click();
         const menu = page.getByRole('navigation', { name: 'All marketplace pages' });
         await expect(menu).toBeVisible();
+        // The mega-menu must paint its own opaque surface. A transparent panel
+        // leaves light menu text on the light page behind it (invisible links).
+        const menuSurface = await menu.evaluate(element => getComputedStyle(element).backgroundColor);
+        expect(menuSurface).not.toBe('rgba(0, 0, 0, 0)');
+        expect(menuSurface).not.toBe('transparent');
         await expect(menu.locator('a[href="/services"]')).toHaveCount(1);
         await expect(menu.locator('a[href="/all-pages"]')).toHaveCount(1);
         expect(await page.locator('a[href^="/wallet"]').count()).toBe(0);
