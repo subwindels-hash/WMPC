@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import MarketplaceIcon from './MarketplaceIcon';
+import HeroAdBanners from './HeroAdBanners';
 import type { HomeCategory, HomeLiveStream, HomeVendor, MarketplaceHomepageConfig } from './types';
 
 export function CategorySidebar({ categories }: { categories: HomeCategory[] }) {
@@ -110,5 +111,5 @@ export function VendorSubscriptions({ vendors }: { vendors: HomeVendor[] }) {
 }
 
 export default function MarketplaceHero({ categories, streams, vendors, config, loading = false }: { categories: HomeCategory[]; streams: HomeLiveStream[]; vendors: HomeVendor[]; config?: MarketplaceHomepageConfig['hero']; loading?: boolean }) {
-  return <div className="grid gap-3 lg:grid-cols-[200px_minmax(0,1fr)_285px] xl:grid-cols-[200px_minmax(0,1fr)_285px_265px]"><CategorySidebar categories={categories}/><HeroCarousel config={config} loading={loading}/><LiveNow streams={streams} loading={loading}/><VendorSubscriptions vendors={vendors}/></div>;
+  return <div className="grid gap-3 lg:grid-cols-[200px_minmax(0,1fr)_285px] xl:grid-cols-[200px_minmax(0,1fr)_285px_265px]"><CategorySidebar categories={categories}/><div className="grid min-w-0 gap-3 md:grid-cols-[minmax(0,1fr)_200px] md:items-stretch"><HeroCarousel config={config} loading={loading}/><HeroAdBanners/></div><LiveNow streams={streams} loading={loading}/><VendorSubscriptions vendors={vendors}/></div>;
 }
