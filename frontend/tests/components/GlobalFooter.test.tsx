@@ -99,7 +99,7 @@ describe('footer trust row', () => {
     // A full-width white line closes the list, under all three points.
     const whiteLine = screen.getByTestId('footer-guidance-line');
     expect(whiteLine).toBe(promises);
-    expect(whiteLine).toHaveClass('border-b', 'border-white');
+    expect(whiteLine).toHaveClass('border-b', 'border-white/25');
     expect(promises.lastElementChild?.textContent).toBe('⭐ Check supplier verification and published reviews');
 
     // A white hairline divides the logo row from the trust points.
