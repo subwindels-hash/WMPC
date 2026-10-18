@@ -22,4 +22,9 @@ describe('ProfessionalServices dropdown', () => {
     const labels = PROFESSIONAL_SERVICE_GROUPS.flatMap(group => group.items.map(item => item.label));
     expect(new Set(labels).size).toBe(labels.length);
   });
+
+  it('links service providers to vendor sign-up for services', () => {
+    render(<ProfessionalServices />);
+    expect(screen.getByText('Register as a service provider').closest('a')?.getAttribute('href')).toBe('/vendor/register?vendorType=SERVICE');
+  });
 });

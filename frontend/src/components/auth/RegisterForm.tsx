@@ -1,5 +1,6 @@
 'use client';
 
+import { vendorSellingPrompt, hasSellingAnswer } from '@/lib/vendorSellingPrompt';
 import { useState, FormEvent } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useRouter } from 'next/navigation';
@@ -35,6 +36,11 @@ export default function RegisterForm() {
     e.preventDefault();
     clearError();
     setLocalError('');
+
+    if (step === 'vendor' && !hasSellingAnswer(form.whatAreYouSelling)) {
+      setLocalError(form.vendorType === 'SERVICE' ? 'Tell us which services you render' : 'Tell us what you are selling');
+      return;
+    }
 
     if (step === 'account') {
       if (form.password !== form.confirmPassword) {
@@ -232,7 +238,8 @@ export default function RegisterForm() {
 
                 <Input
                   id="whatAreYouSelling"
-                  label="What are you selling?"
+                  label={vendorSellingPrompt(form.vendorType).label}
+                  placeholder={vendorSellingPrompt(form.vendorType).placeholder}
                   name="whatAreYouSelling"
                   value={form.whatAreYouSelling}
                   onChange={handleChange}

@@ -75,6 +75,10 @@ export default function ProfessionalServices() {
             </div>
           ))}
         </div>
+        <div className="mt-4 flex flex-col gap-2 rounded-lg bg-primary-50 p-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-xs font-semibold text-slate-700">Do you offer a professional service? Register as a vendor and list the services you render.</p>
+          <Link href="/vendor/register?vendorType=SERVICE" className="shrink-0 rounded-lg bg-primary-700 px-3 py-1.5 text-center text-xs font-bold text-white hover:bg-primary-800">Register as a service provider</Link>
+        </div>
       </details>
     </section>
   );
