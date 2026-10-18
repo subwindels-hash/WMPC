@@ -9,6 +9,7 @@ import type { RootState } from '@/store';
 import { formatMoney } from '@/components/marketplace/formatMoney';
 import styles from '@/components/marketplace/marketplace.module.css';
 import ProductOptionsPanel from '@/components/products/ProductOptionsPanel';
+import ProductMediaPanel from '@/components/products/ProductMediaPanel';
 import MediaManager from '@/components/products/MediaManager';
 import InventoryPanel from '@/components/products/InventoryPanel';
 import UnifiedProductForm from '@/components/products/UnifiedProductForm';
@@ -191,6 +192,8 @@ export default function EditProductPage() {
           )}
         </section>
       )}
+
+      <ProductMediaPanel key={`media-${Number(id)}`} productId={Number(id)} initial={product?.images ?? null} />
 
       {product?.product_type === 'PHYSICAL' && (
         <ProductOptionsPanel key={Number(id)} productId={Number(id)} initial={product?.variant_options ?? null} />

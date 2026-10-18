@@ -12,6 +12,7 @@ import { authIdentityContext } from './auth.service.js';
 import { installmentInitialPayment } from './checkoutEntitlement.service.js';
 import { redactError } from '../utils/redact.js';
 import { resolveSelectedOptions, type SelectedOptions } from '../utils/variantOptions.js';
+import { ensureWallet } from './wallet.service.js';
 export type * from '../types/payment.types.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
@@ -733,11 +734,9 @@ export async function payOrderWithWallet(input: {
   if (!Number.isFinite(amount) || amount <= 0) {
     throw createError(400, 'INVALID_AMOUNT', 'Amount must be positive');
   }
-  const wallet = await prisma.wallet.upsert({
-    where: { user_id: input.customerId },
-    update: {},
-    create: { user_id: input.customerId },
-  });
+  // Ensure the customer's wallet exists with their own tenant (a bare upsert here
+  // ran without a tenant, so a customer with no wallet row could not pay by wallet).
+  const wallet = await ensureWallet(input.customerId);
   if (wallet.is_frozen) {
     throw createError(400, 'WALLET_FROZEN', 'Wallet is frozen');
   }
