@@ -74,6 +74,7 @@ interface RegisterInput {
   firstName: string;
   lastName: string;
   phone?: string;
+  countryCode?: string;
   roleName: 'CUSTOMER' | 'VENDOR' | 'DELIVERY';
   // Vendor-specific (required if roleName = VENDOR)
   vendorType?: 'GENERAL' | 'FOOD' | 'DIGITAL' | 'SERVICE';
@@ -117,6 +118,7 @@ export async function register(input: RegisterInput) {
       first_name: firstName,
       last_name: lastName,
       phone: phone || null,
+      country_code: input.countryCode ? input.countryCode.toUpperCase() : null,
       role_id: role.id,
       account_status: 'PENDING_VERIFICATION',
       vendor_profile: roleName === 'VENDOR'

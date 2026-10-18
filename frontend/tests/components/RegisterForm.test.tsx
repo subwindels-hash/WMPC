@@ -34,4 +34,14 @@ describe('Create your account page asks the selling question', () => {
     fireEvent.change(document.getElementById('vendor-type') as HTMLSelectElement, { target: { value: 'SERVICE' } });
     expect(screen.getByLabelText(/What services do you render/)).toBeTruthy();
   });
+
+  it('lets every role choose a country, defaulting to Nigeria', () => {
+    render(<RegisterForm />);
+    const country = document.getElementById('countryCode') as HTMLSelectElement;
+    expect(country.value).toBe('NG');
+    fireEvent.change(country, { target: { value: 'GH' } });
+    expect(country.value).toBe('GH');
+    chooseRole('Vendor');
+    expect((document.getElementById('countryCode') as HTMLSelectElement).value).toBe('GH');
+  });
 });

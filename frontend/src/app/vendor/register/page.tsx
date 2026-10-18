@@ -8,9 +8,10 @@ import Alert from '@/components/ui/Alert';
 import Link from 'next/link';
 import { useEffect } from 'react';
 import { vendorSellingPrompt, hasSellingAnswer, VendorType } from '@/lib/vendorSellingPrompt';
+import { REGISTRATION_COUNTRIES, DEFAULT_REGISTRATION_COUNTRY } from '@/lib/countries';
 
 export default function VendorRegisterPage() {
-  const [form, setForm] = useState({ firstName: '', lastName: '', email: '', password: '', businessName: '', whatAreYouSelling: '', vendorType: 'GENERAL' });
+  const [form, setForm] = useState({ firstName: '', lastName: '', email: '', password: '', businessName: '', whatAreYouSelling: '', vendorType: 'GENERAL', countryCode: DEFAULT_REGISTRATION_COUNTRY });
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
@@ -41,6 +42,7 @@ export default function VendorRegisterPage() {
           password: form.password,
           firstName: form.firstName,
           lastName: form.lastName,
+          countryCode: form.countryCode,
           roleName: 'VENDOR',
           businessName: form.businessName,
           whatAreYouSelling: form.whatAreYouSelling,
@@ -78,6 +80,12 @@ export default function VendorRegisterPage() {
             <div className="grid grid-cols-2 gap-3">
               <Input id="first" label="First name" value={form.firstName} onChange={(e) => setForm(p => ({ ...p, firstName: e.target.value }))} required />
               <Input id="last" label="Last name" value={form.lastName} onChange={(e) => setForm(p => ({ ...p, lastName: e.target.value }))} required />
+            </div>
+            <div>
+              <label htmlFor="country" className="block text-sm font-medium text-gray-700 mb-1">Country</label>
+              <select id="country" value={form.countryCode} onChange={(e) => setForm(p => ({ ...p, countryCode: e.target.value }))} className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
+                {REGISTRATION_COUNTRIES.map(c => <option key={c.code} value={c.code}>{c.name}</option>)}
+              </select>
             </div>
             <Input id="biz" label="Business name" value={form.businessName} onChange={(e) => setForm(p => ({ ...p, businessName: e.target.value }))} required />
             <Input id="selling" label={selling.label} placeholder={selling.placeholder} value={form.whatAreYouSelling} onChange={(e) => setForm(p => ({ ...p, whatAreYouSelling: e.target.value }))} required />

@@ -172,6 +172,7 @@ model User {
   first_name          String           @map("first_name")
   last_name           String           @map("last_name")
   phone               String?
+  country_code        String?          @db.Char(2) @map("country_code")
   avatar_url          String?          @map("avatar_url")
   role_id             Int              @map("role_id")
   account_status      AccountStatus    @default(ACTIVE) @map("account_status")

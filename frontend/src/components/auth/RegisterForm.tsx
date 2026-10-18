@@ -1,6 +1,7 @@
 'use client';
 
 import { vendorSellingPrompt, hasSellingAnswer } from '@/lib/vendorSellingPrompt';
+import { REGISTRATION_COUNTRIES, DEFAULT_REGISTRATION_COUNTRY } from '@/lib/countries';
 import { useState, FormEvent } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useRouter } from 'next/navigation';
@@ -18,6 +19,7 @@ export default function RegisterForm() {
     firstName: '',
     lastName: '',
     phone: '',
+    countryCode: DEFAULT_REGISTRATION_COUNTRY,
     roleName: 'CUSTOMER' as 'CUSTOMER' | 'VENDOR' | 'DELIVERY',
     vendorType: 'GENERAL' as 'GENERAL' | 'FOOD' | 'DIGITAL' | 'SERVICE',
     businessName: '',
@@ -52,6 +54,7 @@ export default function RegisterForm() {
       firstName: form.firstName,
       lastName: form.lastName,
       phone: form.phone || undefined,
+      countryCode: form.countryCode,
       roleName: form.roleName,
       vendorType: form.roleName === 'VENDOR' ? form.vendorType : undefined,
       businessName: form.roleName === 'VENDOR' ? form.businessName : undefined,
@@ -130,6 +133,23 @@ export default function RegisterForm() {
                       </button>
                     ))}
                   </div>
+                </div>
+
+                <div>
+                  <label htmlFor="countryCode" className="block text-sm font-medium text-gray-700 mb-2">
+                    Country
+                  </label>
+                  <select
+                    id="countryCode"
+                    name="countryCode"
+                    value={form.countryCode}
+                    onChange={handleChange}
+                    className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+                  >
+                    {REGISTRATION_COUNTRIES.map((c) => (
+                      <option key={c.code} value={c.code}>{c.name}</option>
+                    ))}
+                  </select>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
