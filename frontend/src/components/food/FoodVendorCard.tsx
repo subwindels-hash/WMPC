@@ -33,7 +33,7 @@ function ratingLabel(vendor: FoodVendor) {
 export default function FoodVendorCard({ vendor }: { vendor: FoodVendor }) {
   const dispatch = useDispatch();
   const eta = vendor.prepTimeMinutes + 10;
-  const menuHref = vendor.sample || vendor.id <= 0 ? '/food' : `/stores/${vendor.id}`;
+  const menuHref = vendor.sample || vendor.id <= 0 ? `/food/sample/${vendor.id}` : `/stores/${vendor.id}`;
 
   function addDish(dish: FoodDish) {
     if (vendor.sample || vendor.id <= 0 || dish.productId <= 0) return;
