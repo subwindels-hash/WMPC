@@ -25,6 +25,7 @@ entity "users" as User {
   * first_name : String
   * last_name : String
   * phone : String
+  * country_code : String
   * avatar_url : String
   * role_id : Int
   * account_status : AccountStatus

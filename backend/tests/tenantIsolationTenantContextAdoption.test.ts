@@ -434,7 +434,7 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // consent/preference reads were split into two scoped helpers (+1 net) and
     // revenueGuardian dashboardSnapshot/listExecutiveSummaries stopped reading
     // through the raw module client (+1).
-    expect(spans).toBe(1054);
+    expect(spans).toBe(1053); // Re-pinned 2026-10-18 (auth register runs in the tenant context passed in directly): 1054 -> 1053 spans
     expect(files).toBe(233);
   });
 
@@ -707,9 +707,9 @@ describe('module 12 — auth identity read posture', () => {
     expect(svc).toContain("platformRole: tenantId === null ? 'SUPER_ADMIN' : null");
   });
 
-  it('all six identity-resolution reads run under authIdentityContext()', () => {
+  it('all seven identity-resolution reads run under authIdentityContext()', () => {
     const hits = (svc.match(/withTenantContext\(authIdentityContext\(\)/g) ?? []).length;
-    expect(hits).toBe(6); // register, login, loginWithTwoFactor, refreshTokens, requestPasswordReset, resetPassword
+    expect(hits).toBe(7); // register (+ active-tenant lookup), login, loginWithTwoFactor, refreshTokens, requestPasswordReset, resetPassword
   });
 
   it('session writes run under authUserWriteContext (record-derived tenant)', () => {

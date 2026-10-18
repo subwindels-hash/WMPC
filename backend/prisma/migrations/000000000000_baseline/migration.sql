@@ -272,6 +272,7 @@ CREATE TABLE "users" (
   "first_name" TEXT NOT NULL,
   "last_name" TEXT NOT NULL,
   "phone" TEXT,
+  "country_code" CHAR(2),
   "avatar_url" TEXT,
   "role_id" INTEGER NOT NULL,
   "account_status" "AccountStatus" NOT NULL DEFAULT 'ACTIVE',
