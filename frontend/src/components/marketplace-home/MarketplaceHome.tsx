@@ -13,6 +13,7 @@ import { AnnouncementsPanel, FeaturedProducts } from './FeaturedMarketplace';
 import { PromotionalCards, TopRatedVendors } from './PromotionsAndVendors';
 import FoodQuickOrder from '@/components/food/FoodQuickOrder';
 import NigeriaServices from './NigeriaServices';
+import UpcomingEventsTickets from './UpcomingEventsTickets';
 import { useMarketplaceHome } from './useMarketplaceHome';
 import type { MarketplaceHomepageConfig } from './types';
 
@@ -47,6 +48,7 @@ export default function MarketplaceHome() {
       </div>
       {enabled('promotions') && <div style={{ order: order('promotions', 50) }}><PromotionalCards/></div>}
       {enabled('topVendors') && <div style={{ order: order('topVendors', 60) }}><TopRatedVendors vendors={data.vendors} loading={loading}/></div>}
+      {enabled('upcomingEvents') && <div style={{ order: order('upcomingEvents', 65) }}><UpcomingEventsTickets/></div>}
     </main>
     <MobileBottomNavigation walletBalance={data.walletBalance}/>
     <CartDrawer/>
