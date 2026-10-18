@@ -19,14 +19,14 @@ const mkProduct = (name: string, price: number, image: string, rating: number, c
 export const DEMO_PRODUCTS: Product[] = [
   ...ENTERPRISE_PRODUCTS,
   // Food marketplace
-  mkProduct('Jollof Rice & Grilled Chicken Meal', 6500, 'https://images.unsplash.com/photo-1604329760661-e71dc83f8f26?w=700', 4.7, 214, 'FOOD', 'Mama Put Kitchen', 0),
-  mkProduct('Fresh Vegetable Basket (Assorted)', 12000, 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=700', 4.8, 156, 'FOOD', 'GreenGrocer NG', 1),
-  mkProduct('Small Chops Party Pack (30 pcs)', 18000, 'https://images.unsplash.com/photo-1541529086526-db283c563270?w=700', 4.6, 98, 'FOOD', 'Lagos Small Chops', 2),
+  mkProduct('Jollof Rice & Grilled Chicken Meal', 6500, '/images/demo-products/jollof-rice-grilled-chicken-meal.jpg', 4.7, 214, 'FOOD', 'Mama Put Kitchen', 0),
+  mkProduct('Fresh Vegetable Basket (Assorted)', 12000, '/images/demo-products/fresh-vegetable-basket.png', 4.8, 156, 'FOOD', 'GreenGrocer NG', 1),
+  mkProduct('Small Chops Party Pack (30 pcs)', 18000, '/images/demo-products/small-chops-party-pack.jpg', 4.6, 98, 'FOOD', 'Lagos Small Chops', 2),
   // Agriculture marketplace
-  mkProduct('Broiler Day-Old Chicks (50 pcs)', 45000, 'https://images.unsplash.com/photo-1548550023-2bdb3c5beed7?w=700', 4.5, 43, 'PHYSICAL', 'AgroVet Farms', 3),
-  mkProduct('Hybrid Maize Seeds (10kg Bag)', 28000, 'https://images.unsplash.com/photo-1601593768799-76d3bc7c4a43?w=700', 4.7, 88, 'PHYSICAL', 'GreenField Agro', 4),
+  mkProduct('Broiler Day-Old Chicks (50 pcs)', 45000, '/images/demo-products/broiler-day-old-chicks.jpg', 4.5, 43, 'PHYSICAL', 'AgroVet Farms', 3),
+  mkProduct('Hybrid Maize Seeds (10kg Bag)', 28000, '/images/demo-products/hybrid-maize-seeds.jpg', 4.7, 88, 'PHYSICAL', 'GreenField Agro', 4),
   // Services marketplace
-  mkProduct('Premium Home Cleaning (3hrs)', 25000, 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=700', 4.8, 132, 'SERVICE', 'Spotless NG', 5),
+  mkProduct('Premium Home Cleaning (3hrs)', 25000, '/images/demo-products/premium-home-cleaning.jpg', 4.8, 132, 'SERVICE', 'Spotless NG', 5),
 ];
 
 export const DEMO_STORES: CommerceStore[] = [
@@ -40,7 +40,7 @@ export const DEMO_STORES: CommerceStore[] = [
 
 export const DEMO_STORIES: CommerceStory[] = [
   { id: -1, vendorName: 'StyleHub Lagos', initials: 'SH', image: 'https://images.unsplash.com/photo-1445205170230-053b83016050?w=700', caption: 'New season drop is here 🎉 Tap through for the full lookbook.', product: { name: 'Ankara Wrap Dress', price: '45000' }, live: false },
-  { id: -2, vendorName: 'Gadget World', initials: 'GW', image: 'https://images.unsplash.com/photo-1531297484001-80022131f5a1?w=700', caption: 'Unboxing the new flagship phone — live at 6pm!', product: { name: 'Samsung Galaxy S24 Ultra', price: '1250000' }, live: true },
+  { id: -2, vendorName: 'Gadget World', initials: 'GW', image: '/images/demo-products/samsung-galaxy-s24-ultra.jpg', caption: 'Unboxing the new flagship phone — live at 6pm!', product: { name: 'Samsung Galaxy S24 Ultra', price: '1250000' }, live: true },
   { id: -3, vendorName: 'Glow Beauty', initials: 'GB', image: 'https://images.unsplash.com/photo-1598440947619-2c35fc9aa908?w=700', caption: 'Skincare routine for harmattan season 🌿', product: { name: 'Vitamin C Serum', price: '18500' }, live: false },
   { id: -4, vendorName: 'Chef Zone', initials: 'CZ', image: 'https://images.unsplash.com/photo-1556910103-1c02745aae4d?w=700', caption: 'Today’s special: party jollof + grilled chicken 🍗', product: { name: 'Party Jollof Pack', price: '7500' }, live: false },
   { id: -5, vendorName: 'FitNation', initials: 'FN', image: 'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=700', caption: 'Home workout gear that actually works 💪', product: { name: 'Resistance Band Set', price: '18000' }, live: false },
