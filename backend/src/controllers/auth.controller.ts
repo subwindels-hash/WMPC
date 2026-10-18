@@ -24,7 +24,7 @@ export const registerSchema = z.object({
   (data) => {
     // If vendor, require business fields
     if (data.roleName === 'VENDOR') {
-      return !!data.whatAreYouSelling && !!data.businessName;
+      return !!data.whatAreYouSelling?.trim() && !!data.businessName?.trim();
     }
     return true;
   },
