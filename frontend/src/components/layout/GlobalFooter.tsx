@@ -88,6 +88,13 @@ export default function GlobalFooter() {
           {isAuthenticated && <li>💰 Wallet, orders &amp; refunds in your dashboard</li>}
         </ul>
 
+        {/* Highlights line directly below the white-line list. */}
+        <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-400" aria-label="Marketplace highlights">
+          {['🌍 Global marketplace', '🗣️ Language preferences', '♿ Accessibility support', '🔐 Account protection'].map((item) => (
+            <span key={item}>{item}</span>
+          ))}
+        </p>
+
         <div className="mt-7 grid gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,3.5fr)]">
           <div>
             <div className="flex flex-wrap gap-2 text-[10px] font-bold text-slate-300">

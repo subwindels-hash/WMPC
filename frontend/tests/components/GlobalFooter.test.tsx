@@ -108,6 +108,12 @@ describe('footer trust row', () => {
     expect(divider).toHaveAttribute('aria-hidden', 'true');
     expect(divider.previousElementSibling?.contains(logo)).toBe(true);
     expect(divider.nextElementSibling).toBe(promises);
+
+    // Highlights line sits directly below the white-line list.
+    const highlights = screen.getByLabelText('Marketplace highlights');
+    expect(highlights?.previousElementSibling).toBe(promises);
+    expect(highlights?.textContent).toContain('🗣️ Language preferences');
+    expect(highlights?.textContent).toContain('🔐 Account protection');
   });
 });
 
