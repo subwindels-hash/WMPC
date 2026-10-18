@@ -15,16 +15,6 @@ type UpcomingEvent = {
   cover_image_url?: string | null;
 };
 
-const PROMO_CARDS = [
-  {
-    tag: 'RECURRING',
-    title: 'Earn with Subscriptions',
-    body: 'Offer plans your customers will love and pay for.',
-    cta: 'Learn More',
-    href: 'https://sbx-cc5misuwumo2tgv5.arena.site/subscriptions',
-  },
-] as const;
-
 export default function UpcomingEventsTickets() {
   const [events, setEvents] = useState<UpcomingEvent[]>([]);
   const [loading, setLoading] = useState(true);
@@ -91,21 +81,6 @@ export default function UpcomingEventsTickets() {
         </div>
       )}
 
-      <div className="grid gap-3 md:grid-cols-3">
-        {PROMO_CARDS.map((card) => (
-          <div key={card.tag} className="flex flex-col rounded-xl bg-gradient-to-br from-primary-700 to-primary-950 p-5 text-white">
-            <span className="text-[9px] font-bold uppercase tracking-widest text-primary-200">{card.tag}</span>
-            <h3 className="mt-2 text-lg font-black leading-tight">{card.title}</h3>
-            <p className="mt-2 text-xs leading-5 text-primary-100">{card.body}</p>
-            <a
-              href={card.href}
-              className="mt-4 inline-flex w-fit rounded-lg bg-white px-4 py-2 text-[11px] font-bold text-primary-800"
-            >
-              {card.cta}
-            </a>
-          </div>
-        ))}
-      </div>
     </section>
   );
 }

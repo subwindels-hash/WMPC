@@ -23,14 +23,10 @@ describe('UpcomingEventsTickets', () => {
     await waitFor(() => expect(screen.getByText(/No upcoming events right now/)).toBeTruthy());
   });
 
-  it('shows only the RECURRING promo card with its link', async () => {
+  it('shows no promo cards below the upcoming events', async () => {
     get.mockResolvedValue({ data: { data: [] } });
     render(<UpcomingEventsTickets />);
-    expect(screen.queryByText('Go Live. Grow Faster.')).toBeNull();
-    expect(screen.queryByText('Sell Digital Products')).toBeNull();
-    expect(screen.getByText('Earn with Subscriptions')).toBeTruthy();
-    expect(screen.queryByText('Go Live Now')).toBeNull();
-    expect(screen.queryByText('Start Selling')).toBeNull();
-    expect(screen.getByText('Learn More').closest('a')?.getAttribute('href')).toBe('https://sbx-cc5misuwumo2tgv5.arena.site/subscriptions');
+    expect(screen.queryByText('Earn with Subscriptions')).toBeNull();
+    expect(screen.queryByText('Learn More')).toBeNull();
   });
 });
