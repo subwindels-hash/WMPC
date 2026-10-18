@@ -3,6 +3,7 @@ import { z } from 'zod';
 import * as productService from '../services/product.service.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
+import { variantOptionsSchema } from '../utils/variantOptions.js';
 
 const createProductSchema = z.object({
   name: z.string().min(2).max(200),
@@ -14,6 +15,7 @@ const createProductSchema = z.object({
   tags: z.array(z.string().max(40)).max(20).optional(),
   productType: z.enum(['PHYSICAL', 'DIGITAL', 'EVENT_TICKET', 'SUBSCRIPTION', 'SERVICE', 'COURSE', 'BOOKING', 'BUNDLE', 'MEMBERSHIP', 'STREAM', 'INSTALLMENT', 'COMMUNITY', 'ANIMAL']).optional(),
   status: z.enum(['DRAFT', 'ACTIVE', 'INACTIVE', 'OUT_OF_STOCK', 'PENDING_REVIEW', 'REJECTED', 'SUSPENDED', 'SOLD', 'EXPIRED', 'PUBLISHED', 'FEATURED', 'ARCHIVED']).optional(),
+  variantOptions: variantOptionsSchema.optional(),
 });
 
 const updateProductSchema = createProductSchema.partial();

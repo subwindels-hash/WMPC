@@ -6,6 +6,7 @@ import { createError } from '../middleware/errorHandler.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 import { enrichWithFlashSales, catalogPlatformContext } from './storefront.service.js';
 import { scheduleVisualIndex } from './imageSearch.service.js';
+import type { VariantOptions } from '../utils/variantOptions.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 // ---- Search-backend indexing hooks (best-effort, post-commit) ----
@@ -89,6 +90,7 @@ export interface CreateProductInput {
   stock?: number;
   images?: string[];
   tags?: string[];
+  variantOptions?: VariantOptions;
   status?: ProductStatus;
   productType?: 'PHYSICAL' | 'DIGITAL' | 'EVENT_TICKET' | 'SUBSCRIPTION' | 'SERVICE' | 'COURSE' | 'BOOKING' | 'BUNDLE' | 'MEMBERSHIP' | 'STREAM' | 'INSTALLMENT' | 'COMMUNITY' | 'ANIMAL';
 }
@@ -131,6 +133,7 @@ export async function createProduct(input: CreateProductInput) {
       stock: input.stock ?? 0,
       images: input.images ? { images: input.images } : undefined,
       tags: input.tags ?? [],
+      ...(input.variantOptions ? { variant_options: input.variantOptions } : {}),
       ...(input.productType ? { product_type: input.productType } : {}),
       status: input.status ?? (input.productType === 'ANIMAL' ? 'DRAFT' : 'ACTIVE'),
     }),
@@ -162,6 +165,7 @@ export async function updateProduct(productId: number, vendorId: number, data: P
       ...(data.categoryId !== undefined ? { category_id: data.categoryId } : {}),
       ...(data.stock !== undefined ? { stock: data.stock } : {}),
       ...(data.tags !== undefined ? { tags: data.tags } : {}),
+      ...(data.variantOptions !== undefined ? { variant_options: data.variantOptions } : {}),
       ...(data.status !== undefined ? { status: data.status } : {}),
     },
   });

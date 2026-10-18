@@ -469,6 +469,8 @@ model OrderItem {
   // transaction. Cancel/return paths release the claim exactly once (flag +
   // conditional status claim). Never set for base-priced lines.
   flash_claimed Boolean @default(false) @map("flash_claimed")
+  // Colour / size / weight the buyer chose for this line ({color, size, weight}).
+  selected_options Json? @map("selected_options")
   // Session 35 — idempotent WMPC gift card issuance marker: set once when a
   // paid order line for a gift card product has its card minted.
   issued_card_id Int?   @map("issued_card_id")
@@ -932,6 +934,8 @@ model Product {
   // Food Vendor operational system (food_menus/menu_categories/dishes) is Session 5 and
   // extends this field rather than replacing it.
   food_attributes Json?         @map("food_attributes")
+  // Colour, size and weight options the buyer chooses from ({colors, sizes, weights}).
+  variant_options Json?         @map("variant_options")
   created_at     DateTime       @default(now()) @map("created_at")
   updated_at     DateTime       @updatedAt @map("updated_at")
 

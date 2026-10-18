@@ -4,6 +4,7 @@ import * as orderService from '../services/order.service.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
 import { redactError } from '../utils/redact.js';
+import { selectedOptionsSchema } from '../utils/variantOptions.js';
 
 const createOrderSchema = z.object({
   vendorId: z.number().int().positive(),
@@ -12,6 +13,7 @@ const createOrderSchema = z.object({
     productName: z.string().min(1),
     quantity: z.number().int().positive(),
     unitPrice: z.number().positive(),
+    options: selectedOptionsSchema.optional(),
   })).min(1),
   paymentMethod: z.enum(['WALLET', 'PAYSTACK', 'FLUTTERWAVE', 'STRIPE', 'PAYPAL', 'GIFT_CARD']),
   shippingAddress: z.any().optional(),
