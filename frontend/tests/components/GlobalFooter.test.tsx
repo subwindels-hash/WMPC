@@ -115,12 +115,7 @@ describe('footer trust row', () => {
     expect(secondLine.previousElementSibling?.textContent).toContain('🔐 Account protection');
     expect(secondLine).toHaveClass('h-px', 'bg-white/25');
 
-    // A full-width white line sits between the first row of link columns (Shop …)
-    // and the row beginning with Company. It is shown only at the three-column size.
-    const gridLine = screen.getByTestId('footer-grid-line');
-    expect(gridLine).toHaveClass('h-px', 'bg-white/25', 'col-span-full', 'hidden', 'sm:block', 'lg:hidden');
-    expect(gridLine.previousElementSibling?.querySelector('h3')?.textContent).toBe('Sell & Grow');
-    expect(gridLine.nextElementSibling?.querySelector('h3')?.textContent).toBe('Company');
+    expect(screen.queryByTestId('footer-grid-line')).toBeNull();
     expect(screen.queryByTestId('footer-bottom-line')).toBeNull();
 
   });

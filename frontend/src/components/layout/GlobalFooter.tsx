@@ -116,12 +116,7 @@ export default function GlobalFooter() {
           </div>
 
           <nav className="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-7 lg:gap-4" aria-label="Footer">
-            {columns.slice(0, 3).map(renderFooterColumn)}
-            {/* Full-width white line between the first row (Shop, Services, Sell & Grow)
-                and the row below it, directly on top of Company. Shown only where the
-                grid has three columns; the desktop row is left unchanged. */}
-            <div data-testid="footer-grid-line" aria-hidden="true" className="col-span-full hidden h-px w-full bg-white/25 sm:block lg:hidden" />
-            {columns.slice(3).map(renderFooterColumn)}
+            {columns.map(renderFooterColumn)}
           </nav>
         </div>
 
