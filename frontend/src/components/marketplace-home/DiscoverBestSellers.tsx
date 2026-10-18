@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import type { Product } from '@/types/product.types';
 import { MarketplaceProductCard, ProductSkeletons } from './FeaturedMarketplace';
