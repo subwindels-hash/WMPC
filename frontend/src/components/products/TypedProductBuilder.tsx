@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
+import VariantOptionsEditor, { draftToOptions, emptyVariantDraft, type VariantDraft } from '@/components/products/VariantOptionsEditor';
 
 interface WorkflowField {
   key: string;
@@ -48,11 +49,13 @@ export default function TypedProductBuilder({ type, onBack, onCreated }: Props) 
   const [schema, setSchema] = useState<TypeSchema | null>(null);
   const [values, setValues] = useState<Record<string, any>>({});
   const [busy, setBusy] = useState(false);
+  const [variantDraft, setVariantDraft] = useState<VariantDraft>(emptyVariantDraft);
   const [msg, setMsg] = useState('');
   const [result, setResult] = useState<{ product: { id: number; name: string; status: string } } | null>(null);
 
   useEffect(() => {
     setValues({});
+    setVariantDraft(emptyVariantDraft);
     setResult(null);
     setMsg('');
     fetch(`${API}/api/v1/product-types/${type}`, {
@@ -109,6 +112,13 @@ export default function TypedProductBuilder({ type, onBack, onCreated }: Props) 
       setBusy(false);
       return;
     }
+    // Colour / size / weight options apply to physical goods only.
+    const variant = type === 'PHYSICAL' ? draftToOptions(variantDraft) : { options: null };
+    if (variant.error) {
+      setMsg(variant.error);
+      setBusy(false);
+      return;
+    }
     try {
       const res = await fetch(`${API}/api/v1/product-types/${type}/products`, {
         method: 'POST',
@@ -125,8 +135,21 @@ export default function TypedProductBuilder({ type, onBack, onCreated }: Props) 
         return;
       }
       const created = d.data;
+      let optionsNote = '';
+      if (variant.options) {
+        // Saved right after create through the product update route (owner-checked).
+        const saved = await fetch(`${API}/api/v1/products/${created.product.id}`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${localStorage.getItem('wmpc_access_token')}`,
+          },
+          body: JSON.stringify({ variantOptions: variant.options }),
+        });
+        if (!saved.ok) optionsNote = ' — but the colour/size/weight options could not be saved; add them from Edit';
+      }
       setResult(created);
-      setMsg(`✅ Created ${created.product.name} as ${created.product.product_type} (${created.product.status})`);
+      setMsg(`✅ Created ${created.product.name} as ${created.product.product_type} (${created.product.status})${optionsNote}`);
       onCreated?.(created);
     } catch {
       setMsg('Network error — try again');
@@ -190,6 +213,8 @@ export default function TypedProductBuilder({ type, onBack, onCreated }: Props) 
           </div>
         ))}
       </div>
+
+      {type === 'PHYSICAL' && <VariantOptionsEditor value={variantDraft} onChange={setVariantDraft} disabled={busy} />}
 
       {typeFields.length > 0 && (
         <div className="border-t pt-4">

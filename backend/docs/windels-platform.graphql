@@ -7651,6 +7651,7 @@ type OrderItem {
   unit_price: Decimal!
   total_price: Decimal!
   flash_claimed: Boolean!
+  selected_options: JSON
   issued_card_id: Int
   notes: String
   created_at: DateTime!
@@ -8229,6 +8230,7 @@ type Product {
   rating_count: Int!
   sales_count: Int!
   food_attributes: JSON
+  variant_options: JSON
   created_at: DateTime!
   updated_at: DateTime!
   vendor: User!

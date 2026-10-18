@@ -2263,7 +2263,7 @@
       "name": "GraphQL schema (SDL)",
       "path": "backend/docs/windels-platform.graphql",
       "description": "700 model types · 73 enums · 676 Query + 872 Mutation fields (graphql:check).",
-      "size": 686287
+      "size": 686336
     },
     {
       "name": "AsyncAPI 3.0 (events)",
@@ -2281,7 +2281,7 @@
       "name": "ER / C4 / DDD / sequence diagrams",
       "path": "backend/docs/diagrams/",
       "description": "er.puml + er.mmd, domain-map.puml, context.puml, sequence-checkout.puml (diagrams:check).",
-      "size": 450334
+      "size": 450448
     },
     {
       "name": "SBOM (CycloneDX 1.5)",

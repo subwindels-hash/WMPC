@@ -43,16 +43,25 @@ export type StorefrontProduct = Product;
 
 // ---- Cart (client-side; server cart_sessions land in Session 8) ----
 
+/** Colour / size / weight the buyer chose for a product. */
+export interface SelectedOptions {
+  color?: string;
+  size?: string;
+  weight?: string;
+}
+
 export interface CartItem {
   productId: number;
   vendorId: number;
   vendorName: string;
   name: string;
   slug?: string;
-  price: number; // unit price
+  price: number; // unit price (includes any weight premium)
   quantity: number;
   image?: string;
   maxStock?: number;
+  /** Options chosen on the product page; a product can appear once per option choice. */
+  options?: SelectedOptions;
 }
 
 export interface CartVendorGroup {

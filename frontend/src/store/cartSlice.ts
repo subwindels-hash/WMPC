@@ -1,6 +1,18 @@
 import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
-import type { CartItem, CartVendorGroup } from '@/types/store.types';
+import type { CartItem, CartVendorGroup, SelectedOptions } from '@/types/store.types';
 import { loadCart, saveCart, clearCartStorage } from '@/lib/cartStorage';
+import { optionsKey } from '@/lib/variantOptions';
+
+/**
+ * A cart line is a product plus the options chosen for it. A bare product id
+ * matches the line without options (kept for existing callers).
+ */
+export type CartLineRef = number | { productId: number; options?: SelectedOptions };
+
+function lineMatches(item: CartItem, ref: CartLineRef): boolean {
+  if (typeof ref === 'number') return item.productId === ref && !item.options;
+  return item.productId === ref.productId && optionsKey(item.options) === optionsKey(ref.options);
+}
 
 // ============================================================
 // Session 4 — Cart slice (client-side)
@@ -32,6 +44,7 @@ interface AddItemPayload {
   image?: string;
   maxStock?: number;
   quantity?: number;
+  options?: SelectedOptions;
 }
 
 export const cartSlice = createSlice({
@@ -42,8 +55,10 @@ export const cartSlice = createSlice({
       state.items = loadCart();
     },
     addToCart(state, action: PayloadAction<AddItemPayload>) {
-      const { productId, quantity = 1, maxStock } = action.payload;
-      const existing = state.items.find((i) => i.productId === productId);
+      const { productId, quantity = 1, maxStock, options } = action.payload;
+      const existing = state.items.find(
+        (i) => i.productId === productId && optionsKey(i.options) === optionsKey(options),
+      );
       if (existing) {
         const next = existing.quantity + quantity;
         existing.quantity = maxStock ? Math.min(maxStock, next) : next;
@@ -58,33 +73,34 @@ export const cartSlice = createSlice({
           image: action.payload.image,
           maxStock,
           quantity: maxStock ? Math.min(maxStock, quantity) : quantity,
+          ...(options && Object.keys(options).length > 0 ? { options } : {}),
         });
       }
       state.open = true;
       persist(state.items);
     },
-    setQuantity(state, action: PayloadAction<{ productId: number; quantity: number }>) {
-      const item = state.items.find((i) => i.productId === action.payload.productId);
+    setQuantity(state, action: PayloadAction<{ productId: number; options?: SelectedOptions; quantity: number }>) {
+      const item = state.items.find((i) => lineMatches(i, action.payload));
       if (!item) return;
       const qty = Math.max(1, action.payload.quantity);
       item.quantity = item.maxStock ? Math.min(item.maxStock, qty) : qty;
       persist(state.items);
     },
-    incrementItem(state, action: PayloadAction<number>) {
-      const item = state.items.find((i) => i.productId === action.payload);
+    incrementItem(state, action: PayloadAction<CartLineRef>) {
+      const item = state.items.find((i) => lineMatches(i, action.payload));
       if (!item) return;
       const next = item.quantity + 1;
       item.quantity = item.maxStock ? Math.min(item.maxStock, next) : next;
       persist(state.items);
     },
-    decrementItem(state, action: PayloadAction<number>) {
-      const item = state.items.find((i) => i.productId === action.payload);
+    decrementItem(state, action: PayloadAction<CartLineRef>) {
+      const item = state.items.find((i) => lineMatches(i, action.payload));
       if (!item) return;
       item.quantity = Math.max(1, item.quantity - 1);
       persist(state.items);
     },
-    removeItem(state, action: PayloadAction<number>) {
-      state.items = state.items.filter((i) => i.productId !== action.payload);
+    removeItem(state, action: PayloadAction<CartLineRef>) {
+      state.items = state.items.filter((i) => !lineMatches(i, action.payload));
       persist(state.items);
     },
     clearCart(state) {

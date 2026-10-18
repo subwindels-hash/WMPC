@@ -13,6 +13,7 @@ import {
 } from '@/store/cartSlice';
 import Button from '@/components/ui/Button';
 import { formatNaira } from '@/lib/constants';
+import { formatOptions } from '@/lib/variantOptions';
 
 /**
  * Slide-over cart drawer. Opened by CartButton. The marketplace storefront,
@@ -70,10 +71,13 @@ export default function CartDrawer() {
                 <div className="flex-1 min-w-0">
                   <p className="text-xs text-gray-500 truncate">{item.vendorName}</p>
                   <p className="text-sm font-medium text-gray-900 truncate">{item.name}</p>
+                  {formatOptions(item.options) && (
+                    <p className="text-xs text-gray-500 truncate">{formatOptions(item.options)}</p>
+                  )}
                   <div className="mt-1 flex items-center justify-between">
                     <div className="inline-flex items-center rounded-md border border-gray-200">
                       <button
-                        onClick={() => dispatch(decrementItem(item.productId))}
+                        onClick={() => dispatch(decrementItem({ productId: item.productId, options: item.options }))}
                         className="px-2 py-0.5 text-gray-600 hover:bg-gray-50"
                         aria-label="Decrease quantity"
                       >
@@ -81,7 +85,7 @@ export default function CartDrawer() {
                       </button>
                       <span className="px-2 text-sm">{item.quantity}</span>
                       <button
-                        onClick={() => dispatch(incrementItem(item.productId))}
+                        onClick={() => dispatch(incrementItem({ productId: item.productId, options: item.options }))}
                         className="px-2 py-0.5 text-gray-600 hover:bg-gray-50"
                         aria-label="Increase quantity"
                       >
@@ -94,7 +98,7 @@ export default function CartDrawer() {
                   </div>
                 </div>
                 <button
-                  onClick={() => dispatch(removeItem(item.productId))}
+                  onClick={() => dispatch(removeItem({ productId: item.productId, options: item.options }))}
                   className="text-gray-300 hover:text-rose-500 text-sm self-start"
                   aria-label="Remove item"
                 >

@@ -9,6 +9,13 @@ import { addToCart } from '@/store/cartSlice';
 import { formatMoney } from '@/components/marketplace/formatMoney';
 import styles from '@/components/marketplace/marketplace.module.css';
 import type { Product } from '@/types/product.types';
+import type { SelectedOptions } from '@/types/store.types';
+import {
+  hasVariantOptions,
+  optionsComplete,
+  weightPremium,
+  type VariantOptionsDef,
+} from '@/lib/variantOptions';
 
 // ============================================================
 // Product purchase actions — the ONE place "Add to cart" and "Buy now"
@@ -42,6 +49,8 @@ export interface PurchasableProduct {
   images?: unknown;
   flash_sale?: { price: number; ends_at: string; stock_remaining: number | null } | null;
   display_price?: number | null;
+  /** Colour / size / weight options the vendor offers. */
+  variant_options?: VariantOptionsDef | null;
   vendor?: { vendor_profile?: { business_name?: string | null; is_verified?: boolean } | null } | null;
 }
 
@@ -68,18 +77,24 @@ export function productStock(product: PurchasableProduct): number | null {
  * tile's "Buy now" landing on /products/:id?buy=1) add the same payload the
  * buttons do. Quantities are clamped to [1, stock] by the cart reducer too.
  */
-export function toCartPayload(product: PurchasableProduct, quantity = 1): CartPayload {
+export function toCartPayload(
+  product: PurchasableProduct,
+  quantity = 1,
+  options?: SelectedOptions,
+): CartPayload {
   const images = (product.images as { images?: string[] } | null)?.images ?? [];
+  const chosen = options && Object.keys(options).length > 0 ? options : undefined;
   return {
     productId: product.id,
     vendorId: Number(product.vendor_id) || 0,
     vendorName: product.vendor?.vendor_profile?.business_name || 'WMPC Vendor',
     name: product.name,
     slug: product.slug,
-    price: productUnitPrice(product),
+    price: productUnitPrice(product) + weightPremium(product.variant_options, chosen),
     image: images[0],
     maxStock: productStock(product) ?? undefined,
     quantity: Math.max(1, Math.floor(Number(quantity) || 1)),
+    ...(chosen ? { options: chosen } : {}),
   };
 }
 
@@ -97,6 +112,8 @@ interface ProductActionsProps {
   className?: string;
   /** Called after the item lands in the cart (analytics hooks). */
   onAdded?: () => void;
+  /** Colour / size / weight the buyer chose. Required when the product offers options. */
+  selectedOptions?: SelectedOptions;
 }
 
 const buttonBase =
@@ -131,6 +148,7 @@ export default function ProductActions({
   buyNowLabel,
   className = '',
   onAdded,
+  selectedOptions,
 }: ProductActionsProps) {
   const dispatch = useDispatch<AppDispatch>();
   const router = useRouter();
@@ -138,7 +156,9 @@ export default function ProductActions({
   const stock = productStock(product);
   const outOfStock = stock !== null && stock <= 0;
   const qty = Math.max(1, Math.floor(Number(quantity) || 1));
-  const total = productUnitPrice(product) * qty;
+  const premium = weightPremium(product.variant_options, selectedOptions);
+  const total = (productUnitPrice(product) + premium) * qty;
+  const needsOptions = hasVariantOptions(product.variant_options) && !optionsComplete(product.variant_options, selectedOptions);
 
   const add = useCallback(
     (goToCheckout: boolean) => {
@@ -146,7 +166,13 @@ export default function ProductActions({
         toast.error('This product is out of stock');
         return;
       }
-      dispatch(addToCart(toCartPayload(product, quantity)));
+      if (needsOptions) {
+        // Options are chosen on the product page, so send the buyer there.
+        toast.error('Choose a colour, size or weight first');
+        if (layout !== 'detail') router.push(`/products/${product.id}`);
+        return;
+      }
+      dispatch(addToCart(toCartPayload(product, quantity, selectedOptions)));
       onAdded?.();
       if (goToCheckout) {
         toast.success('Added to cart — opening checkout');
@@ -155,7 +181,7 @@ export default function ProductActions({
         toast.success('Added to cart');
       }
     },
-    [dispatch, onAdded, outOfStock, product, quantity, router]
+    [dispatch, layout, needsOptions, onAdded, outOfStock, product, quantity, router, selectedOptions]
   );
 
   if (!showAddToCart && !showBuyNow) return null;

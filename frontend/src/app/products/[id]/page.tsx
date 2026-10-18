@@ -9,6 +9,9 @@ import type { AppDispatch, RootState } from '@/store';
 import { fetchProductDetail, fetchProductReviews } from '@/store/session3Slices';
 import { addToCart } from '@/store/cartSlice';
 import ProductActions, { toCartPayload } from '@/components/products/ProductActions';
+import VariantOptionsPicker from '@/components/products/VariantOptionsPicker';
+import { hasVariantOptions, weightPremium } from '@/lib/variantOptions';
+import type { SelectedOptions } from '@/types/store.types';
 import WishlistButton from '@/components/wishlist/WishlistButton';
 import ShowLoveButton from '@/components/showLove/ShowLoveButton';
 import ApplauseButton from '@/components/applause/ApplauseButton';
@@ -33,6 +36,7 @@ export default function ProductDetailPage() {
   const { detail } = useSelector((state: RootState) => state.products);
   const reviewState = useSelector((state: RootState) => state.reviews);
   const [qty, setQty] = useState(1);
+  const [options, setOptions] = useState<SelectedOptions>({});
   const [activeImage, setActiveImage] = useState(0);
   const [detailError, setDetailError] = useState<string | null>(null);
   const [isFetching, setIsFetching] = useState(true);
@@ -91,6 +95,11 @@ export default function ProductDetailPage() {
     pendingAction.current = null;
     if (Number(detail.stock) <= 0) {
       toast.error('This product is out of stock');
+      return;
+    }
+    if (hasVariantOptions(detail.variant_options)) {
+      // Options must be chosen on the page; never add a product with no colour/size/weight.
+      toast('Choose a colour, size or weight, then add to cart');
       return;
     }
     dispatch(addToCart(toCartPayload(detail, 1)));
@@ -320,8 +329,9 @@ export default function ProductDetailPage() {
                   +
                 </button>
               </div>
-              <p className="w-full text-sm text-neutral-600">Estimated product subtotal <strong className="ml-2 text-xl text-orange-800">{formatMoney(unitPrice * qty, product.currency)}</strong></p><p className="w-full text-[11px] text-neutral-500">Delivery and any applicable adjustments are confirmed at checkout. Contact the supplier about larger quantities.</p>
-              <ProductActions product={product} quantity={qty} layout="detail" />
+              <VariantOptionsPicker definition={product.variant_options} value={options} onChange={setOptions} currency={product.currency} />
+              <p className="w-full text-sm text-neutral-600">Estimated product subtotal <strong className="ml-2 text-xl text-orange-800">{formatMoney((unitPrice + weightPremium(product.variant_options, options)) * qty, product.currency)}</strong></p><p className="w-full text-[11px] text-neutral-500">Delivery and any applicable adjustments are confirmed at checkout. Contact the supplier about larger quantities.</p>
+              <ProductActions product={product} quantity={qty} layout="detail" selectedOptions={options} />
             </div>
             <div className="flex flex-wrap gap-3">
               <WishlistButton productId={product.id} /><ShareProduct name={product.name} />

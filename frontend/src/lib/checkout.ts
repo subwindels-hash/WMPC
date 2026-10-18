@@ -8,7 +8,7 @@
 
 export interface CheckoutGroupLike {
   vendorId: number;
-  items: { productId: number; quantity: number }[];
+  items: { productId: number; quantity: number; options?: { color?: string; size?: string; weight?: string } }[];
 }
 
 /** Deterministic signature of "what is being checked out right now". */
@@ -20,7 +20,7 @@ export function checkoutSignature(
   const groupSig = groups
     .map((g) => {
       const items = g.items
-        .map((i) => `${i.productId}x${i.quantity}`)
+        .map((i) => `${i.productId}${i.options ? `[${[i.options.color, i.options.size, i.options.weight].join('|')}]` : ''}x${i.quantity}`)
         .sort()
         .join('+');
       return `${g.vendorId}[${items}]`;
