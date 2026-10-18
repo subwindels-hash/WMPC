@@ -116,6 +116,6 @@ export default function MarketplaceHero({ categories, streams, vendors, config, 
   return <div className="grid gap-3">
     <div className="grid gap-3 lg:grid-cols-[200px_minmax(0,1fr)]"><CategorySidebar categories={categories}/><div className="grid min-w-0 gap-3 md:grid-cols-[minmax(0,1fr)_200px] md:items-stretch"><HeroCarousel config={config} loading={loading}/><HeroAdBanners/></div></div>
     {between}
-    <div className="grid gap-3 md:grid-cols-2"><VendorSubscriptions vendors={vendors}/><LiveNow streams={streams} loading={loading}/></div>
+    <div className="grid gap-3 md:grid-cols-2"><LiveNow streams={streams} loading={loading}/><VendorSubscriptions vendors={vendors}/></div>
   </div>;
 }
