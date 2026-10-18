@@ -119,7 +119,7 @@ export default function NigeriaServices() {
             href={`/services?type=${service.type}`}
             aria-label={'name' in service ? service.name : undefined}
             title={'name' in service ? service.name : service.label}
-            className="group flex w-[88px] shrink-0 snap-start flex-col items-center justify-center gap-1 rounded-lg border border-slate-100 bg-slate-50 px-2 py-2 text-center transition hover:border-emerald-300 hover:bg-emerald-50"
+            className="group flex w-[calc((100%_-_1.5rem)/4)] shrink-0 snap-start flex-col items-center sm:w-[calc((100%_-_2.5rem)/6)] lg:w-[calc((100%_-_3.5rem)/8)] xl:w-[calc((100%_-_4.5rem)/10)] justify-center gap-1 rounded-lg border border-slate-100 bg-slate-50 px-2 py-2 text-center transition hover:border-emerald-300 hover:bg-emerald-50"
           >
             <NigeriaServiceIcon type={service.type} />
             <span className="whitespace-nowrap text-[9px] font-semibold leading-3 text-slate-700 group-hover:text-emerald-800">
