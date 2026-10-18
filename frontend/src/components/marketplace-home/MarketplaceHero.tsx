@@ -114,7 +114,7 @@ export default function MarketplaceHero({ categories, streams, vendors, config, 
   // Row 1: categories beside the slider. `between` (full width) sits under the slider,
   // before Live Now and Vendor subscriptions in row 3.
   return <div className="grid gap-3">
-    <div className="grid w-full min-w-0 gap-3 md:grid-cols-[minmax(0,1fr)_200px] md:items-stretch"><HeroCarousel config={config} loading={loading}/><HeroAdBanners/></div>
+    <div className="grid w-full min-w-0 gap-3"><HeroCarousel config={config} loading={loading}/><HeroAdBanners/></div>
     {between}
     <LiveNow streams={streams} loading={loading}/>
     <VendorSubscriptions vendors={vendors}/>
