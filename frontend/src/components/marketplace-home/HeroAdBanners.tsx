@@ -30,7 +30,7 @@ function AdCard({ ad }: { ad: HeroAd }) {
   return (
     <Link
       href={ad.href}
-      className={`relative flex min-h-[140px] flex-1 flex-col justify-between overflow-hidden rounded-xl bg-gradient-to-br ${ad.gradient} p-4 text-white shadow-md transition hover:-translate-y-0.5`}
+      className={`relative flex min-h-[96px] flex-1 flex-col justify-between overflow-hidden rounded-xl bg-gradient-to-br ${ad.gradient} p-4 text-white shadow-md transition hover:-translate-y-0.5`}
     >
       <span className="text-[9px] font-bold uppercase tracking-widest text-white/80">{ad.eyebrow}</span>
       <span className="mt-2 text-base font-black leading-tight">{ad.heading}</span>
@@ -43,7 +43,7 @@ function AdCard({ ad }: { ad: HeroAd }) {
 export default function HeroAdBanners({ ads = DEFAULT_HERO_ADS }: { ads?: readonly HeroAd[] }) {
   const [top, bottom] = ads;
   return (
-    <aside aria-label="Advertisements" className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+    <aside aria-label="Advertisements" className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 sm:h-[clamp(96px,18vh,150px)]">
       {top && <AdCard ad={top} />}
       {bottom && <AdCard ad={bottom} />}
     </aside>
