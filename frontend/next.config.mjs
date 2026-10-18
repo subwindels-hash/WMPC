@@ -24,7 +24,8 @@ const nextConfig = {
   },
   // Proxy /api/v1, /socket.io, and /uploads to the backend Express server
   // so the browser talks to a single origin (Next.js dev server) and never
-  // needs to reach the backend host directly.
+  // needs to reach the backend host directly. /health is also proxied so
+  // the dashboard can verify backend reachability without CORS.
   async rewrites() {
     return [
       {
@@ -38,6 +39,10 @@ const nextConfig = {
       {
         source: '/uploads/:path*',
         destination: 'http://127.0.0.1:5000/uploads/:path*',
+      },
+      {
+        source: '/health',
+        destination: 'http://127.0.0.1:5000/health',
       },
     ];
   },
