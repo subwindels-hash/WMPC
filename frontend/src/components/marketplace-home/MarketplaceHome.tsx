@@ -38,7 +38,6 @@ export default function MarketplaceHome() {
     <MobileCategoryScroller categories={data.categories}/>
     <main className="mx-auto flex max-w-[1540px] flex-col gap-3 px-3 pb-24 pt-3 sm:px-5 xl:pb-10 xl:px-8">
       {enabled('hero') && <div style={{ order: order('hero', 10) }}><MarketplaceHero categories={data.categories} streams={data.streams} vendors={data.vendors} config={config.hero} loading={loading} between={enabled('nigeriaServices') ? <NigeriaServices/> : null}/><div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-1"><MobileSubscriptionPromo/>{enabled('announcements') && <AnnouncementsPanel announcements={data.announcements} loading={loading}/>}</div></div>}
-      {enabled('trust') && <div style={{ order: order('trust', 20) }}><TrustServiceBar/></div>}
       {/* Food vendors sit above the product grid: quick food ordering is a
           top-of-page job on mobile, not a discovery section further down. */}
       {enabled('foodVendors') && <div style={{ order: order('foodVendors', 25) }}><FoodQuickOrder limit={4}/></div>}
@@ -54,6 +53,8 @@ export default function MarketplaceHome() {
       {enabled('upcomingEvents') && <div style={{ order: order('upcomingEvents', 65) }}><UpcomingEventsTickets/></div>}
       {/* Top Rated Vendors is pinned to the end of the page, directly above the footer. */}
       {enabled('topVendors') && <div style={{ order: 1000 }}><TopRatedVendors vendors={data.vendors} loading={loading}/></div>}
+      {/* Trust bar is pinned last, directly above the footer. */}
+      {enabled('trust') && <div style={{ order: 1100 }}><TrustServiceBar/></div>}
     </main>
     <MobileBottomNavigation walletBalance={data.walletBalance}/>
     <CartDrawer/>
