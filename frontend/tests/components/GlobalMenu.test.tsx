@@ -31,6 +31,9 @@ describe('global site navigation disclosure', () => {
     await user.keyboard('{Enter}');
     const navigation = screen.getByRole('navigation', { name: 'All marketplace pages' });
     await user.tab();
+    // The ✕ close button is the first focusable control inside the panel.
+    expect(within(navigation).getByRole('button', { name: 'Close menu panel' })).toHaveFocus();
+    await user.tab();
     expect(within(navigation).getAllByRole('link')[0]).toHaveFocus();
     await user.keyboard('{Escape}');
     expect(navigation).not.toBeInTheDocument();
