@@ -29,10 +29,32 @@ export default function GlobalMenu() {
   const panelRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const menuId = useId();
   const sections = visibleSections(ALL_PAGES, isAuthenticated);
   const primaryLinks = visibleLinks(MAIN_MENU, isAuthenticated);
 
-  useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => {
+    setOpen(false);
+    setMenuOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    function onOutside(event: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) setMenuOpen(false);
+    }
+    function onEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') setMenuOpen(false);
+    }
+    document.addEventListener('mousedown', onOutside);
+    document.addEventListener('keydown', onEscape);
+    return () => {
+      document.removeEventListener('mousedown', onOutside);
+      document.removeEventListener('keydown', onEscape);
+    };
+  }, [menuOpen]);
 
   useEffect(() => {
     if (!open) return;
@@ -81,6 +103,45 @@ export default function GlobalMenu() {
         <Link href="/" className="flex shrink-0 items-center" aria-label="Windels Marketplace Community home">
           <BrandLockup className="h-7 sm:h-9" priority />
         </Link>
+
+        {/* Menu dropdown beside the logo: the main-menu links, one tap away. */}
+        <div className="relative shrink-0" ref={menuRef}>
+          <button
+            type="button"
+            onClick={() => setMenuOpen((value) => !value)}
+            aria-expanded={menuOpen}
+            aria-haspopup="menu"
+            aria-controls={menuOpen ? menuId : undefined}
+            className="flex items-center gap-1 rounded-md bg-white/10 px-2.5 py-1.5 text-[11px] font-bold text-white ring-1 ring-white/15 hover:bg-white/20"
+          >
+            Menu <span aria-hidden="true">{menuOpen ? '▴' : '▾'}</span>
+          </button>
+          {menuOpen && (
+            <ul
+              id={menuId}
+              role="menu"
+              aria-label="Menu"
+              className="absolute left-0 top-full z-[90] mt-2 min-w-[200px] overflow-hidden rounded-xl border border-white/15 bg-slate-950 py-1.5 text-slate-100 shadow-2xl shadow-black/50"
+            >
+              {primaryLinks.map((link) => (
+                <li key={link.href} role="none">
+                  <Link
+                    role="menuitem"
+                    href={link.href}
+                    onClick={() => setMenuOpen(false)}
+                    aria-current={pathname === link.href ? 'page' : undefined}
+                    className="flex items-center justify-between gap-3 px-4 py-2 text-[11px] font-semibold text-slate-200 transition hover:bg-white/10 hover:text-white focus-visible:bg-white/10 focus-visible:outline-none aria-[current=page]:bg-white/10 aria-[current=page]:text-white"
+                  >
+                    {link.label}
+                    {link.badge && (
+                      <span className="rounded-full bg-rose-600 px-1.5 py-px text-[8px] font-black text-white">{link.badge}</span>
+                    )}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
 
         <nav aria-label="Global menu" className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {primaryLinks.map((link) => (
