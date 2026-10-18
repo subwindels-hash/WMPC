@@ -1,0 +1,77 @@
+import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+
+vi.mock('next/navigation', () => ({ usePathname: () => '/' }));
+vi.mock('@/hooks/useIsAuthenticated', () => ({ useIsAuthenticated: () => false }));
+vi.mock('@/components/brand/BrandLogo', () => ({ BrandLockup: () => <span>logo</span> }));
+vi.mock('@/lib/api', () => ({
+  default: {
+    get: vi.fn(() =>
+      Promise.resolve({
+        data: {
+          data: [
+            { id: 11, name: 'Ankara Bag', price: '5000', currency: 'NGN', product_type: 'PHYSICAL', tags: [], flash_sale: null, display_price: null },
+            { id: 12, name: 'Gift Card 5K', price: '5000', currency: 'NGN', product_type: 'GIFT', tags: [], flash_sale: null, display_price: null },
+          ],
+        },
+      }),
+    ),
+  },
+}));
+
+import GlobalMenu, { pickPreviewProducts } from '@/components/layout/GlobalMenu';
+import type { Product } from '@/types/product.types';
+
+describe('GlobalMenu three-line mega menu', () => {
+  it('places the menu button before the logo and opens the mega menu', () => {
+    render(<GlobalMenu />);
+    const button = screen.getByRole('button', { name: 'Open menu' });
+    const logo = screen.getByRole('link', { name: 'Windels Marketplace Community home' });
+    expect(button.compareDocumentPosition(logo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(button);
+    expect(screen.getByRole('button', { name: 'Close menu' }).getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByRole('navigation', { name: 'All marketplace pages' })).toBeTruthy();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('navigation', { name: 'All marketplace pages' })).toBeNull();
+  });
+
+  it('no longer renders an "All pages" button beside Join free', () => {
+    render(<GlobalMenu />);
+    expect(screen.queryByRole('button', { name: /All pages/ })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Join free' })).toBeTruthy();
+  });
+
+  it('closes the panel from the ✕ button', () => {
+    render(<GlobalMenu />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close menu panel' }));
+    expect(screen.queryByRole('navigation', { name: 'All marketplace pages' })).toBeNull();
+  });
+
+  it('shows real catalog products under a ▾ dropdown on a menu entry', async () => {
+    render(<GlobalMenu />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Show products for Shop all products' }));
+    expect(await screen.findByRole('link', { name: 'Ankara Bag' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Ankara Bag' }).getAttribute('href')).toBe('/products/11');
+  });
+});
+
+describe('pickPreviewProducts', () => {
+  const base = { price: '1000', currency: 'NGN', tags: [] as string[], flash_sale: null, display_price: null } as Partial<Product>;
+  const products = [
+    { ...base, id: 1, name: 'Plain', product_type: 'PHYSICAL' },
+    { ...base, id: 2, name: 'Sale', product_type: 'PHYSICAL', display_price: 500 },
+    { ...base, id: 3, name: 'Gift Voucher', product_type: 'GIFT' },
+  ] as Product[];
+
+  it('narrows deals to discounted products and gift cards to gift items', () => {
+    expect(pickPreviewProducts('/deals', products).map(p => p.id)).toEqual([2]);
+    expect(pickPreviewProducts('/gift-cards', products).map(p => p.id)).toEqual([3]);
+  });
+
+  it('falls back to the general catalog for other entries', () => {
+    expect(pickPreviewProducts('/products', products)).toHaveLength(3);
+  });
+});

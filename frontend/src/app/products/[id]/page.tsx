@@ -9,6 +9,9 @@ import type { AppDispatch, RootState } from '@/store';
 import { fetchProductDetail, fetchProductReviews } from '@/store/session3Slices';
 import { addToCart } from '@/store/cartSlice';
 import ProductActions, { toCartPayload } from '@/components/products/ProductActions';
+import VariantOptionsPicker from '@/components/products/VariantOptionsPicker';
+import { hasVariantOptions, weightPremium } from '@/lib/variantOptions';
+import type { SelectedOptions } from '@/types/store.types';
 import WishlistButton from '@/components/wishlist/WishlistButton';
 import ShowLoveButton from '@/components/showLove/ShowLoveButton';
 import ApplauseButton from '@/components/applause/ApplauseButton';
@@ -33,6 +36,7 @@ export default function ProductDetailPage() {
   const { detail } = useSelector((state: RootState) => state.products);
   const reviewState = useSelector((state: RootState) => state.reviews);
   const [qty, setQty] = useState(1);
+  const [options, setOptions] = useState<SelectedOptions>({});
   const [activeImage, setActiveImage] = useState(0);
   const [detailError, setDetailError] = useState<string | null>(null);
   const [isFetching, setIsFetching] = useState(true);
@@ -93,6 +97,11 @@ export default function ProductDetailPage() {
       toast.error('This product is out of stock');
       return;
     }
+    if (hasVariantOptions(detail.variant_options)) {
+      // Options must be chosen on the page; never add a product with no colour/size/weight.
+      toast('Choose a colour, size or weight, then add to cart');
+      return;
+    }
     dispatch(addToCart(toCartPayload(detail, 1)));
     if (intent === 'buy') {
       toast.success('Added to cart — opening checkout');
@@ -128,6 +137,13 @@ export default function ProductDetailPage() {
   const product = detail;
 
   const images = (product.images as { images?: string[] } | null)?.images ?? [];
+  const videos = (product.images as { videos?: string[] } | null)?.videos ?? [];
+  // Photos first, then videos; the buyer can view everything before buying.
+  const media: { kind: 'image' | 'video'; src: string }[] = [
+    ...images.map((src) => ({ kind: 'image' as const, src })),
+    ...videos.map((src) => ({ kind: 'video' as const, src })),
+  ];
+  const currentMedia = media[activeImage] ?? media[0] ?? null;
   const foodAttrs = product.food_attributes as Record<string, unknown> | null;
   const animal = product.animal_extension as Record<string, any> | null;
   const vendorName = detail.vendor?.vendor_profile?.business_name || 'WMPC Vendor';
@@ -181,15 +197,28 @@ export default function ProductDetailPage() {
           <div className="space-y-3">
             <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
               <div className="relative aspect-square bg-slate-100">
-                {images[0] ? (
-                  <Image
-                    src={images[activeImage] || images[0]}
-                    alt={product.name}
-                    fill
-                    priority
-                    sizes="(max-width: 1024px) 100vw, 50vw"
-                    className="object-contain p-3"
-                  />
+                {currentMedia ? (
+                  currentMedia.kind === 'video' ? (
+                    // eslint-disable-next-line jsx-a11y/media-has-caption -- vendor-uploaded videos have no caption track yet
+                    <video
+                      key={currentMedia.src}
+                      src={currentMedia.src}
+                      controls
+                      playsInline
+                      preload="metadata"
+                      aria-label={`${product.name} video`}
+                      className="absolute inset-0 h-full w-full bg-black object-contain"
+                    />
+                  ) : (
+                    <Image
+                      src={currentMedia.src}
+                      alt={product.name}
+                      fill
+                      priority
+                      sizes="(max-width: 1024px) 100vw, 50vw"
+                      className="object-contain p-3"
+                    />
+                  )
                 ) : (
                   <Image src="/images/marketplace-fallback.png" alt={`${product.name} image coming soon`} fill priority sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover opacity-80" />
                 )}
@@ -201,20 +230,28 @@ export default function ProductDetailPage() {
                 <ApplauseButton targetType="PRODUCT" targetId={product.id} />
               </div>
             </div>
-            {images.length > 1 && (
+            {media.length > 1 && (
               <div className="flex gap-2 overflow-x-auto">
-                {images.map((src, i) => (
-                  <button
-                    key={`${src}:${i}`}
-                    type="button"
-                    onClick={() => setActiveImage(i)}
-                    aria-label={`View image ${i + 1} of ${product.name}`}
-                    aria-pressed={activeImage === i}
-                    className={`relative h-20 w-20 shrink-0 overflow-hidden rounded-xl border-2 bg-slate-100 transition ${activeImage === i ? 'border-primary-600 ring-2 ring-primary-100' : 'border-transparent hover:border-primary-300'}`}
-                  >
-                    <Image src={src} alt="" fill sizes="80px" className="object-contain p-3" />
-                  </button>
-                ))}
+                {media.map((m, i) => {
+                  const nth = media.slice(0, i + 1).filter((x) => x.kind === m.kind).length;
+                  const label = m.kind === 'video' ? `Play video ${nth} of ${product.name}` : `View image ${nth} of ${product.name}`;
+                  return (
+                    <button
+                      key={`${m.kind}:${m.src}:${i}`}
+                      type="button"
+                      onClick={() => setActiveImage(i)}
+                      aria-label={label}
+                      aria-pressed={activeImage === i}
+                      className={`relative h-20 w-20 shrink-0 overflow-hidden rounded-xl border-2 bg-slate-100 transition ${activeImage === i ? 'border-primary-600 ring-2 ring-primary-100' : 'border-transparent hover:border-slate-300'}`}
+                    >
+                      {m.kind === 'video' ? (
+                        <span className="flex h-full w-full items-center justify-center bg-slate-900 text-xs font-bold text-white">▶ Video</span>
+                      ) : (
+                        <Image src={m.src} alt="" fill sizes="80px" className="object-contain p-3" />
+                      )}
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -320,8 +357,9 @@ export default function ProductDetailPage() {
                   +
                 </button>
               </div>
-              <p className="w-full text-sm text-neutral-600">Estimated product subtotal <strong className="ml-2 text-xl text-orange-800">{formatMoney(unitPrice * qty, product.currency)}</strong></p><p className="w-full text-[11px] text-neutral-500">Delivery and any applicable adjustments are confirmed at checkout. Contact the supplier about larger quantities.</p>
-              <ProductActions product={product} quantity={qty} layout="detail" />
+              <VariantOptionsPicker definition={product.variant_options} value={options} onChange={setOptions} currency={product.currency} />
+              <p className="w-full text-sm text-neutral-600">Estimated product subtotal <strong className="ml-2 text-xl text-orange-800">{formatMoney((unitPrice + weightPremium(product.variant_options, options)) * qty, product.currency)}</strong></p><p className="w-full text-[11px] text-neutral-500">Delivery and any applicable adjustments are confirmed at checkout. Contact the supplier about larger quantities.</p>
+              <ProductActions product={product} quantity={qty} layout="detail" selectedOptions={options} />
             </div>
             <div className="flex flex-wrap gap-3">
               <WishlistButton productId={product.id} /><ShareProduct name={product.name} />

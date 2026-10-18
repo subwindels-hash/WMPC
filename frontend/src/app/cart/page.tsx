@@ -7,6 +7,7 @@ import Button from '@/components/ui/Button';
 import { RootState } from '@/store';
 import { incrementItem, decrementItem, removeItem, groupCartByVendor, selectCartTotal } from '@/store/cartSlice';
 import { formatNaira } from '@/lib/constants';
+import { formatOptions } from '@/lib/variantOptions';
 import styles from '@/components/marketplace/marketplace.module.css';
 import PurchaseProgress from '@/components/marketplace/PurchaseProgress';
 
@@ -79,12 +80,15 @@ export default function CartPage() {
                     <div className="min-w-0 flex-1">
                       <Link href={`/products/${item.productId}`} className="line-clamp-2 text-sm font-semibold text-slate-900 hover:text-primary-700">
                         {item.name}
+                        {formatOptions(item.options) && (
+                          <span className="block text-xs text-gray-500">{formatOptions(item.options)}</span>
+                        )}
                       </Link>
                       <p className="mt-0.5 text-xs text-slate-500">{formatNaira(item.price)} each</p><p className="mt-1 text-[11px] text-neutral-500">{item.maxStock != null ? `${item.maxStock} available at last catalog check` : 'Availability confirmed when ordering'}</p>
                       <div className="mt-2 flex flex-wrap items-center gap-3">
                         <div className="inline-flex items-center rounded-lg border border-slate-200 bg-white">
                           <button
-                            onClick={() => dispatch(decrementItem(item.productId))}
+                            onClick={() => dispatch(decrementItem({ productId: item.productId, options: item.options }))}
                             className="px-2.5 py-1 text-slate-600 transition hover:bg-slate-50"
                             aria-label={`Decrease quantity of ${item.name}`}
                           >
@@ -93,7 +97,7 @@ export default function CartPage() {
                           <span className="min-w-8 px-2 text-center text-xs font-bold text-slate-900">{item.quantity}</span>
                           <button
                             disabled={item.maxStock != null && item.quantity >= item.maxStock}
-                            onClick={() => dispatch(incrementItem(item.productId))}
+                            onClick={() => dispatch(incrementItem({ productId: item.productId, options: item.options }))}
                             className="px-2.5 py-1 text-slate-600 transition hover:bg-slate-50"
                             aria-label={`Increase quantity of ${item.name}`}
                           >
@@ -101,7 +105,7 @@ export default function CartPage() {
                           </button>
                         </div>
                         <button
-                          onClick={() => dispatch(removeItem(item.productId))}
+                          onClick={() => dispatch(removeItem({ productId: item.productId, options: item.options }))}
                           className="text-[11px] font-bold text-rose-600 hover:underline"
                         >
                           Remove

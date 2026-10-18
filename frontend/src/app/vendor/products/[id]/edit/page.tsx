@@ -8,7 +8,8 @@ import { useSelector } from 'react-redux';
 import type { RootState } from '@/store';
 import { formatMoney } from '@/components/marketplace/formatMoney';
 import styles from '@/components/marketplace/marketplace.module.css';
-import VariationManager from '@/components/products/VariationManager';
+import ProductOptionsPanel from '@/components/products/ProductOptionsPanel';
+import ProductMediaPanel from '@/components/products/ProductMediaPanel';
 import MediaManager from '@/components/products/MediaManager';
 import InventoryPanel from '@/components/products/InventoryPanel';
 import UnifiedProductForm from '@/components/products/UnifiedProductForm';
@@ -192,7 +193,11 @@ export default function EditProductPage() {
         </section>
       )}
 
-      <VariationManager key={Number(id)} productId={Number(id)} initial={product?.variations ?? []} />
+      <ProductMediaPanel key={`media-${Number(id)}`} productId={Number(id)} initial={product?.images ?? null} />
+
+      {product?.product_type === 'PHYSICAL' && (
+        <ProductOptionsPanel key={Number(id)} productId={Number(id)} initial={product?.variant_options ?? null} />
+      )}
       <MediaManager productId={Number(id)} />
       <InventoryPanel key={`${id}:${product.stock}`} productId={productId} />
 

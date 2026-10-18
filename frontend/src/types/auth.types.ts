@@ -64,6 +64,7 @@ export interface RegisterInput {
   firstName: string;
   lastName: string;
   phone?: string;
+  countryCode?: string;
   roleName: 'CUSTOMER' | 'VENDOR' | 'DELIVERY';
   vendorType?: 'GENERAL' | 'FOOD' | 'DIGITAL' | 'SERVICE';
   businessName?: string;

@@ -1,5 +1,7 @@
 'use client';
 
+import { vendorSellingPrompt, hasSellingAnswer } from '@/lib/vendorSellingPrompt';
+import { REGISTRATION_COUNTRIES, DEFAULT_REGISTRATION_COUNTRY, dialCodeFor, swapPhoneDialCode } from '@/lib/countries';
 import { useState, FormEvent } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useRouter } from 'next/navigation';
@@ -10,7 +12,6 @@ import Link from 'next/link';
 import { BrandLockup } from '@/components/brand/BrandLogo';
 
 export default function RegisterForm() {
-  const [step, setStep] = useState<'account' | 'vendor'>('account');
   const [form, setForm] = useState({
     email: '',
     password: '',
@@ -18,6 +19,7 @@ export default function RegisterForm() {
     firstName: '',
     lastName: '',
     phone: '',
+    countryCode: DEFAULT_REGISTRATION_COUNTRY,
     roleName: 'CUSTOMER' as 'CUSTOMER' | 'VENDOR' | 'DELIVERY',
     vendorType: 'GENERAL' as 'GENERAL' | 'FOOD' | 'DIGITAL' | 'SERVICE',
     businessName: '',
@@ -28,7 +30,16 @@ export default function RegisterForm() {
   const router = useRouter();
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+    const { name, value } = e.target;
+    setForm((prev) => {
+      const next = { ...prev, [name]: value };
+      // Every role: picking a country also switches the phone number to that country's calling code.
+      if (name === 'countryCode') {
+        const dial = dialCodeFor(value);
+        if (dial) next.phone = swapPhoneDialCode(prev.phone, dial);
+      }
+      return next;
+    });
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -36,15 +47,13 @@ export default function RegisterForm() {
     clearError();
     setLocalError('');
 
-    if (step === 'account') {
-      if (form.password !== form.confirmPassword) {
-        setLocalError('Passwords do not match');
-        return;
-      }
-      if (form.roleName === 'VENDOR') {
-        setStep('vendor');
-        return;
-      }
+    if (form.password !== form.confirmPassword) {
+      setLocalError('Passwords do not match');
+      return;
+    }
+    if (form.roleName === 'VENDOR' && !hasSellingAnswer(form.whatAreYouSelling)) {
+      setLocalError(form.vendorType === 'SERVICE' ? 'Tell us which services you render' : 'Tell us what you are selling');
+      return;
     }
 
     // Register
@@ -54,6 +63,7 @@ export default function RegisterForm() {
       firstName: form.firstName,
       lastName: form.lastName,
       phone: form.phone || undefined,
+      countryCode: form.countryCode,
       roleName: form.roleName,
       vendorType: form.roleName === 'VENDOR' ? form.vendorType : undefined,
       businessName: form.roleName === 'VENDOR' ? form.businessName : undefined,
@@ -67,16 +77,14 @@ export default function RegisterForm() {
   };
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-slate-950 px-4 py-10">
-      <div className="pointer-events-none absolute -left-32 top-0 h-80 w-80 rounded-full bg-primary-600/20 blur-3xl" aria-hidden="true" />
-      <div className="pointer-events-none absolute -right-24 bottom-0 h-72 w-72 rounded-full bg-primary-500/10 blur-3xl" aria-hidden="true" />
+    <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4 py-10">
       <div className="relative w-full max-w-md">
         <div className="mb-6 text-center">
           <Link href="/" className="inline-flex items-center" aria-label="Windels Marketplace Community home">
             <BrandLockup className="h-10" priority />
           </Link>
-          <h1 className="mt-6 text-2xl font-black text-white">Create your account</h1>
-          <p className="mt-2 text-sm text-slate-400">Join the global Windels Marketplace Community</p>
+          <h1 className="mt-6 text-2xl font-black text-gray-900">Create your account</h1>
+          <p className="mt-2 text-sm text-gray-500">Join the global Windels Marketplace Community</p>
         </div>
 
         <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-2xl">
@@ -87,8 +95,7 @@ export default function RegisterForm() {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            {step === 'account' ? (
-              <>
+            <>
                 {/* Role Selection */}
                 <div>
                   {/* A group caption, not a field label: it describes the
@@ -133,6 +140,23 @@ export default function RegisterForm() {
                       </button>
                     ))}
                   </div>
+                </div>
+
+                <div>
+                  <label htmlFor="countryCode" className="block text-sm font-medium text-gray-700 mb-2">
+                    Country
+                  </label>
+                  <select
+                    id="countryCode"
+                    name="countryCode"
+                    value={form.countryCode}
+                    onChange={handleChange}
+                    className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+                  >
+                    {REGISTRATION_COUNTRIES.map((c) => (
+                      <option key={c.code} value={c.code}>{c.name}</option>
+                    ))}
+                  </select>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
@@ -197,13 +221,9 @@ export default function RegisterForm() {
                   required
                 />
 
-                <Button type="submit" isLoading={isLoading} className="w-full">
-                  {form.roleName === 'VENDOR' ? 'Continue →' : 'Create account'}
-                </Button>
-              </>
-            ) : (
-              <>
-                {/* Vendor Step */}
+                {form.roleName === 'VENDOR' && (
+                  <>
+                {/* Vendor details: asked on this page whenever Vendor is chosen */}
                 <div>
                   <label htmlFor="vendor-type" className="block text-sm font-medium text-gray-700 mb-2">
                     Vendor Type
@@ -232,28 +252,20 @@ export default function RegisterForm() {
 
                 <Input
                   id="whatAreYouSelling"
-                  label="What are you selling?"
+                  label={vendorSellingPrompt(form.vendorType).label}
+                  placeholder={vendorSellingPrompt(form.vendorType).placeholder}
                   name="whatAreYouSelling"
                   value={form.whatAreYouSelling}
                   onChange={handleChange}
                   required
                 />
+                  </>
+                )}
 
-                <div className="flex gap-3">
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    className="flex-1"
-                    onClick={() => setStep('account')}
-                  >
-                    ← Back
-                  </Button>
-                  <Button type="submit" isLoading={isLoading} className="flex-1">
-                    Create account
-                  </Button>
-                </div>
-              </>
-            )}
+                <Button type="submit" isLoading={isLoading} className="w-full">
+                  Create account
+                </Button>
+            </>
           </form>
 
           <div className="mt-6 text-center">

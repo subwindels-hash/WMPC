@@ -71,7 +71,7 @@ describe('footer newsletter row', () => {
 });
 
 describe('footer trust row', () => {
-  it('runs factual marketplace guidance in one straight line below the logo', () => {
+  it('stacks factual marketplace guidance below the logo with a white line under the return policy', () => {
     render(
       <Provider store={store}>
         <GlobalFooter />
@@ -79,7 +79,8 @@ describe('footer trust row', () => {
     );
 
     const promises = screen.getByRole('list', { name: 'Marketplace guidance' });
-    expect(promises).toHaveClass('flex');
+    expect(promises).toHaveClass('flex', 'flex-nowrap');
+    expect(promises).not.toHaveClass('flex-col');
 
     const items = [
       screen.getByText('🛡️ Review return and dispute policies'),
@@ -96,12 +97,27 @@ describe('footer trust row', () => {
     expect(logo.compareDocumentPosition(promises) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(promises.querySelector('a')).toBeNull();
 
+    // A full-width white line closes the list, under all three points.
+    const whiteLine = screen.getByTestId('footer-guidance-line');
+    expect(whiteLine).toBe(promises);
+    expect(whiteLine).toHaveClass('border-b', 'border-white/25');
+    expect(promises.lastElementChild?.textContent).toBe('⭐ Check supplier verification and published reviews');
+
     // A white hairline divides the logo row from the trust points.
     const divider = screen.getByTestId('footer-brand-divider');
     expect(divider).toHaveClass('bg-white/25');
     expect(divider).toHaveAttribute('aria-hidden', 'true');
     expect(divider.previousElementSibling?.contains(logo)).toBe(true);
     expect(divider.nextElementSibling).toBe(promises);
+
+    // The second white line sits directly below the 🌍 / 🗣️ / ♿ / 🔐 chip row.
+    const secondLine = screen.getByTestId('footer-second-line');
+    expect(secondLine.previousElementSibling?.textContent).toContain('🔐 Account protection');
+    expect(secondLine).toHaveClass('h-px', 'bg-white/25');
+
+    expect(screen.queryByTestId('footer-grid-line')).toBeNull();
+    expect(screen.queryByTestId('footer-bottom-line')).toBeNull();
+
   });
 });
 

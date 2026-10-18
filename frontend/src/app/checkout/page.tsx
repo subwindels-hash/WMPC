@@ -14,6 +14,7 @@ import { RootState } from '@/store';
 import { groupCartByVendor, selectCartTotal, clearCart } from '@/store/cartSlice';
 import { fetchWallet } from '@/store/walletSlice';
 import { formatNaira } from '@/lib/constants';
+import { formatOptions } from '@/lib/variantOptions';
 import styles from '@/components/marketplace/marketplace.module.css';
 import PurchaseProgress from '@/components/marketplace/PurchaseProgress';
 import { checkoutSignature, groupOrderKey, resolveCheckoutKey, clearCheckoutKey } from '@/lib/checkout';
@@ -116,6 +117,7 @@ function Checkout() {
             productName: i.name,
             quantity: i.quantity,
             unitPrice: i.price,
+            ...(i.options ? { options: i.options } : {}),
           })),
           paymentMethod,
           shippingAddress: shipping,
@@ -252,6 +254,7 @@ function Checkout() {
                     <li key={i.productId} className="flex justify-between">
                       <span className="truncate pr-2">
                         {i.name} × {i.quantity}
+                        {formatOptions(i.options) && <span className="block text-xs text-gray-500">{formatOptions(i.options)}</span>}
                       </span>
                       <span className="whitespace-nowrap">{formatNaira(i.price * i.quantity)}</span>
                     </li>

@@ -6812,6 +6812,11 @@ export class WmpcOperations {
     return this.client.request('/api/v1/products/categories', { method: 'POST', body });
   }
 
+  /** POST /api/v1/products/media-upload · operationId: product_uploadProductMedia · requires bearer JWT (tenant scoping server-side via RLS) */
+  async product_uploadProductMedia(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/products/media-upload', { method: 'POST', body });
+  }
+
   /** GET /api/v1/promotions · operationId: promotion_listPromotions · requires bearer JWT (tenant scoping server-side via RLS) */
   async promotion_listPromotions(): Promise<unknown> {
     return this.client.request('/api/v1/promotions', { method: 'GET' });

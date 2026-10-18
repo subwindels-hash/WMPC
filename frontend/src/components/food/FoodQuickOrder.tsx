@@ -14,7 +14,7 @@ function ratingLabel(vendor: FoodVendor) {
 }
 
 function menuHref(vendor: FoodVendor) {
-  return vendor.sample || vendor.id <= 0 ? '/food' : `/stores/${vendor.id}`;
+  return vendor.sample || vendor.id <= 0 ? `/food/sample/${vendor.id}` : `/stores/${vendor.id}`;
 }
 
 // Same rail behaviour as the "Live Now" card: a horizontal scroll on phones and

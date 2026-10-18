@@ -8173,6 +8173,12 @@ final class WmpcOperations
         return $this->client->request('POST', '/api/v1/products/categories', body: $body);
     }
 
+    /** POST /api/v1/products/media-upload · operationId: product_uploadProductMedia · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function product_uploadProductMedia(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/products/media-upload', body: $body);
+    }
+
     /** GET /api/v1/promotions · operationId: promotion_listPromotions · requires bearer JWT (tenant scoping server-side via RLS) */
     public function promotion_listPromotions(): mixed
     {

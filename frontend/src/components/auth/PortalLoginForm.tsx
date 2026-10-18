@@ -126,17 +126,15 @@ export default function PortalLoginForm({
   }
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-slate-950 px-4 py-10">
-      <div className="pointer-events-none absolute -left-32 top-0 h-80 w-80 rounded-full bg-primary-600/20 blur-3xl" aria-hidden="true" />
-      <div className="pointer-events-none absolute -right-24 bottom-0 h-72 w-72 rounded-full bg-primary-500/10 blur-3xl" aria-hidden="true" />
+    <main className="flex min-h-screen items-center justify-center bg-gray-50 px-4 py-10">
 
       <div className="relative w-full max-w-md">
         <div className="text-center">
           <Link href="/" className="inline-flex items-center" aria-label="Windels Marketplace Community home">
             <BrandLockup className="h-10" priority />
           </Link>
-          <h1 className="mt-6 text-2xl font-black text-white">{displayTitle}</h1>
-          <p className="mt-2 text-sm text-slate-400">{displayDescription}</p>
+          <h1 className="mt-6 text-2xl font-black text-gray-900">{displayTitle}</h1>
+          <p className="mt-2 text-sm text-gray-500">{displayDescription}</p>
         </div>
 
         <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">

@@ -289,6 +289,7 @@ export interface TypedProductInput {
   description?: string;
   price?: number;
   images?: string[];
+  videos?: string[];
   stock?: number;
   // type-specific
   assets?: Array<{ name?: string; fileUrl?: string; fileSizeBytes?: number; contentType?: string }>;
@@ -616,7 +617,9 @@ export async function createTypedProduct(
         product_type: type as ProductType,
         status: input.publish ? 'ACTIVE' : 'DRAFT',
         stock: type === 'PHYSICAL' || type === 'ANIMAL' ? Number(input.stock ?? (type === 'ANIMAL' ? input.quantity ?? 0 : 0)) : 0,
-        images: input.images?.length ? ({ images: input.images } as Prisma.InputJsonValue) : Prisma.JsonNull,
+        images: input.images?.length || input.videos?.length
+          ? ({ images: input.images ?? [], videos: input.videos ?? [] } as Prisma.InputJsonValue)
+          : Prisma.JsonNull,
       }),
     });
 

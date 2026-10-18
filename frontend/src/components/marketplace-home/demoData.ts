@@ -16,14 +16,14 @@ export const DEMO_CATEGORIES: HomeCategory[] = [
 ].map(([name, slug, icon], index) => ({ id: -(index + 1), name, slug, icon }));
 
 export const DEMO_PRODUCTS: Product[] = [
-  ['Samsung Galaxy S24 Ultra', 1250000, 'https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=700', 4.8, 245],
-  ['Sony WH-1000XM5', 450000, 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=700', 4.7, 189],
-  ['MacBook Air M2', 1650000, 'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=700', 4.9, 312],
-  ['JBL Charge 5 Speaker', 180000, 'https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?w=700', 4.6, 98],
-  ["Men's Smart Watch", 95000, 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=700', 4.5, 76],
-  ['Premium Leather Bag', 120000, 'https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=700', 4.4, 54],
-  ['Wireless Earbuds Pro', 65000, 'https://images.unsplash.com/photo-1590658268037-6bf12165a8df?w=700', 4.7, 132],
-  ['4K Action Camera', 210000, 'https://images.unsplash.com/photo-1502920917128-1aa500764cbd?w=700', 4.6, 88],
+  ['Samsung Galaxy S24 Ultra', 1250000, '/images/demo-products/samsung-galaxy-s24-ultra.jpg', 4.8, 245],
+  ['Sony WH-1000XM5', 450000, '/images/demo-products/sony-wh-1000xm5.jpg', 4.7, 189],
+  ['MacBook Air M2', 1650000, '/images/demo-products/macbook-air-m2.jpg', 4.9, 312],
+  ['JBL Charge 5 Speaker', 180000, '/images/demo-products/jbl-charge-5.png', 4.6, 98],
+  ["Men's Smart Watch", 95000, '/images/demo-products/mens-smart-watch.png', 4.5, 76],
+  ['Premium Leather Bag', 120000, '/images/demo-products/premium-leather-bag.jpg', 4.4, 54],
+  ['Wireless Earbuds Pro', 65000, '/images/demo-products/wireless-earbuds-pro.png', 4.7, 132],
+  ['4K Action Camera', 210000, '/images/demo-products/4k-action-camera.jpg', 4.6, 88],
 ].map(([name, price, image, rating, count], index) => ({
   id: -(index + 1), vendor_id: 100 + index, category_id: null, name: String(name),
   slug: String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-'),

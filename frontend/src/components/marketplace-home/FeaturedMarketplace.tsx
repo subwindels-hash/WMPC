@@ -14,7 +14,7 @@ import type { HomeAnnouncement } from './types';
 
 function productImage(product: Product) { return (product.images as { images?: string[] } | null)?.images?.[0]; }
 
-function MarketplaceProductCard({ product }: { product: Product }) {
+export function MarketplaceProductCard({ product }: { product: Product }) {
   const dispatch = useDispatch();
   const isAuthenticated = useSelector((state: RootState) => state.auth.isAuthenticated);
   const [liked, setLiked] = useState(false);

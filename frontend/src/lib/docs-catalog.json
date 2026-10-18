@@ -1528,8 +1528,8 @@
             "WMPC SDK — .NET (C)",
             "Honest derivation notes"
           ],
-          "excerpt": "WMPC SDK — .NET (C ) Generated artifact (STEP 217 / STEP 222) — do not edit by hand. - Language: .NET (C ) - Operations: 1674 (730 queries / 944 mutations) - Source: backend/docs/windels-platform.openapi.yaml (sha256 f35a07c5d969e000… ) - R…",
-          "html": "<h1>WMPC SDK — .NET (C#)</h1>\n<p><strong>Generated artifact (STEP 217 / STEP 222) — do not edit by hand.</strong></p>\n<ul>\n<li>Language: .NET (C#)</li>\n<li>Operations: 1674 (730 queries / 944 mutations)</li>\n<li>Source: <code>backend/docs/windels-platform.openapi.yaml</code> (sha256 <code>f35a07c5d969e000…</code>)</li>\n<li>Regenerate: <code>npm --prefix backend run sdk:generate</code></li>\n<li>Verify in CI: <code>npm --prefix backend run sdk:check</code></li>\n</ul>\n<h2>Honest derivation notes</h2>\n<ul>\n<li>One method per REST operation, named from its <code>operationId</code>.</li>\n<li>Operations whose OpenAPI shapes are not hand-authored (<code>x-schema-derived: false</code>)\naccept/return <strong>untyped</strong> values (<code>Record&lt;string, unknown&gt;</code> / <code>object</code> / <code>mixed</code> /\n<code>Object</code> / <code>object?</code>) — the untyped gap is preserved, never papered over.</li>\n<li>Auth: the client attaches <code>Authorization: Bearer &lt;token&gt;</code> and <code>X-Tenant-ID</code> when\nconfigured. Tenant scoping is enforced server-side by PostgreSQL row-level security.</li>\n<li>The runtime (request building, error handling) is hand-written and committed; only\nthe operations file is generated.</li>\n</ul>\n"
+          "excerpt": "WMPC SDK — .NET (C ) Generated artifact (STEP 217 / STEP 222) — do not edit by hand. - Language: .NET (C ) - Operations: 1675 (730 queries / 945 mutations) - Source: backend/docs/windels-platform.openapi.yaml (sha256 b8b5d00d3906d07f… ) - R…",
+          "html": "<h1>WMPC SDK — .NET (C#)</h1>\n<p><strong>Generated artifact (STEP 217 / STEP 222) — do not edit by hand.</strong></p>\n<ul>\n<li>Language: .NET (C#)</li>\n<li>Operations: 1675 (730 queries / 945 mutations)</li>\n<li>Source: <code>backend/docs/windels-platform.openapi.yaml</code> (sha256 <code>b8b5d00d3906d07f…</code>)</li>\n<li>Regenerate: <code>npm --prefix backend run sdk:generate</code></li>\n<li>Verify in CI: <code>npm --prefix backend run sdk:check</code></li>\n</ul>\n<h2>Honest derivation notes</h2>\n<ul>\n<li>One method per REST operation, named from its <code>operationId</code>.</li>\n<li>Operations whose OpenAPI shapes are not hand-authored (<code>x-schema-derived: false</code>)\naccept/return <strong>untyped</strong> values (<code>Record&lt;string, unknown&gt;</code> / <code>object</code> / <code>mixed</code> /\n<code>Object</code> / <code>object?</code>) — the untyped gap is preserved, never papered over.</li>\n<li>Auth: the client attaches <code>Authorization: Bearer &lt;token&gt;</code> and <code>X-Tenant-ID</code> when\nconfigured. Tenant scoping is enforced server-side by PostgreSQL row-level security.</li>\n<li>The runtime (request building, error handling) is hand-written and committed; only\nthe operations file is generated.</li>\n</ul>\n"
         },
         {
           "slug": "sdk-dotnet-readme",
@@ -1554,8 +1554,8 @@
             "WMPC SDK — Java",
             "Honest derivation notes"
           ],
-          "excerpt": "WMPC SDK — Java Generated artifact (STEP 217 / STEP 222) — do not edit by hand. - Language: Java - Operations: 1674 (730 queries / 944 mutations) - Source: backend/docs/windels-platform.openapi.yaml (sha256 f35a07c5d969e000… ) - Regenerate:…",
-          "html": "<h1>WMPC SDK — Java</h1>\n<p><strong>Generated artifact (STEP 217 / STEP 222) — do not edit by hand.</strong></p>\n<ul>\n<li>Language: Java</li>\n<li>Operations: 1674 (730 queries / 944 mutations)</li>\n<li>Source: <code>backend/docs/windels-platform.openapi.yaml</code> (sha256 <code>f35a07c5d969e000…</code>)</li>\n<li>Regenerate: <code>npm --prefix backend run sdk:generate</code></li>\n<li>Verify in CI: <code>npm --prefix backend run sdk:check</code></li>\n</ul>\n<h2>Honest derivation notes</h2>\n<ul>\n<li>One method per REST operation, named from its <code>operationId</code>.</li>\n<li>Operations whose OpenAPI shapes are not hand-authored (<code>x-schema-derived: false</code>)\naccept/return <strong>untyped</strong> values (<code>Record&lt;string, unknown&gt;</code> / <code>object</code> / <code>mixed</code> /\n<code>Object</code> / <code>object?</code>) — the untyped gap is preserved, never papered over.</li>\n<li>Auth: the client attaches <code>Authorization: Bearer &lt;token&gt;</code> and <code>X-Tenant-ID</code> when\nconfigured. Tenant scoping is enforced server-side by PostgreSQL row-level security.</li>\n<li>The runtime (request building, error handling) is hand-written and committed; only\nthe operations file is generated.</li>\n</ul>\n"
+          "excerpt": "WMPC SDK — Java Generated artifact (STEP 217 / STEP 222) — do not edit by hand. - Language: Java - Operations: 1675 (730 queries / 945 mutations) - Source: backend/docs/windels-platform.openapi.yaml (sha256 b8b5d00d3906d07f… ) - Regenerate:…",
+          "html": "<h1>WMPC SDK — Java</h1>\n<p><strong>Generated artifact (STEP 217 / STEP 222) — do not edit by hand.</strong></p>\n<ul>\n<li>Language: Java</li>\n<li>Operations: 1675 (730 queries / 945 mutations)</li>\n<li>Source: <code>backend/docs/windels-platform.openapi.yaml</code> (sha256 <code>b8b5d00d3906d07f…</code>)</li>\n<li>Regenerate: <code>npm --prefix backend run sdk:generate</code></li>\n<li>Verify in CI: <code>npm --prefix backend run sdk:check</code></li>\n</ul>\n<h2>Honest derivation notes</h2>\n<ul>\n<li>One method per REST operation, named from its <code>operationId</code>.</li>\n<li>Operations whose OpenAPI shapes are not hand-authored (<code>x-schema-derived: false</code>)\naccept/return <strong>untyped</strong> values (<code>Record&lt;string, unknown&gt;</code> / <code>object</code> / <code>mixed</code> /\n<code>Object</code> / <code>object?</code>) — the untyped gap is preserved, never papered over.</li>\n<li>Auth: the client attaches <code>Authorization: Bearer &lt;token&gt;</code> and <code>X-Tenant-ID</code> when\nconfigured. Tenant scoping is enforced server-side by PostgreSQL row-level security.</li>\n<li>The runtime (request building, error handling) is hand-written and committed; only\nthe operations file is generated.</li>\n</ul>\n"
         },
         {
           "slug": "sdk-java-readme",
@@ -1580,8 +1580,8 @@
             "WMPC SDK — PHP",
             "Honest derivation notes"
           ],
-          "excerpt": "WMPC SDK — PHP Generated artifact (STEP 217 / STEP 222) — do not edit by hand. - Language: PHP - Operations: 1674 (730 queries / 944 mutations) - Source: backend/docs/windels-platform.openapi.yaml (sha256 f35a07c5d969e000… ) - Regenerate: n…",
-          "html": "<h1>WMPC SDK — PHP</h1>\n<p><strong>Generated artifact (STEP 217 / STEP 222) — do not edit by hand.</strong></p>\n<ul>\n<li>Language: PHP</li>\n<li>Operations: 1674 (730 queries / 944 mutations)</li>\n<li>Source: <code>backend/docs/windels-platform.openapi.yaml</code> (sha256 <code>f35a07c5d969e000…</code>)</li>\n<li>Regenerate: <code>npm --prefix backend run sdk:generate</code></li>\n<li>Verify in CI: <code>npm --prefix backend run sdk:check</code></li>\n</ul>\n<h2>Honest derivation notes</h2>\n<ul>\n<li>One method per REST operation, named from its <code>operationId</code>.</li>\n<li>Operations whose OpenAPI shapes are not hand-authored (<code>x-schema-derived: false</code>)\naccept/return <strong>untyped</strong> values (<code>Record&lt;string, unknown&gt;</code> / <code>object</code> / <code>mixed</code> /\n<code>Object</code> / <code>object?</code>) — the untyped gap is preserved, never papered over.</li>\n<li>Auth: the client attaches <code>Authorization: Bearer &lt;token&gt;</code> and <code>X-Tenant-ID</code> when\nconfigured. Tenant scoping is enforced server-side by PostgreSQL row-level security.</li>\n<li>The runtime (request building, error handling) is hand-written and committed; only\nthe operations file is generated.</li>\n</ul>\n"
+          "excerpt": "WMPC SDK — PHP Generated artifact (STEP 217 / STEP 222) — do not edit by hand. - Language: PHP - Operations: 1675 (730 queries / 945 mutations) - Source: backend/docs/windels-platform.openapi.yaml (sha256 b8b5d00d3906d07f… ) - Regenerate: n…",
+          "html": "<h1>WMPC SDK — PHP</h1>\n<p><strong>Generated artifact (STEP 217 / STEP 222) — do not edit by hand.</strong></p>\n<ul>\n<li>Language: PHP</li>\n<li>Operations: 1675 (730 queries / 945 mutations)</li>\n<li>Source: <code>backend/docs/windels-platform.openapi.yaml</code> (sha256 <code>b8b5d00d3906d07f…</code>)</li>\n<li>Regenerate: <code>npm --prefix backend run sdk:generate</code></li>\n<li>Verify in CI: <code>npm --prefix backend run sdk:check</code></li>\n</ul>\n<h2>Honest derivation notes</h2>\n<ul>\n<li>One method per REST operation, named from its <code>operationId</code>.</li>\n<li>Operations whose OpenAPI shapes are not hand-authored (<code>x-schema-derived: false</code>)\naccept/return <strong>untyped</strong> values (<code>Record&lt;string, unknown&gt;</code> / <code>object</code> / <code>mixed</code> /\n<code>Object</code> / <code>object?</code>) — the untyped gap is preserved, never papered over.</li>\n<li>Auth: the client attaches <code>Authorization: Bearer &lt;token&gt;</code> and <code>X-Tenant-ID</code> when\nconfigured. Tenant scoping is enforced server-side by PostgreSQL row-level security.</li>\n<li>The runtime (request building, error handling) is hand-written and committed; only\nthe operations file is generated.</li>\n</ul>\n"
         },
         {
           "slug": "sdk-php-readme",
@@ -1608,8 +1608,8 @@
             "WMPC SDK — Python",
             "Honest derivation notes"
           ],
-          "excerpt": "WMPC SDK — Python Generated artifact (STEP 217 / STEP 222) — do not edit by hand. - Language: Python - Operations: 1674 (730 queries / 944 mutations) - Source: backend/docs/windels-platform.openapi.yaml (sha256 f35a07c5d969e000… ) - Regener…",
-          "html": "<h1>WMPC SDK — Python</h1>\n<p><strong>Generated artifact (STEP 217 / STEP 222) — do not edit by hand.</strong></p>\n<ul>\n<li>Language: Python</li>\n<li>Operations: 1674 (730 queries / 944 mutations)</li>\n<li>Source: <code>backend/docs/windels-platform.openapi.yaml</code> (sha256 <code>f35a07c5d969e000…</code>)</li>\n<li>Regenerate: <code>npm --prefix backend run sdk:generate</code></li>\n<li>Verify in CI: <code>npm --prefix backend run sdk:check</code></li>\n</ul>\n<h2>Honest derivation notes</h2>\n<ul>\n<li>One method per REST operation, named from its <code>operationId</code>.</li>\n<li>Operations whose OpenAPI shapes are not hand-authored (<code>x-schema-derived: false</code>)\naccept/return <strong>untyped</strong> values (<code>Record&lt;string, unknown&gt;</code> / <code>object</code> / <code>mixed</code> /\n<code>Object</code> / <code>object?</code>) — the untyped gap is preserved, never papered over.</li>\n<li>Auth: the client attaches <code>Authorization: Bearer &lt;token&gt;</code> and <code>X-Tenant-ID</code> when\nconfigured. Tenant scoping is enforced server-side by PostgreSQL row-level security.</li>\n<li>The runtime (request building, error handling) is hand-written and committed; only\nthe operations file is generated.</li>\n</ul>\n"
+          "excerpt": "WMPC SDK — Python Generated artifact (STEP 217 / STEP 222) — do not edit by hand. - Language: Python - Operations: 1675 (730 queries / 945 mutations) - Source: backend/docs/windels-platform.openapi.yaml (sha256 b8b5d00d3906d07f… ) - Regener…",
+          "html": "<h1>WMPC SDK — Python</h1>\n<p><strong>Generated artifact (STEP 217 / STEP 222) — do not edit by hand.</strong></p>\n<ul>\n<li>Language: Python</li>\n<li>Operations: 1675 (730 queries / 945 mutations)</li>\n<li>Source: <code>backend/docs/windels-platform.openapi.yaml</code> (sha256 <code>b8b5d00d3906d07f…</code>)</li>\n<li>Regenerate: <code>npm --prefix backend run sdk:generate</code></li>\n<li>Verify in CI: <code>npm --prefix backend run sdk:check</code></li>\n</ul>\n<h2>Honest derivation notes</h2>\n<ul>\n<li>One method per REST operation, named from its <code>operationId</code>.</li>\n<li>Operations whose OpenAPI shapes are not hand-authored (<code>x-schema-derived: false</code>)\naccept/return <strong>untyped</strong> values (<code>Record&lt;string, unknown&gt;</code> / <code>object</code> / <code>mixed</code> /\n<code>Object</code> / <code>object?</code>) — the untyped gap is preserved, never papered over.</li>\n<li>Auth: the client attaches <code>Authorization: Bearer &lt;token&gt;</code> and <code>X-Tenant-ID</code> when\nconfigured. Tenant scoping is enforced server-side by PostgreSQL row-level security.</li>\n<li>The runtime (request building, error handling) is hand-written and committed; only\nthe operations file is generated.</li>\n</ul>\n"
         },
         {
           "slug": "sdk-python-readme",
@@ -1634,8 +1634,8 @@
             "WMPC SDK — TypeScript",
             "Honest derivation notes"
           ],
-          "excerpt": "WMPC SDK — TypeScript Generated artifact (STEP 217 / STEP 222) — do not edit by hand. - Language: TypeScript - Operations: 1674 (730 queries / 944 mutations) - Source: backend/docs/windels-platform.openapi.yaml (sha256 f35a07c5d969e000… ) -…",
-          "html": "<h1>WMPC SDK — TypeScript</h1>\n<p><strong>Generated artifact (STEP 217 / STEP 222) — do not edit by hand.</strong></p>\n<ul>\n<li>Language: TypeScript</li>\n<li>Operations: 1674 (730 queries / 944 mutations)</li>\n<li>Source: <code>backend/docs/windels-platform.openapi.yaml</code> (sha256 <code>f35a07c5d969e000…</code>)</li>\n<li>Regenerate: <code>npm --prefix backend run sdk:generate</code></li>\n<li>Verify in CI: <code>npm --prefix backend run sdk:check</code></li>\n</ul>\n<h2>Honest derivation notes</h2>\n<ul>\n<li>One method per REST operation, named from its <code>operationId</code>.</li>\n<li>Operations whose OpenAPI shapes are not hand-authored (<code>x-schema-derived: false</code>)\naccept/return <strong>untyped</strong> values (<code>Record&lt;string, unknown&gt;</code> / <code>object</code> / <code>mixed</code> /\n<code>Object</code> / <code>object?</code>) — the untyped gap is preserved, never papered over.</li>\n<li>Auth: the client attaches <code>Authorization: Bearer &lt;token&gt;</code> and <code>X-Tenant-ID</code> when\nconfigured. Tenant scoping is enforced server-side by PostgreSQL row-level security.</li>\n<li>The runtime (request building, error handling) is hand-written and committed; only\nthe operations file is generated.</li>\n</ul>\n"
+          "excerpt": "WMPC SDK — TypeScript Generated artifact (STEP 217 / STEP 222) — do not edit by hand. - Language: TypeScript - Operations: 1675 (730 queries / 945 mutations) - Source: backend/docs/windels-platform.openapi.yaml (sha256 b8b5d00d3906d07f… ) -…",
+          "html": "<h1>WMPC SDK — TypeScript</h1>\n<p><strong>Generated artifact (STEP 217 / STEP 222) — do not edit by hand.</strong></p>\n<ul>\n<li>Language: TypeScript</li>\n<li>Operations: 1675 (730 queries / 945 mutations)</li>\n<li>Source: <code>backend/docs/windels-platform.openapi.yaml</code> (sha256 <code>b8b5d00d3906d07f…</code>)</li>\n<li>Regenerate: <code>npm --prefix backend run sdk:generate</code></li>\n<li>Verify in CI: <code>npm --prefix backend run sdk:check</code></li>\n</ul>\n<h2>Honest derivation notes</h2>\n<ul>\n<li>One method per REST operation, named from its <code>operationId</code>.</li>\n<li>Operations whose OpenAPI shapes are not hand-authored (<code>x-schema-derived: false</code>)\naccept/return <strong>untyped</strong> values (<code>Record&lt;string, unknown&gt;</code> / <code>object</code> / <code>mixed</code> /\n<code>Object</code> / <code>object?</code>) — the untyped gap is preserved, never papered over.</li>\n<li>Auth: the client attaches <code>Authorization: Bearer &lt;token&gt;</code> and <code>X-Tenant-ID</code> when\nconfigured. Tenant scoping is enforced server-side by PostgreSQL row-level security.</li>\n<li>The runtime (request building, error handling) is hand-written and committed; only\nthe operations file is generated.</li>\n</ul>\n"
         },
         {
           "slug": "sdk-typescript-readme",
@@ -2257,13 +2257,13 @@
       "name": "OpenAPI 3.1 (REST surface)",
       "path": "backend/docs/windels-platform.openapi.yaml",
       "description": "1,184 paths / 1,548 operations derived from the Express router tree (openapi:check).",
-      "size": 1201274
+      "size": 1201986
     },
     {
       "name": "GraphQL schema (SDL)",
       "path": "backend/docs/windels-platform.graphql",
       "description": "700 model types · 73 enums · 676 Query + 872 Mutation fields (graphql:check).",
-      "size": 686264
+      "size": 686587
     },
     {
       "name": "AsyncAPI 3.0 (events)",
@@ -2281,7 +2281,7 @@
       "name": "ER / C4 / DDD / sequence diagrams",
       "path": "backend/docs/diagrams/",
       "description": "er.puml + er.mmd, domain-map.puml, context.puml, sequence-checkout.puml (diagrams:check).",
-      "size": 450280
+      "size": 450448
     },
     {
       "name": "SBOM (CycloneDX 1.5)",
@@ -2317,7 +2317,7 @@
       "name": "SDKs (5 languages)",
       "path": "sdk/",
       "description": "TypeScript/Python/PHP/Java/.NET clients, 1,548 operations each (sdk:check).",
-      "size": 2772625
+      "size": 2774213
     }
   ]
 }

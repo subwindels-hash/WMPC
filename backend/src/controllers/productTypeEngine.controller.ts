@@ -36,6 +36,7 @@ const typedCreateBody = z.object({
   description: z.string().optional(),
   price: z.number().positive().optional(),
   images: z.array(z.string()).optional(),
+  videos: z.array(z.string()).max(5).optional(),
   stock: z.number().int().optional(),
   assets: z.array(z.object({
     name: z.string().min(1),

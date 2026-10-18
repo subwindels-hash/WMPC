@@ -22,6 +22,7 @@ const updateProfileSchema = z.object({
   firstName: z.string().min(1).max(100).optional(),
   lastName: z.string().min(1).max(100).optional(),
   phone: z.string().optional(),
+  countryCode: z.string().regex(/^[A-Za-z]{2}$/, 'Choose a valid country').optional(),
   avatarUrl: z.string().url().optional(),
 });
 

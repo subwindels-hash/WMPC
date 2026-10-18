@@ -9,6 +9,7 @@ import Input from '@/components/ui/Input';
 import Alert from '@/components/ui/Alert';
 import Badge from '@/components/ui/Badge';
 import api from '@/lib/api';
+import { REGISTRATION_COUNTRIES, DEFAULT_REGISTRATION_COUNTRY, dialCodeFor, swapPhoneDialCode } from '@/lib/countries';
 import { User } from '@/types/auth.types';
 import { ROLE_LABELS } from '@/lib/constants';
 
@@ -17,7 +18,7 @@ export default function ProfilePage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
-  const [editForm, setEditForm] = useState({ firstName: '', lastName: '', phone: '' });
+  const [editForm, setEditForm] = useState({ firstName: '', lastName: '', phone: '', countryCode: DEFAULT_REGISTRATION_COUNTRY });
   const [newsletterSubscribed, setNewsletterSubscribed] = useState(false);
   const [newsletterBusy, setNewsletterBusy] = useState(false);
 
@@ -45,6 +46,7 @@ export default function ProfilePage() {
         firstName: res.data.data.firstName,
         lastName: res.data.data.lastName,
         phone: res.data.data.phone || '',
+        countryCode: res.data.data.countryCode || DEFAULT_REGISTRATION_COUNTRY,
       });
     } catch (err) {
       console.error('Failed to fetch profile:', err);
@@ -114,6 +116,22 @@ export default function ProfilePage() {
                       value={editForm.phone}
                       onChange={(e) => setEditForm((p) => ({ ...p, phone: e.target.value }))}
                     />
+                    <div>
+                      <label htmlFor="countryCode" className="block text-sm font-medium text-gray-700 mb-1">Country</label>
+                      <select
+                        id="countryCode"
+                        value={editForm.countryCode}
+                        onChange={(e) => setEditForm((p) => {
+                          const dial = dialCodeFor(e.target.value);
+                          return { ...p, countryCode: e.target.value, phone: dial ? swapPhoneDialCode(p.phone, dial) : p.phone };
+                        })}
+                        className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                      >
+                        {REGISTRATION_COUNTRIES.map((c) => (
+                          <option key={c.code} value={c.code}>{c.name}</option>
+                        ))}
+                      </select>
+                    </div>
                     <div className="flex gap-3">
                       <Button type="submit">Save</Button>
                       <Button type="button" variant="secondary" onClick={() => setIsEditing(false)}>

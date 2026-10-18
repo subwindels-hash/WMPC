@@ -8180,6 +8180,12 @@ public final class WmpcOperations
         return client.request("POST", "/api/v1/products/categories", Map.of(), Map.of(), body);
     }
 
+    /** POST /api/v1/products/media-upload · operationId: product_uploadProductMedia · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object product_uploadProductMedia(String body)
+    {
+        return client.request("POST", "/api/v1/products/media-upload", Map.of(), Map.of(), body);
+    }
+
     /** GET /api/v1/promotions · operationId: promotion_listPromotions · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object promotion_listPromotions()
     {

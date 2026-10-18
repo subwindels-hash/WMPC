@@ -11,6 +11,8 @@ import { authIdentityContext } from './auth.service.js';
 // does not import order.service).
 import { installmentInitialPayment } from './checkoutEntitlement.service.js';
 import { redactError } from '../utils/redact.js';
+import { resolveSelectedOptions, type SelectedOptions } from '../utils/variantOptions.js';
+import { ensureWallet } from './wallet.service.js';
 export type * from '../types/payment.types.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
@@ -182,6 +184,8 @@ export function composeOrderNotes(
 export interface OrderPricingRequestItem {
   productId: number;
   quantity: number;
+  /** Colour / size / weight the buyer chose (validated against the product's options). */
+  options?: unknown;
 }
 
 export interface OrderPricingProduct {
@@ -195,6 +199,8 @@ export interface OrderPricingProduct {
   animal_extension?: unknown;
   /** Session 36 Module 2 — vendor installment config; present for INSTALLMENT products. */
   installment_config?: { deposit_amount?: unknown; installment_count?: number | null; interval_days?: number | null } | null;
+  /** Colour / size / weight options the vendor offers ({colors, sizes, weights}). */
+  variant_options?: unknown;
 }
 
 export interface PricedOrderLine {
@@ -206,6 +212,8 @@ export interface PricedOrderLine {
   /** Session 6 Deep Batch 2 — line was priced by a live flash sale (claim owed when capped). */
   flashApplied?: boolean;
   flashClaimRequired?: boolean;
+  /** Colour / size / weight the buyer chose; absent when the product has no options. */
+  selectedOptions?: SelectedOptions;
 }
 
 /** Minimal flash-sale shape the pricing engine consults (loaded per checkout). */
@@ -261,6 +269,9 @@ export function resolveOrderPricing(
     if ((product.product_type === 'PHYSICAL' || product.product_type === 'ANIMAL') && item.quantity > product.stock) {
       throw createError(400, 'INSUFFICIENT_STOCK', `Only ${product.stock} of “${product.name}” in stock`);
     }
+
+    // Options are checked against the vendor's offer; a weight option adds its premium per unit.
+    const chosen = resolveSelectedOptions(product.variant_options, item.options);
 
     const animal = product.product_type === 'ANIMAL'
       ? (product as unknown as { animal_extension?: { pricing_unit?: string; weight_value?: number | string | null } | null }).animal_extension
@@ -321,11 +332,14 @@ export function resolveOrderPricing(
       }
     }
 
+    unitPrice = Math.round((unitPrice + chosen.priceAdjustment) * 100) / 100;
+
     lines.push({
       productId: product.id,
       productName: product.name,
       quantity: item.quantity,
       unitPrice,
+      ...(Object.keys(chosen.selected).length > 0 ? { selectedOptions: chosen.selected } : {}),
       lineTotal: Math.round(unitPrice * effectiveQuantity * 100) / 100,
       ...(flashApplied ? { flashApplied, flashClaimRequired } : {}),
     });
@@ -366,6 +380,7 @@ interface CreateOrderInput {
     productName: string;
     quantity: number;
     unitPrice: number;
+    options?: SelectedOptions;
   }[];
   paymentMethod: string;
   shippingAddress?: any;
@@ -557,6 +572,7 @@ export async function createOrder(input: CreateOrderInput) {
                 unit_price: line.unitPrice,
                 total_price: line.lineTotal,
                 flash_claimed: Boolean(line.flashApplied && line.flashClaimRequired),
+                ...(line.selectedOptions ? { selected_options: line.selectedOptions } : {}),
               })
             ),
           },
@@ -718,11 +734,9 @@ export async function payOrderWithWallet(input: {
   if (!Number.isFinite(amount) || amount <= 0) {
     throw createError(400, 'INVALID_AMOUNT', 'Amount must be positive');
   }
-  const wallet = await prisma.wallet.upsert({
-    where: { user_id: input.customerId },
-    update: {},
-    create: { user_id: input.customerId },
-  });
+  // Ensure the customer's wallet exists with their own tenant (a bare upsert here
+  // ran without a tenant, so a customer with no wallet row could not pay by wallet).
+  const wallet = await ensureWallet(input.customerId);
   if (wallet.is_frozen) {
     throw createError(400, 'WALLET_FROZEN', 'Wallet is frozen');
   }

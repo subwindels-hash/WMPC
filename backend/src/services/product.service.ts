@@ -1,4 +1,4 @@
-import { PrismaClient, ProductStatus } from '@prisma/client';
+import { PrismaClient, ProductStatus, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, withFreshTenantContext, getServiceContext, onPostCommit } from '../config/database.js';
 import { authIdentityContext } from './auth.service.js';
@@ -6,6 +6,7 @@ import { createError } from '../middleware/errorHandler.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 import { enrichWithFlashSales, catalogPlatformContext } from './storefront.service.js';
 import { scheduleVisualIndex } from './imageSearch.service.js';
+import type { VariantOptions } from '../utils/variantOptions.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 // ---- Search-backend indexing hooks (best-effort, post-commit) ----
@@ -88,7 +89,9 @@ export interface CreateProductInput {
   categoryId?: number;
   stock?: number;
   images?: string[];
+  videos?: string[];
   tags?: string[];
+  variantOptions?: VariantOptions | null;
   status?: ProductStatus;
   productType?: 'PHYSICAL' | 'DIGITAL' | 'EVENT_TICKET' | 'SUBSCRIPTION' | 'SERVICE' | 'COURSE' | 'BOOKING' | 'BUNDLE' | 'MEMBERSHIP' | 'STREAM' | 'INSTALLMENT' | 'COMMUNITY' | 'ANIMAL';
 }
@@ -129,8 +132,9 @@ export async function createProduct(input: CreateProductInput) {
       price: input.price,
       category_id: input.categoryId,
       stock: input.stock ?? 0,
-      images: input.images ? { images: input.images } : undefined,
+      images: input.images || input.videos ? { images: input.images ?? [], videos: input.videos ?? [] } : undefined,
       tags: input.tags ?? [],
+      ...(input.variantOptions ? { variant_options: input.variantOptions } : {}),
       ...(input.productType ? { product_type: input.productType } : {}),
       status: input.status ?? (input.productType === 'ANIMAL' ? 'DRAFT' : 'ACTIVE'),
     }),
@@ -162,6 +166,18 @@ export async function updateProduct(productId: number, vendorId: number, data: P
       ...(data.categoryId !== undefined ? { category_id: data.categoryId } : {}),
       ...(data.stock !== undefined ? { stock: data.stock } : {}),
       ...(data.tags !== undefined ? { tags: data.tags } : {}),
+      ...(data.images !== undefined || data.videos !== undefined
+        ? {
+            images: {
+              images: data.images ?? ((product.images as { images?: string[] } | null)?.images ?? []),
+              videos: data.videos ?? ((product.images as { videos?: string[] } | null)?.videos ?? []),
+            },
+          }
+        : {}),
+      // null clears the options (stored as SQL NULL, so the product buys as a plain item).
+      ...(data.variantOptions !== undefined
+        ? { variant_options: data.variantOptions === null ? Prisma.DbNull : data.variantOptions }
+        : {}),
       ...(data.status !== undefined ? { status: data.status } : {}),
     },
   });

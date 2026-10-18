@@ -25,6 +25,7 @@ entity "users" as User {
   * first_name : String
   * last_name : String
   * phone : String
+  * country_code : String
   * avatar_url : String
   * role_id : Int
   * account_status : AccountStatus
@@ -133,6 +134,7 @@ entity "order_items" as OrderItem {
   * unit_price : Decimal
   * total_price : Decimal
   * flash_claimed : Boolean
+  * selected_options : Json
   * issued_card_id : Int
   * notes : String
   * created_at : DateTime
@@ -277,6 +279,7 @@ entity "products" as Product {
   * rating_count : Int
   * sales_count : Int
   * food_attributes : Json
+  * variant_options : Json
   * created_at : DateTime
   * updated_at : DateTime
   * product_type : ProductType

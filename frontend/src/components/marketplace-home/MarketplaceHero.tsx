@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import MarketplaceIcon from './MarketplaceIcon';
+import HeroAdBanners from './HeroAdBanners';
 import type { HomeCategory, HomeLiveStream, HomeVendor, MarketplaceHomepageConfig } from './types';
 
 export function CategorySidebar({ categories }: { categories: HomeCategory[] }) {
@@ -81,10 +82,10 @@ export function HeroCarousel({ config, loading = false }: { config?: Marketplace
   const previous = () => setIndex(value => (value - 1 + slides.length) % slides.length);
   const next = () => setIndex(value => (value + 1) % slides.length);
 
-  return <section className="relative overflow-hidden rounded-xl bg-[#1a0e05] shadow-lg" aria-roledescription="carousel" aria-label="Marketplace promotions">
+  return <section className="relative overflow-hidden rounded-xl bg-[#1a0e05] shadow-lg sm:h-[clamp(240px,40vh,340px)]" aria-roledescription="carousel" aria-label="Marketplace promotions">
     <Image src={slide.image} alt={`${slide.heading.replace('\n', ' ')} — featured products on purple illuminated platforms`} fill priority sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 48vw" className="object-cover object-center"/>
     <div className="absolute inset-0 bg-gradient-to-r from-[#1a0e05] via-[#1a0e05]/85 to-[#1a0e05]/45 sm:to-transparent"/>
-    <div className="relative z-10 flex flex-col sm:min-h-[322px] sm:flex-row">
+    <div className="relative z-10 flex flex-col sm:h-full sm:flex-row">
       <div className="px-5 pb-5 pt-6 sm:flex sm:w-[58%] sm:flex-col sm:justify-center sm:px-10 sm:py-8">
         <p className="mb-2 text-[10px] font-extrabold tracking-[0.2em] text-amber-400 sm:mb-3 sm:text-xs">{slide.eyebrow}</p>
         <h1 className="whitespace-pre-line text-[26px] font-black leading-[1.08] tracking-tight text-white sm:text-4xl xl:text-[42px]">{slide.heading}</h1>
@@ -109,6 +110,13 @@ export function VendorSubscriptions({ vendors }: { vendors: HomeVendor[] }) {
   return <section className="hidden min-h-[322px] overflow-hidden rounded-xl bg-gradient-to-br from-primary-50 via-white to-primary-100 p-4 shadow-sm xl:flex xl:flex-col"><p className="text-[10px] font-bold text-primary-700">Top Vendor Subscriptions</p><h2 className="mt-2 text-2xl font-black leading-tight text-slate-950">Support. Save.<br/>Succeed.</h2><p className="mt-2 text-[10px] leading-4 text-slate-600">Subscribe to your favorite vendors and enjoy exclusive perks.</p><Link href="/subscriptions" className="mt-4 w-fit rounded-lg bg-primary-700 px-4 py-2 text-[10px] font-bold text-white">Explore Subscriptions</Link><div className="relative mt-auto flex flex-1 items-center justify-center"><div className="absolute h-20 w-20 rotate-6 rounded-2xl bg-primary-700 shadow-xl shadow-primary-300"><div className="absolute -left-3 -top-3 h-7 w-7 rounded-lg bg-primary-300"/><div className="absolute -right-3 bottom-0 h-7 w-7 rounded-lg bg-primary-300"/></div><span className="relative -mt-8 text-6xl drop-shadow-lg">♛</span></div><div className="flex items-center gap-2 overflow-hidden">{vendors.slice(0, 4).map(vendor => <Link key={vendor.id} href={vendor.id > 0 ? `/stores/${vendor.id}` : '/store'} className="min-w-0 flex-1 text-center"><span className="mx-auto flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-slate-900 text-[9px] font-bold text-white shadow">{vendor.logo ? <img src={vendor.logo} alt="" className="h-full w-full object-cover"/> : vendor.initials}</span><span className="mt-1 block truncate text-[8px] font-semibold text-slate-700">{vendor.name}</span></Link>)}</div></section>;
 }
 
-export default function MarketplaceHero({ categories, streams, vendors, config, loading = false }: { categories: HomeCategory[]; streams: HomeLiveStream[]; vendors: HomeVendor[]; config?: MarketplaceHomepageConfig['hero']; loading?: boolean }) {
-  return <div className="grid gap-3 lg:grid-cols-[200px_minmax(0,1fr)_285px] xl:grid-cols-[200px_minmax(0,1fr)_285px_265px]"><CategorySidebar categories={categories}/><HeroCarousel config={config} loading={loading}/><LiveNow streams={streams} loading={loading}/><VendorSubscriptions vendors={vendors}/></div>;
+export default function MarketplaceHero({ categories, streams, vendors, config, loading = false, between }: { categories: HomeCategory[]; streams: HomeLiveStream[]; vendors: HomeVendor[]; config?: MarketplaceHomepageConfig['hero']; loading?: boolean; between?: ReactNode }) {
+  // Row 1: categories beside the slider. `between` (full width) sits under the slider,
+  // before Live Now and Vendor subscriptions in row 3.
+  return <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3">
+    <div className="grid w-full min-w-0 gap-3 md:grid-cols-[minmax(0,1fr)_200px] md:items-stretch"><HeroCarousel config={config} loading={loading}/><HeroAdBanners/></div>
+    {between}
+    <LiveNow streams={streams} loading={loading}/>
+    <VendorSubscriptions vendors={vendors}/>
+  </div>;
 }

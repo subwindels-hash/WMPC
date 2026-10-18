@@ -3,6 +3,13 @@ import { z } from 'zod';
 import * as productService from '../services/product.service.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
+import { variantOptionsSchema } from '../utils/variantOptions.js';
+
+// A product photo/video is either a full http(s) link or a file the upload endpoint stored (/uploads/...).
+const mediaUrl = z.string().max(2048).refine(
+  (value) => value.startsWith('/uploads/') || z.string().url().safeParse(value).success,
+  'Enter a full http or https link',
+);
 
 const createProductSchema = z.object({
   name: z.string().min(2).max(200),
@@ -10,10 +17,12 @@ const createProductSchema = z.object({
   price: z.number().positive(),
   categoryId: z.number().int().optional(),
   stock: z.number().int().min(0).optional(),
-  images: z.array(z.string().url()).optional(),
+  images: z.array(mediaUrl).max(20).optional(),
+  videos: z.array(mediaUrl).max(5).optional(),
   tags: z.array(z.string().max(40)).max(20).optional(),
   productType: z.enum(['PHYSICAL', 'DIGITAL', 'EVENT_TICKET', 'SUBSCRIPTION', 'SERVICE', 'COURSE', 'BOOKING', 'BUNDLE', 'MEMBERSHIP', 'STREAM', 'INSTALLMENT', 'COMMUNITY', 'ANIMAL']).optional(),
   status: z.enum(['DRAFT', 'ACTIVE', 'INACTIVE', 'OUT_OF_STOCK', 'PENDING_REVIEW', 'REJECTED', 'SUSPENDED', 'SOLD', 'EXPIRED', 'PUBLISHED', 'FEATURED', 'ARCHIVED']).optional(),
+  variantOptions: variantOptionsSchema.nullable().optional(),
 });
 
 const updateProductSchema = createProductSchema.partial();
@@ -40,6 +49,20 @@ export async function createProduct(req: Request, res: Response, next: NextFunct
     const data = createProductSchema.parse(req.body);
     const product = await productService.createProduct({ ...data, vendorId: req.user.userId });
     successResponse(res, product, 201);
+  } catch (error) {
+    next(error);
+  }
+}
+
+/** Accepts one product image or video (already stored by the upload middleware) and returns its URL. */
+export async function uploadProductMedia(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const file = (req as { file?: { filename?: string; mimetype?: string } }).file;
+    if (!file?.filename) throw createError(400, 'NO_FILE', 'Choose an image or video file');
+    const mime = file.mimetype ?? '';
+    if (!/^(image|video)\//.test(mime)) throw createError(400, 'UNSUPPORTED_MEDIA', 'Only image and video files can be added to a product');
+    successResponse(res, { url: `/uploads/${file.filename}`, kind: mime.startsWith('video/') ? 'video' : 'image' }, 201);
   } catch (error) {
     next(error);
   }

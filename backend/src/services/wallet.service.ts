@@ -1,7 +1,7 @@
 import { PrismaClient, Prisma, WalletTransactionCategory } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import crypto from 'crypto';
-import { withTenantId, withTenantContext, getServiceContext, onPostCommit } from '../config/database.js';
+import { withTenantId, withTenantContext, withFreshTenantContext, getServiceContext, onPostCommit } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { recordAdminAudit } from './adminAudit.service.js';
@@ -132,9 +132,13 @@ export async function ensureWallet(userId: number) {
 
   let wallet = await prisma.wallet.findUnique({ where: { user_id: userId } });
   if (!wallet) {
-    wallet = await prisma.wallet.create({
-      data: withTenantId({ user_id: userId }),
-    });
+    // The new row must carry the user's own tenant. The service context above has
+    // none, so create it in a fresh transaction scoped to the user's tenant (the
+    // same rule getWallet uses); otherwise the tenant_isolation check rejects it.
+    const tenantId = await resolveWalletUserTenant(userId);
+    wallet = await withFreshTenantContext(walletUserContext(tenantId), async (ctx) =>
+      ctx.wallet.create({ data: withTenantId({ user_id: userId }) }),
+    );
   }
   return wallet;
   });}

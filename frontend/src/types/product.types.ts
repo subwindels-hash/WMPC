@@ -29,6 +29,8 @@ export interface Product {
   rating_count: number;
   sales_count: number;
   food_attributes?: Record<string, unknown> | null;
+  /** Colour / size / weight options the vendor offers (see lib/variantOptions). */
+  variant_options?: { colors: string[]; sizes: string[]; weights: { label: string; kg: number; priceAdjustment: number }[] } | null;
   animal_extension?: Record<string, any> | null;
   product_type?: string;
   category?: ProductCategory | null;

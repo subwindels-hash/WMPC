@@ -74,11 +74,27 @@ interface RegisterInput {
   firstName: string;
   lastName: string;
   phone?: string;
+  countryCode?: string;
   roleName: 'CUSTOMER' | 'VENDOR' | 'DELIVERY';
   // Vendor-specific (required if roleName = VENDOR)
   vendorType?: 'GENERAL' | 'FOOD' | 'DIGITAL' | 'SERVICE';
   businessName?: string;
   whatAreYouSelling?: string;
+}
+
+/**
+ * Public sign-ups arrive without a tenant header. The row policy only accepts
+ * writes that carry a tenant, so the account is created in the store's active
+ * tenant (the lowest id, which is the marketplace tenant).
+ */
+async function resolveRegistrationTenantId(): Promise<number> {
+  const tenant = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.tenant.findFirst({ where: { status: 'ACTIVE' }, orderBy: { id: 'asc' }, select: { id: true } }),
+  );
+  if (!tenant) {
+    throw createError(503, 'NO_ACTIVE_TENANT', 'No active marketplace tenant is available for sign-up');
+  }
+  return tenant.id;
 }
 
 export async function register(input: RegisterInput) {
@@ -95,7 +111,8 @@ export async function register(input: RegisterInput) {
 
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('auth.service'), async (dbtx) => {
+  const registrationTenantId = await resolveRegistrationTenantId();
+  return withTenantContext({ ...getServiceContext('auth.service'), tenantId: registrationTenantId }, async (dbtx) => {
   const prisma = dbtx;
 
   const { email, password, firstName, lastName, phone, roleName } = input;
@@ -117,6 +134,7 @@ export async function register(input: RegisterInput) {
       first_name: firstName,
       last_name: lastName,
       phone: phone || null,
+      country_code: input.countryCode ? input.countryCode.toUpperCase() : null,
       role_id: role.id,
       account_status: 'PENDING_VERIFICATION',
       vendor_profile: roleName === 'VENDOR'

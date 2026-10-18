@@ -434,7 +434,7 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // consent/preference reads were split into two scoped helpers (+1 net) and
     // revenueGuardian dashboardSnapshot/listExecutiveSummaries stopped reading
     // through the raw module client (+1).
-    expect(spans).toBe(1054);
+    expect(spans).toBe(1052); // Re-pinned 2026-10-18: auth register and user profile update run in explicit tenant contexts (1054 -> 1052 spans)
     expect(files).toBe(233);
   });
 
@@ -707,9 +707,9 @@ describe('module 12 — auth identity read posture', () => {
     expect(svc).toContain("platformRole: tenantId === null ? 'SUPER_ADMIN' : null");
   });
 
-  it('all six identity-resolution reads run under authIdentityContext()', () => {
+  it('all seven identity-resolution reads run under authIdentityContext()', () => {
     const hits = (svc.match(/withTenantContext\(authIdentityContext\(\)/g) ?? []).length;
-    expect(hits).toBe(6); // register, login, loginWithTwoFactor, refreshTokens, requestPasswordReset, resetPassword
+    expect(hits).toBe(7); // register (+ active-tenant lookup), login, loginWithTwoFactor, refreshTokens, requestPasswordReset, resetPassword
   });
 
   it('session writes run under authUserWriteContext (record-derived tenant)', () => {
@@ -3769,7 +3769,7 @@ describe('module 53 — monetization read posture', () => {
 describe('module 54 — user profile read posture', () => {
   it('user.service: getUserProfile record-derived; listUsers + getUserById platform; writers ambient', () => {
     const svc = read('src/services/user.service.ts');
-    expect((svc.match(/withTenantContext\(userProfileUserContext\(await resolveUserProfileUserTenant\(/g) ?? []).length).toBe(1);
+    expect((svc.match(/withTenantContext\(userProfileUserContext\(await resolveUserProfileUserTenant\(/g) ?? []).length).toBe(2); // getUserProfile + updateUserProfile, both under the user tenant
     expect((svc.match(/withTenantContext\(userAdminPlatformContext\(\)/g) ?? []).length).toBe(2);
     expect(svc).toContain("serviceIdentity: 'user.profile'");
     expect(svc).toContain("serviceIdentity: 'user.admin'");
@@ -3785,7 +3785,7 @@ describe('module 54 — user profile read posture', () => {
       const body = svc.slice(start, next > 0 ? next : start + 2500);
       expect(body, `${fn} must enter userAdminPlatformContext`).toContain('withTenantContext(userAdminPlatformContext()');
     }
-    expect((svc.match(/withTenantContext\(getServiceContext\('user\.service'\)/g) ?? []).length).toBe(4);
+    expect((svc.match(/withTenantContext\(getServiceContext\('user\.service'\)/g) ?? []).length).toBe(3); // profile update moved to the user tenant context (4 -> 3)
   });
 
   it('digitalIdentity.service: listCredentials + listVerifiableCredentials platform-scoped; writers ambient', () => {
