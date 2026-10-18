@@ -101,6 +101,8 @@ export default function GlobalFooter() {
           </div>
 
           <nav className="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-7 lg:gap-4" aria-label="Footer">
+            {/* White line above the link columns (Company, Platform, Help & Legal …). */}
+            <div data-testid="footer-columns-line" aria-hidden="true" className="col-span-full h-px w-full bg-white/25" />
             {columns.map((column) => (
               <div key={column.title}>
                 <h3 className="text-[10px] font-black uppercase tracking-widest text-white">{column.title}</h3>
