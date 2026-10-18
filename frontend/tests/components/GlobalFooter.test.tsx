@@ -114,10 +114,10 @@ describe('footer trust row', () => {
     expect(secondLine.previousElementSibling?.textContent).toContain('🔐 Account protection');
     expect(secondLine).toHaveClass('h-px', 'bg-white/25');
 
-    // A white line sits directly above the link columns (Company, Platform, Help & Legal …).
-    const columnsLine = screen.getByTestId('footer-columns-line');
-    expect(columnsLine).toHaveClass('h-px', 'bg-white/25', 'col-span-full');
-    expect(columnsLine.nextElementSibling?.querySelector('h3')?.textContent).toBeTruthy();
+    // A white line sits directly above the bottom section (copyright, payments, legal).
+    const bottomLine = screen.getByTestId('footer-bottom-line');
+    expect(bottomLine).toHaveClass('h-px', 'bg-white/25');
+    expect(bottomLine.nextElementSibling?.textContent).toContain('Windels Marketplace Community');
 
   });
 });

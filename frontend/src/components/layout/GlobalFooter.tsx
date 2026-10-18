@@ -101,8 +101,6 @@ export default function GlobalFooter() {
           </div>
 
           <nav className="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-7 lg:gap-4" aria-label="Footer">
-            {/* White line above the link columns (Company, Platform, Help & Legal …). */}
-            <div data-testid="footer-columns-line" aria-hidden="true" className="col-span-full h-px w-full bg-white/25" />
             {columns.map((column) => (
               <div key={column.title}>
                 <h3 className="text-[10px] font-black uppercase tracking-widest text-white">{column.title}</h3>
@@ -120,7 +118,10 @@ export default function GlobalFooter() {
           </nav>
         </div>
 
-        <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-6 sm:flex-row">
+        {/* White line above the bottom section (copyright, payments, legal). */}
+        <div data-testid="footer-bottom-line" aria-hidden="true" className="mt-10 h-px w-full bg-white/25" />
+
+        <div className="mt-4 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-6 sm:flex-row">
           <div className="text-center text-[10px] text-slate-500 sm:text-left">
             <p>© {year} Windels Marketplace Community (WMPC)</p>
             <p className="mt-0.5">Proudly powered by <span className="font-bold text-slate-400">WINDELS GROUP &amp; COMPANY</span></p>
