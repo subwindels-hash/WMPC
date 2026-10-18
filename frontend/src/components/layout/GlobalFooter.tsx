@@ -33,7 +33,7 @@ export default function GlobalFooter() {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="bg-black text-slate-300" aria-label="WMPC footer">
+    <footer className="bg-[#313133] text-slate-300" aria-label="WMPC footer">
       {/* Trust strip */}
       <div className="border-b border-white/10 bg-white/[0.03]">
         <div className="mx-auto grid max-w-[1600px] gap-4 px-4 py-5 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
