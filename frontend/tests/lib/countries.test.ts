@@ -13,4 +13,13 @@ describe('registration countries', () => {
     expect(DEFAULT_REGISTRATION_COUNTRY).toBe('NG');
     expect(REGISTRATION_COUNTRIES.some(c => c.code === 'NG')).toBe(true);
   });
+
+  it('swaps the phone calling code for the chosen country', async () => {
+    const { swapPhoneDialCode, dialCodeFor } = await import('@/lib/countries');
+    expect(dialCodeFor('GH')).toBe('+233');
+    expect(swapPhoneDialCode('+234 8012345678', '+233')).toBe('+233 8012345678');
+    expect(swapPhoneDialCode('+1 555 0100', '+44')).toBe('+44 555 0100');
+    expect(swapPhoneDialCode('', '+254')).toBe('+254 ');
+    expect(swapPhoneDialCode('08012345678', '+234')).toBe('+234 08012345678');
+  });
 });

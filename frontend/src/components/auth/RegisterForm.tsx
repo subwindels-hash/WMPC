@@ -1,7 +1,7 @@
 'use client';
 
 import { vendorSellingPrompt, hasSellingAnswer } from '@/lib/vendorSellingPrompt';
-import { REGISTRATION_COUNTRIES, DEFAULT_REGISTRATION_COUNTRY } from '@/lib/countries';
+import { REGISTRATION_COUNTRIES, DEFAULT_REGISTRATION_COUNTRY, dialCodeFor, swapPhoneDialCode } from '@/lib/countries';
 import { useState, FormEvent } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useRouter } from 'next/navigation';
@@ -30,7 +30,16 @@ export default function RegisterForm() {
   const router = useRouter();
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+    const { name, value } = e.target;
+    setForm((prev) => {
+      const next = { ...prev, [name]: value };
+      // Vendors: picking a country also switches the phone number to that country's calling code.
+      if (name === 'countryCode' && prev.roleName === 'VENDOR') {
+        const dial = dialCodeFor(value);
+        if (dial) next.phone = swapPhoneDialCode(prev.phone, dial);
+      }
+      return next;
+    });
   };
 
   const handleSubmit = async (e: FormEvent) => {

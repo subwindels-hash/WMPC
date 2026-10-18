@@ -44,4 +44,19 @@ describe('Create your account page asks the selling question', () => {
     chooseRole('Vendor');
     expect((document.getElementById('countryCode') as HTMLSelectElement).value).toBe('GH');
   });
+
+  it('changes the phone calling code to the vendor country', () => {
+    render(<RegisterForm />);
+    chooseRole('Vendor');
+    fireEvent.change(document.getElementById('phone') as HTMLInputElement, { target: { name: 'phone', value: '+234 8012345678' } });
+    fireEvent.change(document.getElementById('countryCode') as HTMLSelectElement, { target: { name: 'countryCode', value: 'KE' } });
+    expect((document.getElementById('phone') as HTMLInputElement).value).toBe('+254 8012345678');
+  });
+
+  it('leaves the phone number alone for customers', () => {
+    render(<RegisterForm />);
+    fireEvent.change(document.getElementById('phone') as HTMLInputElement, { target: { name: 'phone', value: '+234 8012345678' } });
+    fireEvent.change(document.getElementById('countryCode') as HTMLSelectElement, { target: { name: 'countryCode', value: 'KE' } });
+    expect((document.getElementById('phone') as HTMLInputElement).value).toBe('+234 8012345678');
+  });
 });
