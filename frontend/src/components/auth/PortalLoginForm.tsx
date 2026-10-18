@@ -125,6 +125,23 @@ export default function PortalLoginForm({
     router.replace(DASHBOARD_ROUTES[userRole ?? ''] || '/dashboard');
   }
 
+  const showDemoHints = process.env.NODE_ENV !== 'production';
+
+  const demoAccounts: Record<string, { email: string; password: string; label: string }> = {
+    CUSTOMER: { email: 'customer@windels.test', password: 'Password123!', label: 'Customer' },
+    VENDOR: { email: 'vendor@windels.test', password: 'Password123!', label: 'Vendor' },
+    ADMIN: { email: 'admin@windels.test', password: 'Password123!', label: 'Admin' },
+    SUPER_ADMIN: { email: 'superadmin@windels.test', password: 'Password123!', label: 'Super Admin' },
+    DELIVERY: { email: 'delivery@windels.test', password: 'Password123!', label: 'Delivery' },
+  };
+  const demoForThisPortal = demoAccounts[portalRole];
+
+  function fillDemo() {
+    if (!demoForThisPortal) return;
+    setEmail(demoForThisPortal.email);
+    setPassword(demoForThisPortal.password);
+  }
+
   return (
     <main className="flex min-h-screen items-center justify-center bg-gray-50 px-4 py-10">
 
@@ -268,6 +285,42 @@ export default function PortalLoginForm({
             </Link>
           </div>
         </div>
+
+        {showDemoHints && demoForThisPortal && (
+          <div className="mt-4 rounded-xl border border-dashed border-slate-300 bg-white p-4">
+            <p className="text-xs font-bold text-slate-700">Demo login for {demoForThisPortal.label}</p>
+            <p className="mt-1 text-[11px] leading-4 text-slate-500">
+              Use this demo account to explore the {demoForThisPortal.label.toLowerCase()} dashboard and see everything:
+            </p>
+            <div className="mt-2 rounded-lg bg-slate-50 p-2.5 font-mono text-[11px] leading-4 text-slate-700">
+              <div>Email: {demoForThisPortal.email}</div>
+              <div>Password: {demoForThisPortal.password}</div>
+            </div>
+            <button
+              type="button"
+              onClick={fillDemo}
+              className="mt-2 w-full rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+            >
+              Fill demo credentials
+            </button>
+            <p className="mt-2 text-[10px] leading-4 text-slate-400">
+              All demo accounts share the same password. After signing in, you’ll land on the {demoForThisPortal.label} dashboard.
+            </p>
+          </div>
+        )}
+
+        {showDemoHints && !demoForThisPortal && (
+          <div className="mt-4 rounded-xl border border-dashed border-slate-300 bg-white p-4">
+            <p className="text-xs font-bold text-slate-700">Demo accounts</p>
+            <div className="mt-2 space-y-1 font-mono text-[11px] text-slate-600">
+              <div>Customer: customer@windels.test / Password123!</div>
+              <div>Vendor: vendor@windels.test / Password123!</div>
+              <div>Admin: admin@windels.test / Password123!</div>
+              <div>Super Admin: superadmin@windels.test / Password123!</div>
+              <div>Delivery: delivery@windels.test / Password123!</div>
+            </div>
+          </div>
+        )}
 
         <p className="mt-5 text-center text-[10px] leading-4 text-slate-500">
           Protected by encryption and monitored for fraud. WMPC will never ask for your password or one-time code by

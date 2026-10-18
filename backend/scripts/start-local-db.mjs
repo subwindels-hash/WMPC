@@ -22,6 +22,7 @@ try {
     `JWT_ACCESS_SECRET=${token()}`, `JWT_REFRESH_SECRET=${token()}`,
     'STORAGE_PROVIDER=local', 'FINANCIAL_EVENTS_ASYNC=false',
     'RATE_LIMIT_MAX=5000', // Development preview shares one reverse-proxy IP; auth limits stay unchanged.
+    `OBSERVABILITY_METRICS_TOKEN=${token()}`, // 24+ chars: required by env validation; generated once per dev DB
   ].join('\n') + '\n', { flag: 'wx', mode: 0o600 });
 } catch (error) { if (error.code !== 'EEXIST') throw error; }
 const config = dotenv.parse(await fs.readFile(environment));
