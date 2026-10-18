@@ -71,7 +71,7 @@ describe('footer newsletter row', () => {
 });
 
 describe('footer trust row', () => {
-  it('runs factual marketplace guidance in one straight line below the logo', () => {
+  it('stacks factual marketplace guidance below the logo with a white line under the return policy', () => {
     render(
       <Provider store={store}>
         <GlobalFooter />
@@ -79,7 +79,7 @@ describe('footer trust row', () => {
     );
 
     const promises = screen.getByRole('list', { name: 'Marketplace guidance' });
-    expect(promises).toHaveClass('flex');
+    expect(promises).toHaveClass('flex', 'flex-col');
 
     const items = [
       screen.getByText('🛡️ Review return and dispute policies'),
@@ -95,6 +95,11 @@ describe('footer trust row', () => {
     const logo = screen.getByRole('link', { name: 'Windels Marketplace Community home' });
     expect(logo.compareDocumentPosition(promises) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(promises.querySelector('a')).toBeNull();
+
+    // A white line sits directly below the return-policy point.
+    const whiteLine = screen.getByTestId('footer-guidance-line');
+    expect(whiteLine).toHaveClass('border-t', 'border-white');
+    expect(whiteLine.previousElementSibling?.textContent).toBe('🛡️ Review return and dispute policies');
 
     // A white hairline divides the logo row from the trust points.
     const divider = screen.getByTestId('footer-brand-divider');
