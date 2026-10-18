@@ -39,11 +39,11 @@ function AdCard({ ad }: { ad: HeroAd }) {
   );
 }
 
-/** Two stacked ad banners: one on top, one below. Sits beside the hero slider on md+ screens. */
+/** Two ad banners side by side under the hero slider on sm+ screens, stacked on phones. */
 export default function HeroAdBanners({ ads = DEFAULT_HERO_ADS }: { ads?: readonly HeroAd[] }) {
   const [top, bottom] = ads;
   return (
-    <aside aria-label="Advertisements" className="flex min-w-0 flex-col gap-3 md:h-full">
+    <aside aria-label="Advertisements" className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
       {top && <AdCard ad={top} />}
       {bottom && <AdCard ad={bottom} />}
     </aside>
