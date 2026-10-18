@@ -14,6 +14,7 @@ import { PromotionalCards, TopRatedVendors } from './PromotionsAndVendors';
 import FoodQuickOrder from '@/components/food/FoodQuickOrder';
 import NigeriaServices from './NigeriaServices';
 import UpcomingEventsTickets from './UpcomingEventsTickets';
+import DiscoverBestSellers from './DiscoverBestSellers';
 import { useMarketplaceHome } from './useMarketplaceHome';
 import type { MarketplaceHomepageConfig } from './types';
 
@@ -43,7 +44,10 @@ export default function MarketplaceHome() {
       {enabled('foodVendors') && <div style={{ order: order('foodVendors', 25) }}><FoodQuickOrder limit={4}/></div>}
       <div className="grid gap-3 xl:grid-cols-[300px_minmax(0,1fr)_235px]" style={{ order: commerceOrder }}>
         {enabled('popularCategories') && <div style={{ order: order('popularCategories', 30) }}><div className="hidden xl:block"><PopularCategories categories={data.categories} loading={loading} dense/></div><div className="xl:hidden"><PopularCategories categories={data.categories} loading={loading}/></div></div>}
-        {enabled('featuredProducts') && <div className="min-w-0" style={{ order: order('featuredProducts', 40) }}><FeaturedProducts products={data.products} loading={loading}/></div>}
+        {(enabled('discoverBestSellers') || enabled('featuredProducts')) && <div className="min-w-0 space-y-3" style={{ order: order('featuredProducts', 40) }}>
+          {enabled('discoverBestSellers') && <DiscoverBestSellers products={data.products} loading={loading}/>}
+          {enabled('featuredProducts') && <FeaturedProducts products={data.products} loading={loading}/>}
+        </div>}
         {enabled('announcements') && <div style={{ order: order('announcements', 70) }}><AnnouncementsPanel announcements={data.announcements} loading={loading}/></div>}
       </div>
       {enabled('promotions') && <div style={{ order: order('promotions', 50) }}><PromotionalCards/></div>}
