@@ -15,6 +15,21 @@ import { BrandLockup } from '@/components/brand/BrandLogo';
 export default function GlobalFooter() {
   const isAuthenticated = useIsAuthenticated();
   const columns = visibleSections(FOOTER_COLUMNS, isAuthenticated);
+
+  const renderFooterColumn = (column: (typeof columns)[number]) => (
+    <div key={column.title}>
+      <h3 className="text-[10px] font-black uppercase tracking-widest text-white">{column.title}</h3>
+      <ul className="mt-3 space-y-2">
+        {column.links.map((link) => (
+          <li key={link.href + link.label}>
+            <Link href={link.href} className="text-[11px] leading-4 text-slate-400 transition hover:text-primary-300">
+              {link.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
   const year = new Date().getFullYear();
 
   return (
@@ -101,27 +116,16 @@ export default function GlobalFooter() {
           </div>
 
           <nav className="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-7 lg:gap-4" aria-label="Footer">
-            {columns.map((column) => (
-              <div key={column.title}>
-                <h3 className="text-[10px] font-black uppercase tracking-widest text-white">{column.title}</h3>
-                <ul className="mt-3 space-y-2">
-                  {column.links.map((link) => (
-                    <li key={link.href + link.label}>
-                      <Link href={link.href} className="text-[11px] leading-4 text-slate-400 transition hover:text-primary-300">
-                        {link.label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
+            {columns.slice(0, 3).map(renderFooterColumn)}
+            {/* Full-width white line between the first row (Shop, Services, Sell & Grow)
+                and the row below it, directly on top of Company. Shown only where the
+                grid has three columns; the desktop row is left unchanged. */}
+            <div data-testid="footer-grid-line" aria-hidden="true" className="col-span-full hidden h-px w-full bg-white/25 sm:block lg:hidden" />
+            {columns.slice(3).map(renderFooterColumn)}
           </nav>
         </div>
 
-        {/* White line above the bottom section (copyright, payments, legal). */}
-        <div data-testid="footer-bottom-line" aria-hidden="true" className="mt-10 h-px w-full bg-white/25" />
-
-        <div className="mt-4 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-6 sm:flex-row">
+        <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-6 sm:flex-row">
           <div className="text-center text-[10px] text-slate-500 sm:text-left">
             <p>© {year} Windels Marketplace Community (WMPC)</p>
             <p className="mt-0.5">Proudly powered by <span className="font-bold text-slate-400">WINDELS GROUP &amp; COMPANY</span></p>
