@@ -88,12 +88,9 @@ export default function GlobalFooter() {
           {isAuthenticated && <li>💰 Wallet, orders &amp; refunds in your dashboard</li>}
         </ul>
 
-        {/* Highlights line directly below the white-line list. */}
-        <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-400" aria-label="Marketplace highlights">
-          {['🌍 Global marketplace', '🗣️ Language preferences', '♿ Accessibility support', '🔐 Account protection'].map((item) => (
-            <span key={item}>{item}</span>
-          ))}
-        </p>
+        {/* Second white line, directly below the guidance list's line. */}
+        <div data-testid="footer-second-line" aria-hidden="true" className="mt-2 h-px w-full bg-white/25" />
+
 
         <div className="mt-7 grid gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,3.5fr)]">
           <div>
