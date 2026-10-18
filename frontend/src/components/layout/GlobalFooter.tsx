@@ -88,9 +88,6 @@ export default function GlobalFooter() {
           {isAuthenticated && <li>💰 Wallet, orders &amp; refunds in your dashboard</li>}
         </ul>
 
-        {/* Second white line, directly below the guidance list's line. */}
-        <div data-testid="footer-second-line" aria-hidden="true" className="mt-2 h-px w-full bg-white/25" />
-
 
         <div className="mt-7 grid gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,3.5fr)]">
           <div>
@@ -99,6 +96,8 @@ export default function GlobalFooter() {
                 <span key={item} className="rounded bg-white/5 px-2 py-1 ring-1 ring-white/10">{item}</span>
               ))}
             </div>
+            {/* White line directly below the 🌍 / 🗣️ / ♿ / 🔐 chip row. */}
+            <div data-testid="footer-second-line" aria-hidden="true" className="mt-3 h-px w-full bg-white/25" />
           </div>
 
           <nav className="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-7 lg:gap-4" aria-label="Footer">

@@ -109,9 +109,9 @@ describe('footer trust row', () => {
     expect(divider.previousElementSibling?.contains(logo)).toBe(true);
     expect(divider.nextElementSibling).toBe(promises);
 
-    // A second white line sits directly below the guidance list's line.
+    // The second white line sits directly below the 🌍 / 🗣️ / ♿ / 🔐 chip row.
     const secondLine = screen.getByTestId('footer-second-line');
-    expect(secondLine.previousElementSibling).toBe(promises);
+    expect(secondLine.previousElementSibling?.textContent).toContain('🔐 Account protection');
     expect(secondLine).toHaveClass('h-px', 'bg-white/25');
 
   });
