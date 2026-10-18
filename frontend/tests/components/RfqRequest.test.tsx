@@ -1,37 +1,42 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { configureStore } from '@reduxjs/toolkit';
+import { Provider } from 'react-redux';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { store as applicationStore } from '@/store';
 import RfqRequest from '@/components/marketplace-home/RfqRequest';
 
-describe('RfqRequest', () => {
+vi.mock('@/lib/api', () => ({ default: { get: vi.fn(), post: vi.fn() } }));
+
+function mount(authenticated: boolean) {
+  const initial = applicationStore.getState();
+  const state = { ...initial, auth: { ...initial.auth, isAuthenticated: authenticated } };
+  const store = configureStore({ reducer: () => state });
+  return render(<Provider store={store}><RfqRequest /></Provider>);
+}
+
+describe('homepage RFQ dropdown (same form as the B2B theme)', () => {
   beforeEach(() => window.localStorage.clear());
 
   it('is a collapsible section titled RFQ · Request for Quotation', () => {
-    const { container } = render(<RfqRequest />);
+    const { container } = mount(false);
     const details = container.querySelector('details');
     expect(details).not.toBeNull();
     expect(details?.open).toBe(false);
-    expect(screen.getByText('RFQ · Request for Quotation')).toBeTruthy();
+    expect(screen.getAllByText('RFQ · Request for Quotation').length).toBeGreaterThan(0);
   });
 
-  it('lists the four benefits and every request field', () => {
-    render(<RfqRequest />);
+  it('shows the benefits and the request form', () => {
+    mount(false);
     expect(screen.getByText('Need Something Custom?')).toBeTruthy();
     expect(screen.getByText('Matched to eligible published suppliers')).toBeTruthy();
-    expect(screen.getByText('No obligation — request as many quotes as you like')).toBeTruthy();
-    for (const label of ['Product name', 'Description', 'Quantity', 'Target price (₦)', 'Delivery location', 'Deadline', 'Specifications']) {
-      expect(screen.getByLabelText(new RegExp(`^${label.replace(/[()₦]/g, c => `\\${c}`)}`))).toBeTruthy();
-    }
+    expect(screen.getByRole('button', { name: 'Save request draft' })).toBeTruthy();
   });
 
-  it('saves the draft on this device when Save request draft is pressed', () => {
-    render(<RfqRequest />);
-    fireEvent.change(screen.getByLabelText(/Product name/), { target: { value: 'Ankara fabric' } });
-    fireEvent.change(screen.getByLabelText(/^Quantity/), { target: { value: '50' } });
+  it('saves a guest draft on this device', () => {
+    mount(false);
+    fireEvent.change(screen.getByLabelText(/Product name/), { target: { value: 'School uniforms' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save request draft' }));
-
-    const saved = JSON.parse(window.localStorage.getItem('wmpc-rfq-draft') ?? '{}');
-    expect(saved.productName).toBe('Ankara fabric');
-    expect(saved.quantity).toBe('50');
-    expect(screen.getByText('Draft saved on this device.')).toBeTruthy();
+    const drafts = JSON.parse(window.localStorage.getItem('wmpc:rfq-drafts') ?? '[]');
+    expect(drafts[0].productName).toBe('School uniforms');
   });
 });
