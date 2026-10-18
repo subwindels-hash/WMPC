@@ -33,7 +33,6 @@ const SERVICES = [
   ['Email', 'EMAIL'],
   ['OTP', 'OTP'],
   ['eSIM', 'ESIM'],
-  ['Bank withdrawal', 'BANK_WITHDRAWAL'],
   ['Usage', 'USAGE_MONITORING'],
 ] as const;
 
@@ -61,7 +60,7 @@ describe('homepage Nigeria services strip', () => {
 
     expect(rail).toHaveClass('overflow-x-auto');
     expect(rail).not.toHaveClass('grid');
-    // 24 service links + the See all services link.
+    // 23 service links + the See all services link.
     expect(screen.getAllByRole('link')).toHaveLength(SERVICES.length + 1);
   });
 
@@ -103,7 +102,7 @@ describe('homepage Nigeria services strip', () => {
     fireEvent(window, new Event('resize'));
     expect(screen.getByRole('button', { name: 'Scroll Nigeria services right' })).toBeEnabled();
     expect(rail).toHaveClass('flex-nowrap');
-    expect(rail.querySelectorAll('a')).toHaveLength(24);
+    expect(rail.querySelectorAll('a')).toHaveLength(23);
     for (const link of rail.querySelectorAll('a')) expect(link).toHaveClass('shrink-0');
   });
 

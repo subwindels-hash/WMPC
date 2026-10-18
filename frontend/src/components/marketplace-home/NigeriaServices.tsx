@@ -38,7 +38,6 @@ const SERVICES = [
   { type: 'EMAIL', label: 'Email', icon: '📧' },
   { type: 'OTP', label: 'OTP', icon: '🔐' },
   { type: 'ESIM', label: 'eSIM', icon: '🌍' },
-  { type: 'BANK_WITHDRAWAL', label: 'Bank withdrawal', icon: '🏦' },
   { type: 'USAGE_MONITORING', label: 'Usage', icon: '📊' },
 ] as const;
 
