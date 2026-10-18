@@ -11,7 +11,6 @@ import Link from 'next/link';
 import { BrandLockup } from '@/components/brand/BrandLogo';
 
 export default function RegisterForm() {
-  const [step, setStep] = useState<'account' | 'vendor'>('account');
   const [form, setForm] = useState({
     email: '',
     password: '',
@@ -37,20 +36,13 @@ export default function RegisterForm() {
     clearError();
     setLocalError('');
 
-    if (step === 'vendor' && !hasSellingAnswer(form.whatAreYouSelling)) {
-      setLocalError(form.vendorType === 'SERVICE' ? 'Tell us which services you render' : 'Tell us what you are selling');
+    if (form.password !== form.confirmPassword) {
+      setLocalError('Passwords do not match');
       return;
     }
-
-    if (step === 'account') {
-      if (form.password !== form.confirmPassword) {
-        setLocalError('Passwords do not match');
-        return;
-      }
-      if (form.roleName === 'VENDOR') {
-        setStep('vendor');
-        return;
-      }
+    if (form.roleName === 'VENDOR' && !hasSellingAnswer(form.whatAreYouSelling)) {
+      setLocalError(form.vendorType === 'SERVICE' ? 'Tell us which services you render' : 'Tell us what you are selling');
+      return;
     }
 
     // Register
@@ -93,8 +85,7 @@ export default function RegisterForm() {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            {step === 'account' ? (
-              <>
+            <>
                 {/* Role Selection */}
                 <div>
                   {/* A group caption, not a field label: it describes the
@@ -203,13 +194,9 @@ export default function RegisterForm() {
                   required
                 />
 
-                <Button type="submit" isLoading={isLoading} className="w-full">
-                  {form.roleName === 'VENDOR' ? 'Continue →' : 'Create account'}
-                </Button>
-              </>
-            ) : (
-              <>
-                {/* Vendor Step */}
+                {form.roleName === 'VENDOR' && (
+                  <>
+                {/* Vendor details: asked on this page whenever Vendor is chosen */}
                 <div>
                   <label htmlFor="vendor-type" className="block text-sm font-medium text-gray-700 mb-2">
                     Vendor Type
@@ -245,22 +232,13 @@ export default function RegisterForm() {
                   onChange={handleChange}
                   required
                 />
+                  </>
+                )}
 
-                <div className="flex gap-3">
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    className="flex-1"
-                    onClick={() => setStep('account')}
-                  >
-                    ← Back
-                  </Button>
-                  <Button type="submit" isLoading={isLoading} className="flex-1">
-                    Create account
-                  </Button>
-                </div>
-              </>
-            )}
+                <Button type="submit" isLoading={isLoading} className="w-full">
+                  Create account
+                </Button>
+            </>
           </form>
 
           <div className="mt-6 text-center">
