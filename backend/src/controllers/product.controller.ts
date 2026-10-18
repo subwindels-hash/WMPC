@@ -15,7 +15,7 @@ const createProductSchema = z.object({
   tags: z.array(z.string().max(40)).max(20).optional(),
   productType: z.enum(['PHYSICAL', 'DIGITAL', 'EVENT_TICKET', 'SUBSCRIPTION', 'SERVICE', 'COURSE', 'BOOKING', 'BUNDLE', 'MEMBERSHIP', 'STREAM', 'INSTALLMENT', 'COMMUNITY', 'ANIMAL']).optional(),
   status: z.enum(['DRAFT', 'ACTIVE', 'INACTIVE', 'OUT_OF_STOCK', 'PENDING_REVIEW', 'REJECTED', 'SUSPENDED', 'SOLD', 'EXPIRED', 'PUBLISHED', 'FEATURED', 'ARCHIVED']).optional(),
-  variantOptions: variantOptionsSchema.optional(),
+  variantOptions: variantOptionsSchema.nullable().optional(),
 });
 
 const updateProductSchema = createProductSchema.partial();

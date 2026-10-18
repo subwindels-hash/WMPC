@@ -1,4 +1,4 @@
-import { PrismaClient, ProductStatus } from '@prisma/client';
+import { PrismaClient, ProductStatus, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, withFreshTenantContext, getServiceContext, onPostCommit } from '../config/database.js';
 import { authIdentityContext } from './auth.service.js';
@@ -90,7 +90,7 @@ export interface CreateProductInput {
   stock?: number;
   images?: string[];
   tags?: string[];
-  variantOptions?: VariantOptions;
+  variantOptions?: VariantOptions | null;
   status?: ProductStatus;
   productType?: 'PHYSICAL' | 'DIGITAL' | 'EVENT_TICKET' | 'SUBSCRIPTION' | 'SERVICE' | 'COURSE' | 'BOOKING' | 'BUNDLE' | 'MEMBERSHIP' | 'STREAM' | 'INSTALLMENT' | 'COMMUNITY' | 'ANIMAL';
 }
@@ -165,7 +165,10 @@ export async function updateProduct(productId: number, vendorId: number, data: P
       ...(data.categoryId !== undefined ? { category_id: data.categoryId } : {}),
       ...(data.stock !== undefined ? { stock: data.stock } : {}),
       ...(data.tags !== undefined ? { tags: data.tags } : {}),
-      ...(data.variantOptions !== undefined ? { variant_options: data.variantOptions } : {}),
+      // null clears the options (stored as SQL NULL, so the product buys as a plain item).
+      ...(data.variantOptions !== undefined
+        ? { variant_options: data.variantOptions === null ? Prisma.DbNull : data.variantOptions }
+        : {}),
       ...(data.status !== undefined ? { status: data.status } : {}),
     },
   });
