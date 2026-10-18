@@ -14,6 +14,7 @@ import { PromotionalCards, TopRatedVendors } from './PromotionsAndVendors';
 import FoodQuickOrder from '@/components/food/FoodQuickOrder';
 import NigeriaServices from './NigeriaServices';
 import UpcomingEventsTickets from './UpcomingEventsTickets';
+import RfqRequest from './RfqRequest';
 import DiscoverBestSellers from './DiscoverBestSellers';
 import MoreProducts from './MoreProducts';
 import { useMarketplaceHome } from './useMarketplaceHome';
@@ -51,6 +52,7 @@ export default function MarketplaceHome() {
       {enabled('moreProducts') && <div style={{ order: order('moreProducts', 45) }}><MoreProducts products={data.products} loading={loading}/></div>}
       {enabled('promotions') && <div style={{ order: order('promotions', 50) }}><PromotionalCards/></div>}
       {enabled('upcomingEvents') && <div style={{ order: order('upcomingEvents', 65) }}><UpcomingEventsTickets/></div>}
+      {enabled('rfqRequest') && <div style={{ order: order('rfqRequest', 66) }}><RfqRequest/></div>}
       {/* Top Rated Vendors is pinned to the end of the page, directly above the footer. */}
       {enabled('topVendors') && <div style={{ order: 1000 }}><TopRatedVendors vendors={data.vendors} loading={loading}/></div>}
       {/* Trust bar is pinned last, directly above the footer. */}
