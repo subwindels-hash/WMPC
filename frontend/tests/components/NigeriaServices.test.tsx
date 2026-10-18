@@ -55,12 +55,12 @@ describe('homepage Nigeria services strip', () => {
     expect(screen.getByRole('link', { name: 'See all services' })).toHaveAttribute('href', '/services');
   });
 
-  it('fits every icon to the screen width in a grid, with no horizontal overflow', () => {
+  it('keeps every icon in one swipeable horizontal rail', () => {
     render(<NigeriaServices />);
     const rail = screen.getByTestId('nigeria-services-rail');
 
-    expect(rail).toHaveClass('grid', 'grid-cols-3', 'xl:grid-cols-12');
-    expect(rail).not.toHaveClass('overflow-x-auto');
+    expect(rail).toHaveClass('overflow-x-auto');
+    expect(rail).not.toHaveClass('grid');
     // 24 service links + the See all services link.
     expect(screen.getAllByRole('link')).toHaveLength(SERVICES.length + 1);
   });
@@ -97,12 +97,14 @@ describe('homepage Nigeria services strip', () => {
     rail.scrollLeft = 160; fireEvent.scroll(rail); fireEvent.click(left);
     expect(scrollBy).toHaveBeenLastCalledWith({ left: -160, behavior: 'auto' });
   });
-  it('keeps every icon in the grid cells on resize', () => {
+  it('updates controls after a viewport resize without wrapping the icons', () => {
     render(<NigeriaServices />); const rail = screen.getByTestId('nigeria-services-rail');
+    Object.defineProperties(rail, { clientWidth: { value: 400, configurable: true }, scrollWidth: { value: 2400, configurable: true } });
     fireEvent(window, new Event('resize'));
-    expect(rail).not.toHaveClass('flex-nowrap');
+    expect(screen.getByRole('button', { name: 'Scroll Nigeria services right' })).toBeEnabled();
+    expect(rail).toHaveClass('flex-nowrap');
     expect(rail.querySelectorAll('a')).toHaveLength(24);
-    for (const link of rail.querySelectorAll('a')) expect(link).toHaveClass('min-w-0');
+    for (const link of rail.querySelectorAll('a')) expect(link).toHaveClass('shrink-0');
   });
 
 });
