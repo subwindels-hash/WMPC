@@ -5457,6 +5457,10 @@ class WmpcOperations:
         """POST /api/v1/products/categories · operationId: product_createCategory · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/products/categories", body=body)
 
+    def product_uploadProductMedia(self, body: object) -> object:
+        """POST /api/v1/products/media-upload · operationId: product_uploadProductMedia · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/products/media-upload", body=body)
+
     def promotion_listPromotions(self) -> object:
         """GET /api/v1/promotions · operationId: promotion_listPromotions · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/promotions")

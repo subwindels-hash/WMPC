@@ -3,8 +3,8 @@
 **Generated artifact (STEP 217 / STEP 222) — do not edit by hand.**
 
 - Language: Java
-- Operations: 1674 (730 queries / 944 mutations)
-- Source: `backend/docs/windels-platform.openapi.yaml` (sha256 `f35a07c5d969e000…`)
+- Operations: 1675 (730 queries / 945 mutations)
+- Source: `backend/docs/windels-platform.openapi.yaml` (sha256 `b8b5d00d3906d07f…`)
 - Regenerate: `npm --prefix backend run sdk:generate`
 - Verify in CI: `npm --prefix backend run sdk:check`
 

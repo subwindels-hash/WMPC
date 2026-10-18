@@ -5462,6 +5462,10 @@ public sealed class WmpcOperations
     public Task<object?> ProductCreateCategory(object? body) =>
         _client.Request("POST", "/api/v1/products/categories", body: body);
 
+    /// <summary>POST /api/v1/products/media-upload · operationId: product_uploadProductMedia · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ProductUploadProductMedia(object? body) =>
+        _client.Request("POST", "/api/v1/products/media-upload", body: body);
+
     /// <summary>GET /api/v1/promotions · operationId: promotion_listPromotions · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> PromotionListPromotions() =>
         _client.Request("GET", "/api/v1/promotions");
