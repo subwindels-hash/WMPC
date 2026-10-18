@@ -12,6 +12,8 @@ import api from '@/lib/api';
 import toast from 'react-hot-toast';
 import { RootState } from '@/store';
 import type { StoreSettingCategoryKey, VendorStoreSettings } from '@/types/store.types';
+import { vendorLayout } from '@/lib/vendorTypes';
+import Link from 'next/link';
 
 // The 12 mandatory store-setting categories (spec §14) with human labels.
 const CATEGORIES: Array<{ key: StoreSettingCategoryKey; label: string; icon: string }> = [
@@ -89,6 +91,19 @@ function VendorDashboard() {
           Store settings · {user?.vendorProfile?.vendorType ? `${user.vendorProfile.vendorType} vendor` : 'Vendor'} · 12 categories
         </p>
       </div>
+
+      {/* Tools for this vendor's type: a service provider sees service tools, a food vendor sees the kitchen, and so on. */}
+      <Card title={`${vendorLayout(user?.vendorProfile?.vendorType).label} tools`}>
+        <p className="mb-3 text-sm text-gray-600">{vendorLayout(user?.vendorProfile?.vendorType).tagline}</p>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {vendorLayout(user?.vendorProfile?.vendorType).tools.map((tool) => (
+            <Link key={tool.label} href={tool.href} className="rounded-lg border border-gray-200 p-3 hover:border-primary-400 hover:bg-primary-50">
+              <span className="block text-sm font-semibold text-gray-900">{tool.label}</span>
+              <span className="mt-1 block text-xs text-gray-500">{tool.hint}</span>
+            </Link>
+          ))}
+        </div>
+      </Card>
 
       <div className="grid lg:grid-cols-4 gap-6">
         {/* Category navigation */}

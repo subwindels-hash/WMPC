@@ -551,6 +551,10 @@ export interface FoodVendorContact {
   phone: string | null;
   chatEnabled: boolean;
   isFoodVendor: boolean;
+  /** GENERAL | FOOD | DIGITAL | SERVICE — drives the storefront layout. */
+  vendorType: 'GENERAL' | 'FOOD' | 'DIGITAL' | 'SERVICE';
+  /** What the vendor sells, or the services they render. */
+  whatAreYouSelling: string;
 }
 
 /** Read the vendor's public contact card (phone + chat availability). */
@@ -563,7 +567,7 @@ export async function getFoodVendorContact(vendorId: number): Promise<FoodVendor
         id: true,
         phone: true,
         vendor_profile: {
-          select: { business_name: true, logo_url: true, is_verified: true, vendor_type: true },
+          select: { business_name: true, logo_url: true, is_verified: true, vendor_type: true, what_are_you_selling: true },
         },
         vendor_store_setting: { select: { settings: true } },
       },
@@ -583,6 +587,8 @@ export async function getFoodVendorContact(vendorId: number): Promise<FoodVendor
       phone: storePhone || profilePhone || null,
       chatEnabled: support.chat_enabled !== false,
       isFoodVendor: vendor.vendor_profile.vendor_type === 'FOOD',
+      vendorType: vendor.vendor_profile.vendor_type,
+      whatAreYouSelling: vendor.vendor_profile.what_are_you_selling ?? '',
     };
   });
 }
