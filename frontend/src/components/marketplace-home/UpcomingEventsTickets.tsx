@@ -17,13 +17,6 @@ type UpcomingEvent = {
 
 const PROMO_CARDS = [
   {
-    tag: 'DIGITAL',
-    title: 'Sell Digital Products',
-    body: 'Courses, Ebooks, Audios & more. Earn while you sleep.',
-    cta: 'Start Selling',
-    href: 'https://sbx-cc5misuwumo2tgv5.arena.site/sell',
-  },
-  {
     tag: 'RECURRING',
     title: 'Earn with Subscriptions',
     body: 'Offer plans your customers will love and pay for.',
