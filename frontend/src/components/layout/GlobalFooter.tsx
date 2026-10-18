@@ -96,7 +96,7 @@ export default function GlobalFooter() {
 
         {/* Trust points stack in a column below the divider. A full-width white
             line closes the list, under all three points. */}
-        <ul className="mt-4 flex flex-col gap-2 border-b border-white/25 pb-2 text-xs text-slate-400" aria-label="Marketplace guidance" data-testid="footer-guidance-line">
+        <ul className="mt-4 flex flex-nowrap items-center gap-x-8 overflow-x-auto border-b border-white/25 pb-2 text-xs text-slate-400" aria-label="Marketplace guidance" data-testid="footer-guidance-line">
           <li>🛡️ Review return and dispute policies</li>
           <li>🚚 Check delivery availability at checkout</li>
           <li>⭐ Check supplier verification and published reviews</li>

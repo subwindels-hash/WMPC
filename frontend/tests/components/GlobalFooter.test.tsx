@@ -79,7 +79,8 @@ describe('footer trust row', () => {
     );
 
     const promises = screen.getByRole('list', { name: 'Marketplace guidance' });
-    expect(promises).toHaveClass('flex', 'flex-col');
+    expect(promises).toHaveClass('flex', 'flex-nowrap');
+    expect(promises).not.toHaveClass('flex-col');
 
     const items = [
       screen.getByText('🛡️ Review return and dispute policies'),
