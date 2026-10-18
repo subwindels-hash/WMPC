@@ -89,6 +89,7 @@ export interface CreateProductInput {
   categoryId?: number;
   stock?: number;
   images?: string[];
+  videos?: string[];
   tags?: string[];
   variantOptions?: VariantOptions | null;
   status?: ProductStatus;
@@ -131,7 +132,7 @@ export async function createProduct(input: CreateProductInput) {
       price: input.price,
       category_id: input.categoryId,
       stock: input.stock ?? 0,
-      images: input.images ? { images: input.images } : undefined,
+      images: input.images || input.videos ? { images: input.images ?? [], videos: input.videos ?? [] } : undefined,
       tags: input.tags ?? [],
       ...(input.variantOptions ? { variant_options: input.variantOptions } : {}),
       ...(input.productType ? { product_type: input.productType } : {}),
@@ -165,6 +166,14 @@ export async function updateProduct(productId: number, vendorId: number, data: P
       ...(data.categoryId !== undefined ? { category_id: data.categoryId } : {}),
       ...(data.stock !== undefined ? { stock: data.stock } : {}),
       ...(data.tags !== undefined ? { tags: data.tags } : {}),
+      ...(data.images !== undefined || data.videos !== undefined
+        ? {
+            images: {
+              images: data.images ?? ((product.images as { images?: string[] } | null)?.images ?? []),
+              videos: data.videos ?? ((product.images as { videos?: string[] } | null)?.videos ?? []),
+            },
+          }
+        : {}),
       // null clears the options (stored as SQL NULL, so the product buys as a plain item).
       ...(data.variantOptions !== undefined
         ? { variant_options: data.variantOptions === null ? Prisma.DbNull : data.variantOptions }

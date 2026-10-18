@@ -137,6 +137,13 @@ export default function ProductDetailPage() {
   const product = detail;
 
   const images = (product.images as { images?: string[] } | null)?.images ?? [];
+  const videos = (product.images as { videos?: string[] } | null)?.videos ?? [];
+  // Photos first, then videos; the buyer can view everything before buying.
+  const media: { kind: 'image' | 'video'; src: string }[] = [
+    ...images.map((src) => ({ kind: 'image' as const, src })),
+    ...videos.map((src) => ({ kind: 'video' as const, src })),
+  ];
+  const currentMedia = media[activeImage] ?? media[0] ?? null;
   const foodAttrs = product.food_attributes as Record<string, unknown> | null;
   const animal = product.animal_extension as Record<string, any> | null;
   const vendorName = detail.vendor?.vendor_profile?.business_name || 'WMPC Vendor';
@@ -190,15 +197,28 @@ export default function ProductDetailPage() {
           <div className="space-y-3">
             <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
               <div className="relative aspect-square bg-slate-100">
-                {images[0] ? (
-                  <Image
-                    src={images[activeImage] || images[0]}
-                    alt={product.name}
-                    fill
-                    priority
-                    sizes="(max-width: 1024px) 100vw, 50vw"
-                    className="object-contain p-3"
-                  />
+                {currentMedia ? (
+                  currentMedia.kind === 'video' ? (
+                    // eslint-disable-next-line jsx-a11y/media-has-caption -- vendor-uploaded videos have no caption track yet
+                    <video
+                      key={currentMedia.src}
+                      src={currentMedia.src}
+                      controls
+                      playsInline
+                      preload="metadata"
+                      aria-label={`${product.name} video`}
+                      className="absolute inset-0 h-full w-full bg-black object-contain"
+                    />
+                  ) : (
+                    <Image
+                      src={currentMedia.src}
+                      alt={product.name}
+                      fill
+                      priority
+                      sizes="(max-width: 1024px) 100vw, 50vw"
+                      className="object-contain p-3"
+                    />
+                  )
                 ) : (
                   <Image src="/images/marketplace-fallback.png" alt={`${product.name} image coming soon`} fill priority sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover opacity-80" />
                 )}
@@ -210,20 +230,28 @@ export default function ProductDetailPage() {
                 <ApplauseButton targetType="PRODUCT" targetId={product.id} />
               </div>
             </div>
-            {images.length > 1 && (
+            {media.length > 1 && (
               <div className="flex gap-2 overflow-x-auto">
-                {images.map((src, i) => (
-                  <button
-                    key={`${src}:${i}`}
-                    type="button"
-                    onClick={() => setActiveImage(i)}
-                    aria-label={`View image ${i + 1} of ${product.name}`}
-                    aria-pressed={activeImage === i}
-                    className={`relative h-20 w-20 shrink-0 overflow-hidden rounded-xl border-2 bg-slate-100 transition ${activeImage === i ? 'border-primary-600 ring-2 ring-primary-100' : 'border-transparent hover:border-primary-300'}`}
-                  >
-                    <Image src={src} alt="" fill sizes="80px" className="object-contain p-3" />
-                  </button>
-                ))}
+                {media.map((m, i) => {
+                  const nth = media.slice(0, i + 1).filter((x) => x.kind === m.kind).length;
+                  const label = m.kind === 'video' ? `Play video ${nth} of ${product.name}` : `View image ${nth} of ${product.name}`;
+                  return (
+                    <button
+                      key={`${m.kind}:${m.src}:${i}`}
+                      type="button"
+                      onClick={() => setActiveImage(i)}
+                      aria-label={label}
+                      aria-pressed={activeImage === i}
+                      className={`relative h-20 w-20 shrink-0 overflow-hidden rounded-xl border-2 bg-slate-100 transition ${activeImage === i ? 'border-primary-600 ring-2 ring-primary-100' : 'border-transparent hover:border-slate-300'}`}
+                    >
+                      {m.kind === 'video' ? (
+                        <span className="flex h-full w-full items-center justify-center bg-slate-900 text-xs font-bold text-white">▶ Video</span>
+                      ) : (
+                        <Image src={m.src} alt="" fill sizes="80px" className="object-contain p-3" />
+                      )}
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>

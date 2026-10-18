@@ -2257,7 +2257,7 @@
       "name": "OpenAPI 3.1 (REST surface)",
       "path": "backend/docs/windels-platform.openapi.yaml",
       "description": "1,184 paths / 1,548 operations derived from the Express router tree (openapi:check).",
-      "size": 1201274
+      "size": 1201986
     },
     {
       "name": "GraphQL schema (SDL)",

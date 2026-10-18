@@ -1,6 +1,8 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import VariantOptionsEditor, { draftToOptions, emptyVariantDraft, type VariantDraft } from '@/components/products/VariantOptionsEditor';
+import ProductMediaInput, { type ProductMediaDraft } from '@/components/products/ProductMediaInput';
+import api from '@/lib/api';
 
 interface WorkflowField {
   key: string;
@@ -50,12 +52,14 @@ export default function TypedProductBuilder({ type, onBack, onCreated }: Props) 
   const [values, setValues] = useState<Record<string, any>>({});
   const [busy, setBusy] = useState(false);
   const [variantDraft, setVariantDraft] = useState<VariantDraft>(emptyVariantDraft);
+  const [mediaDraft, setMediaDraft] = useState<ProductMediaDraft>({ images: [], videos: [] });
   const [msg, setMsg] = useState('');
   const [result, setResult] = useState<{ product: { id: number; name: string; status: string } } | null>(null);
 
   useEffect(() => {
     setValues({});
     setVariantDraft(emptyVariantDraft);
+    setMediaDraft({ images: [], videos: [] });
     setResult(null);
     setMsg('');
     fetch(`${API}/api/v1/product-types/${type}`, {
@@ -119,40 +123,32 @@ export default function TypedProductBuilder({ type, onBack, onCreated }: Props) 
       setBusy(false);
       return;
     }
+    // Typed image URLs (if the type has an images field) plus uploaded/linked photos, and the videos.
+    const typed = Array.isArray(payload.images) ? (payload.images as string[]) : typeof payload.images === 'string' ? [payload.images] : [];
+    const images = [...typed, ...mediaDraft.images].filter((url, i, all) => all.indexOf(url) === i);
+    const videos = mediaDraft.videos.filter((url, i, all) => all.indexOf(url) === i);
     try {
-      const res = await fetch(`${API}/api/v1/product-types/${type}/products`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('wmpc_access_token')}`,
-        },
-        body: JSON.stringify({ ...payload, publish }),
+      const { data: d } = await api.post(`/product-types/${type}/products`, {
+        ...payload,
+        ...(images.length || videos.length ? { images, videos } : {}),
+        publish,
       });
-      const d = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setMsg(d.error?.message ?? 'Creation failed — check the highlighted fields');
-        setBusy(false);
-        return;
-      }
       const created = d.data;
       let optionsNote = '';
       if (variant.options) {
         // Saved right after create through the product update route (owner-checked).
-        const saved = await fetch(`${API}/api/v1/products/${created.product.id}`, {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${localStorage.getItem('wmpc_access_token')}`,
-          },
-          body: JSON.stringify({ variantOptions: variant.options }),
-        });
-        if (!saved.ok) optionsNote = ' — but the colour/size/weight options could not be saved; add them from Edit';
+        try {
+          await api.put(`/products/${created.product.id}`, { variantOptions: variant.options });
+        } catch {
+          optionsNote = ' — but the colour/size/weight options could not be saved; add them from Edit';
+        }
       }
       setResult(created);
       setMsg(`✅ Created ${created.product.name} as ${created.product.product_type} (${created.product.status})${optionsNote}`);
       onCreated?.(created);
-    } catch {
-      setMsg('Network error — try again');
+    } catch (err) {
+      const message = (err as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message;
+      setMsg(message || 'Creation failed — check the highlighted fields');
     }
     setBusy(false);
   };
@@ -213,6 +209,8 @@ export default function TypedProductBuilder({ type, onBack, onCreated }: Props) 
           </div>
         ))}
       </div>
+
+      <ProductMediaInput value={mediaDraft} onChange={setMediaDraft} disabled={busy} />
 
       {type === 'PHYSICAL' && <VariantOptionsEditor value={variantDraft} onChange={setVariantDraft} disabled={busy} />}
 

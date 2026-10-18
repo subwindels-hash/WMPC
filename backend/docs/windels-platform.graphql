@@ -15033,6 +15033,8 @@ type Mutation {
   product_bulkUploadCsv(input: JSON!): JSON
   """POST /api/v1/products/categories · operationId `product_createCategory` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   product_createCategory(input: JSON!): JSON
+  """POST /api/v1/products/media-upload · operationId `product_uploadProductMedia` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  product_uploadProductMedia(input: JSON!): JSON
   """POST /api/v1/promotions · operationId `promotion_createPromotion` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   promotion_createPromotion(input: JSON!): JSON
   """POST /api/v1/promotions/{id}/apply · operationId `promotion_validateAndApply_2` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
