@@ -20,7 +20,7 @@ import { useMarketplaceHome } from './useMarketplaceHome';
 import type { MarketplaceHomepageConfig } from './types';
 
 function MobileSubscriptionPromo() {
-  return <section className="relative overflow-hidden rounded-xl bg-gradient-to-br from-primary-700 to-primary-950 p-5 text-white"><p className="text-[9px] font-bold uppercase tracking-widest text-primary-200">Vendor subscriptions</p><h2 className="mt-2 text-2xl font-black leading-tight">Support. Save. Succeed.</h2><p className="mt-2 max-w-xs text-xs leading-5 text-primary-100">Subscribe to your favorite vendors and unlock exclusive products, discounts and community perks.</p><Link href="/subscriptions" className="mt-4 inline-flex rounded-lg bg-white px-4 py-2 text-[10px] font-bold text-primary-800">Explore Subscriptions</Link><span className="absolute -bottom-4 right-4 text-8xl text-primary-300/60">♛</span></section>;
+  return <section className="relative overflow-hidden rounded-xl bg-gradient-to-br from-primary-700 to-primary-950 p-5 text-white xl:hidden"><p className="text-[9px] font-bold uppercase tracking-widest text-primary-200">Vendor subscriptions</p><h2 className="mt-2 text-2xl font-black leading-tight">Support. Save. Succeed.</h2><p className="mt-2 max-w-xs text-xs leading-5 text-primary-100">Subscribe to your favorite vendors and unlock exclusive products, discounts and community perks.</p><Link href="/subscriptions" className="mt-4 inline-flex rounded-lg bg-white px-4 py-2 text-[10px] font-bold text-primary-800">Explore Subscriptions</Link><span className="absolute -bottom-4 right-4 text-8xl text-primary-300/60">♛</span></section>;
 }
 
 export default function MarketplaceHome() {
@@ -37,7 +37,7 @@ export default function MarketplaceHome() {
     <MarketplaceHeader categories={data.categories} walletBalance={data.walletBalance}/>
     <MobileCategoryScroller categories={data.categories}/>
     <main className="mx-auto flex max-w-[1540px] flex-col gap-3 px-3 pb-24 pt-3 sm:px-5 xl:pb-10 xl:px-8">
-      {enabled('hero') && <div style={{ order: order('hero', 10) }}><MarketplaceHero categories={data.categories} streams={data.streams} vendors={data.vendors} config={config.hero} loading={loading} between={enabled('nigeriaServices') ? <NigeriaServices/> : null}/><div className="mt-3 grid gap-3 md:grid-cols-2"><MobileSubscriptionPromo/>{enabled('announcements') && <AnnouncementsPanel announcements={data.announcements} loading={loading}/>}</div></div>}
+      {enabled('hero') && <div style={{ order: order('hero', 10) }}><MarketplaceHero categories={data.categories} streams={data.streams} vendors={data.vendors} config={config.hero} loading={loading} between={enabled('nigeriaServices') ? <NigeriaServices/> : null}/><div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-1"><MobileSubscriptionPromo/>{enabled('announcements') && <AnnouncementsPanel announcements={data.announcements} loading={loading}/>}</div></div>}
       {enabled('trust') && <div style={{ order: order('trust', 20) }}><TrustServiceBar/></div>}
       {/* Food vendors sit above the product grid: quick food ordering is a
           top-of-page job on mobile, not a discovery section further down. */}
