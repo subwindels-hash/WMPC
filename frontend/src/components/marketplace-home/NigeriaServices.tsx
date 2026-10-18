@@ -16,6 +16,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
  * form ready to fill.
  */
 const SERVICES = [
+  { type: 'FLIGHT', label: 'Flights', icon: '✈️' },
   { type: 'AIRTIME', label: 'Airtime', icon: '📱' },
   { type: 'DATA', label: 'Data', icon: '📶' },
   { type: 'ELECTRICITY', label: 'Electricity', icon: '⚡' },
@@ -26,7 +27,6 @@ const SERVICES = [
   { type: 'EDUCATION', label: 'School fees', icon: '🎓' },
   { type: 'SMM', label: 'Social media', name: 'Social media marketing', icon: '📣' },
   { type: 'BULK_SMS', label: 'Bulk SMS', icon: '💬' },
-  { type: 'FLIGHT', label: 'Flights', icon: '✈️' },
   { type: 'NIN_BVN', label: 'NIN / BVN', icon: '🪪' },
   { type: 'CAC', label: 'CAC', icon: '🏢' },
   { type: 'TRADEMARK', label: 'Trademark', icon: '™️' },
