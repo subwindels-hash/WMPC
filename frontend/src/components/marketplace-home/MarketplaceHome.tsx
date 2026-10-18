@@ -37,11 +37,10 @@ export default function MarketplaceHome() {
     <MarketplaceHeader categories={data.categories} walletBalance={data.walletBalance}/>
     <MobileCategoryScroller categories={data.categories}/>
     <main className="mx-auto flex max-w-[1540px] flex-col gap-3 px-3 pb-24 pt-3 sm:px-5 xl:pb-10 xl:px-8">
-      {enabled('hero') && <div style={{ order: order('hero', 10) }}><MarketplaceHero categories={data.categories} streams={data.streams} vendors={data.vendors} config={config.hero} loading={loading}/><div className="mt-3 grid gap-3 md:grid-cols-2"><MobileSubscriptionPromo/>{enabled('announcements') && <AnnouncementsPanel announcements={data.announcements} loading={loading}/>}</div></div>}
+      {enabled('hero') && <div style={{ order: order('hero', 10) }}><MarketplaceHero categories={data.categories} streams={data.streams} vendors={data.vendors} config={config.hero} loading={loading}/>{enabled('nigeriaServices') && <div className="mt-3"><NigeriaServices/></div>}<div className="mt-3 grid gap-3 md:grid-cols-2"><MobileSubscriptionPromo/>{enabled('announcements') && <AnnouncementsPanel announcements={data.announcements} loading={loading}/>}</div></div>}
       {enabled('trust') && <div style={{ order: order('trust', 20) }}><TrustServiceBar/></div>}
       {/* Food vendors sit above the product grid: quick food ordering is a
           top-of-page job on mobile, not a discovery section further down. */}
-      {enabled('nigeriaServices') && <div style={{ order: order('nigeriaServices', 15) }}><NigeriaServices/></div>}
       {enabled('foodVendors') && <div style={{ order: order('foodVendors', 25) }}><FoodQuickOrder limit={4}/></div>}
       <div className="grid gap-3 xl:grid-cols-[300px_minmax(0,1fr)]" style={{ order: commerceOrder }}>
         {enabled('popularCategories') && <div style={{ order: order('popularCategories', 30) }}><div className="hidden xl:block"><PopularCategories categories={data.categories} loading={loading} dense/></div><div className="xl:hidden"><PopularCategories categories={data.categories} loading={loading}/></div></div>}
