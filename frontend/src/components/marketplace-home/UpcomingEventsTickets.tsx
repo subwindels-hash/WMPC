@@ -17,13 +17,6 @@ type UpcomingEvent = {
 
 const PROMO_CARDS = [
   {
-    tag: 'LIVE',
-    title: 'Go Live. Grow Faster.',
-    body: 'Vendors, start your live show and reach more customers.',
-    cta: 'Go Live Now',
-    href: 'https://sbx-cc5misuwumo2tgv5.arena.site/live',
-  },
-  {
     tag: 'DIGITAL',
     title: 'Sell Digital Products',
     body: 'Courses, Ebooks, Audios & more. Earn while you sleep.',

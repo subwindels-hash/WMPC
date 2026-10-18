@@ -23,13 +23,13 @@ describe('UpcomingEventsTickets', () => {
     await waitFor(() => expect(screen.getByText(/No upcoming events right now/)).toBeTruthy());
   });
 
-  it('shows LIVE, DIGITAL and RECURRING promo cards with their links', async () => {
+  it('shows DIGITAL and RECURRING promo cards with their links, without the LIVE card', async () => {
     get.mockResolvedValue({ data: { data: [] } });
     render(<UpcomingEventsTickets />);
-    expect(screen.getByText('Go Live. Grow Faster.')).toBeTruthy();
+    expect(screen.queryByText('Go Live. Grow Faster.')).toBeNull();
     expect(screen.getByText('Sell Digital Products')).toBeTruthy();
     expect(screen.getByText('Earn with Subscriptions')).toBeTruthy();
-    expect(screen.getByText('Go Live Now').closest('a')?.getAttribute('href')).toBe('https://sbx-cc5misuwumo2tgv5.arena.site/live');
+    expect(screen.queryByText('Go Live Now')).toBeNull();
     expect(screen.getByText('Start Selling').closest('a')?.getAttribute('href')).toBe('https://sbx-cc5misuwumo2tgv5.arena.site/sell');
     expect(screen.getByText('Learn More').closest('a')?.getAttribute('href')).toBe('https://sbx-cc5misuwumo2tgv5.arena.site/subscriptions');
   });
