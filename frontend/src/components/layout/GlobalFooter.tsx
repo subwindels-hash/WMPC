@@ -79,11 +79,11 @@ export default function GlobalFooter() {
         {/* White hairline dividing the logo row from the trust points. */}
         <div data-testid="footer-brand-divider" aria-hidden="true" className="mt-5 h-px w-full bg-white/25" />
 
-        {/* Trust points stack in a column below the divider. A white line
-            sits directly below the return-policy point, above the others. */}
-        <ul className="mt-4 flex flex-col gap-2 text-xs text-slate-400" aria-label="Marketplace guidance">
+        {/* Trust points stack in a column below the divider. A full-width white
+            line closes the list, under all three points. */}
+        <ul className="mt-4 flex flex-col gap-2 border-b border-white pb-2 text-xs text-slate-400" aria-label="Marketplace guidance" data-testid="footer-guidance-line">
           <li>🛡️ Review return and dispute policies</li>
-          <li data-testid="footer-guidance-line" className="w-full border-t border-white pt-2">🚚 Check delivery availability at checkout</li>
+          <li>🚚 Check delivery availability at checkout</li>
           <li>⭐ Check supplier verification and published reviews</li>
           {isAuthenticated && <li>💰 Wallet, orders &amp; refunds in your dashboard</li>}
         </ul>

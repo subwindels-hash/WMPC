@@ -96,10 +96,11 @@ describe('footer trust row', () => {
     expect(logo.compareDocumentPosition(promises) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(promises.querySelector('a')).toBeNull();
 
-    // A white line sits directly below the return-policy point.
+    // A full-width white line closes the list, under all three points.
     const whiteLine = screen.getByTestId('footer-guidance-line');
-    expect(whiteLine).toHaveClass('border-t', 'border-white');
-    expect(whiteLine.previousElementSibling?.textContent).toBe('🛡️ Review return and dispute policies');
+    expect(whiteLine).toBe(promises);
+    expect(whiteLine).toHaveClass('border-b', 'border-white');
+    expect(promises.lastElementChild?.textContent).toBe('⭐ Check supplier verification and published reviews');
 
     // A white hairline divides the logo row from the trust points.
     const divider = screen.getByTestId('footer-brand-divider');
