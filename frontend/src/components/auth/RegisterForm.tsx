@@ -33,8 +33,8 @@ export default function RegisterForm() {
     const { name, value } = e.target;
     setForm((prev) => {
       const next = { ...prev, [name]: value };
-      // Vendors: picking a country also switches the phone number to that country's calling code.
-      if (name === 'countryCode' && prev.roleName === 'VENDOR') {
+      // Every role: picking a country also switches the phone number to that country's calling code.
+      if (name === 'countryCode') {
         const dial = dialCodeFor(value);
         if (dial) next.phone = swapPhoneDialCode(prev.phone, dial);
       }

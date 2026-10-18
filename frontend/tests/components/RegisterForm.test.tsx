@@ -53,10 +53,18 @@ describe('Create your account page asks the selling question', () => {
     expect((document.getElementById('phone') as HTMLInputElement).value).toBe('+254 8012345678');
   });
 
-  it('leaves the phone number alone for customers', () => {
+  it('changes the phone calling code for customers too', () => {
     render(<RegisterForm />);
     fireEvent.change(document.getElementById('phone') as HTMLInputElement, { target: { name: 'phone', value: '+234 8012345678' } });
     fireEvent.change(document.getElementById('countryCode') as HTMLSelectElement, { target: { name: 'countryCode', value: 'KE' } });
-    expect((document.getElementById('phone') as HTMLInputElement).value).toBe('+234 8012345678');
+    expect((document.getElementById('phone') as HTMLInputElement).value).toBe('+254 8012345678');
+  });
+
+  it('changes the phone calling code for delivery users too', () => {
+    render(<RegisterForm />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Delivery' }));
+    fireEvent.change(document.getElementById('phone') as HTMLInputElement, { target: { name: 'phone', value: '+234 8012345678' } });
+    fireEvent.change(document.getElementById('countryCode') as HTMLSelectElement, { target: { name: 'countryCode', value: 'GH' } });
+    expect((document.getElementById('phone') as HTMLInputElement).value).toBe('+233 8012345678');
   });
 });

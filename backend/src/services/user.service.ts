@@ -68,6 +68,7 @@ export async function getUserProfile(userId: number) {
     firstName: user.first_name,
     lastName: user.last_name,
     phone: user.phone,
+    countryCode: user.country_code,
     avatarUrl: user.avatar_url,
     roleName: user.role.name,
     accountStatus: user.account_status,
@@ -95,13 +96,15 @@ interface UpdateProfileInput {
   firstName?: string;
   lastName?: string;
   phone?: string;
+  countryCode?: string;
   avatarUrl?: string;
 }
 
 export async function updateUserProfile(userId: number, input: UpdateProfileInput) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('user.service'), async (dbtx) => {
+  // The user's OWN row under the user's OWN tenant (same rule as getUserProfile).
+  return withTenantContext(userProfileUserContext(await resolveUserProfileUserTenant(userId)), async (dbtx) => {
   const prisma = dbtx;
 
   const user = await prisma.user.findUnique({ where: { id: userId } });
@@ -115,6 +118,7 @@ export async function updateUserProfile(userId: number, input: UpdateProfileInpu
       ...(input.firstName !== undefined && { first_name: input.firstName }),
       ...(input.lastName !== undefined && { last_name: input.lastName }),
       ...(input.phone !== undefined && { phone: input.phone }),
+      ...(input.countryCode !== undefined && { country_code: input.countryCode.toUpperCase() }),
       ...(input.avatarUrl !== undefined && { avatar_url: input.avatarUrl }),
     },
     include: {
@@ -128,6 +132,7 @@ export async function updateUserProfile(userId: number, input: UpdateProfileInpu
     firstName: updated.first_name,
     lastName: updated.last_name,
     phone: updated.phone,
+    countryCode: updated.country_code,
     avatarUrl: updated.avatar_url,
     roleName: updated.role.name,
     accountStatus: updated.account_status,
