@@ -111,7 +111,7 @@ export default function NigeriaServices() {
         aria-describedby={`${id}-hint`}
         onScroll={updateScroll}
         data-testid="nigeria-services-rail"
-        className="flex flex-nowrap snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain rounded-lg pb-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-700"
+        className="grid grid-cols-3 gap-2 rounded-lg pb-1 sm:grid-cols-6 lg:grid-cols-8 xl:grid-cols-12 focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-700"
       >
         {SERVICES.map((service) => (
           <Link
@@ -119,7 +119,7 @@ export default function NigeriaServices() {
             href={`/services?type=${service.type}`}
             aria-label={'name' in service ? service.name : undefined}
             title={'name' in service ? service.name : service.label}
-            className="group flex w-[88px] shrink-0 snap-start flex-col items-center justify-center gap-1 rounded-lg border border-slate-100 bg-slate-50 px-2 py-2 text-center transition hover:border-emerald-300 hover:bg-emerald-50"
+            className="group flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg border border-slate-100 bg-slate-50 px-2 py-2 text-center transition hover:border-emerald-300 hover:bg-emerald-50"
           >
             <NigeriaServiceIcon type={service.type} />
             <span className="whitespace-nowrap text-[9px] font-semibold leading-3 text-slate-700 group-hover:text-emerald-800">
