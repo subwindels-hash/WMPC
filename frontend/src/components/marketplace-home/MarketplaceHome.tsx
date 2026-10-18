@@ -53,8 +53,9 @@ export default function MarketplaceHome() {
       </div>
       {enabled('moreProducts') && <div style={{ order: order('moreProducts', 45) }}><MoreProducts products={data.products} loading={loading}/></div>}
       {enabled('promotions') && <div style={{ order: order('promotions', 50) }}><PromotionalCards/></div>}
-      {enabled('topVendors') && <div style={{ order: order('topVendors', 60) }}><TopRatedVendors vendors={data.vendors} loading={loading}/></div>}
       {enabled('upcomingEvents') && <div style={{ order: order('upcomingEvents', 65) }}><UpcomingEventsTickets/></div>}
+      {/* Top Rated Vendors is pinned to the end of the page, directly above the footer. */}
+      {enabled('topVendors') && <div style={{ order: 1000 }}><TopRatedVendors vendors={data.vendors} loading={loading}/></div>}
     </main>
     <MobileBottomNavigation walletBalance={data.walletBalance}/>
     <CartDrawer/>
