@@ -13428,6 +13428,8 @@ type Query {
   subscription_myInvoices: JSON
   """GET /api/v1/subscriptions/plans · operationId `subscription_listPlans` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   subscription_listPlans: JSON
+  """GET /api/v1/super-admin/configuration · operationId `superAdminConfiguration_configurationOverview` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  superAdminConfiguration_configurationOverview: JSON
   """GET /api/v1/tax/rules · operationId `taxIntelligence_listRules` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   taxIntelligence_listRules: JSON
   """GET /api/v1/telegram/admin/analytics · operationId `telegram_analytics_2` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -15271,6 +15273,16 @@ type Mutation {
   subscription_resumeSubscription(input: JSON!): JSON
   """POST /api/v1/subscriptions/subscribe · operationId `subscription_subscribe` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   subscription_subscribe(input: JSON!): JSON
+  """PATCH /api/v1/super-admin/configuration/integrations/{id} · operationId `superAdminConfiguration_updateIntegrationConfig` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  superAdminConfiguration_updateIntegrationConfig(id: String!, input: JSON!): JSON
+  """PUT /api/v1/super-admin/configuration/secrets/{key} · operationId `superAdminConfiguration_storeSecret` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  superAdminConfiguration_storeSecret(key: String!, input: JSON!): JSON
+  """PATCH /api/v1/super-admin/configuration/secrets/{key} · operationId `superAdminConfiguration_updateSecretState` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  superAdminConfiguration_updateSecretState(key: String!, input: JSON!): JSON
+  """DELETE /api/v1/super-admin/configuration/secrets/{key} · operationId `superAdminConfiguration_retireSecret` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  superAdminConfiguration_retireSecret(key: String!): JSON
+  """PUT /api/v1/super-admin/configuration/settings/{key} · operationId `superAdminConfiguration_updatePlatformSetting` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  superAdminConfiguration_updatePlatformSetting(key: String!, input: JSON!): JSON
   """POST /api/v1/supply-chain/forecasts · operationId `supplyChain_forecast` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   supplyChain_forecast(input: JSON!): JSON
   """POST /api/v1/supply-chain/optimization · operationId `supplyChain_optimization` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""

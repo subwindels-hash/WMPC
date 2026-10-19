@@ -6254,6 +6254,30 @@ public sealed class WmpcOperations
     public Task<object?> SubscriptionSubscribe(object? body) =>
         _client.Request("POST", "/api/v1/subscriptions/subscribe", body: body);
 
+    /// <summary>GET /api/v1/super-admin/configuration · operationId: superAdminConfiguration_configurationOverview · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SuperAdminConfigurationConfigurationOverview() =>
+        _client.Request("GET", "/api/v1/super-admin/configuration");
+
+    /// <summary>PATCH /api/v1/super-admin/configuration/integrations/{id} · operationId: superAdminConfiguration_updateIntegrationConfig · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SuperAdminConfigurationUpdateIntegrationConfig(string id, object? body) =>
+        _client.Request("PATCH", "/api/v1/super-admin/configuration/integrations/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>PUT /api/v1/super-admin/configuration/secrets/{key} · operationId: superAdminConfiguration_storeSecret · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SuperAdminConfigurationStoreSecret(string key, object? body) =>
+        _client.Request("PUT", "/api/v1/super-admin/configuration/secrets/{key}", new Dictionary<string, object?> { ["key"] = key }, body: body);
+
+    /// <summary>PATCH /api/v1/super-admin/configuration/secrets/{key} · operationId: superAdminConfiguration_updateSecretState · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SuperAdminConfigurationUpdateSecretState(string key, object? body) =>
+        _client.Request("PATCH", "/api/v1/super-admin/configuration/secrets/{key}", new Dictionary<string, object?> { ["key"] = key }, body: body);
+
+    /// <summary>DELETE /api/v1/super-admin/configuration/secrets/{key} · operationId: superAdminConfiguration_retireSecret · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SuperAdminConfigurationRetireSecret(string key) =>
+        _client.Request("DELETE", "/api/v1/super-admin/configuration/secrets/{key}", new Dictionary<string, object?> { ["key"] = key });
+
+    /// <summary>PUT /api/v1/super-admin/configuration/settings/{key} · operationId: superAdminConfiguration_updatePlatformSetting · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SuperAdminConfigurationUpdatePlatformSetting(string key, object? body) =>
+        _client.Request("PUT", "/api/v1/super-admin/configuration/settings/{key}", new Dictionary<string, object?> { ["key"] = key }, body: body);
+
     /// <summary>POST /api/v1/supply-chain/forecasts · operationId: supplyChain_forecast · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> SupplyChainForecast(object? body) =>
         _client.Request("POST", "/api/v1/supply-chain/forecasts", body: body);

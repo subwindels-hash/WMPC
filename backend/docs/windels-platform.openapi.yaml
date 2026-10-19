@@ -402,6 +402,8 @@ tags:
     description: Operations mounted at /api/v1/subscriptions
   - name: Subscription Commerce
     description: Operations mounted at /api/v1/subscription-commerce
+  - name: Super Admin Configuration
+    description: Operations mounted at /api/v1/super-admin
   - name: Supply Chain
     description: Operations mounted at /api/v1/supply-chain
   - name: Tax Intelligence
@@ -31064,6 +31066,134 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/super-admin/configuration:
+    get:
+      operationId: superAdminConfiguration_configurationOverview
+      summary: Configuration overview
+      tags: [Super Admin Configuration]
+      description: Handled by superAdminConfiguration.controller.configurationOverview
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/super-admin/configuration/integrations/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    patch:
+      operationId: superAdminConfiguration_updateIntegrationConfig
+      summary: Update integration config
+      tags: [Super Admin Configuration]
+      description: Handled by superAdminConfiguration.controller.updateIntegrationConfig
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/super-admin/configuration/secrets/{key}:
+    parameters:
+      - name: key
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      operationId: superAdminConfiguration_storeSecret
+      summary: Store secret
+      tags: [Super Admin Configuration]
+      description: Handled by superAdminConfiguration.controller.storeSecret
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    patch:
+      operationId: superAdminConfiguration_updateSecretState
+      summary: Update secret state
+      tags: [Super Admin Configuration]
+      description: Handled by superAdminConfiguration.controller.updateSecretState
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    delete:
+      operationId: superAdminConfiguration_retireSecret
+      summary: Retire secret
+      tags: [Super Admin Configuration]
+      description: Handled by superAdminConfiguration.controller.retireSecret
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/super-admin/configuration/settings/{key}:
+    parameters:
+      - name: key
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      operationId: superAdminConfiguration_updatePlatformSetting
+      summary: Update platform setting
+      tags: [Super Admin Configuration]
+      description: Handled by superAdminConfiguration.controller.updatePlatformSetting
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/supply-chain/forecasts:
     post:

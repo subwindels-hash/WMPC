@@ -9368,6 +9368,42 @@ public final class WmpcOperations
         return client.request("POST", "/api/v1/subscriptions/subscribe", Map.of(), Map.of(), body);
     }
 
+    /** GET /api/v1/super-admin/configuration · operationId: superAdminConfiguration_configurationOverview · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object superAdminConfiguration_configurationOverview()
+    {
+        return client.request("GET", "/api/v1/super-admin/configuration", Map.of(), Map.of(), null);
+    }
+
+    /** PATCH /api/v1/super-admin/configuration/integrations/{id} · operationId: superAdminConfiguration_updateIntegrationConfig · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object superAdminConfiguration_updateIntegrationConfig(String id, String body)
+    {
+        return client.request("PATCH", "/api/v1/super-admin/configuration/integrations/{id}", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** PUT /api/v1/super-admin/configuration/secrets/{key} · operationId: superAdminConfiguration_storeSecret · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object superAdminConfiguration_storeSecret(String key, String body)
+    {
+        return client.request("PUT", "/api/v1/super-admin/configuration/secrets/{key}", WmpcClient.of("key", key), Map.of(), body);
+    }
+
+    /** PATCH /api/v1/super-admin/configuration/secrets/{key} · operationId: superAdminConfiguration_updateSecretState · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object superAdminConfiguration_updateSecretState(String key, String body)
+    {
+        return client.request("PATCH", "/api/v1/super-admin/configuration/secrets/{key}", WmpcClient.of("key", key), Map.of(), body);
+    }
+
+    /** DELETE /api/v1/super-admin/configuration/secrets/{key} · operationId: superAdminConfiguration_retireSecret · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object superAdminConfiguration_retireSecret(String key)
+    {
+        return client.request("DELETE", "/api/v1/super-admin/configuration/secrets/{key}", WmpcClient.of("key", key), Map.of(), null);
+    }
+
+    /** PUT /api/v1/super-admin/configuration/settings/{key} · operationId: superAdminConfiguration_updatePlatformSetting · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object superAdminConfiguration_updatePlatformSetting(String key, String body)
+    {
+        return client.request("PUT", "/api/v1/super-admin/configuration/settings/{key}", WmpcClient.of("key", key), Map.of(), body);
+    }
+
     /** POST /api/v1/supply-chain/forecasts · operationId: supplyChain_forecast · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object supplyChain_forecast(String body)
     {

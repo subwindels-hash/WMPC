@@ -6249,6 +6249,30 @@ class WmpcOperations:
         """POST /api/v1/subscriptions/subscribe · operationId: subscription_subscribe · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/subscriptions/subscribe", body=body)
 
+    def superAdminConfiguration_configurationOverview(self) -> object:
+        """GET /api/v1/super-admin/configuration · operationId: superAdminConfiguration_configurationOverview · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/super-admin/configuration")
+
+    def superAdminConfiguration_updateIntegrationConfig(self, id: str, body: object) -> object:
+        """PATCH /api/v1/super-admin/configuration/integrations/{id} · operationId: superAdminConfiguration_updateIntegrationConfig · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PATCH", "/api/v1/super-admin/configuration/integrations/{id}", path_params={"id": id}, body=body)
+
+    def superAdminConfiguration_storeSecret(self, key: str, body: object) -> object:
+        """PUT /api/v1/super-admin/configuration/secrets/{key} · operationId: superAdminConfiguration_storeSecret · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PUT", "/api/v1/super-admin/configuration/secrets/{key}", path_params={"key": key}, body=body)
+
+    def superAdminConfiguration_updateSecretState(self, key: str, body: object) -> object:
+        """PATCH /api/v1/super-admin/configuration/secrets/{key} · operationId: superAdminConfiguration_updateSecretState · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PATCH", "/api/v1/super-admin/configuration/secrets/{key}", path_params={"key": key}, body=body)
+
+    def superAdminConfiguration_retireSecret(self, key: str) -> object:
+        """DELETE /api/v1/super-admin/configuration/secrets/{key} · operationId: superAdminConfiguration_retireSecret · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("DELETE", "/api/v1/super-admin/configuration/secrets/{key}", path_params={"key": key})
+
+    def superAdminConfiguration_updatePlatformSetting(self, key: str, body: object) -> object:
+        """PUT /api/v1/super-admin/configuration/settings/{key} · operationId: superAdminConfiguration_updatePlatformSetting · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PUT", "/api/v1/super-admin/configuration/settings/{key}", path_params={"key": key}, body=body)
+
     def supplyChain_forecast(self, body: object) -> object:
         """POST /api/v1/supply-chain/forecasts · operationId: supplyChain_forecast · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/supply-chain/forecasts", body=body)

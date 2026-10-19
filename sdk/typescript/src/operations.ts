@@ -7802,6 +7802,36 @@ export class WmpcOperations {
     return this.client.request('/api/v1/subscriptions/subscribe', { method: 'POST', body });
   }
 
+  /** GET /api/v1/super-admin/configuration · operationId: superAdminConfiguration_configurationOverview · requires bearer JWT (tenant scoping server-side via RLS) */
+  async superAdminConfiguration_configurationOverview(): Promise<unknown> {
+    return this.client.request('/api/v1/super-admin/configuration', { method: 'GET' });
+  }
+
+  /** PATCH /api/v1/super-admin/configuration/integrations/{id} · operationId: superAdminConfiguration_updateIntegrationConfig · requires bearer JWT (tenant scoping server-side via RLS) */
+  async superAdminConfiguration_updateIntegrationConfig(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/super-admin/configuration/integrations/{id}', { method: 'PATCH', pathParams: { id }, body });
+  }
+
+  /** PUT /api/v1/super-admin/configuration/secrets/{key} · operationId: superAdminConfiguration_storeSecret · requires bearer JWT (tenant scoping server-side via RLS) */
+  async superAdminConfiguration_storeSecret(key: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/super-admin/configuration/secrets/{key}', { method: 'PUT', pathParams: { key }, body });
+  }
+
+  /** PATCH /api/v1/super-admin/configuration/secrets/{key} · operationId: superAdminConfiguration_updateSecretState · requires bearer JWT (tenant scoping server-side via RLS) */
+  async superAdminConfiguration_updateSecretState(key: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/super-admin/configuration/secrets/{key}', { method: 'PATCH', pathParams: { key }, body });
+  }
+
+  /** DELETE /api/v1/super-admin/configuration/secrets/{key} · operationId: superAdminConfiguration_retireSecret · requires bearer JWT (tenant scoping server-side via RLS) */
+  async superAdminConfiguration_retireSecret(key: string): Promise<unknown> {
+    return this.client.request('/api/v1/super-admin/configuration/secrets/{key}', { method: 'DELETE', pathParams: { key } });
+  }
+
+  /** PUT /api/v1/super-admin/configuration/settings/{key} · operationId: superAdminConfiguration_updatePlatformSetting · requires bearer JWT (tenant scoping server-side via RLS) */
+  async superAdminConfiguration_updatePlatformSetting(key: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/super-admin/configuration/settings/{key}', { method: 'PUT', pathParams: { key }, body });
+  }
+
   /** POST /api/v1/supply-chain/forecasts · operationId: supplyChain_forecast · requires bearer JWT (tenant scoping server-side via RLS) */
   async supplyChain_forecast(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/supply-chain/forecasts', { method: 'POST', body });

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, FormEvent } from 'react';
+import Link from 'next/link';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import Card from '@/components/ui/Card';
@@ -22,6 +23,105 @@ interface AdminRow {
   lastName: string;
   roleName: string;
   accountStatus: string;
+}
+
+
+interface ConfigurationSummaryData {
+  summary: {
+    total: number;
+    ready: number;
+    incomplete: number;
+    disabled: number;
+    storedUnusable: number;
+    environmentOnly: number;
+    unavailable: string[];
+  };
+  vault: { keyConfigured: boolean; keySource: string | null };
+  integrations: Array<{ id: string; label: string; state: string }>;
+}
+
+/**
+ * The dashboard's configuration card: enough to answer "is anything broken?"
+ * without leaving the page, and a link into the screen that fixes it. A failure
+ * here must never take down the admin table above, so it degrades to a plain
+ * message rather than throwing.
+ */
+function ConfigurationSummary() {
+  const [data, setData] = useState<ConfigurationSummaryData | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    api
+      .get('/super-admin/configuration')
+      .then((res) => {
+        if (active) setData(res.data.data as ConfigurationSummaryData);
+      })
+      .catch(() => {
+        if (active) setFailed(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const needsAttention = data
+    ? data.integrations.filter((i) => i.state === 'stored_unusable' || i.state === 'incomplete')
+    : [];
+
+  return (
+    <Card title="Configuration" subtitle="API integrations and platform-wide settings">
+      {failed && (
+        <p className="text-sm text-gray-500">
+          Configuration status could not be loaded.{' '}
+          <Link href="/dashboard/super-admin/configuration" className="font-medium text-primary-700 hover:underline">
+            Open Configuration
+          </Link>
+        </p>
+      )}
+
+      {!failed && !data && <p className="text-sm text-gray-400">Checking integrations…</p>}
+
+      {data && (
+        <div className="space-y-3">
+          {!data.vault.keyConfigured && (
+            <p className="rounded bg-red-50 px-3 py-2 text-sm text-red-700">
+              No vault master key is configured — API credentials cannot be stored or read.
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2 text-sm">
+            <Badge variant="success">{data.summary.ready} ready</Badge>
+            <Badge variant="warning">{data.summary.incomplete} not configured</Badge>
+            <Badge variant="default">{data.summary.disabled} switched off</Badge>
+            <Badge variant={data.summary.storedUnusable ? 'danger' : 'default'}>{data.summary.storedUnusable} unreadable</Badge>
+            <Badge variant="info">{data.summary.environmentOnly} set by deployment</Badge>
+          </div>
+          {needsAttention.length > 0 ? (
+            <div className="text-sm text-gray-600">
+              <p className="font-medium text-gray-900">Needs attention</p>
+              <ul className="mt-1 list-disc pl-5">
+                {needsAttention.slice(0, 6).map((integration) => (
+                  <li key={integration.id}>
+                    {integration.label}
+                    {integration.state === 'stored_unusable' ? ' — a credential cannot be decrypted' : ' — not configured'}
+                  </li>
+                ))}
+              </ul>
+              {needsAttention.length > 6 && <p className="mt-1 text-xs text-gray-400">and {needsAttention.length - 6} more…</p>}
+            </div>
+          ) : (
+            <p className="text-sm text-gray-600">Every registered API has what it needs.</p>
+          )}
+          <Link
+            href="/dashboard/super-admin/configuration"
+            className="inline-block text-sm font-medium text-primary-700 hover:underline"
+          >
+            Open Configuration →
+          </Link>
+        </div>
+      )}
+    </Card>
+  );
 }
 
 export default function SuperAdminDashboard() {
@@ -193,13 +293,8 @@ export default function SuperAdminDashboard() {
           {/* Session 4 — Location system controls (Steps 34–35, Session 10 seam) */}
           <LocationSystemControls />
 
-          {/* Global Settings Placeholder */}
-          <Card title="Global Settings" subtitle="Platform-wide configuration">
-            <p className="text-sm text-gray-500">
-              Commission rates, feature flags, location management, and payment gateway configuration
-              will be configured here. These features are built in Sessions 2–10.
-            </p>
-          </Card>
+          {/* Configuration — live API + settings summary (full screen at /dashboard/super-admin/configuration) */}
+          <ConfigurationSummary />
         </div>
       </DashboardLayout>
     </ProtectedRoute>
