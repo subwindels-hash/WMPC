@@ -8,11 +8,12 @@ import { ChristmasHero } from '@/components/christmas-home/ChristmasHero';
 import { EnterpriseHero } from '@/components/enterprise-home/EnterpriseHero';
 
 /**
- * On a phone the slide arrows used to be `absolute` in the top corner of the
- * artwork, directly on top of the eyebrow and headline. These tests keep the
- * layout honest: every control must be in the normal flow until a breakpoint
- * that has room for it, and no piece of the write-up may be clipped or hidden
- * at the smallest viewport.
+ * The slide controls used to float over the artwork, on top of the eyebrow and
+ * headline (and, once they were only moved on phones, they still covered the
+ * copy on tablets). They are now a real bar *below* the slide at every screen
+ * size. These tests keep that contract: no control may be taken out of the
+ * flow at any breakpoint, every control must come after the write-up in the
+ * document, and no part of the write-up may be clipped or hidden.
  */
 
 type HeroCase = {
@@ -64,35 +65,44 @@ const HEROES: HeroCase[] = [
   },
 ];
 
-/** Base-breakpoint (`absolute`) means "out of the flow on phones". */
-function isOutOfFlow(className: string) {
-  return className.split(/\s+/).includes('absolute');
+const ARROW = /^(previous|next) (campaign|promotion)$/i;
+
+function arrows() {
+  return screen.getAllByRole('button').filter(button => ARROW.test(button.getAttribute('aria-label') ?? ''));
 }
 
-describe('hero sliders keep their controls out of the write-up', () => {
+/** `absolute` at any breakpoint takes the control out of the slide's flow. */
+function isOutOfFlow(className: string) {
+  return className.split(/\s+/).some(token => /^(sm|md|lg|xl|2xl)?:?absolute$/.test(token));
+}
+
+describe('hero sliders keep their controls below the write-up', () => {
   for (const hero of HEROES) {
-    it(`${hero.name}: arrows are in the flow at the phone breakpoint`, () => {
+    it(`${hero.name}: arrows stay in the layout flow at every breakpoint`, () => {
       hero.render();
-      const controls = [
-        ...screen.queryAllByRole('button', { name: /previous (campaign|promotion)/i }),
-        ...screen.queryAllByRole('button', { name: /next (campaign|promotion)/i }),
-      ];
+      const controls = arrows();
       expect(controls.length).toBeGreaterThanOrEqual(2);
       for (const control of controls) {
         expect(isOutOfFlow(control.className)).toBe(false);
+        expect(control.className.split(/\s+/)).not.toContain('contents');
       }
     });
 
-    it(`${hero.name}: every arrow is only pinned from a wider breakpoint`, () => {
+    it(`${hero.name}: the control bar comes after the heading and description`, () => {
       hero.render();
-      const controls = screen.getAllByRole('button').filter(button => /previous (campaign|promotion)|next (campaign|promotion)/i.test(button.getAttribute('aria-label') ?? ''));
-      for (const control of controls) {
-        const tokens = control.className.split(/\s+/);
-        expect(tokens.some(token => /^(sm|md|lg|xl):absolute$/.test(token))).toBe(true);
-        // Pinned controls must also outrank the copy layer (z-10), otherwise the
-        // arrows would be painted behind the very text they used to cover.
-        expect(tokens).toContain('z-20');
+      const heading = screen.getByRole('heading', { level: 1, name: hero.heading });
+      const description = screen.getByText(hero.description);
+      for (const control of arrows()) {
+        // DOCUMENT_POSITION_FOLLOWING — the control is rendered after the copy.
+        expect(heading.compareDocumentPosition(control) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(description.compareDocumentPosition(control) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       }
+    });
+
+    it(`${hero.name}: every arrow shares one control bar`, () => {
+      hero.render();
+      const parents = new Set(arrows().map(control => control.parentElement));
+      expect(parents.size).toBe(1);
     });
 
     it(`${hero.name}: the whole write-up is rendered and never truncated`, () => {

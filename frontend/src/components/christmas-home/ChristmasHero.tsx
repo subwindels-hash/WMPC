@@ -95,7 +95,7 @@ export function ChristmasHero({ config, loading = false }: { config?: ChristmasH
   return (
     <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]" aria-label="Christmas campaigns">
       <div
-        className="relative min-h-[22rem] overflow-hidden rounded-3xl bg-[#07240f] shadow-2xl ring-1 ring-emerald-900/40 sm:min-h-[26rem]"
+        className="relative flex flex-col overflow-hidden rounded-3xl bg-[#07240f] shadow-2xl ring-1 ring-emerald-900/40"
         aria-roledescription="carousel"
         aria-label="Christmas hero carousel"
         onMouseEnter={() => setPaused(true)}
@@ -127,7 +127,7 @@ export function ChristmasHero({ config, loading = false }: { config?: ChristmasH
         <div className="absolute inset-0 bg-gradient-to-r from-[#04170a]/95 via-[#07240f]/72 to-transparent" />
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_78%_28%,rgba(255,196,84,0.30),transparent_58%)]" aria-hidden="true" />
 
-        <div className="relative z-10 flex min-h-[22rem] flex-col justify-center px-6 py-10 sm:min-h-[26rem] sm:px-10 lg:px-14">
+        <div className="relative z-10 flex min-h-[18rem] flex-1 flex-col justify-center px-6 py-10 sm:min-h-[22rem] sm:px-10 lg:px-14">
           <div className="min-w-0 max-w-full sm:max-w-xl">
             <p className="inline-flex max-w-full items-center gap-2 break-words rounded-full bg-white/10 px-3 py-1 text-[9px] font-black uppercase tracking-[0.22em] text-amber-200 ring-1 ring-amber-300/30 backdrop-blur">
               {slide.eyebrow || 'WMPC CHRISTMAS'}
@@ -161,17 +161,16 @@ export function ChristmasHero({ config, loading = false }: { config?: ChristmasH
 
         {slides.length > 1 && (
           <>
-            {/* Phones: the controls sit under the copy, never on top of it.
-                md+ has room to float them in the corners of the artwork. */}
-            <div className="relative z-20 mt-1 flex items-center justify-center gap-3 px-6 pb-5 md:contents">
-              <button onClick={() => setIndex(value => (value - 1 + slides.length) % slides.length)} aria-label="Previous campaign" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur transition hover:bg-black/60 md:absolute md:right-[3.375rem] md:top-3 md:h-9 md:w-9 z-20"><MarketplaceIcon name="chevronLeft" className="h-4 w-4" /></button>
-              <div className="z-20 flex items-center gap-2 md:absolute md:bottom-4 md:left-1/2 md:-translate-x-1/2">
+            {/* Controls sit in a bar below the slide at every screen size. */}
+            <div className="relative z-20 flex items-center justify-center gap-3 border-t border-amber-300/15 bg-black/30 px-6 py-2.5 backdrop-blur">
+              <button onClick={() => setIndex(value => (value - 1 + slides.length) % slides.length)} aria-label="Previous campaign" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/30"><MarketplaceIcon name="chevronLeft" className="h-4 w-4" /></button>
+              <div className="flex items-center gap-2">
                 {slides.map((_, dot) => (
                   <button key={dot} onClick={() => setIndex(dot)} aria-label={`Show campaign ${dot + 1}`} aria-current={dot === index ? 'true' : undefined} className={`h-1.5 rounded-full transition-all ${dot === index ? 'w-7 bg-amber-300' : 'w-1.5 bg-white/50 hover:bg-white/80'}`} />
                 ))}
               </div>
-              <button onClick={() => setIndex(value => (value + 1) % slides.length)} aria-label="Next campaign" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur transition hover:bg-black/60 md:absolute md:right-3 md:top-3 md:h-9 md:w-9 z-20"><MarketplaceIcon name="chevronRight" className="h-4 w-4" /></button>
-              <button onClick={() => setPaused(value => !value)} aria-label={paused ? 'Resume carousel' : 'Pause carousel'} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur transition hover:bg-black/60 md:absolute md:right-[6rem] md:top-3 md:h-9 md:w-9 z-20">
+              <button onClick={() => setIndex(value => (value + 1) % slides.length)} aria-label="Next campaign" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/30"><MarketplaceIcon name="chevronRight" className="h-4 w-4" /></button>
+              <button onClick={() => setPaused(value => !value)} aria-label={paused ? 'Resume carousel' : 'Pause carousel'} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/30">
                 {paused ? <MarketplaceIcon name="play" className="h-3.5 w-3.5" /> : <span className="flex gap-0.5" aria-hidden="true"><span className="h-2.5 w-0.5 rounded bg-white" /><span className="h-2.5 w-0.5 rounded bg-white" /></span>}
               </button>
             </div>

@@ -112,10 +112,10 @@ export function EnterpriseHero({ config, loading = false }: { config?: Enterpris
   const slide = slides[index];
 
   return (
-    <section className="relative overflow-hidden rounded-2xl bg-slate-950 shadow-lg" aria-roledescription="carousel" aria-label="Marketplace campaigns">
+    <section className="relative flex flex-col overflow-hidden rounded-2xl bg-slate-950 shadow-lg" aria-roledescription="carousel" aria-label="Marketplace campaigns">
       <Image src={slide.image} alt={`${slide.heading} — featured products from trusted WMPC sellers`} fill priority sizes="(max-width: 1024px) 100vw, 94vw" className="object-cover object-center" />
       <div className="absolute inset-0 bg-gradient-to-r from-slate-950/95 via-slate-950/75 to-slate-950/25" />
-      <div className="relative z-10 flex flex-col justify-center px-6 py-10 sm:px-12 sm:py-14 lg:px-16" style={{ minHeight: '300px' }}>
+      <div className="relative z-10 flex min-h-[280px] flex-1 flex-col justify-center px-6 py-10 sm:px-12 sm:py-14 lg:px-16">
         <div className="min-w-0 max-w-full sm:max-w-xl">
           {slide.badge && <span className="inline-flex max-w-full items-center gap-1.5 break-words rounded-full bg-white/15 px-3 py-1 text-[9px] font-black uppercase tracking-widest text-white backdrop-blur">{slide.badge}</span>}
           <p className="mt-4 break-words text-[10px] font-black uppercase tracking-[0.25em] text-primary-300">{slide.eyebrow}</p>
@@ -130,12 +130,11 @@ export function EnterpriseHero({ config, loading = false }: { config?: Enterpris
           </div>
         </div>
       </div>
-      {/* Controls join the layout below lg — where the text column has grown
-          wide enough for the side arrows to sit clear of it, they float. */}
-      <div className="relative z-20 mt-1 flex items-center justify-center gap-4 px-6 pb-5 lg:contents">
-        <button onClick={() => setIndex(value => (value - 1 + slides.length) % slides.length)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur transition hover:bg-white/30 lg:absolute lg:left-3 lg:top-1/2 lg:-translate-y-1/2 z-20" aria-label="Previous campaign"><MarketplaceIcon name="chevronLeft" className="h-5 w-5" /></button>
-        <div className="z-20 flex items-center gap-2 lg:absolute lg:bottom-5 lg:left-1/2 lg:-translate-x-1/2">{slides.map((_, dot) => <button key={dot} onClick={() => setIndex(dot)} aria-label={`Show campaign ${dot + 1}`} aria-current={dot === index ? 'true' : undefined} className={`h-1.5 rounded-full transition-all ${dot === index ? 'w-6 bg-primary-400' : 'w-1.5 bg-white/50'}`} />)}</div>
-        <button onClick={() => setIndex(value => (value + 1) % slides.length)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur transition hover:bg-white/30 lg:absolute lg:right-3 lg:top-1/2 lg:-translate-y-1/2 z-20" aria-label="Next campaign"><MarketplaceIcon name="chevronRight" className="h-5 w-5" /></button>
+      {/* Controls sit in a bar below the slide at every screen size. */}
+      <div className="relative z-20 flex items-center justify-center gap-4 border-t border-white/10 bg-black/30 px-6 py-2.5 backdrop-blur">
+        <button onClick={() => setIndex(value => (value - 1 + slides.length) % slides.length)} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/30" aria-label="Previous campaign"><MarketplaceIcon name="chevronLeft" className="h-5 w-5" /></button>
+        <div className="flex items-center gap-2">{slides.map((_, dot) => <button key={dot} onClick={() => setIndex(dot)} aria-label={`Show campaign ${dot + 1}`} aria-current={dot === index ? 'true' : undefined} className={`h-1.5 rounded-full transition-all ${dot === index ? 'w-6 bg-primary-400' : 'w-1.5 bg-white/50'}`} />)}</div>
+        <button onClick={() => setIndex(value => (value + 1) % slides.length)} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/30" aria-label="Next campaign"><MarketplaceIcon name="chevronRight" className="h-5 w-5" /></button>
       </div>
     </section>
   );
