@@ -37,7 +37,7 @@ function AdCard({ ad }: { ad: HeroAd }) {
   return (
     <Link
       href={ad.href}
-      className="group relative flex h-[150px] min-h-0 w-full flex-col justify-between overflow-hidden rounded-xl bg-slate-900 p-4 text-white shadow-md transition hover:-translate-y-0.5 hover:shadow-lg sm:h-[164px] md:h-auto md:flex-1"
+      className="group relative flex h-full min-h-[150px] w-full flex-col justify-between overflow-hidden rounded-xl bg-slate-900 p-4 text-white shadow-md transition hover:-translate-y-0.5 hover:shadow-lg sm:min-h-[164px] md:min-h-0 md:flex-1"
     >
       <Image
         src={ad.image}
@@ -67,13 +67,20 @@ function AdCard({ ad }: { ad: HeroAd }) {
   );
 }
 
-/** Two stacked image ad banners beside the hero slider, sized to match the slider height (clamp(240px,40vh,340px)). */
+/**
+ * Two stacked image ad banners beside the hero slider.
+ *
+ * Height is owned by the slider, never by this column: from md up the wrapper
+ * stretches both grid cells to one row height (`md:items-stretch`), so the two
+ * banners always fill exactly the slider height instead of leaving dead space
+ * under a fixed-height box.
+ */
 export default function HeroAdBanners({ ads = DEFAULT_HERO_ADS }: { ads?: readonly HeroAd[] }) {
   const [top, bottom] = ads;
   return (
     <aside
       aria-label="Advertisements"
-      className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 md:flex md:h-[clamp(240px,40vh,340px)] md:flex-col"
+      className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 md:flex md:h-full md:min-h-0 md:flex-col"
     >
       {top && <AdCard ad={top} />}
       {bottom && <AdCard ad={bottom} />}
