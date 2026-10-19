@@ -117,6 +117,12 @@ describe('header-to-AI search handoff', () => {
     mocks.post.mockResolvedValue({ data: { data: { matches: [] } } });
     render(<AiSearchAssistant initialQuery="business stationery" autoRun />);
     await waitFor(() => expect(mocks.post).toHaveBeenCalledWith('/recommendations/assistant', { query: 'business stationery', limit: 12 }));
-    expect(await screen.findByText(/No matches found for/)).toHaveTextContent('business stationery');
+    // The empty state is announced, names the query that was actually searched
+    // and stays empty — an empty result must never be padded with demo matches.
+    const empty = await screen.findByRole('status');
+    expect(empty).toHaveTextContent(/No product or vendor matches found for/i);
+    expect(empty).toHaveTextContent('business stationery');
+    expect(screen.queryByText(/real products? matched from the WMPC catalog/i)).not.toBeInTheDocument();
+    expect(mocks.post).toHaveBeenCalledTimes(1);
   });
 });

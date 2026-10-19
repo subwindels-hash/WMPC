@@ -138,7 +138,7 @@ export default function AiSearchAssistant({ initialQuery = '', autoRun = false }
       )}
 
       {searchedEmpty && (
-        <p className="mt-3 text-sm text-gray-500">
+        <p role="status" className="mt-3 text-sm text-gray-500">
           No product or vendor matches found for “{query.trim()}” — try a different description.
         </p>
       )}
