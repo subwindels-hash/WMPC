@@ -157,7 +157,7 @@ export default function GlobalMenu() {
             >
               {CURRENCIES.map((item) => (
                 <option key={item.code} value={item.code} className="bg-slate-900 text-white">
-                  {item.code} ({item.symbol})
+                  {item.code} ({item.symbol}) · {item.label}
                 </option>
               ))}
             </select>
@@ -174,7 +174,7 @@ export default function GlobalMenu() {
             >
               {LANGUAGES.map((item) => (
                 <option key={item.code} value={item.code} className="bg-slate-900 text-white">
-                  {item.label}
+                  {item.label} ({item.code.toUpperCase()})
                 </option>
               ))}
             </select>

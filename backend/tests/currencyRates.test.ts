@@ -34,7 +34,11 @@ describe('currency rates — reference FX service', () => {
 
   it('matches the frontend fallback table (contract symmetry)', () => {
     const table = REFERENCE_CURRENCY_RATES.map((rate) => rate.code).sort();
-    expect(table).toEqual(['AED', 'CNY', 'EUR', 'GBP', 'GHS', 'KES', 'NGN', 'USD', 'ZAR']);
+    expect(table).toEqual([
+      'AED', 'AUD', 'BRL', 'CAD', 'CHF', 'CNY', 'EGP', 'ETB', 'EUR', 'GBP',
+      'GHS', 'INR', 'JPY', 'KES', 'MAD', 'NGN', 'RWF', 'SAR', 'SGD', 'TRY',
+      'TZS', 'UGX', 'USD', 'XAF', 'XOF', 'ZAR',
+    ]);
   });
 });
 
