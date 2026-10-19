@@ -42,10 +42,11 @@ function CurrencySelector() {
         {code}<MarketplaceIcon name="chevronDown" className="h-3.5 w-3.5 text-slate-400" />
       </button>
       {open && (
-        <div className="absolute right-0 top-full z-[80] mt-1 max-h-72 w-52 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xl">
+        <div className="absolute right-0 top-full z-[80] mt-1 max-h-72 w-36 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xl">
           {CURRENCIES.map(currency => (
             <button key={currency.code} onClick={() => { saveCurrency(currency.code); setOpen(false); }} className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-xs font-semibold ${currency.code === code ? 'bg-primary-50 text-primary-700' : 'text-slate-700 hover:bg-slate-50'}`}>
-              {currency.label}<span className="text-[10px] text-slate-400">{currency.symbol}</span>
+              <span>{currency.symbol}</span>
+              <span>{currency.code}</span>
             </button>
           ))}
         </div>

@@ -64,6 +64,8 @@ describe('GlobalMenu three-line mega menu', () => {
     const helpLink = screen.getByRole('link', { name: 'Help' });
     expect(currencySelect.compareDocumentPosition(helpLink) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(languageSelect.compareDocumentPosition(helpLink) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const ngnOption = Array.from((currencySelect as HTMLSelectElement).options).find((opt) => opt.value === 'NGN');
+    expect(ngnOption?.textContent).toBe('₦ NGN');
     fireEvent.change(currencySelect, { target: { value: 'USD' } });
     expect((currencySelect as HTMLSelectElement).value).toBe('USD');
     fireEvent.change(languageSelect, { target: { value: 'fr' } });
