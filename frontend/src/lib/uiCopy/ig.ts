@@ -425,4 +425,153 @@ Ask Windels AI\tJụọ Windels AI
 Become a Seller\tBụrụ onye na-ere ahịa
 Sign Out\tPụọ
 Ends in\tNa-akwụsị na
+Browse verified products from trusted vendors across every WMPC category, with buyer protection and tracked delivery.\tNyochaa ngwaahịa akwadoro site n'aka ndị na-ere ahịa a tụkwasịrị obi n'ụdị WMPC niile, na nchekwa onye ahịa na nnyefe a na-eso.
+Explore every marketplace department — electronics, fashion, home, beauty, agriculture, services and more.\tNyochaa ngalaba ahịa ọ bụla — eletrọniki, ejiji, ụlọ, ịma mma, ọrụ ugbo, ọrụ na ndị ọzọ.
+Live discounts, flash sales and limited-time offers from verified WMPC vendors.\tMbelata ozugbo, ire ngwa ngwa na onyinye oge nwere oke site n'aka ndị na-ere WMPC akwadoro.
+Discover verified storefronts, local sellers and global brands trading on WMPC.\tChọpụta ụlọ ahịa akwadoro, ndị na-ere ahịa obodo na akara ụwa na-azụ ahịa na WMPC.
+Order hot meals, local dishes, groceries and drinks from verified food vendors near you with quick local delivery.\tNye nri ọkụ, nri obodo, ngwa ahịa na ihe ọṅụṅụ site n'aka ndị na-ere nri akwadoro dị nso, na nnyefe ngwa ngwa.
+Buy, send and redeem WMPC gift cards for birthdays, celebrations and corporate rewards.\tZụta, zipu ma gbanwee kaadị onyinye WMPC maka ụbọchị ọmụmụ, mmemme na ụgwọ ọrụ ụlọ ọrụ.
+Subscribe to vendors, services and membership plans with flexible recurring billing.\tDebanye aha na ndị na-ere ahịa, ọrụ na atụmatụ ndị otu na ụgwọ ugboro ugboro na-agbanwe agbanwe.
+Watch live shopping shows, product launches and creator events — then buy while you watch.\tLelee ihe ngosi ịzụ ahịa ndụ, mwepụta ngwaahịa na mmemme ndị na-emepụta ihe — zụta ka ị na-ele.
+Discover conferences, concerts, workshops and virtual events with secure ticket checkout.\tChọpụta nnọkọ, egwu, nkuzi na mmemme mebere na ịkwụ ụgwọ tiketi echekwara.
+Search the full WMPC catalogue by text, voice or image across products, vendors and services.\tChọọ na katalọgụ WMPC niile site na ederede, olu ma ọ bụ onyonyo n'ime ngwaahịa, ndị na-ere ahịa na ọrụ.
+Personalised product discovery powered by your shopping activity and WMPC recommendations.\tNchọpụta ngwaahịa nkeonwe dabere na ọrụ ịzụ ahịa gị na ndụmọdụ WMPC.
+Buy livestock, poultry, aquaculture and farm supplies from verified agricultural vendors.\tZụta anụ ụlọ, ọkụkọ, azụ na ihe ọrụ ugbo site n'aka ndị na-ere ọrụ ugbo akwadoro.
+Split eligible purchases into installments with transparent schedules and no hidden fees.\tKewaa ịzụta ruru eru n'ụgwọ ntakịrị na nhazi doro anya na enweghị ụgwọ zoro ezo.
+Book appointments, consultations, services and experiences from WMPC professionals.\tDebe nhọpụta, ndụmọdụ, ọrụ na ahụmịhe site n'aka ndị ọkachamara WMPC.
+Shop across WMPC’s federated marketplace network and regional storefronts.\tZụta n'ime netwọk ahịa WMPC jikọtara na ụlọ ahịa mpaghara.
+Review items saved on this device before secure checkout.\tLelee ihe ndị echekwara na ngwaọrụ a tupu ịkwụ ụgwọ echekwara.
+Professional services, utilities, digital products and everyday essentials in one place.\tỌrụ ọkachamara, ọrụ ọha, ngwaahịa dijitalụ na ihe ndị dị mkpa kwa ụbọchị n'otu ebe.
+Search multi-airline fares and book secure flight itineraries with WMPC protection.\tTụnyere ọnụ ahịa ụgbọ elu dị iche iche ma debe njem ụgbọ elu echekwara na nchekwa WMPC.
+Make secure in-app voice calls to vendors, creators and support teams.\tKpọọ oku olu echekwara n'ime ngwa gaa na ndị na-ere ahịa, ndị na-emepụta ihe na otu nkwado.
+Wholesale sourcing, request-for-quote workflows and enterprise procurement on WMPC.\tỊzụta nnukwu, arịrịọ maka ọnụ ahịa na ịzụta ụlọ ọrụ na WMPC.
+Plan, approve and track business purchasing with policy-controlled procurement workflows.\tHazie, kwado ma soro ịzụta azụmahịa na usoro ịzụta amụma na-achịkwa.
+Connect with delivery partners and manage fulfilment across the WMPC logistics network.\tJikọọ na ndị mmekọ nnyefe ma jikwaa mmezu n'ime netwọk njem WMPC.
+Track deliveries, manage shipment jobs and monitor fulfilment performance.\tSoro nnyefe, jikwaa ọrụ mbupu ma nyochaa arụmọrụ mmezu.
+Courses, learning paths and professional certifications for buyers, creators and vendors.\tIhe ọmụmụ, ụzọ mmụta na asambodo ọkachamara maka ndị na-azụ ahịa, ndị na-emepụta ihe na ndị na-ere ahịa.
+Access purchased ebooks, courses, downloads and licensed digital assets.\tNweta akwụkwọ dijitalụ, ihe ọmụmụ, nbudata na akụ dijitalụ nwere ikike ị zụtara.
+Order managed social media growth services with transparent pricing and live order tracking.\tNye ọrụ uto mgbasa ozi ọha a na-ejikwa, na ọnụ ahịa doro anya na nsochi iwu ozugbo.
+Shop, track orders and manage your WMPC account inside the Telegram mini app.\tZụta, soro iwu ma jikwaa akaụntụ WMPC gị n'ime obere ngwa Telegram.
+Browse gift cards from connected global brands with secure delivery and settlement.\tNyochaa kaadị onyinye sitere na akara ụwa jikọtara na nnyefe na nhazi echekwara.
+Buy gift cards from international brands and have them delivered instantly.\tZụta kaadị onyinye sitere na akara mba ụwa ma nye ha ozugbo.
+Open your storefront, list products and reach buyers across Nigeria and worldwide.\tMepee ụlọ ahịa gị, depụta ngwaahịa ma ruo ndị na-azụ ahịa na Naịjirịa na ụwa niile.
+Manage your products, orders, payouts and storefront performance from one place.\tJikwaa ngwaahịa gị, iwu, ịkwụ ụgwọ na arụmọrụ ụlọ ahịa n'otu ebe.
+Publish digital products, courses and content and earn from the WMPC creator economy.\tBipụta ngwaahịa dijitalụ, ihe ọmụmụ na ọdịnaya ma nweta ego site na akụ na ụba ndị na-emepụta WMPC.
+Earn commissions by recommending WMPC products, stores and services.\tNweta kọmishọn site n'ịkwado ngwaahịa, ụlọ ahịa na ọrụ WMPC.
+Technology, payment, logistics and enterprise partners building with WMPC.\tNdị mmekọ teknụzụ, ịkwụ ụgwọ, njem na ụlọ ọrụ na-ewu na WMPC.
+Discover apps, extensions and integrations that extend the WMPC marketplace.\tChọpụta ngwa, mgbakwunye na njikọ na-agbasawanye ahịa WMPC.
+APIs, SDKs, webhooks and headless commerce tools for building on WMPC.\tAPI, SDK, webhooks na ngwa azụmahịa na-enweghị isi maka iwu na WMPC.
+Customise storefront themes, sections and brand experiences for your store.\tHazie isiokwu ụlọ ahịa, ngalaba na ahụmịhe akara gị.
+Connect WMPC with the business tools your team already uses.\tJikọọ WMPC na ngwa azụmahịa otu gị na-ejibu.
+Install verified AI agents and extensions for commerce, support and operations.\tWụnye ndị nnọchite AI na mgbakwunye akwadoro maka azụmahịa, nkwado na arụmọrụ.
+Verify customers, vendors and businesses with trusted identity providers.\tNyochaa ndị ahịa, ndị na-ere ahịa na ụlọ ọrụ na ndị na-enye njirimara a tụkwasịrị obi.
+Compliant procurement and marketplace infrastructure for public-sector organisations.\tAkụrụngwa ịzụta na ahịa kwekọrọ maka òtù ngalaba ọha.
+Create and manage multi-user business organisations, teams and permissions.\tMepụta ma jikwaa òtù azụmahịa ọtụtụ onye ọrụ, otu na ikike.
+The story, mission and standards behind Windels Marketplace Community.\tAkụkọ, ebumnuche na ụkpụrụ dị n'azụ Windels Marketplace Community.
+Marketplace stories, buying guides, vendor journeys and product news.\tAkụkọ ahịa, ntuziaka ịzụta, njem ndị na-ere ahịa na akụkọ ngwaahịa.
+Ask questions, share experience and connect with the WMPC community.\tJụọ ajụjụ, kesaa ahụmịhe ma jikọọ na obodo WMPC.
+Groups, discussions, events and knowledge sharing across the WMPC community.\tOtu, mkparịta ụka, mmemme na ịkekọrịta ọmụma n'obodo WMPC.
+How WMPC verifies vendors, protects buyers and keeps the marketplace safe.\tOtu WMPC si enyocha ndị na-ere ahịa, chebe ndị ahịa ma debe ahịa nchekwa.
+The security, compliance and platform certifications WMPC maintains.\tAsambodo nchekwa, nrubeisi na ikpo okwu WMPC na-ejikwa.
+How WMPC supports multiple countries, currencies, languages and tax regimes.\tOtu WMPC si akwado ọtụtụ mba, ego, asụsụ na usoro ụtụ isi.
+Reach customer support, vendor support, partnerships and press teams.\tKpọtụrụ nkwado ndị ahịa, nkwado ndị na-ere ahịa, mmekọ na otu mgbasa ozi.
+Our accessibility commitment, WCAG 2.2 work and inclusive shopping features.\tNkwa nnweta anyị, ọrụ WCAG 2.2 na atụmatụ ịzụ ahịa gụnyere mmadụ niile.
+The complete WMPC site directory — every customer page, service and platform capability in one index.\tNdepụta saịtị WMPC zuru ezu — peeji onye ahịa, ọrụ na ikike ikpo okwu ọ bụla n'otu ndepụta.
+The WMPC design language, components and accessibility standards.\tAsụsụ imewe WMPC, akụkụ na ụkpụrụ nnweta.
+How the WMPC platform is architected, operated and scaled.\tOtu esi arụ ikpo okwu WMPC, otu esi agba ya na otu o si eto.
+Experiments and emerging technology pilots across the marketplace.\tNnwale na pilot teknụzụ ọhụrụ n'ahịa niile.
+How WMPC governs marketplace decisions, policies and platform change.\tOtu WMPC si achịkwa mkpebi ahịa, amụma na mgbanwe ikpo okwu.
+The published record of marketplace policies, decisions and standards.\tNdekọ ebipụtara nke amụma ahịa, mkpebi na ụkpụrụ.
+Answers, guides and support for shopping, selling and account questions.\tAzịza, ntuziaka na nkwado maka ajụjụ ịzụ ahịa, ire ahịa na akaụntụ.
+Quick answers to the questions buyers and sellers ask most.\tAzịza ngwa ngwa nye ajụjụ ndị ahịa na ndị na-ere ahịa na-ajụkarị.
+Follow every order from payment to doorstep with live tracking.\tSoro iwu ọ bụla site na ịkwụ ụgwọ ruo n'ọnụ ụzọ ụlọ na nsochi ozugbo.
+Delivery times, shipping partners, tracking and international delivery.\tOge nnyefe, ndị mmekọ mbupu, nsochi na nnyefe mba ụwa.
+Return windows, refund timelines and the WMPC buyer-protection process.\tOge nlọghachi, usoro nkwụghachi na usoro nchekwa onye ahịa WMPC.
+Talk to WMPC customer care or our AI support workforce around the clock.\tGwa nlekọta ndị ahịa WMPC ma ọ bụ otu nkwado AI anyị okwu oge ọ bụla.
+Open a support ticket and follow its resolution in your account.\tMepee tiketi nkwado ma soro idozi ya n'akaụntụ gị.
+The terms that govern buying, selling and using WMPC.\tUsoro na-achịkwa ịzụta, ire ahịa na iji WMPC.
+How WMPC collects, uses and protects your personal information.\tOtu WMPC si anakọta, eji ma chekwaa ozi nkeonwe gị.
+Listing standards, buyer protection, prohibited items and enforcement.\tỤkpụrụ ndepụta, nchekwa onye ahịa, ihe amachibidoro na mmejuputa.
+Manage cookies, marketing preferences and privacy consents.\tJikwaa kuki, mmasị mgbasa ozi na nkwenye nzuzo.
+How WMPC secures accounts, payments and marketplace data.\tOtu WMPC si echekwa akaụntụ, ịkwụ ụgwọ na data ahịa.
+Your WMPC overview: orders, wallet activity, saved items and recommendations.\tNchịkọta WMPC gị: iwu, ọrụ akpa ego, ihe echekwara na ndụmọdụ.
+Your private WMPC wallet balance, top-ups and transaction history.\tEgo fọdụrụ n'akpa ego WMPC nzuzo gị, imeju na akụkọ azụmahịa.
+Track current orders, review past purchases and manage returns.\tSoro iwu dị ugbu a, lelee azụmahịa gara aga ma jikwaa nlọghachi.
+Saved products, price-drop alerts and seasonal wish lists.\tNgwaahịa echekwara, ọkwa mbelata ọnụ ahịa na ndepụta ọchịchọ oge.
+Chat securely with vendors, creators and WMPC support.\tKparịta ụka n'enweghị nsogbu na ndị na-ere ahịa, ndị na-emepụta ihe na nkwado WMPC.
+Order updates, deal alerts and account notifications in one feed.\tMmelite iwu, ọkwa ọpụpụ na ọkwa akaụntụ n'otu ebe.
+Manage your personal details, addresses, security and preferences.\tJikwaa ozi nkeonwe gị, adreesị, nchekwa na mmasị gị.
+Connect your WMPC account to the Telegram shopping assistant.\tJikọọ akaụntụ WMPC gị na onye inyeaka ịzụ ahịa Telegram.
+View and manage gift cards purchased from external brands.\tLee ma jikwaa kaadị onyinye ndị a zụrụ n'aka akara mpụga.
+Your AI shopping and operations assistant across the WMPC marketplace.\tOnye inyeaka AI gị maka ịzụ ahịa na arụmọrụ n'ahịa WMPC niile.
+The agent platform powering marketplace operations, support and discovery.\tIkpo okwu ndị nnọchite na-akwalite arụmọrụ ahịa, nkwado na nchọpụta.
+Conversational commerce grounded in verified orders, products and policies.\tAzụmahịa mkparịta ụka dabere na iwu, ngwaahịa na amụma akwadoro.
+Model management, evaluation and governance for WMPC AI services.\tNjikwa, nyocha na njikwa ụdị maka ọrụ AI WMPC.
+Listing standards, enforcement and marketplace policy governance.\tỤkpụrụ ndepụta, mmejuputa na njikwa amụma ahịa.
+Platform, API, integration and operations documentation for WMPC.\tAkwụkwọ ikpo okwu, API, njikọ na arụmọrụ maka WMPC.
+The structured WMPC documentation library across every platform domain.\tỌbá akwụkwọ akwụkwọ WMPC ahaziri n'akụkụ ikpo okwu niile.
+Guides, playbooks and self-service help for merchants and customers.\tNtuziaka, akwụkwọ ntuziaka na enyemaka onwe onye maka ndị ahịa na ndị na-azụ ahịa.
+Portable digital credentials and identity infrastructure for the marketplace.\tAkwụkwọ njirimara dijitalụ a na-ebugharị na akụrụngwa njirimara maka ahịa.
+Analytics, data pipelines and governed data products across WMPC.\tNyocha, usoro data na ngwaahịa data a na-achịkwa n'ime WMPC niile.
+Domain-owned data products, contracts and governance at marketplace scale.\tNgwaahịa data nke ngalaba, nkwekọrịta na njikwa n'ọkwa ahịa.
+Privacy, retention and classification controls for marketplace data.\tNjikwa nzuzo, njide na nhazi nke data ahịa.
+The product, pricing and merchandising engine behind WMPC stores.\tInjin ngwaahịa, ọnụ ahịa na mgbasa ahịa n'azụ ụlọ ahịa WMPC.
+Resilience, disaster recovery and business-continuity capabilities.\tNtachi obi, mgbake ọdachi na ịga n'ihu azụmahịa.
+WMPC brand assets, lockups and usage standards.\tAkụ akara WMPC, njikọ na ụkpụrụ ojiji.
+Configurable decision rules for pricing, risk and marketplace operations.\tIwu mkpebi a na-ahazi maka ọnụ ahịa, ihe egwu na arụmọrụ ahịa.
+Calendar and scheduling infrastructure for bookings and services.\tAkụrụngwa kalenda na nhazi oge maka ndoputa na ọrụ.
+Create and publish marketplace content, landing pages and campaigns.\tMepụta ma bipụta ọdịnaya ahịa, peeji ọdịda na mgbasa ozi.
+Workspaces, meetings and real-time collaboration for marketplace teams.\tEbe ọrụ, nzukọ na mmekọrịta ozugbo maka otu ahịa.
+A unified operations console for monitoring and running the marketplace.\tOtu console arụmọrụ maka ileba anya na ịgba ahịa.
+Media processing, moderation and content understanding across WMPC.\tNhazi mgbasa ozi, nlekọta na nghọta ọdịnaya n'ime WMPC niile.
+Draft, approve, sign and manage vendor and partner contracts.\tDepụta, kwado, bịanye aka ma jikwaa nkwekọrịta ndị na-ere ahịa na ndị mmekọ.
+A unified view of customer relationships, support and lifetime value.\tNlele otu nke mmekọrịta ndị ahịa, nkwado na uru ndụ.
+Decision tables and rule automation for consistent marketplace decisions.\tTebụl mkpebi na akpaaka iwu maka mkpebi ahịa na-agbanwe agbanwe.
+Delivery orchestration, service levels and shipment tracking.\tNhazi nnyefe, ọkwa ọrụ na nsochi mbupu.
+Live models of marketplace operations for simulation and planning.\tỤdị ndụ nke arụmọrụ ahịa maka nṅomi na atụmatụ.
+The simulation platform behind WMPC’s operational digital twins.\tIkpo okwu nṅomi n'azụ ejima dijitalụ arụmọrụ WMPC.
+Secure document and digital asset management for marketplace teams.\tNjikwa nchekwa akwụkwọ na akụ dijitalụ maka otu ahịa.
+Edge delivery and offline-capable experiences for low-connectivity markets.\tNnyefe n'ọnụ na ahụmịhe na-enweghị ịntanetị maka ahịa nwere njikọ dị ala.
+Track, maintain and audit enterprise assets across the organisation.\tSoro, debe ma nyochaa akụ ụlọ ọrụ n'ime nzukọ niile.
+Connect WMPC commerce with ERP, finance and inventory systems.\tJikọọ azụmahịa WMPC na usoro ERP, ego na ngwaahịa.
+Sustainability, carbon and ESG reporting across marketplace operations.\tNkwado, carbon na mkpesa ESG n'ime arụmọrụ ahịa.
+Run controlled experiments and optimise marketplace experiences.\tMee nnwale a na-achịkwa ma melite ahụmịhe ahịa.
+Safe feature rollouts, flags and platform configuration.\tMweghachi atụmatụ echekwara, ọkọlọtọ na nhazi ikpo okwu.
+Fraud, AML and financial-crime prevention across WMPC payments.\tMgbochi aghụghọ, ịsa ego na mpụ ego na ịkwụ ụgwọ WMPC.
+The event backbone for payments, ledger and settlement activity.\tIsi ihe omume maka ịkwụ ụgwọ, akwụkwọ ndekọ na nhazi.
+Cloud cost intelligence, budgets and accountability across WMPC.\tọgụgụ isi ụgwọ igwe ojii, mmefu ego na azịza n'ime WMPC niile.
+Build forms, approvals and data collection workflows without code.\tWuo fọm, nkwenye na usoro ịnakọta data na-enweghị koodu.
+Languages, translations and locale management for global commerce.\tAsụsụ, ntụgharị na njikwa mpaghara maka azụmahịa ụwa niile.
+Enterprise identity, roles, permissions and access governance.\tNjirimara ụlọ ọrụ, ọrụ, ikike na njikwa ohere.
+Governed APIs and integration connectivity for external systems.\tAPI na njikọ njikọ a na-achịkwa maka usoro mpụga.
+Semantic relationships across products, vendors and marketplace data.\tMmekọrịta pụtara ìhè n'etiti ngwaahịa, ndị na-ere ahịa na data ahịa.
+Local pricing, content and commerce experiences for every market.\tỌnụ ahịa, ọdịnaya na ahụmịhe azụmahịa mpaghara maka ahịa ọ bụla.
+Governed master records for products, vendors and marketplace entities.\tNdekọ isi a na-achịkwa maka ngwaahịa, ndị na-ere ahịa na ụlọ ọrụ ahịa.
+Capability maturity assessment and improvement planning for WMPC.\tNyocha ntozu ikike na atụmatụ mmezi maka WMPC.
+Metrics, tracing and alerting for marketplace reliability.\tMetrik, nsochi na ọkwa maka ntụkwasị obi ahịa.
+Unified commerce across web, mobile, social and partner channels.\tAzụmahịa otu n'ofe webụ, mkpanaka, ọwa ọha na ndị mmekọ.
+Multi-provider payment routing, billing and settlement infrastructure.\tNtugharị ịkwụ ụgwọ ọtụtụ ndị na-enye, ụgwọ na akụrụngwa nhazi.
+Service-level objectives, incident response and resilience engineering.\tEbumnuche ọkwa ọrụ, nzaghachi ihe omume na injinia ntachi obi.
+Governance-gated emerging technology standards and reserved capabilities.\tỤkpụrụ teknụzụ ọhụrụ a na-achịkwa na ikike edobere.
+Revenue assurance, collections and leakage prevention across WMPC.\tNkwenye ego na-abata, nnakọta na mgbochi mfu n'ime WMPC.
+Search quality, relevance analytics and merchandising insight.\tOgo ọchụchọ, nyocha mkpa na nghọta mgbasa ahịa.
+Secure key, certificate and secret lifecycle management.\tNjikwa nchekwa ndụ igodo, asambodo na ihe nzuzo.
+Scenario modelling for pricing, growth and operational decisions.\tNṅomi ọnọdụ maka mkpebi ọnụ ahịa, uto na arụmọrụ.
+Supplier, inventory and supply-chain planning across the marketplace.\tAtụmatụ ndị na-eweta ya, ngwaahịa na agbụ ọkọnọ n'ahịa niile.
+Tax calculation, reporting and compliance across jurisdictions.\tMgbakọ ụtụ isi, mkpesa na nrubeisi n'ógbè niile.
+SaaS tenants, workspaces and isolation for multi-tenant commerce.\tNdị bi SaaS, ebe ọrụ na ikewapụ maka azụmahịa ọtụtụ ndị bi.
+Payout scheduling, settlement reconciliation and vendor finance controls.\tNhazi ịkwụ ụgwọ, nhazi nkwụghachi na njikwa ego ndị na-ere ahịa.
+Commission calculation and payout governance across marketplace sales.\tMgbakọ kọmishọn na njikwa ịkwụ ụgwọ n'ire ahịa niile.
+Warehouse operations, stock and fulfilment management for vendors.\tArụmọrụ ụlọ nchekwa, njikwa ngwaahịa na mmezu maka ndị na-ere ahịa.
+Create and manage every product type in your WMPC catalogue.\tMepụta ma jikwaa ụdị ngwaahịa ọ bụla na katalọgụ WMPC gị.
+Build campaigns, discounts and promoted placements for your store.\tMepụta mgbasa ozi, mbelata na ebe mgbasa maka ụlọ ahịa gị.
+Run subscription boxes and recurring product programmes.\tJikwaa igbe ndebanye aha na mmemme ngwaahịa ugboro ugboro.
+Guidance, performance insight and growth programmes for vendors.\tNtuziaka, nghọta arụmọrụ na mmemme uto maka ndị na-ere ahịa.
+Sales, traffic and conversion analytics for your WMPC storefront.\tNyocha ire, nleta na ntụgharị maka ụlọ ahịa WMPC gị.
+Create and manage coupon codes for your storefront.\tMepụta ma jikwaa koodu kupọn maka ụlọ ahịa gị.
+Run time-limited flash sales and promotional campaigns.\tMee ire ngwa ngwa nwere oke oge na mgbasa ozi.
+Import large catalogues with CSV validation and error reporting.\tBubata nnukwu katalọgụ na nyocha CSV na mkpesa njehie.
+Food-vendor kitchen workflow and order preparation tools.\tNgwa usoro kichin na nkwadebe iwu maka ndị na-ere nri.
+Complete store setup, verification and payout onboarding.\tNtọala ụlọ ahịa zuru oke, nkwenye na nnabata ịkwụ ụgwọ.
+Build forms, approvals and marketplace workflows without custom code.\tWuo fọm, nkwenye na usoro ọrụ ahịa na-enweghị koodu pụrụ iche.
 `;

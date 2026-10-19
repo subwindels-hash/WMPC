@@ -425,4 +425,153 @@ Ask Windels AI\tUliza Windels AI
 Become a Seller\tKuwa muuzaji
 Sign Out\tToka
 Ends in\tInaisha baada ya
+Browse verified products from trusted vendors across every WMPC category, with buyer protection and tracked delivery.\tVinjari bidhaa zilizothibitishwa kutoka kwa wauzaji waliothibitishwa katika kila kategoria ya WMPC, na ulinzi wa mnunuzi na usafirishaji unaofuatiliwa.
+Explore every marketplace department — electronics, fashion, home, beauty, agriculture, services and more.\tGundua kila kitengo cha soko — elektroniki, mitindo, nyumbani, urembo, kilimo, huduma na zaidi.
+Live discounts, flash sales and limited-time offers from verified WMPC vendors.\tPunguzo la moja kwa moja, mauzo ya haraka na ofa za muda mfupi kutoka kwa wauzaji wa WMPC waliothibitishwa.
+Discover verified storefronts, local sellers and global brands trading on WMPC.\tGundua maduka yaliyothibitishwa, wauzaji wa ndani na chapa za kimataifa zinazofanya biashara WMPC.
+Order hot meals, local dishes, groceries and drinks from verified food vendors near you with quick local delivery.\tAgiza chakula cha moto, vyakula vya kienyeji, mboga na vinywaji kutoka kwa wauzaji wa chakula waliothibitishwa karibu nawe na usafirishaji wa haraka wa ndani.
+Buy, send and redeem WMPC gift cards for birthdays, celebrations and corporate rewards.\tNunua, tuma na tumia kadi za zawadi za WMPC kwa siku za kuzaliwa, sherehe na zawadi za kampuni.
+Subscribe to vendors, services and membership plans with flexible recurring billing.\tJisajili kwa wauzaji, huduma na mipango ya uanachama na malipo ya mara kwa mara yanayonyumbulika.
+Watch live shopping shows, product launches and creator events — then buy while you watch.\tTazama vipindi vya ununuzi wa moja kwa moja, uzinduzi wa bidhaa na matukio ya wabunifu — kisha nunua unapotazama.
+Discover conferences, concerts, workshops and virtual events with secure ticket checkout.\tGundua makongamano, matamasha, warsha na matukio ya mtandaoni na malipo salama ya tiketi.
+Search the full WMPC catalogue by text, voice or image across products, vendors and services.\tTafuta katalogi kamili ya WMPC kwa maandishi, sauti au picha katika bidhaa, wauzaji na huduma.
+Personalised product discovery powered by your shopping activity and WMPC recommendations.\tUgunduzi wa bidhaa wa kibinafsi unaotegemea shughuli zako za ununuzi na mapendekezo ya WMPC.
+Buy livestock, poultry, aquaculture and farm supplies from verified agricultural vendors.\tNunua mifugo, kuku, ufugaji wa samaki na vifaa vya shamba kutoka kwa wauzaji wa kilimo waliothibitishwa.
+Split eligible purchases into installments with transparent schedules and no hidden fees.\tGawanya manunuzi yanayostahili kuwa awamu kwa mipango iliyo wazi na bila ada zilizofichwa.
+Book appointments, consultations, services and experiences from WMPC professionals.\tWeka miadi, mashauriano, huduma na uzoefu kutoka kwa wataalamu wa WMPC.
+Shop across WMPC’s federated marketplace network and regional storefronts.\tNunua katika mtandao wa masoko ya WMPC yaliyounganishwa na maduka ya kikanda.
+Review items saved on this device before secure checkout.\tKagua bidhaa zilizohifadhiwa kwenye kifaa hiki kabla ya malipo salama.
+Professional services, utilities, digital products and everyday essentials in one place.\tHuduma za kitaalamu, huduma za msingi, bidhaa za kidijitali na mahitaji ya kila siku mahali pamoja.
+Search multi-airline fares and book secure flight itineraries with WMPC protection.\tLinganisha nauli za mashirika mbalimbali ya ndege na uweke ratiba salama za safari kwa ulinzi wa WMPC.
+Make secure in-app voice calls to vendors, creators and support teams.\tPiga simu salama za sauti ndani ya programu kwa wauzaji, wabunifu na timu za msaada.
+Wholesale sourcing, request-for-quote workflows and enterprise procurement on WMPC.\tUnunuzi wa jumla, maombi ya nukuu na ununuzi wa kampuni WMPC.
+Plan, approve and track business purchasing with policy-controlled procurement workflows.\tPanga, idhinisha na fuatilia ununuzi wa biashara kwa michakato ya ununuzi inayodhibitiwa na sera.
+Connect with delivery partners and manage fulfilment across the WMPC logistics network.\tUngana na washirika wa usafirishaji na simamia utekelezaji katika mtandao wa usafirishaji wa WMPC.
+Track deliveries, manage shipment jobs and monitor fulfilment performance.\tFuatilia usafirishaji, simamia kazi za usafirishaji na angalia utendaji wa utekelezaji.
+Courses, learning paths and professional certifications for buyers, creators and vendors.\tKozi, njia za kujifunza na vyeti vya kitaalamu kwa wanunuzi, wabunifu na wauzaji.
+Access purchased ebooks, courses, downloads and licensed digital assets.\tFikia vitabu vya kidijitali, kozi, vipakuliwa na rasilimali za kidijitali zenye leseni ulizonunua.
+Order managed social media growth services with transparent pricing and live order tracking.\tAgiza huduma za ukuaji wa mitandao ya kijamii zinazosimamiwa kwa bei iliyo wazi na ufuatiliaji wa oda wa moja kwa moja.
+Shop, track orders and manage your WMPC account inside the Telegram mini app.\tNunua, fuatilia oda na simamia akaunti yako ya WMPC ndani ya programu ndogo ya Telegram.
+Browse gift cards from connected global brands with secure delivery and settlement.\tVinjari kadi za zawadi kutoka kwa chapa za kimataifa zilizounganishwa na usafirishaji na malipo salama.
+Buy gift cards from international brands and have them delivered instantly.\tNunua kadi za zawadi kutoka kwa chapa za kimataifa na zipokee papo hapo.
+Open your storefront, list products and reach buyers across Nigeria and worldwide.\tFungua duka lako, orodhesha bidhaa na ufikie wanunuzi Nigeria na duniani kote.
+Manage your products, orders, payouts and storefront performance from one place.\tSimamia bidhaa zako, oda, malipo na utendaji wa duka mahali pamoja.
+Publish digital products, courses and content and earn from the WMPC creator economy.\tChapisha bidhaa za kidijitali, kozi na maudhui na upate mapato kutoka uchumi wa wabunifu wa WMPC.
+Earn commissions by recommending WMPC products, stores and services.\tPata kamisheni kwa kupendekeza bidhaa, maduka na huduma za WMPC.
+Technology, payment, logistics and enterprise partners building with WMPC.\tWashirika wa teknolojia, malipo, usafirishaji na makampuni wanaojenga na WMPC.
+Discover apps, extensions and integrations that extend the WMPC marketplace.\tGundua programu, viendelezi na miunganisho inayopanua soko la WMPC.
+APIs, SDKs, webhooks and headless commerce tools for building on WMPC.\tAPI, SDK, webhooks na zana za biashara zisizo na kichwa kwa kujenga juu ya WMPC.
+Customise storefront themes, sections and brand experiences for your store.\tBinafsisha mandhari ya duka, sehemu na uzoefu wa chapa yako.
+Connect WMPC with the business tools your team already uses.\tUnganisha WMPC na zana za biashara ambazo timu yako inatumia tayari.
+Install verified AI agents and extensions for commerce, support and operations.\tSakinisha mawakala wa AI na viendelezi vilivyothibitishwa kwa biashara, msaada na operesheni.
+Verify customers, vendors and businesses with trusted identity providers.\tThibitisha wateja, wauzaji na biashara kwa watoa utambulisho wanaoaminika.
+Compliant procurement and marketplace infrastructure for public-sector organisations.\tMiundombinu ya ununuzi na soko inayozingatia kanuni kwa mashirika ya sekta ya umma.
+Create and manage multi-user business organisations, teams and permissions.\tUnda na simamia mashirika ya biashara ya watumiaji wengi, timu na ruhusa.
+The story, mission and standards behind Windels Marketplace Community.\tHadithi, dhamira na viwango vilivyo nyuma ya Windels Marketplace Community.
+Marketplace stories, buying guides, vendor journeys and product news.\tHadithi za soko, miongozo ya ununuzi, safari za wauzaji na habari za bidhaa.
+Ask questions, share experience and connect with the WMPC community.\tUliza maswali, shiriki uzoefu na ungana na jamii ya WMPC.
+Groups, discussions, events and knowledge sharing across the WMPC community.\tVikundi, majadiliano, matukio na ugawaji wa maarifa katika jamii ya WMPC.
+How WMPC verifies vendors, protects buyers and keeps the marketplace safe.\tJinsi WMPC inavyothibitisha wauzaji, kulinda wanunuzi na kuweka soko salama.
+The security, compliance and platform certifications WMPC maintains.\tVyeti vya usalama, uzingatiaji na jukwaa ambavyo WMPC inahifadhi.
+How WMPC supports multiple countries, currencies, languages and tax regimes.\tJinsi WMPC inavyosaidia nchi, sarafu, lugha na mifumo mbalimbali ya kodi.
+Reach customer support, vendor support, partnerships and press teams.\tWasiliana na msaada wa wateja, msaada wa wauzaji, ushirikiano na timu za habari.
+Our accessibility commitment, WCAG 2.2 work and inclusive shopping features.\tAhadi yetu ya ufikivu, kazi ya WCAG 2.2 na vipengele vya ununuzi vinavyounganisha kila mtu.
+The complete WMPC site directory — every customer page, service and platform capability in one index.\tOrodha kamili ya tovuti ya WMPC — kila ukurasa wa mteja, huduma na uwezo wa jukwaa katika faharisi moja.
+The WMPC design language, components and accessibility standards.\tLugha ya ubunifu ya WMPC, vipengele na viwango vya ufikivu.
+How the WMPC platform is architected, operated and scaled.\tJinsi jukwaa la WMPC linavyoundwa, kuendeshwa na kukua.
+Experiments and emerging technology pilots across the marketplace.\tMajaribio na majaribio ya teknolojia mpya sokoni.
+How WMPC governs marketplace decisions, policies and platform change.\tJinsi WMPC inavyosimamia maamuzi ya soko, sera na mabadiliko ya jukwaa.
+The published record of marketplace policies, decisions and standards.\tRekodi iliyochapishwa ya sera za soko, maamuzi na viwango.
+Answers, guides and support for shopping, selling and account questions.\tMajibu, miongozo na msaada kwa maswali ya ununuzi, uuzaji na akaunti.
+Quick answers to the questions buyers and sellers ask most.\tMajibu ya haraka kwa maswali ambayo wanunuzi na wauzaji huuliza zaidi.
+Follow every order from payment to doorstep with live tracking.\tFuatilia kila oda kutoka malipo hadi mlango wa nyumbani kwa ufuatiliaji wa moja kwa moja.
+Delivery times, shipping partners, tracking and international delivery.\tNyakati za usafirishaji, washirika wa usafirishaji, ufuatiliaji na usafirishaji wa kimataifa.
+Return windows, refund timelines and the WMPC buyer-protection process.\tVipindi vya kurejesha, muda wa marejesho na mchakato wa ulinzi wa mnunuzi wa WMPC.
+Talk to WMPC customer care or our AI support workforce around the clock.\tZungumza na huduma kwa wateja wa WMPC au timu yetu ya msaada wa AI wakati wowote.
+Open a support ticket and follow its resolution in your account.\tFungua tiketi ya msaada na fuatilia utatuzi wake katika akaunti yako.
+The terms that govern buying, selling and using WMPC.\tMasharti yanayosimamia ununuzi, uuzaji na matumizi ya WMPC.
+How WMPC collects, uses and protects your personal information.\tJinsi WMPC inavyokusanya, kutumia na kulinda taarifa zako binafsi.
+Listing standards, buyer protection, prohibited items and enforcement.\tViwango vya kuorodhesha, ulinzi wa mnunuzi, bidhaa zilizokatazwa na utekelezaji.
+Manage cookies, marketing preferences and privacy consents.\tSimamia kuki, mapendeleo ya masoko na idhini za faragha.
+How WMPC secures accounts, payments and marketplace data.\tJinsi WMPC inavyolinda akaunti, malipo na data ya soko.
+Your WMPC overview: orders, wallet activity, saved items and recommendations.\tMuhtasari wako wa WMPC: oda, shughuli za pochi, bidhaa zilizohifadhiwa na mapendekezo.
+Your private WMPC wallet balance, top-ups and transaction history.\tSalio la pochi yako ya faragha ya WMPC, uwekaji na historia ya miamala.
+Track current orders, review past purchases and manage returns.\tFuatilia oda za sasa, kagua manunuzi ya awali na simamia marejesho.
+Saved products, price-drop alerts and seasonal wish lists.\tBidhaa zilizohifadhiwa, arifa za kushuka kwa bei na orodha za matakwa za msimu.
+Chat securely with vendors, creators and WMPC support.\tZungumza kwa usalama na wauzaji, wabunifu na msaada wa WMPC.
+Order updates, deal alerts and account notifications in one feed.\tMasasisho ya oda, arifa za ofa na arifa za akaunti mahali pamoja.
+Manage your personal details, addresses, security and preferences.\tSimamia taarifa zako binafsi, anwani, usalama na mapendeleo.
+Connect your WMPC account to the Telegram shopping assistant.\tUnganisha akaunti yako ya WMPC na msaidizi wa ununuzi wa Telegram.
+View and manage gift cards purchased from external brands.\tTazama na simamia kadi za zawadi zilizonunuliwa kutoka chapa za nje.
+Your AI shopping and operations assistant across the WMPC marketplace.\tMsaidizi wako wa ununuzi na operesheni wa AI katika soko lote la WMPC.
+The agent platform powering marketplace operations, support and discovery.\tJukwaa la mawakala linaloendesha operesheni za soko, msaada na ugunduzi.
+Conversational commerce grounded in verified orders, products and policies.\tBiashara ya mazungumzo inayotegemea oda, bidhaa na sera zilizothibitishwa.
+Model management, evaluation and governance for WMPC AI services.\tUsimamizi, tathmini na utawala wa miundo kwa huduma za AI za WMPC.
+Listing standards, enforcement and marketplace policy governance.\tViwango vya kuorodhesha, utekelezaji na utawala wa sera za soko.
+Platform, API, integration and operations documentation for WMPC.\tNyaraka za jukwaa, API, muunganisho na operesheni za WMPC.
+The structured WMPC documentation library across every platform domain.\tMaktaba ya nyaraka ya WMPC iliyopangwa katika kila eneo la jukwaa.
+Guides, playbooks and self-service help for merchants and customers.\tMiongozo, vitabu vya mbinu na msaada wa kujitegemea kwa wafanyabiashara na wateja.
+Portable digital credentials and identity infrastructure for the marketplace.\tVyeti vya kidijitali vinavyobebeka na miundombinu ya utambulisho kwa soko.
+Analytics, data pipelines and governed data products across WMPC.\tUchanganuzi, njia za data na bidhaa za data zinazosimamiwa katika WMPC.
+Domain-owned data products, contracts and governance at marketplace scale.\tBidhaa za data zinazomilikiwa na nyanja, mikataba na utawala kwa kiwango cha soko.
+Privacy, retention and classification controls for marketplace data.\tDhibiti za faragha, uhifadhi na uainishaji wa data ya soko.
+The product, pricing and merchandising engine behind WMPC stores.\tInjini ya bidhaa, bei na uuzaji iliyo nyuma ya maduka ya WMPC.
+Resilience, disaster recovery and business-continuity capabilities.\tUstahimilivu, urejeshaji wa maafa na mwendelezo wa biashara.
+WMPC brand assets, lockups and usage standards.\tRasilimali za chapa ya WMPC, miunganisho na viwango vya matumizi.
+Configurable decision rules for pricing, risk and marketplace operations.\tKanuni za maamuzi zinazoweza kupangwa kwa bei, hatari na operesheni za soko.
+Calendar and scheduling infrastructure for bookings and services.\tMiundombinu ya kalenda na upangaji kwa uhifadhi na huduma.
+Create and publish marketplace content, landing pages and campaigns.\tUnda na chapisha maudhui ya soko, kurasa za kutua na kampeni.
+Workspaces, meetings and real-time collaboration for marketplace teams.\tNafasi za kazi, mikutano na ushirikiano wa wakati halisi kwa timu za soko.
+A unified operations console for monitoring and running the marketplace.\tKonsoli moja ya operesheni kwa ufuatiliaji na uendeshaji wa soko.
+Media processing, moderation and content understanding across WMPC.\tUchakataji wa maudhui ya media, udhibiti na uelewa wa maudhui katika WMPC.
+Draft, approve, sign and manage vendor and partner contracts.\tAndaa, idhinisha, tia sahihi na simamia mikataba ya wauzaji na washirika.
+A unified view of customer relationships, support and lifetime value.\tMwonekano mmoja wa mahusiano ya wateja, msaada na thamani ya maisha.
+Decision tables and rule automation for consistent marketplace decisions.\tMajedwali ya maamuzi na uendeshaji wa kanuni kwa maamuzi thabiti ya soko.
+Delivery orchestration, service levels and shipment tracking.\tUpangaji wa usafirishaji, viwango vya huduma na ufuatiliaji wa shehena.
+Live models of marketplace operations for simulation and planning.\tMiundo hai ya operesheni za soko kwa uigaji na mipango.
+The simulation platform behind WMPC’s operational digital twins.\tJukwaa la uigaji lililo nyuma ya pacha dijitali za operesheni za WMPC.
+Secure document and digital asset management for marketplace teams.\tUsimamizi salama wa nyaraka na rasilimali dijitali kwa timu za soko.
+Edge delivery and offline-capable experiences for low-connectivity markets.\tUwasilishaji wa ukingo na uzoefu wa nje ya mtandao kwa masoko yenye muunganisho hafifu.
+Track, maintain and audit enterprise assets across the organisation.\tFuatilia, tunza na kagua rasilimali za biashara katika shirika lote.
+Connect WMPC commerce with ERP, finance and inventory systems.\tUnganisha biashara ya WMPC na mifumo ya ERP, fedha na bidhaa.
+Sustainability, carbon and ESG reporting across marketplace operations.\tUendelevu, kaboni na ripoti za ESG katika operesheni za soko.
+Run controlled experiments and optimise marketplace experiences.\tEndesha majaribio yaliyodhibitiwa na boresha uzoefu wa soko.
+Safe feature rollouts, flags and platform configuration.\tUtoaji salama wa vipengele, bendera na usanidi wa jukwaa.
+Fraud, AML and financial-crime prevention across WMPC payments.\tKuzuia ulaghai, utakatishaji fedha na uhalifu wa kifedha katika malipo ya WMPC.
+The event backbone for payments, ledger and settlement activity.\tUtii wa matukio kwa malipo, leja na malipo ya mwisho.
+Cloud cost intelligence, budgets and accountability across WMPC.\tAkili ya gharama za wingu, bajeti na uwajibikaji katika WMPC.
+Build forms, approvals and data collection workflows without code.\tJenga fomu, idhini na michakato ya kukusanya data bila msimbo.
+Languages, translations and locale management for global commerce.\tLugha, tafsiri na usimamizi wa maeneo kwa biashara ya kimataifa.
+Enterprise identity, roles, permissions and access governance.\tUtambulisho wa shirika, majukumu, ruhusa na utawala wa ufikiaji.
+Governed APIs and integration connectivity for external systems.\tAPI na muunganisho unaosimamiwa kwa mifumo ya nje.
+Semantic relationships across products, vendors and marketplace data.\tMahusiano ya maana kati ya bidhaa, wauzaji na data ya soko.
+Local pricing, content and commerce experiences for every market.\tBei, maudhui na uzoefu wa biashara wa ndani kwa kila soko.
+Governed master records for products, vendors and marketplace entities.\tKumbukumbu kuu zinazosimamiwa za bidhaa, wauzaji na taasisi za soko.
+Capability maturity assessment and improvement planning for WMPC.\tTathmini ya ukomavu wa uwezo na mpango wa kuboresha kwa WMPC.
+Metrics, tracing and alerting for marketplace reliability.\tVipimo, ufuatiliaji na tahadhari kwa uaminifu wa soko.
+Unified commerce across web, mobile, social and partner channels.\tBiashara moja katika wavuti, simu, njia za kijamii na washirika.
+Multi-provider payment routing, billing and settlement infrastructure.\tUelekezaji wa malipo wa watoa huduma wengi, bili na miundombinu ya malipo.
+Service-level objectives, incident response and resilience engineering.\tMalengo ya kiwango cha huduma, mwitikio wa matukio na uhandisi wa ustahimilivu.
+Governance-gated emerging technology standards and reserved capabilities.\tViwango vya teknolojia mpya vinavyosimamiwa na uwezo uliotengwa.
+Revenue assurance, collections and leakage prevention across WMPC.\tUhakikisho wa mapato, ukusanyaji na kuzuia uvujaji katika WMPC.
+Search quality, relevance analytics and merchandising insight.\tUbora wa utafutaji, uchanganuzi wa umuhimu na maarifa ya uuzaji.
+Secure key, certificate and secret lifecycle management.\tUsimamizi salama wa mzunguko wa funguo, vyeti na siri.
+Scenario modelling for pricing, growth and operational decisions.\tUigaji wa hali kwa maamuzi ya bei, ukuaji na operesheni.
+Supplier, inventory and supply-chain planning across the marketplace.\tUpangaji wa wasambazaji, bidhaa na mnyororo wa ugavi sokoni.
+Tax calculation, reporting and compliance across jurisdictions.\tHesabu ya kodi, ripoti na uzingatiaji katika kila mamlaka.
+SaaS tenants, workspaces and isolation for multi-tenant commerce.\tWapangaji wa SaaS, nafasi za kazi na kutenganisha kwa biashara ya wapangaji wengi.
+Payout scheduling, settlement reconciliation and vendor finance controls.\tUpangaji wa malipo, upatanisho wa malipo na udhibiti wa fedha wa wauzaji.
+Commission calculation and payout governance across marketplace sales.\tHesabu ya kamisheni na utawala wa malipo katika mauzo ya soko.
+Warehouse operations, stock and fulfilment management for vendors.\tOperesheni za ghala, usimamizi wa bidhaa na utekelezaji kwa wauzaji.
+Create and manage every product type in your WMPC catalogue.\tUnda na simamia kila aina ya bidhaa katika katalogi yako ya WMPC.
+Build campaigns, discounts and promoted placements for your store.\tUnda kampeni, punguzo na nafasi zilizotangazwa kwa duka lako.
+Run subscription boxes and recurring product programmes.\tEndesha masanduku ya usajili na programu za bidhaa za mara kwa mara.
+Guidance, performance insight and growth programmes for vendors.\tMwongozo, maarifa ya utendaji na programu za ukuaji kwa wauzaji.
+Sales, traffic and conversion analytics for your WMPC storefront.\tUchanganuzi wa mauzo, trafiki na ubadilishaji wa duka lako la WMPC.
+Create and manage coupon codes for your storefront.\tUnda na simamia misimbo ya kuponi kwa duka lako.
+Run time-limited flash sales and promotional campaigns.\tEndesha mauzo ya haraka ya muda mfupi na kampeni za matangazo.
+Import large catalogues with CSV validation and error reporting.\tLeta katalogi kubwa na uthibitishaji wa CSV na ripoti ya makosa.
+Food-vendor kitchen workflow and order preparation tools.\tZana za mtiririko wa jikoni na utayarishaji wa oda kwa wauzaji wa chakula.
+Complete store setup, verification and payout onboarding.\tUsanidi kamili wa duka, uthibitishaji na uandikishaji wa malipo.
+Build forms, approvals and marketplace workflows without custom code.\tJenga fomu, idhini na michakato ya soko bila msimbo maalum.
 `;

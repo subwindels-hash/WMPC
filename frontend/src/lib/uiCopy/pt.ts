@@ -425,4 +425,153 @@ Ask Windels AI\tPerguntar ao Windels AI
 Become a Seller\tTornar-se vendedor
 Sign Out\tTerminar sessão
 Ends in\tTermina em
+Browse verified products from trusted vendors across every WMPC category, with buyer protection and tracked delivery.\tExplore produtos verificados de vendedores de confiança em todas as categorias da WMPC, com proteção do comprador e entrega rastreada.
+Explore every marketplace department — electronics, fashion, home, beauty, agriculture, services and more.\tExplore cada departamento do mercado — eletrónica, moda, casa, beleza, agricultura, serviços e muito mais.
+Live discounts, flash sales and limited-time offers from verified WMPC vendors.\tDescontos ao vivo, vendas flash e ofertas por tempo limitado de vendedores WMPC verificados.
+Discover verified storefronts, local sellers and global brands trading on WMPC.\tDescubra lojas verificadas, vendedores locais e marcas globais que vendem na WMPC.
+Order hot meals, local dishes, groceries and drinks from verified food vendors near you with quick local delivery.\tEncomende refeições quentes, pratos locais, compras e bebidas de vendedores de comida verificados perto de si, com entrega local rápida.
+Buy, send and redeem WMPC gift cards for birthdays, celebrations and corporate rewards.\tCompre, envie e utilize cartões-presente WMPC para aniversários, celebrações e recompensas corporativas.
+Subscribe to vendors, services and membership plans with flexible recurring billing.\tSubscreva vendedores, serviços e planos de adesão com faturação recorrente flexível.
+Watch live shopping shows, product launches and creator events — then buy while you watch.\tAssista a programas de compras ao vivo, lançamentos de produtos e eventos de criadores — e compre enquanto vê.
+Discover conferences, concerts, workshops and virtual events with secure ticket checkout.\tDescubra conferências, concertos, workshops e eventos virtuais com pagamento seguro de bilhetes.
+Search the full WMPC catalogue by text, voice or image across products, vendors and services.\tPesquise em todo o catálogo da WMPC por texto, voz ou imagem entre produtos, vendedores e serviços.
+Personalised product discovery powered by your shopping activity and WMPC recommendations.\tDescoberta de produtos personalizada com base na sua atividade de compras e nas recomendações da WMPC.
+Buy livestock, poultry, aquaculture and farm supplies from verified agricultural vendors.\tCompre gado, aves, aquicultura e fornecimentos agrícolas de vendedores agrícolas verificados.
+Split eligible purchases into installments with transparent schedules and no hidden fees.\tDivida compras elegíveis em prestações com planos transparentes e sem taxas ocultas.
+Book appointments, consultations, services and experiences from WMPC professionals.\tReserve marcações, consultas, serviços e experiências de profissionais da WMPC.
+Shop across WMPC’s federated marketplace network and regional storefronts.\tCompre na rede federada de mercados da WMPC e nas lojas regionais.
+Review items saved on this device before secure checkout.\tReveja os artigos guardados neste dispositivo antes do pagamento seguro.
+Professional services, utilities, digital products and everyday essentials in one place.\tServiços profissionais, serviços essenciais, produtos digitais e artigos do dia a dia num só lugar.
+Search multi-airline fares and book secure flight itineraries with WMPC protection.\tCompare tarifas de várias companhias aéreas e reserve itinerários de voo seguros com a proteção da WMPC.
+Make secure in-app voice calls to vendors, creators and support teams.\tFaça chamadas de voz seguras na aplicação para vendedores, criadores e equipas de apoio.
+Wholesale sourcing, request-for-quote workflows and enterprise procurement on WMPC.\tAprovisionamento por grosso, pedidos de cotação e compras empresariais na WMPC.
+Plan, approve and track business purchasing with policy-controlled procurement workflows.\tPlaneie, aprove e acompanhe compras empresariais com fluxos de aprovisionamento controlados por políticas.
+Connect with delivery partners and manage fulfilment across the WMPC logistics network.\tLigue-se a parceiros de entrega e gira o cumprimento em toda a rede logística da WMPC.
+Track deliveries, manage shipment jobs and monitor fulfilment performance.\tAcompanhe entregas, gira expedições e monitorize o desempenho do cumprimento.
+Courses, learning paths and professional certifications for buyers, creators and vendors.\tCursos, percursos de aprendizagem e certificações profissionais para compradores, criadores e vendedores.
+Access purchased ebooks, courses, downloads and licensed digital assets.\tAceda a ebooks, cursos, transferências e ativos digitais licenciados que comprou.
+Order managed social media growth services with transparent pricing and live order tracking.\tEncomende serviços geridos de crescimento em redes sociais com preços transparentes e acompanhamento de encomendas em direto.
+Shop, track orders and manage your WMPC account inside the Telegram mini app.\tCompre, acompanhe encomendas e gira a sua conta WMPC dentro da mini app do Telegram.
+Browse gift cards from connected global brands with secure delivery and settlement.\tExplore cartões-presente de marcas globais ligadas com entrega e liquidação seguras.
+Buy gift cards from international brands and have them delivered instantly.\tCompre cartões-presente de marcas internacionais e receba-os instantaneamente.
+Open your storefront, list products and reach buyers across Nigeria and worldwide.\tAbra a sua loja, publique produtos e chegue a compradores na Nigéria e em todo o mundo.
+Manage your products, orders, payouts and storefront performance from one place.\tGira os seus produtos, encomendas, pagamentos e desempenho da loja num só lugar.
+Publish digital products, courses and content and earn from the WMPC creator economy.\tPublique produtos digitais, cursos e conteúdos e ganhe com a economia de criadores da WMPC.
+Earn commissions by recommending WMPC products, stores and services.\tGanhe comissões recomendando produtos, lojas e serviços da WMPC.
+Technology, payment, logistics and enterprise partners building with WMPC.\tParceiros tecnológicos, de pagamento, logísticos e empresariais que constroem com a WMPC.
+Discover apps, extensions and integrations that extend the WMPC marketplace.\tDescubra aplicações, extensões e integrações que ampliam o mercado WMPC.
+APIs, SDKs, webhooks and headless commerce tools for building on WMPC.\tAPIs, SDKs, webhooks e ferramentas de comércio headless para construir na WMPC.
+Customise storefront themes, sections and brand experiences for your store.\tPersonalize os temas da loja, as secções e a experiência de marca do seu comércio.
+Connect WMPC with the business tools your team already uses.\tLigue a WMPC às ferramentas empresariais que a sua equipa já usa.
+Install verified AI agents and extensions for commerce, support and operations.\tInstale agentes de IA e extensões verificados para comércio, apoio e operações.
+Verify customers, vendors and businesses with trusted identity providers.\tVerifique clientes, vendedores e empresas com fornecedores de identidade de confiança.
+Compliant procurement and marketplace infrastructure for public-sector organisations.\tInfraestrutura de aprovisionamento e mercado em conformidade para organizações do setor público.
+Create and manage multi-user business organisations, teams and permissions.\tCrie e gira organizações empresariais multiusuário, equipas e permissões.
+The story, mission and standards behind Windels Marketplace Community.\tA história, a missão e os padrões da Windels Marketplace Community.
+Marketplace stories, buying guides, vendor journeys and product news.\tHistórias do mercado, guias de compra, percursos de vendedores e novidades de produtos.
+Ask questions, share experience and connect with the WMPC community.\tFaça perguntas, partilhe experiências e ligue-se à comunidade WMPC.
+Groups, discussions, events and knowledge sharing across the WMPC community.\tGrupos, discussões, eventos e partilha de conhecimento em toda a comunidade WMPC.
+How WMPC verifies vendors, protects buyers and keeps the marketplace safe.\tComo a WMPC verifica vendedores, protege compradores e mantém o mercado seguro.
+The security, compliance and platform certifications WMPC maintains.\tAs certificações de segurança, conformidade e plataforma mantidas pela WMPC.
+How WMPC supports multiple countries, currencies, languages and tax regimes.\tComo a WMPC suporta vários países, moedas, idiomas e regimes fiscais.
+Reach customer support, vendor support, partnerships and press teams.\tContacte as equipas de apoio ao cliente, apoio a vendedores, parcerias e imprensa.
+Our accessibility commitment, WCAG 2.2 work and inclusive shopping features.\tO nosso compromisso de acessibilidade, o trabalho em WCAG 2.2 e funcionalidades de compra inclusivas.
+The complete WMPC site directory — every customer page, service and platform capability in one index.\tO diretório completo do site WMPC — cada página de cliente, serviço e capacidade de plataforma num único índice.
+The WMPC design language, components and accessibility standards.\tA linguagem de design, os componentes e as normas de acessibilidade da WMPC.
+How the WMPC platform is architected, operated and scaled.\tComo a plataforma WMPC é arquitetada, operada e escalada.
+Experiments and emerging technology pilots across the marketplace.\tExperiências e pilotos de tecnologias emergentes em todo o mercado.
+How WMPC governs marketplace decisions, policies and platform change.\tComo a WMPC governa as decisões do mercado, as políticas e as mudanças de plataforma.
+The published record of marketplace policies, decisions and standards.\tO registo publicado de políticas, decisões e normas do mercado.
+Answers, guides and support for shopping, selling and account questions.\tRespostas, guias e apoio para as suas questões de compras, vendas e conta.
+Quick answers to the questions buyers and sellers ask most.\tRespostas rápidas às perguntas mais frequentes de compradores e vendedores.
+Follow every order from payment to doorstep with live tracking.\tAcompanhe cada encomenda do pagamento até à porta com seguimento em direto.
+Delivery times, shipping partners, tracking and international delivery.\tPrazos de entrega, parceiros de envio, seguimento e entrega internacional.
+Return windows, refund timelines and the WMPC buyer-protection process.\tPrazos de devolução, calendários de reembolso e o processo de proteção do comprador da WMPC.
+Talk to WMPC customer care or our AI support workforce around the clock.\tFale com o apoio ao cliente da WMPC ou com a nossa equipa de apoio com IA a qualquer hora.
+Open a support ticket and follow its resolution in your account.\tAbra um pedido de suporte e acompanhe a sua resolução na sua conta.
+The terms that govern buying, selling and using WMPC.\tOs termos que regem a compra, a venda e a utilização da WMPC.
+How WMPC collects, uses and protects your personal information.\tComo a WMPC recolhe, utiliza e protege as suas informações pessoais.
+Listing standards, buyer protection, prohibited items and enforcement.\tNormas de anúncio, proteção do comprador, artigos proibidos e aplicação.
+Manage cookies, marketing preferences and privacy consents.\tGira cookies, preferências de marketing e consentimentos de privacidade.
+How WMPC secures accounts, payments and marketplace data.\tComo a WMPC protege contas, pagamentos e dados do mercado.
+Your WMPC overview: orders, wallet activity, saved items and recommendations.\tO seu resumo WMPC: encomendas, atividade da carteira, artigos guardados e recomendações.
+Your private WMPC wallet balance, top-ups and transaction history.\tO saldo da sua carteira privada WMPC, carregamentos e histórico de transações.
+Track current orders, review past purchases and manage returns.\tAcompanhe encomendas atuais, reveja compras passadas e gira devoluções.
+Saved products, price-drop alerts and seasonal wish lists.\tProdutos guardados, alertas de descida de preço e listas de desejos sazonais.
+Chat securely with vendors, creators and WMPC support.\tConverse em segurança com vendedores, criadores e o apoio da WMPC.
+Order updates, deal alerts and account notifications in one feed.\tAtualizações de encomendas, alertas de ofertas e notificações de conta num só feed.
+Manage your personal details, addresses, security and preferences.\tGira os seus dados pessoais, endereços, segurança e preferências.
+Connect your WMPC account to the Telegram shopping assistant.\tLigue a sua conta WMPC ao assistente de compras do Telegram.
+View and manage gift cards purchased from external brands.\tVeja e gira os cartões-presente comprados a marcas externas.
+Your AI shopping and operations assistant across the WMPC marketplace.\tO seu assistente de compras e operações com IA em todo o mercado WMPC.
+The agent platform powering marketplace operations, support and discovery.\tA plataforma de agentes que alimenta as operações, o apoio e a descoberta do mercado.
+Conversational commerce grounded in verified orders, products and policies.\tComércio conversacional baseado em encomendas, produtos e políticas verificados.
+Model management, evaluation and governance for WMPC AI services.\tGestão, avaliação e governação de modelos para os serviços de IA da WMPC.
+Listing standards, enforcement and marketplace policy governance.\tNormas de anúncio, aplicação e governação das políticas do mercado.
+Platform, API, integration and operations documentation for WMPC.\tDocumentação de plataforma, API, integração e operações para a WMPC.
+The structured WMPC documentation library across every platform domain.\tA biblioteca documental estruturada da WMPC em todos os domínios da plataforma.
+Guides, playbooks and self-service help for merchants and customers.\tGuias, manuais e ajuda self-service para comerciantes e clientes.
+Portable digital credentials and identity infrastructure for the marketplace.\tCredenciais digitais portáteis e infraestrutura de identidade para o mercado.
+Analytics, data pipelines and governed data products across WMPC.\tAnálise, pipelines de dados e produtos de dados governados em toda a WMPC.
+Domain-owned data products, contracts and governance at marketplace scale.\tProdutos de dados por domínio, contratos e governação à escala do mercado.
+Privacy, retention and classification controls for marketplace data.\tControlos de privacidade, retenção e classificação dos dados do mercado.
+The product, pricing and merchandising engine behind WMPC stores.\tO motor de produtos, preços e merchandising por trás das lojas WMPC.
+Resilience, disaster recovery and business-continuity capabilities.\tResiliência, recuperação de desastres e continuidade de negócio.
+WMPC brand assets, lockups and usage standards.\tRecursos de marca, lockups e normas de utilização da WMPC.
+Configurable decision rules for pricing, risk and marketplace operations.\tRegras de decisão configuráveis para preços, risco e operações do mercado.
+Calendar and scheduling infrastructure for bookings and services.\tInfraestrutura de calendário e agendamento para marcações e serviços.
+Create and publish marketplace content, landing pages and campaigns.\tCrie e publique conteúdos, páginas de destino e campanhas do mercado.
+Workspaces, meetings and real-time collaboration for marketplace teams.\tEspaços de trabalho, reuniões e colaboração em tempo real para as equipas do mercado.
+A unified operations console for monitoring and running the marketplace.\tUma consola de operações unificada para monitorizar e operar o mercado.
+Media processing, moderation and content understanding across WMPC.\tProcessamento de media, moderação e compreensão de conteúdo em toda a WMPC.
+Draft, approve, sign and manage vendor and partner contracts.\tRedija, aprove, assine e gira contratos de vendedores e parceiros.
+A unified view of customer relationships, support and lifetime value.\tUma visão unificada das relações com clientes, apoio e valor de vida.
+Decision tables and rule automation for consistent marketplace decisions.\tTabelas de decisão e automatização de regras para decisões consistentes.
+Delivery orchestration, service levels and shipment tracking.\tOrquestração de entregas, níveis de serviço e seguimento de expedições.
+Live models of marketplace operations for simulation and planning.\tModelos em direto das operações do mercado para simulação e planeamento.
+The simulation platform behind WMPC’s operational digital twins.\tA plataforma de simulação por trás dos gémeos digitais operacionais da WMPC.
+Secure document and digital asset management for marketplace teams.\tGestão segura de documentos e ativos digitais para as equipas do mercado.
+Edge delivery and offline-capable experiences for low-connectivity markets.\tEntrega na periferia e experiências offline para mercados com baixa conectividade.
+Track, maintain and audit enterprise assets across the organisation.\tAcompanhe, mantenha e audite os ativos empresariais de toda a organização.
+Connect WMPC commerce with ERP, finance and inventory systems.\tLigue o comércio WMPC a sistemas ERP, financeiros e de inventário.
+Sustainability, carbon and ESG reporting across marketplace operations.\tSustentabilidade, carbono e relatórios ESG nas operações do mercado.
+Run controlled experiments and optimise marketplace experiences.\tExecute experiências controladas e otimize as experiências do mercado.
+Safe feature rollouts, flags and platform configuration.\tLançamentos seguros de funcionalidades, indicadores e configuração da plataforma.
+Fraud, AML and financial-crime prevention across WMPC payments.\tPrevenção de fraude, branqueamento e criminalidade financeira nos pagamentos WMPC.
+The event backbone for payments, ledger and settlement activity.\tA espinha dorsal de eventos para pagamentos, razão e liquidação.
+Cloud cost intelligence, budgets and accountability across WMPC.\tInteligência de custos na nuvem, orçamentos e responsabilização em toda a WMPC.
+Build forms, approvals and data collection workflows without code.\tCrie formulários, aprovações e fluxos de recolha de dados sem código.
+Languages, translations and locale management for global commerce.\tIdiomas, traduções e gestão de locales para o comércio global.
+Enterprise identity, roles, permissions and access governance.\tIdentidade empresarial, funções, permissões e governação de acessos.
+Governed APIs and integration connectivity for external systems.\tAPIs e conetividade de integração governadas para sistemas externos.
+Semantic relationships across products, vendors and marketplace data.\tRelações semânticas entre produtos, vendedores e dados do mercado.
+Local pricing, content and commerce experiences for every market.\tPreços, conteúdos e experiências de comércio locais para cada mercado.
+Governed master records for products, vendors and marketplace entities.\tRegistos mestres governados de produtos, vendedores e entidades do mercado.
+Capability maturity assessment and improvement planning for WMPC.\tAvaliação de maturidade de capacidades e plano de melhoria para a WMPC.
+Metrics, tracing and alerting for marketplace reliability.\tMétricas, rastreio e alertas para a fiabilidade do mercado.
+Unified commerce across web, mobile, social and partner channels.\tComércio unificado na web, móvel, canais sociais e de parceiros.
+Multi-provider payment routing, billing and settlement infrastructure.\tEncaminhamento de pagamentos multiprestador, faturação e infraestrutura de liquidação.
+Service-level objectives, incident response and resilience engineering.\tObjetivos de nível de serviço, resposta a incidentes e engenharia de resiliência.
+Governance-gated emerging technology standards and reserved capabilities.\tNormas de tecnologias emergentes sujeitas a governação e capacidades reservadas.
+Revenue assurance, collections and leakage prevention across WMPC.\tGarantia de receita, cobranças e prevenção de fugas em toda a WMPC.
+Search quality, relevance analytics and merchandising insight.\tQualidade de pesquisa, análise de relevância e informação de merchandising.
+Secure key, certificate and secret lifecycle management.\tGestão segura do ciclo de vida de chaves, certificados e segredos.
+Scenario modelling for pricing, growth and operational decisions.\tModelação de cenários para decisões de preços, crescimento e operações.
+Supplier, inventory and supply-chain planning across the marketplace.\tPlaneamento de fornecedores, inventário e cadeia de abastecimento no mercado.
+Tax calculation, reporting and compliance across jurisdictions.\tCálculo, reporte e conformidade fiscal em todas as jurisdições.
+SaaS tenants, workspaces and isolation for multi-tenant commerce.\tInquilinos SaaS, espaços de trabalho e isolamento para comércio multi-inquilino.
+Payout scheduling, settlement reconciliation and vendor finance controls.\tAgendamento de pagamentos, reconciliação de liquidações e controlos financeiros de vendedores.
+Commission calculation and payout governance across marketplace sales.\tCálculo de comissões e governação de pagamentos nas vendas do mercado.
+Warehouse operations, stock and fulfilment management for vendors.\tOperações de armazém, gestão de stock e cumprimento para vendedores.
+Create and manage every product type in your WMPC catalogue.\tCrie e gira cada tipo de produto no seu catálogo WMPC.
+Build campaigns, discounts and promoted placements for your store.\tCrie campanhas, descontos e colocações promovidas para a sua loja.
+Run subscription boxes and recurring product programmes.\tGira caixas de subscrição e programas de produtos recorrentes.
+Guidance, performance insight and growth programmes for vendors.\tOrientação, informação de desempenho e programas de crescimento para vendedores.
+Sales, traffic and conversion analytics for your WMPC storefront.\tAnálise de vendas, tráfego e conversão da sua loja WMPC.
+Create and manage coupon codes for your storefront.\tCrie e gira códigos de cupão para a sua loja.
+Run time-limited flash sales and promotional campaigns.\tExecute vendas flash por tempo limitado e campanhas promocionais.
+Import large catalogues with CSV validation and error reporting.\tImporte grandes catálogos com validação CSV e relatórios de erros.
+Food-vendor kitchen workflow and order preparation tools.\tFerramentas de fluxo de cozinha e preparação de encomendas para vendedores de comida.
+Complete store setup, verification and payout onboarding.\tConfiguração completa da loja, verificação e adesão a pagamentos.
+Build forms, approvals and marketplace workflows without custom code.\tCrie formulários, aprovações e fluxos de trabalho do mercado sem código personalizado.
 `;

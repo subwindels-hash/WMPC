@@ -425,4 +425,153 @@ Ask Windels AI\tTambayi Windels AI
 Become a Seller\tZama dillali
 Sign Out\tFita
 Ends in\tYana ƙarewa cikin
+Browse verified products from trusted vendors across every WMPC category, with buyer protection and tracked delivery.\tBincika kayayyaki tabbatattu daga dillalai amintattu a kowane rukunin WMPC, tare da kariyar mai siye da isarwa mai bin diddigi.
+Explore every marketplace department — electronics, fashion, home, beauty, agriculture, services and more.\tBincika kowane sashe na kasuwa — lantarki, kaya, gida, kyau, noma, ayyuka da ƙari.
+Live discounts, flash sales and limited-time offers from verified WMPC vendors.\tRangwame kai tsaye, tallace-tallacen gaggawa da tayi na lokaci mai iyaka daga dillalan WMPC tabbatattu.
+Discover verified storefronts, local sellers and global brands trading on WMPC.\tGano shaguna tabbatattu, dillalai na gida da manyan alamu da ke kasuwanci a WMPC.
+Order hot meals, local dishes, groceries and drinks from verified food vendors near you with quick local delivery.\tYi oda na abinci mai zafi, abincin gida, kayan abinci da abin sha daga dillalan abinci tabbatattu kusa da kai tare da isar da sauri na gida.
+Buy, send and redeem WMPC gift cards for birthdays, celebrations and corporate rewards.\tSayi, aika kuma cika katunan kyauta na WMPC don ranar haihuwa, bukukuwa da ladar kamfani.
+Subscribe to vendors, services and membership plans with flexible recurring billing.\tYi sabskripshin dillalai, ayyuka da shirye-shiryen zama memba tare da biyan kuɗi mai sassauci.
+Watch live shopping shows, product launches and creator events — then buy while you watch.\tKalli shirye-shiryen siyayya kai tsaye, ƙaddamar da kayayyaki da abubuwan masu ƙirƙira — sannan ka saya yayin kallo.
+Discover conferences, concerts, workshops and virtual events with secure ticket checkout.\tGano taro, kide-kide, bitoci da abubuwan da suka faru na kama-da-wane tare da biyan tikitin amintacce.
+Search the full WMPC catalogue by text, voice or image across products, vendors and services.\tBincika cikakken kasidar WMPC ta rubutu, murya ko hoto a cikin kayayyaki, dillalai da ayyuka.
+Personalised product discovery powered by your shopping activity and WMPC recommendations.\tGano kayayyaki na musamman bisa ayyukanka na siyayya da shawarwarin WMPC.
+Buy livestock, poultry, aquaculture and farm supplies from verified agricultural vendors.\tSayi dabbobi, kaji, kifayen kiwo da kayan gona daga dillalan noma tabbatattu.
+Split eligible purchases into installments with transparent schedules and no hidden fees.\tRaba sayayya da suka cancanta zuwa jari-jari tare da jadawali bayyananne kuma babu ɓoyayyun kuɗi.
+Book appointments, consultations, services and experiences from WMPC professionals.\tYi ajiyar alƙawura, shawarwari, ayyuka da gogewa daga ƙwararrun WMPC.
+Shop across WMPC’s federated marketplace network and regional storefronts.\tSayi a cikin hanyar sadarwar kasuwannin WMPC da shagunan yanki.
+Review items saved on this device before secure checkout.\tDuba abubuwan da aka adana a wannan na'ura kafin biyan kuɗi amintacce.
+Professional services, utilities, digital products and everyday essentials in one place.\tAyyukan ƙwararru, ayyukan masu bayarwa, kayayyakin dijital da kayan yau da kullum a wuri ɗaya.
+Search multi-airline fares and book secure flight itineraries with WMPC protection.\tKwatanta farashin kamfanonin jiragen sama da yawa kuma ka yi ajiyar tafiye-tafiyen jirgi amintattu tare da kariyar WMPC.
+Make secure in-app voice calls to vendors, creators and support teams.\tYi kira na murya amintacce a cikin manhaja zuwa dillalai, masu ƙirƙira da ƙungiyoyin tallafi.
+Wholesale sourcing, request-for-quote workflows and enterprise procurement on WMPC.\tSayan kaya da yawa, buƙatun farashi da sayayyar kamfani a WMPC.
+Plan, approve and track business purchasing with policy-controlled procurement workflows.\tTsara, amince da kuma bin diddigin sayayyar kasuwanci tare da tsarin saye mai bin manufa.
+Connect with delivery partners and manage fulfilment across the WMPC logistics network.\tHaɗa da abokan isarwa kuma ka sarrafa cikawa a cikin hanyar sadarwar jigilar WMPC.
+Track deliveries, manage shipment jobs and monitor fulfilment performance.\tBin diddigin isarwa, sarrafa ayyukan jigila da lura da aikin cikawa.
+Courses, learning paths and professional certifications for buyers, creators and vendors.\tKwasa-kwasai, hanyoyin koyo da takaddun shaida na ƙwararru ga masu siye, masu ƙirƙira da dillalai.
+Access purchased ebooks, courses, downloads and licensed digital assets.\tSamun littattafan lantarki, kwasa-kwasai, zazzagewa da kadarorin dijital masu lasisi da ka saya.
+Order managed social media growth services with transparent pricing and live order tracking.\tYi oda ayyukan haɓakar kafofin sada zumunta da aka sarrafa tare da farashi bayyananne da bin diddigin oda kai tsaye.
+Shop, track orders and manage your WMPC account inside the Telegram mini app.\tSayi, bin diddigin oda kuma sarrafa asusunka na WMPC a cikin ƙaramin manhajar Telegram.
+Browse gift cards from connected global brands with secure delivery and settlement.\tBincika katunan kyauta daga manyan alamu masu alaƙa tare da isarwa da biyan kuɗi amintacce.
+Buy gift cards from international brands and have them delivered instantly.\tSayi katunan kyauta daga alamu na duniya kuma a isar da su nan take.
+Open your storefront, list products and reach buyers across Nigeria and worldwide.\tBuɗe shagonka, lissafa kayayyaki kuma ka isa ga masu siye a Najeriya da duniya.
+Manage your products, orders, payouts and storefront performance from one place.\tSarrafa kayayyakinka, oda, biyan kuɗi da aikin shago daga wuri ɗaya.
+Publish digital products, courses and content and earn from the WMPC creator economy.\tWallafa kayayyakin dijital, kwasa-kwasai da abun ciki kuma ka sami kuɗi daga tattalin arzikin masu ƙirƙira na WMPC.
+Earn commissions by recommending WMPC products, stores and services.\tSami kwamiti ta hanyar ba da shawarar kayayyaki, shaguna da ayyukan WMPC.
+Technology, payment, logistics and enterprise partners building with WMPC.\tAbokan fasaha, biyan kuɗi, jigilar kaya da kamfanoni da ke gini tare da WMPC.
+Discover apps, extensions and integrations that extend the WMPC marketplace.\tGano manhajoji, ƙari da haɗaɗɗiya da ke faɗaɗa kasuwar WMPC.
+APIs, SDKs, webhooks and headless commerce tools for building on WMPC.\tAPI, SDK, webhooks da kayan aikin kasuwanci marasa kai don gini a kan WMPC.
+Customise storefront themes, sections and brand experiences for your store.\tKeɓance jigogin shago, sassan da gogewar alamar kasuwancinka.
+Connect WMPC with the business tools your team already uses.\tHaɗa WMPC da kayan aikin kasuwancin da ƙungiyarka ke amfani da su.
+Install verified AI agents and extensions for commerce, support and operations.\tShigar da wakilan AI da ƙari tabbatattu don kasuwanci, tallafi da ayyuka.
+Verify customers, vendors and businesses with trusted identity providers.\tTabbatar da abokan ciniki, dillalai da kamfanoni tare da masu bayar da ainihi amintattu.
+Compliant procurement and marketplace infrastructure for public-sector organisations.\tKayan more rayuwa na saye da kasuwa mai bin ka'ida ga ƙungiyoyin bangaren jama'a.
+Create and manage multi-user business organisations, teams and permissions.\tƘirƙiri da sarrafa ƙungiyoyin kasuwanci masu amfani da yawa, ƙungiyoyi da izini.
+The story, mission and standards behind Windels Marketplace Community.\tLabari, manufa da ka'idojin Windels Marketplace Community.
+Marketplace stories, buying guides, vendor journeys and product news.\tLabarun kasuwa, jagororin saye, tafiye-tafiyen dillalai da labaran kayayyaki.
+Ask questions, share experience and connect with the WMPC community.\tYi tambayoyi, raba gogewa kuma ka haɗu da al'ummar WMPC.
+Groups, discussions, events and knowledge sharing across the WMPC community.\tƘungiyoyi, tattaunawa, abubuwan da suka faru da raba ilimi a cikin al'ummar WMPC.
+How WMPC verifies vendors, protects buyers and keeps the marketplace safe.\tYadda WMPC ke tabbatar da dillalai, kare masu siye da kiyaye kasuwa lafiya.
+The security, compliance and platform certifications WMPC maintains.\tTakaddun shaida na tsaro, bin ka'ida da dandali da WMPC ke kiyayewa.
+How WMPC supports multiple countries, currencies, languages and tax regimes.\tYadda WMPC ke tallafawa ƙasashe, kuɗi, harsuna da tsarin haraji da yawa.
+Reach customer support, vendor support, partnerships and press teams.\tTuntuɓi tallafin abokan ciniki, tallafin dillalai, haɗin gwiwa da ƙungiyoyin jarida.
+Our accessibility commitment, WCAG 2.2 work and inclusive shopping features.\tAlƙawarinmu na samun dama, aikin WCAG 2.2 da fasalolin siyayya masu haɗa kowa.
+The complete WMPC site directory — every customer page, service and platform capability in one index.\tCikakken jagorar shafin WMPC — kowane shafin abokin ciniki, aiki da iyawar dandali a index ɗaya.
+The WMPC design language, components and accessibility standards.\tHarshen ƙirar WMPC, sassan da ka'idojin samun dama.
+How the WMPC platform is architected, operated and scaled.\tYadda aka gina dandalin WMPC, ake gudanar da shi da faɗaɗa shi.
+Experiments and emerging technology pilots across the marketplace.\tGwaje-gwaje da matukan fasahar zamani a cikin kasuwa.
+How WMPC governs marketplace decisions, policies and platform change.\tYadda WMPC ke gudanar da shawarwarin kasuwa, manufofi da canjin dandali.
+The published record of marketplace policies, decisions and standards.\tRijiyar da aka wallafa na manufofin kasuwa, shawarwari da ka'idoji.
+Answers, guides and support for shopping, selling and account questions.\tAmsoshi, jagorori da tallafi don tambayoyin siyayya, sayarwa da asusu.
+Quick answers to the questions buyers and sellers ask most.\tAmsoshi cikin sauri ga tambayoyin da masu siye da dillalai suka fi yi.
+Follow every order from payment to doorstep with live tracking.\tBi kowace oda daga biyan kuɗi har zuwa ƙofar gida tare da bin diddigi kai tsaye.
+Delivery times, shipping partners, tracking and international delivery.\tLokutan isarwa, abokan jigila, bin diddigi da isar da ƙasa da ƙasa.
+Return windows, refund timelines and the WMPC buyer-protection process.\tLokutan mayarwa, jadawalin kuɗin da za a mayar da tsarin kariyar mai siye na WMPC.
+Talk to WMPC customer care or our AI support workforce around the clock.\tYi magana da kulawar abokan ciniki ta WMPC ko ƙungiyar tallafin AI ɗinmu kowane lokaci.
+Open a support ticket and follow its resolution in your account.\tBuɗe tikitin tallafi kuma ka bi warwarewarsa a asusunka.
+The terms that govern buying, selling and using WMPC.\tSharuɗɗan da ke tafiyar da saye, sayarwa da amfani da WMPC.
+How WMPC collects, uses and protects your personal information.\tYadda WMPC ke tattara, amfani da kuma kare bayananka na sirri.
+Listing standards, buyer protection, prohibited items and enforcement.\tKa'idojin jeri, kariyar mai siye, abubuwan da aka hana da aiwatarwa.
+Manage cookies, marketing preferences and privacy consents.\tSarrafa kukis, zaɓin talla da izinin sirri.
+How WMPC secures accounts, payments and marketplace data.\tYadda WMPC ke tsare asusu, biyan kuɗi da bayanan kasuwa.
+Your WMPC overview: orders, wallet activity, saved items and recommendations.\tBayanin WMPC ɗinka: oda, ayyukan walat, abubuwan da aka adana da shawarwari.
+Your private WMPC wallet balance, top-ups and transaction history.\tSaldon walat ɗinka na sirri na WMPC, cikawa da tarihin ma'amaloli.
+Track current orders, review past purchases and manage returns.\tBi oda na yanzu, duba sayayyar da suka gabata kuma ka sarrafa mayarwa.
+Saved products, price-drop alerts and seasonal wish lists.\tKayayyakin da aka adana, faɗakarwar raguwar farashi da jerin buri na lokaci.
+Chat securely with vendors, creators and WMPC support.\tYi hira cikin aminci da dillalai, masu ƙirƙira da tallafin WMPC.
+Order updates, deal alerts and account notifications in one feed.\tSabuntawar oda, faɗakarwar rangwame da sanarwar asusu a wuri ɗaya.
+Manage your personal details, addresses, security and preferences.\tSarrafa bayananka na sirri, adireshi, tsaro da zaɓuɓɓuka.
+Connect your WMPC account to the Telegram shopping assistant.\tHaɗa asusunka na WMPC da mataimakin siyayya na Telegram.
+View and manage gift cards purchased from external brands.\tDuba kuma sarrafa katunan kyauta da aka saya daga alamu na waje.
+Your AI shopping and operations assistant across the WMPC marketplace.\tMataimakinka na siyayya da ayyuka na AI a duk kasuwar WMPC.
+The agent platform powering marketplace operations, support and discovery.\tDandalin wakilai da ke tafiyar da ayyukan kasuwa, tallafi da ganowa.
+Conversational commerce grounded in verified orders, products and policies.\tKasuwanci na tattaunawa bisa oda, kayayyaki da manufofi tabbatattu.
+Model management, evaluation and governance for WMPC AI services.\tGudanar da samfura, kimantawa da mulki don ayyukan AI na WMPC.
+Listing standards, enforcement and marketplace policy governance.\tKa'idojin jeri, aiwatarwa da mulkin manufofin kasuwa.
+Platform, API, integration and operations documentation for WMPC.\tTakardun dandali, API, haɗawa da ayyuka na WMPC.
+The structured WMPC documentation library across every platform domain.\tLaburaren takardun WMPC da aka tsara a kowane fannin dandali.
+Guides, playbooks and self-service help for merchants and customers.\tJagorori, litattafan aiki da taimakon kai ga yan kasuwa da abokan ciniki.
+Portable digital credentials and identity infrastructure for the marketplace.\tTakardun shaidar dijital mai ɗauka da kayan more ainihi na kasuwa.
+Analytics, data pipelines and governed data products across WMPC.\tNazari, hanyoyin data da kayayyakin data masu mulki a duk WMPC.
+Domain-owned data products, contracts and governance at marketplace scale.\tKayayyakin data mallakar fanni, yarjejeniya da mulki a sikelin kasuwa.
+Privacy, retention and classification controls for marketplace data.\tSarrafa sirri, riƙewa da rarraba bayanan kasuwa.
+The product, pricing and merchandising engine behind WMPC stores.\tInjin kayayyaki, farashi da tallata kayayyaki bayan shagunan WMPC.
+Resilience, disaster recovery and business-continuity capabilities.\tJuriya, dawo daga bala'i da ci gaba da kasuwanci.
+WMPC brand assets, lockups and usage standards.\tKayan alamar WMPC, hadewa da ka'idojin amfani.
+Configurable decision rules for pricing, risk and marketplace operations.\tDokokin shawara masu daidaitawa don farashi, haɗari da ayyukan kasuwa.
+Calendar and scheduling infrastructure for bookings and services.\tKayan more kalandar da tsara lokaci don ajiya da ayyuka.
+Create and publish marketplace content, landing pages and campaigns.\tƘirƙiri da wallafa abun cikin kasuwa, shafukan sauka da kamfe.
+Workspaces, meetings and real-time collaboration for marketplace teams.\tWuraren aiki, tarurruka da haɗin kai kai tsaye ga ƙungiyoyin kasuwa.
+A unified operations console for monitoring and running the marketplace.\tBabban console ɗin ayyuka don lura da gudanar da kasuwa.
+Media processing, moderation and content understanding across WMPC.\tSarrafa kafofin watsa labarai, kulawa da fahimtar abun ciki a duk WMPC.
+Draft, approve, sign and manage vendor and partner contracts.\tRubuta, amince, sa hannu da sarrafa kwangilolin dillalai da abokan hulɗa.
+A unified view of customer relationships, support and lifetime value.\tRa'ayi ɗaya na dangantakar abokan ciniki, tallafi da ƙimar rayuwa.
+Decision tables and rule automation for consistent marketplace decisions.\tTebur na shawara da sarrafa doka ta atomatik don daidaitaccen shawara.
+Delivery orchestration, service levels and shipment tracking.\tTsara isarwa, matakan sabis da bin diddigin jigila.
+Live models of marketplace operations for simulation and planning.\tSamfuran kai tsaye na ayyukan kasuwa don kwaikwayo da tsari.
+The simulation platform behind WMPC’s operational digital twins.\tDandalin kwaikwayo bayan tagwayen dijital na ayyukan WMPC.
+Secure document and digital asset management for marketplace teams.\tAmintaccen sarrafa takardu da kadarorin dijital ga ƙungiyoyin kasuwa.
+Edge delivery and offline-capable experiences for low-connectivity markets.\tIsarwa ta gefe da gogewa marasa layi ga kasuwanni masu ƙarancin haɗi.
+Track, maintain and audit enterprise assets across the organisation.\tBin diddigi, kula da kuma duba kadarorin kamfani a duk ƙungiya.
+Connect WMPC commerce with ERP, finance and inventory systems.\tHaɗa kasuwancin WMPC da tsarin ERP, kuɗi da kaya.
+Sustainability, carbon and ESG reporting across marketplace operations.\tDorewa, carbon da rahoton ESG a cikin ayyukan kasuwa.
+Run controlled experiments and optimise marketplace experiences.\tGudanar da gwaje-gwaje masu sarrafawa kuma ka inganta gogewar kasuwa.
+Safe feature rollouts, flags and platform configuration.\tSakin fasaloli amintacce, tutoci da daidaitawar dandali.
+Fraud, AML and financial-crime prevention across WMPC payments.\tHana zamba, wanke kuɗi da laifukan kuɗi a biyan kuɗin WMPC.
+The event backbone for payments, ledger and settlement activity.\tTushen abubuwan da suka faru don biyan kuɗi, littafin asusu da daidaitawa.
+Cloud cost intelligence, budgets and accountability across WMPC.\tFasahar kuɗin girgije, kasafin kuɗi da lissafi a duk WMPC.
+Build forms, approvals and data collection workflows without code.\tGina fom, amincewa da hanyoyin tattara bayanai ba tare da code ba.
+Languages, translations and locale management for global commerce.\tHarsuna, fassara da sarrafa yanki don kasuwancin duniya.
+Enterprise identity, roles, permissions and access governance.\tAinihin kamfani, matsayi, izini da mulkin shiga.
+Governed APIs and integration connectivity for external systems.\tAPI da hanyoyin haɗawa masu mulki don tsarin waje.
+Semantic relationships across products, vendors and marketplace data.\tDangantaka ta ma'ana tsakanin kayayyaki, dillalai da bayanan kasuwa.
+Local pricing, content and commerce experiences for every market.\tFarashi, abun ciki da gogewar kasuwanci na gida ga kowace kasuwa.
+Governed master records for products, vendors and marketplace entities.\tBabban bayanai masu mulki na kayayyaki, dillalai da ƙungiyoyin kasuwa.
+Capability maturity assessment and improvement planning for WMPC.\tKimanta balagar iyawa da shirin ingantawa ga WMPC.
+Metrics, tracing and alerting for marketplace reliability.\tMa'auni, bin diddigi da faɗakarwa don dogaron kasuwa.
+Unified commerce across web, mobile, social and partner channels.\tKasuwanci ɗaya a kan yanar gizo, wayar hannu, kafofin sada zumunta da abokan hulɗa.
+Multi-provider payment routing, billing and settlement infrastructure.\tTafiyar da biyan kuɗi daga masu bayarwa da yawa, lissafin kuɗi da kayan daidaitawa.
+Service-level objectives, incident response and resilience engineering.\tManufofin matakin sabis, mayar da martani ga abin da ya faru da injiniyan juriya.
+Governance-gated emerging technology standards and reserved capabilities.\tKa'idojin fasahar zamani masu mulki da iyawa da aka tanada.
+Revenue assurance, collections and leakage prevention across WMPC.\tTabbatar da kuɗin shiga, tattarawa da hana ɓata kuɗi a duk WMPC.
+Search quality, relevance analytics and merchandising insight.\tIngancin bincike, nazarin dacewa da fahimtar tallata kayayyaki.
+Secure key, certificate and secret lifecycle management.\tAmintaccen sarrafa rayuwar maɓalli, takardar shaida da sirri.
+Scenario modelling for pricing, growth and operational decisions.\tKwaikwayon yanayi don shawarwarin farashi, girma da ayyuka.
+Supplier, inventory and supply-chain planning across the marketplace.\tTsara masu bayarwa, kaya da sarkar samarwa a duk kasuwa.
+Tax calculation, reporting and compliance across jurisdictions.\tLissafin haraji, rahoto da bin ka'ida a kowane yanki.
+SaaS tenants, workspaces and isolation for multi-tenant commerce.\tMasu hayar SaaS, wuraren aiki da keɓewa don kasuwanci mai masu haya da yawa.
+Payout scheduling, settlement reconciliation and vendor finance controls.\tTsara biyan kuɗi, daidaita biyan kuɗi da sarrafa kuɗin dillalai.
+Commission calculation and payout governance across marketplace sales.\tLissafin kwamiti da mulkin biyan kuɗi a tallace-tallacen kasuwa.
+Warehouse operations, stock and fulfilment management for vendors.\tAyyukan ma'ajiya, sarrafa kaya da cikawa ga dillalai.
+Create and manage every product type in your WMPC catalogue.\tƘirƙiri da sarrafa kowane nau'in kaya a cikin kasidar WMPC ɗinka.
+Build campaigns, discounts and promoted placements for your store.\tƘirƙiri kamfe, rangwame da wuraren talla don shaganka.
+Run subscription boxes and recurring product programmes.\tGudanar da akwatunan sabskripshin da shirye-shiryen kayayyaki masu maimaita.
+Guidance, performance insight and growth programmes for vendors.\tJagora, fahimtar aiki da shirye-shiryen girma ga dillalai.
+Sales, traffic and conversion analytics for your WMPC storefront.\tNazarin tallace-tallace, ziyara da juyawa na shagon WMPC ɗinka.
+Create and manage coupon codes for your storefront.\tƘirƙiri da sarrafa lambobin takardar rangwame don shaganka.
+Run time-limited flash sales and promotional campaigns.\tGudanar da tallace-tallacen gaggawa na lokaci mai iyaka da kamfen talla.
+Import large catalogues with CSV validation and error reporting.\tShigo da manyan kasidodi tare da tabbatarwar CSV da rahoton kurakurai.
+Food-vendor kitchen workflow and order preparation tools.\tKayan aikin aikin kicin da shirya oda ga dillalan abinci.
+Complete store setup, verification and payout onboarding.\tCikakken saitin shago, tabbatarwa da shigar da biyan kuɗi.
+Build forms, approvals and marketplace workflows without custom code.\tGina fom, amincewa da hanyoyin aikin kasuwa ba tare da code na musamman ba.
 `;

@@ -426,4 +426,153 @@ Ask Windels AI\tAsk Windels AI
 Become a Seller\tBecome a seller
 Sign Out\tSign out
 Ends in\tE go end in
+Browse verified products from trusted vendors across every WMPC category, with buyer protection and tracked delivery.\tCheck verified products from trusted sellers for every WMPC category, with buyer protection and delivery you can track.
+Explore every marketplace department — electronics, fashion, home, beauty, agriculture, services and more.\tExplore every part of the market — electronics, fashion, home, beauty, farming, services and more.
+Live discounts, flash sales and limited-time offers from verified WMPC vendors.\tLive discounts, flash sales and limited-time offers from verified WMPC sellers.
+Discover verified storefronts, local sellers and global brands trading on WMPC.\tFind verified shops, local sellers and global brands wey dey trade on WMPC.
+Order hot meals, local dishes, groceries and drinks from verified food vendors near you with quick local delivery.\tOrder hot food, local dishes, groceries and drinks from verified food sellers near you with quick local delivery.
+Buy, send and redeem WMPC gift cards for birthdays, celebrations and corporate rewards.\tBuy, send and use WMPC gift cards for birthday, celebration and company reward.
+Subscribe to vendors, services and membership plans with flexible recurring billing.\tSubscribe to sellers, services and membership plans with flexible repeat billing.
+Watch live shopping shows, product launches and creator events — then buy while you watch.\tWatch live shopping shows, product launch and creator events — then buy while you dey watch.
+Discover conferences, concerts, workshops and virtual events with secure ticket checkout.\tFind conferences, concerts, workshops and virtual events with safe ticket payment.
+Search the full WMPC catalogue by text, voice or image across products, vendors and services.\tSearch the full WMPC catalogue by text, voice or picture across products, sellers and services.
+Personalised product discovery powered by your shopping activity and WMPC recommendations.\tPersonal product discovery based on your shopping activity and WMPC recommendations.
+Buy livestock, poultry, aquaculture and farm supplies from verified agricultural vendors.\tBuy livestock, poultry, fish farming and farm supplies from verified farm sellers.
+Split eligible purchases into installments with transparent schedules and no hidden fees.\tSplit purchases wey qualify into instalments with clear plan and no hidden fee.
+Book appointments, consultations, services and experiences from WMPC professionals.\tBook appointments, consultations, services and experiences from WMPC professionals.
+Shop across WMPC’s federated marketplace network and regional storefronts.\tShop across WMPC connected market network and regional shops.
+Review items saved on this device before secure checkout.\tCheck the items wey save on this device before you pay.
+Professional services, utilities, digital products and everyday essentials in one place.\tProfessional services, bills, digital products and everyday things for one place.
+Search multi-airline fares and book secure flight itineraries with WMPC protection.\tCompare price from plenty airlines and book safe flight plan with WMPC protection.
+Make secure in-app voice calls to vendors, creators and support teams.\tMake safe voice call inside the app to sellers, creators and support team.
+Wholesale sourcing, request-for-quote workflows and enterprise procurement on WMPC.\tWholesale buying, price request and company purchase on WMPC.
+Plan, approve and track business purchasing with policy-controlled procurement workflows.\tPlan, approve and track company purchase with buying process wey policy dey control.
+Connect with delivery partners and manage fulfilment across the WMPC logistics network.\tConnect with delivery partners and manage fulfilment for the WMPC delivery network.
+Track deliveries, manage shipment jobs and monitor fulfilment performance.\tTrack delivery, manage shipment work and monitor how fulfilment dey perform.
+Courses, learning paths and professional certifications for buyers, creators and vendors.\tCourses, learning path and professional certificate for buyers, creators and sellers.
+Access purchased ebooks, courses, downloads and licensed digital assets.\tOpen ebooks, courses, downloads and digital assets wey you buy.
+Order managed social media growth services with transparent pricing and live order tracking.\tOrder managed social media growth service with clear price and live order tracking.
+Shop, track orders and manage your WMPC account inside the Telegram mini app.\tShop, track order and manage your WMPC account inside the Telegram mini app.
+Browse gift cards from connected global brands with secure delivery and settlement.\tCheck gift cards from global brands wey connect with safe delivery and settlement.
+Buy gift cards from international brands and have them delivered instantly.\tBuy gift cards from international brands and make dem deliver am sharp sharp.
+Open your storefront, list products and reach buyers across Nigeria and worldwide.\tOpen your shop, list products and reach buyers for Nigeria and everywhere.
+Manage your products, orders, payouts and storefront performance from one place.\tManage your products, orders, payout and shop performance for one place.
+Publish digital products, courses and content and earn from the WMPC creator economy.\tPublish digital products, courses and content and earn from the WMPC creator economy.
+Earn commissions by recommending WMPC products, stores and services.\tEarn commission by recommending WMPC products, shops and services.
+Technology, payment, logistics and enterprise partners building with WMPC.\tTechnology, payment, delivery and company partners wey dey build with WMPC.
+Discover apps, extensions and integrations that extend the WMPC marketplace.\tFind apps, extensions and integrations wey dey extend the WMPC market.
+APIs, SDKs, webhooks and headless commerce tools for building on WMPC.\tAPIs, SDKs, webhooks and headless commerce tools for building on WMPC.
+Customise storefront themes, sections and brand experiences for your store.\tCustomise shop themes, sections and brand experience for your store.
+Connect WMPC with the business tools your team already uses.\tConnect WMPC with the business tools wey your team dey use already.
+Install verified AI agents and extensions for commerce, support and operations.\tInstall verified AI agents and extensions for commerce, support and operations.
+Verify customers, vendors and businesses with trusted identity providers.\tVerify customers, sellers and businesses with trusted identity providers.
+Compliant procurement and marketplace infrastructure for public-sector organisations.\tCompliant buying and market infrastructure for public sector organizations.
+Create and manage multi-user business organisations, teams and permissions.\tCreate and manage multi-user business organizations, teams and permissions.
+The story, mission and standards behind Windels Marketplace Community.\tThe story, mission and standards behind Windels Marketplace Community.
+Marketplace stories, buying guides, vendor journeys and product news.\tMarket stories, buying guides, seller journeys and product news.
+Ask questions, share experience and connect with the WMPC community.\tAsk questions, share experience and connect with the WMPC community.
+Groups, discussions, events and knowledge sharing across the WMPC community.\tGroups, discussion, events and knowledge sharing for the WMPC community.
+How WMPC verifies vendors, protects buyers and keeps the marketplace safe.\tHow WMPC dey verify sellers, protect buyers and keep the market safe.
+The security, compliance and platform certifications WMPC maintains.\tThe security, compliance and platform certifications wey WMPC dey keep.
+How WMPC supports multiple countries, currencies, languages and tax regimes.\tHow WMPC dey support plenty countries, currencies, languages and tax system.
+Reach customer support, vendor support, partnerships and press teams.\tReach customer support, seller support, partnership and press teams.
+Our accessibility commitment, WCAG 2.2 work and inclusive shopping features.\tOur accessibility promise, WCAG 2.2 work and shopping features wey include everybody.
+The complete WMPC site directory — every customer page, service and platform capability in one index.\tThe complete WMPC site directory — every customer page, service and platform capability for one index.
+The WMPC design language, components and accessibility standards.\tThe WMPC design language, components and accessibility standards.
+How the WMPC platform is architected, operated and scaled.\tHow dem build, run and scale the WMPC platform.
+Experiments and emerging technology pilots across the marketplace.\tExperiment and pilot of new technology for the market.
+How WMPC governs marketplace decisions, policies and platform change.\tHow WMPC dey govern market decisions, policies and platform change.
+The published record of marketplace policies, decisions and standards.\tThe published record of market policies, decisions and standards.
+Answers, guides and support for shopping, selling and account questions.\tAnswers, guides and support for shopping, selling and account questions.
+Quick answers to the questions buyers and sellers ask most.\tQuick answers to the questions wey buyers and sellers dey ask pass.
+Follow every order from payment to doorstep with live tracking.\tTrack every order from payment to your door with live tracking.
+Delivery times, shipping partners, tracking and international delivery.\tDelivery time, shipping partners, tracking and international delivery.
+Return windows, refund timelines and the WMPC buyer-protection process.\tReturn window, refund timeline and the WMPC buyer protection process.
+Talk to WMPC customer care or our AI support workforce around the clock.\tTalk to WMPC customer care or our AI support team any time.
+Open a support ticket and follow its resolution in your account.\tOpen support ticket and follow how e dey resolve for your account.
+The terms that govern buying, selling and using WMPC.\tThe terms wey dey control buying, selling and using WMPC.
+How WMPC collects, uses and protects your personal information.\tHow WMPC dey collect, use and protect your personal information.
+Listing standards, buyer protection, prohibited items and enforcement.\tListing standards, buyer protection, things we no allow and enforcement.
+Manage cookies, marketing preferences and privacy consents.\tManage cookies, marketing preference and privacy consent.
+How WMPC secures accounts, payments and marketplace data.\tHow WMPC dey secure accounts, payments and market data.
+Your WMPC overview: orders, wallet activity, saved items and recommendations.\tYour WMPC overview: orders, wallet activity, saved items and recommendations.
+Your private WMPC wallet balance, top-ups and transaction history.\tYour private WMPC wallet balance, top-up and transaction history.
+Track current orders, review past purchases and manage returns.\tTrack current orders, check past purchases and manage returns.
+Saved products, price-drop alerts and seasonal wish lists.\tSaved products, price-drop alert and seasonal wishlist.
+Chat securely with vendors, creators and WMPC support.\tChat safe with sellers, creators and WMPC support.
+Order updates, deal alerts and account notifications in one feed.\tOrder update, deal alert and account notification for one feed.
+Manage your personal details, addresses, security and preferences.\tManage your personal details, address, security and preference.
+Connect your WMPC account to the Telegram shopping assistant.\tConnect your WMPC account to the Telegram shopping assistant.
+View and manage gift cards purchased from external brands.\tSee and manage gift cards wey you buy from outside brands.
+Your AI shopping and operations assistant across the WMPC marketplace.\tYour AI shopping and operations assistant for the whole WMPC market.
+The agent platform powering marketplace operations, support and discovery.\tThe agent platform wey dey power market operations, support and discovery.
+Conversational commerce grounded in verified orders, products and policies.\tConversation commerce wey stand on verified orders, products and policies.
+Model management, evaluation and governance for WMPC AI services.\tModel management, evaluation and governance for WMPC AI services.
+Listing standards, enforcement and marketplace policy governance.\tListing standards, enforcement and market policy governance.
+Platform, API, integration and operations documentation for WMPC.\tPlatform, API, integration and operations documentation for WMPC.
+The structured WMPC documentation library across every platform domain.\tThe WMPC documentation library wey dem arrange across every platform area.
+Guides, playbooks and self-service help for merchants and customers.\tGuides, playbooks and self-service help for merchants and customers.
+Portable digital credentials and identity infrastructure for the marketplace.\tPortable digital credentials and identity infrastructure for the market.
+Analytics, data pipelines and governed data products across WMPC.\tAnalytics, data pipeline and governed data products for WMPC.
+Domain-owned data products, contracts and governance at marketplace scale.\tData products wey each area own, contracts and governance for market scale.
+Privacy, retention and classification controls for marketplace data.\tPrivacy, keeping and classification control for market data.
+The product, pricing and merchandising engine behind WMPC stores.\tThe product, price and merchandising engine behind WMPC shops.
+Resilience, disaster recovery and business-continuity capabilities.\tResilience, disaster recovery and business continuity.
+WMPC brand assets, lockups and usage standards.\tWMPC brand assets, lockups and usage standards.
+Configurable decision rules for pricing, risk and marketplace operations.\tDecision rules wey you fit configure for price, risk and market operations.
+Calendar and scheduling infrastructure for bookings and services.\tCalendar and scheduling infrastructure for booking and services.
+Create and publish marketplace content, landing pages and campaigns.\tCreate and publish market content, landing page and campaigns.
+Workspaces, meetings and real-time collaboration for marketplace teams.\tWorkspaces, meetings and real-time teamwork for market teams.
+A unified operations console for monitoring and running the marketplace.\tOne operations console for monitoring and running the market.
+Media processing, moderation and content understanding across WMPC.\tMedia processing, moderation and content understanding for WMPC.
+Draft, approve, sign and manage vendor and partner contracts.\tDraft, approve, sign and manage seller and partner contracts.
+A unified view of customer relationships, support and lifetime value.\tOne view of customer relationship, support and lifetime value.
+Decision tables and rule automation for consistent marketplace decisions.\tDecision tables and rule automation for market decisions wey consistent.
+Delivery orchestration, service levels and shipment tracking.\tDelivery orchestration, service level and shipment tracking.
+Live models of marketplace operations for simulation and planning.\tLive model of market operations for simulation and planning.
+The simulation platform behind WMPC’s operational digital twins.\tThe simulation platform behind WMPC operational digital twins.
+Secure document and digital asset management for marketplace teams.\tSafe document and digital asset management for market teams.
+Edge delivery and offline-capable experiences for low-connectivity markets.\tEdge delivery and offline experience for markets wey network no strong.
+Track, maintain and audit enterprise assets across the organisation.\tTrack, maintain and audit company assets for the whole organization.
+Connect WMPC commerce with ERP, finance and inventory systems.\tConnect WMPC commerce with ERP, finance and inventory systems.
+Sustainability, carbon and ESG reporting across marketplace operations.\tSustainability, carbon and ESG reporting for market operations.
+Run controlled experiments and optimise marketplace experiences.\tRun controlled experiment and make market experience better.
+Safe feature rollouts, flags and platform configuration.\tSafe feature rollout, flags and platform configuration.
+Fraud, AML and financial-crime prevention across WMPC payments.\tFraud, money laundering and financial crime prevention for WMPC payments.
+The event backbone for payments, ledger and settlement activity.\tThe event backbone for payments, ledger and settlement.
+Cloud cost intelligence, budgets and accountability across WMPC.\tCloud cost intelligence, budget and accountability for WMPC.
+Build forms, approvals and data collection workflows without code.\tBuild form, approval and data collection workflow without code.
+Languages, translations and locale management for global commerce.\tLanguages, translation and locale management for global commerce.
+Enterprise identity, roles, permissions and access governance.\tCompany identity, roles, permissions and access governance.
+Governed APIs and integration connectivity for external systems.\tGoverned APIs and integration connection for outside systems.
+Semantic relationships across products, vendors and marketplace data.\tMeaning relationship between products, sellers and market data.
+Local pricing, content and commerce experiences for every market.\tLocal price, content and commerce experience for every market.
+Governed master records for products, vendors and marketplace entities.\tGoverned master record for products, sellers and market entities.
+Capability maturity assessment and improvement planning for WMPC.\tCapability maturity check and improvement plan for WMPC.
+Metrics, tracing and alerting for marketplace reliability.\tMetrics, tracing and alert for market reliability.
+Unified commerce across web, mobile, social and partner channels.\tOne commerce across web, mobile, social and partner channels.
+Multi-provider payment routing, billing and settlement infrastructure.\tMulti-provider payment routing, billing and settlement infrastructure.
+Service-level objectives, incident response and resilience engineering.\tService level objectives, incident response and resilience engineering.
+Governance-gated emerging technology standards and reserved capabilities.\tGoverned new technology standards and reserved capability.
+Revenue assurance, collections and leakage prevention across WMPC.\tRevenue assurance, collection and prevention of leakage for WMPC.
+Search quality, relevance analytics and merchandising insight.\tSearch quality, relevance analytics and merchandising insight.
+Secure key, certificate and secret lifecycle management.\tSafe key, certificate and secret lifecycle management.
+Scenario modelling for pricing, growth and operational decisions.\tScenario model for price, growth and operations decisions.
+Supplier, inventory and supply-chain planning across the marketplace.\tSupplier, inventory and supply chain planning for the market.
+Tax calculation, reporting and compliance across jurisdictions.\tTax calculation, reporting and compliance for every jurisdiction.
+SaaS tenants, workspaces and isolation for multi-tenant commerce.\tSaaS tenants, workspaces and isolation for multi-tenant commerce.
+Payout scheduling, settlement reconciliation and vendor finance controls.\tPayout scheduling, settlement reconciliation and seller finance control.
+Commission calculation and payout governance across marketplace sales.\tCommission calculation and payout governance for market sales.
+Warehouse operations, stock and fulfilment management for vendors.\tWarehouse operations, stock and fulfilment management for sellers.
+Create and manage every product type in your WMPC catalogue.\tCreate and manage every product type for your WMPC catalogue.
+Build campaigns, discounts and promoted placements for your store.\tBuild campaigns, discounts and promoted spots for your shop.
+Run subscription boxes and recurring product programmes.\tRun subscription boxes and repeat product programmes.
+Guidance, performance insight and growth programmes for vendors.\tGuidance, performance insight and growth programmes for sellers.
+Sales, traffic and conversion analytics for your WMPC storefront.\tSales, traffic and conversion analytics for your WMPC shop.
+Create and manage coupon codes for your storefront.\tCreate and manage coupon code for your shop.
+Run time-limited flash sales and promotional campaigns.\tRun time-limited flash sales and promotion campaigns.
+Import large catalogues with CSV validation and error reporting.\tImport big catalogues with CSV check and error report.
+Food-vendor kitchen workflow and order preparation tools.\tKitchen workflow and order preparation tools for food sellers.
+Complete store setup, verification and payout onboarding.\tComplete shop setup, verification and payout onboarding.
+Build forms, approvals and marketplace workflows without custom code.\tBuild form, approval and market workflow without special code.
 `;
