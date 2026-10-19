@@ -16,8 +16,10 @@ export default function ReferralRedirectPage() {
 
   useEffect(() => {
     api.get(`/affiliate/r/${code}`).then((res) => {
+      try { localStorage.setItem('wmpc_affiliate_code', code); } catch { /* privacy mode */ }
       toast.success(`Welcome via ${res.data.data.program?.vendor?.vendor_profile?.business_name || 'an affiliate'} 🎉`);
-      router.replace('/products');
+      const productId = Number(String(res.data.data.urlPath || '').match(/^\/products\/(\d+)/)?.[1]);
+      router.replace(productId ? `/products/${productId}` : '/products');
     }).catch(() => {
       toast.error('Invalid referral link');
       router.replace('/products');

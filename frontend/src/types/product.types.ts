@@ -28,6 +28,10 @@ export interface Product {
   average_rating: string;
   rating_count: number;
   sales_count: number;
+  affiliate_enabled?: boolean;
+  affiliate_approved?: boolean;
+  affiliate_commission_rate?: string | number | null;
+  affiliate_calculation_method?: string | null;
   food_attributes?: Record<string, unknown> | null;
   /** Colour / size / weight options the vendor offers (see lib/variantOptions). */
   variant_options?: { colors: string[]; sizes: string[]; weights: { label: string; kg: number; priceAdjustment: number }[] } | null;

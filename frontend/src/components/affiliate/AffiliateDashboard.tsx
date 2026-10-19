@@ -13,12 +13,14 @@ export default function AffiliateDashboard() {
   const dispatch = useDispatch();
   const { links, referrals, totals } = useSelector((state: RootState) => state.affiliate);
   const [programs, setPrograms] = useState<any[]>([]);
+  const [products, setProducts] = useState<any[]>([]);
   const [showPrograms, setShowPrograms] = useState(false);
 
   useEffect(() => {
     dispatch(fetchMyLinks() as never);
     dispatch(fetchMyReferrals() as never);
     api.get('/affiliate/programs').then((res) => setPrograms(res.data.data)).catch(() => null);
+    api.get('/affiliate/eligible-products').then((res) => setProducts(res.data.data)).catch(() => null);
   }, [dispatch]);
 
   async function joinProgram(programId: number) {
@@ -41,6 +43,23 @@ export default function AffiliateDashboard() {
     }
   }
 
+  function productMoney(value: number, currency: string) {
+    try { return new Intl.NumberFormat('en-NG', { style: 'currency', currency: currency || 'NGN', maximumFractionDigits: 2 }).format(value); }
+    catch { return `${currency || 'NGN'} ${value.toFixed(2)}`; }
+  }
+
+  async function generateProductLink(product: any) {
+    const programId = product.vendor?.affiliate_programs?.[0]?.id;
+    if (!programId) { toast.error('This product has no active affiliate program'); return; }
+    try {
+      const response = await api.post('/affiliate/links', { programId, productId: product.id });
+      await copyLink(response.data.data.code);
+      dispatch(fetchMyLinks() as never);
+    } catch (err: any) {
+      toast.error(err.response?.data?.error?.message || 'Failed to generate product link');
+    }
+  }
+
   return (
     <div className="space-y-6">
       {/* Stats */}
@@ -57,6 +76,34 @@ export default function AffiliateDashboard() {
           <div className="text-sm text-gray-500">Total earned</div>
           <div className="text-2xl font-bold text-green-600">{formatNaira(Number(totals.earned))}</div>
         </div>
+      </div>
+
+      {/* Approved, active product listings only */}
+      <div className="bg-white rounded-xl border border-gray-200 p-5">
+        <div className="mb-4 flex items-start justify-between gap-3">
+          <div><h3 className="font-semibold text-gray-900">Affiliate marketplace</h3><p className="mt-1 text-xs text-gray-500">Only active products approved for affiliate promotion are listed.</p></div>
+          <span className="rounded-full bg-orange-50 px-2.5 py-1 text-xs font-semibold text-orange-800">{products.length} products</span>
+        </div>
+        {products.length === 0 ? <p className="text-sm text-gray-500">There are no approved products available right now.</p> : <div className="grid gap-3 md:grid-cols-2">
+          {products.map(product => {
+            const program = product.vendor?.affiliate_programs?.[0];
+            const method = product.affiliate_calculation_method || program?.calculation_method || 'PERCENTAGE';
+            const rate = Number(product.affiliate_commission_rate ?? program?.commission_rate ?? 0);
+            const estimate = method === 'FIXED_PER_UNIT' ? rate : Number(product.price) * rate / 100;
+            const image = Array.isArray(product.images) ? product.images[0] : null;
+            const imageUrl = typeof image === 'string' ? image : image?.url;
+            return <article key={product.id} className="flex gap-3 rounded-lg border p-3">
+              {imageUrl ? <img src={imageUrl} alt="" className="h-20 w-20 shrink-0 rounded-md object-cover" /> : <div className="grid h-20 w-20 shrink-0 place-items-center rounded-md bg-gray-100 text-2xl">📦</div>}
+              <div className="min-w-0 flex-1">
+                <h4 className="truncate text-sm font-bold text-gray-900">{product.name}</h4>
+                <p className="text-xs text-gray-500">{product.vendor?.vendor_profile?.business_name || 'WMPC vendor'} · {productMoney(Number(product.price), product.currency || 'NGN')}</p>
+                <p className="mt-1 text-xs font-semibold text-emerald-700">{method === 'FIXED_PER_UNIT' ? `${productMoney(rate, product.currency || 'NGN')} per unit` : `${rate}% commission`} · est. {productMoney(estimate, product.currency || 'NGN')}{method === 'FIXED_PER_UNIT' ? ' / unit' : ' / sale'}</p>
+                {(product.affiliate_terms || program?.description) && <p className="mt-1 line-clamp-2 text-[11px] text-gray-500">{product.affiliate_terms || program?.description}</p>}
+                <Button size="sm" className="mt-2" onClick={() => generateProductLink(product)}>Generate product link</Button>
+              </div>
+            </article>;
+          })}
+        </div>}
       </div>
 
       {/* My links */}

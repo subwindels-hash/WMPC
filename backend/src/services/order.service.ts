@@ -398,6 +398,7 @@ interface CreateOrderInput {
   // Deep Batch 2 — §20 idempotency: client-supplied key makes retries safe
   // (retry after a timeout returns the original order instead of duplicating).
   idempotencyKey?: string;
+  affiliateCode?: string;
 }
 
 export async function createOrder(input: CreateOrderInput) {
@@ -548,6 +549,7 @@ export async function createOrder(input: CreateOrderInput) {
         data: withTenantId({
           order_number: newOrderNumber(),
           idempotency_key: input.idempotencyKey ?? null,
+          affiliate_code: input.affiliateCode ?? null,
           customer_id: input.customerId,
           vendor_id: input.vendorId,
           subtotal,
@@ -669,6 +671,17 @@ export async function createOrder(input: CreateOrderInput) {
     await markConverted(input.customerId, order.id);
   } catch (error) {
     console.error('[cart-recovery] conversion marking failed:', (error as Error).message);
+  }
+
+  // Affiliate product commissions use the same durable affiliate referral ledger.
+  // Each line snapshots its rate/method/base and is protected by a unique order-line key.
+  if (input.affiliateCode) {
+    try {
+      const { attributeOrderReferral } = await import('./affiliate.service.js');
+      await attributeOrderReferral(order.id, input.affiliateCode, input.customerId);
+    } catch (error) {
+      console.error('[affiliate] attribution failed:', redactError(error));
+    }
   }
 
   // Step 22 — record platform commission at checkout (real-time per spec §16)
@@ -1019,6 +1032,13 @@ export async function updateOrderStatus(
         note: historyNote,
       }),
     });
+
+    if (newStatus === 'CANCELLED' || newStatus === 'REFUNDED') {
+      await tx.affiliateReferral.updateMany({
+        where: { order_id: orderId, status: 'PENDING' },
+        data: { status: 'REJECTED' },
+      });
+    }
 
     // Flash-stock release (Session 6): cancelling releases the claimed sale
     // capacity once. Only lines flagged flash_claimed release; the flag is
