@@ -14,9 +14,11 @@ hosted staging certification.
 |---|---|---|
 | Static sweep | Every dashboard page read end-to-end; cross-checked all 197 dashboard `api.*` calls (491 app-wide) against the mounted backend surface | 5 dynamic-action routes verified by hand; no dead endpoint calls found in dashboards |
 | Type checks | `npm run typecheck` in `backend/` and `frontend/` | Both clean |
-| Unit/component tests | Full Vitest suites in `frontend/` and `backend/` | Frontend 76 files / 639 tests pass. Backend 225 files pass, 52 DB-gated files skipped; 2,701 tests pass, 251 skipped, 0 failed |
+| Unit/component tests | Full Vitest suites in `frontend/` and `backend/` | Frontend 77 files / 640 tests pass. Backend 225 files pass, 52 DB-gated files skipped; 2,701 tests pass, 251 skipped, 0 failed |
 | Lint | `npm run lint` in both apps | Clean |
-| Local runtime verification (not hosted staging) | Embedded local PostgreSQL (`backend/scripts/start-local-db.mjs`), 91 migrations, reference/demo seed, local API on :5000 | Earlier role/permission and CRUD checks: 34/34 each. Follow-up headerless API smoke checks are listed below. No complete desktop/mobile browser run |
+| Frontend build | `npm run build` in `frontend/` | Optimized production build succeeded; generated all 335 static pages |
+| Browser journeys | Playwright + real Chromium against the local standalone production build, one worker, deterministic API contract stubs | **47/47** journeys passed, including 11 homepage themes at desktop and 390px, checkout/order history, vendor onboarding/product publish, admin operations/support, saved international location hydration, keyboard navigation and guest wallet privacy. This is local UI/API-contract verification, not staging or live-data verification |
+| Local runtime verification (not hosted staging) | Embedded local PostgreSQL (`backend/scripts/start-local-db.mjs`), 91 migrations, reference/demo seed, local API on :5000 | Earlier role/permission and CRUD checks: 34/34 each. Follow-up headerless API smoke checks are listed below. A separate real-Chromium login smoke passed for CUSTOMER, VENDOR, DELIVERY, ADMIN, SUPER_ADMIN and CONTROL_ADMIN with the expected routes/titles and no API 5xx or page errors |
 | Generated artifacts / documentation | OpenAPI, GraphQL, SDK, docs portal, inventory, SBOM, capability-matrix, and docs-reference checks | Pass: 1,301 OpenAPI paths / 1,687 operations; 735 GraphQL queries / 952 mutations; SDKs synced for 5 languages |
 
 Local demo accounts came from `backend/scripts/seed-demo-accounts.mjs` (including
@@ -136,6 +138,13 @@ shared staging deployment or production certification.
 - Workspace "Member since" printed *today's* date; now the account's real
   `createdAt`. Navbar crashed dashboards when a user had no last name
   (`user.lastName[0]`). Compliance/Reports had invalid nested `<button>` markup.
+- Cart button contained a hidden nested button, which is invalid interactive
+  markup; it is removed so the top-level control opens the shared cart drawer.
+  A component regression test verifies both valid markup and drawer behavior.
+- Saved international location hydration could leave a stale dynamic
+  `aria-label` even when the visible city had updated. The location button now
+  uses a stable `aria-labelledby` relationship to the live value; both component
+  and Chromium regression tests cover the accessible name after hydration.
 - Sidebar: DELIVERY links pointed at `/dashboard` and the public `/delivery`
   page; ADMIN/SUPER_ADMIN "Users/Vendors/Orders" hashes targeted tabs that do
   not exist; CONTROL_ADMIN had no entries. All destinations verified to exist.
@@ -199,18 +208,26 @@ FORCE-RLS posture still needs module-by-module verification.
   `GLOBAL`-scope attempt returned 403. The temporary product and promotion
   records were deleted. These ran against the local migrated database/API, not
   hosted staging.
-- **Full suites after regeneration:** frontend 76 files / 639 tests passed;
+- **Full unit suites after regeneration:** frontend 77 files / 640 tests passed;
   backend 225 files / 2,701 tests passed with 52 DB-gated files / 251 tests
   skipped and zero failures. The database-gated tests were not all enabled in
   the full-suite run; the focused DB-backed result above is separate.
+- **Full browser suite:** the local optimized standalone build completed, and
+  Playwright real-Chromium journeys passed **47/47** on desktop and 390px
+  mobile, using deterministic API contract stubs. This verifies rendered UI,
+  routing, private-link boundaries and outgoing client contracts; it does not
+  certify live backend persistence or a shared staging environment. An earlier
+  dev-server run hit Next.js memory-triggered restarts, so the final full run
+  used the production build instead.
 - The first backend rerun after OpenAPI regeneration exposed stale derived
   GraphQL, SDK, docs-portal, and inventory artifacts. Those were regenerated,
   the OpenAPI/GraphQL/SDK/docs-portal/inventory/SBOM checks passed, and the
   subsequent full backend suite passed. The derived inventory now records
   1,301 OpenAPI paths, 1,687 operations, and 735 GraphQL queries; release status
   remains unchanged.
-- Backend/frontend type checks and lints pass. There was no complete
-  desktop/mobile browser run, no hosted staging verification, and no
-  deployment. The earlier `VendorCatalog` and `ProductManagement` auth-store
-  stubs / `next/navigation` mock remain necessary because those pages are now
-  correctly protected.
+- Backend/frontend type checks and lints pass. Hosted staging verification is
+  still outstanding, and nothing was deployed. PR #63 remains open; hosted CI
+  could not run because GitHub reported account payment/spending-limit
+  restrictions. Production remains **NOT PRODUCTION CERTIFIED**. The earlier
+  `VendorCatalog` and `ProductManagement` auth-store stubs / `next/navigation`
+  mock remain necessary because those pages are now correctly protected.

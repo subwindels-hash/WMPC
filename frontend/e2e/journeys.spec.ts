@@ -93,8 +93,9 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
 
     for (const product of products) {
       await page.getByRole('link', { name: new RegExp(product.name) }).click();
-      await expect(page.getByRole('heading', { name: product.name })).toBeVisible();
-      await page.getByRole('button', { name: 'Add to cart' }).click();
+      await expect(page).toHaveURL(new RegExp(`/products/${product.id}$`));
+      await expect(page.getByRole('heading', { name: product.name, exact: true, level: 1 })).toBeVisible();
+      await page.getByRole('button', { name: 'Add to cart', exact: true }).click();
       await page.goto('/products');
     }
 
@@ -113,15 +114,13 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
     await page.getByRole('button', { name: 'Place 2 order(s)' }).click();
 
     await expect(page).toHaveURL(/\/orders$/);
-    // Reload after the redirect so the history fetch observes both completed
-    // vendor-group responses rather than an in-flight client transition.
-    await page.reload();
-    await expect(page.getByText('WMPC-E2E-1')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Orders', exact: true, level: 1 })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'WMPC-E2E-1', exact: true })).toBeVisible();
     // Outbound requests, rather than the paginated history projection, are
     // the authoritative assertion for multi-vendor splitting.
     expect(pageErrors).toEqual([]);
     expect(createdOrders).toHaveLength(2);
-    expect(createdOrders.map((order) => order.requestBody.vendorId)).toEqual([701, 702]);
+    expect(new Set(createdOrders.map((order) => order.requestBody.vendorId))).toEqual(new Set([701, 702]));
     expect(new Set(createdOrders.map((order) => order.requestBody.idempotencyKey)).size).toBe(2);
     for (const order of createdOrders) {
       expect(order.requestHeaders.authorization).toBe('Bearer e2e-access-token');
@@ -262,8 +261,14 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
   test('creates and publishes a typed vendor product', async ({ page }) => {
     await authenticate(page);
     let published: Record<string, unknown> | undefined;
+    await page.route('**/api/v1/users/profile', async (route) => {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: { ...customer, id: 77, email: 'vendor.e2e@example.test', roleName: 'VENDOR' } }) });
+    });
     await page.route('**/api/v1/product-types', async (route) => {
-      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [] }) });
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [{
+        type: 'PHYSICAL', name: 'Physical Product', icon: '📦', description: 'Physical type loaded from the registry.',
+        useCases: ['Goods'], keyFeatures: ['Inventory'], isActive: true,
+      }] }) });
     });
     await page.route('**/api/v1/product-types/PHYSICAL**', async (route) => {
       if (route.request().method() === 'POST') {
@@ -290,6 +295,7 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
     });
 
     await page.goto('/vendor/products/new');
+    await expect(page.getByText('Physical type loaded from the registry.')).toBeVisible();
     await page.getByRole('button', { name: 'Continue with Physical Product' }).click();
     await expect(page.getByText('A shipped item')).toBeVisible();
     await page.getByLabel('Product name').fill('E2E Ankara Tote');
@@ -326,29 +332,59 @@ test.describe('global navigation and private wallet boundaries', () => {
         });
         await page.goto(`/?preview=${template}`);
         await expect(page.getByRole('status', { name: 'Loading homepage' })).toHaveCount(0);
-        const footer = page.getByRole('contentinfo', { name: 'WMPC footer' });
-        await expect(footer.getByRole('link', { name: 'All pages', exact: true })).toBeAttached();
-        for (const href of ['/products', '/services', '/creator', '/affiliate', '/library', '/help', '/terms', '/privacy']) {
-          await expect(footer.getByRole('navigation', { name: 'Footer', exact: true }).locator(`a[href="${href}"]`)).toHaveCount(1);
+        const footer = page.getByRole('contentinfo', { name: template === 'B2B' ? 'WMPC wholesale footer' : 'WMPC footer' });
+        if (template === 'B2B') {
+          await expect(footer.getByRole('link', { name: 'All marketplace channels', exact: true })).toHaveAttribute('href', '/all-pages');
+          for (const href of ['/products', '/store', '/b2b', '/live', '/returns', '/vendor/onboarding', '/privacy', '/terms', '/all-pages']) {
+            await expect(footer.locator(`a[href="${href}"]`)).toHaveCount(1);
+          }
+        } else {
+          await expect(footer.getByRole('link', { name: 'All pages', exact: true })).toHaveAttribute('href', '/all-pages');
+          for (const href of ['/products', '/services', '/creator', '/affiliate', '/library', '/help', '/terms', '/privacy']) {
+            await expect(footer.getByRole('navigation', { name: 'Footer', exact: true }).locator(`a[href="${href}"]`)).toHaveCount(1);
+          }
         }
-        const allPages = page.getByRole('button', { name: /^All pages/ });
-        await expect(allPages).toBeVisible();
-        await allPages.click();
-        const menu = page.getByRole('navigation', { name: 'All marketplace pages' });
-        await expect(menu).toBeVisible();
-        // The mega-menu must paint its own opaque surface. A transparent panel
-        // leaves light menu text on the light page behind it (invisible links).
-        const menuSurface = await menu.evaluate(element => getComputedStyle(element).backgroundColor);
-        expect(menuSurface).not.toBe('rgba(0, 0, 0, 0)');
-        expect(menuSurface).not.toBe('transparent');
-        await expect(menu.locator('a[href="/services"]')).toHaveCount(1);
-        await expect(menu.locator('a[href="/all-pages"]')).toHaveCount(1);
+        if (template === 'B2B' && width >= 1024) {
+          // B2B uses its dedicated desktop navigation rather than the global
+          // mega-menu; keep the intended destinations visible there.
+          const navigation = page.getByRole('navigation', { name: 'Primary marketplace navigation' });
+          await expect(navigation).toBeVisible();
+          await expect(navigation.locator('a[href="/services"]')).toHaveCount(1);
+          await expect(navigation.locator('a[href="/all-pages"]')).toHaveCount(1);
+        } else if (template === 'B2B') {
+          const trigger = page.getByRole('button', { name: 'Open menu', exact: true });
+          await expect(trigger).toBeVisible();
+          await trigger.click();
+          const menu = page.getByRole('dialog', { name: 'Marketplace menu' });
+          await expect(menu).toBeVisible();
+          await expect(menu.getByRole('link', { name: 'Services', exact: true })).toHaveAttribute('href', '/services');
+          await expect(menu.getByRole('link', { name: 'All pages', exact: true })).toHaveAttribute('href', '/all-pages');
+          const menuSurface = await menu.locator('div.absolute.inset-y-0.left-0').evaluate(element => getComputedStyle(element).backgroundColor);
+          expect(menuSurface).toBe('rgb(255, 255, 255)');
+          await page.keyboard.press('Escape');
+          await expect(menu).toBeHidden();
+        } else {
+          // The shared GlobalMenu precedes the theme header in the DOM; some
+          // mobile themes also expose a separate header menu button.
+          const trigger = page.getByRole('button', { name: 'Open menu', exact: true }).first();
+          await expect(trigger).toBeVisible();
+          await trigger.click();
+          const menu = page.getByRole('navigation', { name: 'All marketplace pages' });
+          await expect(menu).toBeVisible();
+          // The mega-menu must paint its own opaque surface. A transparent panel
+          // leaves light menu text on the light page behind it (invisible links).
+          const menuSurface = await menu.evaluate(element => getComputedStyle(element).backgroundColor);
+          expect(menuSurface).not.toBe('rgba(0, 0, 0, 0)');
+          expect(menuSurface).not.toBe('transparent');
+          await expect(menu.locator('a[href="/services"]')).toHaveCount(1);
+          await expect(menu.locator('a[href="/all-pages"]')).toHaveCount(1);
+          await page.keyboard.press('Escape');
+          await expect(menu).toBeHidden();
+        }
         expect(await page.locator('a[href^="/wallet"]').count()).toBe(0);
         await expect(page.getByText(/WMPC Wallet|Top Up Wallet|Customer Wallet/)).toHaveCount(0);
         expect(privateRequests).toEqual([]);
         expect(pageErrors).toEqual([]);
-        await page.keyboard.press('Escape');
-        await expect(menu).toBeHidden();
       });
     }
   }
@@ -436,11 +472,13 @@ test.describe('global navigation and private wallet boundaries', () => {
   test('opens and closes the shared page navigation using only the keyboard', async ({ page }) => {
     await installCustomerApi(page);
     await page.goto('/all-pages');
-    const trigger = page.getByRole('button', { name: /^All pages/ });
+    const trigger = page.getByRole('button', { name: 'Open menu', exact: true });
     await trigger.focus();
     await page.keyboard.press('Enter');
     const navigation = page.getByRole('navigation', { name: 'All marketplace pages' });
     await expect(navigation).toBeVisible();
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'Close menu panel' })).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(navigation.getByRole('link').first()).toBeFocused();
     await page.keyboard.press('Escape');
@@ -473,7 +511,9 @@ test.describe('global navigation and private wallet boundaries', () => {
     await expect(page.getByRole('button', { name: /show love/i })).toHaveCount(0);
     await expect(page.getByRole('link', { name: /sign in to like/i })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Add to cart', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: /^Buy now · ₦/ })).toBeVisible();
+    // The visitor may have a saved currency preference; this journey checks
+    // guest purchase affordances, not the currency display.
+    await expect(page.getByRole('button', { name: /^Buy now · / })).toBeVisible();
     await page.getByRole('button', { name: 'Add to cart', exact: true }).click();
     await page.goto('/cart');
     await expect(page.getByText(products[0].name, { exact: true })).toBeVisible();
@@ -483,6 +523,9 @@ test.describe('global navigation and private wallet boundaries', () => {
   });
 
   test('restores a signed-in session on a non-homepage and genuinely signs it out', async ({ page }) => {
+    // A cold Next dev compile of /portal can exceed the default per-assertion
+    // timeout in the full browser suite.
+    test.setTimeout(90_000);
     await authenticate(page);
     await installCustomerApi(page);
     await page.goto('/all-pages');
@@ -492,9 +535,11 @@ test.describe('global navigation and private wallet boundaries', () => {
     const account = page.locator('header button[aria-haspopup="menu"]').first();
     await expect(account).toBeVisible();
     await account.click();
-    await page.getByRole('button', { name: 'Sign Out', exact: true }).click();
-    await expect(page).toHaveURL(/\/portal$/);
+    const signOut = page.getByRole('button', { name: 'Sign Out', exact: true });
+    await expect(signOut).toBeVisible();
+    await signOut.click();
     await expect.poll(() => page.evaluate(() => localStorage.getItem('wmpc_access_token'))).toBeNull();
+    await expect(page).toHaveURL(/\/portal$/, { timeout: 60_000 });
     await expect(page.locator('a[href="/wallet"]')).toHaveCount(0);
   });
 

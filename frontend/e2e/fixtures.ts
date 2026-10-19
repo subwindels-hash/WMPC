@@ -50,6 +50,10 @@ export async function installCustomerApi(page: Page, createdOrders: any[] = []) 
     if (path === '/users/profile') return json(route, { data: customer });
     if (path === '/products/categories') return json(route, { data: [{ id: 1, name: 'Home', slug: 'home' }] });
     if (path === '/products' && request.method() === 'GET') return json(route, { data: products });
+    if (path === '/search' && request.method() === 'GET') return json(route, {
+      data: products,
+      meta: { pagination: { page: 1, limit: 24, total: products.length, totalPages: 1 } },
+    });
     if (/^\/products\/\d+$/.test(path)) {
       const id = Number(path.split('/').pop());
       return json(route, { data: products.find((product) => product.id === id) });
