@@ -8,6 +8,7 @@ import type { RootState } from '@/store';
 import { selectCartCount, setCartOpen } from '@/store/cartSlice';
 import { loadCustomerLocation, saveCustomerLocation } from '@/lib/cartStorage';
 import api from '@/lib/api';
+import { matchSampleFoodVendors } from '@/components/food/demoFoodVendors';
 import NotificationBell from '@/components/notifications/NotificationBell';
 import MarketplaceIcon from './MarketplaceIcon';
 import MarketplaceMediaSearch from './MarketplaceMediaSearch';
@@ -72,12 +73,14 @@ export function MarketplaceSearch({ categories, compact = false }: { categories:
     const timer = setTimeout(() => {
       Promise.resolve(api?.get?.('/search/autocomplete', { params: { q } }))
         .then((res: any) => {
-          if (cancelled || !res?.data?.data) return;
-          const v = Array.isArray(res.data.data.vendors) ? res.data.data.vendors : [];
-          const p = [...(res.data.data.suggestions ?? []), ...(res.data.data.tags ?? [])]
+          if (cancelled) return;
+          const v = Array.isArray(res?.data?.data?.vendors) ? res.data.data.vendors : [];
+          const sampleV = matchSampleFoodVendors(q);
+          const seen = new Set(v.map((item: { id: number }) => item.id));
+          const p = [...(res?.data?.data?.suggestions ?? []), ...(res?.data?.data?.tags ?? [])]
             .map((item: { label?: string }) => item?.label)
             .filter(Boolean) as string[];
-          setVendorSuggestions(v.slice(0, 5));
+          setVendorSuggestions([...v, ...sampleV.filter((item) => !seen.has(item.id))].slice(0, 5));
           setProductSuggestions(p.slice(0, 5));
         })
         .catch(() => undefined);

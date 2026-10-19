@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, FormEvent } from 'react';
 import Link from 'next/link';
 import api from '@/lib/api';
 import ProductCard from '@/components/products/ProductCard';
+import { matchSampleFoodVendors } from '@/components/food/demoFoodVendors';
 import { Product } from '@/types/product.types';
 
 // ---------------------------------------------------------------------------
@@ -84,7 +85,10 @@ export default function AiSearchAssistant({ initialQuery = '', autoRun = false }
       const res = await api.post('/recommendations/assistant', { query: q, limit: 12 });
       const data = res.data?.data ?? res.data ?? {};
       setMatches(Array.isArray(data.matches) ? data.matches : []);
-      setVendors(Array.isArray(data.vendors) ? data.vendors : []);
+      const apiVendors: AssistantVendorMatch[] = Array.isArray(data.vendors) ? data.vendors : [];
+      const sampleVendors = matchSampleFoodVendors(q);
+      const seenVendorIds = new Set(apiVendors.map((v) => v.vendor_id));
+      setVendors([...apiVendors, ...sampleVendors.filter((v) => !seenVendorIds.has(v.vendor_id))]);
     } catch (err: any) {
       setError(err?.response?.data?.message ?? 'The AI assistant is unavailable right now. Try again shortly.');
       setMatches([]);

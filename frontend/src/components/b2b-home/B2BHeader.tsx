@@ -8,6 +8,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import type { RootState } from '@/store';
 import { selectCartCount, setCartOpen } from '@/store/cartSlice';
 import api from '@/lib/api';
+import { matchSampleFoodVendors } from '@/components/food/demoFoodVendors';
 import NotificationBell from '@/components/notifications/NotificationBell';
 import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
 import { parseNaturalLanguage } from '@/components/enterprise-home/EnterpriseHeader';
@@ -132,7 +133,10 @@ export function B2BSearch({ compact = false }: { compact?: boolean }) {
       api.get('/search/autocomplete', { params: { q: query.trim() } }).then(res => {
         if (cancelled) return;
         setSuggestions([...(res.data?.data?.suggestions ?? []), ...(res.data?.data?.tags ?? [])].map((item: { label: string }) => item.label).filter(Boolean).slice(0, 8));
-        setVendorSuggestions(Array.isArray(res.data?.data?.vendors) ? res.data.data.vendors.slice(0, 5) : []);
+        const v = Array.isArray(res.data?.data?.vendors) ? res.data.data.vendors : [];
+        const sampleV = matchSampleFoodVendors(query.trim());
+        const seen = new Set(v.map((item: { id: number }) => item.id));
+        setVendorSuggestions([...v, ...sampleV.filter((item) => !seen.has(item.id))].slice(0, 5));
       }).catch(() => undefined);
     }, 250);
     return () => { cancelled = true; clearTimeout(timer); };

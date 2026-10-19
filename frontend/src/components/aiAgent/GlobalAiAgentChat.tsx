@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { useSelector } from 'react-redux';
 import type { RootState } from '@/store';
 import api from '@/lib/api';
+import { matchSampleFoodVendors } from '@/components/food/demoFoodVendors';
 
 type AgentVendorLink = { vendor_id: number; name: string; is_verified?: boolean; vendor_type?: string; store_url: string };
 type AgentProductLink = { product_id: number; name: string; price?: string; currency?: string };
@@ -121,7 +122,10 @@ export default function GlobalAiAgentChat() {
       }
       if (!data) data = (await api.post('/ai-agent/public/messages', { message: text }).catch(() => null))?.data?.data;
       const assistantData = await assistantPromise;
-      const { vendors, products } = extractDiscoveryLinks(data, assistantData);
+      const { vendors: rawVendors, products } = extractDiscoveryLinks(data, assistantData);
+      const sampleVendors = matchSampleFoodVendors(text);
+      const seenIds = new Set(rawVendors.map((v) => v.vendor_id));
+      const vendors = [...rawVendors, ...sampleVendors.filter((v) => !seenIds.has(v.vendor_id))].slice(0, 5);
       const isOffline = !data || data?.runtime?.available === false;
       setRuntimeOffline(isOffline);
 
