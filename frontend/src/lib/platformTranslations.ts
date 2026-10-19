@@ -1,6 +1,12 @@
 'use client';
 
 import { formatMoney, loadCurrency, loadLanguage } from '@/components/sourcing-home/preferences';
+import {
+  FAMILY_FALLBACK,
+  normalizeCopyKey,
+  resolveUiCopy,
+  UI_COPY_TRANSLATIONS,
+} from './uiCopy';
 
 const RTL_LANGUAGES = new Set(['ar', 'ur', 'fa', 'he']);
 
@@ -403,16 +409,45 @@ const VOCABULARY_BY_LANG: Record<string, Record<string, string>> = {
   },
 };
 
-// Map remaining languages to closest rich vocabulary + core overrides so all 33 languages translate full-site UI
-const FALLBACK_VOCAB_FAMILY: Record<string, string> = {
-  it: 'es', nl: 'de', ru: 'fr', tr: 'de', ur: 'ar', fa: 'ar', he: 'ar',
-  hi: 'fr', bn: 'fr', ja: 'zh', ko: 'zh', id: 'es', vi: 'fr',
-  am: 'sw', zu: 'sw', xh: 'sw', af: 'de', so: 'sw', rw: 'sw', tw: 'ha', wo: 'fr',
-};
+// Map remaining languages to their closest supported language so all 33
+// languages translate the whole storefront. Shared with the copy catalogue
+// (lib/uiCopy) so there is exactly one fallback table in the app.
+const FALLBACK_VOCAB_FAMILY: Record<string, string> = FAMILY_FALLBACK;
 
-const LOWERCASE_PHRASES: Map<string, LangMap> = new Map(
-  Object.entries(PHRASE_TRANSLATIONS).map(([eng, map]) => [eng.toLowerCase(), map])
-);
+/**
+ * Exact-phrase catalogue: normalized English → { language: translation }.
+ *
+ * Three sources are merged here, later entries winning on conflicts:
+ *   1. the legacy short vocabulary (`VOCABULARY_BY_LANG`),
+ *   2. the legacy sentence table (`PHRASE_TRANSLATIONS`),
+ *   3. the storefront copy catalogue (`lib/uiCopy`), which covers every
+ *      string the marketplace chrome and homepage render.
+ *
+ * Lookups fall back to the language's family (e.g. `it` → `es`) when a
+ * language has no entry of its own, so a sentence never silently stays in
+ * English just because one language file is complete and another is not.
+ */
+const EXACT_PHRASES: Map<string, LangMap> = new Map();
+
+function registerPhrase(english: string, translations: LangMap): void {
+  const key = normalizeCopyKey(english);
+  if (!key) return;
+  EXACT_PHRASES.set(key, { ...(EXACT_PHRASES.get(key) ?? {}), ...translations });
+}
+
+for (const [english, translations] of Object.entries(PHRASE_TRANSLATIONS)) {
+  registerPhrase(english, translations);
+}
+for (const [english, translations] of Object.entries(UI_COPY_TRANSLATIONS)) {
+  registerPhrase(english, translations);
+}
+
+/** Translation of a complete phrase, or null when the catalogue has no entry. */
+function phraseFor(normalizedEnglish: string, lang: string): string | null {
+  const entry = EXACT_PHRASES.get(normalizedEnglish);
+  if (!entry) return null;
+  return entry[lang] ?? (FALLBACK_VOCAB_FAMILY[lang] ? entry[FALLBACK_VOCAB_FAMILY[lang]] ?? null : null);
+}
 
 const compiledVocabRegexCache = new Map<string, Array<{ regex: RegExp; replacement: string }>>();
 
@@ -427,11 +462,17 @@ function getCompiledVocab(lang: string): Array<{ regex: RegExp; replacement: str
   const baseLang = VOCABULARY_BY_LANG[lang] ? lang : (FALLBACK_VOCAB_FAMILY[lang] || 'fr');
   const vocab: Record<string, string> = { ...(VOCABULARY_BY_LANG[baseLang] ?? {}) };
 
-  // Also pull single/short phrases from PHRASE_TRANSLATIONS for this exact language
+  // Single/short phrases from PHRASE_TRANSLATIONS, using the family fallback so
+  // a language without its own sentence still translates it.
   for (const [eng, map] of Object.entries(PHRASE_TRANSLATIONS)) {
-    if (!eng.includes('\n') && map[lang]) {
-      vocab[eng] = map[lang];
-    }
+    if (eng.includes('\n')) continue;
+    const target = map[lang] ?? (FALLBACK_VOCAB_FAMILY[lang] ? map[FALLBACK_VOCAB_FAMILY[lang]] : undefined);
+    if (target) vocab[eng] = target;
+  }
+
+  // The curated storefront catalogue wins over the legacy vocabulary.
+  for (const [eng, target] of Object.entries(resolveUiCopy(lang))) {
+    vocab[eng] = target;
   }
 
   const entries = Object.entries(vocab)
@@ -452,20 +493,29 @@ function getCompiledVocab(lang: string): Array<{ regex: RegExp; replacement: str
   return compiled;
 }
 
-export function translateText(text: string, lang: string = loadLanguage()): string {
-  const code = (lang || 'en').toLowerCase();
-  if (code === 'en' || !text) return text;
-  const trimmed = text.trim();
-  if (!trimmed) return text;
-
-  // 1. Exact or case-insensitive full phrase match
-  const direct = PHRASE_TRANSLATIONS[trimmed]?.[code] ?? LOWERCASE_PHRASES.get(trimmed.toLowerCase())?.[code];
-  if (direct) {
-    return text.replace(trimmed, direct);
+/**
+ * Split a text node into sentences so a paragraph made of several known
+ * sentences still translates even when the paragraph as a whole is not in the
+ * catalogue. Deliberately avoids a lookbehind regex: an unsupported regex
+ * literal would break the entire bundle in older Safari.
+ */
+function splitIntoSentences(text: string): string[] {
+  const parts: string[] = [];
+  let start = 0;
+  for (let i = 0; i < text.length; i += 1) {
+    const char = text[i];
+    if (char !== '.' && char !== '!' && char !== '?' && char !== '…') continue;
+    const next = text[i + 1];
+    if (next === undefined || /\s/.test(next)) {
+      parts.push(text.slice(start, i + 1));
+      start = i + 1;
+    }
   }
+  if (start < text.length) parts.push(text.slice(start));
+  return parts;
+}
 
-  // 2. Compositional multi-phrase & word-boundary replacement across the string
-  const rules = getCompiledVocab(code);
+function applyVocab(text: string, rules: Array<{ regex: RegExp; replacement: string }>): string {
   let output = text;
   for (const rule of rules) {
     output = output.replace(rule.regex, (matched) => {
@@ -479,12 +529,57 @@ export function translateText(text: string, lang: string = loadLanguage()): stri
   return output;
 }
 
+export function translateText(text: string, lang: string = loadLanguage()): string {
+  const code = (lang || 'en').toLowerCase();
+  if (code === 'en' || !text) return text;
+  const trimmed = text.trim();
+  if (!trimmed) return text;
+
+  // 1. Exact full-phrase match (case- and whitespace-insensitive)
+  const direct = phraseFor(normalizeCopyKey(trimmed), code);
+  if (direct) {
+    return text.replace(trimmed, direct);
+  }
+
+  const rules = getCompiledVocab(code);
+
+  // 2. Sentence-by-sentence match. Only used when every sentence resolves, so
+  //    a partially-known paragraph is never reflowed or half-translated.
+  const sentences = splitIntoSentences(text);
+  if (sentences.length > 1) {
+    const translated = sentences.map((sentence) => {
+      const leading = sentence.match(/^\s*/)?.[0] ?? '';
+      const core = sentence.trim();
+      if (!core) return sentence;
+      const hit = phraseFor(normalizeCopyKey(core), code);
+      return hit ? `${leading}${hit}${sentence.slice(leading.length + core.length)}` : null;
+    });
+    if (translated.every((part) => part !== null)) {
+      return translated.join('');
+    }
+  }
+
+  // 3. Compositional multi-phrase & word-boundary replacement across the string
+  return applyVocab(text, rules);
+}
+
 const textNodeState = new WeakMap<Text, { original: string; lastTranslated: string }>();
 const originalNgnAmounts = new WeakMap<Text, { prefix: string; amount: number; suffix: string }>();
 const originalPlaceholders = new WeakMap<Element, string>();
+const originalAttributes = new WeakMap<Element, Record<string, string>>();
 
 const NGN_PRICE_REGEX = /^(.*?)₦\s*([0-9][0-9,]*(?:\.[0-9]+)?)(.*)$/;
 const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'SELECT', 'OPTION', 'TEXTAREA', 'CODE', 'PRE', 'NOSCRIPT']);
+
+/** Elements marked with any of these opt out of DOM translation entirely. */
+const NO_TRANSLATE_SELECTOR = '[data-no-translate], .notranslate, [translate="no"]';
+
+/** Visible attributes that carry copy (tooltips, accessible labels, alt text). */
+const TRANSLATABLE_ATTRIBUTES = ['title', 'aria-label', 'alt'] as const;
+
+function isTranslationExcluded(element: Element | null): boolean {
+  return Boolean(element?.closest?.(NO_TRANSLATE_SELECTOR));
+}
 
 /**
  * Synchronize the rendered DOM with the active language and currency preferences.
@@ -506,7 +601,7 @@ export function syncPlatformDomPreferences(root?: ParentNode | null): void {
 
   while (current) {
     const parent = current.parentElement;
-    if (parent && !SKIP_TAGS.has(parent.tagName)) {
+    if (parent && !SKIP_TAGS.has(parent.tagName) && !isTranslationExcluded(parent)) {
       const val = current.nodeValue ?? '';
 
       // 1. Track & convert NGN price nodes across any page when currency changes
@@ -555,8 +650,9 @@ export function syncPlatformDomPreferences(root?: ParentNode | null): void {
   }
 
   if ('querySelectorAll' in scope) {
-    const inputs = scope.querySelectorAll('input[placeholder]');
+    const inputs = scope.querySelectorAll('input[placeholder], textarea[placeholder]');
     inputs.forEach((el) => {
+      if (isTranslationExcluded(el)) return;
       if (!originalPlaceholders.has(el)) {
         originalPlaceholders.set(el, el.getAttribute('placeholder') || '');
       }
@@ -564,6 +660,26 @@ export function syncPlatformDomPreferences(root?: ParentNode | null): void {
       const next = lang === 'en' ? orig : translateText(orig, lang);
       if (el.getAttribute('placeholder') !== next) {
         el.setAttribute('placeholder', next);
+      }
+    });
+
+    // Tooltips, accessible names and image alt text are copy too — they used
+    // to stay English while the visible label next to them translated.
+    const attributeSelector = TRANSLATABLE_ATTRIBUTES.map((attr) => `[${attr}]`).join(',');
+    scope.querySelectorAll(attributeSelector).forEach((el) => {
+      if (isTranslationExcluded(el)) return;
+      let originals = originalAttributes.get(el);
+      if (!originals) {
+        originals = {};
+        originalAttributes.set(el, originals);
+      }
+      for (const attr of TRANSLATABLE_ATTRIBUTES) {
+        if (!el.hasAttribute(attr)) continue;
+        if (originals[attr] === undefined) originals[attr] = el.getAttribute(attr) || '';
+        const orig = originals[attr];
+        if (!orig) continue;
+        const next = lang === 'en' ? orig : translateText(orig, lang);
+        if (el.getAttribute(attr) !== next) el.setAttribute(attr, next);
       }
     });
   }
