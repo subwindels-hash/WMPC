@@ -16,8 +16,9 @@ The Next.js/React application, Redux cart, authentication, protected routes and
 Express/Prisma services remain the application architecture. No separate app,
 commerce engine, order calculator or payment flow has been introduced.
 
-- `HomepageRenderer` keeps admin-selected templates. B2B is the fresh-install and
-  unavailable-config fallback; alternative templates remain available.
+- `HomepageRenderer` keeps admin-selected templates. Classic Storefront is the
+  fresh-install and unavailable-config default; B2B and the other templates
+  remain available.
 - `SiteChrome` shares the B2B header, real category navigation, footer and mobile
   navigation across public commerce routes. Other themes retain their chrome.
 - `marketplace/marketplace.module.css` defines reusable surface, typography,
@@ -95,11 +96,13 @@ acceptance does not replace authoritative checkout.
 
 ## Activation and deployment
 
-Fresh seeds select B2B and retain existing active/default flags on re-seed.
-`20261018110000_activate_global_b2b_marketplace` is an **unapplied** one-time
-activation migration that preserves saved homepage configurations. It must be
-reviewed and tested in staging before any deployment database is changed.
-No production deployment or migration has been performed.
+Fresh seeds select Classic Storefront and retain existing active/default flags
+on re-seed. `20261019090000_activate_classic_storefront_default` is an additive
+one-time activation migration that preserves saved homepage configurations and
+runs after the earlier B2B/Classic/Premium activations, so Classic Storefront is
+the final default on a fully migrated database. It must be reviewed and tested
+in staging before any deployment database is changed. No production deployment
+or migration has been performed.
 
 ## Verification
 

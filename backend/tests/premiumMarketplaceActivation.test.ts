@@ -18,7 +18,7 @@ describe('WMPC Premium Marketplace theme activation', () => {
     expect(migration).not.toMatch(/SET\s+"config"|DELETE FROM|DROP TABLE/);
   });
 
-  it('runs after the Classic Storefront activation so it takes precedence', () => {
+  it('records the Premium Marketplace activation after the earlier Classic activation', () => {
     const dirs = fs.readdirSync(path.resolve('..', 'backend/prisma/migrations')).filter(d => /^\d{14}_/.test(d)).sort();
     expect(dirs.indexOf('20261018130000_activate_premium_marketplace'))
       .toBeGreaterThan(dirs.indexOf('20261018120000_activate_classic_storefront'));

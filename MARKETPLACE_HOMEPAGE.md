@@ -14,8 +14,8 @@
 - **SOURCING** → the 1688-inspired sourcing marketplace homepage (category sidebar + hero + account panel, wholesale, manufacturers, global sourcing, multi-currency/language — see `SOURCING_HOMEPAGE.md`).
 - **B2B** → the Alibaba-inspired B2B/B2C global marketplace homepage (utility bar, multimodal search tabs, RFQ, wholesale, manufacturers, inspiration — see `B2B_HOMEPAGE.md`).
 - **CHRISTMAS** → the seasonal Merry Christmas marketplace homepage (festive announcement bar, hero carousel + mega sale, gift guide, live shopping, scheduled campaign that auto-deactivates — see `CHRISTMAS_HOMEPAGE.md`).
-- **CLASSIC / MINIMAL / BOLD / EDITORIAL / DEALS** → `ClassicHomepage`, a template-aware storefront renderer (hero band, category chips, shuffled `/storefront/feed` grid via `StorefrontGrid`, skeletons and empty states).
-- API unreachable → falls back to the Global B2B marketplace template with honest unavailable/empty states, not demo listings.
+- **CLASSIC / MINIMAL / BOLD / EDITORIAL / DEALS** → `ClassicHomepage`, a template-aware storefront renderer (hero band, category chips, shuffled `/storefront/feed` grid via `StorefrontGrid`, skeletons and empty states). **CLASSIC is the platform default.**
+- API unreachable → falls back to the Classic Storefront renderer with honest unavailable/empty states.
 
 Switching templates in the existing Homepage Manager now visibly changes the storefront.
 
@@ -65,10 +65,15 @@ Demo content is used only when an API is unreachable. A valid empty API response
 
 ## Default theme
 
-WMPC Global B2B Marketplace is the fresh-install/offline default; see `B2B_HOMEPAGE.md`.
-Premium Marketplace remains available in Homepage Manager. The unapplied
-`20261018110000_activate_global_b2b_marketplace` migration is pending staging
-review; no deployment database has been switched in this workspace.
+Classic Storefront (`CLASSIC`) is the fresh-install/offline default and the
+theme fresh seeds activate. The additive
+`20261019090000_activate_classic_storefront_default` migration switches existing
+installations in one transaction, after the earlier B2B/Classic/Premium
+activations, without overwriting saved theme configurations. It is pending
+staging review; no deployment database has been switched in this workspace.
+
+Premium Marketplace and every other theme remain available in Homepage Manager.
+An admin activation always wins over the seeded default.
 
 ## Admin configuration
 

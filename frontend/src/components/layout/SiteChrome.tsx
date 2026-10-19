@@ -20,18 +20,20 @@ import styles from '@/components/marketplace/marketplace.module.css';
 /** One theme-aware chrome for discovery, purchasing and related public pages.
  * Auth and dashboard routes retain their existing role-protected app shells.
  * A selected non-B2B theme continues to use the original global chrome.
+ * Classic Storefront is the platform default, so the global chrome is also
+ * the offline/unavailable-config fallback.
  */
 export default function SiteChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const [active, setActive] = useState(true); // same B2B safe default as HomepageRenderer
+  const [active, setActive] = useState(false); // Classic default: B2B chrome only when B2B is active
   const [categories, setCategories] = useState<HomeCategory[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
   useEffect(() => {
     let cancelled = false;
     const preview = new URLSearchParams(window.location.search).get('preview');
     api.get('/storefront/homepage').then(res => {
-      if (!cancelled) setActive((preview?.toUpperCase() || res.data?.data?.template || 'B2B') === 'B2B');
-    }).catch(() => { if (!cancelled) setActive(!preview || preview.toUpperCase() === 'B2B'); });
+      if (!cancelled) setActive((preview?.toUpperCase() || res.data?.data?.template || 'CLASSIC') === 'B2B');
+    }).catch(() => { if (!cancelled) setActive(preview?.toUpperCase() === 'B2B'); });
     api.get('/products/categories').then(res => { if (!cancelled && Array.isArray(res.data?.data)) setCategories(res.data.data); }).catch(() => undefined);
     return () => { cancelled = true; };
   }, []);

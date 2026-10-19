@@ -27,12 +27,12 @@ import ClassicHomepage from './ClassicHomepage';
  *   CLASSIC / MINIMAL / BOLD / EDITORIAL / DEALS → the classic storefront
  *                 renderer with template-specific presentation.
  *
- * If the API is unreachable (offline preview / fresh install) the global
- * B2B marketplace template is used as the safe default so the homepage never
- * renders blank.
+ * If the API is unreachable (offline preview / fresh install) the Classic
+ * Storefront template is used as the safe default so the homepage never
+ * renders blank. This mirrors the seeded active default.
  */
 
-const FALLBACK_TEMPLATE: HomepageTemplate = 'B2B';
+const FALLBACK_TEMPLATE: HomepageTemplate = 'CLASSIC';
 
 function ResolverSkeleton() {
   return (
