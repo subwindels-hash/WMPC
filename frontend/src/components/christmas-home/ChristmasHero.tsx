@@ -128,11 +128,11 @@ export function ChristmasHero({ config, loading = false }: { config?: ChristmasH
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_78%_28%,rgba(255,196,84,0.30),transparent_58%)]" aria-hidden="true" />
 
         <div className="relative z-10 flex min-h-[22rem] flex-col justify-center px-6 py-10 sm:min-h-[26rem] sm:px-10 lg:px-14">
-          <div className="max-w-xl">
-            <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[9px] font-black uppercase tracking-[0.22em] text-amber-200 ring-1 ring-amber-300/30 backdrop-blur">
+          <div className="min-w-0 max-w-full sm:max-w-xl">
+            <p className="inline-flex max-w-full items-center gap-2 break-words rounded-full bg-white/10 px-3 py-1 text-[9px] font-black uppercase tracking-[0.22em] text-amber-200 ring-1 ring-amber-300/30 backdrop-blur">
               {slide.eyebrow || 'WMPC CHRISTMAS'}
             </p>
-            <h1 className="mt-4 text-4xl font-black leading-[0.95] tracking-tight text-white drop-shadow-lg sm:text-6xl lg:text-7xl">
+            <h1 className="mt-4 break-words text-4xl font-black leading-[0.95] tracking-tight text-white drop-shadow-lg sm:text-6xl lg:text-7xl">
               {slide.heading || 'Merry Christmas'}
             </h1>
             {slide.subheading && (
@@ -141,7 +141,7 @@ export function ChristmasHero({ config, loading = false }: { config?: ChristmasH
               </p>
             )}
             {slide.description && (
-              <p className="mt-4 max-w-md text-xs leading-5 text-emerald-50/90 sm:text-sm sm:leading-6">{slide.description}</p>
+              <p className="mt-4 max-w-md break-words text-xs leading-5 text-emerald-50/90 sm:text-sm sm:leading-6">{slide.description}</p>
             )}
             <div className="mt-7 flex flex-wrap gap-3">
               <Link
@@ -161,17 +161,19 @@ export function ChristmasHero({ config, loading = false }: { config?: ChristmasH
 
         {slides.length > 1 && (
           <>
-            <div className="absolute right-3 top-3 z-20 flex gap-1.5">
-              <button onClick={() => setPaused(value => !value)} aria-label={paused ? 'Resume carousel' : 'Pause carousel'} className="flex h-9 w-9 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur transition hover:bg-black/60">
+            {/* Phones: the controls sit under the copy, never on top of it.
+                md+ has room to float them in the corners of the artwork. */}
+            <div className="relative z-20 mt-1 flex items-center justify-center gap-3 px-6 pb-5 md:contents">
+              <button onClick={() => setIndex(value => (value - 1 + slides.length) % slides.length)} aria-label="Previous campaign" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur transition hover:bg-black/60 md:absolute md:right-[3.375rem] md:top-3 md:h-9 md:w-9 z-20"><MarketplaceIcon name="chevronLeft" className="h-4 w-4" /></button>
+              <div className="z-20 flex items-center gap-2 md:absolute md:bottom-4 md:left-1/2 md:-translate-x-1/2">
+                {slides.map((_, dot) => (
+                  <button key={dot} onClick={() => setIndex(dot)} aria-label={`Show campaign ${dot + 1}`} aria-current={dot === index ? 'true' : undefined} className={`h-1.5 rounded-full transition-all ${dot === index ? 'w-7 bg-amber-300' : 'w-1.5 bg-white/50 hover:bg-white/80'}`} />
+                ))}
+              </div>
+              <button onClick={() => setIndex(value => (value + 1) % slides.length)} aria-label="Next campaign" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur transition hover:bg-black/60 md:absolute md:right-3 md:top-3 md:h-9 md:w-9 z-20"><MarketplaceIcon name="chevronRight" className="h-4 w-4" /></button>
+              <button onClick={() => setPaused(value => !value)} aria-label={paused ? 'Resume carousel' : 'Pause carousel'} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur transition hover:bg-black/60 md:absolute md:right-[6rem] md:top-3 md:h-9 md:w-9 z-20">
                 {paused ? <MarketplaceIcon name="play" className="h-3.5 w-3.5" /> : <span className="flex gap-0.5" aria-hidden="true"><span className="h-2.5 w-0.5 rounded bg-white" /><span className="h-2.5 w-0.5 rounded bg-white" /></span>}
               </button>
-              <button onClick={() => setIndex(value => (value - 1 + slides.length) % slides.length)} aria-label="Previous campaign" className="flex h-9 w-9 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur transition hover:bg-black/60"><MarketplaceIcon name="chevronLeft" className="h-4 w-4" /></button>
-              <button onClick={() => setIndex(value => (value + 1) % slides.length)} aria-label="Next campaign" className="flex h-9 w-9 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur transition hover:bg-black/60"><MarketplaceIcon name="chevronRight" className="h-4 w-4" /></button>
-            </div>
-            <div className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 gap-2">
-              {slides.map((_, dot) => (
-                <button key={dot} onClick={() => setIndex(dot)} aria-label={`Show campaign ${dot + 1}`} aria-current={dot === index ? 'true' : undefined} className={`h-1.5 rounded-full transition-all ${dot === index ? 'w-7 bg-amber-300' : 'w-1.5 bg-white/50 hover:bg-white/80'}`} />
-              ))}
             </div>
           </>
         )}

@@ -82,13 +82,13 @@ export default function NigeriaServices() {
       aria-labelledby={`${id}-heading`}
       className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm"
     >
-      <div className="flex items-center justify-between gap-2 px-1 pb-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1 pb-2">
         <h2
           id={`${id}-heading`}
           className="flex min-w-0 items-center gap-1.5 text-sm font-extrabold text-slate-900"
         >
           <NigeriaFlag />
-          <span className="truncate">Other services</span>
+          <span className="min-w-0 break-words">Other services</span>
         </h2>
         <div className="flex shrink-0 items-center gap-2">
           <Link href="/services" className="text-[10px] font-bold text-primary-700">See all services</Link>
