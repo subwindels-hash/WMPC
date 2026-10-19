@@ -57,13 +57,19 @@ describe('GlobalMenu three-line mega menu', () => {
     expect(screen.getByRole('link', { name: 'Ankara Bag' }).getAttribute('href')).toBe('/products/11');
   });
 
-  it('places the Currency dropdown in the top menu before Help and updates the currency preference', () => {
+  it('places the Currency and Language dropdowns in the top menu before Help and updates preferences', () => {
     render(<GlobalMenu />);
     const currencySelect = screen.getByRole('combobox', { name: 'Currency' });
+    const languageSelect = screen.getByRole('combobox', { name: 'Language' });
     const helpLink = screen.getByRole('link', { name: 'Help' });
     expect(currencySelect.compareDocumentPosition(helpLink) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(languageSelect.compareDocumentPosition(helpLink) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.change(currencySelect, { target: { value: 'USD' } });
     expect((currencySelect as HTMLSelectElement).value).toBe('USD');
+    fireEvent.change(languageSelect, { target: { value: 'fr' } });
+    expect((languageSelect as HTMLSelectElement).value).toBe('fr');
+    expect(window.localStorage.getItem('wmpc:lang')).toBe('fr');
+    expect(window.localStorage.getItem('wmpc_display_language')).toBe('fr');
   });
 });
 

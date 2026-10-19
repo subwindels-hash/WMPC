@@ -5,8 +5,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 import { BrandLockup } from '@/components/brand/BrandLogo';
-import { CURRENCIES, loadCurrency, saveCurrency } from '@/components/sourcing-home/preferences';
-import { setDisplayCurrency } from '@/lib/i18n';
+import { CURRENCIES, LANGUAGES, loadCurrency, loadLanguage, saveCurrency, saveLanguage } from '@/components/sourcing-home/preferences';
+import { setDisplayCurrency, setDisplayLanguage } from '@/lib/i18n';
 import api from '@/lib/api';
 import type { Product } from '@/types/product.types';
 import {
@@ -81,11 +81,14 @@ export default function GlobalMenu() {
   const [catalog, setCatalog] = useState<Product[] | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [currency, setCurrency] = useState('NGN');
+  const [language, setLanguage] = useState('en');
 
   useEffect(() => {
     setCurrency(loadCurrency());
+    setLanguage(loadLanguage());
     function onPrefs() {
       setCurrency(loadCurrency());
+      setLanguage(loadLanguage());
     }
     window.addEventListener('wmpc:prefs-changed', onPrefs);
     return () => window.removeEventListener('wmpc:prefs-changed', onPrefs);
@@ -155,6 +158,23 @@ export default function GlobalMenu() {
               {CURRENCIES.map((item) => (
                 <option key={item.code} value={item.code} className="bg-slate-900 text-white">
                   {item.code} ({item.symbol})
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Language"
+              value={language}
+              onChange={(event) => {
+                const next = event.target.value;
+                setLanguage(next);
+                saveLanguage(next);
+                setDisplayLanguage(next);
+              }}
+              className="cursor-pointer rounded border border-white/20 bg-slate-900 px-1.5 py-0.5 text-[10px] font-semibold text-slate-100 outline-none hover:border-white/40 focus:border-primary-400"
+            >
+              {LANGUAGES.map((item) => (
+                <option key={item.code} value={item.code} className="bg-slate-900 text-white">
+                  {item.label}
                 </option>
               ))}
             </select>

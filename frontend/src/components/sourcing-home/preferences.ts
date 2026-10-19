@@ -81,10 +81,13 @@ export function initCurrencyRates(): Promise<void> {
 export const LANGUAGES: Array<{ code: string; label: string }> = [
   { code: 'en', label: 'English' },
   { code: 'fr', label: 'Français' },
-  { code: 'ar', label: 'العربية' },
-  { code: 'pt', label: 'Português' },
   { code: 'es', label: 'Español' },
+  { code: 'pt', label: 'Português' },
+  { code: 'ar', label: 'العربية' },
   { code: 'zh', label: '中文' },
+  { code: 'ha', label: 'Hausa' },
+  { code: 'yo', label: 'Yorùbá' },
+  { code: 'ig', label: 'Igbo' },
 ];
 
 export function loadCurrency(): string {
