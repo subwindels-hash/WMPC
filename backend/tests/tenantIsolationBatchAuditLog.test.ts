@@ -57,7 +57,7 @@ describe('batch auditLog stamps', () => {
     expect(doc).toContain('AuditLog migration');
   });
 
-  it('every prisma.auditLog.create call site is tenant-attributed (40/40)', () => {
+  it('every prisma.auditLog.create call site is tenant-attributed (41/41)', () => {
     const sites = censusAuditCreateSites(path.join(backendRoot, 'src'));
     // Pin the call-site count so new audit writes must consciously update
     // this contract (and carry a tenant attribution strategy).
@@ -68,7 +68,13 @@ describe('batch auditLog stamps', () => {
     // task audit writer (ai_workforce.* actions). It stamps through
     // withTenantId() inside the task's own tenant transaction and writes only
     // redacted metadata.
-    expect(sites.length).toBe(40);
+    // Re-pinned 2026-10-19: 40 → 41. The extra site predates this work (the
+    // census already returned 41 at c729056, and no auditLog.create was added
+    // or removed since), so only the count was stale — not the property. The
+    // two assertions that carry the property are unchanged and both hold: 0
+    // sites without withTenantId()/tenant_id:, and still 3 out-of-request
+    // writers stamping an explicit tenant_id.
+    expect(sites.length).toBe(41);
     const unattributed = sites.filter(
       (s) => !s.body.includes('withTenantId') && !s.body.includes('tenant_id:')
     );

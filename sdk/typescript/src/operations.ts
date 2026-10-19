@@ -7487,6 +7487,16 @@ export class WmpcOperations {
     return this.client.request('/api/v1/smm/admin/providers', { method: 'PUT', body });
   }
 
+  /** DELETE /api/v1/smm/admin/providers/{id} · operationId: smmPanel_adminDeleteProvider · requires bearer JWT (tenant scoping server-side via RLS) */
+  async smmPanel_adminDeleteProvider(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/smm/admin/providers/{id}', { method: 'DELETE', pathParams: { id } });
+  }
+
+  /** GET /api/v1/smm/admin/providers/{id}/impact · operationId: smmPanel_adminProviderDeletionImpact · requires bearer JWT (tenant scoping server-side via RLS) */
+  async smmPanel_adminProviderDeletionImpact(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/smm/admin/providers/{id}/impact', { method: 'GET', pathParams: { id } });
+  }
+
   /** POST /api/v1/smm/admin/providers/{id}/sync-balance · operationId: smmPanel_adminSyncProviderBalance · requires bearer JWT (tenant scoping server-side via RLS) */
   async smmPanel_adminSyncProviderBalance(id: string, body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/smm/admin/providers/{id}/sync-balance', { method: 'POST', pathParams: { id }, body });
@@ -7502,9 +7512,19 @@ export class WmpcOperations {
     return this.client.request('/api/v1/smm/admin/services', { method: 'GET' });
   }
 
+  /** DELETE /api/v1/smm/admin/services · operationId: smmPanel_adminDeleteAllServices · requires bearer JWT (tenant scoping server-side via RLS) */
+  async smmPanel_adminDeleteAllServices(): Promise<unknown> {
+    return this.client.request('/api/v1/smm/admin/services', { method: 'DELETE' });
+  }
+
   /** PATCH /api/v1/smm/admin/services/{id} · operationId: smmPanel_adminUpdateService · requires bearer JWT (tenant scoping server-side via RLS) */
   async smmPanel_adminUpdateService(id: string, body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/smm/admin/services/{id}', { method: 'PATCH', pathParams: { id }, body });
+  }
+
+  /** GET /api/v1/smm/admin/services/impact · operationId: smmPanel_adminCatalogDeletionImpact · requires bearer JWT (tenant scoping server-side via RLS) */
+  async smmPanel_adminCatalogDeletionImpact(): Promise<unknown> {
+    return this.client.request('/api/v1/smm/admin/services/impact', { method: 'GET' });
   }
 
   /** GET /api/v1/smm/admin/stats · operationId: smmPanel_adminStats · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -7780,6 +7800,36 @@ export class WmpcOperations {
   /** POST /api/v1/subscriptions/subscribe · operationId: subscription_subscribe · requires bearer JWT (tenant scoping server-side via RLS) */
   async subscription_subscribe(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/subscriptions/subscribe', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/super-admin/configuration · operationId: superAdminConfiguration_configurationOverview · requires bearer JWT (tenant scoping server-side via RLS) */
+  async superAdminConfiguration_configurationOverview(): Promise<unknown> {
+    return this.client.request('/api/v1/super-admin/configuration', { method: 'GET' });
+  }
+
+  /** PATCH /api/v1/super-admin/configuration/integrations/{id} · operationId: superAdminConfiguration_updateIntegrationConfig · requires bearer JWT (tenant scoping server-side via RLS) */
+  async superAdminConfiguration_updateIntegrationConfig(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/super-admin/configuration/integrations/{id}', { method: 'PATCH', pathParams: { id }, body });
+  }
+
+  /** PUT /api/v1/super-admin/configuration/secrets/{key} · operationId: superAdminConfiguration_storeSecret · requires bearer JWT (tenant scoping server-side via RLS) */
+  async superAdminConfiguration_storeSecret(key: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/super-admin/configuration/secrets/{key}', { method: 'PUT', pathParams: { key }, body });
+  }
+
+  /** PATCH /api/v1/super-admin/configuration/secrets/{key} · operationId: superAdminConfiguration_updateSecretState · requires bearer JWT (tenant scoping server-side via RLS) */
+  async superAdminConfiguration_updateSecretState(key: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/super-admin/configuration/secrets/{key}', { method: 'PATCH', pathParams: { key }, body });
+  }
+
+  /** DELETE /api/v1/super-admin/configuration/secrets/{key} · operationId: superAdminConfiguration_retireSecret · requires bearer JWT (tenant scoping server-side via RLS) */
+  async superAdminConfiguration_retireSecret(key: string): Promise<unknown> {
+    return this.client.request('/api/v1/super-admin/configuration/secrets/{key}', { method: 'DELETE', pathParams: { key } });
+  }
+
+  /** PUT /api/v1/super-admin/configuration/settings/{key} · operationId: superAdminConfiguration_updatePlatformSetting · requires bearer JWT (tenant scoping server-side via RLS) */
+  async superAdminConfiguration_updatePlatformSetting(key: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/super-admin/configuration/settings/{key}', { method: 'PUT', pathParams: { key }, body });
   }
 
   /** POST /api/v1/supply-chain/forecasts · operationId: supplyChain_forecast · requires bearer JWT (tenant scoping server-side via RLS) */

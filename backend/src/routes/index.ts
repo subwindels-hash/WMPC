@@ -128,6 +128,7 @@ import { consentPrivacyRoutes } from './consentPrivacy.routes.js';
 import { schedulingCalendarRoutes } from './schedulingCalendar.routes.js';
 import { formsBuilderRoutes } from './formsBuilder.routes.js';
 import { secretsKeyManagementRoutes } from './secretsKeyManagement.routes.js';
+import { superAdminConfigurationRoutes } from './superAdminConfiguration.routes.js';
 import { finOpsRoutes } from './finOps.routes.js';
 import { identityVerificationRoutes } from './identityVerification.routes.js';
 import { trustReputationRoutes } from './trustReputation.routes.js';
@@ -368,6 +369,8 @@ router.use('/consent-center', consentPrivacyRoutes);
 router.use('/calendar', schedulingCalendarRoutes);
 router.use('/forms-builder', formsBuilderRoutes);
 router.use('/secrets', secretsKeyManagementRoutes);
+// Super Admin dashboard — Configuration section (all outbound APIs + platform settings)
+router.use('/super-admin', superAdminConfigurationRoutes);
 router.use('/finops', finOpsRoutes);
 router.use('/identity-verification', identityVerificationRoutes);
 router.use('/trust-reputation', trustReputationRoutes);

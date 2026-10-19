@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitest/config';
+import react from '@vitejs/plugin-react';
 import path from 'node:path';
 
 // ============================================================
@@ -25,13 +26,11 @@ export default defineConfig({
     dedupe: ['react', 'react-dom'],
   },
   // tsconfig.json sets `jsx: preserve` because Next.js owns that transform in
-  // the app build. Tests are compiled here instead, so the automatic runtime
-  // has to be requested explicitly or JSX falls back to `React.createElement`
-  // and fails on components that never import React.
-  esbuild: {
-    jsx: 'automatic',
-    jsxImportSource: 'react',
-  },
+  // the app build. Tests are compiled here instead, so JSX needs an explicit
+  // transform. Vitest 5 runs on Vite 7, where the old `esbuild.jsx` option is
+  // no longer accepted by the config type (and no longer transforms `.tsx`
+  // under Rolldown), so the React plugin owns the JSX transform now.
+  plugins: [react()],
   test: {
     environment: 'jsdom',
     globals: true,

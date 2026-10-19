@@ -434,8 +434,14 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // consent/preference reads were split into two scoped helpers (+1 net) and
     // revenueGuardian dashboardSnapshot/listExecutiveSummaries stopped reading
     // through the raw module client (+1).
-    expect(spans).toBe(1052); // Re-pinned 2026-10-18: auth register and user profile update run in explicit tenant contexts (1054 -> 1052 spans)
-    expect(files).toBe(233);
+    // Re-pinned 2026-10-19 (Super Admin configuration): 1052 -> 1055 spans,
+    // files unchanged at 233. secretsKeyManagement.service gained two scoped
+    // writes (setActiveSecret, removeSecret — both update secret_entries), and
+    // superAdminConfiguration.service reads smm_providers under an explicit
+    // service context for the per-panel descriptors (+1). That file is itself
+    // a new participant, so the file count moves 233 -> 234.
+    expect(spans).toBe(1055);
+    expect(files).toBe(234);
   });
 
   it('no writer function escapes adoption (documented exclusions only)', () => {

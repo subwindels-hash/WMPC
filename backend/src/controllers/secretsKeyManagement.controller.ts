@@ -5,7 +5,10 @@ import { successResponse } from '../utils/response.js';
 
 export async function storeSecret(req: Request, res: Response, next: NextFunction) {
   try {
-    const masterKey = process.env.SECRET_MASTER_KEY || 'default-dev-key-CHANGE-IN-PROD';
+    // 2026-10-19: this read `SECRET_MASTER_KEY` (no S) with a hardcoded dev
+    // fallback, while every consumer of the vault resolves SECRETS_MASTER_KEY —
+    // so a key stored here could not be decrypted by the code that needed it.
+    const masterKey = svc.secretsMasterKey();
     const { key, value, description, category, rotationDays } = z.object({ key: z.string().min(1), value: z.string().min(1), description: z.string().optional(), category: z.string().optional(), rotationDays: z.number().int().optional() }).parse(req.body);
     successResponse(res, await svc.storeSecret(key, value, masterKey, { description, category, rotationDays }), 201);
   } catch (e) { next(e); }

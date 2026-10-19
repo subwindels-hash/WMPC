@@ -8,6 +8,7 @@ import {
   decryptSecret as canonicalDecryptSecret,
   storeSecret as canonicalStoreSecret,
   listSecrets as canonicalListSecrets,
+  secretsMasterKey as canonicalSecretsMasterKey,
 } from './secretsKeyManagement.service.js';
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -77,6 +78,10 @@ export async function storeSecret(key: string, plaintext: string, masterKey: str
 }
 export async function listSecrets() {
   return canonicalListSecrets();
+}
+/** Canonical master-key resolution, so no surface picks its own env var again. */
+export function secretsMasterKey(): string {
+  return canonicalSecretsMasterKey();
 }
 
 // ---- ADR Repository (180) ----

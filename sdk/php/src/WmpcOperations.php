@@ -8983,6 +8983,18 @@ final class WmpcOperations
         return $this->client->request('PUT', '/api/v1/smm/admin/providers', body: $body);
     }
 
+    /** DELETE /api/v1/smm/admin/providers/{id} · operationId: smmPanel_adminDeleteProvider · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function smmPanel_adminDeleteProvider(string $id): mixed
+    {
+        return $this->client->request('DELETE', '/api/v1/smm/admin/providers/{id}', ['id' => $id]);
+    }
+
+    /** GET /api/v1/smm/admin/providers/{id}/impact · operationId: smmPanel_adminProviderDeletionImpact · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function smmPanel_adminProviderDeletionImpact(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/smm/admin/providers/{id}/impact', ['id' => $id]);
+    }
+
     /** POST /api/v1/smm/admin/providers/{id}/sync-balance · operationId: smmPanel_adminSyncProviderBalance · requires bearer JWT (tenant scoping server-side via RLS) */
     public function smmPanel_adminSyncProviderBalance(string $id, array $body): mixed
     {
@@ -9001,10 +9013,22 @@ final class WmpcOperations
         return $this->client->request('GET', '/api/v1/smm/admin/services');
     }
 
+    /** DELETE /api/v1/smm/admin/services · operationId: smmPanel_adminDeleteAllServices · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function smmPanel_adminDeleteAllServices(): mixed
+    {
+        return $this->client->request('DELETE', '/api/v1/smm/admin/services');
+    }
+
     /** PATCH /api/v1/smm/admin/services/{id} · operationId: smmPanel_adminUpdateService · requires bearer JWT (tenant scoping server-side via RLS) */
     public function smmPanel_adminUpdateService(string $id, array $body): mixed
     {
         return $this->client->request('PATCH', '/api/v1/smm/admin/services/{id}', ['id' => $id], body: $body);
+    }
+
+    /** GET /api/v1/smm/admin/services/impact · operationId: smmPanel_adminCatalogDeletionImpact · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function smmPanel_adminCatalogDeletionImpact(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/smm/admin/services/impact');
     }
 
     /** GET /api/v1/smm/admin/stats · operationId: smmPanel_adminStats · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -9335,6 +9359,42 @@ final class WmpcOperations
     public function subscription_subscribe(array $body): mixed
     {
         return $this->client->request('POST', '/api/v1/subscriptions/subscribe', body: $body);
+    }
+
+    /** GET /api/v1/super-admin/configuration · operationId: superAdminConfiguration_configurationOverview · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function superAdminConfiguration_configurationOverview(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/super-admin/configuration');
+    }
+
+    /** PATCH /api/v1/super-admin/configuration/integrations/{id} · operationId: superAdminConfiguration_updateIntegrationConfig · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function superAdminConfiguration_updateIntegrationConfig(string $id, array $body): mixed
+    {
+        return $this->client->request('PATCH', '/api/v1/super-admin/configuration/integrations/{id}', ['id' => $id], body: $body);
+    }
+
+    /** PUT /api/v1/super-admin/configuration/secrets/{key} · operationId: superAdminConfiguration_storeSecret · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function superAdminConfiguration_storeSecret(string $key, array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/super-admin/configuration/secrets/{key}', ['key' => $key], body: $body);
+    }
+
+    /** PATCH /api/v1/super-admin/configuration/secrets/{key} · operationId: superAdminConfiguration_updateSecretState · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function superAdminConfiguration_updateSecretState(string $key, array $body): mixed
+    {
+        return $this->client->request('PATCH', '/api/v1/super-admin/configuration/secrets/{key}', ['key' => $key], body: $body);
+    }
+
+    /** DELETE /api/v1/super-admin/configuration/secrets/{key} · operationId: superAdminConfiguration_retireSecret · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function superAdminConfiguration_retireSecret(string $key): mixed
+    {
+        return $this->client->request('DELETE', '/api/v1/super-admin/configuration/secrets/{key}', ['key' => $key]);
+    }
+
+    /** PUT /api/v1/super-admin/configuration/settings/{key} · operationId: superAdminConfiguration_updatePlatformSetting · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function superAdminConfiguration_updatePlatformSetting(string $key, array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/super-admin/configuration/settings/{key}', ['key' => $key], body: $body);
     }
 
     /** POST /api/v1/supply-chain/forecasts · operationId: supplyChain_forecast · requires bearer JWT (tenant scoping server-side via RLS) */

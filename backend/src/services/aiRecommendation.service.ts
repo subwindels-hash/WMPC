@@ -177,8 +177,14 @@ export async function assistantSearch(query: string, opts: { limit?: number } = 
   const { searchProducts } = await import('./search.service.js');
   const searchRes = await searchProducts({ q, limit: 40, sort: 'relevance' });
   const rows = searchRes.items as unknown as SearchRow[];
-  const metaVendors = Array.isArray((searchRes.meta as { vendors?: unknown[] })?.vendors)
-    ? ((searchRes.meta as { vendors: Array<Record<string, unknown>> }).vendors)
+  // `meta` is a union of two search result shapes, so the vendor list is
+  // narrowed once through `unknown` rather than asserted per read: the old cast
+  // claimed the union was `{ vendors: ... }`, which TypeScript rejects (TS2352)
+  // and which failed `npm run typecheck` in CI even though the runtime guard was
+  // correct. Behaviour is unchanged — the Array.isArray guard still decides.
+  const meta = searchRes.meta as unknown as { vendors?: unknown } | undefined;
+  const metaVendors: Array<Record<string, unknown>> = Array.isArray(meta?.vendors)
+    ? (meta!.vendors as Array<Record<string, unknown>>)
     : [];
 
   const scored = generateAssistantRecommendations(

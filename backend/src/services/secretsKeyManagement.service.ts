@@ -77,6 +77,130 @@ export async function listSecrets() {
   return prisma.secretEntry.findMany({ select: { id: true, key: true, description: true, category: true, rotation_days: true, last_rotated: true, is_active: true }, orderBy: { key: 'asc' } });
 }
 
+// ---- The master key, in one place (added 2026-10-19) -----------------------
+//
+// Every consumer of the vault resolved the key its own way: the Nigerian provider
+// configs, WhatsApp/Telegram, the SMM panel and the gift-card marketplace all
+// used `SECRETS_MASTER_KEY ?? JWT_ACCESS_SECRET` and failed closed, while the
+// `POST /secrets` write path read `SECRET_MASTER_KEY` with a hardcoded
+// `'default-dev-key-CHANGE-IN-PROD'` fallback. A credential saved through that
+// endpoint was therefore encrypted with a key nobody could decrypt with — and
+// in a misconfigured deployment it was encrypted with a value an attacker can
+// guess. One function, one order, no known-key fallback: an unset vault key has
+// to fail loudly rather than silently "work".
+
+/**
+ * The key used to encrypt and decrypt every `secret_entries` row.
+ * `SECRETS_MASTER_KEY` is canonical; `JWT_ACCESS_SECRET` stays as the fallback
+ * the existing consumers already accept, so installs that rely on it keep
+ * working. Throws `SECRETS_KEY_MISSING` rather than falling back to a constant.
+ */
+export function secretsMasterKey(env: NodeJS.ProcessEnv = process.env): string {
+  const key = env.SECRETS_MASTER_KEY || env.JWT_ACCESS_SECRET;
+  if (!key) {
+    throw createError(
+      500,
+      'SECRETS_KEY_MISSING',
+      'SECRETS_MASTER_KEY (or JWT_ACCESS_SECRET) must be configured before secrets can be stored or read'
+    );
+  }
+  return key;
+}
+
+/** Last four characters — enough to tell two keys apart, never enough to use one. */
+export function maskedTail(plaintext: string): string {
+  const tail = plaintext.trim().slice(-4);
+  return tail ? `••••${tail}` : '••••';
+}
+
+/**
+ * What the vault holds for a set of keys, without ever returning a secret:
+ * presence, activation, rotation state, and whether the stored ciphertext
+ * actually decrypts under the current master key. That last flag is what makes
+ * a key written before the master-key fix visible instead of silently dead.
+ */
+export interface SecretDescriptor {
+  key: string;
+  category: string;
+  description: string | null;
+  isActive: boolean;
+  rotationDays: number | null;
+  lastRotated: Date | null;
+  rotationDue: boolean;
+  updatedAt: Date;
+  /** Ciphertext decrypts under the current master key. */
+  readable: boolean;
+  /** `••••1a2b`, or null when absent or unreadable. */
+  masked: string | null;
+}
+
+export async function describeSecrets(keys: string[], now = new Date()): Promise<Map<string, SecretDescriptor>> {
+  const out = new Map<string, SecretDescriptor>();
+  if (keys.length === 0) return out;
+  const rows = await prisma.secretEntry.findMany({ where: { key: { in: keys } } });
+  // A read path must not 500 because the vault key is missing — the overview
+  // reports `readable: false` and the write path is the one that fails loudly.
+  let masterKey: string | null = null;
+  try {
+    masterKey = secretsMasterKey();
+  } catch {
+    masterKey = null;
+  }
+  for (const row of rows) {
+    let readable = false;
+    let masked: string | null = null;
+    if (masterKey) {
+      try {
+        masked = maskedTail(decryptSecret(row.encrypted_value, masterKey));
+        readable = true;
+      } catch {
+        readable = false;
+      }
+    }
+    out.set(row.key, {
+      key: row.key,
+      category: row.category,
+      description: row.description,
+      isActive: row.is_active,
+      rotationDays: row.rotation_days,
+      lastRotated: row.last_rotated,
+      rotationDue: row.rotation_days != null && rotationDue(row.last_rotated, row.rotation_days, now),
+      updatedAt: row.updated_at,
+      readable,
+      masked,
+    });
+  }
+  return out;
+}
+
+/** Enable or disable a stored secret without destroying it. */
+export async function setActiveSecret(key: string, isActive: boolean) {
+  return withTenantContext(getServiceContext('secretsKeyManagement.service'), async (dbtx) => {
+    const result = await dbtx.secretEntry.updateMany({ where: { key }, data: { is_active: isActive } });
+    if (result.count === 0) throw createError(404, 'SECRET_NOT_FOUND', `No secret is stored under ${key}`);
+    return { key, isActive };
+  });
+}
+
+/**
+ * Retire a secret. Soft by default: `is_active = false` leaves the row (and the
+ * audit trail's ability to explain a past action) intact while every consumer
+ * that filters on `is_active: true` stops using it. `hard` removes the row and
+ * is the only path that can, so it must be an explicit choice.
+ */
+export async function removeSecret(key: string, opts: { hard?: boolean } = {}) {
+  return withTenantContext(getServiceContext('secretsKeyManagement.service'), async (dbtx) => {
+    if (opts.hard) {
+      const deleted = await dbtx.secretEntry.deleteMany({ where: { key } });
+      if (deleted.count === 0) throw createError(404, 'SECRET_NOT_FOUND', `No secret is stored under ${key}`);
+      return { key, removed: true as const, hard: true };
+    }
+    const updated = await dbtx.secretEntry.updateMany({ where: { key }, data: { is_active: false } });
+    if (updated.count === 0) throw createError(404, 'SECRET_NOT_FOUND', `No secret is stored under ${key}`);
+    return { key, removed: false as const, hard: false };
+  });
+}
+
 export async function createEncryptionKey(name: string, algorithm = 'AES-256-GCM', keyType = 'symmetric') {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.

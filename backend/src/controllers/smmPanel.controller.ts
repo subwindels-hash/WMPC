@@ -147,6 +147,57 @@ export async function adminUpdateService(req: Request, res: Response, next: Next
   } catch (error) { next(error); }
 }
 
+// ---- Admin: destructive catalog management (delete provider / all services)
+//
+// Both actions are confirmation-carrying DELETEs. The phrase is accepted in the
+// body (normal) or as a query parameter, because some HTTP clients and proxies
+// drop DELETE bodies — dropping the confirmation must never silently downgrade
+// the safety check, so a request that carries neither fails with 400.
+
+const deleteProviderSchema = z.object({
+  confirmation: z.string().min(1).max(80),
+  mode: z.enum(['archive', 'hard']).optional(),
+  reason: z.string().max(300).optional(),
+});
+
+const deleteServicesSchema = deleteProviderSchema.extend({
+  providerId: z.coerce.number().int().positive().optional(),
+});
+
+/** Body first, then `?confirm=`; the admin must have said it one way or the other. */
+function deletionInput<T extends z.ZodTypeAny>(req: Request, schema: T): z.infer<T> {
+  const body = (req.body ?? {}) as Record<string, unknown>;
+  const query = typeof req.query.confirm === 'string' ? { confirmation: req.query.confirm } : {};
+  return schema.parse({ ...body, ...query }) as z.infer<T>;
+}
+
+export async function adminProviderDeletionImpact(req: Request, res: Response, next: NextFunction) {
+  try {
+    successResponse(res, await smm.smmDeletionPreview('provider', idParam.parse(req.params.id)));
+  } catch (error) { next(error); }
+}
+
+export async function adminCatalogDeletionImpact(req: Request, res: Response, next: NextFunction) {
+  try {
+    const providerId = req.query.providerId ? idParam.parse(req.query.providerId) : null;
+    successResponse(res, await smm.smmDeletionPreview('catalog', providerId));
+  } catch (error) { next(error); }
+}
+
+export async function adminDeleteProvider(req: Request, res: Response, next: NextFunction) {
+  try {
+    const input = deletionInput(req, deleteProviderSchema);
+    successResponse(res, await smm.deleteProvider(actorId(req), idParam.parse(req.params.id), input));
+  } catch (error) { next(error); }
+}
+
+export async function adminDeleteAllServices(req: Request, res: Response, next: NextFunction) {
+  try {
+    const input = deletionInput(req, deleteServicesSchema);
+    successResponse(res, await smm.deleteAllServices(actorId(req), input));
+  } catch (error) { next(error); }
+}
+
 export async function adminListOrders(req: Request, res: Response, next: NextFunction) {
   try {
     successResponse(res, await smm.adminListOrders({

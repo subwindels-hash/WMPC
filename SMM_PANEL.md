@@ -110,14 +110,92 @@ rollback in `scripts/smm-panel-rollback.sql`.
 | POST | `/admin/providers/:id/sync-services` | ADMIN, SUPER_ADMIN |
 | POST | `/admin/providers/:id/sync-balance` | ADMIN, SUPER_ADMIN |
 | GET | `/admin/services`, PATCH `/admin/services/:id` | ADMIN, SUPER_ADMIN |
+| GET | `/admin/providers/:id/impact`, `/admin/services/impact` | ADMIN, SUPER_ADMIN (read-only delete preview) |
+| DELETE | `/admin/providers/:id` | ADMIN, SUPER_ADMIN (confirmation-carrying) |
+| DELETE | `/admin/services` | ADMIN, SUPER_ADMIN (confirmation-carrying) |
 | GET | `/admin/orders`, `/admin/stats` | ADMIN, SUPER_ADMIN |
 | POST | `/admin/sweep` | ADMIN, SUPER_ADMIN |
+
+## Deleting a provider, or the whole catalog
+
+Social media services are the part of the platform where a "delete" button sits
+directly on top of rows that carry financial history, so both admin actions run
+through one guardrail instead of a `deleteMany()` on click.
+
+**`DELETE /admin/providers/:id`** — one provider and the catalog synced from it.
+**`DELETE /admin/services`** — every social media service (optionally scoped with
+`providerId`). Both accept a JSON (or `?confirm=`) body of
+`{ confirmation, mode: "archive" | "hard", reason? }`:
+
+| | `archive` (default for a provider) | `hard` |
+|---|---|---|
+| provider row | `is_active = false` | deleted |
+| its services | `is_enabled = false`, rows kept | deleted when nothing references them; **disabled** when an order or subscription does |
+| live subscriptions | paused, with the reason recorded | must not exist (refusal otherwise) |
+| orders, wallet, ledger | untouched | untouched |
+| stored API key | kept (restore stays possible) | `SecretEntry` deleted with the provider |
+| per-user rates, favourites | kept | deleted with the catalog they point at |
+| reversible? | yes — re-activate / re-enable | no |
+
+An archive is honest when there is nothing to archive: if the provider was
+already deactivated the message says so instead of implying work was done. The
+preview's "customer accounts using this catalog" figure counts distinct customers
+up to a scan cap of 2 000 rows, because it is there to inform an admin and never
+to gate a decision — the gating figures (orders in flight, live subscriptions,
+total orders) are exact aggregates.
+
+The rules are pure and unit-tested in `smm/smmDeletionRules.ts`; refusal codes
+are `SMM_PROVIDER_HAS_ACTIVE_ORDERS`, `SMM_PROVIDER_HAS_ORDER_HISTORY`,
+`SMM_PROVIDER_HAS_ACTIVE_SUBSCRIPTIONS`, `SMM_SERVICES_HAVE_ACTIVE_ORDERS`,
+`SMM_NO_SERVICES` and `SMM_CONFIRMATION_MISMATCH`, each with a message that says
+what to do instead (deactivate, wait for the sweep, cancel the plan).
+
+Three properties make the destructive path safe rather than merely checked:
+
+1. **Nothing is trusted to a cascade.** `smm_services.provider_id` is
+   `onDelete: Cascade`, so a naive provider delete would silently eat the whole
+   catalog. Every delete is explicit, in dependency order, and each `deleteMany`
+   carries the dependency that would make it unsafe
+   (`services: { none: {} }`, `orders: { none: {} }`, `subscriptions: { none: {} }`).
+2. **One transaction, verified counts.** Impact and write happen inside the same
+   `withTenantContext` transaction; the affected-row count is compared with the
+   count the admin was shown, and a mismatch (an order landing in between)
+   throws — rolling the whole batch back instead of leaving a half-erased
+   catalog. `service_count` on the affected providers is refreshed in the same
+   transaction so the admin table cannot end up quoting a stale number.
+3. **The tenant boundary is asserted, not assumed.** The write runs on the
+   platform context — the SMM catalog is platform-global, and a tenant GUC could
+   not see every order pinning a row — so a non-super ADMIN is re-checked
+   against its own `tenant_id` (`SMM_PROVIDER_NOT_IN_TENANT`, 403) and rows
+   belonging to another tenant block a hard delete instead of being cascaded
+   away. Prisma FK errors (`P2003`/`P2025`) are mapped to a clear 409, never a
+   500 that quotes table names.
+
+No schema change is involved: *archive* reuses `is_active` / `is_enabled` (the
+same switches the sync already uses for services a provider has dropped), and
+history protection is enforced by the existing `smm_orders` foreign keys — which
+is also why nothing here needed a migration.
+
+The action, the mode, the counts and the admin's reason are recorded in the
+normal admin audit trail (`smm_provider_archive`, `smm_provider_hard_delete`,
+`smm_services_bulk_delete`, `smm_services_bulk_archive`) — and so is a refusal
+(`…_delete_denied`), outside the rolled-back transaction, so the evidence that a
+guardrail was reached survives it.
 
 ## Frontend
 
 * **`/dashboard/admin/smm` — SMM Service Management**: provider CRUD (sandbox
   or live), service sync, provider balance, catalog table with enable/disable,
-  order oversight, manual status sweep.
+  order oversight, manual status sweep, and confirmation-carrying deletion —
+  **Delete** per provider row and **Delete all services** over the catalog, each
+  opening a dialog that first fetches `…/impact`, shows what depends on the rows
+  (services, orders, in-flight orders, live subscriptions, custom rates,
+  favourites, billed volume), offers *Deactivate* vs *Delete permanently* with
+  the server's own verdict on each, and does not enable its action button until
+  the required phrase has been typed (`PEAK_SMM` for a provider,
+  `DELETE ALL SERVICES` for the catalog) and the irreversibility acknowledged.
+  A refusal (in-flight order, history, another tenant's rows) is surfaced
+  verbatim from the API and leaves the dialog open with the catalog untouched.
 * **`/smm` — customer panel**: category + search, service-type-aware form
   (comments box for custom comments, package notice, drip-feed runs/interval),
   a live server quote before the wallet is touched, and order tracking with
@@ -176,6 +254,35 @@ override changes the real charge, a bad mass-order line does not discard the
 good ones, a refund credits exactly once, and the subscription sweep charges
 one run while an immediate re-run charges nothing. See
 `docs/ops/embedded-pg-evidence-2026-08-19.md`.
+
+## Provider / service deletion (2026-10-19)
+
+`tests/smmDeletionRules.test.ts` — 20 tests over the guardrail itself: the
+confirmation phrase (including that a *different* provider's code is not a
+confirmation for this one), the active-status set derived from the status
+machine's own `isTerminalSmmStatus` so "still needed by an order" cannot drift
+from what the sweeps consider settled, every refusal code, the archive-vs-hard
+split, and the count guard that turns a mismatched delete into an abort.
+
+`tests/smmPanelDeletionDb.test.ts` — 11 integration tests against **real
+PostgreSQL 17** under FORCE RLS: a preview changes nothing; a refused hard
+delete leaves services, provider, wallet balance and ledger row count
+byte-identical and is written to the audit trail as a denial; history pins a
+service even after its order completes; an in-flight order refuses a bulk
+catalog wipe outright; archiving pauses a live subscription and hides the
+catalog while the order still resolves its service and provider names; a hard
+delete of a clean provider takes its catalog, its per-user rates, its
+favourites, its terminal subscription history and its **stored credential**, and
+nothing else; a bulk wipe deletes only never-ordered rows, disables the
+history-pinned ones and refreshes `service_count`; and a plain ADMIN is blocked
+from another tenant's provider (403) where a super admin is not.
+
+`frontend/tests/components/SmmDeletionAdmin.test.tsx` — 9 tests on the dialog:
+impact comes from the API, the permanent option is disabled when the server says
+history needs the rows, nothing is sent without the exact phrase plus the
+acknowledgement, switching mode re-locks the action, the archive and hard calls
+carry the right body, and an API refusal is shown verbatim with the catalog
+still on screen.
 
 ### Still not built in the SMM module
 

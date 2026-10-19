@@ -6002,6 +6002,14 @@ public sealed class WmpcOperations
     public Task<object?> SmmPanelAdminUpsertProvider(object? body) =>
         _client.Request("PUT", "/api/v1/smm/admin/providers", body: body);
 
+    /// <summary>DELETE /api/v1/smm/admin/providers/{id} · operationId: smmPanel_adminDeleteProvider · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmmPanelAdminDeleteProvider(string id) =>
+        _client.Request("DELETE", "/api/v1/smm/admin/providers/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/smm/admin/providers/{id}/impact · operationId: smmPanel_adminProviderDeletionImpact · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmmPanelAdminProviderDeletionImpact(string id) =>
+        _client.Request("GET", "/api/v1/smm/admin/providers/{id}/impact", new Dictionary<string, object?> { ["id"] = id });
+
     /// <summary>POST /api/v1/smm/admin/providers/{id}/sync-balance · operationId: smmPanel_adminSyncProviderBalance · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> SmmPanelAdminSyncProviderBalance(string id, object? body) =>
         _client.Request("POST", "/api/v1/smm/admin/providers/{id}/sync-balance", new Dictionary<string, object?> { ["id"] = id }, body: body);
@@ -6014,9 +6022,17 @@ public sealed class WmpcOperations
     public Task<object?> SmmPanelAdminListServices() =>
         _client.Request("GET", "/api/v1/smm/admin/services");
 
+    /// <summary>DELETE /api/v1/smm/admin/services · operationId: smmPanel_adminDeleteAllServices · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmmPanelAdminDeleteAllServices() =>
+        _client.Request("DELETE", "/api/v1/smm/admin/services");
+
     /// <summary>PATCH /api/v1/smm/admin/services/{id} · operationId: smmPanel_adminUpdateService · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> SmmPanelAdminUpdateService(string id, object? body) =>
         _client.Request("PATCH", "/api/v1/smm/admin/services/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/smm/admin/services/impact · operationId: smmPanel_adminCatalogDeletionImpact · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmmPanelAdminCatalogDeletionImpact() =>
+        _client.Request("GET", "/api/v1/smm/admin/services/impact");
 
     /// <summary>GET /api/v1/smm/admin/stats · operationId: smmPanel_adminStats · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> SmmPanelAdminStats() =>
@@ -6237,6 +6253,30 @@ public sealed class WmpcOperations
     /// <summary>POST /api/v1/subscriptions/subscribe · operationId: subscription_subscribe · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> SubscriptionSubscribe(object? body) =>
         _client.Request("POST", "/api/v1/subscriptions/subscribe", body: body);
+
+    /// <summary>GET /api/v1/super-admin/configuration · operationId: superAdminConfiguration_configurationOverview · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SuperAdminConfigurationConfigurationOverview() =>
+        _client.Request("GET", "/api/v1/super-admin/configuration");
+
+    /// <summary>PATCH /api/v1/super-admin/configuration/integrations/{id} · operationId: superAdminConfiguration_updateIntegrationConfig · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SuperAdminConfigurationUpdateIntegrationConfig(string id, object? body) =>
+        _client.Request("PATCH", "/api/v1/super-admin/configuration/integrations/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>PUT /api/v1/super-admin/configuration/secrets/{key} · operationId: superAdminConfiguration_storeSecret · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SuperAdminConfigurationStoreSecret(string key, object? body) =>
+        _client.Request("PUT", "/api/v1/super-admin/configuration/secrets/{key}", new Dictionary<string, object?> { ["key"] = key }, body: body);
+
+    /// <summary>PATCH /api/v1/super-admin/configuration/secrets/{key} · operationId: superAdminConfiguration_updateSecretState · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SuperAdminConfigurationUpdateSecretState(string key, object? body) =>
+        _client.Request("PATCH", "/api/v1/super-admin/configuration/secrets/{key}", new Dictionary<string, object?> { ["key"] = key }, body: body);
+
+    /// <summary>DELETE /api/v1/super-admin/configuration/secrets/{key} · operationId: superAdminConfiguration_retireSecret · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SuperAdminConfigurationRetireSecret(string key) =>
+        _client.Request("DELETE", "/api/v1/super-admin/configuration/secrets/{key}", new Dictionary<string, object?> { ["key"] = key });
+
+    /// <summary>PUT /api/v1/super-admin/configuration/settings/{key} · operationId: superAdminConfiguration_updatePlatformSetting · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SuperAdminConfigurationUpdatePlatformSetting(string key, object? body) =>
+        _client.Request("PUT", "/api/v1/super-admin/configuration/settings/{key}", new Dictionary<string, object?> { ["key"] = key }, body: body);
 
     /// <summary>POST /api/v1/supply-chain/forecasts · operationId: supplyChain_forecast · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> SupplyChainForecast(object? body) =>
