@@ -18,6 +18,7 @@ import RfqRequest from './RfqRequest';
 import ProfessionalServices from './ProfessionalServices';
 import DiscoverBestSellers from './DiscoverBestSellers';
 import MoreProducts from './MoreProducts';
+import ProductPickForYou from './ProductPickForYou';
 import { useMarketplaceHome } from './useMarketplaceHome';
 import type { MarketplaceHomepageConfig } from './types';
 
@@ -51,6 +52,7 @@ export default function MarketplaceHome() {
         </div>}
       </div>
       {enabled('moreProducts') && <div style={{ order: order('moreProducts', 45) }}><MoreProducts products={data.products} loading={loading}/></div>}
+      {enabled('productPickForYou') && <div style={{ order: order('productPickForYou', order('moreProducts', 45) + 1) }}><ProductPickForYou products={data.products} loading={loading}/></div>}
       {enabled('promotions') && <div style={{ order: order('promotions', 50) }}><PromotionalCards/></div>}
       {enabled('upcomingEvents') && <div style={{ order: order('upcomingEvents', 65) }}><UpcomingEventsTickets/></div>}
       {enabled('rfqRequest') && <div style={{ order: order('rfqRequest', 66) }}><RfqRequest/></div>}
