@@ -1,11 +1,9 @@
-import { PrismaClient, FinancialDomainEvent } from '@prisma/client';
-import { prismaClientOptions } from '../config/prismaAdapter.js';
+import { FinancialDomainEvent } from '@prisma/client';
+import { getTenantPrisma } from '../config/database.js';
 import { registerFinancialConsumer, guardianReaction, settlementReaction } from './financialEvents.service.js';
 import { createLeakageAlert, createRecommendation, recordActivity } from './revenueGuardian.service.js';
 import { createVendorSettlement } from './vendorSettlement.service.js';
 import { notify } from './notification.service.js';
-
-const prisma = new PrismaClient(prismaClientOptions());
 
 // ============================================================
 // Session 32 — Default financial event consumers
@@ -30,14 +28,19 @@ registerFinancialConsumer('vendor-settlement', async (event) => {
   const plan = settlementReaction(event.event_type, payload);
   if (plan.action === 'none') return plan.reason;
 
+  // This consumer runs inside dispatchFinancialEvent's tenant-scoped
+  // transaction. Use its transaction client so the idempotency read observes
+  // the same tenant GUC as createVendorSettlement (a module-level Prisma
+  // client has no request/worker GUC and misses FORCE-RLS rows).
+  const db = getTenantPrisma();
   // Idempotency beyond the event key: never double-settle the same intent/order
   // (the settlement engine allows direct creation outside the bus, e.g. order flow).
   if (plan.intentId) {
-    const existing = await prisma.vendorSettlement.findFirst({ where: { intent_id: plan.intentId } });
+    const existing = await db.vendorSettlement.findFirst({ where: { intent_id: plan.intentId } });
     if (existing) return `skipped — intent ${plan.intentId} already linked to settlement ${existing.settlement_ref}`;
   }
   if (plan.orderId) {
-    const existing = await prisma.vendorSettlement.findFirst({ where: { order_id: plan.orderId } });
+    const existing = await db.vendorSettlement.findFirst({ where: { order_id: plan.orderId } });
     if (existing) return `skipped — order ${plan.orderId} already linked to settlement ${existing.settlement_ref}`;
   }
 
@@ -130,7 +133,8 @@ registerFinancialConsumer('vendor-notifier', async (event) => {
   // event_key in the notification data, so an ADMIN replay must not spam the
   // vendor with a duplicate notification. Deliveries are audited on the event
   // row; the notification row is the dedupe source of truth.
-  const alreadyNotified = await prisma.notification.findFirst({
+  const db = getTenantPrisma();
+  const alreadyNotified = await db.notification.findFirst({
     where: { user_id: vendorId, data: { path: ['eventKey'], equals: event.event_key } },
     select: { id: true },
   });

@@ -61,4 +61,62 @@ describe('NG Services dashboard feed states', () => {
     expect(await screen.findByText(/WMP · Windels Air/)).toBeInTheDocument();
     expect(airlineAttempts).toBe(2);
   });
+
+  it('reports a synchronously thrown provider failure without waiting for other pending feeds', async () => {
+    let vtpassAttempts = 0;
+    let catalogAttempts = 0;
+    let resolveFirstCatalog!: (response: { data: { data: unknown[] } }) => void;
+    const pendingFirstCatalog = new Promise<{ data: { data: unknown[] } }>((resolve) => {
+      resolveFirstCatalog = resolve;
+    });
+    api.get.mockImplementation((path: string) => {
+      if (path === '/ng/admin/services') {
+        catalogAttempts += 1;
+        return catalogAttempts === 1 ? pendingFirstCatalog : Promise.resolve({ data: { data: [] } });
+      }
+      if (path === '/ng/admin/providers/vtpass') {
+        vtpassAttempts += 1;
+        if (vtpassAttempts === 1) throw new Error('adapter failed before returning a promise');
+        return Promise.resolve({ data: { data: {
+          enabled: true,
+          environment: 'sandbox',
+          timeoutMs: 10000,
+          baseUrl: 'https://sandbox.vtpass.example.test',
+          configured: false,
+          hasApiKey: false,
+          hasPublicKey: false,
+          hasSecretKey: false,
+        } } });
+      }
+      if (path === '/ng/admin/providers/twilio') {
+        return Promise.resolve({ data: { data: {
+          enabled: true,
+          timeoutMs: 10000,
+          configured: false,
+          hasAccountSid: false,
+          hasAuthToken: false,
+        } } });
+      }
+      if (path === '/ng/admin/providers/reloadly') {
+        return Promise.resolve({ data: { data: { enabled: true, environment: 'sandbox', configured: false } } });
+      }
+      if (path === '/ng/admin/providers/gds') {
+        return Promise.resolve({ data: { data: { enabled: true, environment: 'sandbox', configured: false, baseUrl: 'https://sandbox.example.test' } } });
+      }
+      return Promise.resolve({ data: { data: null } });
+    });
+
+    render(<NgServicesPage />);
+    expect(await screen.findByText(/Some data feeds could not be loaded: VTPass/)).toBeInTheDocument();
+    expect(screen.getByText('Twilio communications')).toBeInTheDocument();
+    expect(screen.queryByText('loading…')).not.toBeInTheDocument();
+    // The catalog call is intentionally still pending; the VTPass failure is
+    // surfaced immediately instead of waiting for this unrelated request.
+    resolveFirstCatalog({ data: { data: [] } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry all' }));
+    expect(await screen.findByText('VTPass provider')).toBeInTheDocument();
+    await waitFor(() => expect(vtpassAttempts).toBe(2));
+    expect(screen.queryByText(/Some data feeds could not be loaded/)).not.toBeInTheDocument();
+  });
 });

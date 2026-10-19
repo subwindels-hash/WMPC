@@ -13,7 +13,7 @@ import { verifyServiceToken, assertCapability, type ServiceIdentity } from '../s
 import { WINDELS_HEADERS, type WindelsCapability } from '../services/windels/windels.constants.js';
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
-import { withTenantContext } from '../config/database.js';
+import { getTenantContext, tenantContextStorage, withTenantContext, type RequestContext } from '../config/database.js';
 import { authIdentityContext } from '../services/auth.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
@@ -98,6 +98,22 @@ export function windelsIdempotency(req: Request, _res: Response, next: NextFunct
   next();
 }
 
+function continueWithWindelsRequestContext(req: Request, next: NextFunction): void {
+  const current = getTenantContext();
+  const context: RequestContext = {
+    tenantId: req.tenantId ?? current?.tenantId ?? null,
+    userId: req.windelsUserId ?? current?.userId ?? null,
+    platformRole: current?.platformRole ?? null,
+    tenantRole: current?.tenantRole ?? null,
+    serviceIdentity: 'windels.gateway',
+    requestId: (req as Request & { requestId?: string }).requestId ?? current?.requestId,
+  };
+  // databaseContextMiddleware runs before the WINDELS machine-auth guard.
+  // Re-enter ALS after the guard has validated/derived the user tenant so
+  // every downstream service sees the trusted context, not the pre-guard NULL.
+  tenantContextStorage.run(context, () => next());
+}
+
 /**
  * Tenant + user context guard. Validates that:
  *   - the X-Tenant-ID header refers to an ACTIVE tenant, and
@@ -132,14 +148,21 @@ export async function windelsTenantUserGuard(req: Request, _res: Response, next:
           dbtx.user.findUnique({ where: { id: parsed }, select: { id: true, account_status: true, tenant_id: true } }),
         );
         if (!u || u.account_status !== 'ACTIVE') throw createError(403, 'FORBIDDEN', 'WINDELS-supplied user is not an active WMPC user');
-        req.windelsUserId = u.id;
         const reqWithTenant = req as Request & { tenantId?: number | null };
+        if (
+          reqWithTenant.tenantId != null &&
+          u.tenant_id != null &&
+          reqWithTenant.tenantId !== u.tenant_id
+        ) {
+          throw createError(403, 'FORBIDDEN', 'WINDELS user does not belong to the requested tenant');
+        }
+        req.windelsUserId = u.id;
         if (reqWithTenant.tenantId == null && u.tenant_id != null) {
           reqWithTenant.tenantId = u.tenant_id;
         }
       }
     }
-    next();
+    continueWithWindelsRequestContext(req, next);
   } catch (error) {
     next(error);
   }

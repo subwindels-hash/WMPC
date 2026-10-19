@@ -287,7 +287,9 @@ export async function selectProvider(intentId: number, provider: string, reasons
   return withTenantContext(getServiceContext('paymentIntentEngine.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  await prisma.routingDecision.create({ data: withTenantId({ intent_id: intentId, selected_provider: provider, reasons: reasons as Prisma.InputJsonValue, score }) });
+  const intent = await prisma.paymentIntent.findUnique({ where: { id: intentId }, select: { tenant_id: true } });
+  const tenantId = intent ? intent.tenant_id : undefined;
+  await prisma.routingDecision.create({ data: withTenantId({ tenant_id: tenantId, intent_id: intentId, selected_provider: provider, reasons: reasons as Prisma.InputJsonValue, score }) });
   return prisma.paymentIntent.update({ where: { id: intentId }, data: { selected_provider: provider, routing_reasons: reasons as Prisma.InputJsonValue } });
   });}
 
@@ -300,7 +302,9 @@ export async function recordAttempt(input: { intentId: number; attemptNumber: nu
   const existing = await prisma.paymentAttempt.findUnique({ where: { idempotency_key: input.idempotencyKey } });
   const guard = attemptIdempotency(existing, input.idempotencyKey);
   if (!guard.ok) throw createError(409, 'DUPLICATE_ATTEMPT', guard.reason);
-  return prisma.paymentAttempt.create({ data: withTenantId({ intent_id: input.intentId, attempt_number: input.attemptNumber, provider: input.provider, idempotency_key: input.idempotencyKey, status: input.status ?? 'CREATED', error: input.error }) });
+  const intent = await prisma.paymentIntent.findUnique({ where: { id: input.intentId }, select: { tenant_id: true } });
+  const tenantId = intent ? intent.tenant_id : undefined;
+  return prisma.paymentAttempt.create({ data: withTenantId({ tenant_id: tenantId, intent_id: input.intentId, attempt_number: input.attemptNumber, provider: input.provider, idempotency_key: input.idempotencyKey, status: input.status ?? 'CREATED', error: input.error }) });
   });}
 
 export async function listAttempts(intentId?: number, provider?: string) {
@@ -377,19 +381,20 @@ export async function createReconciliation(input: { intentId?: number; providerT
   const prisma = dbtx;
 
   const cmp = reconciliationCompare(input.wmpcAmount, input.providerAmount);
-  const record = await prisma.reconciliationRecord.create({ data: withTenantId({ intent_id: input.intentId, provider_transaction_id: input.providerTransactionId, wmpc_amount: input.wmpcAmount, provider_amount: input.providerAmount, match: cmp.match, discrepancy: cmp.discrepancy, status: cmp.match ? 'MATCHED' : 'MISMATCHED', notes: input.notes }) });
+  // Keep the reconciliation row and its event in the linked intent's tenant
+  // when a platform admin starts reconciliation with no ambient tenant GUC.
+  const intent = input.intentId ? await prisma.paymentIntent.findUnique({ where: { id: input.intentId }, select: { tenant_id: true } }) : null;
+  const tenantId = intent ? intent.tenant_id : undefined;
+  const record = await prisma.reconciliationRecord.create({ data: withTenantId({ tenant_id: tenantId, intent_id: input.intentId, provider_transaction_id: input.providerTransactionId, wmpc_amount: input.wmpcAmount, provider_amount: input.providerAmount, match: cmp.match, discrepancy: cmp.discrepancy, status: cmp.match ? 'MATCHED' : 'MISMATCHED', notes: input.notes }) });
   // Session 32 — mismatches are revenue-risk signals for the Guardian (never silently fixed)
   if (!cmp.match) {
-    // Session 32 DB2 — tenant_id rides EVERY financial event (tenant-isolated
-    // reads): resolve it from the linked intent when present.
-    const intent = input.intentId ? await prisma.paymentIntent.findUnique({ where: { id: input.intentId }, select: { tenant_id: true } }) : null;
     await emitFinancialEvent({
       eventKey: `recon:${record.id}:mismatch`,
       eventType: 'payment.reconciliation_mismatch',
       aggregateType: 'reconciliation_record',
       aggregateId: record.id,
-      tenantId: intent?.tenant_id ?? undefined,
-      payload: { reference: input.providerTransactionId ?? `recon-${record.id}`, discrepancy: cmp.discrepancy, wmpc_amount: input.wmpcAmount, provider_amount: input.providerAmount, amount: Math.abs(cmp.discrepancy), intent_id: input.intentId, tenant_id: intent?.tenant_id ?? undefined },
+      tenantId: tenantId ?? undefined,
+      payload: { reference: input.providerTransactionId ?? `recon-${record.id}`, discrepancy: cmp.discrepancy, wmpc_amount: input.wmpcAmount, provider_amount: input.providerAmount, amount: Math.abs(cmp.discrepancy), intent_id: input.intentId, tenant_id: tenantId },
       emittedBy: 'PAYMENT_ENGINE',
     }).catch((err: unknown) => console.error('[financial-events] reconciliation mismatch emit failed:', err instanceof Error ? err.message : err));
   }
@@ -410,7 +415,11 @@ export async function createReconciliationCase(input: { recordId?: number; tenan
   return withTenantContext(getServiceContext('paymentIntentEngine.service', { tenantId: input.tenantId ?? null }), async (dbtx) => {
   const prisma = dbtx;
 
-  const c = await prisma.reconciliationCase.create({ data: withTenantId({ record_id: input.recordId, tenant_id: input.tenantId, case_type: input.caseType, detail: input.detail }) });
+  const record = input.recordId
+    ? await prisma.reconciliationRecord.findUnique({ where: { id: input.recordId }, select: { tenant_id: true } })
+    : null;
+  const tenantId = record ? record.tenant_id : input.tenantId;
+  const c = await prisma.reconciliationCase.create({ data: withTenantId({ record_id: input.recordId, tenant_id: tenantId, case_type: input.caseType, detail: input.detail }) });
   if (input.recordId) await prisma.reconciliationRecord.update({ where: { id: input.recordId }, data: { status: 'FAILED' } });
   return c;
   });}
@@ -438,17 +447,21 @@ export async function createDispute(input: { tenantId?: number; intentId?: numbe
   return withTenantContext(getServiceContext('paymentIntentEngine.service', { tenantId: input.tenantId ?? null }), async (dbtx) => {
   const prisma = dbtx;
 
-  const dispute = await prisma.paymentDispute.create({ data: withTenantId({ tenant_id: input.tenantId, intent_id: input.intentId, provider: input.provider, reason: input.reason, amount: input.amount, deadline: disputeDeadline(new Date(), input.deadlineDays ?? 14) }) });
+  // A linked intent is the persisted tenant authority. A platform-admin call
+  // may have a null ambient tenant and omit the optional tenantId body field;
+  // do not create a tenantless dispute/event when the intent is tenant-owned.
+  const intent = input.intentId ? await prisma.paymentIntent.findUnique({ where: { id: input.intentId } }) : null;
+  const tenantId = intent ? intent.tenant_id : input.tenantId;
+  const dispute = await prisma.paymentDispute.create({ data: withTenantId({ tenant_id: tenantId, intent_id: input.intentId, provider: input.provider, reason: input.reason, amount: input.amount, deadline: disputeDeadline(new Date(), input.deadlineDays ?? 14) }) });
   // Session 32 — dispute = revenue at risk. Key matches the status-transition
   // emission (pi:<intent_key>:disputed) so API- and status-driven paths dedupe.
-  const intent = input.intentId ? await prisma.paymentIntent.findUnique({ where: { id: input.intentId } }) : null;
   await emitFinancialEvent({
     eventKey: intent ? `pi:${intent.intent_key}:disputed` : `dspt:${dispute.id}:created`,
     eventType: 'payment_intent.disputed',
     aggregateType: 'payment_dispute',
     aggregateId: dispute.id,
-    tenantId: input.tenantId,
-    payload: intent ? intentEventPayload(intent) : { reference: `dispute-${dispute.id}`, amount: input.amount, reason: input.reason, tenant_id: input.tenantId },
+    tenantId: tenantId ?? undefined,
+    payload: intent ? intentEventPayload(intent) : { reference: `dispute-${dispute.id}`, amount: input.amount, reason: input.reason, tenant_id: tenantId },
     emittedBy: 'PAYMENT_ENGINE',
   }).catch((err: unknown) => console.error('[financial-events] dispute emit failed:', err instanceof Error ? err.message : err));
   return dispute;

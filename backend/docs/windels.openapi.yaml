@@ -287,7 +287,7 @@ paths:
         - { name: country, in: query, schema: { type: string } }
         - { name: currency, in: query, schema: { type: string } }
       responses:
-        '200': { description: Available providers (from WMPC config, never hard-coded) }
+        '200': { description: "Available providers (from WMPC config, never hard-coded)" }
   /payment/initiate:
     post:
       tags: [Payment]
@@ -334,6 +334,9 @@ paths:
       x-note: >
         Verification happens ONLY via provider webhook → signature → intent → ledger →
         order. There is no endpoint that accepts a client-side payment confirmation.
+        The persisted customer and linked order must belong to the verified acting
+        user. If both intentKey and orderId are supplied, they must identify the
+        same intent/order pair; an intent key is not an authorization credential.
   /gift-cards/validate:
     get:
       tags: [Gift Cards]
@@ -374,6 +377,10 @@ paths:
         - { name: code, in: query, required: true, schema: { type: string } }
       responses:
         '200': { description: Gift card redemptions }
+        '403': { description: The assigned gift card belongs to another account }
+      x-note: >
+        If the card has an owner, the verified acting user must match owner_id;
+        code-only access is retained only for unassigned bearer cards.
   /orders:
     get:
       tags: [Orders]

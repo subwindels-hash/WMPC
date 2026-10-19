@@ -70,6 +70,15 @@ describe('windels Stage 2 — gateway surface', () => {
     for (const cap of granted) {
       expect(constants).toContain(`'${cap}'`);
     }
+    // Pin sensitive route-to-capability mappings, not merely the set of
+    // capabilities that happened to appear in the source.
+    for (const route of [
+      "router.get('/payment/status', ...svc, requireCapability('payment_status:read')",
+      "router.get('/gift-cards/transactions', ...svc, requireCapability('giftcard:validate')",
+      "router.post('/payment/initiate', ...svc, requireCapability('checkout:create')",
+      "router.post('/refunds', ...svc, requireCapability('refund:request')",
+      "router.post('/orders/:orderId/cancel', ...svc, requireCapability('orders:cancel_request')",
+    ]) expect(routes).toContain(route);
     // Protected financial operations must never appear as gateway grants.
     for (const cap of ['ledger:write', 'wallet:write', 'settlement:write', 'payment_verification:override', 'admin:*', 'inventory:write', 'orders:create_paid', 'refund:execute']) {
       expect(granted).not.toContain(cap);
@@ -79,6 +88,7 @@ describe('windels Stage 2 — gateway surface', () => {
   it('never trusts WINDELS-supplied identity without validating it', () => {
     expect(middleware).toContain('windelsTenantUserGuard');
     expect(middleware).toContain("'WINDELS-supplied user is not an active WMPC user'");
+    expect(middleware).toContain("'WINDELS user does not belong to the requested tenant'");
     expect(middleware).toContain("'Tenant not found or inactive'");
   });
 

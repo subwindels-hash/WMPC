@@ -14,18 +14,24 @@ function invoke(error: AppError) {
 afterEach(() => vi.restoreAllMocks());
 
 describe('global error handler disclosure policy', () => {
-  it('returns a generic 500 and omits driver details in every environment', () => {
+  it.each([
+    { environment: 'development', statusCode: 500 },
+    { environment: 'development', statusCode: undefined },
+    { environment: 'staging', statusCode: 502 },
+    { environment: 'test', statusCode: 503 },
+    { environment: 'production', statusCode: 500 },
+  ])('redacts 5xx response details in $environment', ({ environment, statusCode }) => {
     const previousEnvironment = process.env.NODE_ENV;
-    process.env.NODE_ENV = 'development';
+    process.env.NODE_ENV = environment;
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const error = new Error('relation users_private_email does not exist') as AppError;
-    error.statusCode = 500;
+    if (statusCode !== undefined) error.statusCode = statusCode;
     error.code = 'INTERNAL_ERROR';
     error.details = { query: 'SELECT email FROM users' };
 
     try {
       const response = invoke(error);
-      expect(response.statusCode).toBe(500);
+      expect(response.statusCode).toBe(statusCode ?? 500);
       expect(response.body).toEqual({
         success: false,
         error: { code: 'INTERNAL_ERROR', message: 'An internal error occurred' },

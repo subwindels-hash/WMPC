@@ -260,6 +260,22 @@ describe('windels gateway — security & ownership', () => {
     fakePrisma.order.findUnique.mockResolvedValue({ id: 12345, customer_id: USER_A, status: 'PENDING', paid_at: null });
     await expect(getPaymentStatus(USER_B, { orderId: 12345 })).rejects.toMatchObject({ statusCode: 403 });
   });
+
+  it('rejects a foreign intent key combined with a different caller-owned order id', async () => {
+    const { listIntents } = await import('../src/services/paymentIntentEngine.service.js');
+    (listIntents as any).mockResolvedValue([{
+      intent_key: 'FOREIGN-INTENT',
+      order_id: 98765,
+      customer_id: USER_B,
+      status: 'SUCCEEDED',
+    }]);
+
+    await expect(getPaymentStatus(USER_A, {
+      intentKey: 'FOREIGN-INTENT',
+      orderId: 12345,
+    })).rejects.toMatchObject({ statusCode: 403, code: 'FORBIDDEN' });
+    expect(fakePrisma.order.findUnique).not.toHaveBeenCalled();
+  });
 });
 
 describe('windels gateway — Stage 2 completion (inventory, refresh, cancel, idempotency, audit, events)', () => {

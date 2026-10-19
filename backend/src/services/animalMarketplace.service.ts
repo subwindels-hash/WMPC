@@ -17,9 +17,10 @@ const prisma = new PrismaClient(prismaClientOptions());
 // Public listings / by-id detail / active policy / checkout seam
 // are CROSS-TENANT mall surfaces (any tenant's published animal
 // listing must show). animalAnalytics is a platform-wide admin
-// console. Nested getActiveAnimalPolicy from create/ensure/upsert
-// writers reuses the outer tenant tx (no new SET LOCAL).
-// searchAnimalAssistant only delegates to listAnimalListings.
+// console. Vendor eligibility/listing writers use the persisted vendor
+// tenant; the platform-global policy read opens a fresh platform transaction
+// so it cannot inherit a vendor GUC. searchAnimalAssistant only delegates
+// to listAnimalListings.
 // ------------------------------------------------------------------
 export function animalPlatformContext(): RequestContext {
   return {

@@ -211,6 +211,17 @@ describe('module 8 withTenantContext adoption — money path', () => {
     // hoist documentation present at each network call site (tolerates a
     // line break + `//` continuation between "hoisted" and "outside")
     expect(src.match(/hoist(?:ed)?\s*(?:\/\/\s*)?outside the tenant-scoped transaction/gi)?.length ?? 0).toBeGreaterThanOrEqual(3);
+
+    const webhookStart = src.indexOf('export async function handleWebhook');
+    const webhookEnd = src.indexOf('\nexport async function settleGatewayPaymentSuccess', webhookStart);
+    const webhook = src.slice(webhookStart, webhookEnd);
+    const signatureVerification = webhook.indexOf('adapter.verifyWebhook(');
+    const platformLookup = webhook.indexOf('withFreshTenantContext(paymentGatewayWebhookContext(null)');
+    expect(signatureVerification).toBeGreaterThanOrEqual(0);
+    expect(platformLookup).toBeGreaterThan(signatureVerification);
+    expect(webhook).toContain('matchedTransaction?.tenant_id ?? null');
+    expect(webhook).toContain('paymentGatewayWebhookContext(matchedTransaction?.tenant_id ?? null)');
+    expect(webhook).toContain('() => settleSuccessfulPayment(0, gateway, result.reference!)');
   });
 
   it('wallet: payout notify is a real post-commit hook', () => {
@@ -469,7 +480,12 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // catalog writes moved to record-derived or explicit platform contexts.
     // Vendor product, typed-product and promotion writes now resolve persisted
     // tenant ownership rather than inheriting an ambient request context.
-    expect(spans).toBe(1019);
+    // Re-pinned later the same day (continued RLS audit): 1019 -> 1016 spans,
+    // files unchanged. Wishlist price-drop markers now use the owner's
+    // record-derived tenant; public payment webhooks resolve from the
+    // signature-verified intent; financial-event worker/replay dispatch resolves
+    // the event's stored tenant. These are intentional non-ambient scopes.
+    expect(spans).toBe(1016);
     expect(files).toBe(228);
   });
 
@@ -1071,11 +1087,15 @@ describe('module 16 — windels M2M gateway read posture', () => {
     expect(body).toContain('withTenantContext(authIdentityContext()');
   });
 
-  it('windelsTenantUserGuard derives req.tenantId from the user row when the header is absent', () => {
+  it('windelsTenantUserGuard derives req.tenantId and re-enters the trusted downstream ALS context', () => {
     const mid = read('src/middleware/windels.auth.middleware.ts');
     expect(mid).toContain('tenant_id: true');
     expect(mid).toContain('reqWithTenant.tenantId == null && u.tenant_id != null');
     expect(mid).toContain('reqWithTenant.tenantId = u.tenant_id');
+    expect(mid).toContain('userId: req.windelsUserId ?? current?.userId ?? null');
+    expect(mid).toContain("serviceIdentity: 'windels.gateway'");
+    expect(mid).toContain('tenantContextStorage.run(context, () => next())');
+    expect(mid).toContain('continueWithWindelsRequestContext(req, next)');
   });
 });
 
@@ -3534,7 +3554,7 @@ describe('module 50 — tax/aml/financial-crime read posture', () => {
     expect(go).toContain('withTenantContext(financialOverviewPlatformContext()');
 
     const ev = read('src/services/financialEvents.service.ts');
-    expect((ev.match(/withTenantContext\(financialEventsPlatformContext\(\)/g) ?? []).length).toBe(3);
+    expect((ev.match(/withTenantContext\(financialEventsPlatformContext\(\)/g) ?? []).length).toBe(4);
     expect(ev).toContain("serviceIdentity: 'financialEvents.admin'");
     for (const fn of ['listFinancialEvents', 'getFinancialEvent', 'financialEventDashboard']) {
       const start = ev.indexOf(`export async function ${fn}`);
@@ -3542,10 +3562,13 @@ describe('module 50 — tax/aml/financial-crime read posture', () => {
       const body = ev.slice(start, next > 0 ? next : start + 2500);
       expect(body, `${fn} must enter financialEventsPlatformContext`).toContain('withTenantContext(financialEventsPlatformContext()');
     }
+    const dispatch = ev.slice(ev.indexOf('export async function dispatchFinancialEvent'), ev.indexOf('export async function replayFinancialEvent'));
+    expect(dispatch).toContain('withTenantContext(financialEventsPlatformContext()');
+    expect(dispatch).toContain('financialEventTenantContext(eventScope.tenant_id)');
     const replay = ev.slice(ev.indexOf('export async function replayFinancialEvent'), ev.indexOf('export async function listFinancialEvents'));
-    expect(replay).toContain('Intentionally NOT wrapped in withTenantContext');
-    expect(replay).not.toContain('withTenantContext(');
-    expect((ev.match(/withTenantContext\(getServiceContext\('financialEvents\.service'\)/g) ?? []).length).toBe(2);
+    expect(replay).toContain('return dispatchFinancialEvent(eventId)');
+    expect(replay).not.toContain('prisma.financialDomainEvent');
+    expect((ev.match(/withTenantContext\(getServiceContext\('financialEvents\.service'\)/g) ?? []).length).toBe(1);
   });
 
   it('no RLS-bound tax/AML/financial-crime read runs before its wrapper open', () => {
