@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 import { BrandLockup } from '@/components/brand/BrandLogo';
+import { CURRENCIES, loadCurrency, saveCurrency } from '@/components/sourcing-home/preferences';
+import { setDisplayCurrency } from '@/lib/i18n';
 import api from '@/lib/api';
 import type { Product } from '@/types/product.types';
 import {
@@ -78,6 +80,16 @@ export default function GlobalMenu() {
   const primaryLinks = visibleLinks(MAIN_MENU, isAuthenticated);
   const [catalog, setCatalog] = useState<Product[] | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [currency, setCurrency] = useState('NGN');
+
+  useEffect(() => {
+    setCurrency(loadCurrency());
+    function onPrefs() {
+      setCurrency(loadCurrency());
+    }
+    window.addEventListener('wmpc:prefs-changed', onPrefs);
+    return () => window.removeEventListener('wmpc:prefs-changed', onPrefs);
+  }, []);
 
   useEffect(() => {
     if (!open) setExpanded(null);
@@ -129,6 +141,24 @@ export default function GlobalMenu() {
             <span className="truncate">Global marketplace · Verified vendors · Secure worldwide checkout</span>
           </p>
           <div className="flex shrink-0 items-center gap-3 text-slate-300">
+            <select
+              aria-label="Currency"
+              value={currency}
+              onChange={(event) => {
+                const next = event.target.value;
+                setCurrency(next);
+                saveCurrency(next);
+                setDisplayCurrency(next);
+              }}
+              className="cursor-pointer rounded border border-white/20 bg-slate-900 px-1.5 py-0.5 text-[10px] font-semibold text-slate-100 outline-none hover:border-white/40 focus:border-primary-400"
+            >
+              {CURRENCIES.map((item) => (
+                <option key={item.code} value={item.code} className="bg-slate-900 text-white">
+                  {item.code} ({item.symbol})
+                </option>
+              ))}
+            </select>
+            <span aria-hidden="true" className="text-white/20">|</span>
             <Link href="/help" className="hover:text-white">Help</Link>
             <span aria-hidden="true" className="text-white/20">|</span>
             <Link href="/track-order" className="hover:text-white">Track order</Link>

@@ -56,6 +56,15 @@ describe('GlobalMenu three-line mega menu', () => {
     expect(await screen.findByRole('link', { name: 'Ankara Bag' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Ankara Bag' }).getAttribute('href')).toBe('/products/11');
   });
+
+  it('places the Currency dropdown in the top menu before Help and updates the currency preference', () => {
+    render(<GlobalMenu />);
+    const currencySelect = screen.getByRole('combobox', { name: 'Currency' });
+    const helpLink = screen.getByRole('link', { name: 'Help' });
+    expect(currencySelect.compareDocumentPosition(helpLink) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.change(currencySelect, { target: { value: 'USD' } });
+    expect((currencySelect as HTMLSelectElement).value).toBe('USD');
+  });
 });
 
 describe('pickPreviewProducts', () => {
