@@ -18,17 +18,27 @@ vi.mock('@/components/notifications/AnnouncementBar', () => ({ default: () => <a
 beforeEach(() => { state.pathname = '/'; vi.mocked(api.get).mockReset(); });
 
 describe('announcement bar above marketplace menu', () => {
-  it('shows one neutral site announcement bar before the shared B2B header and menu, even offline', async () => {
-    vi.mocked(api.get).mockRejectedValue(new Error('offline'));
+  it('shows one neutral site announcement bar before the shared B2B header and menu when B2B is active', async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: { data: { template: 'B2B' } } });
     render(<SiteChrome><main>Home content</main></SiteChrome>);
     const bar = screen.getByRole('region', { name: 'Site announcements' });
-    const header = screen.getByRole('banner', { name: 'Marketplace header' });
+    const header = await screen.findByRole('banner', { name: 'Marketplace header' });
     expect(bar.compareDocumentPosition(header) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(header.nextElementSibling).toBe(screen.getByRole('navigation', { name: 'Primary marketplace navigation' }));
     expect(screen.getAllByRole('region', { name: 'Site announcements' })).toHaveLength(1);
     expect(screen.getByRole('complementary', { name: 'Admin announcements' })).toBeInTheDocument();
     expect(bar).not.toHaveTextContent(/free delivery|guaranteed|discount/i);
     await waitFor(() => expect(api.get).toHaveBeenCalled());
+  });
+  it('falls back to the global menu when the homepage API is offline (MARKETPLACE default)', async () => {
+    vi.mocked(api.get).mockRejectedValue(new Error('offline'));
+    render(<SiteChrome><main>Home content</main></SiteChrome>);
+    const bar = screen.getByRole('region', { name: 'Site announcements' });
+    const menu = await screen.findByRole('navigation', { name: 'Original menu' });
+    expect(bar.compareDocumentPosition(menu) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByRole('banner', { name: 'Marketplace header' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('complementary', { name: 'Admin announcements' })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('region', { name: 'Site announcements' })).toHaveLength(1);
   });
   it('retains a single announcement bar when another theme is selected', async () => {
     vi.mocked(api.get).mockResolvedValue({ data: { data: { template: 'MARKETPLACE' } } });

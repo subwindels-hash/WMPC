@@ -18,9 +18,25 @@ describe('WMPC Premium Marketplace theme activation', () => {
     expect(migration).not.toMatch(/SET\s+"config"|DELETE FROM|DROP TABLE/);
   });
 
-  it('runs after the Classic Storefront activation so it takes precedence', () => {
+  it('runs after the B2B and Classic Storefront activations so it takes precedence as the final default', () => {
     const dirs = fs.readdirSync(path.resolve('..', 'backend/prisma/migrations')).filter(d => /^\d{14}_/.test(d)).sort();
     expect(dirs.indexOf('20261018130000_activate_premium_marketplace'))
+      .toBeGreaterThan(dirs.indexOf('20261018110000_activate_global_b2b_marketplace'));
+    expect(dirs.indexOf('20261018130000_activate_premium_marketplace'))
       .toBeGreaterThan(dirs.indexOf('20261018120000_activate_classic_storefront'));
+  });
+
+  it('seeds WMPC Premium Marketplace as the active default and uses MARKETPLACE as the frontend fallback', () => {
+    const seed = read('backend/prisma/seed.ts');
+    expect(seed).toMatch(/name: 'WMPC Premium Marketplace',\s+template: 'MARKETPLACE',\s+is_default: true,\s+is_active: true/);
+    expect(seed).not.toMatch(/name: 'Classic Storefront'[^\n]*is_(?:default|active): true/);
+    expect(seed).not.toMatch(/name: 'WMPC Global B2B Marketplace',\s+template: 'B2B',\s+is_(?:default|active): true/);
+
+    const renderer = read('frontend/src/components/homepage-renderer/HomepageRenderer.tsx');
+    expect(renderer).toContain("const FALLBACK_TEMPLATE: HomepageTemplate = 'MARKETPLACE'");
+
+    const chrome = read('frontend/src/components/layout/SiteChrome.tsx');
+    expect(chrome).toContain('const [active, setActive] = useState(false)');
+    expect(chrome).toContain("res.data?.data?.template || 'MARKETPLACE') === 'B2B'");
   });
 });

@@ -8,14 +8,14 @@
 
 `frontend/src/app/page.tsx` renders `HomepageRenderer`, which resolves the active homepage from the public `GET /storefront/homepage` endpoint and renders the matching template:
 
-- **MARKETPLACE** → the premium WMPC marketplace homepage (components below).
+- **MARKETPLACE** → the premium WMPC marketplace homepage (components below). **MARKETPLACE is the platform default.**
 - **ENTERPRISE** → the enterprise WMPC marketplace homepage (mega menus, flash deals, live commerce, stores/services/creators/digital/AI — see `ENTERPRISE_HOMEPAGE.md`).
 - **COMMERCE** → the Amazon-inspired commerce marketplace homepage (search-first header, mega menu, deals, live tabs, stories, AI comparison, local/food/agriculture — see `COMMERCE_HOMEPAGE.md`).
 - **SOURCING** → the 1688-inspired sourcing marketplace homepage (category sidebar + hero + account panel, wholesale, manufacturers, global sourcing, multi-currency/language — see `SOURCING_HOMEPAGE.md`).
 - **B2B** → the Alibaba-inspired B2B/B2C global marketplace homepage (utility bar, multimodal search tabs, RFQ, wholesale, manufacturers, inspiration — see `B2B_HOMEPAGE.md`).
 - **CHRISTMAS** → the seasonal Merry Christmas marketplace homepage (festive announcement bar, hero carousel + mega sale, gift guide, live shopping, scheduled campaign that auto-deactivates — see `CHRISTMAS_HOMEPAGE.md`).
 - **CLASSIC / MINIMAL / BOLD / EDITORIAL / DEALS** → `ClassicHomepage`, a template-aware storefront renderer (hero band, category chips, shuffled `/storefront/feed` grid via `StorefrontGrid`, skeletons and empty states).
-- API unreachable → falls back to the Global B2B marketplace template with honest unavailable/empty states, not demo listings.
+- API unreachable → falls back to the WMPC Premium Marketplace template (`MARKETPLACE`).
 
 Switching templates in the existing Homepage Manager now visibly changes the storefront.
 
@@ -65,10 +65,7 @@ Demo content is used only when an API is unreachable. A valid empty API response
 
 ## Default theme
 
-WMPC Global B2B Marketplace is the fresh-install/offline default; see `B2B_HOMEPAGE.md`.
-Premium Marketplace remains available in Homepage Manager. The unapplied
-`20261018110000_activate_global_b2b_marketplace` migration is pending staging
-review; no deployment database has been switched in this workspace.
+WMPC Premium Marketplace (`MARKETPLACE`) is the fresh-install/offline default and the theme fresh seeds and `20261018130000_activate_premium_marketplace` activate. Alternative templates remain available in Homepage Manager.
 
 ## Admin configuration
 
