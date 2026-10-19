@@ -1,0 +1,158 @@
+'use client';
+
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import {
+  CURRENCIES,
+  LANGUAGES,
+  applyDetectedPreferences,
+  isFollowingDevice,
+  loadCurrency,
+  loadLanguage,
+  saveCurrency,
+  saveLanguage,
+} from '@/components/sourcing-home/preferences';
+import { translateText } from '@/lib/platformTranslations';
+
+/**
+ * Always-available language + currency control.
+ *
+ * WMPC detects both on the first visit (`applyDetectedPreferences`), but a
+ * shopper must be able to override either one from any page — public
+ * storefront, vendor store, dashboard or checkout. This renders one compact
+ * pill in the bottom-left corner on every route (mounted once in
+ * `app/Providers`), with the two selectors inside and a "use device settings"
+ * action that hands control back to auto-detection.
+ *
+ * The pill is offset above the mobile bottom navigation and hidden in print.
+ * It opts out of the page-wide DOM translator (`data-no-translate`) because it
+ * localises itself — that keeps the language names in their own language.
+ */
+
+const CURRENCY_SYMBOLS: Record<string, string> = Object.fromEntries(
+  CURRENCIES.map((currency) => [currency.code, currency.symbol]),
+);
+
+export default function LocalePreferences() {
+  const [language, setLanguage] = useState('en');
+  const [currency, setCurrency] = useState('NGN');
+  const [open, setOpen] = useState(false);
+  const [autoDetected, setAutoDetected] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const panelId = useId();
+
+  const sync = useCallback(() => {
+    setLanguage(loadLanguage());
+    setCurrency(loadCurrency());
+    setAutoDetected(isFollowingDevice());
+  }, []);
+
+  useEffect(() => {
+    sync();
+    const onPrefs = () => sync();
+    window.addEventListener('wmpc:prefs-changed', onPrefs);
+    return () => window.removeEventListener('wmpc:prefs-changed', onPrefs);
+  }, [sync]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
+
+  const languageLabel = LANGUAGES.find((item) => item.code === language)?.label ?? 'English';
+  const currencySymbol = CURRENCY_SYMBOLS[currency] ?? '';
+
+  return (
+    <div ref={rootRef} data-no-translate className="fixed bottom-20 left-3 z-[60] print:hidden rtl:left-auto rtl:right-3 md:bottom-4">
+      <button
+        type="button"
+        data-testid="locale-preferences-toggle"
+        onClick={() => setOpen((value) => !value)}
+        aria-expanded={open}
+        aria-controls={panelId}
+        aria-label={`${translateText('Language and currency', language)}: ${languageLabel}, ${currency}`}
+        className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/95 px-3 py-2 text-[11px] font-bold text-slate-700 shadow-lg backdrop-blur transition hover:border-primary-300 hover:text-primary-700"
+      >
+        <span aria-hidden="true">🌐</span>
+        <span className="uppercase">{language}</span>
+        <span aria-hidden="true" className="text-slate-300">·</span>
+        <span>{currencySymbol ? `${currencySymbol} ${currency}` : currency}</span>
+      </button>
+
+      {open && (
+        <div
+          id={panelId}
+          role="dialog"
+          data-testid="locale-preferences-panel"
+          aria-label={translateText('Language and currency', language)}
+          className="absolute bottom-full left-0 mb-2 w-64 rtl:left-auto rtl:right-0 rounded-xl border border-slate-200 bg-white p-3 text-slate-800 shadow-2xl"
+        >
+          <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500">
+            {translateText('Language', language)}
+            <select
+              data-testid="locale-preferences-language"
+              value={language}
+              onChange={(event) => {
+                saveLanguage(event.target.value);
+                sync();
+              }}
+              className="mt-1 block w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-slate-800"
+            >
+              {LANGUAGES.map((item) => (
+                <option key={item.code} value={item.code}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="mt-3 block text-[10px] font-black uppercase tracking-wider text-slate-500">
+            {translateText('Currency', language)}
+            <select
+              data-testid="locale-preferences-currency"
+              value={currency}
+              onChange={(event) => {
+                saveCurrency(event.target.value);
+                sync();
+              }}
+              className="mt-1 block w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-slate-800"
+            >
+              {CURRENCIES.map((item) => (
+                <option key={item.code} value={item.code}>
+                  {item.symbol} {item.code} — {item.label}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <button
+            type="button"
+            data-testid="locale-preferences-device"
+            onClick={() => {
+              applyDetectedPreferences({ force: true });
+              sync();
+            }}
+            className="mt-3 w-full rounded-lg bg-slate-100 px-3 py-1.5 text-[11px] font-bold text-slate-700 transition hover:bg-primary-50 hover:text-primary-700"
+          >
+            {translateText('Use device settings', language)}
+          </button>
+          {autoDetected && (
+            <p className="mt-2 text-[10px] text-slate-400" role="status" data-testid="locale-preferences-status">
+              {translateText('Detected from your device', language)}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

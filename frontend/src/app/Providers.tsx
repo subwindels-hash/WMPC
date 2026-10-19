@@ -8,7 +8,8 @@ import GlobalAiAgentChat from '@/components/aiAgent/GlobalAiAgentChat';
 import SiteChrome from '@/components/layout/SiteChrome';
 import AuthSession from '@/components/auth/AuthSession';
 import CartSession from '@/components/cart/CartSession';
-import { loadCurrency, loadLanguage } from '@/components/sourcing-home/preferences';
+import { applyDetectedPreferences, initCurrencyRates, loadCurrency, loadLanguage } from '@/components/sourcing-home/preferences';
+import LocalePreferences from '@/components/i18n/LocalePreferences';
 import { syncPlatformDomPreferences } from '@/lib/platformTranslations';
 
 /**
@@ -24,6 +25,16 @@ export default function Providers({ children }: { children: React.ReactNode }) {
     navigator.serviceWorker.register('/sw.js').catch(() => {
       // Service worker registration is best-effort; never block on it.
     });
+  }, []);
+
+  // First visit: adopt the browser's preferred language and currency. A manual
+  // choice stored by the shopper (or by LocalePreferences) always wins, so this
+  // only fills the gaps. Runs before the DOM sync below so the first paint of
+  // translated copy already uses the detected language.
+  useEffect(() => {
+    if (process.env.NODE_ENV === 'test') return;
+    applyDetectedPreferences();
+    initCurrencyRates();
   }, []);
 
   useEffect(() => {
@@ -62,6 +73,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
       <AuthSession />
       <CartSession />
       <SiteChrome>{children}</SiteChrome>
+      <LocalePreferences />
       <GlobalAiAgentChat />
       <Toaster
         position="top-right"

@@ -38,11 +38,11 @@ const SERVICES = [
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
-describe('homepage Nigeria services strip', () => {
+describe('homepage services strip', () => {
   it('renders the Nigeria icon, heading and every service link', () => {
     render(<NigeriaServices />);
 
-    expect(screen.getByRole('heading', { name: 'Nigeria services' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Other services' })).toBeVisible();
 
     for (const [label, type] of SERVICES) {
       const link = screen.getByRole('link', { name: label });
@@ -74,8 +74,8 @@ describe('homepage Nigeria services strip', () => {
     const scrollBy = vi.fn();
     Object.defineProperties(rail, { clientWidth: { value: 400, configurable: true }, scrollWidth: { value: 2400, configurable: true }, scrollBy: { value: scrollBy, configurable: true } });
     fireEvent.scroll(rail);
-    const left = screen.getByRole('button', { name: 'Scroll Nigeria services left' });
-    const right = screen.getByRole('button', { name: 'Scroll Nigeria services right' });
+    const left = screen.getByRole('button', { name: 'Scroll Other services left' });
+    const right = screen.getByRole('button', { name: 'Scroll Other services right' });
     expect(left).toBeDisabled(); expect(right).toBeEnabled();
     fireEvent.click(right); expect(scrollBy).toHaveBeenLastCalledWith({ left: 300, behavior: 'smooth' });
     rail.scrollLeft = 300; fireEvent.scroll(rail); fireEvent.click(left);
@@ -88,8 +88,8 @@ describe('homepage Nigeria services strip', () => {
     render(<NigeriaServices />); const rail = screen.getByTestId('nigeria-services-rail'); const scrollBy = vi.fn();
     Object.defineProperties(rail, { scrollBy: { value: scrollBy, configurable: true }, clientWidth: { value: 100, configurable: true }, scrollWidth: { value: 2400, configurable: true } });
     fireEvent.scroll(rail);
-    const right = screen.getByRole('button', { name: 'Scroll Nigeria services right' });
-    const left = screen.getByRole('button', { name: 'Scroll Nigeria services left' });
+    const right = screen.getByRole('button', { name: 'Scroll Other services right' });
+    const left = screen.getByRole('button', { name: 'Scroll Other services left' });
     expect(right.tagName).toBe('BUTTON'); expect(left.tagName).toBe('BUTTON');
     fireEvent.click(right);
     expect(scrollBy).toHaveBeenLastCalledWith({ left: 160, behavior: 'auto' });
@@ -100,7 +100,7 @@ describe('homepage Nigeria services strip', () => {
     render(<NigeriaServices />); const rail = screen.getByTestId('nigeria-services-rail');
     Object.defineProperties(rail, { clientWidth: { value: 400, configurable: true }, scrollWidth: { value: 2400, configurable: true } });
     fireEvent(window, new Event('resize'));
-    expect(screen.getByRole('button', { name: 'Scroll Nigeria services right' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Scroll Other services right' })).toBeEnabled();
     expect(rail).toHaveClass('flex-nowrap');
     expect(rail.querySelectorAll('a')).toHaveLength(23);
     for (const link of rail.querySelectorAll('a')) expect(link).toHaveClass('shrink-0');

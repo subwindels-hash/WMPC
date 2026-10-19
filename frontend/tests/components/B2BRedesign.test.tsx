@@ -101,7 +101,7 @@ describe('B2B wholesale redesign', () => {
   });
   it('places all Nigeria service icons directly below the two sourcing cards', () => {
     render(<B2BSourcingHub categories={[]} loading={false} />);
-    const nigeria = screen.getByRole('region', { name: 'Nigeria services' });
+    const nigeria = screen.getByRole('region', { name: 'Other services' });
     expect(nigeria.previousElementSibling).toContainElement(screen.getByRole('heading', { name: 'Product sourcing' }));
     expect(nigeria.previousElementSibling).toContainElement(screen.getByRole('heading', { name: 'Custom sourcing' }));
     expect(nigeria).toContainElement(screen.getByRole('link', { name: 'Airtime' }));

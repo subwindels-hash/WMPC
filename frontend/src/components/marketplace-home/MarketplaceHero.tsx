@@ -64,7 +64,7 @@ function toSlides(config?: MarketplaceHomepageConfig['hero']): HeroSlide[] {
 }
 
 function HeroSkeleton() {
-  return <section aria-label="Loading marketplace promotions" className="relative min-h-[240px] overflow-hidden rounded-xl bg-[#1a0e05] shadow-lg sm:h-[clamp(240px,40vh,340px)]"><div className="absolute inset-0 animate-pulse bg-gradient-to-r from-[#2a1608] via-[#1a0e05] to-[#3a1f0b]" /><div className="relative z-10 flex h-full min-h-[240px] flex-col justify-center gap-4 px-6 sm:px-10"><div className="h-3 w-24 animate-pulse rounded bg-white/20" /><div className="h-8 w-64 max-w-full animate-pulse rounded bg-white/20 sm:h-10 sm:w-80" /><div className="h-3 w-48 animate-pulse rounded bg-white/15" /><div className="h-9 w-28 animate-pulse rounded-lg bg-white/25" /></div></section>;
+  return <section aria-label="Loading marketplace promotions" className="relative flex flex-col overflow-hidden rounded-xl bg-[#1a0e05] shadow-lg sm:min-h-[clamp(240px,40vh,340px)]"><div className="absolute inset-0 animate-pulse bg-gradient-to-r from-[#2a1608] via-[#1a0e05] to-[#3a1f0b]" /><div className="relative z-10 flex min-h-[240px] flex-1 flex-col justify-center gap-4 px-6 sm:px-10"><div className="h-3 w-24 animate-pulse rounded bg-white/20" /><div className="h-8 w-64 max-w-full animate-pulse rounded bg-white/20 sm:h-10 sm:w-80" /><div className="h-3 w-48 animate-pulse rounded bg-white/15" /><div className="h-9 w-28 animate-pulse rounded-lg bg-white/25" /></div><div className="relative z-10 flex items-center justify-center gap-4 border-t border-white/10 bg-black/30 px-4 py-2.5"><div className="h-9 w-9 animate-pulse rounded-full bg-white/15" /><div className="h-1.5 w-16 animate-pulse rounded-full bg-white/15" /><div className="h-9 w-9 animate-pulse rounded-full bg-white/15" /></div></section>;
 }
 
 export function HeroCarousel({ config, loading = false }: { config?: MarketplaceHomepageConfig['hero']; loading?: boolean }) {
@@ -82,20 +82,23 @@ export function HeroCarousel({ config, loading = false }: { config?: Marketplace
   const previous = () => setIndex(value => (value - 1 + slides.length) % slides.length);
   const next = () => setIndex(value => (value + 1) % slides.length);
 
-  return <section className="relative overflow-hidden rounded-xl bg-[#1a0e05] shadow-lg sm:h-[clamp(240px,40vh,340px)]" aria-roledescription="carousel" aria-label="Marketplace promotions">
+  return <section className="relative flex min-h-[312px] flex-col overflow-hidden rounded-xl bg-[#1a0e05] shadow-lg sm:min-h-[clamp(240px,40vh,340px)] md:h-full" aria-roledescription="carousel" aria-label="Marketplace promotions">
     <Image src={slide.image} alt={`${slide.heading.replace('\n', ' ')} — featured products on purple illuminated platforms`} fill priority sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 48vw" className="object-cover object-center"/>
     <div className="absolute inset-0 bg-gradient-to-r from-[#1a0e05] via-[#1a0e05]/85 to-[#1a0e05]/45 sm:to-transparent"/>
-    <div className="relative z-10 flex flex-col sm:h-full sm:flex-row">
-      <div className="px-5 pb-5 pt-6 sm:flex sm:w-[58%] sm:flex-col sm:justify-center sm:px-10 sm:py-8">
-        <p className="mb-2 text-[10px] font-extrabold tracking-[0.2em] text-amber-400 sm:mb-3 sm:text-xs">{slide.eyebrow}</p>
-        <h1 className="whitespace-pre-line text-[26px] font-black leading-[1.08] tracking-tight text-white sm:text-4xl xl:text-[42px]">{slide.heading}</h1>
-        <p className="mt-3 max-w-md text-xs leading-5 text-primary-100/90 sm:text-sm sm:leading-6">{slide.description}</p>
-        <Link href={slide.ctaUrl} className="mt-5 w-fit rounded-lg bg-white px-6 py-3 text-xs font-extrabold text-primary-900 shadow-lg transition hover:-translate-y-0.5 hover:bg-primary-50 sm:mt-6">{slide.ctaText}</Link>
+    <div className="relative z-10 flex flex-1 flex-col sm:flex-row">
+      <div className="min-w-0 px-5 pb-10 pr-14 pt-6 sm:flex sm:w-[58%] sm:flex-col sm:justify-center sm:px-10 sm:py-8">
+        <p className="mb-2 break-words text-[10px] font-extrabold tracking-[0.2em] text-amber-400 sm:mb-3 sm:text-xs">{slide.eyebrow}</p>
+        <h1 className="whitespace-pre-line break-words text-xl font-black leading-[1.15] tracking-tight text-white sm:text-3xl xl:text-4xl">{slide.heading}</h1>
+        <p className="mt-3 max-w-md break-words text-xs leading-5 text-primary-100/90 sm:text-sm sm:leading-6">{slide.description}</p>
+        <Link href={slide.ctaUrl} className="mt-5 w-fit max-w-full rounded-lg bg-white px-6 py-3 text-xs font-extrabold text-primary-900 shadow-lg transition hover:-translate-y-0.5 hover:bg-primary-50 sm:mt-6">{slide.ctaText}</Link>
       </div>
-      <div className="h-32 w-full sm:hidden" aria-hidden="true"/>
     </div>
-    <button onClick={previous} className="absolute right-14 top-3 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur transition hover:bg-white/35 sm:left-3 sm:top-1/2 sm:right-auto sm:h-7 sm:w-7 sm:-translate-y-1/2" aria-label="Previous promotion"><MarketplaceIcon name="chevronLeft" className="h-4 w-4"/></button>
-    <button onClick={next} className="absolute right-2 top-3 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur transition hover:bg-white/35 sm:right-3 sm:top-1/2 sm:h-7 sm:w-7 sm:-translate-y-1/2" aria-label="Next promotion"><MarketplaceIcon name="chevronRight" className="h-4 w-4"/></button>
+    {/* Arrows sit over the artwork's right edge, vertically centred; the copy keeps
+      clear of them so no wording is ever covered. */}
+    <div className="absolute right-2 top-1/2 z-20 flex -translate-y-1/2 flex-col gap-2">
+      <button onClick={previous} className="flex h-9 w-9 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur transition hover:bg-white/35" aria-label="Previous promotion"><MarketplaceIcon name="chevronLeft" className="h-4 w-4"/></button>
+      <button onClick={next} className="flex h-9 w-9 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur transition hover:bg-white/35" aria-label="Next promotion"><MarketplaceIcon name="chevronRight" className="h-4 w-4"/></button>
+    </div>
     <div className="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 gap-2 sm:bottom-4">{slides.map((_, dot) => <button key={dot} onClick={() => setIndex(dot)} aria-label={`Show promotion ${dot + 1}`} aria-current={dot === index ? 'true' : undefined} className={`h-1.5 rounded-full transition-all ${dot === index ? 'w-5 bg-primary-400' : 'w-1.5 bg-white/45'}`}/>)}</div>
   </section>;
 }

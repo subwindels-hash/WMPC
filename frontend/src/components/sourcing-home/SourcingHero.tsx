@@ -134,7 +134,7 @@ export function SourcingCarousel({ config, loading = false }: { config?: Sourcin
 
   return (
     <section
-      className="relative min-h-[340px] overflow-hidden rounded-xl bg-slate-950 shadow-lg"
+      className="relative flex flex-col overflow-hidden rounded-xl bg-slate-950 shadow-lg"
       aria-roledescription="carousel"
       aria-label="Marketplace campaigns"
       onMouseEnter={() => setPaused(true)}
@@ -144,16 +144,17 @@ export function SourcingCarousel({ config, loading = false }: { config?: Sourcin
     >
       <Image src={slide.image} alt={`${slide.heading} — WMPC marketplace promotion`} fill priority sizes="(max-width: 1024px) 100vw, 56vw" className="object-cover object-center" />
       <div className="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-950/45 to-transparent" />
-      <div className="relative z-10 flex min-h-[340px] max-w-[70%] flex-col justify-center px-6 sm:px-10">
-        <p className="text-[10px] font-black uppercase tracking-[0.22em] text-primary-300">{slide.eyebrow}</p>
-        <h1 className="mt-2 text-2xl font-black leading-[1.05] tracking-tight text-white sm:text-3xl xl:text-4xl">{slide.heading}</h1>
-        <p className="mt-3 hidden max-w-md text-xs leading-5 text-slate-200 sm:block">{slide.description}</p>
-        <Link href={slide.ctaUrl} className="mt-5 w-fit rounded-xl bg-white px-6 py-3 text-xs font-extrabold text-slate-900 shadow-lg transition hover:-translate-y-0.5 hover:bg-primary-50">{slide.ctaText}</Link>
+      <div className="relative z-10 flex min-h-[300px] w-full min-w-0 max-w-full flex-1 flex-col justify-center px-6 pb-12 pr-14 pt-10 sm:max-w-[70%] sm:px-10 sm:pr-14">
+        <p className="break-words text-[10px] font-black uppercase tracking-[0.22em] text-primary-300">{slide.eyebrow}</p>
+        <h1 className="mt-2 break-words text-xl font-black leading-[1.15] tracking-tight text-white sm:text-2xl xl:text-3xl">{slide.heading}</h1>
+        <p className="mt-3 max-w-md break-words text-xs leading-5 text-slate-200 sm:text-sm">{slide.description}</p>
+        <Link href={slide.ctaUrl} className="mt-5 w-fit max-w-full rounded-xl bg-white px-6 py-3 text-xs font-extrabold text-slate-900 shadow-lg transition hover:-translate-y-0.5 hover:bg-primary-50">{slide.ctaText}</Link>
       </div>
-      <div className="absolute right-3 top-3 z-20 flex gap-1.5">
-        <button onClick={() => setPaused(value => !value)} aria-label={paused ? 'Resume rotation' : 'Pause rotation'} className="flex h-8 w-8 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur transition hover:bg-black/60">{paused ? <MarketplaceIcon name="play" className="h-3.5 w-3.5" /> : <span className="flex gap-0.5"><span className="h-2.5 w-0.5 rounded bg-white" /><span className="h-2.5 w-0.5 rounded bg-white" /></span>}</button>
-        <button onClick={() => setIndex(value => (value - 1 + slides.length) % slides.length)} aria-label="Previous campaign" className="flex h-8 w-8 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur transition hover:bg-black/60"><MarketplaceIcon name="chevronLeft" className="h-4 w-4" /></button>
-        <button onClick={() => setIndex(value => (value + 1) % slides.length)} aria-label="Next campaign" className="flex h-8 w-8 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur transition hover:bg-black/60"><MarketplaceIcon name="chevronRight" className="h-4 w-4" /></button>
+      {/* Arrows sit over the artwork's right edge, vertically centred, clear of the copy column. */}
+      <div className="absolute right-3 top-1/2 z-20 flex -translate-y-1/2 flex-col gap-2">
+        <button onClick={() => setIndex(value => (value - 1 + slides.length) % slides.length)} aria-label="Previous campaign" className="flex h-9 w-9 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur transition hover:bg-black/60"><MarketplaceIcon name="chevronLeft" className="h-4 w-4" /></button>
+        <button onClick={() => setIndex(value => (value + 1) % slides.length)} aria-label="Next campaign" className="flex h-9 w-9 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur transition hover:bg-black/60"><MarketplaceIcon name="chevronRight" className="h-4 w-4" /></button>
+        <button onClick={() => setPaused(value => !value)} aria-label={paused ? 'Resume rotation' : 'Pause rotation'} className="flex h-9 w-9 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur transition hover:bg-black/60">{paused ? <MarketplaceIcon name="play" className="h-3.5 w-3.5" /> : <span className="flex gap-0.5"><span className="h-2.5 w-0.5 rounded bg-white" /><span className="h-2.5 w-0.5 rounded bg-white" /></span>}</button>
       </div>
       <div className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 gap-2">{slides.map((_, dot) => <button key={dot} onClick={() => setIndex(dot)} aria-label={`Show campaign ${dot + 1}`} aria-current={dot === index ? 'true' : undefined} className={`h-1.5 rounded-full transition-all ${dot === index ? 'w-6 bg-primary-400' : 'w-1.5 bg-white/50'}`} />)}</div>
     </section>
