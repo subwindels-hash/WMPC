@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Product } from '@/types/product.types';
 import ProductCatalog from '@/components/marketplace/ProductCatalog';
 import InfiniteProductFeed from '@/components/products/InfiniteProductFeed';
+import AiSearchAssistant from '@/components/search/AiSearchAssistant';
 import { appendUniqueProducts } from '@/hooks/useInfiniteScroll';
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), push: vi.fn(), query: 'q=bolts&page=2&sort=price_asc', pathname: '/products' }));
@@ -200,5 +201,68 @@ describe('integrated server-filtered catalog', () => {
     const second = [{ id: 2, name: 'B duplicate' } as Product, { id: 3, name: 'C' } as Product];
     expect(appendUniqueProducts(first, second).map(item => item.id)).toEqual([1, 2, 3]);
     expect(first.map(item => item.id)).toEqual([1, 2]);
+  });
+
+  it('displays matching vendor store links in search results when searching by query', async () => {
+    mocks.get.mockImplementation((url: string) =>
+      Promise.resolve(
+        url === '/products/categories'
+          ? { data: { data: [] } }
+          : {
+              data: {
+                data: [{ id: 9, name: 'Catalog test record' }],
+                meta: {
+                  pagination: { total: 1, totalPages: 1 },
+                  vendors: [
+                    {
+                      id: 7,
+                      name: 'Lagos Industrial Supplies',
+                      what_are_you_selling: 'Industrial bolts & fasteners',
+                      is_verified: true,
+                      vendor_type: 'GENERAL',
+                      product_count: 14,
+                      store_url: '/stores/7',
+                    },
+                  ],
+                },
+              },
+            },
+      ),
+    );
+    render(<ProductCatalog />);
+    expect(await screen.findByText(/Lagos Industrial Supplies/)).toBeInTheDocument();
+    const storeLink = screen.getByRole('link', { name: /Lagos Industrial Supplies/i });
+    expect(storeLink).toHaveAttribute('href', '/stores/7');
+  });
+
+  it('allows searching for vendors and vendor pages in AI Product Assistant', async () => {
+    mocks.post.mockResolvedValue({
+      data: {
+        data: {
+          query: 'verified electronics vendors',
+          matches: [],
+          vendors: [
+            {
+              vendor_id: 11,
+              name: 'Abuja Tech Hub',
+              what_are_you_selling: 'Smartphones and laptops',
+              is_verified: true,
+              vendor_type: 'GENERAL',
+              product_count: 8,
+              store_url: '/stores/11',
+              reason: 'Specializes in Smartphones and laptops',
+            },
+          ],
+          total: 0,
+        },
+      },
+    });
+    render(<AiSearchAssistant />);
+    fireEvent.change(screen.getByRole('textbox', { name: 'AI product search query' }), {
+      target: { value: 'verified electronics vendors' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Ask' }));
+    expect(await screen.findByText('Abuja Tech Hub')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Abuja Tech Hub/i })).toHaveAttribute('href', '/stores/11');
   });
 });

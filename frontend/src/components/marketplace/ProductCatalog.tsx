@@ -14,6 +14,17 @@ import styles from './marketplace.module.css';
 
 const SORTS = { relevance: 'Recommended', price_asc: 'Price: low to high', price_desc: 'Price: high to low', rating: 'Top rated', newest: 'Newest listings' };
 
+interface CatalogVendorMatch {
+  id: number;
+  name: string;
+  what_are_you_selling?: string;
+  description?: string | null;
+  is_verified?: boolean;
+  vendor_type?: string;
+  product_count?: number;
+  store_url?: string;
+}
+
 /** Server-filtered catalog with AliExpress-style automatic infinite scrolling,
  * shared by categories, search and supplier stores. */
 export default function ProductCatalog({ vendorId }: { vendorId?: number }) {
@@ -23,6 +34,7 @@ export default function ProductCatalog({ vendorId }: { vendorId?: number }) {
   const queryKey = params.toString();
   const query = catalogQuery(new URLSearchParams(queryKey), vendorId);
   const [items, setItems] = useState<Product[]>([]);
+  const [matchedVendors, setMatchedVendors] = useState<CatalogVendorMatch[]>([]);
   const [categories, setCategories] = useState<ProductCategory[]>([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
   const [categoriesError, setCategoriesError] = useState(false);
@@ -78,7 +90,7 @@ export default function ProductCatalog({ vendorId }: { vendorId?: number }) {
     moreControllerRef.current?.abort();
     moreControllerRef.current = null;
     inFlightMoreRef.current = false;
-    setLoading(true); setLoadingMore(false); setError(null); setToken(null); setItems([]);
+    setLoading(true); setLoadingMore(false); setError(null); setToken(null); setItems([]); setMatchedVendors([]);
     if (imageMode) {
       try {
         const raw = JSON.parse(sessionStorage.getItem('wmpc:imageMatches') || '[]');
@@ -99,6 +111,9 @@ export default function ProductCatalog({ vendorId }: { vendorId?: number }) {
       const meta = res.data.meta?.pagination;
       setPagination({ total: meta?.total ?? res.data.data.length, totalPages: meta?.totalPages ?? 1 });
       setToken(res.data.meta?.searchTrackingToken ?? null);
+      if (Array.isArray(res.data.meta?.vendors)) {
+        setMatchedVendors(res.data.meta.vendors);
+      }
     }).catch(() => { if (!cancelled) setError('We couldn’t load the catalog. Your filters have been kept; please retry.'); }).finally(() => { if (!cancelled) setLoading(false); });
     return () => {
       cancelled = true;
@@ -204,6 +219,42 @@ export default function ProductCatalog({ vendorId }: { vendorId?: number }) {
         <div className={styles.toolbar}><div><h2 className="text-base font-bold">{imageMode ? 'Visual matches' : query.q ? `Results for “${query.q}”` : category?.name || 'Published products'}</h2><p className={styles.muted} aria-live="polite">{loading ? 'Searching the catalog…' : error ? 'Catalog unavailable' : `${pagination.total.toLocaleString()} results`}</p></div>
           {!imageMode && <label className="flex items-center gap-2 text-xs">Sort<select aria-label="Sort products" value={query.sort} onChange={event => update({ sort: event.target.value })} className="min-h-10 rounded-md border border-neutral-200 bg-white px-3">{Object.entries(SORTS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>}
         </div>
+        {!loading && !error && !vendorId && query.q && matchedVendors.length > 0 && (
+          <section aria-label="Matching vendors and stores" className="mb-5 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+            <h3 className="mb-3 text-xs font-extrabold uppercase tracking-wider text-slate-700">
+              Matching Vendors &amp; Stores ({matchedVendors.length})
+            </h3>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {matchedVendors.map(v => (
+                <Link
+                  key={v.id}
+                  href={v.store_url || `/stores/${v.id}`}
+                  className="flex flex-col justify-between rounded-lg border border-neutral-200 bg-neutral-50/70 p-3 transition hover:border-orange-300 hover:bg-white hover:shadow-sm"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate text-sm font-bold text-slate-900">🏪 {v.name}</span>
+                      {v.is_verified && (
+                        <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                          ✓ Verified
+                        </span>
+                      )}
+                    </div>
+                    {v.what_are_you_selling && (
+                      <p className="mt-1 line-clamp-1 text-xs text-slate-600">{v.what_are_you_selling}</p>
+                    )}
+                    <p className="mt-1 text-[11px] text-slate-500">
+                      {v.vendor_type || 'GENERAL'}{v.product_count != null ? ` · ${v.product_count} products` : ''}
+                    </p>
+                  </div>
+                  <span className="mt-2 inline-block text-xs font-bold text-orange-800">
+                    Visit vendor store →
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
         {error ? <div role="alert" className={styles.panel}><p>{error}</p><button className={`${styles.secondary} mt-4`} onClick={() => setRevision(value => value + 1)}>Retry catalog</button></div> : loading ? <div className={styles.grid} role="status" aria-label="Loading products">{Array.from({ length: 10 }, (_, index) => <div key={index} className="aspect-[3/4] animate-pulse rounded-lg border border-neutral-200 bg-white" />)}</div> : <ProductGrid products={items} onProductClick={track} emptyMessage={imageMode ? 'No similar products found. Try another photo.' : 'No products match these filters'} />}
         {!loading && !error && !imageMode && (
           <>

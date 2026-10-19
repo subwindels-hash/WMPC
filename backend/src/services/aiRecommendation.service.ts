@@ -125,15 +125,30 @@ export interface AssistantMatch {
   reason: string;
 }
 
+export interface AssistantVendorMatch {
+  vendor_id: number;
+  name: string;
+  what_are_you_selling: string;
+  description: string | null;
+  logo_url: string | null;
+  is_verified: boolean;
+  vendor_type: string;
+  product_count: number;
+  store_url: string;
+  reason: string;
+}
+
 export interface AssistantSearchResult {
   query: string;
   matches: AssistantMatch[];
+  vendors: AssistantVendorMatch[];
   total: number;
 }
 
 /** Shape of a row returned by the shared search pipeline (searchProducts). */
 interface SearchRow {
   id: number;
+  vendor_id?: number;
   name: string;
   tags?: string[];
   description?: string | null;
@@ -143,6 +158,13 @@ interface SearchRow {
   rating_count?: number;
   sales_count?: number;
   images?: { images?: string[] } | null;
+  vendor?: {
+    id?: number;
+    vendor_profile?: {
+      business_name?: string | null;
+      is_verified?: boolean;
+    } | null;
+  } | null;
 }
 
 export async function assistantSearch(query: string, opts: { limit?: number } = {}): Promise<AssistantSearchResult> {
@@ -153,12 +175,19 @@ export async function assistantSearch(query: string, opts: { limit?: number } = 
   // searchProducts is itself a withTenantContext platform-scoped mall read;
   // nesting reuses its transaction (ALS-scoped), so no double tx is opened.
   const { searchProducts } = await import('./search.service.js');
-  const { items } = await searchProducts({ q, limit: 40, sort: 'relevance' });
-  const rows = items as unknown as SearchRow[];
+  const searchRes = await searchProducts({ q, limit: 40, sort: 'relevance' });
+  const rows = searchRes.items as unknown as SearchRow[];
+  const metaVendors = Array.isArray((searchRes.meta as { vendors?: unknown[] })?.vendors)
+    ? ((searchRes.meta as { vendors: Array<Record<string, unknown>> }).vendors)
+    : [];
 
   const scored = generateAssistantRecommendations(
     q,
-    rows.map((p) => ({ id: p.id, name: p.name, tags: p.tags ?? [] })),
+    rows.map((p) => ({
+      id: p.id,
+      name: `${p.name} ${p.vendor?.vendor_profile?.business_name ?? ''}`.trim(),
+      tags: p.tags ?? [],
+    })),
   );
 
   const matches: AssistantMatch[] = [];
@@ -179,5 +208,47 @@ export async function assistantSearch(query: string, opts: { limit?: number } = 
     });
   }
 
-  return { query: q, matches, total: matches.length };
+  const vendorMap = new Map<number, AssistantVendorMatch>();
+  for (const v of metaVendors) {
+    const id = Number(v.id);
+    if (!Number.isSafeInteger(id) || id <= 0) continue;
+    vendorMap.set(id, {
+      vendor_id: id,
+      name: String(v.name ?? 'WMPC Vendor'),
+      what_are_you_selling: String(v.what_are_you_selling ?? ''),
+      description: v.description ? String(v.description) : null,
+      logo_url: v.logo_url ? String(v.logo_url) : null,
+      is_verified: Boolean(v.is_verified),
+      vendor_type: String(v.vendor_type ?? 'GENERAL'),
+      product_count: Number(v.product_count ?? 0),
+      store_url: String(v.store_url ?? `/stores/${id}`),
+      reason: v.what_are_you_selling
+        ? `Specializes in ${String(v.what_are_you_selling)}`
+        : `Matched vendor profile for “${q}”`,
+    });
+  }
+  for (const p of rows) {
+    const vid = Number(p.vendor_id ?? p.vendor?.id);
+    const vname = p.vendor?.vendor_profile?.business_name;
+    if (!Number.isSafeInteger(vid) || vid <= 0 || !vname || vendorMap.has(vid)) continue;
+    vendorMap.set(vid, {
+      vendor_id: vid,
+      name: vname,
+      what_are_you_selling: '',
+      description: null,
+      logo_url: null,
+      is_verified: Boolean(p.vendor?.vendor_profile?.is_verified),
+      vendor_type: 'GENERAL',
+      product_count: rows.filter((row) => Number(row.vendor_id ?? row.vendor?.id) === vid).length,
+      store_url: `/stores/${vid}`,
+      reason: `Carries matching products such as “${p.name}”`,
+    });
+  }
+
+  return {
+    query: q,
+    matches,
+    vendors: [...vendorMap.values()].slice(0, 8),
+    total: matches.length,
+  };
 }

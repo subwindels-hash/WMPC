@@ -30,7 +30,58 @@ export const WMPC_AGENT_TOOLS: AgentTool[] = [
     name: 'catalog.search', description: 'Search active WMPC listings', roles: ALL_ROLES, risk: 'READ', approvalRequired: false,
     async execute(args, _actor, db) {
       const query = String(args.query ?? '').slice(0, 120);
-      return db.product.findMany({ where: { status: 'ACTIVE', ...(query && { OR: [{ name: { contains: query, mode: 'insensitive' } }, { description: { contains: query, mode: 'insensitive' } }] }) }, select: { id: true, name: true, description: true, price: true, currency: true, stock: true, average_rating: true }, take: 10 });
+      return db.product.findMany({
+        where: {
+          status: 'ACTIVE',
+          ...(query && {
+            OR: [
+              { name: { contains: query, mode: 'insensitive' } },
+              { description: { contains: query, mode: 'insensitive' } },
+              { vendor: { vendor_profile: { business_name: { contains: query, mode: 'insensitive' } } } },
+            ],
+          }),
+        },
+        select: { id: true, vendor_id: true, name: true, description: true, price: true, currency: true, stock: true, average_rating: true },
+        take: 10,
+      });
+    },
+  },
+  {
+    name: 'vendors.search', description: 'Search published WMPC vendors and vendor store pages', roles: ALL_ROLES, risk: 'READ', approvalRequired: false,
+    async execute(args, _actor, db) {
+      const query = String(args.query ?? '').slice(0, 120).trim();
+      const rows = await db.vendorProfile.findMany({
+        where: query
+          ? {
+              OR: [
+                { business_name: { contains: query, mode: 'insensitive' } },
+                { what_are_you_selling: { contains: query, mode: 'insensitive' } },
+                { business_description: { contains: query, mode: 'insensitive' } },
+              ],
+            }
+          : {},
+        select: {
+          user_id: true,
+          business_name: true,
+          what_are_you_selling: true,
+          business_description: true,
+          is_verified: true,
+          vendor_type: true,
+          logo_url: true,
+        },
+        orderBy: [{ is_verified: 'desc' }, { updated_at: 'desc' }],
+        take: 10,
+      });
+      return rows.map((row) => ({
+        id: row.user_id,
+        name: row.business_name,
+        whatAreYouSelling: row.what_are_you_selling,
+        description: row.business_description,
+        isVerified: row.is_verified,
+        vendorType: row.vendor_type,
+        logoUrl: row.logo_url,
+        storeUrl: `/stores/${row.user_id}`,
+      }));
     },
   },
   {
@@ -210,7 +261,15 @@ export function planAgentRequest(message: string): AgentPlan {
   } else if (/(specialist|delegate|fraud agent|support agent)/.test(text)) {
     intent = 'delegate_agent'; confidence = 0.78; steps.push({ tool: 'agent.delegate', args: { agentType: /fraud/.test(text) ? 'fraud' : 'customer_support', task: { request: message } } });
   } else if (/(find|search|show|buy|product|listing)/.test(text)) {
-    intent = 'search_catalog'; confidence = 0.79; steps.push({ tool: 'catalog.search', args: { query: quoted ?? message.replace(/\b(find|search|show|buy|products?|listings?|me|for)\b/gi, ' ').trim() } });
+    const cleanedQuery = quoted ?? message.replace(/\b(find|search|show|buy|products?|listings?|vendors?|suppliers?|stores?|sellers?|shops?|pages?|me|for)\b/gi, ' ').trim();
+    intent = 'search_catalog'; confidence = 0.79; steps.push({ tool: 'catalog.search', args: { query: cleanedQuery } });
+    if (/(vendor|vendors|supplier|suppliers|store|stores|seller|sellers|shop|shops)/.test(text)) {
+      steps.push({ tool: 'vendors.search', args: { query: cleanedQuery } });
+    }
+  } else if (/(vendor|vendors|supplier|suppliers|store|stores|seller|sellers|shop|shops)/.test(text)) {
+    const cleanedQuery = quoted ?? message.replace(/\b(find|search|show|list|browse|visit|open|vendors?|suppliers?|stores?|sellers?|shops?|pages?|me|for)\b/gi, ' ').trim();
+    intent = 'search_vendors'; confidence = 0.84;
+    steps.push({ tool: 'vendors.search', args: { query: cleanedQuery } });
   } else {
     steps.push({ tool: 'knowledge.search', args: { query: message } });
   }
