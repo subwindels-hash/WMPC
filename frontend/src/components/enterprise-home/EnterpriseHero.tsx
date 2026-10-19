@@ -115,7 +115,7 @@ export function EnterpriseHero({ config, loading = false }: { config?: Enterpris
     <section className="relative flex flex-col overflow-hidden rounded-2xl bg-slate-950 shadow-lg" aria-roledescription="carousel" aria-label="Marketplace campaigns">
       <Image src={slide.image} alt={`${slide.heading} — featured products from trusted WMPC sellers`} fill priority sizes="(max-width: 1024px) 100vw, 94vw" className="object-cover object-center" />
       <div className="absolute inset-0 bg-gradient-to-r from-slate-950/95 via-slate-950/75 to-slate-950/25" />
-      <div className="relative z-10 flex min-h-[280px] flex-1 flex-col justify-center px-6 py-10 sm:px-12 sm:py-14 lg:px-16">
+      <div className="relative z-10 flex min-h-[280px] flex-1 flex-col justify-center px-6 pb-14 pr-16 pt-10 sm:px-12 sm:py-14 sm:pr-16 lg:px-16">
         <div className="min-w-0 max-w-full sm:max-w-xl">
           {slide.badge && <span className="inline-flex max-w-full items-center gap-1.5 break-words rounded-full bg-white/15 px-3 py-1 text-[9px] font-black uppercase tracking-widest text-white backdrop-blur">{slide.badge}</span>}
           <p className="mt-4 break-words text-[10px] font-black uppercase tracking-[0.25em] text-primary-300">{slide.eyebrow}</p>
@@ -130,12 +130,12 @@ export function EnterpriseHero({ config, loading = false }: { config?: Enterpris
           </div>
         </div>
       </div>
-      {/* Controls sit in a bar below the slide at every screen size. */}
-      <div className="relative z-20 flex items-center justify-center gap-4 border-t border-white/10 bg-black/30 px-6 py-2.5 backdrop-blur">
-        <button onClick={() => setIndex(value => (value - 1 + slides.length) % slides.length)} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/30" aria-label="Previous campaign"><MarketplaceIcon name="chevronLeft" className="h-5 w-5" /></button>
-        <div className="flex items-center gap-2">{slides.map((_, dot) => <button key={dot} onClick={() => setIndex(dot)} aria-label={`Show campaign ${dot + 1}`} aria-current={dot === index ? 'true' : undefined} className={`h-1.5 rounded-full transition-all ${dot === index ? 'w-6 bg-primary-400' : 'w-1.5 bg-white/50'}`} />)}</div>
-        <button onClick={() => setIndex(value => (value + 1) % slides.length)} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/30" aria-label="Next campaign"><MarketplaceIcon name="chevronRight" className="h-5 w-5" /></button>
+      {/* Arrows sit over the artwork's right edge, vertically centred, clear of the copy column. */}
+      <div className="absolute right-3 top-1/2 z-20 flex -translate-y-1/2 flex-col gap-2">
+        <button onClick={() => setIndex(value => (value - 1 + slides.length) % slides.length)} className="flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur transition hover:bg-white/30" aria-label="Previous campaign"><MarketplaceIcon name="chevronLeft" className="h-5 w-5" /></button>
+        <button onClick={() => setIndex(value => (value + 1) % slides.length)} className="flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur transition hover:bg-white/30" aria-label="Next campaign"><MarketplaceIcon name="chevronRight" className="h-5 w-5" /></button>
       </div>
+      <div className="absolute bottom-5 left-1/2 z-20 flex -translate-x-1/2 gap-2">{slides.map((_, dot) => <button key={dot} onClick={() => setIndex(dot)} aria-label={`Show campaign ${dot + 1}`} aria-current={dot === index ? 'true' : undefined} className={`h-1.5 rounded-full transition-all ${dot === index ? 'w-6 bg-primary-400' : 'w-1.5 bg-white/50'}`} />)}</div>
     </section>
   );
 }

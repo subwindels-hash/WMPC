@@ -78,42 +78,52 @@ function isOutOfFlow(className: string) {
 
 describe('hero sliders keep their controls below the write-up', () => {
   for (const hero of HEROES) {
-    it(`${hero.name}: arrows stay in the layout flow at every breakpoint`, () => {
+    it(`${hero.name}: the arrows are pinned to the slide's right edge`, () => {
       hero.render();
       const controls = arrows();
       expect(controls.length).toBeGreaterThanOrEqual(2);
       for (const control of controls) {
-        expect(isOutOfFlow(control.className)).toBe(false);
         expect(control.className.split(/\s+/)).not.toContain('contents');
       }
+      // All arrows live in one right-anchored, vertically centred column that
+      // sits above the copy layer (z-20).
+      const column = controls[0].parentElement!;
+      const columnTokens = column.className.split(/\s+/);
+      expect(columnTokens).toContain('absolute');
+      expect(columnTokens.some(token => /^right-/.test(token))).toBe(true);
+      expect(columnTokens).toContain('top-1/2');
+      expect(columnTokens).toContain('flex-col');
+      expect(columnTokens).toContain('z-20');
+      for (const control of controls) expect(control.parentElement).toBe(column);
     });
 
-    it(`${hero.name}: the control bar comes after the heading and description`, () => {
+    it(`${hero.name}: the copy stays clear of the pinned arrows`, () => {
+      hero.render();
+      const column = arrows()[0].parentElement!;
+      const card = column.parentElement!;
+      const copy = card.querySelector('[class*="pr-1"]');
+      // Right padding on the text column keeps the wording out from under the
+      // arrow column, so nothing is ever covered on a narrow screen.
+      expect(copy).not.toBeNull();
+      expect(card.contains(screen.getByRole('heading', { level: 1, name: hero.heading }))).toBe(true);
+    });
+
+    it(`${hero.name}: every arrow comes after the heading and description`, () => {
       hero.render();
       const heading = screen.getByRole('heading', { level: 1, name: hero.heading });
       const description = screen.getByText(hero.description);
       for (const control of arrows()) {
-        // DOCUMENT_POSITION_FOLLOWING — the control is rendered after the copy.
         expect(heading.compareDocumentPosition(control) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         expect(description.compareDocumentPosition(control) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       }
     });
 
-    it(`${hero.name}: every arrow shares one control bar`, () => {
+    it(`${hero.name}: the arrows sit inside the slide card`, () => {
       hero.render();
-      const parents = new Set(arrows().map(control => control.parentElement));
-      expect(parents.size).toBe(1);
-    });
-
-    it(`${hero.name}: the control bar sits inside the slide card`, () => {
-      hero.render();
-      const heading = screen.getByRole('heading', { level: 1, name: hero.heading });
       const bar = arrows()[0].parentElement!;
       const carousel = bar.closest('[aria-roledescription="carousel"]');
       expect(carousel).not.toBeNull();
-      // The controls are part of the card, not a detached row underneath it.
       expect(carousel!.contains(bar)).toBe(true);
-      expect(carousel!.contains(heading)).toBe(true);
       expect(bar.parentElement).toBe(carousel);
     });
 
@@ -121,8 +131,6 @@ describe('hero sliders keep their controls below the write-up', () => {
       hero.render();
       const heading = screen.getByRole('heading', { level: 1, name: hero.heading });
       const tokens = heading.className.split(/\s+/);
-      // The hero headline used to run up to 42px / 7xl. Keep it clear of the
-      // oversized display sizes so the slider copy stays balanced.
       expect(tokens.some(token => /^text-\[[\d.]+(px|rem|em)\]$/.test(token) || /^text-(4xl|5xl|6xl|7xl|8xl|9xl)$/.test(token))).toBe(false);
     });
 

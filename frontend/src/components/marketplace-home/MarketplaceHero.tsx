@@ -86,20 +86,20 @@ export function HeroCarousel({ config, loading = false }: { config?: Marketplace
     <Image src={slide.image} alt={`${slide.heading.replace('\n', ' ')} — featured products on purple illuminated platforms`} fill priority sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 48vw" className="object-cover object-center"/>
     <div className="absolute inset-0 bg-gradient-to-r from-[#1a0e05] via-[#1a0e05]/85 to-[#1a0e05]/45 sm:to-transparent"/>
     <div className="relative z-10 flex flex-1 flex-col sm:flex-row">
-      <div className="min-w-0 px-5 pb-5 pt-6 sm:flex sm:w-[58%] sm:flex-col sm:justify-center sm:px-10 sm:py-8">
+      <div className="min-w-0 px-5 pb-10 pr-14 pt-6 sm:flex sm:w-[58%] sm:flex-col sm:justify-center sm:px-10 sm:py-8">
         <p className="mb-2 break-words text-[10px] font-extrabold tracking-[0.2em] text-amber-400 sm:mb-3 sm:text-xs">{slide.eyebrow}</p>
         <h1 className="whitespace-pre-line break-words text-xl font-black leading-[1.15] tracking-tight text-white sm:text-3xl xl:text-4xl">{slide.heading}</h1>
         <p className="mt-3 max-w-md break-words text-xs leading-5 text-primary-100/90 sm:text-sm sm:leading-6">{slide.description}</p>
         <Link href={slide.ctaUrl} className="mt-5 w-fit max-w-full rounded-lg bg-white px-6 py-3 text-xs font-extrabold text-primary-900 shadow-lg transition hover:-translate-y-0.5 hover:bg-primary-50 sm:mt-6">{slide.ctaText}</Link>
       </div>
     </div>
-    {/* Controls are a real bar below the slide at every screen size, so they can
-        never sit on top of the headline or the description. */}
-    <div className="relative z-20 flex items-center justify-center gap-4 border-t border-white/10 bg-black/30 px-4 py-2.5 backdrop-blur">
-      <button onClick={previous} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/20 text-white transition hover:bg-white/35" aria-label="Previous promotion"><MarketplaceIcon name="chevronLeft" className="h-4 w-4"/></button>
-      <div className="flex items-center gap-2">{slides.map((_, dot) => <button key={dot} onClick={() => setIndex(dot)} aria-label={`Show promotion ${dot + 1}`} aria-current={dot === index ? 'true' : undefined} className={`h-1.5 rounded-full transition-all ${dot === index ? 'w-5 bg-primary-400' : 'w-1.5 bg-white/45'}`}/>)}</div>
-      <button onClick={next} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/20 text-white transition hover:bg-white/35" aria-label="Next promotion"><MarketplaceIcon name="chevronRight" className="h-4 w-4"/></button>
+    {/* Arrows sit over the artwork's right edge, vertically centred; the copy keeps
+      clear of them so no wording is ever covered. */}
+    <div className="absolute right-2 top-1/2 z-20 flex -translate-y-1/2 flex-col gap-2">
+      <button onClick={previous} className="flex h-9 w-9 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur transition hover:bg-white/35" aria-label="Previous promotion"><MarketplaceIcon name="chevronLeft" className="h-4 w-4"/></button>
+      <button onClick={next} className="flex h-9 w-9 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur transition hover:bg-white/35" aria-label="Next promotion"><MarketplaceIcon name="chevronRight" className="h-4 w-4"/></button>
     </div>
+    <div className="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 gap-2 sm:bottom-4">{slides.map((_, dot) => <button key={dot} onClick={() => setIndex(dot)} aria-label={`Show promotion ${dot + 1}`} aria-current={dot === index ? 'true' : undefined} className={`h-1.5 rounded-full transition-all ${dot === index ? 'w-5 bg-primary-400' : 'w-1.5 bg-white/45'}`}/>)}</div>
   </section>;
 }
 
