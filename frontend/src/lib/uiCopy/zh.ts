@@ -575,4 +575,9 @@ Import large catalogues with CSV validation and error reporting.\t通过 CSV 校
 Food-vendor kitchen workflow and order preparation tools.\t餐饮商家的厨房流程和订单准备工具。
 Complete store setup, verification and payout onboarding.\t完成店铺设置、验证和结算入驻。
 Build forms, approvals and marketplace workflows without custom code.\t无需自定义代码即可构建表单、审批和商城工作流。
+Language\t语言
+Currency\t货币
+Language and currency\t语言和货币
+Use device settings\t使用设备设置
+Detected from your device\t已根据你的设备检测
 `;

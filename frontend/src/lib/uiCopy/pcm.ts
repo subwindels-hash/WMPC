@@ -575,4 +575,9 @@ Import large catalogues with CSV validation and error reporting.\tImport big cat
 Food-vendor kitchen workflow and order preparation tools.\tKitchen workflow and order preparation tools for food sellers.
 Complete store setup, verification and payout onboarding.\tComplete shop setup, verification and payout onboarding.
 Build forms, approvals and marketplace workflows without custom code.\tBuild form, approval and market workflow without special code.
+Language\tLanguage
+Currency\tCurrency
+Language and currency\tLanguage and currency
+Use device settings\tUse device settings
+Detected from your device\tDetected from your device
 `;

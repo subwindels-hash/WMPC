@@ -574,4 +574,9 @@ Import large catalogues with CSV validation and error reporting.\tاستورد �
 Food-vendor kitchen workflow and order preparation tools.\tأدوات سير عمل المطبخ وتحضير الطلبات لبائعي الطعام.
 Complete store setup, verification and payout onboarding.\tإعداد المتجر الكامل والتحقق والانضمام للمدفوعات.
 Build forms, approvals and marketplace workflows without custom code.\tأنشئ نماذج وموافقات وسير عمل للسوق دون كود مخصص.
+Language\tاللغة
+Currency\tالعملة
+Language and currency\tاللغة والعملة
+Use device settings\tاستخدام إعدادات الجهاز
+Detected from your device\tتم اكتشافه من جهازك
 `;

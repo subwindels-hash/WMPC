@@ -574,4 +574,9 @@ Import large catalogues with CSV validation and error reporting.\tBubata nnukwu 
 Food-vendor kitchen workflow and order preparation tools.\tNgwa usoro kichin na nkwadebe iwu maka ndị na-ere nri.
 Complete store setup, verification and payout onboarding.\tNtọala ụlọ ahịa zuru oke, nkwenye na nnabata ịkwụ ụgwọ.
 Build forms, approvals and marketplace workflows without custom code.\tWuo fọm, nkwenye na usoro ọrụ ahịa na-enweghị koodu pụrụ iche.
+Language\tAsụsụ
+Currency\tEgo
+Language and currency\tAsụsụ na ego
+Use device settings\tJiri ntọala ngwaọrụ
+Detected from your device\tAchọpụtara site na ngwaọrụ gị
 `;

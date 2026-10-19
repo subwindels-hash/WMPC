@@ -574,4 +574,9 @@ Import large catalogues with CSV validation and error reporting.\tGbé àwọn �
 Food-vendor kitchen workflow and order preparation tools.\tÀwọn irinṣẹ́ ìlànà ilé ìdáná àti ìmúrasílẹ̀ àṣẹ fún olùtà oúnjẹ.
 Complete store setup, verification and payout onboarding.\tÌṣètò ṣọ́ọ̀bù pípé, ìjẹ́rìí àti ìgbàwọlé ìsanwó.
 Build forms, approvals and marketplace workflows without custom code.\tKọ àwọn fọ́ọ̀mù, ìfọwọ́sí àti àwọn ìlànà iṣẹ́ ọjà láìsí kóòdù àkànṣe.
+Language\tÈdè
+Currency\tOwó
+Language and currency\tÈdè àti owó
+Use device settings\tLo àwọn ètò ẹ̀rọ
+Detected from your device\tA ṣàwárí láti ẹ̀rọ rẹ
 `;

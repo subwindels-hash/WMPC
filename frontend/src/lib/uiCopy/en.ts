@@ -602,4 +602,9 @@ export const EN_UI_COPY: readonly string[] = [
   'Food-vendor kitchen workflow and order preparation tools.',
   'Complete store setup, verification and payout onboarding.',
   'Build forms, approvals and marketplace workflows without custom code.',
+  'Language',
+  'Currency',
+  'Language and currency',
+  'Use device settings',
+  'Detected from your device',
 ];

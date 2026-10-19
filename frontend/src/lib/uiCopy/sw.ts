@@ -574,4 +574,9 @@ Import large catalogues with CSV validation and error reporting.\tLeta katalogi 
 Food-vendor kitchen workflow and order preparation tools.\tZana za mtiririko wa jikoni na utayarishaji wa oda kwa wauzaji wa chakula.
 Complete store setup, verification and payout onboarding.\tUsanidi kamili wa duka, uthibitishaji na uandikishaji wa malipo.
 Build forms, approvals and marketplace workflows without custom code.\tJenga fomu, idhini na michakato ya soko bila msimbo maalum.
+Language\tLugha
+Currency\tSarafu
+Language and currency\tLugha na sarafu
+Use device settings\tTumia mipangilio ya kifaa
+Detected from your device\tImegunduliwa kutoka kifaa chako
 `;

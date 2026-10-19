@@ -574,4 +574,9 @@ Import large catalogues with CSV validation and error reporting.\tImporta grande
 Food-vendor kitchen workflow and order preparation tools.\tHerramientas de flujo de cocina y preparación de pedidos para vendedores de comida.
 Complete store setup, verification and payout onboarding.\tConfiguración completa de la tienda, verificación y alta de pagos.
 Build forms, approvals and marketplace workflows without custom code.\tCrea formularios, aprobaciones y flujos de trabajo del mercado sin código personalizado.
+Language\tIdioma
+Currency\tMoneda
+Language and currency\tIdioma y moneda
+Use device settings\tUsar la configuración del dispositivo
+Detected from your device\tDetectado desde tu dispositivo
 `;

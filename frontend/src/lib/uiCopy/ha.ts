@@ -574,4 +574,9 @@ Import large catalogues with CSV validation and error reporting.\tShigo da manya
 Food-vendor kitchen workflow and order preparation tools.\tKayan aikin aikin kicin da shirya oda ga dillalan abinci.
 Complete store setup, verification and payout onboarding.\tCikakken saitin shago, tabbatarwa da shigar da biyan kuɗi.
 Build forms, approvals and marketplace workflows without custom code.\tGina fom, amincewa da hanyoyin aikin kasuwa ba tare da code na musamman ba.
+Language\tHarshe
+Currency\tKuɗi
+Language and currency\tHarshe da kuɗi
+Use device settings\tYi amfani da saitunan na'urar
+Detected from your device\tAn gano daga na'urarka
 `;

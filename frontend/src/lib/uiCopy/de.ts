@@ -574,4 +574,9 @@ Import large catalogues with CSV validation and error reporting.\tImportiere gro
 Food-vendor kitchen workflow and order preparation tools.\tKüchen-Workflow und Auftragsvorbereitung für Lebensmittelhändler.
 Complete store setup, verification and payout onboarding.\tVollständige Shop-Einrichtung, Verifizierung und Auszahlungs-Onboarding.
 Build forms, approvals and marketplace workflows without custom code.\tErstelle Formulare, Genehmigungen und Marktplatz-Workflows ohne eigenen Code.
+Language\tSprache
+Currency\tWährung
+Language and currency\tSprache und Währung
+Use device settings\tGeräteeinstellungen verwenden
+Detected from your device\tVon deinem Gerät erkannt
 `;

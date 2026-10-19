@@ -1,5 +1,7 @@
 'use client';
 
+import { detectBrowserLocale } from '@/lib/localeDetection';
+
 /**
  * Lightweight user marketplace preferences (currency + language) stored in
  * localStorage. Prices display via `formatMoney`, which reads a LIVE rate
@@ -140,8 +142,32 @@ export function loadCurrency(): string {
   return window.localStorage.getItem('wmpc:currency') || window.localStorage.getItem('wmpc_display_currency') || 'NGN';
 }
 
+/** True once the shopper has chosen a currency (a manual choice always wins). */
+export function hasSavedCurrency(): boolean {
+  if (typeof window === 'undefined') return false;
+  return Boolean(
+    window.localStorage.getItem('wmpc:currency') || window.localStorage.getItem('wmpc_display_currency'),
+  );
+}
+
+/** Records whether the current values came from auto-detection or a manual pick. */
+const PREFERENCE_SOURCE_KEY = 'wmpc:locale-source';
+let applyingDetectedPreferences = false;
+
+function markManualChoice() {
+  if (typeof window === 'undefined' || applyingDetectedPreferences) return;
+  window.localStorage.setItem(PREFERENCE_SOURCE_KEY, 'manual');
+}
+
+/** True while both values simply follow what the browser reports. */
+export function isFollowingDevice(): boolean {
+  if (typeof window === 'undefined') return false;
+  return window.localStorage.getItem(PREFERENCE_SOURCE_KEY) === 'auto';
+}
+
 export function saveCurrency(code: string) {
   if (typeof window === 'undefined') return;
+  markManualChoice();
   window.localStorage.setItem('wmpc:currency', code);
   window.localStorage.setItem('wmpc_display_currency', code);
   window.dispatchEvent(new CustomEvent('wmpc:prefs-changed'));
@@ -152,8 +178,17 @@ export function loadLanguage(): string {
   return window.localStorage.getItem('wmpc:lang') || window.localStorage.getItem('wmpc_display_language') || 'en';
 }
 
+/** True once the shopper has chosen a language (a manual choice always wins). */
+export function hasSavedLanguage(): boolean {
+  if (typeof window === 'undefined') return false;
+  return Boolean(
+    window.localStorage.getItem('wmpc:lang') || window.localStorage.getItem('wmpc_display_language'),
+  );
+}
+
 export function saveLanguage(code: string) {
   if (typeof window === 'undefined') return;
+  markManualChoice();
   window.localStorage.setItem('wmpc:lang', code);
   window.localStorage.setItem('wmpc_display_language', code);
   if (typeof document !== 'undefined') {
@@ -161,6 +196,44 @@ export function saveLanguage(code: string) {
     document.documentElement.dir = ['ar', 'ur', 'fa', 'he'].includes(code.toLowerCase()) ? 'rtl' : 'ltr';
   }
   window.dispatchEvent(new CustomEvent('wmpc:prefs-changed'));
+}
+
+/**
+ * First-visit personalisation: when the shopper has not chosen a language or
+ * currency yet, adopt the browser's preferred ones (`detectBrowserLocale`).
+ * A stored manual choice is never overwritten; passing `{ force: true }`
+ * re-detects and replaces both (the "use device settings" action).
+ *
+ * Returns what was applied so the UI can confirm it.
+ */
+export function applyDetectedPreferences(options: { force?: boolean } = {}): {
+  language: string;
+  currency: string;
+  languageApplied: boolean;
+  currencyApplied: boolean;
+} {
+  if (typeof window === 'undefined') {
+    return { language: 'en', currency: 'NGN', languageApplied: false, currencyApplied: false };
+  }
+  const detected = detectBrowserLocale();
+  const languageApplied = options.force === true || !hasSavedLanguage();
+  const currencyApplied = options.force === true || !hasSavedCurrency();
+  applyingDetectedPreferences = true;
+  try {
+    if (languageApplied) saveLanguage(detected.language);
+    if (currencyApplied) saveCurrency(detected.currency);
+  } finally {
+    applyingDetectedPreferences = false;
+  }
+  if (languageApplied || currencyApplied) {
+    window.localStorage.setItem(PREFERENCE_SOURCE_KEY, 'auto');
+  }
+  return {
+    language: languageApplied ? detected.language : loadLanguage(),
+    currency: currencyApplied ? detected.currency : loadCurrency(),
+    languageApplied,
+    currencyApplied,
+  };
 }
 
 /** Format a NGN amount in the selected currency using the LIVE rate table. */
