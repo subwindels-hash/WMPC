@@ -64,7 +64,7 @@ function toSlides(config?: MarketplaceHomepageConfig['hero']): HeroSlide[] {
 }
 
 function HeroSkeleton() {
-  return <section aria-label="Loading marketplace promotions" className="relative min-h-[322px] overflow-hidden rounded-xl bg-[#1a0e05] shadow-lg"><div className="absolute inset-0 animate-pulse bg-gradient-to-r from-[#2a1608] via-[#1a0e05] to-[#3a1f0b]" /><div className="relative z-10 flex min-h-[322px] flex-col justify-center gap-4 px-6 sm:px-10"><div className="h-3 w-24 animate-pulse rounded bg-white/20" /><div className="h-8 w-64 max-w-full animate-pulse rounded bg-white/20 sm:h-10 sm:w-80" /><div className="h-3 w-48 animate-pulse rounded bg-white/15" /><div className="h-9 w-28 animate-pulse rounded-lg bg-white/25" /></div></section>;
+  return <section aria-label="Loading marketplace promotions" className="relative min-h-[240px] overflow-hidden rounded-xl bg-[#1a0e05] shadow-lg sm:h-[clamp(240px,40vh,340px)]"><div className="absolute inset-0 animate-pulse bg-gradient-to-r from-[#2a1608] via-[#1a0e05] to-[#3a1f0b]" /><div className="relative z-10 flex h-full min-h-[240px] flex-col justify-center gap-4 px-6 sm:px-10"><div className="h-3 w-24 animate-pulse rounded bg-white/20" /><div className="h-8 w-64 max-w-full animate-pulse rounded bg-white/20 sm:h-10 sm:w-80" /><div className="h-3 w-48 animate-pulse rounded bg-white/15" /><div className="h-9 w-28 animate-pulse rounded-lg bg-white/25" /></div></section>;
 }
 
 export function HeroCarousel({ config, loading = false }: { config?: MarketplaceHomepageConfig['hero']; loading?: boolean }) {
@@ -114,7 +114,7 @@ export default function MarketplaceHero({ categories, streams, vendors, config, 
   // Row 1: categories beside the slider. `between` (full width) sits under the slider,
   // before Live Now and Vendor subscriptions in row 3.
   return <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3">
-    <div className="grid w-full min-w-0 gap-3 md:grid-cols-[minmax(0,1fr)_200px] md:items-stretch"><HeroCarousel config={config} loading={loading}/><HeroAdBanners/></div>
+    <div className="grid w-full min-w-0 gap-3 md:grid-cols-[minmax(0,1fr)_280px] md:items-stretch lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_360px]"><HeroCarousel config={config} loading={loading}/><HeroAdBanners/></div>
     {between}
     <LiveNow streams={streams} loading={loading}/>
     <VendorSubscriptions vendors={vendors}/>
