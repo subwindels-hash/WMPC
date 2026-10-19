@@ -73,7 +73,7 @@ export function CommerceHero({ config, loading = false }: { config?: CommerceHer
 
   return (
     <section
-      className="relative flex flex-col overflow-hidden rounded-2xl bg-slate-950 shadow-lg"
+      className="flex flex-col"
       aria-roledescription="carousel"
       aria-label="Marketplace campaigns"
       onMouseEnter={() => setPaused(true)}
@@ -81,6 +81,7 @@ export function CommerceHero({ config, loading = false }: { config?: CommerceHer
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
     >
+      <div className="relative flex flex-col overflow-hidden rounded-2xl bg-slate-950 shadow-lg">
       <Image src={slide.image} alt={`${slide.heading} — featured products from trusted WMPC sellers`} fill priority sizes="(max-width: 1024px) 100vw, 94vw" className="object-cover object-center" />
       <div className="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-950/45 to-transparent" />
       <div className="relative z-10 flex min-h-[240px] flex-1 flex-col justify-center px-6 py-10 sm:px-10 sm:py-12 lg:px-14">
@@ -91,12 +92,13 @@ export function CommerceHero({ config, loading = false }: { config?: CommerceHer
           <Link href={slide.ctaUrl} className="mt-6 inline-flex max-w-full items-center gap-2 rounded-xl bg-white px-7 py-3 text-sm font-extrabold text-slate-900 shadow-lg transition hover:-translate-y-0.5 hover:bg-primary-50">{slide.ctaText}<MarketplaceIcon name="arrowRight" className="h-4 w-4" /></Link>
         </div>
       </div>
-      {/* Controls sit in a bar below the slide at every screen size. */}
-      <div className="relative z-20 flex items-center justify-center gap-3 border-t border-white/10 bg-black/40 px-6 py-2.5 backdrop-blur">
-        <button onClick={() => setIndex(value => (value - 1 + slides.length) % slides.length)} aria-label="Previous campaign" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/30"><MarketplaceIcon name="chevronLeft" className="h-4 w-4" /></button>
-        <div className="flex items-center gap-2">{slides.map((_, dot) => <button key={dot} onClick={() => setIndex(dot)} aria-label={`Show campaign ${dot + 1}`} aria-current={dot === index ? 'true' : undefined} className={`h-1.5 rounded-full transition-all ${dot === index ? 'w-6 bg-primary-400' : 'w-1.5 bg-white/50'}`} />)}</div>
-        <button onClick={() => setIndex(value => (value + 1) % slides.length)} aria-label="Next campaign" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/30"><MarketplaceIcon name="chevronRight" className="h-4 w-4" /></button>
-        <button onClick={() => setPaused(value => !value)} aria-label={paused ? 'Resume rotation' : 'Pause rotation'} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/30">{paused ? <MarketplaceIcon name="play" className="h-3.5 w-3.5" /> : <span className="flex gap-0.5"><span className="h-2.5 w-0.5 rounded bg-white" /><span className="h-2.5 w-0.5 rounded bg-white" /></span>}</button>
+      </div>
+      {/* Controls sit below the slide card at every screen size. */}
+      <div className="mt-2 flex items-center justify-center gap-3">
+        <button onClick={() => setIndex(value => (value - 1 + slides.length) % slides.length)} aria-label="Previous campaign" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:bg-slate-50"><MarketplaceIcon name="chevronLeft" className="h-4 w-4" /></button>
+        <div className="flex items-center gap-2">{slides.map((_, dot) => <button key={dot} onClick={() => setIndex(dot)} aria-label={`Show campaign ${dot + 1}`} aria-current={dot === index ? 'true' : undefined} className={`h-1.5 rounded-full transition-all ${dot === index ? 'w-6 bg-primary-600' : 'w-1.5 bg-slate-300'}`} />)}</div>
+        <button onClick={() => setIndex(value => (value + 1) % slides.length)} aria-label="Next campaign" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:bg-slate-50"><MarketplaceIcon name="chevronRight" className="h-4 w-4" /></button>
+        <button onClick={() => setPaused(value => !value)} aria-label={paused ? 'Resume rotation' : 'Pause rotation'} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:bg-slate-50">{paused ? <MarketplaceIcon name="play" className="h-3.5 w-3.5" /> : <span className="flex gap-0.5"><span className="h-2.5 w-0.5 rounded bg-white" /><span className="h-2.5 w-0.5 rounded bg-white" /></span>}</button>
       </div>
     </section>
   );
