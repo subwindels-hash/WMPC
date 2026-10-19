@@ -29,7 +29,7 @@ interface HeroSlide {
 const MARKETPLACE_SECTION_LABELS: Record<string, string> = {
   hero: 'Hero / Live / Subscriptions', nigeriaServices: 'Nigeria services (airtime & bills)', trust: 'Trust bar', foodVendors: 'Food vendors (quick order)',
   popularCategories: 'Popular categories', discoverBestSellers: 'Discover best sellers', featuredProducts: 'Featured products',
-  moreProducts: 'More products to explore', productPickForYou: 'Product pick for you', promotions: 'Promotional cards',
+  productPickForYou: 'Product pick for you', moreProducts: 'More products to explore', promotions: 'Promotional cards',
   upcomingEvents: 'Upcoming events & tickets', rfqRequest: 'Request for quotation (RFQ)', professionalServices: 'Professional services',
   topVendors: 'Top vendors', announcements: 'Announcements',
 };

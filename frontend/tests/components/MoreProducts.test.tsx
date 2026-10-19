@@ -54,16 +54,16 @@ describe('pickProductsForYou', () => {
     expect(products.map(p => p.id)).toEqual([1, 2]);
   });
 
-  it('places Product pick for you directly below More products to explore on MarketplaceHome', () => {
+  it('places Product pick for you directly above More products to explore on MarketplaceHome', () => {
     const home = fs.readFileSync(
       path.resolve('src/components/marketplace-home/MarketplaceHome.tsx'),
       'utf8',
     );
-    const moreIdx = home.indexOf('<MoreProducts');
+    const featuredIdx = home.indexOf('<FeaturedProducts');
     const pickIdx = home.indexOf('<ProductPickForYou');
-    const promoIdx = home.indexOf('<PromotionalCards');
-    expect(moreIdx).toBeGreaterThan(-1);
-    expect(pickIdx).toBeGreaterThan(moreIdx);
-    expect(promoIdx).toBeGreaterThan(pickIdx);
+    const moreIdx = home.indexOf('<MoreProducts');
+    expect(featuredIdx).toBeGreaterThan(-1);
+    expect(pickIdx).toBeGreaterThan(featuredIdx);
+    expect(moreIdx).toBeGreaterThan(pickIdx);
   });
 });
