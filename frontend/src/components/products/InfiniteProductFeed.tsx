@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import api from '@/lib/api';
 import { loadCustomerLocation } from '@/lib/cartStorage';
 import { appendUniqueProducts, useInfiniteScroll } from '@/hooks/useInfiniteScroll';
+import { shuffleProducts } from '@/lib/shuffleProducts';
 import type { Product } from '@/types/product.types';
 import ProductGrid from '@/components/products/ProductGrid';
 import styles from '@/components/marketplace/marketplace.module.css';
@@ -67,7 +68,7 @@ export default function InfiniteProductFeed({
       .then(res => {
         if (cancelled) return;
         const raw = Array.isArray(res.data?.data) ? (res.data.data as Product[]) : [];
-        const filtered = excludeProductId ? raw.filter(item => item.id !== excludeProductId) : raw;
+        const filtered = shuffleProducts(excludeProductId ? raw.filter(item => item.id !== excludeProductId) : raw);
         setItems(filtered);
         const meta = res.data?.meta?.pagination;
         setTotalPages(meta?.totalPages ?? 1);
@@ -116,7 +117,7 @@ export default function InfiniteProductFeed({
       .then(res => {
         if (controller.signal.aborted) return;
         const raw = Array.isArray(res.data?.data) ? (res.data.data as Product[]) : [];
-        const filtered = excludeProductId ? raw.filter(item => item.id !== excludeProductId) : raw;
+        const filtered = shuffleProducts(excludeProductId ? raw.filter(item => item.id !== excludeProductId) : raw);
         setItems(prev => appendUniqueProducts(prev, filtered));
         setLoadedPage(nextPage);
         const meta = res.data?.meta?.pagination;

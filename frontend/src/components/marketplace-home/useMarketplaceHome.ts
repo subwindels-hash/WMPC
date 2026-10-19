@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import api from '@/lib/api';
 import { useWalletBalance } from '@/hooks/useWalletBalance';
+import { shuffleProducts } from '@/lib/shuffleProducts';
 import type { Product } from '@/types/product.types';
 import type { HomeAnnouncement, HomeCategory, HomeLiveStream, MarketplaceHomeData } from './types';
 import { DEMO_ANNOUNCEMENTS, DEMO_CATEGORIES, DEMO_PRODUCTS, DEMO_STREAMS } from './demoData';
@@ -25,7 +26,7 @@ export function useMarketplaceHome() {
     async function load() {
       setLoading(true);
       const requests: Promise<unknown>[] = [
-        api.get('/storefront/feed', { params: { limit: 12, template: 'MARKETPLACE' } }),
+        api.get('/storefront/feed', { params: { limit: 24, template: 'MARKETPLACE' } }),
         api.get('/products/categories'),
         api.get('/livestreams', { params: { limit: 8 } }),
         api.get('/announcements', { params: { location: 'HOMEPAGE', limit: 6 } }),
@@ -39,7 +40,7 @@ export function useMarketplaceHome() {
       const categoryResponse = responseData(1);
       const streamResponse = responseData(2);
       const announcementResponse = responseData(3);
-      const products = Array.isArray(productResponse) && productResponse.length ? productResponse as Product[] : DEMO_PRODUCTS;
+      const products = shuffleProducts(Array.isArray(productResponse) && productResponse.length ? productResponse as Product[] : DEMO_PRODUCTS);
       const categories: HomeCategory[] = Array.isArray(categoryResponse) && categoryResponse.length
         ? (() => {
             const real = categoryResponse.map((category: any) => ({ ...category, icon: CATEGORY_ICONS[category.slug] ?? CATEGORY_ICONS[String(category.name).toLowerCase().split(/\s+/)[0]] ?? '◈' }));
@@ -52,7 +53,13 @@ export function useMarketplaceHome() {
       setData({ products, categories, streams, announcements, vendors: vendorsFromProducts(products), homepage: responseData(4) ?? null, walletBalance: null });
       setLoading(false);
     }
-    load().catch(() => { if (!cancelled) { setData({ ...initial, products: DEMO_PRODUCTS, categories: DEMO_CATEGORIES, streams: DEMO_STREAMS, announcements: DEMO_ANNOUNCEMENTS, vendors: vendorsFromProducts(DEMO_PRODUCTS) }); setLoading(false); } });
+    load().catch(() => {
+      if (!cancelled) {
+        const fallbackProducts = shuffleProducts(DEMO_PRODUCTS);
+        setData({ ...initial, products: fallbackProducts, categories: DEMO_CATEGORIES, streams: DEMO_STREAMS, announcements: DEMO_ANNOUNCEMENTS, vendors: vendorsFromProducts(fallbackProducts) });
+        setLoading(false);
+      }
+    });
     return () => { cancelled = true; };
   }, []);
 

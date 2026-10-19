@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import api from '@/lib/api';
 import { appendUniqueProducts, useInfiniteScroll } from '@/hooks/useInfiniteScroll';
+import { shuffleProducts } from '@/lib/shuffleProducts';
 import type { Product } from '@/types/product.types';
 import { useSelector } from 'react-redux';
 import type { RootState } from '@/store';
@@ -39,7 +40,7 @@ export default function VendorProductsPage() {
     const timer = setTimeout(() => {
       api.get('/products', { signal: controller.signal, params: { search: search || undefined, productType: type || undefined, vendorId, page: 1, limit: 20 } }).then(res => {
         if (!cancelled) {
-          setProducts(Array.isArray(res.data?.data) ? res.data.data : []);
+          setProducts(Array.isArray(res.data?.data) ? shuffleProducts(res.data.data as Product[]) : []);
           setMeta(res.data.meta?.pagination ?? { total: res.data?.data?.length ?? 0, totalPages: 1 });
         }
       }).catch(() => {
@@ -70,7 +71,7 @@ export default function VendorProductsPage() {
       params: { search: search || undefined, productType: type || undefined, vendorId, page: nextPage, limit: 20 },
     }).then(res => {
       if (controller.signal.aborted) return;
-      const incoming = Array.isArray(res.data?.data) ? (res.data.data as Product[]) : [];
+      const incoming = Array.isArray(res.data?.data) ? shuffleProducts(res.data.data as Product[]) : [];
       setProducts(prev => appendUniqueProducts(prev, incoming));
       setLoadedPage(nextPage);
       const pagination = res.data?.meta?.pagination;

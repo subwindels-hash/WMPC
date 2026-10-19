@@ -228,7 +228,13 @@ export async function getStorefrontFeed(opts: {
 
   const cached = shuffleCache.get(key);
   if (cached && cached.expiresAt > Date.now()) {
-    return { items: cached.orderedIds.map((id) => cached.byId.get(id)!).slice(0, limit), shuffled: true };
+    const pool = cached.orderedIds.map((id) => cached.byId.get(id)!).filter(Boolean);
+    const reshuffled = weightedShuffle(
+      pool,
+      Math.random,
+      (product) => seasonalMultiplier(product as never, opts.template),
+    ).slice(0, limit);
+    return { items: reshuffled, shuffled: true };
   }
 
   let products = await prisma.product.findMany({
@@ -267,19 +273,21 @@ export async function getStorefrontFeed(opts: {
   }
 
   // Seasonal templates weight matching inventory to the top of the feed.
-  const shuffled = weightedShuffle(
-    products as unknown as WeightableProduct[],
-    Math.random,
-    (product) => seasonalMultiplier(product as never, opts.template),
-  ).slice(0, limit);
+  const pool = products as unknown as (WeightableProduct & Record<string, unknown>)[];
   const byId = new Map<number, WeightableProduct & Record<string, unknown>>();
-  for (const p of shuffled) byId.set((p as { id: number }).id, p as WeightableProduct & Record<string, unknown>);
+  for (const p of pool) byId.set((p as { id: number }).id, p);
 
   shuffleCache.set(key, {
-    orderedIds: shuffled.map((p) => (p as { id: number }).id),
+    orderedIds: pool.map((p) => (p as { id: number }).id),
     byId,
     expiresAt: Date.now() + SHUFFLE_CACHE_TTL_MS,
   });
+
+  const shuffled = weightedShuffle(
+    pool,
+    Math.random,
+    (product) => seasonalMultiplier(product as never, opts.template),
+  ).slice(0, limit);
 
   return { items: shuffled as (WeightableProduct & Record<string, unknown>)[], shuffled: true };
   });

@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState, type RefObject } from 'react';
 import Link from 'next/link';
+import { shuffleProducts } from '@/lib/shuffleProducts';
 import type { Product } from '@/types/product.types';
 import { MarketplaceProductCard, ProductSkeletons } from './FeaturedMarketplace';
 
@@ -52,7 +53,7 @@ function ScrollButton({ direction, label, onClick }: { direction: 'left' | 'righ
 
 export default function DiscoverBestSellers({ products, loading }: { products: Product[]; loading: boolean }) {
   const [selection, setSelection] = useState<CatalogSelectionKey>('bestSellers');
-  const items = useMemo(() => selectCatalogProducts(products, selection), [products, selection]);
+  const items = useMemo(() => shuffleProducts(selectCatalogProducts(products, selection)), [products, selection]);
   const tabsRef = useRef<HTMLDivElement>(null);
   const productsRef = useRef<HTMLDivElement>(null);
 

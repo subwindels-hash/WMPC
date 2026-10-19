@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import api from '@/lib/api';
 import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
+import { shuffleProducts } from '@/lib/shuffleProducts';
 import type { Product } from '@/types/product.types';
 import { MarketplaceProductCard, ProductSkeletons } from './FeaturedMarketplace';
 
@@ -54,7 +55,7 @@ export default function ProductPickForYou({ products, loading }: { products: Pro
   }, [isAuthenticated]);
 
   const items = useMemo(
-    () => (personalized && personalized.length > 0 ? personalized.slice(0, MAX_PRODUCTS) : pickProductsForYou(products)),
+    () => shuffleProducts(personalized && personalized.length > 0 ? personalized : pickProductsForYou(products, products.length)).slice(0, MAX_PRODUCTS),
     [personalized, products],
   );
 

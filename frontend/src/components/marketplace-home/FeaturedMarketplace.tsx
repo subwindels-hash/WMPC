@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useDispatch, useSelector } from 'react-redux';
@@ -8,6 +8,7 @@ import type { RootState } from '@/store';
 import { addToCart } from '@/store/cartSlice';
 import api from '@/lib/api';
 import { formatNaira } from '@/lib/constants';
+import { shuffleProducts } from '@/lib/shuffleProducts';
 import MarketplaceIcon from './MarketplaceIcon';
 import type { Product } from '@/types/product.types';
 import type { HomeAnnouncement } from './types';
@@ -42,7 +43,8 @@ export function MarketplaceProductCard({ product }: { product: Product }) {
 export function ProductSkeletons() { return <div className="flex gap-2 overflow-hidden">{Array.from({ length: 6 }).map((_, index) => <div key={index} className="min-w-[158px] flex-1 overflow-hidden rounded-xl border border-slate-200"><div className="aspect-square animate-pulse bg-slate-100"/><div className="space-y-2 p-3"><div className="h-3 animate-pulse rounded bg-slate-100"/><div className="h-3 w-2/3 animate-pulse rounded bg-slate-100"/><div className="h-2 w-1/2 animate-pulse rounded bg-slate-100"/></div></div>)}</div>; }
 
 export function FeaturedProducts({ products, loading }: { products: Product[]; loading: boolean }) {
-  return <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4"><div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-extrabold text-slate-900">Featured Products</h2><Link href="/products" className="text-[10px] font-bold text-primary-700">View All</Link></div>{loading ? <ProductSkeletons/> : products.length ? <div className="flex snap-x gap-2 overflow-x-auto pb-2 sm:grid sm:grid-cols-3 sm:overflow-visible lg:grid-cols-6">{products.slice(0, 6).map(product => <MarketplaceProductCard key={product.id} product={product}/>)}</div> : <div className="rounded-xl bg-slate-50 py-16 text-center"><span className="text-3xl">🛍️</span><p className="mt-2 text-xs font-bold text-slate-700">No featured products yet</p><p className="text-[10px] text-slate-500">Published marketplace products will appear here.</p></div>}</section>;
+  const featured = useMemo(() => shuffleProducts(products).slice(0, 6), [products]);
+  return <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4"><div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-extrabold text-slate-900">Featured Products</h2><Link href="/products" className="text-[10px] font-bold text-primary-700">View All</Link></div>{loading ? <ProductSkeletons/> : featured.length ? <div className="flex snap-x gap-2 overflow-x-auto pb-2 sm:grid sm:grid-cols-3 sm:overflow-visible lg:grid-cols-6">{featured.map(product => <MarketplaceProductCard key={product.id} product={product}/>)}</div> : <div className="rounded-xl bg-slate-50 py-16 text-center"><span className="text-3xl">🛍️</span><p className="mt-2 text-xs font-bold text-slate-700">No featured products yet</p><p className="text-[10px] text-slate-500">Published marketplace products will appear here.</p></div>}</section>;
 }
 
 function shortDate(value?: string) { return value ? new Date(value).toLocaleDateString('en-NG', { month: 'short', day: 'numeric', year: 'numeric' }) : ''; }

@@ -6,6 +6,7 @@ import Link from 'next/link';
 import api from '@/lib/api';
 import { loadCustomerLocation } from '@/lib/cartStorage';
 import { appendUniqueProducts, useInfiniteScroll } from '@/hooks/useInfiniteScroll';
+import { shuffleProducts } from '@/lib/shuffleProducts';
 import type { Product, ProductCategory } from '@/types/product.types';
 import ProductGrid from '@/components/products/ProductGrid';
 import { catalogQuery } from './catalogQuery';
@@ -93,7 +94,8 @@ export default function ProductCatalog({ vendorId }: { vendorId?: number }) {
     api.get('/search', { signal: controller.signal, params: { ...request, ...(location?.country ? { country: location.country } : {}), ...(location?.state ? { state: location.state } : {}), ...(location?.city ? { city: location.city } : {}) } }).then(res => {
       if (cancelled) return;
       if (!Array.isArray(res.data?.data)) throw new Error('Invalid catalog response');
-      setItems(res.data.data);
+      const rows = request.sort === 'relevance' ? shuffleProducts(res.data.data as Product[]) : (res.data.data as Product[]);
+      setItems(rows);
       const meta = res.data.meta?.pagination;
       setPagination({ total: meta?.total ?? res.data.data.length, totalPages: meta?.totalPages ?? 1 });
       setToken(res.data.meta?.searchTrackingToken ?? null);
@@ -127,7 +129,8 @@ export default function ProductCatalog({ vendorId }: { vendorId?: number }) {
       },
     }).then(res => {
       if (controller.signal.aborted) return;
-      const incoming = Array.isArray(res.data?.data) ? (res.data.data as Product[]) : [];
+      const raw = Array.isArray(res.data?.data) ? (res.data.data as Product[]) : [];
+      const incoming = request.sort === 'relevance' ? shuffleProducts(raw) : raw;
       setItems(prev => appendUniqueProducts(prev, incoming));
       setLoadedPage(nextPage);
       const meta = res.data?.meta?.pagination;

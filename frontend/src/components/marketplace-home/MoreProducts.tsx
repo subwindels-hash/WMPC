@@ -2,6 +2,7 @@
 
 import { useMemo, useRef } from 'react';
 import Link from 'next/link';
+import { shuffleProducts } from '@/lib/shuffleProducts';
 import type { Product } from '@/types/product.types';
 import { MarketplaceProductCard, ProductSkeletons } from './FeaturedMarketplace';
 
@@ -15,7 +16,7 @@ export function newestProducts(products: Product[], limit = MAX_PRODUCTS): Produ
 }
 
 export default function MoreProducts({ products, loading }: { products: Product[]; loading: boolean }) {
-  const items = useMemo(() => newestProducts(products), [products]);
+  const items = useMemo(() => shuffleProducts(newestProducts(products, products.length)).slice(0, MAX_PRODUCTS), [products]);
   const railRef = useRef<HTMLDivElement>(null);
   const scroll = (direction: -1 | 1) => railRef.current?.scrollBy({ left: direction * 320, behavior: 'smooth' });
 

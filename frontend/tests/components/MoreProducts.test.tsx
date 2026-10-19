@@ -3,6 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { newestProducts } from '@/components/marketplace-home/MoreProducts';
 import { pickProductsForYou } from '@/components/marketplace-home/ProductPickForYou';
+import { shuffleProducts } from '@/lib/shuffleProducts';
 import type { Product } from '@/types/product.types';
 
 const base = (over: Partial<Product>): Product => ({
@@ -65,5 +66,21 @@ describe('pickProductsForYou', () => {
     expect(featuredIdx).toBeGreaterThan(-1);
     expect(pickIdx).toBeGreaterThan(featuredIdx);
     expect(moreIdx).toBeGreaterThan(pickIdx);
+  });
+});
+
+describe('shuffleProducts', () => {
+  it('returns a permutation without mutating the input and produces fresh orderings across refreshes', () => {
+    const items = Array.from({ length: 12 }, (_, idx) => base({ id: idx + 1 }));
+    const originalIds = items.map(item => item.id);
+    const seenOrders = new Set<string>();
+    for (let run = 0; run < 12; run++) {
+      const shuffled = shuffleProducts(items);
+      expect(shuffled).toHaveLength(items.length);
+      expect(new Set(shuffled.map(item => item.id))).toEqual(new Set(originalIds));
+      seenOrders.add(shuffled.map(item => item.id).join(','));
+    }
+    expect(items.map(item => item.id)).toEqual(originalIds);
+    expect(seenOrders.size).toBeGreaterThan(1);
   });
 });
