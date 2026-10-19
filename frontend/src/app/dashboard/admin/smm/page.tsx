@@ -11,12 +11,19 @@ import toast from 'react-hot-toast';
 import { formatNaira, formatDate } from '@/lib/constants';
 
 // ============================================================
-// SMM Service Management (admin)
+// SMM Service Management (admin) — the social media services section
 //
 // The WMPC replacement for the legacy SmartPanel PHP admin screens
 // (admin/provider.php + admin/services.php + admin/order.php), rebuilt as a
 // Next.js client page talking to /api/v1/smm/admin/*. Provider API keys are
 // write-only: the API never returns them, only whether one is stored.
+//
+// Deletion (a provider, or the whole service catalog) is confirmation-carrying:
+// the dialog first asks the API what depends on the rows (orders, live
+// subscriptions, custom rates, favourites), shows the server's own verdict for
+// "deactivate" vs "delete permanently", and only then lets the admin echo the
+// required phrase. Orders, wallet balances and ledger history are never part of
+// the deletion — the backend refuses a permanent delete that would strand them.
 // ============================================================
 
 interface Provider {
@@ -38,6 +45,38 @@ interface AdminOrder {
 interface Stats {
   byStatus: Array<{ status: string; count: number; volume: number }>;
   activeProviders: number; enabledServices: number; deliveredRevenue: number;
+}
+
+/**
+ * What a destructive action would reach, and the server's own verdict on each
+ * mode. The impact preview comes from the API rather than being guessed here,
+ * so the confirmation dialog can never understate the blast radius.
+ */
+interface DeletionDecision {
+  mode: 'archive' | 'hard';
+  allowed: boolean;
+  code: string;
+  message: string;
+  servicesToDelete: number;
+  servicesToDisable: number;
+  subscriptionsToPause: number;
+  ordersPreserved: number;
+}
+interface DeletionImpact {
+  scope: { kind: 'provider' | 'catalog'; providerId: number | null; providerCode: string | null; providerName: string | null };
+  impact: {
+    services: number; enabledServices: number; ordersTotal: number; ordersActive: number;
+    activeSubscriptions: number; customersAffected: number; favorites: number; userPrices: number;
+    billedVolume: number; servicesPinned: number; providers: number; blockedByOtherTenant: number;
+  };
+  summary: string;
+  requiredConfirmation: string;
+  decisions: { archive: DeletionDecision; hard: DeletionDecision };
+}
+interface DeletionTarget {
+  kind: 'provider' | 'catalog';
+  providerId?: number;
+  providerName?: string;
 }
 
 const STATUS_STYLE: Record<string, string> = {
@@ -73,6 +112,15 @@ function SmmServiceManagement() {
   const [draft, setDraft] = useState({ ...emptyDraft });
   const [search, setSearch] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
+  // Destructive management (delete provider / delete all services). The dialog
+  // is driven by the server's impact preview, a chosen mode and a typed
+  // confirmation — never by a bare window.confirm().
+  const [deletion, setDeletion] = useState<DeletionTarget | null>(null);
+  const [deletionImpact, setDeletionImpact] = useState<DeletionImpact | null>(null);
+  const [deletePermanently, setDeletePermanently] = useState(false);
+  const [confirmText, setConfirmText] = useState('');
+  const [deleteReason, setDeleteReason] = useState('');
+  const [deleteAcknowledged, setDeleteAcknowledged] = useState(false);
 
   const load = useCallback(async () => {
     const [p, s, o, st] = await Promise.all([
@@ -152,6 +200,79 @@ function SmmServiceManagement() {
       load();
     } catch (err) { failure(err, 'Status sweep failed'); } finally { setBusy(null); }
   }
+
+  // ---- Destructive management ------------------------------------------------
+
+  function resetDeletion() {
+    setDeletion(null);
+    setDeletionImpact(null);
+    setDeletePermanently(false);
+    setConfirmText('');
+    setDeleteReason('');
+    setDeleteAcknowledged(false);
+  }
+
+  /** Ask the server what this delete would actually reach before asking twice. */
+  async function openDeletion(target: DeletionTarget) {
+    resetDeletion();
+    setDeletion(target);
+    setBusy('impact');
+    try {
+      const url = target.kind === 'provider'
+        ? `/smm/admin/providers/${target.providerId}/impact`
+        : '/smm/admin/services/impact';
+      const res = await api.get(url);
+      const payload = (res.data?.data ?? null) as DeletionImpact | null;
+      setDeletionImpact(payload);
+      // Default to the action the admin asked for when the server says it is
+      // possible; fall back to deactivating when orders or subscriptions still
+      // need the rows. The typed phrase and the acknowledgement gate either one.
+      if (payload) setDeletePermanently(Boolean(payload.decisions?.hard?.allowed));
+    } catch (err) {
+      failure(err, 'Could not load the deletion preview');
+      setDeletion(null);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function confirmDeletion() {
+    if (!deletion || !deletionImpact) return;
+    const mode = deletePermanently ? 'hard' : 'archive';
+    const decision = deletePermanently ? deletionImpact.decisions.hard : deletionImpact.decisions.archive;
+    if (!decision.allowed) { toast.error(decision.message); return; }
+    setBusy('delete');
+    try {
+      const url = deletion.kind === 'provider'
+        ? `/smm/admin/providers/${deletion.providerId}`
+        : '/smm/admin/services';
+      const res = await api.delete(url, {
+        data: {
+          confirmation: confirmText.trim(),
+          mode,
+          ...(deleteReason.trim() ? { reason: deleteReason.trim() } : {}),
+        },
+      });
+      const message = res.data?.data?.message;
+      toast.success(message || (mode === 'hard' ? 'Deleted permanently' : 'Deactivated'));
+      resetDeletion();
+      await load();
+    } catch (err) {
+      // The API explains refusals (in-flight orders, history, tenant scope) —
+      // surface that verbatim instead of a generic failure. The dialog stays
+      // open so the admin can read it and act again.
+      failure(err, 'Delete failed — nothing was changed');
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const deleteDecision = deletionImpact
+    ? (deletePermanently ? deletionImpact.decisions.hard : deletionImpact.decisions.archive)
+    : null;
+  const confirmationGiven = !!deletionImpact
+    && confirmText.trim().toUpperCase() === deletionImpact.requiredConfirmation.toUpperCase();
+  const canDelete = !!deleteDecision && deleteDecision.allowed && confirmationGiven && deleteAcknowledged && busy !== 'delete';
 
   const visibleServices = services.filter((service) =>
     !search.trim() || `${service.name} ${service.category}`.toLowerCase().includes(search.trim().toLowerCase())
@@ -246,6 +367,14 @@ function SmmServiceManagement() {
                         defaultMarkupPct: String(provider.defaultMarkupPct), timeoutMs: String(provider.timeoutMs),
                         description: provider.description ?? '',
                       })}>Edit</Button>
+                      <Button
+                        size="sm"
+                        variant="danger"
+                        onClick={() => openDeletion({ kind: 'provider', providerId: provider.id, providerName: provider.name })}
+                        title="Delete provider — asks for confirmation and shows the impact first"
+                      >
+                        Delete
+                      </Button>
                     </td>
                   </tr>
                 ))}
@@ -258,7 +387,17 @@ function SmmServiceManagement() {
         <Card>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-lg font-semibold text-gray-900">Service catalog ({visibleServices.length})</h2>
-            <Input label="" placeholder="Search services…" value={search} onChange={(e) => setSearch(e.target.value)} />
+            <div className="flex flex-wrap items-center gap-3">
+              <Input label="" placeholder="Search services…" value={search} onChange={(e) => setSearch(e.target.value)} />
+              <Button
+                size="sm"
+                variant="danger"
+                onClick={() => openDeletion({ kind: 'catalog' })}
+                title="Delete every social media service — asks for an explicit confirmation first"
+              >
+                Delete all services
+              </Button>
+            </div>
           </div>
           <div className="max-h-[28rem] overflow-auto">
             <table className="min-w-full text-sm">
@@ -318,6 +457,149 @@ function SmmServiceManagement() {
             </table>
           </div>
         </Card>
+
+        {deletion && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+            role="presentation"
+            onClick={(e) => { if (e.target === e.currentTarget && busy !== 'delete') resetDeletion(); }}
+          >
+            <div
+              className="max-h-[92vh] w-full max-w-2xl overflow-y-auto"
+              role="dialog"
+              aria-modal="true"
+              aria-label={deletion.kind === 'provider' ? 'Delete social media provider' : 'Delete all social media services'}
+            >
+              <Card className="space-y-4 p-6">
+                <div>
+                  <h3 className="text-lg font-bold text-gray-900">
+                    {deletion.kind === 'provider'
+                      ? `Delete provider — ${deletion.providerName ?? `#${deletion.providerId}`}`
+                      : 'Delete all social media services'}
+                  </h3>
+                  <p className="mt-1 text-sm text-gray-600">
+                    {deletion.kind === 'provider'
+                      ? 'This removes a service provider and, if you choose a permanent delete, the catalog rows synced from it.'
+                      : 'This clears the social media service catalog customers order from. Providers stay; only their service rows are affected.'}
+                  </p>
+                </div>
+
+                {busy === 'impact' || !deletionImpact ? (
+                  <p className="py-6 text-center text-sm text-gray-500">Checking what depends on this…</p>
+                ) : (
+                  <>
+                    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                      {[
+                        { label: 'Services', value: `${deletionImpact.impact.services}`, note: `${deletionImpact.impact.enabledServices} enabled` },
+                        { label: 'Orders', value: `${deletionImpact.impact.ordersTotal}`, note: `${deletionImpact.impact.ordersActive} in flight` },
+                        { label: 'Customers', value: `${deletionImpact.impact.customersAffected}`, note: `${deletionImpact.impact.activeSubscriptions} live subs` },
+                        { label: 'Billed', value: formatNaira(deletionImpact.impact.billedVolume), note: 'history kept' },
+                      ].map((cell) => (
+                        <div key={cell.label} className="rounded-lg border border-gray-200 p-2">
+                          <p className="text-xs uppercase text-gray-500">{cell.label}</p>
+                          <p className="text-lg font-bold text-gray-900">{cell.value}</p>
+                          <p className="text-xs text-gray-500">{cell.note}</p>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="rounded-lg bg-gray-50 p-3 text-sm text-gray-700">
+                      <p className="font-medium">What this affects</p>
+                      <p className="mt-1 text-gray-600">{deletionImpact.summary}</p>
+                      <ul className="mt-2 space-y-1 text-xs text-gray-600">
+                        <li>• Orders, wallet balances and ledger entries are <strong>never</strong> deleted — they stay as the financial record of what was sold.</li>
+                        <li>• A service an order or subscription still points at cannot be physically removed; it is switched off instead.</li>
+                        <li>• {deletionImpact.impact.favorites} favourite(s) and {deletionImpact.impact.userPrices} custom rate(s) reference these services.</li>
+                        {deletionImpact.impact.blockedByOtherTenant > 0 && (
+                          <li className="text-amber-700">
+                            • {deletionImpact.impact.blockedByOtherTenant} row(s) belong to another tenant and are out of this account’s reach.
+                          </li>
+                        )}
+                      </ul>
+                    </div>
+
+                    <div className="space-y-2">
+                      {(['archive', 'hard'] as const).map((mode) => {
+                        const decision = mode === 'hard' ? deletionImpact.decisions.hard : deletionImpact.decisions.archive;
+                        const selected = (mode === 'hard') === deletePermanently;
+                        const title = mode === 'archive' ? 'Deactivate (recommended, reversible)' : 'Delete permanently';
+                        const detail = decision.allowed ? decision.message : `Not available: ${decision.message}`;
+                        return (
+                          <label
+                            key={mode}
+                            className={`block cursor-pointer rounded-lg border p-3 text-sm ${selected ? 'border-primary-500 bg-primary-50' : 'border-gray-200'} ${decision.allowed ? '' : 'opacity-70'}`}
+                          >
+                            <input
+                              type="radio"
+                              name="smm-deletion-mode"
+                              className="mr-2 align-top"
+                              checked={selected}
+                              disabled={!decision.allowed}
+                              onChange={() => { setDeletePermanently(mode === 'hard'); setDeleteAcknowledged(false); }}
+                            />
+                            <span className="font-medium text-gray-900">{title}</span>
+                            <span className={`mt-1 block text-xs ${decision.allowed ? 'text-gray-600' : 'text-red-700'}`}>{detail}</span>
+                            {mode === 'hard' && decision.allowed && (
+                              <span className="mt-1 block text-xs font-medium text-red-700">
+                                Physically removes {decision.servicesToDelete} service row(s)
+                                {deletion.kind === 'provider' ? ' and the provider itself' : ''};
+                                {' '}{decision.servicesToDisable} pinned by history are switched off instead. Cannot be undone.
+                              </span>
+                            )}
+                          </label>
+                        );
+                      })}
+                    </div>
+
+                    {deleteDecision?.allowed && deletePermanently && (
+                      <Input
+                        label="Reason (recorded in the audit trail)"
+                        value={deleteReason}
+                        onChange={(e) => setDeleteReason(e.target.value)}
+                        placeholder="e.g. provider contract ended, catalog re-sourced"
+                      />
+                    )}
+
+                    <Input
+                      label={`Type ${deletionImpact.requiredConfirmation || 'the provider code'} to confirm`}
+                      value={confirmText}
+                      onChange={(e) => setConfirmText(e.target.value)}
+                      placeholder={deletionImpact.requiredConfirmation}
+                    />
+
+                    <label className="flex items-start gap-2 text-sm text-gray-700">
+                      <input
+                        type="checkbox"
+                        className="mt-1"
+                        checked={deleteAcknowledged}
+                        onChange={(e) => setDeleteAcknowledged(e.target.checked)}
+                      />
+                      <span>
+                        {deletePermanently
+                          ? `I understand ${deleteDecision?.servicesToDelete ?? 0} row(s) will be deleted permanently and cannot be restored.`
+                          : 'I understand the affected services disappear from the customer catalog until this is undone.'}
+                      </span>
+                    </label>
+
+                    <div className="flex flex-wrap items-center justify-end gap-2">
+                      <Button variant="secondary" onClick={resetDeletion} disabled={busy === 'delete'}>Cancel</Button>
+                      <Button variant="danger" onClick={confirmDeletion} disabled={!canDelete}>
+                        {busy === 'delete' ? 'Working…' : deletePermanently ? 'Delete permanently' : 'Deactivate'}
+                      </Button>
+                    </div>
+                    {!confirmationGiven && (
+                      <p className="text-right text-xs text-gray-500">
+                        {deleteDecision?.allowed
+                          ? 'Type the confirmation phrase exactly to enable this action.'
+                          : 'Choose an available option to continue.'}
+                      </p>
+                    )}
+                  </>
+                )}
+              </Card>
+            </div>
+          </div>
+        )}
       </div>
     </DashboardLayout>
   );

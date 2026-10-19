@@ -46,6 +46,13 @@ router.post('/admin/providers/:id/sync-services', requireRoles('ADMIN', 'SUPER_A
 router.post('/admin/providers/:id/sync-balance', requireRoles('ADMIN', 'SUPER_ADMIN'), smmController.adminSyncProviderBalance);
 router.get('/admin/services', requireRoles('ADMIN', 'SUPER_ADMIN'), smmController.adminListServices);
 router.patch('/admin/services/:id', requireRoles('ADMIN', 'SUPER_ADMIN'), smmController.adminUpdateService);
+// Destructive catalog management. Both are ADMIN/SUPER_ADMIN only, both need an
+// echoed confirmation, and `GET …/impact` is the read-only preview the admin
+// console shows *before* asking for one.
+router.get('/admin/providers/:id/impact', requireRoles('ADMIN', 'SUPER_ADMIN'), smmController.adminProviderDeletionImpact);
+router.delete('/admin/providers/:id', requireRoles('ADMIN', 'SUPER_ADMIN'), smmController.adminDeleteProvider);
+router.get('/admin/services/impact', requireRoles('ADMIN', 'SUPER_ADMIN'), smmController.adminCatalogDeletionImpact);
+router.delete('/admin/services', requireRoles('ADMIN', 'SUPER_ADMIN'), smmController.adminDeleteAllServices);
 router.get('/admin/orders', requireRoles('ADMIN', 'SUPER_ADMIN'), smmController.adminListOrders);
 router.get('/admin/stats', requireRoles('ADMIN', 'SUPER_ADMIN'), smmController.adminStats);
 router.post('/admin/sweep', requireRoles('ADMIN', 'SUPER_ADMIN'), smmController.adminRunSweep);

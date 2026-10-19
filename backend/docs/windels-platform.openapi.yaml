@@ -29790,6 +29790,52 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/smm/admin/providers/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    delete:
+      operationId: smmPanel_adminDeleteProvider
+      summary: Admin delete provider
+      tags: [Smm Panel]
+      description: Handled by smmPanel.controller.adminDeleteProvider
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/smm/admin/providers/{id}/impact:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: smmPanel_adminProviderDeletionImpact
+      summary: Admin provider deletion impact
+      tags: [Smm Panel]
+      description: Handled by smmPanel.controller.adminProviderDeletionImpact
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/smm/admin/providers/{id}/sync-balance:
     parameters:
       - name: id
@@ -29852,6 +29898,39 @@ paths:
       summary: Admin list services
       tags: [Smm Panel]
       description: Handled by smmPanel.controller.adminListServices
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    delete:
+      operationId: smmPanel_adminDeleteAllServices
+      summary: Admin delete all services
+      tags: [Smm Panel]
+      description: Handled by smmPanel.controller.adminDeleteAllServices
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/smm/admin/services/impact:
+    get:
+      operationId: smmPanel_adminCatalogDeletionImpact
+      summary: Admin catalog deletion impact
+      tags: [Smm Panel]
+      description: Handled by smmPanel.controller.adminCatalogDeletionImpact
       x-schema-derived: false
       x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:

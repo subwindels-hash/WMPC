@@ -32,6 +32,18 @@ import {
   type SmmOrderStatusName,
   type SmmServiceKindName,
 } from './smm/smmRules.js';
+import {
+  assertDeletionCounts,
+  confirmationMatches,
+  describeSmmImpact,
+  resolveBulkServiceDeletion,
+  resolveProviderDeletion,
+  SMM_ACTIVE_ORDER_STATUSES,
+  SMM_BULK_SERVICE_CONFIRMATION,
+  type SmmDeletionDecision,
+  type SmmDeletionImpact,
+  type SmmDeletionMode,
+} from './smm/smmDeletionRules.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -471,6 +483,554 @@ export async function updateService(adminId: number, serviceId: number, input: U
     await recordAdminAudit(adminId, 'smm_service_update', 'smm_services', serviceId, { ...input });
     return serviceView(saved);
   });
+}
+
+// ---- Deletion: providers and the service catalog -------------------------
+//
+// Two destructive admin actions, both deliberately over-specified:
+//
+//   • DELETE /smm/admin/providers/:id   one provider and its synced catalog
+//   • DELETE /smm/admin/services        the whole social media catalog
+//
+// Each runs as `archive` (reversible) or `hard` (guarded), and neither can
+// reach an order, a wallet or a ledger row. The decision table lives in
+// smm/smmDeletionRules.ts; the counts it needs are computed here, inside the
+// same transaction that performs the write, so a preview can never act as a
+// permission slip for a state the database has already moved past.
+//
+// Two rules make this safe rather than merely convenient:
+//   1. no cascade is ever relied on — dependants are removed explicitly, each
+//      `deleteMany` carrying the dependency that would make it unsafe, and the
+//      affected-row count is verified against the preview (a mismatch throws,
+//      and `withTenantContext` rolls the whole transaction back);
+//   2. the write runs on the platform context (an SMM catalog is
+//      platform-global, and a tenant GUC could not see every order pinning a
+//      row), so the actor's own tenant boundary is re-asserted explicitly by
+//      `actorTenantFilter` instead of being assumed from RLS.
+
+export type SmmDeletionScopeKind = 'provider' | 'catalog';
+
+export interface SmmDeletionImpactView extends SmmDeletionImpact {
+  /** Provider rows in scope. */
+  providers: number;
+  providerIds: number[];
+  /**
+   * Rows in scope that this actor's tenant may physically remove. Anything
+   * above that is reported as blocked rather than silently deleted.
+   */
+  blockedByOtherTenant: number;
+}
+
+export interface SmmDeletionPreview {
+  scope: {
+    kind: SmmDeletionScopeKind;
+    providerId: number | null;
+    providerCode: string | null;
+    providerName: string | null;
+  };
+  impact: SmmDeletionImpactView;
+  summary: string;
+  /** The exact phrase the caller must echo back; the UI shows it verbatim. */
+  requiredConfirmation: string;
+  /** Pre-computed verdict for both modes, so the UI cannot re-derive it. */
+  decisions: { archive: SmmDeletionDecision; hard: SmmDeletionDecision };
+  /** A preview never mutates. Asserted by the type, not by prose. */
+  destructive: false;
+}
+
+export interface SmmDeletionResult {
+  scope: { kind: SmmDeletionScopeKind; providerId: number | null };
+  mode: SmmDeletionMode;
+  deleted: { providers: number; services: number; favorites: number; userPrices: number; subscriptions: number };
+  disabled: { services: number; subscriptionsPaused: number; providers: number };
+  /** Order rows left exactly as they were, and the money they represent. */
+  ordersPreserved: number;
+  billedVolumePreserved: number;
+  /** Provider credential destroyed (hard delete only); archive keeps it. */
+  secretRemoved: boolean;
+  /** Providers whose denormalized `service_count` was refreshed. */
+  serviceCountsRefreshed: number[];
+  message: string;
+}
+
+export interface DeletionScope {
+  kind: SmmDeletionScopeKind;
+  providerId: number | null;
+  /** Every service hanging off the target — what a cascade could have eaten. */
+  scanServiceWhere: Prisma.SmmServiceWhereInput;
+  /** The subset this actor's tenant may write. */
+  writeServiceWhere: Prisma.SmmServiceWhereInput;
+  /** Provider rows the actor may write (empty id filter for a catalog wipe). */
+  writeProviderWhere: Prisma.SmmProviderWhereInput;
+  /** Count orders by their provider snapshot too — true only for a provider delete. */
+  includeProviderOrders: boolean;
+}
+
+/**
+ * The actor's own tenant boundary, mirrored by hand because the destructive
+ * transaction deliberately runs above it: a non-super admin may only reach rows
+ * stamped with their tenant, exactly as RLS would have allowed.
+ *
+ * MUST be evaluated while the caller's own request context is still ambient —
+ * inside `withTenantContext(smmPlatformContext(), …)` the store reports the
+ * platform identity instead, and the boundary would silently vanish. The scope
+ * builders below are therefore called *before* the transaction opens.
+ */
+function actorTenantFilter(): { tenant_id?: number | null } {
+  const actor = getServiceContext('smmPanel.service');
+  if (actor.platformRole === 'SUPER_ADMIN') return {};
+  return { tenant_id: actor.tenantId ?? null };
+}
+
+export function providerDeletionScope(providerId: number): DeletionScope {
+  const tenant = actorTenantFilter();
+  return {
+    kind: 'provider',
+    providerId,
+    scanServiceWhere: { provider_id: providerId },
+    writeServiceWhere: { ...tenant, provider_id: providerId },
+    writeProviderWhere: { ...tenant, id: providerId },
+    includeProviderOrders: true,
+  };
+}
+
+export function catalogDeletionScope(providerId: number | null = null): DeletionScope {
+  const tenant = actorTenantFilter();
+  return {
+    kind: 'catalog',
+    providerId,
+    scanServiceWhere: providerId ? { provider_id: providerId } : { ...tenant },
+    writeServiceWhere: { ...tenant, ...(providerId ? { provider_id: providerId } : {}) },
+    writeProviderWhere: providerId ? { ...tenant, id: providerId } : { ...tenant },
+    includeProviderOrders: false,
+  };
+}
+
+interface DeletionCounters {
+  services: number;
+  favorites: number;
+  userPrices: number;
+  subscriptions: number;
+}
+
+/**
+ * A service row is *pinned* when removing it would break a reference: an order
+ * (any status — history is not disposable) or a subscription (a paused plan is
+ * still somebody's plan). Pinned rows are disabled, never deleted.
+ */
+const SMM_PINNED_FILTER: Prisma.SmmServiceWhereInput = { OR: [{ orders: { some: {} } }, { subscriptions: { some: {} } }] };
+const SMM_UNPINNED_FILTER: Prisma.SmmServiceWhereInput = { orders: { none: {} }, subscriptions: { none: {} } };
+
+/**
+ * Distinct-customer scan bound: the figure is for a confirmation dialog, so it
+ * is capped rather than allowed to materialise an unbounded row set. It never
+ * gates a decision — the order counts do that.
+ */
+const SMM_IMPACT_CUSTOMER_SCAN_CAP = 2000;
+
+/**
+ * Count what a delete would reach. Every figure is an aggregate over the same
+ * scope filter the write then uses — no id list is materialised in between, so
+ * a large catalog costs the same as a small one and the preview cannot drift
+ * from the statement it describes. Runs on the caller's transaction, so the
+ * numbers are true of the very snapshot being written.
+ */
+async function countDeletionImpact(
+  dbtx: Prisma.TransactionClient,
+  scope: DeletionScope
+): Promise<SmmDeletionImpactView> {
+  const scan = scope.scanServiceWhere;
+  // Orders are counted through their service and — for a provider delete —
+  // through the provider snapshot on the order, because both are foreign keys
+  // the delete has to survive.
+  const orderWhere: Prisma.SmmOrderWhereInput = scope.includeProviderOrders && scope.providerId
+    ? { OR: [{ service: scan }, { provider_id: scope.providerId }] }
+    : { service: scan };
+
+  const [
+    services, enabledServices, manageableServices, ordersTotal, ordersActive, billed,
+    customers, subscriptionsActive, servicesPinned, favorites, userPrices, providers,
+  ] = await Promise.all([
+    dbtx.smmService.count({ where: scan }),
+    dbtx.smmService.count({ where: { AND: [scan, { is_enabled: true }] } }),
+    dbtx.smmService.count({ where: scope.writeServiceWhere }),
+    dbtx.smmOrder.count({ where: orderWhere }),
+    dbtx.smmOrder.count({ where: { AND: [orderWhere, { status: { in: SMM_ACTIVE_ORDER_STATUSES as never } }] } }),
+    dbtx.smmOrder.aggregate({ where: orderWhere, _sum: { charge: true } }),
+    dbtx.smmOrder.findMany({
+      where: orderWhere, select: { user_id: true }, distinct: ['user_id'], take: SMM_IMPACT_CUSTOMER_SCAN_CAP,
+    }),
+    dbtx.smmSubscription.count({ where: { status: 'ACTIVE', service: scan } }),
+    dbtx.smmService.count({ where: { AND: [scan, SMM_PINNED_FILTER] } }),
+    dbtx.smmFavoriteService.count({ where: { service: scan } }),
+    dbtx.smmUserPrice.count({ where: { service: scan } }),
+    dbtx.smmProvider.findMany({ where: scope.writeProviderWhere, select: { id: true } }),
+  ]);
+  const providerIds = providers.map((provider) => provider.id);
+
+  return {
+    services,
+    enabledServices,
+    ordersTotal,
+    ordersActive,
+    activeSubscriptions: subscriptionsActive,
+    customersAffected: customers.length,
+    favorites,
+    userPrices,
+    billedVolume: Number(billed._sum.charge ?? 0),
+    servicesPinned,
+    providers: providerIds.length,
+    providerIds,
+    blockedByOtherTenant: Math.max(0, services - manageableServices),
+  };
+}
+
+function emptyDeletionCounters(): DeletionCounters {
+  return { services: 0, favorites: 0, userPrices: 0, subscriptions: 0 };
+}
+
+function decide(scope: DeletionScope, impact: SmmDeletionImpact, mode: SmmDeletionMode): SmmDeletionDecision {
+  // One dispatch point for both modes and both scopes, so the preview and the
+  // delete can never be seen to disagree about the same numbers.
+  return scope.kind === 'provider'
+    ? resolveProviderDeletion(impact, mode)
+    : resolveBulkServiceDeletion(impact, mode);
+}
+
+export async function smmDeletionPreview(scopeKind: SmmDeletionScopeKind, providerId: number | null = null): Promise<SmmDeletionPreview> {
+  // Resolved outside the transaction: see actorTenantFilter for why.
+  const scope = scopeKind === 'provider'
+    ? providerDeletionScope(Number(providerId))
+    : catalogDeletionScope(providerId ?? null);
+  return withTenantContext(smmPlatformContext(), async (dbtx) => {
+    if (scopeKind === 'provider') {
+      const provider = await dbtx.smmProvider.findUnique({ where: { id: scope.providerId as number }, select: { id: true } });
+      if (!provider) throw createError(404, 'SMM_PROVIDER_NOT_FOUND', 'Provider not found');
+    }
+    const impact = await countDeletionImpact(dbtx, scope);
+    const provider = scope.providerId
+      ? await dbtx.smmProvider.findUnique({ where: { id: scope.providerId }, select: { code: true, name: true } })
+      : null;
+
+    return {
+      scope: {
+        kind: scope.kind,
+        providerId: scope.providerId,
+        providerCode: provider?.code ?? null,
+        providerName: provider?.name ?? null,
+      },
+      impact,
+      summary: describeSmmImpact(impact),
+      requiredConfirmation: scope.kind === 'provider' ? (provider?.code ?? '') : SMM_BULK_SERVICE_CONFIRMATION,
+      decisions: { archive: decide(scope, impact, 'archive'), hard: decide(scope, impact, 'hard') },
+      destructive: false,
+    };
+  });
+}
+
+/**
+ * Turn a foreign-key violation into a refusal the admin can act on. It means
+ * the database caught a dependency the scan could not see (a row that landed a
+ * moment ago, or one another tenant owns) — the transaction is already being
+ * rolled back, so no partial state survives; what must not happen is a 500 that
+ * quotes table names and SQL.
+ */
+function rethrowSmmDeleteError(error: unknown): never {
+  const code = (error as { code?: string } | null)?.code;
+  if (code === 'P2003' || code === 'P2014') {
+    throw createError(
+      409,
+      'SMM_DELETE_BLOCKED_BY_DEPENDENCIES',
+      "This record is still required by orders or by another tenant's data, so nothing was deleted. Deactivate it instead."
+    );
+  }
+  if (code === 'P2025') {
+    throw createError(409, 'SMM_DELETE_STATE_CHANGED', 'The provider or catalog changed while this was running — nothing was deleted. Reload and try again.');
+  }
+  throw error;
+}
+
+function tenantBlockedMessage(): string {
+  return 'Part of this provider is owned by another tenant, which this account may not delete. Nothing was changed — ask a super admin.';
+}
+
+export interface DeleteProviderInput {
+  confirmation: string;
+  mode?: SmmDeletionMode;
+  reason?: string;
+}
+
+/**
+ * Delete one social media service provider.
+ *
+ * `archive` (the default) deactivates it, hides its catalog and pauses live
+ * subscriptions: orders, wallet history and the synced rows all survive, and
+ * re-activating the provider puts the catalog back. `hard` also removes the
+ * catalog rows, the per-user rates, the favourites and the stored API key, and
+ * is refused whenever any order or live subscription still needs them.
+ */
+export async function deleteProvider(adminId: number, providerId: number, input: DeleteProviderInput): Promise<SmmDeletionResult> {
+  const mode: SmmDeletionMode = input.mode ?? 'archive';
+  // Resolved outside the transaction: see actorTenantFilter for why.
+  const scope = providerDeletionScope(providerId);
+  try {
+    const result = await withTenantContext(smmPlatformContext(), async (dbtx) => {
+      const provider = await dbtx.smmProvider.findUnique({
+        where: { id: providerId },
+        select: { id: true, code: true, name: true, secret_key_ref: true, is_active: true },
+      });
+      if (!provider) throw createError(404, 'SMM_PROVIDER_NOT_FOUND', 'Provider not found');
+      const manageable = await dbtx.smmProvider.count({ where: scope.writeProviderWhere });
+      if (manageable === 0) {
+        throw createError(403, 'SMM_PROVIDER_NOT_IN_TENANT', tenantBlockedMessage());
+      }
+
+      const impact = await countDeletionImpact(dbtx, scope);
+      if (!confirmationMatches(provider.code, input.confirmation)) {
+        throw createError(400, 'SMM_CONFIRMATION_MISMATCH', `Type the provider code "${provider.code}" to confirm this deletion`, {
+          requiredConfirmation: provider.code,
+        });
+      }
+      const decision = decide(scope, impact, mode);
+      if (!decision.allowed) throw createError(409, decision.code, decision.message, { impact, mode });
+
+      const deleted = emptyDeletionCounters();
+      const disabled = { services: 0, subscriptionsPaused: 0, providers: 0 };
+      let secretRemoved = false;
+      let alreadyInactive = false;
+
+      if (mode === 'archive') {
+        // Children first: a provider switched off while its rows stayed enabled
+        // would leave the admin catalog and the customer panel out of step.
+        disabled.services = (await dbtx.smmService.updateMany({
+          where: { AND: [scope.writeServiceWhere, { is_enabled: true }] },
+          data: { is_enabled: false },
+        })).count;
+        disabled.subscriptionsPaused = (await dbtx.smmSubscription.updateMany({
+          where: { status: 'ACTIVE', service: scope.writeServiceWhere },
+          data: { status: 'PAUSED', last_error: `Provider ${provider.code} archived by admin ${adminId}` },
+        })).count;
+        const off = await dbtx.smmProvider.updateMany({
+          where: { id: providerId, is_active: true },
+          data: { is_active: false },
+        });
+        // Deactivating an already-inactive provider is a no-op, not a second
+        // archive; say so instead of implying work that did not happen.
+        alreadyInactive = off.count === 0;
+        disabled.providers = off.count;
+      } else {
+        if (impact.blockedByOtherTenant > 0) throw createError(409, 'SMM_PROVIDER_FOREIGN_TENANT_ROWS', tenantBlockedMessage());
+        const removableWhere: Prisma.SmmServiceWhereInput = { AND: [scope.writeServiceWhere, SMM_UNPINNED_FILTER] };
+        // A terminal subscription is history of a plan; an active one is a live
+        // money promise and was refused above. Cleared FIRST, because it is
+        // what makes its service removable, and the statements below are
+        // filtered by that very predicate.
+        deleted.subscriptions = (await dbtx.smmSubscription.deleteMany({
+          where: { service: scope.writeServiceWhere, status: { not: 'ACTIVE' } },
+        })).count;
+        // Derivative per-customer config goes with the catalog it points at —
+        // and only with the rows actually going.
+        deleted.userPrices = (await dbtx.smmUserPrice.deleteMany({ where: { service: removableWhere } })).count;
+        deleted.favorites = (await dbtx.smmFavoriteService.deleteMany({ where: { service: removableWhere } })).count;
+        const services = await dbtx.smmService.deleteMany({ where: removableWhere });
+        deleted.services = services.count;
+        const mismatch = assertDeletionCounts(impact.services, services.count);
+        if (mismatch) {
+          throw createError(409, 'SMM_PROVIDER_CATALOG_IN_USE', `The catalog is still in use — ${mismatch}; nothing was deleted`);
+        }
+        const gone = await dbtx.smmProvider.deleteMany({
+          where: { id: providerId, orders: { none: {} }, services: { none: {} } },
+        });
+        const providerMismatch = assertDeletionCounts(1, gone.count);
+        if (providerMismatch) {
+          throw createError(409, 'SMM_PROVIDER_DELETE_BLOCKED', `This provider is still referenced — ${providerMismatch}; nothing was deleted`);
+        }
+        if (provider.secret_key_ref) {
+          // A destroyed provider must not leave a decryptable credential behind.
+          await dbtx.secretEntry.deleteMany({ where: { key: provider.secret_key_ref } });
+          secretRemoved = true;
+        }
+      }
+
+      return {
+        result: {
+          scope: { kind: 'provider' as const, providerId },
+          mode,
+          deleted: { providers: mode === 'hard' ? 1 : 0, ...deleted },
+          disabled,
+          ordersPreserved: impact.ordersTotal,
+          billedVolumePreserved: impact.billedVolume,
+          secretRemoved,
+          serviceCountsRefreshed: [],
+          message: alreadyInactive
+            ? `${decision.message} The provider was already deactivated, so nothing changed.`
+            : decision.message,
+        } satisfies SmmDeletionResult,
+        audit: {
+          providerCode: provider.code,
+          providerName: provider.name,
+          reason: input.reason?.slice(0, 300) ?? null,
+          services: impact.services,
+          ordersTotal: impact.ordersTotal,
+          ordersActive: impact.ordersActive,
+        },
+      };
+    });
+
+    await recordAdminAudit(adminId, mode === 'hard' ? 'smm_provider_hard_delete' : 'smm_provider_archive', 'smm_providers', providerId, {
+      ...result.audit,
+      deleted: result.result.deleted,
+      disabled: result.result.disabled,
+      ordersPreserved: result.result.ordersPreserved,
+    });
+    return result.result;
+  } catch (error) {
+    // A refused destructive action is worth a line in the audit trail too: it
+    // is the evidence that the guardrail was reached, and it must survive the
+    // rolled-back transaction, hence it is recorded outside it.
+    await recordAdminAudit(adminId, 'smm_provider_delete_denied', 'smm_providers', providerId, {
+      mode,
+      code: (error as { code?: string } | null)?.code ?? 'UNKNOWN',
+      reason: input.reason?.slice(0, 300) ?? null,
+    });
+    rethrowSmmDeleteError(error);
+  }
+}
+
+export interface DeleteAllServicesInput {
+  confirmation: string;
+  mode?: SmmDeletionMode;
+  providerId?: number | null;
+  reason?: string;
+}
+
+/**
+ * Bulk delete of the social media service catalog — every service, or one
+ * provider's services when `providerId` is given.
+ *
+ * Confirmation is mandatory; any order still in flight refuses the whole batch;
+ * services pinned by historical orders are disabled rather than deleted, so
+ * orders and ledger entries keep a valid target. Everything happens in one
+ * transaction: a short delete count rolls the batch back rather than leaving a
+ * half-erased catalog.
+ */
+export async function deleteAllServices(adminId: number, input: DeleteAllServicesInput): Promise<SmmDeletionResult> {
+  const mode: SmmDeletionMode = input.mode ?? 'hard';
+  // Resolved outside the transaction: see actorTenantFilter for why.
+  const scope = catalogDeletionScope(input.providerId ?? null);
+  try {
+    const result = await withTenantContext(smmPlatformContext(), async (dbtx) => {
+      if (scope.providerId) {
+        const provider = await dbtx.smmProvider.findUnique({ where: { id: scope.providerId }, select: { id: true } });
+        if (!provider) throw createError(404, 'SMM_PROVIDER_NOT_FOUND', 'Provider not found');
+      }
+      const impact = await countDeletionImpact(dbtx, scope);
+
+      if (!confirmationMatches(SMM_BULK_SERVICE_CONFIRMATION, input.confirmation)) {
+        throw createError(400, 'SMM_CONFIRMATION_MISMATCH', `Type "${SMM_BULK_SERVICE_CONFIRMATION}" to confirm deleting the social media catalog`, {
+          requiredConfirmation: SMM_BULK_SERVICE_CONFIRMATION,
+        });
+      }
+      const decision = decide(scope, impact, mode);
+      if (!decision.allowed) {
+        throw createError(impact.services === 0 ? 404 : 409, decision.code, decision.message, { impact, mode });
+      }
+
+      const deleted = emptyDeletionCounters();
+      const disabled = { services: 0, subscriptionsPaused: 0, providers: 0 };
+      const removableWhere: Prisma.SmmServiceWhereInput = { AND: [scope.writeServiceWhere, SMM_UNPINNED_FILTER] };
+      const pinnedWhere: Prisma.SmmServiceWhereInput = { AND: [scope.writeServiceWhere, SMM_PINNED_FILTER] };
+
+      if (mode === 'archive') {
+        disabled.services = (await dbtx.smmService.updateMany({
+          where: { AND: [scope.writeServiceWhere, { is_enabled: true }] },
+          data: { is_enabled: false },
+        })).count;
+        disabled.subscriptionsPaused = (await dbtx.smmSubscription.updateMany({
+          where: { status: 'ACTIVE', service: scope.writeServiceWhere },
+          data: { status: 'PAUSED', last_error: 'SMM catalog archived by admin' },
+        })).count;
+      } else {
+        if (impact.blockedByOtherTenant > 0) throw createError(409, 'SMM_SERVICES_FOREIGN_TENANT_ROWS', tenantBlockedMessage());
+        // Only the rows nothing has ever referenced are removed, and the
+        // per-customer config that points at them goes with them — the config
+        // of a surviving service is left alone.
+        deleted.userPrices = (await dbtx.smmUserPrice.deleteMany({ where: { service: removableWhere } })).count;
+        deleted.favorites = (await dbtx.smmFavoriteService.deleteMany({ where: { service: removableWhere } })).count;
+        // No subscription is deleted here, unlike the provider purge: a
+        // customer's plan history is their data, and the service it points at is
+        // being kept (disabled) precisely because something references it.
+        const gone = await dbtx.smmService.deleteMany({ where: removableWhere });
+        deleted.services = gone.count;
+        // An order or subscription landing between the count and the delete
+        // must abort the whole batch — including the price and favourite rows
+        // already removed — rather than half-wipe a catalog under a purchase.
+        const mismatch = assertDeletionCounts(decision.servicesToDelete, gone.count);
+        if (mismatch) {
+          throw createError(409, 'SMM_SERVICES_IN_USE', `The catalog is still in use — ${mismatch}; nothing was deleted`);
+        }
+        // History-pinned services are switched off, not deleted, so every order
+        // keeps the service row it was charged against.
+        disabled.services = (await dbtx.smmService.updateMany({
+          where: { AND: [pinnedWhere, { is_enabled: true }] },
+          data: { is_enabled: false },
+        })).count;
+        disabled.subscriptionsPaused = (await dbtx.smmSubscription.updateMany({
+          where: { status: 'ACTIVE', service: pinnedWhere },
+          data: { status: 'PAUSED', last_error: 'SMM catalog archived by admin' },
+        })).count;
+        // `service_count` is the denormalized figure the provider table shows;
+        // refresh it for every provider the wipe touched so it cannot lie.
+        if (impact.providerIds.length > 0) {
+          const remaining = await dbtx.smmService.groupBy({
+            by: ['provider_id'],
+            where: { provider_id: { in: impact.providerIds } },
+            _count: { _all: true },
+          });
+          const counts = new Map(remaining.map((row) => [row.provider_id, row._count._all]));
+          for (const id of impact.providerIds) {
+            await dbtx.smmProvider.update({ where: { id }, data: { service_count: counts.get(id) ?? 0 } });
+          }
+        }
+      }
+
+      return {
+        result: {
+          scope: { kind: 'catalog' as const, providerId: scope.providerId },
+          mode,
+          deleted: { providers: 0, ...deleted },
+          disabled,
+          ordersPreserved: impact.ordersTotal,
+          billedVolumePreserved: impact.billedVolume,
+          secretRemoved: false,
+          serviceCountsRefreshed: mode === 'hard' ? impact.providerIds : [],
+          message: decision.message,
+        } satisfies SmmDeletionResult,
+        audit: {
+          providerId: scope.providerId,
+          reason: input.reason?.slice(0, 300) ?? null,
+          services: impact.services,
+          ordersTotal: impact.ordersTotal,
+          ordersActive: impact.ordersActive,
+        },
+      };
+    });
+
+    await recordAdminAudit(adminId, mode === 'hard' ? 'smm_services_bulk_delete' : 'smm_services_bulk_archive', 'smm_services', null, {
+      ...result.audit,
+      deleted: result.result.deleted,
+      disabled: result.result.disabled,
+      ordersPreserved: result.result.ordersPreserved,
+    });
+    return result.result;
+  } catch (error) {
+    await recordAdminAudit(adminId, 'smm_services_bulk_delete_denied', 'smm_services', null, {
+      mode,
+      providerId: input.providerId ?? null,
+      code: (error as { code?: string } | null)?.code ?? 'UNKNOWN',
+    });
+    rethrowSmmDeleteError(error);
+  }
 }
 
 // ---- Orders -------------------------------------------------------------

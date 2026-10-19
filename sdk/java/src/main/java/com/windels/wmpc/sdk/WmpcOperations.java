@@ -8990,6 +8990,18 @@ public final class WmpcOperations
         return client.request("PUT", "/api/v1/smm/admin/providers", Map.of(), Map.of(), body);
     }
 
+    /** DELETE /api/v1/smm/admin/providers/{id} · operationId: smmPanel_adminDeleteProvider · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object smmPanel_adminDeleteProvider(String id)
+    {
+        return client.request("DELETE", "/api/v1/smm/admin/providers/{id}", WmpcClient.of("id", id), Map.of(), null);
+    }
+
+    /** GET /api/v1/smm/admin/providers/{id}/impact · operationId: smmPanel_adminProviderDeletionImpact · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object smmPanel_adminProviderDeletionImpact(String id)
+    {
+        return client.request("GET", "/api/v1/smm/admin/providers/{id}/impact", WmpcClient.of("id", id), Map.of(), null);
+    }
+
     /** POST /api/v1/smm/admin/providers/{id}/sync-balance · operationId: smmPanel_adminSyncProviderBalance · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object smmPanel_adminSyncProviderBalance(String id, String body)
     {
@@ -9008,10 +9020,22 @@ public final class WmpcOperations
         return client.request("GET", "/api/v1/smm/admin/services", Map.of(), Map.of(), null);
     }
 
+    /** DELETE /api/v1/smm/admin/services · operationId: smmPanel_adminDeleteAllServices · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object smmPanel_adminDeleteAllServices()
+    {
+        return client.request("DELETE", "/api/v1/smm/admin/services", Map.of(), Map.of(), null);
+    }
+
     /** PATCH /api/v1/smm/admin/services/{id} · operationId: smmPanel_adminUpdateService · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object smmPanel_adminUpdateService(String id, String body)
     {
         return client.request("PATCH", "/api/v1/smm/admin/services/{id}", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** GET /api/v1/smm/admin/services/impact · operationId: smmPanel_adminCatalogDeletionImpact · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object smmPanel_adminCatalogDeletionImpact()
+    {
+        return client.request("GET", "/api/v1/smm/admin/services/impact", Map.of(), Map.of(), null);
     }
 
     /** GET /api/v1/smm/admin/stats · operationId: smmPanel_adminStats · requires bearer JWT (tenant scoping server-side via RLS) */
