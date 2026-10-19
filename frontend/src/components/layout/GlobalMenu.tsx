@@ -247,7 +247,7 @@ export default function GlobalMenu() {
               <div className="grid grid-cols-2 gap-x-6 gap-y-7 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
                 {sections.map((section) => (
                   <div key={section.title}>
-                    <h3 className="text-[10px] font-black uppercase tracking-[0.18em] text-primary-300">{section.title}</h3>
+                    <h3 className="text-[10px] font-black uppercase tracking-[0.18em] text-primary-300">{translateText(section.title, language)}</h3>
                     <ul className="mt-3 space-y-1.5">
                       {section.links.map((link) => (
                         <li key={link.href + link.label}>
@@ -258,7 +258,7 @@ export default function GlobalMenu() {
                               aria-current={pathname === link.href ? 'page' : undefined}
                               className="block min-w-0 flex-1 rounded-md px-2 py-1 text-[11px] leading-5 text-slate-200 transition hover:bg-white/10 hover:text-white focus-visible:bg-white/10 focus-visible:text-white focus-visible:outline-none aria-[current=page]:bg-white/10 aria-[current=page]:text-white"
                             >
-                              {link.label}
+                              {translateText(link.label, language)}
                               {link.badge && (
                                 <span className="ml-1 rounded-full bg-rose-600 px-1 text-[7px] font-black text-white">{link.badge}</span>
                               )}
@@ -314,7 +314,7 @@ export default function GlobalMenu() {
                 pathname === link.href ? 'bg-white/10 text-white' : 'text-slate-200'
               }`}
             >
-              {link.label}
+              {translateText(link.label, language)}
               {link.badge && (
                 <span className="ml-1 rounded-full bg-rose-600 px-1.5 py-px text-[8px] font-black text-white">{link.badge}</span>
               )}

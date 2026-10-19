@@ -63,7 +63,7 @@ export default function SiteChrome({ children }: { children: React.ReactNode }) 
           syncing = false;
         }
       });
-      observer.observe(rootRef.current, { childList: true, subtree: true });
+      observer.observe(rootRef.current, { childList: true, subtree: true, characterData: true });
     }
     return () => {
       window.removeEventListener('wmpc:prefs-changed', onPrefsChanged);

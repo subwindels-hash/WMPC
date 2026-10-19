@@ -57,11 +57,12 @@ describe('GlobalMenu three-line mega menu', () => {
     expect(screen.getByRole('link', { name: 'Ankara Bag' }).getAttribute('href')).toBe('/products/11');
   });
 
-  it('places the Currency and Language dropdowns in the top menu before Help and updates the platform when selected', () => {
+  it('places the Currency and Language dropdowns in the top menu before Help and updates the full site when selected', () => {
     render(
       <div>
         <GlobalMenu />
         <p data-testid="sample-heading">Product pick for you</p>
+        <p data-testid="sample-count">Showing 18 of 42 products</p>
         <p data-testid="sample-price">₦15,500</p>
       </div>
     );
@@ -82,6 +83,15 @@ describe('GlobalMenu three-line mega menu', () => {
     expect(document.documentElement.lang).toBe('fr');
     expect(helpLink.textContent).toBe('Aide');
     expect(screen.getByTestId('sample-heading').textContent).toBe('Sélection de produits pour vous');
+    expect(screen.getByTestId('sample-count').textContent).toBe('Affichage de 18 sur 42 produits');
+    fireEvent.change(languageSelect, { target: { value: 'ha' } });
+    expect(helpLink.textContent).toBe('Taimako');
+    expect(screen.getByTestId('sample-heading').textContent).toBe('Zaɓaɓɓun kayayyaki don ku');
+    expect(screen.getByTestId('sample-count').textContent).toBe('Ana nuna 18 daga 42 kayayyaki');
+    fireEvent.change(languageSelect, { target: { value: 'en' } });
+    expect(helpLink.textContent).toBe('Help');
+    expect(screen.getByTestId('sample-heading').textContent).toBe('Product pick for you');
+    expect(screen.getByTestId('sample-count').textContent).toBe('Showing 18 of 42 products');
   });
 });
 
