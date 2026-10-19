@@ -271,4 +271,158 @@ Sell & Grow\tVerkaufen und wachsen
 Company\tUnternehmen
 Platform\tPlattform
 Help & Legal\tHilfe und Rechtliches
+Connected marketplaces\tVerbundene Marktplätze
+Voice calling\tSprachanrufe
+Procurement\tBeschaffung
+Logistics network\tLogistiknetzwerk
+Gift card marketplace\tGeschenkkarten-Marktplatz
+Design system\tDesignsystem
+Engineering blueprint\tEngineering-Blaupause
+Innovation lab\tInnovationslabor
+Data platform\tDatenplattform
+Data mesh\tDatenmesh
+Data governance\tDaten-Governance
+Commerce engine\tHandels-Engine
+Backup & recovery\tBackup und Wiederherstellung
+Brand standards\tMarkenstandards
+Business rules\tGeschäftsregeln
+Scheduling\tTerminplanung
+Content studio\tContent-Studio
+Collaboration\tZusammenarbeit
+Command center\tLeitwarte
+Content intelligence\tInhaltsintelligenz
+Contract lifecycle\tVertragslebenszyklus
+CRM & customer 360\tCRM und Kunden-360-Sicht
+Decision management\tEntscheidungsmanagement
+Delivery framework\tLieferrahmenwerk
+Digital twin\tDigitaler Zwilling
+Digital twin platform\tPlattform für digitale Zwillinge
+Documents & assets\tDokumente und Ressourcen
+Edge & offline\tEdge und Offline
+Enterprise assets\tUnternehmenswerte
+ERP integration\tERP-Integration
+ESG intelligence\tESG-Intelligenz
+Experimentation\tExperimentierung
+Feature management\tFunktionsverwaltung
+Financial crime\tFinanzkriminalität
+Financial events\tFinanzereignisse
+FinOps\tFinOps
+Forms builder\tFormular-Builder
+Internationalisation\tInternationalisierung
+Identity & access\tIdentität und Zugriff
+Integration gateway\tIntegrations-Gateway
+Knowledge graph\tWissensgraph
+Localisation\tLokalisierung
+Master data\tStammdaten
+Platform maturity\tPlattformreife
+Observability\tBeobachtbarkeit
+Omnichannel\tOmnichannel
+Payment engine\tZahlungs-Engine
+Reliability\tZuverlässigkeit
+Future standards\tZukunftsstandards
+Revenue guardian\tUmsatzwächter
+Search intelligence\tSuchintelligenz
+Secrets management\tSecret-Verwaltung
+Business simulation\tUnternehmenssimulation
+Supply chain\tLieferkette
+Tax intelligence\tSteuerintelligenz
+Tenant management\tMandantenverwaltung
+Vendor settlements\tHändlerabrechnungen
+Commissions\tProvisionen
+Warehouse & fulfilment\tLager und Fulfilment
+Product catalogue tools\tProduktkatalog-Tools
+Promotions engine\tAktions-Engine
+Subscription commerce\tAbonnement-Handel
+Vendor success center\tHändler-Erfolgscenter
+Vendor analytics\tHändleranalysen
+Coupons\tGutscheine
+Flash sales\tBlitzverkäufe
+Bulk product upload\tMassen-Produktupload
+Kitchen operations\tKüchenbetrieb
+Vendor onboarding\tHändler-Onboarding
+Low-code builder\tLow-Code-Builder
+▶ Video\t▶ Video
+Age\tAlter
+Weight\tGewicht
+Pricing\tPreisgestaltung
+Availability\tVerfügbarkeit
+Browse the marketplace and add something you love.\tStöbere im Marktplatz und füge hinzu, was dir gefällt.
+Continue shopping →\tWeiter einkaufen →
+Shipping\tVersand
+Total\tGesamt
+Subtotal\tZwischensumme
+Coupon discount\tGutscheinrabatt
+Coupon code\tGutscheincode
+Sellers get a complete commerce operating system: storefronts in multiple homepage themes, analytics, escrow-backed payouts and global reach.\tHändler erhalten ein komplettes Handelsbetriebssystem: Shops in mehreren Startseiten-Themes, Analysen, treuhandgesicherte Auszahlungen und globale Reichweite.
+Selling, onboarding and partnership enquiries: start at\tFür Verkaufs-, Onboarding- und Partnerschaftsanfragen beginne bei
+Report a listing, fraud or a policy concern via\tMelde ein Angebot, Betrug oder ein Richtlinienproblem über
+Supplier unavailable\tLieferant nicht verfügbar
+Retry supplier\tLieferant erneut versuchen
+Call supplier\tLieferant anrufen
+Supplier chat is unavailable.\tDer Lieferanten-Chat ist nicht verfügbar.
+The published menu could not be loaded.\tDas veröffentlichte Menü konnte nicht geladen werden.
+Retry menu\tMenü erneut versuchen
+No published menus are available.\tEs sind keine veröffentlichten Menüs verfügbar.
+Services Near You\tDienstleistungen in deiner Nähe
+Mechanics, cleaners, photographers, tutors and more — book trusted professionals.\tMechaniker, Reinigungskräfte, Fotografen, Nachhilfelehrer und mehr — buche vertrauenswürdige Fachleute.
+Explore Services\tDienstleistungen entdecken
+Book Now\tJetzt buchen
+Service providers will appear as they publish listings.\tAnbieter erscheinen, sobald sie ihre Angebote veröffentlichen.
+Discover Creators\tKreative entdecken
+Creator Marketplace\tKreativmarktplatz
+Creators will appear as the creator marketplace grows.\tKreative erscheinen, sobald der Kreativmarktplatz wächst.
+Software, AI tools, courses, e-books and freelance services — delivered instantly.\tSoftware, KI-Tools, Kurse, E-Books und Freelance-Dienste — sofort geliefert.
+Explore Digital Marketplace\tDigitalen Marktplatz entdecken
+Promoted placements from verified WMPC sellers.\tHervorgehobene Platzierungen geprüfter WMPC-Händler.
+Buy a Gift Card\tGeschenkkarte kaufen
+Redeem a Card\tKarte einlösen
+WMPC Gift Card\tWMPC-Geschenkkarte
+FLASH SALE\tBLITZANGEBOT
+Limited-time prices from flash-sale campaigns\tZeitlich begrenzte Preise aus Blitzangebots-Kampagnen
+Trending Now\tIm Trend
+Trending searches\tTrendsuchanfragen
+Popular searches\tBeliebte Suchanfragen
+Ranked by views, purchases, wishlists and livestream activity.\tSortiert nach Aufrufen, Käufen, Wunschlisten und Livestream-Aktivität.
+See More\tMehr anzeigen
+Near You\tIn deiner Nähe
+Trusted sellers with the happiest customers.\tVertrauenswürdige Händler mit den zufriedensten Kunden.
+Get it on Google Play\tBei Google Play holen
+Download for Android\tFür Android herunterladen
+Download for iOS\tFür iOS herunterladen
+Searching the marketplace…\tMarktplatz wird durchsucht…
+Everything you need.\tAlles, was du brauchst.
+From people and businesses you can trust.\tVon Menschen und Unternehmen, denen du vertrauen kannst.
+Everything you need, from people and businesses you can trust.\tAlles, was du brauchst, von Menschen und Unternehmen, denen du vertrauen kannst.
+✓ Verified seller\t✓ Geprüfter Händler
+View full details\tAlle Details ansehen
+Quick View\tSchnellansicht
+Nothing here yet\tNoch nichts hier
+Learn about buyer protection\tMehr über Käuferschutz erfahren
+Pay your way\tZahle auf deine Weise
+What Customers Are Saying\tDas sagen Kunden
+✓ Verified purchase\t✓ Geprüfter Kauf
+Discover\tEntdecken
+Buying guides, seller stories and marketplace news.\tKaufratgeber, Händlergeschichten und Marktplatz-News.
+Visit the Blog\tZum Blog
+Guides and stories will appear as they are published.\tRatgeber und Geschichten erscheinen, sobald sie veröffentlicht werden.
+✨ Windels AI\t✨ Windels AI
+Flash Sale\tBlitzangebot
+Limited Time\tBegrenzte Zeit
+🔥 Trending Now\t🔥 Im Trend
+Continue Shopping\tWeiter einkaufen
+Pick up where you left off.\tMach dort weiter, wo du aufgehört hast.
+Buy Again\tErneut kaufen
+Your frequently purchased items, one tap away.\tDeine häufig gekauften Artikel, nur einen Tipp entfernt.
+WMPC Logistics\tWMPC Logistics
+Nationwide Coverage\tLandesweite Abdeckung
+Same-day · Next-day · Scheduled · Pickup\tAm selben Tag · Nächster Tag · Geplant · Abholung
+Watch sellers, ask questions and buy while you watch.\tSieh Händlern zu, stelle Fragen und kaufe während der Übertragung.
+🛠️ Services You Can Book\t🛠️ Buchbare Dienstleistungen
+Software, courses, templates and AI tools — delivered instantly.\tSoftware, Kurse, Vorlagen und KI-Tools — sofort geliefert.
+Explore Digital\tDigitales entdecken
+Visit Marketplace\tMarktplatz besuchen
+Ask Windels AI\tWindels AI fragen
+Become a Seller\tVerkäufer werden
+Sign Out\tAbmelden
+Ends in\tEndet in
 `;

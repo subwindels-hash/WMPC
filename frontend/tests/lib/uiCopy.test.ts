@@ -21,7 +21,8 @@ import { saveLanguage } from '@/components/sourcing-home/preferences';
 /** Words that are genuinely the same in the target language (loanwords/brands). */
 const INTENTIONAL_LOANWORDS = new Set([
   'menu', 'messages', 'notifications', 'internet', 'gas', 'sms', 'otp', 'esim', 'data',
-  'shop', 'live', 'faqs', 'certifications', 'documentation',
+  'shop', 'live', 'faqs', 'certifications', 'documentation', 'finops',
+  'internationalisation', 'localisation', 'commissions', 'coupons', 'omnichannel', 'total', 'subtotal', '▶ video',
 ]);
 
 const ALL_LANGUAGE_CODES = DISPLAY_LANGUAGES.map((language) => language.code);
@@ -52,6 +53,8 @@ describe('storefront copy catalogue', () => {
       for (const english of EN_UI_COPY) {
         const key = normalizeCopyKey(english);
         if (INTENTIONAL_LOANWORDS.has(key)) continue;
+        // Brand-locked strings (product/platform names) are intentionally not translated.
+        if (/wmpc|windels/.test(key)) continue;
         if (normalizeCopyKey(copy[key]) === key) untranslated.push(`${language}: ${english}`);
       }
     }

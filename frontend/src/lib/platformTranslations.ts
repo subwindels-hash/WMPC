@@ -449,13 +449,34 @@ function phraseFor(normalizedEnglish: string, lang: string): string | null {
   return entry[lang] ?? (FALLBACK_VOCAB_FAMILY[lang] ? entry[FALLBACK_VOCAB_FAMILY[lang]] ?? null : null);
 }
 
-const compiledVocabRegexCache = new Map<string, Array<{ regex: RegExp; replacement: string }>>();
+/**
+ * One alternation regex per language plus a lookup table, instead of one regex
+ * per vocabulary entry. A busy page has thousands of text nodes and the DOM
+ * sync runs on every mutation, so ~500 individual `String.replace` passes per
+ * node was measurable jank; a single pass per node is ~10x cheaper.
+ */
+interface CompiledVocab {
+  regex: RegExp;
+  /** Cheap pre-check: any phrase's first word present in the text. */
+  trigger: RegExp;
+  lookup: Map<string, string>;
+}
+
+const compiledVocabRegexCache = new Map<string, CompiledVocab>();
+
+/** Longest phrase the substring pass will substitute (in words). */
+const MAX_SUBSTRING_PHRASE_WORDS = 4;
+
+function isShortPhrase(english: string): boolean {
+  const words = english.trim().split(/\s+/).filter(Boolean);
+  return words.length > 0 && words.length <= MAX_SUBSTRING_PHRASE_WORDS;
+}
 
 function escapeRegExp(str: string): string {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-function getCompiledVocab(lang: string): Array<{ regex: RegExp; replacement: string }> {
+function getCompiledVocab(lang: string): CompiledVocab {
   const cached = compiledVocabRegexCache.get(lang);
   if (cached) return cached;
 
@@ -465,29 +486,46 @@ function getCompiledVocab(lang: string): Array<{ regex: RegExp; replacement: str
   // Single/short phrases from PHRASE_TRANSLATIONS, using the family fallback so
   // a language without its own sentence still translates it.
   for (const [eng, map] of Object.entries(PHRASE_TRANSLATIONS)) {
-    if (eng.includes('\n')) continue;
+    if (eng.includes('\n') || !isShortPhrase(eng)) continue;
     const target = map[lang] ?? (FALLBACK_VOCAB_FAMILY[lang] ? map[FALLBACK_VOCAB_FAMILY[lang]] : undefined);
     if (target) vocab[eng] = target;
   }
 
-  // The curated storefront catalogue wins over the legacy vocabulary.
+  // The curated storefront catalogue wins over the legacy vocabulary. Only
+  // short entries join the substring pass: whole sentences are matched exactly
+  // (or sentence by sentence) by `translateText`, and substituting their words
+  // inside an unknown string is what used to produce half-English copy. It also
+  // keeps the per-node regex walk short enough to stay cheap on big pages.
   for (const [eng, target] of Object.entries(resolveUiCopy(lang))) {
-    vocab[eng] = target;
+    if (isShortPhrase(eng)) vocab[eng] = target;
   }
 
   const entries = Object.entries(vocab)
     .filter(([eng, target]) => eng && target && eng.toLowerCase() !== target.toLowerCase())
     .sort((a, b) => b[0].length - a[0].length);
 
-  const compiled = entries.map(([eng, replacement]) => {
-    const pattern = /^[a-zA-Z0-9\s']+$/i.test(eng)
-      ? `\\b${escapeRegExp(eng)}\\b`
-      : escapeRegExp(eng);
-    return {
-      regex: new RegExp(pattern, 'gi'),
-      replacement,
-    };
-  });
+  const lookup = new Map<string, string>();
+  const alternatives: string[] = [];
+  for (const [eng, replacement] of entries) {
+    // Longest-first ordering means the alternation prefers the longer phrase,
+    // so `first`-wins on the lookup table keeps that preference.
+    if (!lookup.has(eng.toLowerCase())) lookup.set(eng.toLowerCase(), replacement);
+    alternatives.push(/^[a-zA-Z0-9\s']+$/i.test(eng) ? `\\b${escapeRegExp(eng)}\\b` : escapeRegExp(eng));
+  }
+
+  // A text node that contains none of these words cannot match any phrase, so
+  // the expensive alternation is skipped entirely for most of the page.
+  const firstWords = [...new Set(
+    entries.map(([eng]) => eng.split(/\s+/)[0].toLowerCase()).filter((word) => word.length > 1),
+  )].sort((a, b) => b.length - a.length).map(escapeRegExp);
+
+  const compiled: CompiledVocab = {
+    // Alternation is ordered longest-first; `gi` keeps the previous
+    // case-insensitive behaviour of the per-entry regexes.
+    regex: alternatives.length > 0 ? new RegExp(alternatives.join('|'), 'gi') : /$^/,
+    trigger: firstWords.length > 0 ? new RegExp(`(?:${firstWords.join('|')})`, 'i') : /$^/,
+    lookup,
+  };
 
   compiledVocabRegexCache.set(lang, compiled);
   return compiled;
@@ -515,18 +553,17 @@ function splitIntoSentences(text: string): string[] {
   return parts;
 }
 
-function applyVocab(text: string, rules: Array<{ regex: RegExp; replacement: string }>): string {
-  let output = text;
-  for (const rule of rules) {
-    output = output.replace(rule.regex, (matched) => {
-      const first = matched.charAt(0);
-      if (first && first === first.toLowerCase() && first !== first.toUpperCase()) {
-        return rule.replacement.charAt(0).toLowerCase() + rule.replacement.slice(1);
-      }
-      return rule.replacement;
-    });
-  }
-  return output;
+function applyVocab(text: string, { regex, trigger, lookup }: CompiledVocab): string {
+  if (!trigger.test(text)) return text;
+  return text.replace(regex, (matched) => {
+    const replacement = lookup.get(matched.toLowerCase());
+    if (replacement === undefined) return matched;
+    const first = matched.charAt(0);
+    if (first && first === first.toLowerCase() && first !== first.toUpperCase()) {
+      return replacement.charAt(0).toLowerCase() + replacement.slice(1);
+    }
+    return replacement;
+  });
 }
 
 export function translateText(text: string, lang: string = loadLanguage()): string {

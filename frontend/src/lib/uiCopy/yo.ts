@@ -271,4 +271,158 @@ Sell & Grow\tTítà àti ìdàgbàsókè
 Company\tIlé-iṣẹ́
 Platform\tPẹpẹ
 Help & Legal\tÌrànwọ́ àti òfin
+Connected marketplaces\tÀwọn ọjà tó sopọ̀
+Voice calling\tÌpè ohùn
+Procurement\tRírà ọjà
+Logistics network\tNẹ́tíwọ́kì ìfijíṣẹ́
+Gift card marketplace\tỌjà káàdì ẹ̀bùn
+Design system\tÈtò àpẹẹrẹ
+Engineering blueprint\tÀwòrán iṣẹ́ ẹ̀rọ
+Innovation lab\tIlé-iṣẹ́ ìdánudọ̀nà
+Data platform\tPẹpẹ dátà
+Data mesh\tÀwọ̀n dátà
+Data governance\tÌṣàkóso dátà
+Commerce engine\tẸ̀rọ ìṣòwò
+Backup & recovery\tÌṣọ́ àti ìmúpadà
+Brand standards\tÀwọn ìlànà àmì ọjà
+Business rules\tÀwọn òfin ìṣòwò
+Scheduling\tṢíṣètò àkókò
+Content studio\tIlé-iṣẹ́ àkóónú
+Collaboration\tÌfọwọ́sowọ́pọ̀
+Command center\tIlé ìṣàkóso
+Content intelligence\tÌmọ̀ àkóónú
+Contract lifecycle\tÌgbésí ayé àdéhùn
+CRM & customer 360\tCRM àti ojú-ìwòye oníbàárà 360
+Decision management\tÌṣàkóso ìpinnu
+Delivery framework\tÈtò ìfijíṣẹ́
+Digital twin\tÌbejì ẹ̀rọ
+Digital twin platform\tPẹpẹ ìbejì ẹ̀rọ
+Documents & assets\tÀwọn ìwé àti ohun-ìní
+Edge & offline\tẸ̀gbẹ́ àti àìsí íńtánẹ́ẹ̀tì
+Enterprise assets\tOhun-ìní ilé-iṣẹ́
+ERP integration\tÌsopọ̀ ERP
+ESG intelligence\tÌmọ̀ ESG
+Experimentation\tÌdánwò
+Feature management\tÌṣàkóso àwọn ẹ̀yà
+Financial crime\tÌwà ọ̀daràn owó
+Financial events\tÀwọn ìṣẹ̀lẹ̀ owó
+FinOps\tFinOps
+Forms builder\tOlùdá fọ́ọ̀mù
+Internationalisation\tÌmúṣe àgbáyé
+Identity & access\tÌdánimọ̀ àti àyè
+Integration gateway\tBọ́dí ìsopọ̀
+Knowledge graph\tÀwòrán ìmọ̀
+Localisation\tÌdárí sí àgbègbè
+Master data\tDátà pàtàkì
+Platform maturity\tÌdàgbàsókè pẹpẹ
+Observability\tÀáròyé àkíyèsí
+Omnichannel\tÀwọn ìkànsí púpọ̀
+Payment engine\tẸ̀rọ ìsanwó
+Reliability\tÌgbẹ́kẹ̀lé
+Future standards\tÀwọn ìlànà ọjọ́ iwájú
+Revenue guardian\tOlùṣọ́ owó tí ń wọlé
+Search intelligence\tÌmọ̀ wíwá
+Secrets management\tÌṣàkóso àṣírí
+Business simulation\tÀfarawé ìṣòwò
+Supply chain\tẸ̀wọ̀n ìpèsè
+Tax intelligence\tÌmọ̀ owó-orí
+Tenant management\tÌṣàkóso àwọn olùgbé pẹpẹ
+Vendor settlements\tÌsanwó àwọn olùtà
+Commissions\tÀwọn owó ìgbìmọ̀
+Warehouse & fulfilment\tIlé ìkópamọ́ àti ìmúṣẹ
+Product catalogue tools\tÀwọn irinṣẹ́ àkójọ ọjà
+Promotions engine\tẸ̀rọ ìpolówó
+Subscription commerce\tÌṣòwò ìforúkọsílẹ̀
+Vendor success center\tIlé àṣeyọrí olùtà
+Vendor analytics\tÌtúpalẹ̀ olùtà
+Coupons\tÀwọn kúpọ̀ọ̀nù
+Flash sales\tTítà kíákíá
+Bulk product upload\tÌgbé ọjà lọ́pọ̀
+Kitchen operations\tÀwọn iṣẹ́ ilé ìdáná
+Vendor onboarding\tÌgbàwọlé olùtà
+Low-code builder\tOlùkọ́ low-code
+▶ Video\t▶ Fídíò
+Age\tỌjọ́ orí
+Weight\tÌwúwo
+Pricing\tÌdíyelé
+Availability\tWíwà
+Browse the marketplace and add something you love.\tṢàwárí ọjà kí o sì fi ohun tí o fẹ́ kún.
+Continue shopping →\tTẹ̀síwájú rírà →
+Shipping\tÌfiránṣẹ́
+Total\tÀpapọ̀
+Subtotal\tÀpapọ̀ kékeré
+Coupon discount\tÌdínwó kúpọ̀ọ̀nù
+Coupon code\tKóòdù kúpọ̀ọ̀nù
+Sellers get a complete commerce operating system: storefronts in multiple homepage themes, analytics, escrow-backed payouts and global reach.\tÀwọn olùtà ń gba ètò ìṣàkóso ìṣòwò pípé: àwọn ṣọ́ọ̀bù ní oríṣiríṣi àwòrán ojúewé àkọ́kọ́, ìtúpalẹ̀, ìsanwó ààbò àti ìdé ọ̀dọ̀ àgbáyé.
+Selling, onboarding and partnership enquiries: start at\tFún ìbéèrè títà, ìgbàwọlé àti àjọṣepọ̀, bẹ̀rẹ̀ ní
+Report a listing, fraud or a policy concern via\tJábọ̀ ìkéde, ìwà ọ̀daràn tàbí ìṣòro ìlànà nípasẹ̀
+Supplier unavailable\tOlùpèsè kò sí
+Retry supplier\tGbidanwo olùpèsè lẹ́ẹ̀kan sí i
+Call supplier\tPe olùpèsè
+Supplier chat is unavailable.\tÌfọ̀rọ̀wérọ̀ olùpèsè kò sí.
+The published menu could not be loaded.\tA kò lè gbé àkójọ tí a tẹ jáde wọlé.
+Retry menu\tGbidanwo àkójọ lẹ́ẹ̀kan sí i
+No published menus are available.\tKò sí àkójọ tí a tẹ jáde.
+Services Near You\tÀwọn iṣẹ́ nítòsí rẹ
+Mechanics, cleaners, photographers, tutors and more — book trusted professionals.\tMẹ́káníkì, olùmọ́tó, olùyàwòrán, olùkọ́ni àti bẹ́ẹ̀ bẹ́ẹ̀ lọ — ṣètò àwọn ọ̀jọ̀gbọ́n tí a gbẹ́kẹ̀lé.
+Explore Services\tṢàwárí àwọn iṣẹ́
+Book Now\tṢètò báyìí
+Service providers will appear as they publish listings.\tÀwọn olùpèsè iṣẹ́ yóò farahàn bí wọ́n ṣe ń tẹ àwọn ìkéde wọn jáde.
+Discover Creators\tṢàwárí àwọn olùdá
+Creator Marketplace\tỌjà àwọn olùdá
+Creators will appear as the creator marketplace grows.\tÀwọn olùdá yóò farahàn bí ọjà olùdá ṣe ń dàgbà.
+Software, AI tools, courses, e-books and freelance services — delivered instantly.\tSọ́fítíwéà, irinṣẹ́ AI, àwọn ẹ̀kọ́, ìwé ẹ̀rọ àti iṣẹ́ olómìnira — a ń fi wọ́n ránṣẹ́ lẹ́sẹ̀kẹsẹ̀.
+Explore Digital Marketplace\tṢàwárí ọjà ẹ̀rọ
+Promoted placements from verified WMPC sellers.\tÀwọn ibi tí a polówó láti ọ̀dọ̀ àwọn olùtà WMPC tí a fọwọ́sí.
+Buy a Gift Card\tRa káàdì ẹ̀bùn
+Redeem a Card\tLo káàdì
+WMPC Gift Card\tKáàdì ẹ̀bùn WMPC
+FLASH SALE\tTÍTÀ KÍÁKÍÁ
+Limited-time prices from flash-sale campaigns\tÀwọn iye tí ó ní àkókò ààlà láti àwọn ìpolongo títà kíákíá
+Trending Now\tÀwọn tó ń gbajúmọ̀ báyìí
+Trending searches\tÀwọn wíwá tó ń gbajúmọ̀
+Popular searches\tÀwọn wíwá tó gbajúmọ̀
+Ranked by views, purchases, wishlists and livestream activity.\tTí a tò nípa ìwò, ìrà, àkójọ ìfẹ́ àti ìgbòkègbodò ìfihàn lórí ẹ̀rọ.
+See More\tWo sí i
+Near You\tNítòsí rẹ
+Trusted sellers with the happiest customers.\tÀwọn olùtà tí a gbẹ́kẹ̀lé pẹ̀lú àwọn oníbàárà tó ní ìdùnnú jù.
+Get it on Google Play\tGbà á lórí Google Play
+Download for Android\tGba fún Android
+Download for iOS\tGba fún iOS
+Searching the marketplace…\tŃ wá nínú ọjà…
+Everything you need.\tOhun gbogbo tí o nílò.
+From people and businesses you can trust.\tLáti ọ̀dọ̀ àwọn ènìyàn àti ilé-iṣẹ́ tí o lè gbẹ́kẹ̀lé.
+Everything you need, from people and businesses you can trust.\tOhun gbogbo tí o nílò, láti ọ̀dọ̀ àwọn ènìyàn àti ilé-iṣẹ́ tí o lè gbẹ́kẹ̀lé.
+✓ Verified seller\t✓ Olùtà tí a fọwọ́sí
+View full details\tWo gbogbo àlàyé
+Quick View\tÌwò kíákíá
+Nothing here yet\tKò sí nǹkan níbí báyìí
+Learn about buyer protection\tKọ́ nípa ààbò olùrà
+Pay your way\tSanwó bí o ṣe fẹ́
+What Customers Are Saying\tOhun tí àwọn oníbàárà ń sọ
+✓ Verified purchase\t✓ Ìrà tí a fọwọ́sí
+Discover\tṢàwárí
+Buying guides, seller stories and marketplace news.\tÀwọn ìtọ́sọ́nà ìrà, ìtàn olùtà àti ìròyìn ọjà.
+Visit the Blog\tṢèbẹ̀wò bulọ́ọ̀gù
+Guides and stories will appear as they are published.\tÀwọn ìtọ́sọ́nà àti ìtàn yóò farahàn bí a ṣe ń tẹ wọ́n jáde.
+✨ Windels AI\t✨ Windels AI
+Flash Sale\tTítà kíákíá
+Limited Time\tÀkókò ààlà
+🔥 Trending Now\t🔥 Àwọn tó ń gbajúmọ̀ báyìí
+Continue Shopping\tTẹ̀síwájú rírà
+Pick up where you left off.\tTẹ̀síwájú níbi tí o ti dúró.
+Buy Again\tRa lẹ́ẹ̀kan sí i
+Your frequently purchased items, one tap away.\tÀwọn ohun tí o ń yọ̀ọ́ ra, tẹ̀ kan péré.
+WMPC Logistics\tWMPC Logistics
+Nationwide Coverage\tÌbojú kárí orílẹ̀-èdè
+Same-day · Next-day · Scheduled · Pickup\tÒun náà · Ọjọ́ kejì · Àkókò tí a ṣètò · Gbígbà
+Watch sellers, ask questions and buy while you watch.\tWo àwọn olùtà, béèrè ìbéèrè kí o sì ra nígbà tí o ń wò.
+🛠️ Services You Can Book\t🛠️ Àwọn iṣẹ́ tí o lè ṣètò
+Software, courses, templates and AI tools — delivered instantly.\tSọ́fítíwéà, àwọn ẹ̀kọ́, àwọn àpẹẹrẹ àti irinṣẹ́ AI — a ń fi wọ́n ránṣẹ́ lẹ́sẹ̀kẹsẹ̀.
+Explore Digital\tṢàwárí ẹ̀rọ
+Visit Marketplace\tṢèbẹ̀wò ọjà
+Ask Windels AI\tBéèrè lọ́wọ́ Windels AI
+Become a Seller\tDi olùtà
+Sign Out\tJáde
+Ends in\tÓ ń parí ní
 `;

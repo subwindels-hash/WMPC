@@ -272,4 +272,158 @@ Sell & Grow\t销售与成长
 Company\t公司
 Platform\t平台
 Help & Legal\t帮助与法律
+Connected marketplaces\t互联商城
+Voice calling\t语音通话
+Procurement\t采购
+Logistics network\t物流网络
+Gift card marketplace\t礼品卡商城
+Design system\t设计系统
+Engineering blueprint\t工程蓝图
+Innovation lab\t创新实验室
+Data platform\t数据平台
+Data mesh\t数据网格
+Data governance\t数据治理
+Commerce engine\t商务引擎
+Backup & recovery\t备份与恢复
+Brand standards\t品牌标准
+Business rules\t业务规则
+Scheduling\t排程
+Content studio\t内容工作室
+Collaboration\t协作
+Command center\t指挥中心
+Content intelligence\t内容智能
+Contract lifecycle\t合同生命周期
+CRM & customer 360\tCRM 与客户 360
+Decision management\t决策管理
+Delivery framework\t交付框架
+Digital twin\t数字孪生
+Digital twin platform\t数字孪生平台
+Documents & assets\t文档与资产
+Edge & offline\t边缘与离线
+Enterprise assets\t企业资产
+ERP integration\tERP 集成
+ESG intelligence\tESG 智能
+Experimentation\t实验管理
+Feature management\t功能管理
+Financial crime\t金融犯罪
+Financial events\t金融事件
+FinOps\tFinOps
+Forms builder\t表单构建器
+Internationalisation\t国际化
+Identity & access\t身份与访问
+Integration gateway\t集成网关
+Knowledge graph\t知识图谱
+Localisation\t本地化
+Master data\t主数据
+Platform maturity\t平台成熟度
+Observability\t可观测性
+Omnichannel\t全渠道
+Payment engine\t支付引擎
+Reliability\t可靠性
+Future standards\t未来标准
+Revenue guardian\t收入守护
+Search intelligence\t搜索智能
+Secrets management\t密钥管理
+Business simulation\t业务模拟
+Supply chain\t供应链
+Tax intelligence\t税务智能
+Tenant management\t租户管理
+Vendor settlements\t商家结算
+Commissions\t佣金
+Warehouse & fulfilment\t仓储与履约
+Product catalogue tools\t商品目录工具
+Promotions engine\t促销引擎
+Subscription commerce\t订阅商务
+Vendor success center\t商家成功中心
+Vendor analytics\t商家分析
+Coupons\t优惠券
+Flash sales\t限时抢购
+Bulk product upload\t批量上传商品
+Kitchen operations\t厨房运营
+Vendor onboarding\t商家入驻
+Low-code builder\t低代码构建器
+▶ Video\t▶ 视频
+Age\t年龄
+Weight\t重量
+Pricing\t价格
+Availability\t库存
+Browse the marketplace and add something you love.\t浏览商城，添加你喜欢的商品。
+Continue shopping →\t继续购物 →
+Shipping\t配送
+Total\t合计
+Subtotal\t小计
+Coupon discount\t优惠券折扣
+Coupon code\t优惠券代码
+Sellers get a complete commerce operating system: storefronts in multiple homepage themes, analytics, escrow-backed payouts and global reach.\t商家可获得完整的商业操作系统：支持多种首页主题的店铺、数据分析、托管担保的结算以及全球覆盖。
+Selling, onboarding and partnership enquiries: start at\t销售、入驻与合作咨询，请从这里开始
+Report a listing, fraud or a policy concern via\t通过以下方式举报商品、欺诈或政策问题
+Supplier unavailable\t供应商不可用
+Retry supplier\t重试供应商
+Call supplier\t致电供应商
+Supplier chat is unavailable.\t供应商聊天不可用。
+The published menu could not be loaded.\t无法加载已发布的菜单。
+Retry menu\t重试菜单
+No published menus are available.\t暂无已发布的菜单。
+Services Near You\t附近的服务
+Mechanics, cleaners, photographers, tutors and more — book trusted professionals.\t技工、保洁、摄影师、家教等——预约值得信赖的专业人士。
+Explore Services\t探索服务
+Book Now\t立即预约
+Service providers will appear as they publish listings.\t服务提供者发布信息后将显示。
+Discover Creators\t发现创作者
+Creator Marketplace\t创作者市场
+Creators will appear as the creator marketplace grows.\t随着创作者市场发展，创作者将陆续显示。
+Software, AI tools, courses, e-books and freelance services — delivered instantly.\t软件、AI 工具、课程、电子书和自由职业服务——即时交付。
+Explore Digital Marketplace\t探索数字市场
+Promoted placements from verified WMPC sellers.\t来自认证 WMPC 卖家的推广位。
+Buy a Gift Card\t购买礼品卡
+Redeem a Card\t兑换礼品卡
+WMPC Gift Card\tWMPC 礼品卡
+FLASH SALE\t限时抢购
+Limited-time prices from flash-sale campaigns\t限时抢购活动的限时价格
+Trending Now\t正在流行
+Trending searches\t热门搜索
+Popular searches\t热门搜索
+Ranked by views, purchases, wishlists and livestream activity.\t按浏览量、购买量、心愿单和直播活动排名。
+See More\t查看更多
+Near You\t附近
+Trusted sellers with the happiest customers.\t客户满意度最高的值得信赖卖家。
+Get it on Google Play\t在 Google Play 获取
+Download for Android\t下载 Android 版
+Download for iOS\t下载 iOS 版
+Searching the marketplace…\t正在搜索商城…
+Everything you need.\t你所需的一切。
+From people and businesses you can trust.\t来自值得信赖的个人和企业。
+Everything you need, from people and businesses you can trust.\t你所需的一切，来自值得信赖的个人和企业。
+✓ Verified seller\t✓ 认证卖家
+View full details\t查看完整详情
+Quick View\t快速查看
+Nothing here yet\t暂无内容
+Learn about buyer protection\t了解买家保障
+Pay your way\t按你的方式支付
+What Customers Are Saying\t客户评价
+✓ Verified purchase\t✓ 已验证购买
+Discover\t发现
+Buying guides, seller stories and marketplace news.\t购物指南、商家故事和商城资讯。
+Visit the Blog\t访问博客
+Guides and stories will appear as they are published.\t指南和故事发布后将显示。
+✨ Windels AI\t✨ Windels AI
+Flash Sale\t限时抢购
+Limited Time\t限时
+🔥 Trending Now\t🔥 正在流行
+Continue Shopping\t继续购物
+Pick up where you left off.\t从上次离开的地方继续。
+Buy Again\t再次购买
+Your frequently purchased items, one tap away.\t经常购买的商品，轻点即可。
+WMPC Logistics\tWMPC Logistics
+Nationwide Coverage\t全国覆盖
+Same-day · Next-day · Scheduled · Pickup\t当日 · 次日 · 预约 · 自提
+Watch sellers, ask questions and buy while you watch.\t观看卖家直播、提问并边看边买。
+🛠️ Services You Can Book\t🛠️ 可预约服务
+Software, courses, templates and AI tools — delivered instantly.\t软件、课程、模板和 AI 工具——即时交付。
+Explore Digital\t探索数字
+Visit Marketplace\t访问商城
+Ask Windels AI\t询问 Windels AI
+Become a Seller\t成为卖家
+Sign Out\t退出登录
+Ends in\t结束于
 `;

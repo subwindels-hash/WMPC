@@ -271,4 +271,158 @@ Sell & Grow\tIre na uto
 Company\tỤlọ ọrụ
 Platform\tIkpo okwu
 Help & Legal\tEnyemaka na iwu
+Connected marketplaces\tAhịa ejikọtara
+Voice calling\tOku olu
+Procurement\tỊzụ ihe
+Logistics network\tNetwọk njem
+Gift card marketplace\tAhịa kaadị onyinye
+Design system\tSistemụ imewe
+Engineering blueprint\tAtụmatụ injinia
+Innovation lab\tỤlọ nyocha ihe ọhụrụ
+Data platform\tIkpo okwu data
+Data mesh\tNgwe data
+Data governance\tNjikwa data
+Commerce engine\tInjin ahịa
+Backup & recovery\tNchekwa na weghachite
+Brand standards\tỤkpụrụ akara
+Business rules\tIwu azụmahịa
+Scheduling\tNhazi oge
+Content studio\tỤlọ ọrụ ọdịnaya
+Collaboration\tMmekọrịta
+Command center\tEbe njikwa
+Content intelligence\tọgụgụ isi ọdịnaya
+Contract lifecycle\tNdụ nkwekọrịta
+CRM & customer 360\tCRM na nleba anya onye ahịa 360
+Decision management\tNjikwa mkpebi
+Delivery framework\tUsoro nnyefe
+Digital twin\tEjima dijitalụ
+Digital twin platform\tIkpo okwu ejima dijitalụ
+Documents & assets\tAkwụkwọ na akụ
+Edge & offline\tỌnụ na enweghị ịntanetị
+Enterprise assets\tAkụ ụlọ ọrụ
+ERP integration\tNjikọ ERP
+ESG intelligence\tọgụgụ isi ESG
+Experimentation\tNnwale
+Feature management\tNjikwa atụmatụ
+Financial crime\tMpụ ego
+Financial events\tIhe omume ego
+FinOps\tFinOps
+Forms builder\tOnye na-ewu fọm
+Internationalisation\tNhazi mba ụwa
+Identity & access\tNjirimara na ohere
+Integration gateway\tỌnụ ụzọ njikọ
+Knowledge graph\tEserese ọmụma
+Localisation\tNhazi mpaghara
+Master data\tData bụ isi
+Platform maturity\tNtozu ikpo okwu
+Observability\tIkike nleba anya
+Omnichannel\tỌwa dị iche iche
+Payment engine\tInjin ịkwụ ụgwọ
+Reliability\tNtụkwasị obi
+Future standards\tỤkpụrụ ọdịnihu
+Revenue guardian\tOnye nche ego na-abata
+Search intelligence\tọgụgụ isi ọchụchọ
+Secrets management\tNjikwa ihe nzuzo
+Business simulation\tNṅomi azụmahịa
+Supply chain\tAgbụ ọkọnọ
+Tax intelligence\tọgụgụ isi ụtụ isi
+Tenant management\tNjikwa ndị bi
+Vendor settlements\tNkwụghachi ndị na-ere ahịa
+Commissions\tKọmishọn
+Warehouse & fulfilment\tỤlọ nchekwa na mmezu
+Product catalogue tools\tNgwa katalọgụ ngwaahịa
+Promotions engine\tInjin mgbasa
+Subscription commerce\tAzụmahịa ndenye aha
+Vendor success center\tEbe ọganihu ndị na-ere ahịa
+Vendor analytics\tNyocha ndị na-ere ahịa
+Coupons\tKupọns
+Flash sales\tIre ngwa ngwa
+Bulk product upload\tIbuli ọtụtụ ngwaahịa
+Kitchen operations\tỌrụ kichin
+Vendor onboarding\tNnabata ndị na-ere ahịa
+Low-code builder\tOnye na-ewu low-code
+▶ Video\t▶ Vidiyo
+Age\tAfọ
+Weight\tArọ
+Pricing\tỌnụ ahịa
+Availability\tỊdị adị
+Browse the marketplace and add something you love.\tNyochaa ahịa ma tinye ihe ị hụrụ n'anya.
+Continue shopping →\tGaa n'ihu na ịzụ ahịa →
+Shipping\tMbupu
+Total\tMkpokọta
+Subtotal\tMkpokọta nta
+Coupon discount\tMbelata kupọn
+Coupon code\tKoodu kupọn
+Sellers get a complete commerce operating system: storefronts in multiple homepage themes, analytics, escrow-backed payouts and global reach.\tNdị na-ere ahịa na-enweta sistemụ azụmahịa zuru oke: ụlọ ahịa n'ụdị isiokwu dị iche iche, nyocha, ịkwụ ụgwọ echekwara na iru eru ụwa niile.
+Selling, onboarding and partnership enquiries: start at\tMaka ajụjụ ire, nnabata na mmekọ, bido na
+Report a listing, fraud or a policy concern via\tKpesa mpempe ahịa, aghụghọ ma ọ bụ nsogbu amụma site na
+Supplier unavailable\tOnye na-eweta ya adịghị
+Retry supplier\tNwaa onye na-eweta ya ọzọ
+Call supplier\tKpọọ onye na-eweta ya
+Supplier chat is unavailable.\tMkparịta ụka onye na-eweta ya adịghị.
+The published menu could not be loaded.\tEnweghị ike ibudata menu ebipụtara.
+Retry menu\tNwaa menu ọzọ
+No published menus are available.\tEnweghị menu ebipụtara dị.
+Services Near You\tỌrụ dị nso gị
+Mechanics, cleaners, photographers, tutors and more — book trusted professionals.\tNdị na-arụzi ígwè, ndị na-ehicha ihe, ndị na-ese foto, ndị nkuzi na ndị ọzọ — debe ọkachamara a tụkwasịrị obi.
+Explore Services\tNyochaa ọrụ
+Book Now\tDebe ugbu a
+Service providers will appear as they publish listings.\tNdị na-enye ọrụ ga-apụta ka ha na-ebipụta ndepụta ha.
+Discover Creators\tChọpụta ndị na-emepụta ihe
+Creator Marketplace\tAhịa ndị na-emepụta ihe
+Creators will appear as the creator marketplace grows.\tNdị na-emepụta ihe ga-apụta ka ahịa na-eto.
+Software, AI tools, courses, e-books and freelance services — delivered instantly.\tSoftware, ngwa AI, ihe ọmụmụ, akwụkwọ dijitalụ na ọrụ nnwere onwe — a na-ebuga ha ozugbo.
+Explore Digital Marketplace\tNyochaa ahịa dijitalụ
+Promoted placements from verified WMPC sellers.\tEbe mgbasa ozi sitere n'aka ndị na-ere WMPC akwadoro.
+Buy a Gift Card\tZụta kaadị onyinye
+Redeem a Card\tGbanwee kaadị
+WMPC Gift Card\tKaadị onyinye WMPC
+FLASH SALE\tIRE NGWA NGWA
+Limited-time prices from flash-sale campaigns\tỌnụ ahịa oge nwere oke site na mgbasa ire ngwa ngwa
+Trending Now\tNa-ewu ewu ugbu a
+Trending searches\tNchọpụta na-ewu ewu
+Popular searches\tNchọpụta a ma ama
+Ranked by views, purchases, wishlists and livestream activity.\tEdebere site na nlele, ịzụta, ndepụta ọchịchọ na ọrụ mgbasa ndụ.
+See More\tHụ karịa
+Near You\tDị nso gị
+Trusted sellers with the happiest customers.\tNdị na-ere ahịa a tụkwasịrị obi nwere ndị ahịa nwere obi ụtọ karịa.
+Get it on Google Play\tNweta ya na Google Play
+Download for Android\tBudata maka Android
+Download for iOS\tBudata maka iOS
+Searching the marketplace…\tNa-enyocha ahịa…
+Everything you need.\tIhe niile ị chọrọ.
+From people and businesses you can trust.\tSite n'aka ndị mmadụ na ụlọ ọrụ ị pụrụ ịtụkwasị obi.
+Everything you need, from people and businesses you can trust.\tIhe niile ị chọrọ, site n'aka ndị mmadụ na ụlọ ọrụ ị pụrụ ịtụkwasị obi.
+✓ Verified seller\t✓ Onye na-ere ahịa akwadoro
+View full details\tLee nkọwa niile
+Quick View\tNlele ngwa ngwa
+Nothing here yet\tỌnweghị ihe ebe a ugbu a
+Learn about buyer protection\tMụta banyere nchekwa onye ahịa
+Pay your way\tKwụọ ụgwọ n'ụzọ gị
+What Customers Are Saying\tIhe ndị ahịa na-ekwu
+✓ Verified purchase\t✓ Ịzụta akwadoro
+Discover\tChọpụta
+Buying guides, seller stories and marketplace news.\tNtuziaka ịzụta, akụkọ ndị na-ere ahịa na akụkọ ahịa.
+Visit the Blog\tGaa na blọọgụ
+Guides and stories will appear as they are published.\tNtuziaka na akụkọ ga-apụta ka a na-ebipụta ha.
+✨ Windels AI\t✨ Windels AI
+Flash Sale\tIre ngwa ngwa
+Limited Time\tOge nwere oke
+🔥 Trending Now\t🔥 Na-ewu ewu ugbu a
+Continue Shopping\tGaa n'ihu na ịzụ ahịa
+Pick up where you left off.\tGaa n'ihu ebe ị kwụsịrị.
+Buy Again\tZụta ọzọ
+Your frequently purchased items, one tap away.\tIhe ị na-azụkarị, otu mmetụ aka.
+WMPC Logistics\tWMPC Logistics
+Nationwide Coverage\tMkpesa mba niile
+Same-day · Next-day · Scheduled · Pickup\tOtu ụbọchị · Echi · Edebere · Nnata
+Watch sellers, ask questions and buy while you watch.\tLelee ndị na-ere ahịa, jụọ ajụjụ ma zụta ka ị na-ele.
+🛠️ Services You Can Book\t🛠️ Ọrụ ị nwere ike idebe
+Software, courses, templates and AI tools — delivered instantly.\tSoftware, ihe ọmụmụ, ndebiri na ngwa AI — a na-ebuga ha ozugbo.
+Explore Digital\tNyochaa dijitalụ
+Visit Marketplace\tGaa na ahịa
+Ask Windels AI\tJụọ Windels AI
+Become a Seller\tBụrụ onye na-ere ahịa
+Sign Out\tPụọ
+Ends in\tNa-akwụsị na
 `;

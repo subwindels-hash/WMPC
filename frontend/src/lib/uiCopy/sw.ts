@@ -271,4 +271,158 @@ Sell & Grow\tUza na kua
 Company\tKampuni
 Platform\tJukwaa
 Help & Legal\tMsaada na sheria
+Connected marketplaces\tMasoko yaliyounganishwa
+Voice calling\tSimu za sauti
+Procurement\tUnunuzi
+Logistics network\tMtandao wa usafirishaji
+Gift card marketplace\tSoko la kadi za zawadi
+Design system\tMfumo wa ubunifu
+Engineering blueprint\tRamani ya uhandisi
+Innovation lab\tMaabara ya ubunifu
+Data platform\tJukwaa la data
+Data mesh\tWavu wa data
+Data governance\tUtawala wa data
+Commerce engine\tInjini ya biashara
+Backup & recovery\tHifadhi nakala na urejeshaji
+Brand standards\tViwango vya chapa
+Business rules\tKanuni za biashara
+Scheduling\tUpangaji wa ratiba
+Content studio\tStudio ya maudhui
+Collaboration\tUshirikiano
+Command center\tKituo cha amri
+Content intelligence\tAkili ya maudhui
+Contract lifecycle\tMzunguko wa mikataba
+CRM & customer 360\tCRM na mwonekano wa mteja 360
+Decision management\tUsimamizi wa maamuzi
+Delivery framework\tMfumo wa uwasilishaji
+Digital twin\tPacha wa kidijitali
+Digital twin platform\tJukwaa la pacha wa kidijitali
+Documents & assets\tNyaraka na mali
+Edge & offline\tUkingo na nje ya mtandao
+Enterprise assets\tMali za biashara
+ERP integration\tMuunganisho wa ERP
+ESG intelligence\tAkili ya ESG
+Experimentation\tMajaribio
+Feature management\tUsimamizi wa vipengele
+Financial crime\tUhalifu wa kifedha
+Financial events\tMatukio ya kifedha
+FinOps\tFinOps
+Forms builder\tKijenzi cha fomu
+Internationalisation\tUwekaji wa kimataifa
+Identity & access\tUtambulisho na ufikiaji
+Integration gateway\tLango la muunganisho
+Knowledge graph\tGrafu ya maarifa
+Localisation\tUjanibishaji
+Master data\tData kuu
+Platform maturity\tUkuaji wa jukwaa
+Observability\tUwezo wa kuchunguza
+Omnichannel\tNjia nyingi
+Payment engine\tInjini ya malipo
+Reliability\tKuegemea
+Future standards\tViwango vya baadaye
+Revenue guardian\tMlinzi wa mapato
+Search intelligence\tAkili ya utafutaji
+Secrets management\tUsimamizi wa siri
+Business simulation\tUigaji wa biashara
+Supply chain\tMnyororo wa ugavi
+Tax intelligence\tAkili ya kodi
+Tenant management\tUsimamizi wa wapangaji
+Vendor settlements\tMalipo ya wauzaji
+Commissions\tKamisheni
+Warehouse & fulfilment\tGhala na utekelezaji
+Product catalogue tools\tZana za katalogi ya bidhaa
+Promotions engine\tInjini ya matangazo
+Subscription commerce\tBiashara ya usajili
+Vendor success center\tKituo cha mafanikio ya wauzaji
+Vendor analytics\tUchanganuzi wa wauzaji
+Coupons\tKuponi
+Flash sales\tMauzo ya haraka
+Bulk product upload\tUpakiaji wa bidhaa kwa wingi
+Kitchen operations\tShughuli za jikoni
+Vendor onboarding\tUandikishaji wa wauzaji
+Low-code builder\tKijenzi cha low-code
+▶ Video\t▶ Video
+Age\tUmri
+Weight\tUzito
+Pricing\tBei
+Availability\tUpatikanaji
+Browse the marketplace and add something you love.\tVinjari soko na uongeze kitu unachokipenda.
+Continue shopping →\tEndelea kununua →
+Shipping\tUsafirishaji
+Total\tJumla
+Subtotal\tJumla ndogo
+Coupon discount\tPunguzo la kuponi
+Coupon code\tMsimbo wa kuponi
+Sellers get a complete commerce operating system: storefronts in multiple homepage themes, analytics, escrow-backed payouts and global reach.\tWauzaji wanapata mfumo kamili wa biashara: maduka yenye mandhari mbalimbali ya ukurasa wa mwanzo, uchanganuzi, malipo yaliyolindwa na ufikiaji wa kimataifa.
+Selling, onboarding and partnership enquiries: start at\tKwa maswali ya mauzo, uandikishaji na ushirikiano, anza hapa
+Report a listing, fraud or a policy concern via\tRipoti tangazo, udanganyifu au tatizo la sera kupitia
+Supplier unavailable\tMsambazaji hayupo
+Retry supplier\tJaribu msambazaji tena
+Call supplier\tPiga simu msambazaji
+Supplier chat is unavailable.\tGumzo la msambazaji halipatikani.
+The published menu could not be loaded.\tMenyu iliyochapishwa haikuweza kupakiwa.
+Retry menu\tJaribu menyu tena
+No published menus are available.\tHakuna menyu zilizochapishwa.
+Services Near You\tHuduma karibu nawe
+Mechanics, cleaners, photographers, tutors and more — book trusted professionals.\tMafundi, wasafishaji, wapiga picha, walimu na zaidi — weka miadi na wataalamu waliothibitishwa.
+Explore Services\tGundua huduma
+Book Now\tWeka miadi sasa
+Service providers will appear as they publish listings.\tWatoa huduma wataonekana wanapochapisha matangazo yao.
+Discover Creators\tGundua wabunifu
+Creator Marketplace\tSoko la wabunifu
+Creators will appear as the creator marketplace grows.\tWabunifu wataonekana kadiri soko la wabunifu linavyokua.
+Software, AI tools, courses, e-books and freelance services — delivered instantly.\tProgramu, zana za AI, kozi, vitabu vya kidijitali na huduma huru — huwasilishwa papo hapo.
+Explore Digital Marketplace\tGundua soko la kidijitali
+Promoted placements from verified WMPC sellers.\tNafasi zilizotangazwa kutoka kwa wauzaji wa WMPC waliothibitishwa.
+Buy a Gift Card\tNunua kadi ya zawadi
+Redeem a Card\tTumia kadi
+WMPC Gift Card\tKadi ya zawadi ya WMPC
+FLASH SALE\tMAUZO YA HARAKA
+Limited-time prices from flash-sale campaigns\tBei za muda mfupi kutoka kampeni za mauzo ya haraka
+Trending Now\tMaarufu sasa
+Trending searches\tUtafutaji maarufu
+Popular searches\tUtafutaji unaopendwa
+Ranked by views, purchases, wishlists and livestream activity.\tImepangwa kwa mionekano, manunuzi, orodha ya matakwa na shughuli za matangazo ya moja kwa moja.
+See More\tOna zaidi
+Near You\tKaribu nawe
+Trusted sellers with the happiest customers.\tWauzaji waliothibitishwa wenye wateja wenye furaha zaidi.
+Get it on Google Play\tIpate kwenye Google Play
+Download for Android\tPakua kwa Android
+Download for iOS\tPakua kwa iOS
+Searching the marketplace…\tInatafuta sokoni…
+Everything you need.\tKila kitu unachohitaji.
+From people and businesses you can trust.\tKutoka kwa watu na biashara unazoweza kuamini.
+Everything you need, from people and businesses you can trust.\tKila kitu unachohitaji, kutoka kwa watu na biashara unazoweza kuamini.
+✓ Verified seller\t✓ Muuzaji aliyethibitishwa
+View full details\tOna maelezo kamili
+Quick View\tMwonekano wa haraka
+Nothing here yet\tHakuna kitu hapa bado
+Learn about buyer protection\tJifunze kuhusu ulinzi wa mnunuzi
+Pay your way\tLipa kwa njia yako
+What Customers Are Saying\tWateja wanasema nini
+✓ Verified purchase\t✓ Ununuzi uliothibitishwa
+Discover\tGundua
+Buying guides, seller stories and marketplace news.\tMiongozo ya ununuzi, hadithi za wauzaji na habari za soko.
+Visit the Blog\tTembelea blogu
+Guides and stories will appear as they are published.\tMiongozo na hadithi zitaonekana zinapochapishwa.
+✨ Windels AI\t✨ Windels AI
+Flash Sale\tMauzo ya haraka
+Limited Time\tMuda mfupi
+🔥 Trending Now\t🔥 Maarufu sasa
+Continue Shopping\tEndelea kununua
+Pick up where you left off.\tEndelea ulipoishia.
+Buy Again\tNunua tena
+Your frequently purchased items, one tap away.\tBidhaa unazonunua mara kwa mara, mguso mmoja tu.
+WMPC Logistics\tWMPC Logistics
+Nationwide Coverage\tUfikiaji wa nchi nzima
+Same-day · Next-day · Scheduled · Pickup\tSiku hiyo · Siku inayofuata · Imepangwa · Kuchukua
+Watch sellers, ask questions and buy while you watch.\tTazama wauzaji, uliza maswali na ununue unapotazama.
+🛠️ Services You Can Book\t🛠️ Huduma unazoweza kuweka miadi
+Software, courses, templates and AI tools — delivered instantly.\tProgramu, kozi, violezo na zana za AI — huwasilishwa papo hapo.
+Explore Digital\tGundua kidijitali
+Visit Marketplace\tTembelea soko
+Ask Windels AI\tUliza Windels AI
+Become a Seller\tKuwa muuzaji
+Sign Out\tToka
+Ends in\tInaisha baada ya
 `;

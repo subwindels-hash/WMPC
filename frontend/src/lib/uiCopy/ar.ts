@@ -271,4 +271,158 @@ Sell & Grow\tالبيع والنمو
 Company\tالشركة
 Platform\tالمنصة
 Help & Legal\tالمساعدة والقانون
+Connected marketplaces\tالأسواق المتصلة
+Voice calling\tالمكالمات الصوتية
+Procurement\tالمشتريات
+Logistics network\tشبكة الخدمات اللوجستية
+Gift card marketplace\tسوق بطاقات الهدايا
+Design system\tنظام التصميم
+Engineering blueprint\tمخطط الهندسة
+Innovation lab\tمختبر الابتكار
+Data platform\tمنصة البيانات
+Data mesh\tشبكة البيانات
+Data governance\tحوكمة البيانات
+Commerce engine\tمحرك التجارة
+Backup & recovery\tالنسخ الاحتياطي والاستعادة
+Brand standards\tمعايير العلامة التجارية
+Business rules\tقواعد الأعمال
+Scheduling\tالجدولة
+Content studio\tاستوديو المحتوى
+Collaboration\tالتعاون
+Command center\tمركز القيادة
+Content intelligence\tذكاء المحتوى
+Contract lifecycle\tدورة حياة العقود
+CRM & customer 360\tإدارة علاقات العملاء ورؤية العميل 360
+Decision management\tإدارة القرارات
+Delivery framework\tإطار التسليم
+Digital twin\tالتوأم الرقمي
+Digital twin platform\tمنصة التوأم الرقمي
+Documents & assets\tالمستندات والأصول
+Edge & offline\tالحوسبة الطرفية والعمل دون اتصال
+Enterprise assets\tأصول المؤسسة
+ERP integration\tتكامل ERP
+ESG intelligence\tذكاء ESG
+Experimentation\tالتجريب
+Feature management\tإدارة الميزات
+Financial crime\tالجرائم المالية
+Financial events\tالأحداث المالية
+FinOps\tFinOps
+Forms builder\tمنشئ النماذج
+Internationalisation\tالتدويل
+Identity & access\tالهوية والوصول
+Integration gateway\tبوابة التكامل
+Knowledge graph\tرسم المعرفة البياني
+Localisation\tالتوطين
+Master data\tالبيانات الرئيسية
+Platform maturity\tنضج المنصة
+Observability\tالمراقبة القابلة للرصد
+Omnichannel\tالقنوات المتعددة
+Payment engine\tمحرك الدفع
+Reliability\tالموثوقية
+Future standards\tمعايير المستقبل
+Revenue guardian\tحامي الإيرادات
+Search intelligence\tذكاء البحث
+Secrets management\tإدارة الأسرار
+Business simulation\tمحاكاة الأعمال
+Supply chain\tسلسلة التوريد
+Tax intelligence\tالذكاء الضريبي
+Tenant management\tإدارة المستأجرين
+Vendor settlements\tتسويات البائعين
+Commissions\tالعمولات
+Warehouse & fulfilment\tالمستودع والتنفيذ
+Product catalogue tools\tأدوات كتالوج المنتجات
+Promotions engine\tمحرك العروض
+Subscription commerce\tالتجارة بالاشتراك
+Vendor success center\tمركز نجاح البائعين
+Vendor analytics\tتحليلات البائعين
+Coupons\tالقسائم
+Flash sales\tالتخفيضات السريعة
+Bulk product upload\tرفع المنتجات بالجملة
+Kitchen operations\tعمليات المطبخ
+Vendor onboarding\tتهيئة البائعين
+Low-code builder\tمنشئ منخفض الكود
+▶ Video\t▶ فيديو
+Age\tالعمر
+Weight\tالوزن
+Pricing\tالتسعير
+Availability\tالتوفر
+Browse the marketplace and add something you love.\tتصفح السوق وأضف ما يعجبك.
+Continue shopping →\tمواصلة التسوق →
+Shipping\tالشحن
+Total\tالإجمالي
+Subtotal\tالمجموع الفرعي
+Coupon discount\tخصم القسيمة
+Coupon code\tرمز القسيمة
+Sellers get a complete commerce operating system: storefronts in multiple homepage themes, analytics, escrow-backed payouts and global reach.\tيحصل البائعون على نظام تشغيل تجاري كامل: متاجر بقوالب صفحات رئيسية متعددة، وتحليلات، ومدفوعات مضمونة بالضمان، ووصول عالمي.
+Selling, onboarding and partnership enquiries: start at\tلاستفسارات البيع والتأهيل والشراكات، ابدأ من
+Report a listing, fraud or a policy concern via\tأبلغ عن إعلان أو احتيال أو مشكلة في السياسات عبر
+Supplier unavailable\tالمورد غير متاح
+Retry supplier\tإعادة محاولة المورد
+Call supplier\tالاتصال بالمورد
+Supplier chat is unavailable.\tدردشة المورد غير متاحة.
+The published menu could not be loaded.\tتعذر تحميل القائمة المنشورة.
+Retry menu\tإعادة محاولة القائمة
+No published menus are available.\tلا توجد قوائم منشورة متاحة.
+Services Near You\tخدمات قريبة منك
+Mechanics, cleaners, photographers, tutors and more — book trusted professionals.\tميكانيكيون وعمال تنظيف ومصورون ومدرسون والمزيد — احجز محترفين موثوقين.
+Explore Services\tاستكشف الخدمات
+Book Now\tاحجز الآن
+Service providers will appear as they publish listings.\tسيظهر مقدمو الخدمات عند نشر إعلاناتهم.
+Discover Creators\tاكتشف المبدعين
+Creator Marketplace\tسوق المبدعين
+Creators will appear as the creator marketplace grows.\tسيظهر المبدعون مع نمو سوق المبدعين.
+Software, AI tools, courses, e-books and freelance services — delivered instantly.\tبرامج وأدوات ذكاء اصطناعي ودورات وكتب إلكترونية وخدمات مستقلة — تُسلَّم فورًا.
+Explore Digital Marketplace\tاستكشف السوق الرقمي
+Promoted placements from verified WMPC sellers.\tمواضع مروّجة من بائعي WMPC الموثوقين.
+Buy a Gift Card\tاشترِ بطاقة هدايا
+Redeem a Card\tاستبدل بطاقة
+WMPC Gift Card\tبطاقة هدايا WMPC
+FLASH SALE\tعرض سريع
+Limited-time prices from flash-sale campaigns\tأسعار محدودة الوقت من حملات العروض السريعة
+Trending Now\tالشائع الآن
+Trending searches\tعمليات البحث الشائعة
+Popular searches\tعمليات البحث الشائعة
+Ranked by views, purchases, wishlists and livestream activity.\tمصنّف حسب المشاهدات والمشتريات وقوائم الرغبات ونشاط البث المباشر.
+See More\tعرض المزيد
+Near You\tقريب منك
+Trusted sellers with the happiest customers.\tبائعون موثوقون لديهم أسعد العملاء.
+Get it on Google Play\tاحصل عليه من Google Play
+Download for Android\tتنزيل لأندرويد
+Download for iOS\tتنزيل لـ iOS
+Searching the marketplace…\tجارٍ البحث في السوق…
+Everything you need.\tكل ما تحتاجه.
+From people and businesses you can trust.\tمن أشخاص وشركات يمكنك الوثوق بها.
+Everything you need, from people and businesses you can trust.\tكل ما تحتاجه، من أشخاص وشركات يمكنك الوثوق بها.
+✓ Verified seller\t✓ بائع موثوق
+View full details\tعرض كل التفاصيل
+Quick View\tعرض سريع
+Nothing here yet\tلا يوجد شيء هنا بعد
+Learn about buyer protection\tتعرّف على حماية المشتري
+Pay your way\tادفع بطريقتك
+What Customers Are Saying\tماذا يقول العملاء
+✓ Verified purchase\t✓ عملية شراء موثوقة
+Discover\tاكتشف
+Buying guides, seller stories and marketplace news.\tأدلة الشراء وقصص البائعين وأخبار السوق.
+Visit the Blog\tزيارة المدونة
+Guides and stories will appear as they are published.\tستظهر الأدلة والقصص عند نشرها.
+✨ Windels AI\t✨ Windels AI
+Flash Sale\tعرض سريع
+Limited Time\tوقت محدود
+🔥 Trending Now\t🔥 الشائع الآن
+Continue Shopping\tمواصلة التسوق
+Pick up where you left off.\tأكمل من حيث توقفت.
+Buy Again\tاشترِ مرة أخرى
+Your frequently purchased items, one tap away.\tمشترياتك المتكررة على بُعد نقرة واحدة.
+WMPC Logistics\tWMPC Logistics
+Nationwide Coverage\tتغطية على مستوى البلاد
+Same-day · Next-day · Scheduled · Pickup\tنفس اليوم · اليوم التالي · مجدول · استلام
+Watch sellers, ask questions and buy while you watch.\tشاهد البائعين واطرح الأسئلة واشترِ أثناء المشاهدة.
+🛠️ Services You Can Book\t🛠️ خدمات يمكن حجزها
+Software, courses, templates and AI tools — delivered instantly.\tبرامج ودورات وقوالب وأدوات ذكاء اصطناعي — تُسلَّم فورًا.
+Explore Digital\tاستكشف الرقمي
+Visit Marketplace\tزيارة السوق
+Ask Windels AI\tاسأل Windels AI
+Become a Seller\tكن بائعًا
+Sign Out\tتسجيل الخروج
+Ends in\tينتهي في
 `;

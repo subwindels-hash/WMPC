@@ -271,4 +271,158 @@ Sell & Grow\tSayarwa da girma
 Company\tKamfani
 Platform\tDandali
 Help & Legal\tTaimako da doka
+Connected marketplaces\tKasuwanni masu alaƙa
+Voice calling\tKira da murya
+Procurement\tSaye-saye
+Logistics network\tCibiyar jigilar kaya
+Gift card marketplace\tKasuwar katunan kyauta
+Design system\tTsarin zane
+Engineering blueprint\tTsarin aikin injiniya
+Innovation lab\tƊakin kirkire-kirkire
+Data platform\tDandalin bayanai
+Data mesh\tRukunin bayanai
+Data governance\tGudanar da bayanai
+Commerce engine\tInjin kasuwanci
+Backup & recovery\tAjiya da dawo da bayanai
+Brand standards\tKa'idojin alama
+Business rules\tDokokin kasuwanci
+Scheduling\tTsara lokaci
+Content studio\tƊakin abun ciki
+Collaboration\tHaɗin kai
+Command center\tCibiyar umarni
+Content intelligence\tFasahar abun ciki
+Contract lifecycle\tTsawon rayuwar kwangila
+CRM & customer 360\tCRM da cikakken bayanin abokin ciniki
+Decision management\tGudanar da yanke shawara
+Delivery framework\tTsarin isarwa
+Digital twin\tTagwayen dijital
+Digital twin platform\tDandalin tagwayen dijital
+Documents & assets\tTakardu da kadarori
+Edge & offline\tGefe da wajen layi
+Enterprise assets\tKadarorin kamfani
+ERP integration\tHaɗin ERP
+ESG intelligence\tFasahar ESG
+Experimentation\tGwaji
+Feature management\tGudanar da fasaloli
+Financial crime\tLaifukan kuɗi
+Financial events\tAbubuwan kuɗi
+FinOps\tFinOps
+Forms builder\tMai gina fom
+Internationalisation\tTsarin duniya
+Identity & access\tAinihi da shiga
+Integration gateway\tƘofar haɗawa
+Knowledge graph\tZanen ilimi
+Localisation\tDaidaitawa da yanki
+Master data\tBabban bayanai
+Platform maturity\tBalagar dandali
+Observability\tIkon lura
+Omnichannel\tTashoshi da yawa
+Payment engine\tInjin biyan kuɗi
+Reliability\tDogaro
+Future standards\tKa'idojin gaba
+Revenue guardian\tMai kare kuɗin shiga
+Search intelligence\tFasahar bincike
+Secrets management\tGudanar da sirri
+Business simulation\tKwaikwayon kasuwanci
+Supply chain\tSarkar samarwa
+Tax intelligence\tFasahar haraji
+Tenant management\tGudanar da masu haya
+Vendor settlements\tBiyan dillalai
+Commissions\tKuɗin kwamiti
+Warehouse & fulfilment\tMa'ajiya da cikawa
+Product catalogue tools\tKayan aikin kasidar kayayyaki
+Promotions engine\tInjin talla
+Subscription commerce\tKasuwancin sabskripshin
+Vendor success center\tCibiyar nasarar dillalai
+Vendor analytics\tNazarin dillalai
+Coupons\tTakardun rangwame
+Flash sales\tTallace-tallacen gaggawa
+Bulk product upload\tLoda kayayyaki da yawa
+Kitchen operations\tAyyukan dafa abinci
+Vendor onboarding\tShigar da dillalai
+Low-code builder\tMai gini na low-code
+▶ Video\t▶ Bidiyo
+Age\tShekaru
+Weight\tNauyi
+Pricing\tFarashi
+Availability\tSamuwa
+Browse the marketplace and add something you love.\tBincika kasuwa ka ƙara abin da kake so.
+Continue shopping →\tCi gaba da siyayya →
+Shipping\tAikawa
+Total\tJimillar
+Subtotal\tJimillar ƙasa
+Coupon discount\tRangwamen takardar rangwame
+Coupon code\tLambar takardar rangwame
+Sellers get a complete commerce operating system: storefronts in multiple homepage themes, analytics, escrow-backed payouts and global reach.\tDillalai suna samun cikakken tsarin gudanar da kasuwanci: shaguna a jigogi daban-daban na shafin farko, nazari, biyan kuɗi mai tsaro da isa ga duniya.
+Selling, onboarding and partnership enquiries: start at\tDon tambayoyin sayarwa, shiga da haɗin gwiwa, fara daga
+Report a listing, fraud or a policy concern via\tKai rahoton talla, zamba ko matsalar manufa ta
+Supplier unavailable\tMai bayarwa babu shi
+Retry supplier\tSake gwada mai bayarwa
+Call supplier\tKira mai bayarwa
+Supplier chat is unavailable.\tTattaunawar mai bayarwa babu ta.
+The published menu could not be loaded.\tAn kasa loda menu da aka wallafa.
+Retry menu\tSake gwada menu
+No published menus are available.\tBabu menu da aka wallafa.
+Services Near You\tAyyuka kusa da kai
+Mechanics, cleaners, photographers, tutors and more — book trusted professionals.\tMakanikai, masu tsaftacewa, masu ɗaukar hoto, malamai da ƙari — yi ajiyar ƙwararru amintattu.
+Explore Services\tBincika ayyuka
+Book Now\tYi ajiya yanzu
+Service providers will appear as they publish listings.\tMasu bayar da ayyuka za su bayyana yayin da suka wallafa jerin su.
+Discover Creators\tGano masu ƙirƙira
+Creator Marketplace\tKasuwar masu ƙirƙira
+Creators will appear as the creator marketplace grows.\tMasu ƙirƙira za su bayyana yayin da kasuwar ke girma.
+Software, AI tools, courses, e-books and freelance services — delivered instantly.\tSoftware, kayan aikin AI, kwasa-kwasai, littattafan lantarki da ayyukan 'yan zaman kansu — ana isar da su nan take.
+Explore Digital Marketplace\tBincika kasuwar dijital
+Promoted placements from verified WMPC sellers.\tWuraren talla daga dillalan WMPC tabbatattu.
+Buy a Gift Card\tSayi katin kyauta
+Redeem a Card\tCika kati
+WMPC Gift Card\tKatin kyauta na WMPC
+FLASH SALE\tSAYARWA CIKIN SAURI
+Limited-time prices from flash-sale campaigns\tFarashin lokaci mai iyaka daga kamfen ɗin sayarwa cikin sauri
+Trending Now\tAbin da ke shahara yanzu
+Trending searches\tAbubuwan da ake nema yanzu
+Popular searches\tAbubuwan da ake nema sosai
+Ranked by views, purchases, wishlists and livestream activity.\tAn jera bisa dubawa, saye, jerin buri da ayyukan watsa kai tsaye.
+See More\tDuba ƙari
+Near You\tKusa da kai
+Trusted sellers with the happiest customers.\tDillalai amintattu da abokan ciniki mafi farin ciki.
+Get it on Google Play\tSame shi a Google Play
+Download for Android\tSauke don Android
+Download for iOS\tSauke don iOS
+Searching the marketplace…\tAna bincika kasuwa…
+Everything you need.\tDuk abin da kuke buƙata.
+From people and businesses you can trust.\tDaga mutane da kamfanoni da za ku iya amincewa.
+Everything you need, from people and businesses you can trust.\tDuk abin da kuke buƙata, daga mutane da kamfanoni da za ku iya amincewa.
+✓ Verified seller\t✓ Dillali tabbatacce
+View full details\tDuba cikakken bayani
+Quick View\tDuba cikin sauri
+Nothing here yet\tBabu komai a nan tukuna
+Learn about buyer protection\tKoyi game da kariyar mai siye
+Pay your way\tBiya yadda kuka so
+What Customers Are Saying\tAbin da abokan ciniki ke faɗa
+✓ Verified purchase\t✓ Saye tabbatacce
+Discover\tGano
+Buying guides, seller stories and marketplace news.\tJagororin saye, labarun dillalai da labaran kasuwa.
+Visit the Blog\tZiyarci bulogi
+Guides and stories will appear as they are published.\tJagorori da labaru za su bayyana yayin da aka wallafa su.
+✨ Windels AI\t✨ Windels AI
+Flash Sale\tSayarwa cikin sauri
+Limited Time\tLokaci mai iyaka
+🔥 Trending Now\t🔥 Abin da ke shahara yanzu
+Continue Shopping\tCi gaba da siyayya
+Pick up where you left off.\tCi gaba daga inda kuka tsaya.
+Buy Again\tSake saya
+Your frequently purchased items, one tap away.\tAbubuwan da kuke yawan saya, danna ɗaya kawai.
+WMPC Logistics\tWMPC Logistics
+Nationwide Coverage\tRufewa a duk ƙasa
+Same-day · Next-day · Scheduled · Pickup\tRana ɗaya · Gobe · An tsara · Karɓa
+Watch sellers, ask questions and buy while you watch.\tKalli dillalai, yi tambayoyi kuma ku saya yayin kallo.
+🛠️ Services You Can Book\t🛠️ Ayyukan da za a iya ajiyawa
+Software, courses, templates and AI tools — delivered instantly.\tSoftware, kwasa-kwasai, samfura da kayan aikin AI — ana isar da su nan take.
+Explore Digital\tBincika dijital
+Visit Marketplace\tZiyarci kasuwa
+Ask Windels AI\tTambayi Windels AI
+Become a Seller\tZama dillali
+Sign Out\tFita
+Ends in\tYana ƙarewa cikin
 `;

@@ -272,4 +272,158 @@ Sell & Grow\tSell and grow
 Company\tCompany
 Platform\tPlatform
 Help & Legal\tHelp and legal
+Connected marketplaces\tConnected marketplaces
+Voice calling\tVoice calling
+Procurement\tProcurement
+Logistics network\tLogistics network
+Gift card marketplace\tGift card market
+Design system\tDesign system
+Engineering blueprint\tEngineering blueprint
+Innovation lab\tInnovation lab
+Data platform\tData platform
+Data mesh\tData mesh
+Data governance\tData governance
+Commerce engine\tCommerce engine
+Backup & recovery\tBackup and recovery
+Brand standards\tBrand standards
+Business rules\tBusiness rules
+Scheduling\tScheduling
+Content studio\tContent studio
+Collaboration\tTeamwork
+Command center\tCommand center
+Content intelligence\tContent intelligence
+Contract lifecycle\tContract lifecycle
+CRM & customer 360\tCRM and customer 360
+Decision management\tDecision management
+Delivery framework\tDelivery framework
+Digital twin\tDigital twin
+Digital twin platform\tDigital twin platform
+Documents & assets\tDocuments and assets
+Edge & offline\tEdge and offline
+Enterprise assets\tCompany assets
+ERP integration\tERP integration
+ESG intelligence\tESG intelligence
+Experimentation\tExperiment
+Feature management\tFeature management
+Financial crime\tFinancial crime
+Financial events\tFinancial events
+FinOps\tFinOps
+Forms builder\tForm builder
+Internationalisation\tInternationalisation
+Identity & access\tIdentity and access
+Integration gateway\tIntegration gateway
+Knowledge graph\tKnowledge graph
+Localisation\tLocalisation
+Master data\tMaster data
+Platform maturity\tPlatform maturity
+Observability\tObservability
+Omnichannel\tOmnichannel
+Payment engine\tPayment engine
+Reliability\tReliability
+Future standards\tFuture standards
+Revenue guardian\tRevenue guardian
+Search intelligence\tSearch intelligence
+Secrets management\tSecrets management
+Business simulation\tBusiness simulation
+Supply chain\tSupply chain
+Tax intelligence\tTax intelligence
+Tenant management\tTenant management
+Vendor settlements\tSeller settlements
+Commissions\tCommission
+Warehouse & fulfilment\tWarehouse and fulfilment
+Product catalogue tools\tProduct catalogue tools
+Promotions engine\tPromotions engine
+Subscription commerce\tSubscription commerce
+Vendor success center\tSeller success center
+Vendor analytics\tSeller analytics
+Coupons\tCoupons
+Flash sales\tFlash sales
+Bulk product upload\tBulk product upload
+Kitchen operations\tKitchen operations
+Vendor onboarding\tSeller onboarding
+Low-code builder\tLow-code builder
+▶ Video\t▶ Video
+Age\tAge
+Weight\tWeight
+Pricing\tPrice
+Availability\tAvailability
+Browse the marketplace and add something you love.\tBrowse the market and add something you like.
+Continue shopping →\tContinue shopping →
+Shipping\tDelivery
+Total\tTotal
+Subtotal\tSubtotal
+Coupon discount\tCoupon discount
+Coupon code\tCoupon code
+Sellers get a complete commerce operating system: storefronts in multiple homepage themes, analytics, escrow-backed payouts and global reach.\tSellers dey get complete commerce system: shops with plenty homepage theme, analytics, escrow payout and reach everywhere.
+Selling, onboarding and partnership enquiries: start at\tFor selling, onboarding and partnership questions, start here
+Report a listing, fraud or a policy concern via\tReport listing, fraud or policy problem through
+Supplier unavailable\tSupplier no dey available
+Retry supplier\tTry supplier again
+Call supplier\tCall supplier
+Supplier chat is unavailable.\tSupplier chat no dey available.
+The published menu could not be loaded.\tWe no fit load the menu wey dem publish.
+Retry menu\tTry menu again
+No published menus are available.\tNo published menu dey.
+Services Near You\tServices near you
+Mechanics, cleaners, photographers, tutors and more — book trusted professionals.\tMechanics, cleaners, photographers, tutors and more — book trusted professionals.
+Explore Services\tExplore services
+Book Now\tBook now
+Service providers will appear as they publish listings.\tService providers go show as dem publish listings.
+Discover Creators\tDiscover creators
+Creator Marketplace\tCreator market
+Creators will appear as the creator marketplace grows.\tCreators go show as the creator market grow.
+Software, AI tools, courses, e-books and freelance services — delivered instantly.\tSoftware, AI tools, courses, ebooks and freelance services — delivered sharp sharp.
+Explore Digital Marketplace\tExplore digital market
+Promoted placements from verified WMPC sellers.\tPromoted spots from verified WMPC sellers.
+Buy a Gift Card\tBuy gift card
+Redeem a Card\tUse card
+WMPC Gift Card\tWMPC gift card
+FLASH SALE\tFLASH SALE
+Limited-time prices from flash-sale campaigns\tLimited-time price from flash sale campaigns
+Trending Now\tTrending now
+Trending searches\tTrending searches
+Popular searches\tPopular searches
+Ranked by views, purchases, wishlists and livestream activity.\tRanked by views, buys, wishlist and livestream activity.
+See More\tSee more
+Near You\tNear you
+Trusted sellers with the happiest customers.\tTrusted sellers with the happiest customers.
+Get it on Google Play\tGet am on Google Play
+Download for Android\tDownload for Android
+Download for iOS\tDownload for iOS
+Searching the marketplace…\tWe dey search the market…
+Everything you need.\tEverything you need.
+From people and businesses you can trust.\tFrom people and businesses you can trust.
+Everything you need, from people and businesses you can trust.\tEverything you need, from people and businesses you can trust.
+✓ Verified seller\t✓ Verified seller
+View full details\tSee full details
+Quick View\tQuick view
+Nothing here yet\tNothing here yet
+Learn about buyer protection\tLearn about buyer protection
+Pay your way\tPay your own way
+What Customers Are Saying\tWhat customers dey talk
+✓ Verified purchase\t✓ Verified purchase
+Discover\tDiscover
+Buying guides, seller stories and marketplace news.\tBuying guides, seller stories and market news.
+Visit the Blog\tVisit the blog
+Guides and stories will appear as they are published.\tGuides and stories go show as dem publish.
+✨ Windels AI\t✨ Windels AI
+Flash Sale\tFlash sale
+Limited Time\tLimited time
+🔥 Trending Now\t🔥 Trending now
+Continue Shopping\tContinue shopping
+Pick up where you left off.\tContinue from where you stop.
+Buy Again\tBuy again
+Your frequently purchased items, one tap away.\tThings you dey buy often, one tap away.
+WMPC Logistics\tWMPC Logistics
+Nationwide Coverage\tNationwide coverage
+Same-day · Next-day · Scheduled · Pickup\tSame day · Next day · Scheduled · Pickup
+Watch sellers, ask questions and buy while you watch.\tWatch sellers, ask questions and buy while you watch.
+🛠️ Services You Can Book\t🛠️ Services you can book
+Software, courses, templates and AI tools — delivered instantly.\tSoftware, courses, templates and AI tools — delivered sharp sharp.
+Explore Digital\tExplore digital
+Visit Marketplace\tVisit market
+Ask Windels AI\tAsk Windels AI
+Become a Seller\tBecome a seller
+Sign Out\tSign out
+Ends in\tE go end in
 `;
