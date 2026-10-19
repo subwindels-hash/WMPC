@@ -28,7 +28,9 @@ interface HeroSlide {
 
 const MARKETPLACE_SECTION_LABELS: Record<string, string> = {
   hero: 'Hero / Live / Subscriptions', nigeriaServices: 'Nigeria services (airtime & bills)', trust: 'Trust bar', foodVendors: 'Food vendors (quick order)',
-  popularCategories: 'Popular categories', featuredProducts: 'Featured products', promotions: 'Promotional cards',
+  popularCategories: 'Popular categories', discoverBestSellers: 'Discover best sellers', featuredProducts: 'Featured products',
+  moreProducts: 'More products to love', promotions: 'Promotional cards', upcomingEvents: 'Upcoming events & tickets',
+  rfqRequest: 'Request for quotation (RFQ)', professionalServices: 'Professional services',
   topVendors: 'Top vendors', announcements: 'Announcements',
 };
 
@@ -279,11 +281,16 @@ export default function HomepageManager() {
                 hp.is_active ? 'border-primary-500 bg-primary-50' : 'border-gray-200'
               }`}
             >
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <p className="font-semibold text-gray-900">{hp.name}</p>
-                {hp.is_active && (
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-primary-600 text-white">Active</span>
-                )}
+                <div className="flex items-center gap-1">
+                  {hp.is_default && (
+                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-gray-200 text-gray-700 font-medium">Default</span>
+                  )}
+                  {hp.is_active && (
+                    <span className="text-xs px-2 py-0.5 rounded-full bg-primary-600 text-white">Active</span>
+                  )}
+                </div>
               </div>
               <p className="mt-1 text-xs text-gray-500">{TEMPLATE_DESC[hp.template]}</p>
               <p className="mt-1 text-[10px] uppercase tracking-wide text-gray-400">{hp.template}</p>

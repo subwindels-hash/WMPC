@@ -44,7 +44,7 @@ function Storefront() {
       .catch(() => setFeed([]));
   }, [activeCategory]);
 
-  const template = homepage?.template ?? 'CLASSIC';
+  const template = homepage?.template ?? 'MARKETPLACE';
 
   if (loading) {
     return (

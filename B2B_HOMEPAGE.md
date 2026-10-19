@@ -16,8 +16,8 @@ The Next.js/React application, Redux cart, authentication, protected routes and
 Express/Prisma services remain the application architecture. No separate app,
 commerce engine, order calculator or payment flow has been introduced.
 
-- `HomepageRenderer` keeps admin-selected templates. B2B is the fresh-install and
-  unavailable-config fallback; alternative templates remain available.
+- `HomepageRenderer` keeps admin-selected templates. WMPC Premium Marketplace (`MARKETPLACE`) is the fresh-install and
+  unavailable-config fallback; B2B and alternative templates remain available.
 - `SiteChrome` shares the B2B header, real category navigation, footer and mobile
   navigation across public commerce routes. Other themes retain their chrome.
 - `marketplace/marketplace.module.css` defines reusable surface, typography,
@@ -95,11 +95,8 @@ acceptance does not replace authoritative checkout.
 
 ## Activation and deployment
 
-Fresh seeds select B2B and retain existing active/default flags on re-seed.
-`20261018110000_activate_global_b2b_marketplace` is an **unapplied** one-time
-activation migration that preserves saved homepage configurations. It must be
-reviewed and tested in staging before any deployment database is changed.
-No production deployment or migration has been performed.
+Fresh seeds select WMPC Premium Marketplace (`MARKETPLACE`) and retain existing active/default flags on re-seed.
+`20261018130000_activate_premium_marketplace` activates WMPC Premium Marketplace after `20261018110000_activate_global_b2b_marketplace` and `20261018120000_activate_classic_storefront`, preserving saved homepage configurations. B2B remains available in the Homepage Manager.
 
 ## Verification
 

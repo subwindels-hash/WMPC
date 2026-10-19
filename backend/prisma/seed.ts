@@ -530,6 +530,8 @@ async function main() {
     {
       name: 'WMPC Premium Marketplace',
       template: 'MARKETPLACE',
+      is_default: true,
+      is_active: true,
       config: {
         sections: [
           { key: 'hero', enabled: true, order: 10 },
@@ -554,8 +556,6 @@ async function main() {
     {
       name: 'WMPC Global B2B Marketplace',
       template: 'B2B',
-      is_default: true,
-      is_active: true,
       config: {
         sections: [
           { key: 'hero', enabled: true, order: 10 },
@@ -803,7 +803,7 @@ async function main() {
     const def = await prisma.homepage.findFirst({ where: { is_default: true } });
     if (def) await prisma.homepage.update({ where: { id: def.id }, data: { is_active: true } });
   }
-  console.log('  → Homepage templates: 6 (including WMPC Premium Marketplace variant)');
+  console.log(`  → Homepage templates: ${homepageTemplates.length} (including WMPC Premium Marketplace variant as default)`);
 
   // ---- Session 10: Location database (subset; full GeoNames in production) ----
   const countries = [
