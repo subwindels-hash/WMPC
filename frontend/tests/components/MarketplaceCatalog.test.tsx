@@ -2,6 +2,9 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Product } from '@/types/product.types';
 import ProductCatalog from '@/components/marketplace/ProductCatalog';
+import InfiniteProductFeed from '@/components/products/InfiniteProductFeed';
+import AiSearchAssistant from '@/components/search/AiSearchAssistant';
+import { appendUniqueProducts } from '@/hooks/useInfiniteScroll';
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), push: vi.fn(), query: 'q=bolts&page=2&sort=price_asc', pathname: '/products' }));
 vi.mock('@/lib/api', () => ({ default: { get: mocks.get, post: mocks.post } }));
@@ -17,13 +20,22 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('integrated server-filtered catalog', () => {
-  it('requests server filters and displays authoritative pagination totals', async () => {
+  it('requests server filters, displays authoritative totals, and infinitely loads the next page on scroll without pagination buttons', async () => {
+    mocks.get.mockImplementation((url: string, config?: { params?: { page?: number } }) => {
+      if (url === '/products/categories') return Promise.resolve({ data: { data: [{ id: 4, name: 'Hardware' }] } });
+      const reqPage = config?.params?.page ?? 2;
+      const item = reqPage === 3 ? { id: 10, name: 'Scrolled page 3 record' } : { id: 9, name: 'Catalog test record' };
+      return Promise.resolve({ data: { data: [item], meta: { pagination: { total: 61, totalPages: 3 } } } });
+    });
     render(<ProductCatalog />);
     expect(await screen.findByText('Catalog test record')).toBeInTheDocument();
     expect(mocks.get).toHaveBeenCalledWith('/search', expect.objectContaining({ params: expect.objectContaining({ q: 'bolts', page: 2, sort: 'price_asc', limit: 24 }) }));
     expect(screen.getByText('61 results')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Next/ }));
-    expect(mocks.push).toHaveBeenLastCalledWith('/products?q=bolts&page=3&sort=price_asc', { scroll: false });
+    expect(screen.queryByRole('button', { name: /load more|next|previous/i })).not.toBeInTheDocument();
+    fireEvent.scroll(window);
+    expect(await screen.findByText('Scrolled page 3 record')).toBeInTheDocument();
+    expect(screen.getByText('Catalog test record')).toBeInTheDocument();
+    expect(mocks.get).toHaveBeenCalledWith('/search', expect.objectContaining({ params: expect.objectContaining({ q: 'bolts', page: 3, sort: 'price_asc', limit: 24 }) }));
   });
   it('resets the page and keeps filters in the URL on sort change', async () => {
     render(<ProductCatalog />); await screen.findByText('Catalog test record');
@@ -149,4 +161,108 @@ describe('integrated server-filtered catalog', () => {
     expect(mocks.post).not.toHaveBeenCalled();
   });
 
+  it('automatically loads additional pages on supplier vendor store pages and deduplicates products', async () => {
+    mocks.pathname = '/stores/7';
+    mocks.query = '';
+    mocks.get.mockImplementation((url: string, config?: { params?: { page?: number } }) => {
+      if (url === '/products/categories') return Promise.resolve({ data: { data: [] } });
+      const reqPage = config?.params?.page ?? 1;
+      const rows = reqPage === 2
+        ? [{ id: 9, name: 'Catalog test record' }, { id: 15, name: 'Vendor page 2 product' }]
+        : [{ id: 9, name: 'Catalog test record' }];
+      return Promise.resolve({ data: { data: rows, meta: { pagination: { total: 2, totalPages: 2 } } } });
+    });
+    render(<ProductCatalog vendorId={7} />);
+    expect(await screen.findByText('Catalog test record')).toBeInTheDocument();
+    fireEvent.scroll(window);
+    expect(await screen.findByText('Vendor page 2 product')).toBeInTheDocument();
+    expect(screen.getAllByText('Catalog test record')).toHaveLength(1);
+    expect(mocks.get).toHaveBeenCalledWith('/search', expect.objectContaining({ params: expect.objectContaining({ vendorId: 7, page: 2 }) }));
+  });
+
+  it('streams continuous products on product detail pages via InfiniteProductFeed without a Load More button', async () => {
+    mocks.get.mockImplementation((_url: string, config?: { params?: { page?: number } }) => {
+      const reqPage = config?.params?.page ?? 1;
+      const rows = reqPage === 2
+        ? [{ id: 22, name: 'More to explore page 2' }]
+        : [{ id: 9, name: 'Current product excluded' }, { id: 21, name: 'More to explore page 1' }];
+      return Promise.resolve({ data: { data: rows, meta: { pagination: { total: 3, totalPages: 2 } } } });
+    });
+    render(<InfiniteProductFeed excludeProductId={9} />);
+    expect(await screen.findByText('More to explore page 1')).toBeInTheDocument();
+    expect(screen.queryByText('Current product excluded')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /load more|next|previous/i })).not.toBeInTheDocument();
+    fireEvent.scroll(window);
+    expect(await screen.findByText('More to explore page 2')).toBeInTheDocument();
+  });
+
+  it('appendUniqueProducts preserves order and deduplicates by id without mutating inputs', () => {
+    const first = [{ id: 1, name: 'A' } as Product, { id: 2, name: 'B' } as Product];
+    const second = [{ id: 2, name: 'B duplicate' } as Product, { id: 3, name: 'C' } as Product];
+    expect(appendUniqueProducts(first, second).map(item => item.id)).toEqual([1, 2, 3]);
+    expect(first.map(item => item.id)).toEqual([1, 2]);
+  });
+
+  it('displays matching vendor store links in search results when searching by query', async () => {
+    mocks.get.mockImplementation((url: string) =>
+      Promise.resolve(
+        url === '/products/categories'
+          ? { data: { data: [] } }
+          : {
+              data: {
+                data: [{ id: 9, name: 'Catalog test record' }],
+                meta: {
+                  pagination: { total: 1, totalPages: 1 },
+                  vendors: [
+                    {
+                      id: 7,
+                      name: 'Lagos Industrial Supplies',
+                      what_are_you_selling: 'Industrial bolts & fasteners',
+                      is_verified: true,
+                      vendor_type: 'GENERAL',
+                      product_count: 14,
+                      store_url: '/stores/7',
+                    },
+                  ],
+                },
+              },
+            },
+      ),
+    );
+    render(<ProductCatalog />);
+    expect(await screen.findByText(/Lagos Industrial Supplies/)).toBeInTheDocument();
+    const storeLink = screen.getByRole('link', { name: /Lagos Industrial Supplies/i });
+    expect(storeLink).toHaveAttribute('href', '/stores/7');
+  });
+
+  it('allows searching for vendors and vendor pages in AI Product Assistant', async () => {
+    mocks.post.mockResolvedValue({
+      data: {
+        data: {
+          query: 'verified electronics vendors',
+          matches: [],
+          vendors: [
+            {
+              vendor_id: 11,
+              name: 'Abuja Tech Hub',
+              what_are_you_selling: 'Smartphones and laptops',
+              is_verified: true,
+              vendor_type: 'GENERAL',
+              product_count: 8,
+              store_url: '/stores/11',
+              reason: 'Specializes in Smartphones and laptops',
+            },
+          ],
+          total: 0,
+        },
+      },
+    });
+    render(<AiSearchAssistant />);
+    fireEvent.change(screen.getByRole('textbox', { name: 'AI product search query' }), {
+      target: { value: 'verified electronics vendors' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Ask' }));
+    expect(await screen.findByText('Abuja Tech Hub')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Abuja Tech Hub/i })).toHaveAttribute('href', '/stores/11');
+  });
 });

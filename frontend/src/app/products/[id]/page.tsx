@@ -19,6 +19,7 @@ import ReviewList from '@/components/reviews/ReviewList';
 import Recommendations from '@/components/storefront/Recommendations';
 import AdvancedRecommendations from '@/components/recommendations/AdvancedRecommendations';
 import DiscoveryRail from '@/components/products/DiscoveryRail';
+import InfiniteProductFeed from '@/components/products/InfiniteProductFeed';
 import LocationIndicator from '@/components/storefront/LocationIndicator';
 import JsonLd from '@/components/seo/JsonLd';
 import api from '@/lib/api';
@@ -394,6 +395,9 @@ export default function ProductDetailPage() {
 
         {/* Step 192 (Part XVI) — similar + frequently-bought-with discovery rails */}
         <DiscoveryRail productId={productId} />
+
+        {/* AliExpress-style continuous product discovery feed */}
+        <InfiniteProductFeed excludeProductId={productId} />
     </main>
   );
 }

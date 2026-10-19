@@ -56,6 +56,43 @@ describe('GlobalMenu three-line mega menu', () => {
     expect(await screen.findByRole('link', { name: 'Ankara Bag' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Ankara Bag' }).getAttribute('href')).toBe('/products/11');
   });
+
+  it('places the Currency and Language dropdowns in the top menu before Help and updates the full site when selected', () => {
+    render(
+      <div>
+        <GlobalMenu />
+        <p data-testid="sample-heading">Product pick for you</p>
+        <p data-testid="sample-count">Showing 18 of 42 products</p>
+        <p data-testid="sample-price">₦15,500</p>
+      </div>
+    );
+    const currencySelect = screen.getByRole('combobox', { name: 'Currency' });
+    const languageSelect = screen.getByRole('combobox', { name: 'Language' });
+    const helpLink = screen.getByRole('link', { name: 'Help' });
+    expect(currencySelect.compareDocumentPosition(helpLink) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(languageSelect.compareDocumentPosition(helpLink) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const ngnOption = Array.from((currencySelect as HTMLSelectElement).options).find((opt) => opt.value === 'NGN');
+    expect(ngnOption?.textContent).toBe('₦ NGN');
+    fireEvent.change(currencySelect, { target: { value: 'USD' } });
+    expect((currencySelect as HTMLSelectElement).value).toBe('USD');
+    expect(screen.getByTestId('sample-price').textContent).toBe('$10');
+    fireEvent.change(languageSelect, { target: { value: 'fr' } });
+    expect((languageSelect as HTMLSelectElement).value).toBe('fr');
+    expect(window.localStorage.getItem('wmpc:lang')).toBe('fr');
+    expect(window.localStorage.getItem('wmpc_display_language')).toBe('fr');
+    expect(document.documentElement.lang).toBe('fr');
+    expect(helpLink.textContent).toBe('Aide');
+    expect(screen.getByTestId('sample-heading').textContent).toBe('Sélection de produits pour vous');
+    expect(screen.getByTestId('sample-count').textContent).toBe('Affichage de 18 sur 42 produits');
+    fireEvent.change(languageSelect, { target: { value: 'ha' } });
+    expect(helpLink.textContent).toBe('Taimako');
+    expect(screen.getByTestId('sample-heading').textContent).toBe('Zaɓaɓɓun kayayyaki don ku');
+    expect(screen.getByTestId('sample-count').textContent).toBe('Ana nuna 18 daga 42 kayayyaki');
+    fireEvent.change(languageSelect, { target: { value: 'en' } });
+    expect(helpLink.textContent).toBe('Help');
+    expect(screen.getByTestId('sample-heading').textContent).toBe('Product pick for you');
+    expect(screen.getByTestId('sample-count').textContent).toBe('Showing 18 of 42 products');
+  });
 });
 
 describe('pickPreviewProducts', () => {

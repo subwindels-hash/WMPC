@@ -1,8 +1,20 @@
 'use client';
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import api from '@/lib/api';
 
-type Message = { id?: number; sender: string; message: string; intent?: string; tools_used?: { results?: Array<{ tool: string; status: string }> }; pendingApproval?: boolean };
+type VendorLink = { id: number; name: string; isVerified?: boolean; storeUrl: string };
+type ProductLink = { id: number; name: string };
+type Message = {
+  id?: number;
+  sender: string;
+  message: string;
+  intent?: string;
+  tools_used?: { results?: Array<{ tool: string; status: string; data?: unknown }> };
+  pendingApproval?: boolean;
+  vendors?: VendorLink[];
+  products?: ProductLink[];
+};
 type Runtime = { available: boolean; provider: string; model: string; error?: string };
 
 export default function WmpcAiAgent() {
@@ -27,10 +39,28 @@ export default function WmpcAiAgent() {
     const text = input.trim(); setInput(''); setBusy(true); setError('');
     setMessages(current => [...current, { sender: 'user', message: text }]);
     try {
-      const response = await api.post(`/ai-agent/sessions/${sessionId}/messages`, { message: text });
+      const [response, assistantRes] = await Promise.all([
+        api.post(`/ai-agent/sessions/${sessionId}/messages`, { message: text }),
+        api.post('/recommendations/assistant', { query: text, limit: 6 }).catch(() => null),
+      ]);
       const data = response.data.data;
+      const assistantData = assistantRes?.data?.data ?? assistantRes?.data;
       setRuntime(data.runtime);
-      setMessages(current => [...current, { ...data.aiMessage, pendingApproval: data.pendingApproval }]);
+      const vendors: VendorLink[] = Array.isArray(assistantData?.vendors)
+        ? assistantData.vendors.map((v: any) => ({
+            id: Number(v.vendor_id ?? v.id),
+            name: String(v.name ?? 'WMPC Vendor'),
+            isVerified: Boolean(v.is_verified),
+            storeUrl: String(v.store_url ?? `/stores/${v.vendor_id ?? v.id}`),
+          }))
+        : [];
+      const products: ProductLink[] = Array.isArray(assistantData?.matches)
+        ? assistantData.matches.map((p: any) => ({
+            id: Number(p.product_id ?? p.id),
+            name: String(p.name ?? 'Product'),
+          }))
+        : [];
+      setMessages(current => [...current, { ...data.aiMessage, pendingApproval: data.pendingApproval, vendors, products }]);
     } catch (e: any) { setError(e.response?.data?.error?.message ?? 'The Agent request failed'); }
     finally { setBusy(false); }
   }
@@ -58,10 +88,28 @@ export default function WmpcAiAgent() {
     {sessionId && <>
       <div className="max-h-96 space-y-2 overflow-y-auto rounded border bg-gray-50 p-3">{messages.map((message, index) => <div key={message.id ?? index} className={`rounded p-3 text-sm ${message.sender === 'user' ? 'ml-10 bg-blue-100' : 'mr-10 bg-white'}`}>
         <div className="mb-1 text-[10px] uppercase tracking-wide text-gray-500">{message.sender} {message.intent && `· ${message.intent}`}</div><p>{message.message}</p>
+        {message.vendors && message.vendors.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-2">
+            {message.vendors.map(v => (
+              <Link key={v.id} href={v.storeUrl} className="rounded-lg border border-primary-200 bg-primary-50 px-2.5 py-1 text-xs font-semibold text-primary-800 hover:bg-primary-100">
+                🏪 {v.name}{v.isVerified ? ' · ✓ Verified' : ''} →
+              </Link>
+            ))}
+          </div>
+        )}
+        {message.products && message.products.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-2">
+            {message.products.map(p => (
+              <Link key={p.id} href={`/products/${p.id}`} className="rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs font-semibold text-gray-800 hover:bg-gray-100">
+                🛍️ {p.name} →
+              </Link>
+            ))}
+          </div>
+        )}
         {message.tools_used?.results && <div className="mt-2 text-[10px] text-gray-500">{message.tools_used.results.map(result => `${result.tool}: ${result.status}`).join(' · ')}</div>}
         {message.pendingApproval && <button disabled={busy} onClick={() => approve(message)} className="mt-3 rounded bg-amber-600 px-3 py-1 text-xs text-white">Review complete — approve action</button>}
       </div>)}</div>
-      <div className="flex gap-2"><input value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && send()} placeholder="Ask, search, analyze, draft, or request an operation…" className="flex-1 rounded border p-3 text-sm"/><button disabled={busy} onClick={send} className="rounded bg-black px-5 text-sm text-white disabled:opacity-50">{busy ? 'Working…' : 'Send'}</button></div>
+      <div className="flex gap-2"><input value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && send()} placeholder="Ask, search products or vendors, analyze, draft, or request an operation…" className="flex-1 rounded border p-3 text-sm"/><button disabled={busy} onClick={send} className="rounded bg-black px-5 text-sm text-white disabled:opacity-50">{busy ? 'Working…' : 'Send'}</button></div>
     </>}
     {error && <p className="text-sm text-red-600">{error}</p>}
     <p className="text-xs text-gray-500">Reads run immediately within your tenant and role. Writes and irreversible operations require explicit approval.</p>

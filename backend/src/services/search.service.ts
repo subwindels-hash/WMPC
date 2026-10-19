@@ -145,6 +145,133 @@ export function sortByRelevance<T extends SearchableProduct>(items: T[], query: 
 }
 
 
+export interface VendorSearchResult {
+  id: number;
+  name: string;
+  what_are_you_selling: string;
+  description: string | null;
+  logo_url: string | null;
+  is_verified: boolean;
+  vendor_type: string;
+  product_count: number;
+  store_url: string;
+}
+
+const VENDOR_QUERY_STOPWORDS = new Set([
+  'vendor', 'vendors', 'supplier', 'suppliers', 'store', 'stores',
+  'seller', 'sellers', 'shop', 'shops', 'page', 'pages', 'find',
+  'search', 'show', 'list', 'browse', 'all', 'for', 'verified',
+  'me', 'a', 'an', 'the', 'on', 'wmpc',
+]);
+
+export function cleanVendorQuery(rawQuery: string): { cleaned: string; tokens: string[]; genericVendorIntent: boolean; verifiedOnly: boolean; vendorType?: 'FOOD' | 'SERVICE' | 'DIGITAL' } {
+  const allTokens = tokenize(rawQuery);
+  const genericVendorIntent = /\b(vendors?|suppliers?|stores?|sellers?|shops?)\b/i.test(rawQuery);
+  const verifiedOnly = /\bverified\b/i.test(rawQuery);
+  const vendorType = /\b(food|kitchen|restaurant|meal|catering)\b/i.test(rawQuery)
+    ? 'FOOD'
+    : /\b(service|services|provider|plumber|electrician|consultant)\b/i.test(rawQuery)
+    ? 'SERVICE'
+    : /\b(digital|software|ebook|course|template)\b/i.test(rawQuery)
+    ? 'DIGITAL'
+    : undefined;
+  const meaningful = allTokens.filter((token) => !VENDOR_QUERY_STOPWORDS.has(token));
+  return {
+    cleaned: meaningful.join(' ').trim(),
+    tokens: meaningful,
+    genericVendorIntent,
+    verifiedOnly,
+    vendorType,
+  };
+}
+
+async function findMatchingVendors(
+  dbtx: { vendorProfile?: { findMany: (...args: any[]) => Promise<any[]> } },
+  rawQuery: string,
+  limit = 8,
+): Promise<VendorSearchResult[]> {
+  const q = rawQuery.trim();
+  if (!q || typeof dbtx.vendorProfile?.findMany !== 'function') return [];
+  try {
+    const { cleaned, tokens, genericVendorIntent, verifiedOnly, vendorType } = cleanVendorQuery(q);
+    const term = cleaned || q;
+    const orClauses: Record<string, unknown>[] = [
+      { business_name: { contains: q, mode: 'insensitive' } },
+      { what_are_you_selling: { contains: q, mode: 'insensitive' } },
+      { business_description: { contains: q, mode: 'insensitive' } },
+    ];
+    if (cleaned && cleaned !== q.toLowerCase()) {
+      orClauses.push(
+        { business_name: { contains: term, mode: 'insensitive' } },
+        { what_are_you_selling: { contains: term, mode: 'insensitive' } },
+        { business_description: { contains: term, mode: 'insensitive' } },
+      );
+    }
+    for (const token of tokens.slice(0, 4)) {
+      if (token.length < 2) continue;
+      orClauses.push(
+        { business_name: { contains: token, mode: 'insensitive' } },
+        { what_are_you_selling: { contains: token, mode: 'insensitive' } },
+        { business_description: { contains: token, mode: 'insensitive' } },
+      );
+    }
+    if (vendorType) {
+      orClauses.push({ vendor_type: vendorType });
+    }
+    orClauses.push({
+      user: {
+        products: {
+          some: {
+            status: 'ACTIVE',
+            OR: [
+              { name: { contains: term, mode: 'insensitive' } },
+              { description: { contains: term, mode: 'insensitive' } },
+            ],
+          },
+        },
+      },
+    });
+
+    const where: Record<string, unknown> = genericVendorIntent && !cleaned
+      ? {
+          ...(verifiedOnly ? { is_verified: true } : {}),
+          ...(vendorType ? { vendor_type: vendorType } : {}),
+        }
+      : {
+          ...(verifiedOnly ? { is_verified: true } : {}),
+          OR: orClauses,
+        };
+
+    const rows = await dbtx.vendorProfile.findMany({
+      where,
+      include: {
+        user: {
+          select: {
+            id: true,
+            _count: { select: { products: { where: { status: 'ACTIVE' } } } },
+          },
+        },
+      },
+      orderBy: [{ is_verified: 'desc' }, { updated_at: 'desc' }],
+      take: limit,
+    });
+
+    return rows.map((row: any) => ({
+      id: Number(row.user_id),
+      name: String(row.business_name),
+      what_are_you_selling: String(row.what_are_you_selling ?? ''),
+      description: row.business_description ? String(row.business_description) : null,
+      logo_url: row.logo_url ? String(row.logo_url) : null,
+      is_verified: Boolean(row.is_verified),
+      vendor_type: String(row.vendor_type ?? 'GENERAL'),
+      product_count: Number(row.user?._count?.products ?? 0),
+      store_url: `/stores/${row.user_id}`,
+    }));
+  } catch {
+    return [];
+  }
+}
+
 export async function searchProducts(query: SearchQuery) {
   // Module 14 — cross-tenant mall read (see searchPlatformContext).
   return withTenantContext(searchPlatformContext(), async (dbtx) => {
@@ -161,6 +288,8 @@ export async function searchProducts(query: SearchQuery) {
       { name: { contains: q, mode: 'insensitive' } },
       { description: { contains: q, mode: 'insensitive' } },
       { tags: { has: q } },
+      { vendor: { vendor_profile: { business_name: { contains: q, mode: 'insensitive' } } } },
+      { vendor: { vendor_profile: { what_are_you_selling: { contains: q, mode: 'insensitive' } } } },
     ];
     // Boost exact-name matches (relevance)
     void like;
@@ -281,6 +410,7 @@ export async function searchProducts(query: SearchQuery) {
     }
 
     const total = pool.length;
+    const vendors = q ? await findMatchingVendors(prisma as never, q, 8) : [];
     // Session 6 Deep Batch 2 — flash-price coherence with the product page.
     const { enrichWithFlashSales } = await import('./storefront.service.js');
     const items = await enrichWithFlashSales(pool.slice(skip, skip + limit) as unknown as Record<string, unknown>[]);
@@ -289,12 +419,12 @@ export async function searchProducts(query: SearchQuery) {
     if (customerLocation) {
       const { enrichWithRegionPricing } = await import('./location.service.js');
       const enriched = await enrichWithRegionPricing(items as unknown as Array<{ id: number; price: unknown }>, customerLocation);
-      return { items: enriched as never, meta: { ...paginationMeta(page, limit, total), geoFiltered }, query: q ?? '' };
+      return { items: enriched as never, meta: { ...paginationMeta(page, limit, total), geoFiltered, vendors }, query: q ?? '' };
     }
-    return { items, meta: { ...paginationMeta(page, limit, total), geoFiltered }, query: q ?? '' };
+    return { items, meta: { ...paginationMeta(page, limit, total), geoFiltered, vendors }, query: q ?? '' };
   }
 
-  const [items, total] = await Promise.all([
+  const [items, total, vendors] = await Promise.all([
     prisma.product.findMany({
       where,
       include: {
@@ -306,6 +436,7 @@ export async function searchProducts(query: SearchQuery) {
       take: limit,
     }),
     prisma.product.count({ where }),
+    q ? findMatchingVendors(prisma as never, q, 8) : Promise.resolve([] as VendorSearchResult[]),
   ]);
 
   // Deterministic relevance ranking.
@@ -317,7 +448,7 @@ export async function searchProducts(query: SearchQuery) {
   // Session 6 Deep Batch 2 — flash-price coherence with the product page.
   const { enrichWithFlashSales } = await import('./storefront.service.js');
   const enriched = await enrichWithFlashSales(items as unknown as Record<string, unknown>[]);
-  return { items: enriched, meta: { ...paginationMeta(page, limit, total), geoFiltered: false }, query: q ?? '' };
+  return { items: enriched, meta: { ...paginationMeta(page, limit, total), geoFiltered: false, vendors }, query: q ?? '' };
   });
 }
 
@@ -391,6 +522,14 @@ export async function autocomplete(prefix: string, limit = 10) {
   return {
     suggestions: products.map((p) => ({ type: 'product', id: p.id, label: p.name, slug: p.slug, price: p.price, image: (p.images as { images?: string[] } | null)?.images?.[0] })),
     tags: [...tagSet].slice(0, 5).map((tag) => ({ type: 'tag', label: tag })),
+    vendors: (await findMatchingVendors(prisma as never, q, 6)).map((v) => ({
+      type: 'vendor',
+      id: v.id,
+      label: v.name,
+      is_verified: v.is_verified,
+      vendor_type: v.vendor_type,
+      store_url: v.store_url,
+    })),
   };
   });
 }

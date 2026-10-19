@@ -7,6 +7,8 @@ import { useDispatch, useSelector } from 'react-redux';
 import type { RootState } from '@/store';
 import { selectCartCount, setCartOpen } from '@/store/cartSlice';
 import { loadCustomerLocation, saveCustomerLocation } from '@/lib/cartStorage';
+import api from '@/lib/api';
+import { matchSampleFoodVendors } from '@/components/food/demoFoodVendors';
 import NotificationBell from '@/components/notifications/NotificationBell';
 import MarketplaceIcon from './MarketplaceIcon';
 import MarketplaceMediaSearch from './MarketplaceMediaSearch';
@@ -55,26 +57,111 @@ export function MarketplaceSearch({ categories, compact = false }: { categories:
   const router = useRouter();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
+  const [focused, setFocused] = useState(false);
+  const [vendorSuggestions, setVendorSuggestions] = useState<Array<{ id: number; label: string; is_verified?: boolean; store_url?: string }>>([]);
+  const [productSuggestions, setProductSuggestions] = useState<string[]>([]);
+  const containerRef = useRef<HTMLDivElement>(null);
 
-  function search(event?: React.FormEvent) {
+  useEffect(() => {
+    let cancelled = false;
+    const q = query.trim();
+    if (!q) {
+      setVendorSuggestions([]);
+      setProductSuggestions([]);
+      return;
+    }
+    const timer = setTimeout(() => {
+      Promise.resolve(api?.get?.('/search/autocomplete', { params: { q } }))
+        .then((res: any) => {
+          if (cancelled) return;
+          const v = Array.isArray(res?.data?.data?.vendors) ? res.data.data.vendors : [];
+          const sampleV = matchSampleFoodVendors(q);
+          const seen = new Set(v.map((item: { id: number }) => item.id));
+          const p = [...(res?.data?.data?.suggestions ?? []), ...(res?.data?.data?.tags ?? [])]
+            .map((item: { label?: string }) => item?.label)
+            .filter(Boolean) as string[];
+          setVendorSuggestions([...v, ...sampleV.filter((item) => !seen.has(item.id))].slice(0, 5));
+          setProductSuggestions(p.slice(0, 5));
+        })
+        .catch(() => undefined);
+    }, 200);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [query]);
+
+  useEffect(() => {
+    function onOutside(event: MouseEvent) {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setFocused(false);
+      }
+    }
+    document.addEventListener('mousedown', onOutside);
+    return () => document.removeEventListener('mousedown', onOutside);
+  }, []);
+
+  function search(event?: React.FormEvent, overrideQuery?: string) {
     event?.preventDefault();
+    setFocused(false);
+    const q = (overrideQuery ?? query).trim();
     const params = new URLSearchParams();
-    if (query.trim()) params.set('q', query.trim());
+    if (q) params.set('q', q);
     if (category) params.set('categoryId', category);
     router.push(`/search?${params.toString()}`);
   }
 
-  return <div className={compact ? 'w-full' : 'min-w-0 flex-1'}>
+  const showDropdown = focused && query.trim().length > 0 && (vendorSuggestions.length > 0 || productSuggestions.length > 0);
+
+  return <div ref={containerRef} className={`relative ${compact ? 'w-full' : 'min-w-0 flex-1'}`}>
     {/* `relative` anchors the image/voice error popover; the bar itself keeps
         its own rounded corners on the end controls instead of clipping with
         overflow-hidden, so the popover can render below the field. */}
     <form onSubmit={search} className="relative flex h-11 rounded-lg border border-slate-300 bg-white shadow-sm focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-100">
       {!compact && <select aria-label="Search category" value={category} onChange={event => setCategory(event.target.value)} className="hidden w-32 rounded-l-lg border-r border-slate-200 bg-white px-3 text-xs font-semibold outline-none xl:block"><option value="">All Categories</option>{categories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select>}
-      <input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search for products, brands and more..." aria-label="Search marketplace" className="min-w-0 flex-1 px-4 text-sm outline-none"/>
+      <input value={query} onFocus={() => setFocused(true)} onChange={event => { setQuery(event.target.value); setFocused(true); }} placeholder="Search for products, vendors, brands and more..." aria-label="Search marketplace" className="min-w-0 flex-1 px-4 text-sm outline-none"/>
       {/* Image + voice search live inside the bar as icons. */}
       <MarketplaceMediaSearch appearance="icon" onTranscript={setQuery} />
       <button type="submit" aria-label="Search" className="flex w-12 shrink-0 items-center justify-center rounded-r-lg bg-primary-700 text-white transition hover:bg-primary-900"><MarketplaceIcon name="search"/></button>
     </form>
+    {showDropdown && (
+      <div className="absolute inset-x-0 top-full z-[95] mt-1 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
+        {vendorSuggestions.length > 0 && (
+          <div className="mb-1">
+            <p className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">Vendor Stores</p>
+            {vendorSuggestions.map(vendor => (
+              <Link
+                key={vendor.id}
+                href={vendor.store_url || `/stores/${vendor.id}`}
+                onClick={() => setFocused(false)}
+                className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-800 hover:bg-primary-50 hover:text-primary-800"
+              >
+                <span className="truncate">🏪 {vendor.label}{vendor.is_verified ? ' · ✓ Verified' : ''}</span>
+                <span className="shrink-0 text-[10px] font-bold text-primary-700">Visit store →</span>
+              </Link>
+            ))}
+          </div>
+        )}
+        {productSuggestions.length > 0 && (
+          <div>
+            <p className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">Products</p>
+            {productSuggestions.map((label, idx) => (
+              <button
+                key={`${label}-${idx}`}
+                type="button"
+                onClick={() => {
+                  setQuery(label);
+                  search(undefined, label);
+                }}
+                className="block w-full truncate rounded-lg px-2.5 py-1.5 text-left text-xs text-slate-700 hover:bg-slate-50"
+              >
+                🛍️ {label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    )}
   </div>;
 }
 

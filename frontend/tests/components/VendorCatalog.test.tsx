@@ -16,11 +16,21 @@ beforeEach(() => {
 });
 
 describe('vendor catalog within the unchanged API contract', () => {
-  it('uses the authenticated numeric vendor ID and supported server pagination', async () => {
+  it('uses the authenticated numeric vendor ID and automatically loads the next page on scroll', async () => {
+    mocks.get.mockImplementation((_url: string, config?: { params?: { page?: number } }) => {
+      const reqPage = config?.params?.page ?? 1;
+      const item = reqPage === 2
+        ? { id: 12, name: 'Second page vendor listing', status: 'ACTIVE', stock: 5, price: '150', currency: 'USD' }
+        : { id: 8, name: 'Published test listing', status: 'ACTIVE', stock: 10, price: '100', currency: 'USD' };
+      return Promise.resolve({ data: { data: [item], meta: { pagination: { total: 41, totalPages: 3 } } } });
+    });
     renderCatalog(); await screen.findByText('Published test listing');
     expect(mocks.get).toHaveBeenCalledWith('/products', expect.objectContaining({ params: expect.objectContaining({ vendorId: 7, limit: 20, page: 1 }) }));
     expect(screen.getByText(/Draft and review-state inventory requires an approved/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.queryByRole('button', { name: /load more|next|previous/i })).not.toBeInTheDocument();
+    fireEvent.scroll(window);
+    expect(await screen.findByText('Second page vendor listing')).toBeInTheDocument();
+    expect(screen.getByText('Published test listing')).toBeInTheDocument();
     await waitFor(() => expect(mocks.get).toHaveBeenLastCalledWith('/products', expect.objectContaining({ params: expect.objectContaining({ vendorId: 7, page: 2 }) })));
   });
   it('does not offer a publish override for suspended or review-state records', async () => {

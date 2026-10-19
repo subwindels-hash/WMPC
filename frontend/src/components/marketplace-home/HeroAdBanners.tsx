@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 
 export type HeroAd = {
@@ -5,24 +6,30 @@ export type HeroAd = {
   heading: string;
   cta: string;
   href: string;
+  image: string;
+  imageAlt?: string;
   gradient: string;
 };
 
-// Placeholder creatives until real ad campaigns are supplied.
+// Image ad banners fitted to the two stacked slots beside the hero slider (360×164 on xl, 320×164 on lg, 280×154 on md).
 export const DEFAULT_HERO_ADS: [HeroAd, HeroAd] = [
   {
     eyebrow: 'Sponsored',
     heading: 'Your brand here',
     cta: 'Advertise',
     href: '/products',
-    gradient: 'from-primary-700 to-primary-950',
+    image: '/images/commerce-hero-deals.jpg',
+    imageAlt: 'Featured tech, audio, smartwatch and footwear deals banner',
+    gradient: 'from-primary-950/90 via-primary-900/65 to-transparent',
   },
   {
     eyebrow: 'Sponsored',
     heading: 'Reach more buyers',
     cta: 'Learn more',
     href: '/products',
-    gradient: 'from-amber-500 to-orange-700',
+    image: '/images/commerce-hero-fashion.jpg',
+    imageAlt: 'Featured fashion, handbag, beauty and accessories banner',
+    gradient: 'from-slate-950/90 via-slate-900/65 to-transparent',
   },
 ];
 
@@ -30,20 +37,44 @@ function AdCard({ ad }: { ad: HeroAd }) {
   return (
     <Link
       href={ad.href}
-      className={`relative flex min-h-[96px] flex-1 flex-col justify-between overflow-hidden rounded-xl bg-gradient-to-br ${ad.gradient} p-4 text-white shadow-md transition hover:-translate-y-0.5`}
+      className="group relative flex h-[150px] min-h-0 w-full flex-col justify-between overflow-hidden rounded-xl bg-slate-900 p-4 text-white shadow-md transition hover:-translate-y-0.5 hover:shadow-lg sm:h-[164px] md:h-auto md:flex-1"
     >
-      <span className="text-[9px] font-bold uppercase tracking-widest text-white/80">{ad.eyebrow}</span>
-      <span className="mt-2 text-base font-black leading-tight">{ad.heading}</span>
-      <span className="mt-3 w-fit rounded-md bg-white px-3 py-1.5 text-[10px] font-extrabold text-slate-900">{ad.cta}</span>
+      <Image
+        src={ad.image}
+        alt={ad.imageAlt || ad.heading}
+        fill
+        sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, 360px"
+        className="object-cover object-right transition duration-500 group-hover:scale-105"
+      />
+      <div
+        aria-hidden="true"
+        className={`absolute inset-0 bg-gradient-to-r ${ad.gradient}`}
+      />
+      <div className="relative z-10 flex h-full max-w-[68%] flex-col justify-between">
+        <div>
+          <span className="inline-block rounded bg-white/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-widest text-white backdrop-blur-sm">
+            {ad.eyebrow}
+          </span>
+          <span className="mt-1.5 block text-sm font-black leading-tight text-white drop-shadow sm:text-base">
+            {ad.heading}
+          </span>
+        </div>
+        <span className="mt-2 w-fit rounded-md bg-white px-3 py-1 text-[10px] font-extrabold text-slate-900 shadow-sm transition group-hover:bg-primary-50">
+          {ad.cta}
+        </span>
+      </div>
     </Link>
   );
 }
 
-/** Two stacked ad banners: one on top, one below. Sits beside the hero slider on md+ screens. */
+/** Two stacked image ad banners beside the hero slider, sized to match the slider height (clamp(240px,40vh,340px)). */
 export default function HeroAdBanners({ ads = DEFAULT_HERO_ADS }: { ads?: readonly HeroAd[] }) {
   const [top, bottom] = ads;
   return (
-    <aside aria-label="Advertisements" className="flex min-w-0 flex-col gap-3 md:h-full">
+    <aside
+      aria-label="Advertisements"
+      className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 md:flex md:h-[clamp(240px,40vh,340px)] md:flex-col"
+    >
       {top && <AdCard ad={top} />}
       {bottom && <AdCard ad={bottom} />}
     </aside>

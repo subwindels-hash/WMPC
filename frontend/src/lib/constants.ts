@@ -42,9 +42,15 @@ export const PAYMENT_METHODS = [
   { value: 'STRIPE', label: 'Stripe', icon: '💜' },
 ] as const;
 
+import { formatMoney as formatSelectedCurrency, loadCurrency } from '@/components/sourcing-home/preferences';
+
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || '/api/v1';
 
 export function formatNaira(amount: number): string {
+  const selected = loadCurrency();
+  if (selected && selected !== 'NGN') {
+    return formatSelectedCurrency(amount, selected);
+  }
   return `₦${amount.toLocaleString('en-NG', { maximumFractionDigits: 2 })}`;
 }
 

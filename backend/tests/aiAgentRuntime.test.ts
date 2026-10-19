@@ -64,6 +64,14 @@ describe('website-wide WMPC Agent and SEO settings', () => {
 describe('WMPC Agent Runtime', () => {
   it('plans read operations and approval-gates writes', () => {
     expect(planAgentRequest('search for red shoes')).toMatchObject({ intent: 'search_catalog', requiresApproval: false });
+    expect(planAgentRequest('vendor pages for electronics')).toMatchObject({
+      intent: 'search_vendors',
+      requiresApproval: false,
+      steps: [{ tool: 'vendors.search', args: { query: 'electronics' } }],
+    });
+    const combined = planAgentRequest('find vendor Lagos Tech');
+    expect(combined.requiresApproval).toBe(false);
+    expect(combined.steps.map(s => s.tool)).toContain('vendors.search');
     const write = planAgentRequest('create a product listing called “Canvas Bag” price 5000');
     expect(write.intent).toBe('create_listing');
     expect(write.requiresApproval).toBe(true);

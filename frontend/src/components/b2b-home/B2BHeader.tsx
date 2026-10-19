@@ -8,6 +8,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import type { RootState } from '@/store';
 import { selectCartCount, setCartOpen } from '@/store/cartSlice';
 import api from '@/lib/api';
+import { matchSampleFoodVendors } from '@/components/food/demoFoodVendors';
 import NotificationBell from '@/components/notifications/NotificationBell';
 import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
 import { parseNaturalLanguage } from '@/components/enterprise-home/EnterpriseHeader';
@@ -31,10 +32,11 @@ function CurrencySelector() {
         {code}<MarketplaceIcon name="chevronDown" className="h-3 w-3" />
       </button>
       {open && (
-        <div className="absolute right-0 top-full z-[90] mt-1 max-h-64 w-48 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xl">
+        <div className="absolute right-0 top-full z-[90] mt-1 max-h-64 w-36 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xl">
           {CURRENCIES.map(currency => (
             <button key={currency.code} onClick={() => { saveCurrency(currency.code); setOpen(false); }} className={`flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-[11px] font-semibold ${currency.code === code ? 'bg-primary-50 text-primary-700' : 'text-slate-700 hover:bg-slate-50'}`}>
-              {currency.label}<span className="text-[9px] text-slate-600">{currency.symbol}</span>
+              <span>{currency.symbol}</span>
+              <span>{currency.code}</span>
             </button>
           ))}
         </div>
@@ -115,6 +117,7 @@ export function B2BSearch({ compact = false }: { compact?: boolean }) {
   const userId = useSelector((state: RootState) => state.auth.user?.id);
   const recentKey = `wmpc:recent-searches:${userId ?? 'guest'}`;
   const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [vendorSuggestions, setVendorSuggestions] = useState<Array<{ id: number; label: string; is_verified?: boolean; store_url?: string }>>([]);
   const [recent, setRecent] = useState<string[]>([]);
   const [focused, setFocused] = useState(false);
   const [selected, setSelected] = useState(-1);
@@ -125,11 +128,16 @@ export function B2BSearch({ compact = false }: { compact?: boolean }) {
   }, [recentKey]);
   useEffect(() => {
     let cancelled = false;
-    setSelected(-1); setSuggestions([]);
+    setSelected(-1); setSuggestions([]); setVendorSuggestions([]);
     if (!query.trim()) return;
     const timer = setTimeout(() => {
       api.get('/search/autocomplete', { params: { q: query.trim() } }).then(res => {
-        if (!cancelled) setSuggestions([...(res.data?.data?.suggestions ?? []), ...(res.data?.data?.tags ?? [])].map((item: { label: string }) => item.label).filter(Boolean).slice(0, 8));
+        if (cancelled) return;
+        setSuggestions([...(res.data?.data?.suggestions ?? []), ...(res.data?.data?.tags ?? [])].map((item: { label: string }) => item.label).filter(Boolean).slice(0, 8));
+        const v = Array.isArray(res.data?.data?.vendors) ? res.data.data.vendors : [];
+        const sampleV = matchSampleFoodVendors(query.trim());
+        const seen = new Set(v.map((item: { id: number }) => item.id));
+        setVendorSuggestions([...v, ...sampleV.filter((item) => !seen.has(item.id))].slice(0, 5));
       }).catch(() => undefined);
     }, 250);
     return () => { cancelled = true; clearTimeout(timer); };
@@ -222,7 +230,7 @@ export function B2BSearch({ compact = false }: { compact?: boolean }) {
         <button type="button" onClick={voice} title="Search by voice" aria-label="Search by voice" className={`flex ${compact ? 'w-10' : 'w-12'} items-center justify-center transition ${listening ? 'animate-pulse text-rose-600' : 'text-slate-500 hover:text-primary-700'}`}><MarketplaceIcon name="mic" className="h-5 w-5" /></button>
         <button type="submit" aria-label="Search" className={`flex ${compact ? 'w-14' : 'w-24'} items-center justify-center gap-2 rounded-full bg-[#c54300] text-white transition hover:bg-[#d94300]`}><MarketplaceIcon name="search" className="h-5 w-5" /><span className="hidden text-sm font-bold sm:inline">Search</span></button>
       </form>
-      {focused && displayed.length > 0 && <div className="absolute inset-x-0 top-full z-[95] mt-1 rounded-lg border border-neutral-200 bg-white p-2 shadow-lg"><p className="px-3 py-1 text-[10px] font-semibold text-neutral-500">{query.trim() ? 'Catalog suggestions' : 'Recent searches on this device'}</p><ul role="listbox" id={suggestionId} aria-label="Search suggestions">{displayed.map((term, index) => <li key={`${term}-${index}`}><button role="option" aria-selected={selected === index} id={`${suggestionId}-${index}`} onClick={() => { setQuery(term); submit(term); }} className={`w-full rounded px-3 py-2 text-left text-xs hover:bg-orange-50 ${selected === index ? 'bg-orange-50' : ''}`}>{term}</button></li>)}</ul>{!query.trim() && <button onClick={() => { setRecent([]); try { localStorage.removeItem(recentKey); } catch { /* optional storage */ } }} className="px-3 py-2 text-[11px] text-neutral-500 hover:underline">Clear recent searches</button>}</div>}
+      {focused && (displayed.length > 0 || (query.trim() && vendorSuggestions.length > 0)) && <div className="absolute inset-x-0 top-full z-[95] mt-1 rounded-lg border border-neutral-200 bg-white p-2 shadow-lg">{query.trim() && vendorSuggestions.length > 0 && <div className="mb-1 border-b border-neutral-100 pb-1"><p className="px-3 py-1 text-[10px] font-semibold text-neutral-500">Vendor stores</p>{vendorSuggestions.map(v => <Link key={v.id} href={v.store_url || `/stores/${v.id}`} onClick={() => setFocused(false)} className="flex items-center justify-between rounded px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-orange-50"><span>🏪 {v.label}{v.is_verified ? ' · ✓ Verified' : ''}</span><span className="text-[10px] font-bold text-[#c54300]">Visit store →</span></Link>)}</div>}{displayed.length > 0 && <><p className="px-3 py-1 text-[10px] font-semibold text-neutral-500">{query.trim() ? 'Catalog suggestions' : 'Recent searches on this device'}</p><ul role="listbox" id={suggestionId} aria-label="Search suggestions">{displayed.map((term, index) => <li key={`${term}-${index}`}><button role="option" aria-selected={selected === index} id={`${suggestionId}-${index}`} onClick={() => { setQuery(term); submit(term); }} className={`w-full rounded px-3 py-2 text-left text-xs hover:bg-orange-50 ${selected === index ? 'bg-orange-50' : ''}`}>{term}</button></li>)}</ul></>}{!query.trim() && displayed.length > 0 && <button onClick={() => { setRecent([]); try { localStorage.removeItem(recentKey); } catch { /* optional storage */ } }} className="px-3 py-2 text-[11px] text-neutral-500 hover:underline">Clear recent searches</button>}</div>}
       <input ref={fileRef} type="file" accept="image/*" capture="environment" onChange={onFile} className="hidden" />
       {pastedImage && (
         <div className="mt-2 flex items-center gap-2 rounded-xl border border-primary-200 bg-primary-50 px-3 py-2 text-xs font-semibold text-primary-800">

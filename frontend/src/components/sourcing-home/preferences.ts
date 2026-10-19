@@ -20,17 +20,38 @@ export const CURRENCIES: CurrencyDef[] = [
   { code: 'USD', symbol: '$', label: 'US Dollar' },
   { code: 'GBP', symbol: '£', label: 'British Pound' },
   { code: 'EUR', symbol: '€', label: 'Euro' },
+  { code: 'CAD', symbol: 'CA$', label: 'Canadian Dollar' },
+  { code: 'AUD', symbol: 'A$', label: 'Australian Dollar' },
+  { code: 'CHF', symbol: 'CHF', label: 'Swiss Franc' },
   { code: 'GHS', symbol: 'GH₵', label: 'Ghanaian Cedi' },
   { code: 'KES', symbol: 'KSh', label: 'Kenyan Shilling' },
   { code: 'ZAR', symbol: 'R', label: 'South African Rand' },
+  { code: 'EGP', symbol: 'E£', label: 'Egyptian Pound' },
+  { code: 'XOF', symbol: 'CFA', label: 'West African CFA Franc' },
+  { code: 'XAF', symbol: 'FCFA', label: 'Central African CFA Franc' },
+  { code: 'MAD', symbol: 'د.م.', label: 'Moroccan Dirham' },
+  { code: 'TZS', symbol: 'TSh', label: 'Tanzanian Shilling' },
+  { code: 'UGX', symbol: 'USh', label: 'Ugandan Shilling' },
+  { code: 'RWF', symbol: 'FRw', label: 'Rwandan Franc' },
+  { code: 'ETB', symbol: 'Br', label: 'Ethiopian Birr' },
   { code: 'AED', symbol: 'د.إ', label: 'UAE Dirham' },
+  { code: 'SAR', symbol: '﷼', label: 'Saudi Riyal' },
   { code: 'CNY', symbol: '¥', label: 'Chinese Yuan' },
+  { code: 'JPY', symbol: '¥', label: 'Japanese Yen' },
+  { code: 'INR', symbol: '₹', label: 'Indian Rupee' },
+  { code: 'BRL', symbol: 'R$', label: 'Brazilian Real' },
+  { code: 'TRY', symbol: '₺', label: 'Turkish Lira' },
+  { code: 'SGD', symbol: 'S$', label: 'Singapore Dollar' },
 ];
 
 /** Demo FX fallback: value of 1 NGN expressed in each currency. */
 const FX_RATES: Record<string, number> = {
-  NGN: 1, USD: 1 / 1550, GBP: 1 / 1980, EUR: 1 / 1700, GHS: 1 / 108,
-  KES: 1 / 12, ZAR: 1 / 82, AED: 1 / 422, CNY: 1 / 215,
+  NGN: 1, USD: 1 / 1550, GBP: 1 / 1980, EUR: 1 / 1700, CAD: 1 / 1120,
+  AUD: 1 / 1010, CHF: 1 / 1760, GHS: 1 / 108, KES: 1 / 12, ZAR: 1 / 82,
+  EGP: 1 / 32, XOF: 1 / 2.6, XAF: 1 / 2.6, MAD: 1 / 156, TZS: 1 / 0.6,
+  UGX: 1 / 0.42, RWF: 1 / 1.15, ETB: 1 / 13, AED: 1 / 422, SAR: 1 / 413,
+  CNY: 1 / 215, JPY: 1 / 10.3, INR: 1 / 18.5, BRL: 1 / 275, TRY: 1 / 45,
+  SGD: 1 / 1150,
 };
 
 /** Live rate table (seeded with the fallback; replaced by the backend fetch). */
@@ -81,31 +102,64 @@ export function initCurrencyRates(): Promise<void> {
 export const LANGUAGES: Array<{ code: string; label: string }> = [
   { code: 'en', label: 'English' },
   { code: 'fr', label: 'Français' },
-  { code: 'ar', label: 'العربية' },
-  { code: 'pt', label: 'Português' },
   { code: 'es', label: 'Español' },
+  { code: 'pt', label: 'Português' },
+  { code: 'de', label: 'Deutsch' },
+  { code: 'it', label: 'Italiano' },
+  { code: 'nl', label: 'Nederlands' },
+  { code: 'ru', label: 'Русский' },
+  { code: 'tr', label: 'Türkçe' },
+  { code: 'ar', label: 'العربية' },
+  { code: 'ur', label: 'اردو' },
+  { code: 'fa', label: 'فارسی' },
+  { code: 'he', label: 'עברית' },
+  { code: 'hi', label: 'हिन्दी' },
+  { code: 'bn', label: 'বাংলা' },
   { code: 'zh', label: '中文' },
+  { code: 'ja', label: '日本語' },
+  { code: 'ko', label: '한국어' },
+  { code: 'id', label: 'Bahasa Indonesia' },
+  { code: 'vi', label: 'Tiếng Việt' },
+  { code: 'ha', label: 'Hausa' },
+  { code: 'yo', label: 'Yorùbá' },
+  { code: 'ig', label: 'Igbo' },
+  { code: 'pcm', label: 'Naija Pidgin' },
+  { code: 'sw', label: 'Kiswahili' },
+  { code: 'am', label: 'አማርኛ' },
+  { code: 'zu', label: 'isiZulu' },
+  { code: 'xh', label: 'isiXhosa' },
+  { code: 'af', label: 'Afrikaans' },
+  { code: 'so', label: 'Soomaali' },
+  { code: 'rw', label: 'Kinyarwanda' },
+  { code: 'tw', label: 'Twi (Akan)' },
+  { code: 'wo', label: 'Wolof' },
 ];
 
 export function loadCurrency(): string {
   if (typeof window === 'undefined') return 'NGN';
-  return window.localStorage.getItem('wmpc:currency') || 'NGN';
+  return window.localStorage.getItem('wmpc:currency') || window.localStorage.getItem('wmpc_display_currency') || 'NGN';
 }
 
 export function saveCurrency(code: string) {
   if (typeof window === 'undefined') return;
   window.localStorage.setItem('wmpc:currency', code);
+  window.localStorage.setItem('wmpc_display_currency', code);
   window.dispatchEvent(new CustomEvent('wmpc:prefs-changed'));
 }
 
 export function loadLanguage(): string {
   if (typeof window === 'undefined') return 'en';
-  return window.localStorage.getItem('wmpc:lang') || 'en';
+  return window.localStorage.getItem('wmpc:lang') || window.localStorage.getItem('wmpc_display_language') || 'en';
 }
 
 export function saveLanguage(code: string) {
   if (typeof window === 'undefined') return;
   window.localStorage.setItem('wmpc:lang', code);
+  window.localStorage.setItem('wmpc_display_language', code);
+  if (typeof document !== 'undefined') {
+    document.documentElement.lang = code;
+    document.documentElement.dir = ['ar', 'ur', 'fa', 'he'].includes(code.toLowerCase()) ? 'rtl' : 'ltr';
+  }
   window.dispatchEvent(new CustomEvent('wmpc:prefs-changed'));
 }
 

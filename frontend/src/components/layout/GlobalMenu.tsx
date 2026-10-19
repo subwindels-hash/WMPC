@@ -5,6 +5,9 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 import { BrandLockup } from '@/components/brand/BrandLogo';
+import { CURRENCIES, LANGUAGES, loadCurrency, loadLanguage, saveCurrency, saveLanguage } from '@/components/sourcing-home/preferences';
+import { setDisplayCurrency, setDisplayLanguage } from '@/lib/i18n';
+import { syncPlatformDomPreferences, translateText } from '@/lib/platformTranslations';
 import api from '@/lib/api';
 import type { Product } from '@/types/product.types';
 import {
@@ -78,6 +81,21 @@ export default function GlobalMenu() {
   const primaryLinks = visibleLinks(MAIN_MENU, isAuthenticated);
   const [catalog, setCatalog] = useState<Product[] | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [currency, setCurrency] = useState('NGN');
+  const [language, setLanguage] = useState('en');
+
+  useEffect(() => {
+    setCurrency(loadCurrency());
+    setLanguage(loadLanguage());
+    syncPlatformDomPreferences();
+    function onPrefs() {
+      setCurrency(loadCurrency());
+      setLanguage(loadLanguage());
+      syncPlatformDomPreferences();
+    }
+    window.addEventListener('wmpc:prefs-changed', onPrefs);
+    return () => window.removeEventListener('wmpc:prefs-changed', onPrefs);
+  }, []);
 
   useEffect(() => {
     if (!open) setExpanded(null);
@@ -126,14 +144,51 @@ export default function GlobalMenu() {
         <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-3 px-3 py-1.5 text-[10px] sm:px-5 lg:px-8">
           <p className="flex min-w-0 items-center gap-2 truncate font-semibold text-primary-200">
             <span aria-hidden="true">🌍</span>
-            <span className="truncate">Global marketplace · Verified vendors · Secure worldwide checkout</span>
+            <span className="truncate">{translateText('Global marketplace · Verified vendors · Secure worldwide checkout', language)}</span>
           </p>
           <div className="flex shrink-0 items-center gap-3 text-slate-300">
-            <Link href="/help" className="hover:text-white">Help</Link>
+            <select
+              aria-label="Currency"
+              value={currency}
+              onChange={(event) => {
+                const next = event.target.value;
+                setCurrency(next);
+                saveCurrency(next);
+                setDisplayCurrency(next);
+                syncPlatformDomPreferences();
+              }}
+              className="cursor-pointer rounded border border-white/20 bg-slate-900 px-1.5 py-0.5 text-[10px] font-semibold text-slate-100 outline-none hover:border-white/40 focus:border-primary-400"
+            >
+              {CURRENCIES.map((item) => (
+                <option key={item.code} value={item.code} className="bg-slate-900 text-white">
+                  {item.symbol} {item.code}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Language"
+              value={language}
+              onChange={(event) => {
+                const next = event.target.value;
+                setLanguage(next);
+                saveLanguage(next);
+                setDisplayLanguage(next);
+                syncPlatformDomPreferences();
+              }}
+              className="cursor-pointer rounded border border-white/20 bg-slate-900 px-1.5 py-0.5 text-[10px] font-semibold text-slate-100 outline-none hover:border-white/40 focus:border-primary-400"
+            >
+              {LANGUAGES.map((item) => (
+                <option key={item.code} value={item.code} className="bg-slate-900 text-white">
+                  {item.label} ({item.code.toUpperCase()})
+                </option>
+              ))}
+            </select>
             <span aria-hidden="true" className="text-white/20">|</span>
-            <Link href="/track-order" className="hover:text-white">Track order</Link>
+            <Link href="/help" className="hover:text-white">{translateText('Help', language)}</Link>
+            <span aria-hidden="true" className="text-white/20">|</span>
+            <Link href="/track-order" className="hover:text-white">{translateText('Track order', language)}</Link>
             <span aria-hidden="true" className="hidden text-white/20 sm:inline">|</span>
-            <Link href="/sell" className="hidden hover:text-white sm:inline">Sell on WMPC</Link>
+            <Link href="/sell" className="hidden hover:text-white sm:inline">{translateText('Sell on WMPC', language)}</Link>
           </div>
         </div>
       </div>
@@ -192,7 +247,7 @@ export default function GlobalMenu() {
               <div className="grid grid-cols-2 gap-x-6 gap-y-7 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
                 {sections.map((section) => (
                   <div key={section.title}>
-                    <h3 className="text-[10px] font-black uppercase tracking-[0.18em] text-primary-300">{section.title}</h3>
+                    <h3 className="text-[10px] font-black uppercase tracking-[0.18em] text-primary-300">{translateText(section.title, language)}</h3>
                     <ul className="mt-3 space-y-1.5">
                       {section.links.map((link) => (
                         <li key={link.href + link.label}>
@@ -203,7 +258,7 @@ export default function GlobalMenu() {
                               aria-current={pathname === link.href ? 'page' : undefined}
                               className="block min-w-0 flex-1 rounded-md px-2 py-1 text-[11px] leading-5 text-slate-200 transition hover:bg-white/10 hover:text-white focus-visible:bg-white/10 focus-visible:text-white focus-visible:outline-none aria-[current=page]:bg-white/10 aria-[current=page]:text-white"
                             >
-                              {link.label}
+                              {translateText(link.label, language)}
                               {link.badge && (
                                 <span className="ml-1 rounded-full bg-rose-600 px-1 text-[7px] font-black text-white">{link.badge}</span>
                               )}
@@ -259,7 +314,7 @@ export default function GlobalMenu() {
                 pathname === link.href ? 'bg-white/10 text-white' : 'text-slate-200'
               }`}
             >
-              {link.label}
+              {translateText(link.label, language)}
               {link.badge && (
                 <span className="ml-1 rounded-full bg-rose-600 px-1.5 py-px text-[8px] font-black text-white">{link.badge}</span>
               )}
@@ -272,19 +327,19 @@ export default function GlobalMenu() {
             <>
               {/* Wallet is rendered only for signed-in users. */}
               <Link href="/wallet" className="hidden rounded-md bg-primary-700 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-primary-700 sm:block">
-                💰 My wallet
+                💰 {translateText('Wallet', language)}
               </Link>
               <Link href="/dashboard" className="hidden rounded-md px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:bg-white/10 lg:block">
-                Dashboard
+                {translateText('Dashboard', language)}
               </Link>
             </>
           ) : (
             <>
               <Link href="/login" className="rounded-md px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:bg-white/10">
-                Sign in
+                {translateText('Sign in', language)}
               </Link>
               <Link href="/register" className="hidden rounded-md bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-950 hover:bg-primary-100 sm:block">
-                Join free
+                {translateText('Join free', language)}
               </Link>
             </>
           )}

@@ -101,3 +101,33 @@ export function cuisineEmoji(vendor: { cuisines: string[] }): string {
   if (/local|soup|amala|rice|nigerian|african/.test(text)) return '🍲';
   return '🍽️';
 }
+
+export function matchSampleFoodVendors(query: string) {
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+  const tokens = q.split(/[^a-z0-9]+/).filter((t) => t.length >= 2 && !['vendor', 'vendors', 'store', 'stores', 'shop', 'find', 'search', 'for'].includes(t));
+  if (!tokens.length) return [];
+  return SAMPLE_FOOD_VENDORS.filter((v) => {
+    const haystack = [
+      v.name,
+      v.description ?? '',
+      v.cuisines.join(' '),
+      ...v.dishes.map((d) => d.name),
+    ]
+      .join(' ')
+      .toLowerCase();
+    return haystack.includes(q) || tokens.every((token) => haystack.includes(token));
+  }).map((v) => ({
+    id: v.id,
+    vendor_id: v.id,
+    name: v.name,
+    label: v.name,
+    what_are_you_selling: v.cuisines.join(' · '),
+    description: v.description ?? null,
+    is_verified: Boolean(v.isVerified),
+    vendor_type: 'FOOD',
+    product_count: v.dishCount,
+    store_url: `/food/sample/${v.id}`,
+    reason: v.description || `Sample kitchen serving ${v.cuisines.join(', ')}`,
+  }));
+}

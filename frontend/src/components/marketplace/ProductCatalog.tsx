@@ -1,10 +1,13 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import api from '@/lib/api';
 import { loadCustomerLocation } from '@/lib/cartStorage';
+import { appendUniqueProducts, useInfiniteScroll } from '@/hooks/useInfiniteScroll';
+import { shuffleProducts } from '@/lib/shuffleProducts';
+import { matchSampleFoodVendors } from '@/components/food/demoFoodVendors';
 import type { Product, ProductCategory } from '@/types/product.types';
 import ProductGrid from '@/components/products/ProductGrid';
 import { catalogQuery } from './catalogQuery';
@@ -12,8 +15,19 @@ import styles from './marketplace.module.css';
 
 const SORTS = { relevance: 'Recommended', price_asc: 'Price: low to high', price_desc: 'Price: high to low', rating: 'Top rated', newest: 'Newest listings' };
 
-/** Server-filtered/paginated catalog shared by categories, search and supplier stores.
- * Only controls accepted by the existing /search contract are exposed. */
+interface CatalogVendorMatch {
+  id: number;
+  name: string;
+  what_are_you_selling?: string;
+  description?: string | null;
+  is_verified?: boolean;
+  vendor_type?: string;
+  product_count?: number;
+  store_url?: string;
+}
+
+/** Server-filtered catalog with AliExpress-style automatic infinite scrolling,
+ * shared by categories, search and supplier stores. */
 export default function ProductCatalog({ vendorId }: { vendorId?: number }) {
   const params = useSearchParams();
   const pathname = usePathname();
@@ -21,6 +35,7 @@ export default function ProductCatalog({ vendorId }: { vendorId?: number }) {
   const queryKey = params.toString();
   const query = catalogQuery(new URLSearchParams(queryKey), vendorId);
   const [items, setItems] = useState<Product[]>([]);
+  const [matchedVendors, setMatchedVendors] = useState<CatalogVendorMatch[]>([]);
   const [categories, setCategories] = useState<ProductCategory[]>([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
   const [categoriesError, setCategoriesError] = useState(false);
@@ -28,11 +43,16 @@ export default function ProductCatalog({ vendorId }: { vendorId?: number }) {
   const [categoryDraft, setCategoryDraft] = useState(String(query.categoryId || ''));
   const [filterError, setFilterError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
+  const [loadedPage, setLoadedPage] = useState(query.page);
   const [pagination, setPagination] = useState({ total: 0, totalPages: 1 });
   const [token, setToken] = useState<string | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const inFlightMoreRef = useRef(false);
+  const moreControllerRef = useRef<AbortController | null>(null);
+
   useEffect(() => { setFiltersOpen(window.innerWidth >= 768); }, []);
   const [text, setText] = useState(query.q);
   const imageMode = !vendorId && params.get('image') === '1';
@@ -48,11 +68,12 @@ export default function ProductCatalog({ vendorId }: { vendorId?: number }) {
     }).catch(() => { if (!cancelled) setCategoriesError(true); }).finally(() => { if (!cancelled) setCategoriesLoading(false); });
     return () => { cancelled = true; controller.abort(); };
   }, [categoryRevision]);
+
   const categoryOptions = useMemo(() => {
     const options: Array<{ id: number; name: string; label: string }> = [];
     const visited = new Set<number>();
-    function visit(items: ProductCategory[], parent = '') {
-      for (const item of items) {
+    function visit(list: ProductCategory[], parent = '') {
+      for (const item of list) {
         if (visited.has(item.id)) continue;
         visited.add(item.id);
         const label = parent ? `${parent} / ${item.name}` : item.name;
@@ -63,31 +84,96 @@ export default function ProductCatalog({ vendorId }: { vendorId?: number }) {
     visit(categories);
     return options;
   }, [categories]);
+
   useEffect(() => {
     let cancelled = false;
     const controller = new AbortController();
-    setLoading(true); setError(null); setToken(null); setItems([]);
+    moreControllerRef.current?.abort();
+    moreControllerRef.current = null;
+    inFlightMoreRef.current = false;
+    setLoading(true); setLoadingMore(false); setError(null); setToken(null); setItems([]); setMatchedVendors([]);
     if (imageMode) {
       try {
         const raw = JSON.parse(sessionStorage.getItem('wmpc:imageMatches') || '[]');
         const matches = Array.isArray(raw) ? raw.map(item => item.product).filter(Boolean) : [];
-        setItems(matches); setPagination({ total: matches.length, totalPages: 1 });
+        setItems(matches); setLoadedPage(1); setPagination({ total: matches.length, totalPages: 1 });
       } catch { setItems([]); }
       setLoading(false);
       return () => controller.abort();
     }
     const request = catalogQuery(new URLSearchParams(queryKey), vendorId);
+    setLoadedPage(request.page);
     const location = loadCustomerLocation();
     api.get('/search', { signal: controller.signal, params: { ...request, ...(location?.country ? { country: location.country } : {}), ...(location?.state ? { state: location.state } : {}), ...(location?.city ? { city: location.city } : {}) } }).then(res => {
       if (cancelled) return;
       if (!Array.isArray(res.data?.data)) throw new Error('Invalid catalog response');
-      setItems(res.data.data);
+      const rows = request.sort === 'relevance' ? shuffleProducts(res.data.data as Product[]) : (res.data.data as Product[]);
+      setItems(rows);
       const meta = res.data.meta?.pagination;
       setPagination({ total: meta?.total ?? res.data.data.length, totalPages: meta?.totalPages ?? 1 });
       setToken(res.data.meta?.searchTrackingToken ?? null);
+      const apiVendors: CatalogVendorMatch[] = Array.isArray(res.data.meta?.vendors) ? res.data.meta.vendors : [];
+      const sampleVendors = request.q ? matchSampleFoodVendors(request.q) : [];
+      const seenVendorIds = new Set(apiVendors.map((v) => v.id));
+      setMatchedVendors([...apiVendors, ...sampleVendors.filter((v) => !seenVendorIds.has(v.id))]);
     }).catch(() => { if (!cancelled) setError('We couldn’t load the catalog. Your filters have been kept; please retry.'); }).finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; controller.abort(); };
+    return () => {
+      cancelled = true;
+      controller.abort();
+      moreControllerRef.current?.abort();
+    };
   }, [queryKey, vendorId, revision, imageMode]);
+
+  const hasMore = !imageMode && !loading && !error && loadedPage < pagination.totalPages;
+
+  const loadMore = useCallback(() => {
+    if (!hasMore || loadingMore || inFlightMoreRef.current) return;
+    const nextPage = loadedPage + 1;
+    inFlightMoreRef.current = true;
+    setLoadingMore(true);
+    const controller = new AbortController();
+    moreControllerRef.current = controller;
+    const request = catalogQuery(new URLSearchParams(queryKey), vendorId);
+    const location = loadCustomerLocation();
+    api.get('/search', {
+      signal: controller.signal,
+      params: {
+        ...request,
+        page: nextPage,
+        ...(location?.country ? { country: location.country } : {}),
+        ...(location?.state ? { state: location.state } : {}),
+        ...(location?.city ? { city: location.city } : {}),
+      },
+    }).then(res => {
+      if (controller.signal.aborted) return;
+      const raw = Array.isArray(res.data?.data) ? (res.data.data as Product[]) : [];
+      const incoming = request.sort === 'relevance' ? shuffleProducts(raw) : raw;
+      setItems(prev => appendUniqueProducts(prev, incoming));
+      setLoadedPage(nextPage);
+      const meta = res.data?.meta?.pagination;
+      if (!incoming.length) {
+        setPagination(prev => ({ ...prev, totalPages: nextPage }));
+      } else if (meta) {
+        setPagination(prev => ({
+          total: meta.total ?? prev.total,
+          totalPages: meta.totalPages ?? prev.totalPages,
+        }));
+      }
+    }).catch(() => {
+      /* Preserve already-loaded products; next scroll intersection will retry. */
+    }).finally(() => {
+      if (moreControllerRef.current === controller) {
+        inFlightMoreRef.current = false;
+        setLoadingMore(false);
+      }
+    });
+  }, [hasMore, loadingMore, loadedPage, queryKey, vendorId]);
+
+  const sentinelRef = useInfiniteScroll({
+    hasMore,
+    busy: loading || loadingMore,
+    onLoadMore: loadMore,
+  });
 
   function update(values: Record<string, string>) {
     const next = new URLSearchParams(queryKey);
@@ -135,8 +221,61 @@ export default function ProductCatalog({ vendorId }: { vendorId?: number }) {
         <div className={styles.toolbar}><div><h2 className="text-base font-bold">{imageMode ? 'Visual matches' : query.q ? `Results for “${query.q}”` : category?.name || 'Published products'}</h2><p className={styles.muted} aria-live="polite">{loading ? 'Searching the catalog…' : error ? 'Catalog unavailable' : `${pagination.total.toLocaleString()} results`}</p></div>
           {!imageMode && <label className="flex items-center gap-2 text-xs">Sort<select aria-label="Sort products" value={query.sort} onChange={event => update({ sort: event.target.value })} className="min-h-10 rounded-md border border-neutral-200 bg-white px-3">{Object.entries(SORTS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>}
         </div>
+        {!loading && !error && !vendorId && query.q && matchedVendors.length > 0 && (
+          <section aria-label="Matching vendors and stores" className="mb-5 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+            <h3 className="mb-3 text-xs font-extrabold uppercase tracking-wider text-slate-700">
+              Matching Vendors &amp; Stores ({matchedVendors.length})
+            </h3>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {matchedVendors.map(v => (
+                <Link
+                  key={v.id}
+                  href={v.store_url || `/stores/${v.id}`}
+                  className="flex flex-col justify-between rounded-lg border border-neutral-200 bg-neutral-50/70 p-3 transition hover:border-orange-300 hover:bg-white hover:shadow-sm"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate text-sm font-bold text-slate-900">🏪 {v.name}</span>
+                      {v.is_verified && (
+                        <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                          ✓ Verified
+                        </span>
+                      )}
+                    </div>
+                    {v.what_are_you_selling && (
+                      <p className="mt-1 line-clamp-1 text-xs text-slate-600">{v.what_are_you_selling}</p>
+                    )}
+                    <p className="mt-1 text-[11px] text-slate-500">
+                      {v.vendor_type || 'GENERAL'}{v.product_count != null ? ` · ${v.product_count} products` : ''}
+                    </p>
+                  </div>
+                  <span className="mt-2 inline-block text-xs font-bold text-orange-800">
+                    Visit vendor store →
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
         {error ? <div role="alert" className={styles.panel}><p>{error}</p><button className={`${styles.secondary} mt-4`} onClick={() => setRevision(value => value + 1)}>Retry catalog</button></div> : loading ? <div className={styles.grid} role="status" aria-label="Loading products">{Array.from({ length: 10 }, (_, index) => <div key={index} className="aspect-[3/4] animate-pulse rounded-lg border border-neutral-200 bg-white" />)}</div> : <ProductGrid products={items} onProductClick={track} emptyMessage={imageMode ? 'No similar products found. Try another photo.' : 'No products match these filters'} />}
-        {!loading && !error && !imageMode && <nav aria-label="Catalog pagination" className="mt-6 flex items-center justify-center gap-3"><button className={styles.secondary} disabled={query.page <= 1} onClick={() => update({ page: String(query.page - 1) })}>← Previous</button><span className="text-xs">Page {query.page} of {Math.max(1, pagination.totalPages)}</span><button className={styles.secondary} disabled={query.page >= pagination.totalPages} onClick={() => update({ page: String(query.page + 1) })}>Next →</button></nav>}
+        {!loading && !error && !imageMode && (
+          <>
+            {loadingMore && (
+              <div className="mt-4" role="status" aria-live="polite" aria-label="Loading more products">
+                <div className={styles.grid}>
+                  {Array.from({ length: 4 }, (_, index) => (
+                    <div key={index} className="aspect-[3/4] animate-pulse rounded-lg border border-neutral-200 bg-white" />
+                  ))}
+                </div>
+                <p className="mt-2 text-center text-xs text-neutral-500">Loading more products…</p>
+              </div>
+            )}
+            <div ref={sentinelRef} data-testid="catalog-infinite-scroll-sentinel" className="h-4 w-full" aria-hidden="true" />
+            {!hasMore && items.length > 0 && pagination.totalPages > 1 && (
+              <p className="mt-4 text-center text-xs text-neutral-500">All matching products loaded</p>
+            )}
+          </>
+        )}
       </div>
     </div>
   </section>;
