@@ -57,8 +57,14 @@ describe('GlobalMenu three-line mega menu', () => {
     expect(screen.getByRole('link', { name: 'Ankara Bag' }).getAttribute('href')).toBe('/products/11');
   });
 
-  it('places the Currency and Language dropdowns in the top menu before Help and updates preferences', () => {
-    render(<GlobalMenu />);
+  it('places the Currency and Language dropdowns in the top menu before Help and updates the platform when selected', () => {
+    render(
+      <div>
+        <GlobalMenu />
+        <p data-testid="sample-heading">Product pick for you</p>
+        <p data-testid="sample-price">₦15,500</p>
+      </div>
+    );
     const currencySelect = screen.getByRole('combobox', { name: 'Currency' });
     const languageSelect = screen.getByRole('combobox', { name: 'Language' });
     const helpLink = screen.getByRole('link', { name: 'Help' });
@@ -68,10 +74,14 @@ describe('GlobalMenu three-line mega menu', () => {
     expect(ngnOption?.textContent).toBe('₦ NGN');
     fireEvent.change(currencySelect, { target: { value: 'USD' } });
     expect((currencySelect as HTMLSelectElement).value).toBe('USD');
+    expect(screen.getByTestId('sample-price').textContent).toBe('$10');
     fireEvent.change(languageSelect, { target: { value: 'fr' } });
     expect((languageSelect as HTMLSelectElement).value).toBe('fr');
     expect(window.localStorage.getItem('wmpc:lang')).toBe('fr');
     expect(window.localStorage.getItem('wmpc_display_language')).toBe('fr');
+    expect(document.documentElement.lang).toBe('fr');
+    expect(helpLink.textContent).toBe('Aide');
+    expect(screen.getByTestId('sample-heading').textContent).toBe('Sélection de produits pour vous');
   });
 });
 

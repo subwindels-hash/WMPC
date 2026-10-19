@@ -1,4 +1,5 @@
 'use client';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import type { Product } from '@/types/product.types';
@@ -9,6 +10,12 @@ import styles from '@/components/marketplace/marketplace.module.css';
 
 /** Shared catalog/search/store card. Purchasing still goes through ProductActions. */
 export default function ProductCard({ product, onClick, catalogDetails = true }: { product: Product; onClick?: () => void; catalogDetails?: boolean }) {
+  const [, setPrefsTick] = useState(0);
+  useEffect(() => {
+    const onPrefs = () => setPrefsTick((t) => t + 1);
+    window.addEventListener('wmpc:prefs-changed', onPrefs);
+    return () => window.removeEventListener('wmpc:prefs-changed', onPrefs);
+  }, []);
   const image = product.images?.images?.[0];
   const price = product.display_price ?? Number(product.price);
   const discounted = price < Number(product.price);

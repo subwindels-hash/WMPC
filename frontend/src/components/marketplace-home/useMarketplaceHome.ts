@@ -19,7 +19,14 @@ const initial: MarketplaceHomeData = { products: [], categories: [], streams: []
 export function useMarketplaceHome() {
   const [data, setData] = useState<MarketplaceHomeData>(initial);
   const [loading, setLoading] = useState(true);
+  const [, setPrefsTick] = useState(0);
   const walletBalance = useWalletBalance();
+
+  useEffect(() => {
+    const onPrefs = () => setPrefsTick((t) => t + 1);
+    window.addEventListener('wmpc:prefs-changed', onPrefs);
+    return () => window.removeEventListener('wmpc:prefs-changed', onPrefs);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;

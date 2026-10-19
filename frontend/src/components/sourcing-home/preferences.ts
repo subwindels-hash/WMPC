@@ -137,23 +137,29 @@ export const LANGUAGES: Array<{ code: string; label: string }> = [
 
 export function loadCurrency(): string {
   if (typeof window === 'undefined') return 'NGN';
-  return window.localStorage.getItem('wmpc:currency') || 'NGN';
+  return window.localStorage.getItem('wmpc:currency') || window.localStorage.getItem('wmpc_display_currency') || 'NGN';
 }
 
 export function saveCurrency(code: string) {
   if (typeof window === 'undefined') return;
   window.localStorage.setItem('wmpc:currency', code);
+  window.localStorage.setItem('wmpc_display_currency', code);
   window.dispatchEvent(new CustomEvent('wmpc:prefs-changed'));
 }
 
 export function loadLanguage(): string {
   if (typeof window === 'undefined') return 'en';
-  return window.localStorage.getItem('wmpc:lang') || 'en';
+  return window.localStorage.getItem('wmpc:lang') || window.localStorage.getItem('wmpc_display_language') || 'en';
 }
 
 export function saveLanguage(code: string) {
   if (typeof window === 'undefined') return;
   window.localStorage.setItem('wmpc:lang', code);
+  window.localStorage.setItem('wmpc_display_language', code);
+  if (typeof document !== 'undefined') {
+    document.documentElement.lang = code;
+    document.documentElement.dir = ['ar', 'ur', 'fa', 'he'].includes(code.toLowerCase()) ? 'rtl' : 'ltr';
+  }
   window.dispatchEvent(new CustomEvent('wmpc:prefs-changed'));
 }
 

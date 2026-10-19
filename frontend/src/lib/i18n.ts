@@ -86,23 +86,31 @@ const LANG_KEY = 'wmpc_display_language';
 
 export function getDisplayCurrency(): DisplayCurrency {
   if (typeof window === 'undefined') return DISPLAY_CURRENCIES[0];
-  const code = window.localStorage.getItem(CURRENCY_KEY);
+  const code = window.localStorage.getItem(CURRENCY_KEY) || window.localStorage.getItem('wmpc:currency');
   return DISPLAY_CURRENCIES.find((c) => c.code === code) ?? DISPLAY_CURRENCIES[0];
 }
 
 export function setDisplayCurrency(code: string): void {
   if (typeof window === 'undefined') return;
   window.localStorage.setItem(CURRENCY_KEY, code);
+  window.localStorage.setItem('wmpc:currency', code);
+  window.dispatchEvent(new CustomEvent('wmpc:prefs-changed'));
 }
 
 export function getDisplayLanguage(): string {
   if (typeof window === 'undefined') return 'en';
-  return window.localStorage.getItem(LANG_KEY) || 'en';
+  return window.localStorage.getItem(LANG_KEY) || window.localStorage.getItem('wmpc:lang') || 'en';
 }
 
 export function setDisplayLanguage(code: string): void {
   if (typeof window === 'undefined') return;
   window.localStorage.setItem(LANG_KEY, code);
+  window.localStorage.setItem('wmpc:lang', code);
+  if (typeof document !== 'undefined') {
+    document.documentElement.lang = code;
+    document.documentElement.dir = ['ar', 'ur', 'fa', 'he'].includes(code.toLowerCase()) ? 'rtl' : 'ltr';
+  }
+  window.dispatchEvent(new CustomEvent('wmpc:prefs-changed'));
 }
 
 /**

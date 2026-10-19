@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useDispatch, useSelector } from 'react-redux';
@@ -20,6 +20,12 @@ export function MarketplaceProductCard({ product }: { product: Product }) {
   const isAuthenticated = useSelector((state: RootState) => state.auth.isAuthenticated);
   const [liked, setLiked] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [, setPrefsTick] = useState(0);
+  useEffect(() => {
+    const onPrefs = () => setPrefsTick((t) => t + 1);
+    window.addEventListener('wmpc:prefs-changed', onPrefs);
+    return () => window.removeEventListener('wmpc:prefs-changed', onPrefs);
+  }, []);
   const liveProduct = product.id > 0;
   const inStock = Number(product.stock) > 0;
   const href = liveProduct ? `/products/${product.id}` : '/products';
