@@ -287,7 +287,7 @@ function NgServices() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Nigerian services — super admin</h1>
+        <h1 className="text-2xl font-bold text-gray-900">Other services — super admin</h1>
         <p className="text-sm text-gray-500">Enable/disable services, set pricing/markup, monitor usage & transactions.</p>
       </div>
 
@@ -499,7 +499,7 @@ function NgServices() {
             </span>
           ))}
         </div>
-        <p className="mt-2 text-xs text-gray-400">Inventory and routes are seeded platform-wide; bookings flow through the Nigerian-services order + wallet payment rails.</p>
+        <p className="mt-2 text-xs text-gray-400">Inventory and routes are seeded platform-wide; bookings flow through the Other-services order + wallet payment rails.</p>
       </Card>
 
       {certification && (
