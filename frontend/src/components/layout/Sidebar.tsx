@@ -18,7 +18,7 @@ const navItemsByRole: Record<string, NavItem[]> = {
     { label: 'Search Quality', href: '/dashboard/admin/search-quality', icon: '🔎' },
     { label: 'Support', href: '/dashboard/admin/support', icon: '🎧' },
     { label: 'Admins', href: '/dashboard/super-admin#admins', icon: '👤' },
-    { label: 'Users', href: '/dashboard/super-admin#users', icon: '👥' },
+    { label: 'Users', href: '/dashboard/admin#overview', icon: '👥' },
     { label: 'Telegram', href: '/dashboard/admin/telegram', icon: '✈️' },
     { label: 'Gift Cards', href: '/dashboard/super-admin/gift-cards', icon: '🎁' },
     { label: 'Gift Card Network', href: '/dashboard/admin/gift-card-network', icon: '🌐' },
@@ -56,9 +56,9 @@ const navItemsByRole: Record<string, NavItem[]> = {
     { label: 'Telegram', href: '/dashboard/admin/telegram', icon: '✈️' },
     { label: 'Locations', href: '/dashboard/admin/locations', icon: '🌍' },
     { label: 'Launch Readiness', href: '/dashboard/admin/launch-readiness', icon: '🚀' },
-    { label: 'Users', href: '/dashboard/admin#users', icon: '👥' },
-    { label: 'Vendors', href: '/dashboard/admin#vendors', icon: '🏪' },
-    { label: 'Orders', href: '/dashboard/admin#orders', icon: '📦' },
+    { label: 'Users', href: '/dashboard/admin#overview', icon: '👥' },
+    { label: 'Vendors', href: '/store', icon: '🏪' },
+    { label: 'Orders', href: '/orders', icon: '📦' },
     { label: 'Escrow', href: '/dashboard/admin#escrow', icon: '🔒' },
     { label: 'Fraud', href: '/dashboard/admin#fraud', icon: '🛡️' },
     { label: 'Products', href: '/products', icon: '🏷️' },
@@ -77,7 +77,7 @@ const navItemsByRole: Record<string, NavItem[]> = {
     { label: 'Products', href: '/vendor/products', icon: '🏷️' },
     { label: 'Analytics', href: '/vendor/analytics', icon: '📈' },
     { label: 'Orders', href: '/orders', icon: '📦' },
-    { label: 'Shipments', href: '/orders#track', icon: '🚚' },
+    { label: 'Track Shipment', href: '/track-order', icon: '🚚' },
     { label: 'Wallet', href: '/wallet', icon: '💰' },
     { label: 'Commissions', href: '/commissions', icon: '🧾' },
     { label: 'Affiliate', href: '/affiliate', icon: '🔗' },
@@ -108,9 +108,17 @@ const navItemsByRole: Record<string, NavItem[]> = {
     { label: 'Blog', href: '/blog', icon: '📝' },
     { label: 'Privacy', href: '/dashboard/legal', icon: '⚖️' },
   ],
+  CONTROL_ADMIN: [
+    { label: 'Dashboard', href: '/dashboard/control-admin', icon: '📊' },
+    { label: 'Vendors', href: '/dashboard/control-admin#vendors', icon: '🏪' },
+    { label: 'Products', href: '/dashboard/control-admin#products', icon: '📦' },
+    { label: 'Orders', href: '/dashboard/control-admin#orders', icon: '📋' },
+    { label: 'Products (Storefront)', href: '/products', icon: '🏷️' },
+    { label: 'Privacy', href: '/dashboard/legal', icon: '⚖️' },
+  ],
   DELIVERY: [
-    { label: 'Dashboard', href: '/dashboard', icon: '📊' },
-    { label: 'Deliveries', href: '/delivery', icon: '🚚' },
+    { label: 'Dashboard', href: '/dashboard/delivery', icon: '📊' },
+    { label: 'Deliveries', href: '/dashboard/delivery#jobs', icon: '🚚' },
     { label: 'Earnings', href: '/wallet', icon: '💰' },
     { label: 'Messages', href: '/messages', icon: '💬' },
   ],
@@ -134,7 +142,7 @@ export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
       <nav className="p-4 space-y-1">
         {navItems.map((item) => (
           <Link
-            key={item.href}
+            key={`${item.label}-${item.href}`}
             onClick={onNavigate}
             aria-current={isActive(item.href) ? 'page' : undefined}
             href={item.href}

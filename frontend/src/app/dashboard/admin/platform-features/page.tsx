@@ -525,7 +525,7 @@ function Manager() {
 
 export default function PlatformFeaturesPage() {
   return (
-    <ProtectedRoute>
+    <ProtectedRoute allowedRoles={['ADMIN', 'SUPER_ADMIN']}>
       <DashboardLayout>
         <Manager />
       </DashboardLayout>

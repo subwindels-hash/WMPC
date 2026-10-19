@@ -2,25 +2,40 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import ProtectedRoute from '@/components/auth/ProtectedRoute';
+import DashboardLayout from '@/components/layout/DashboardLayout';
+import api from '@/lib/api';
 
-export default function LocationAnalytics() {
-  const [stats, setStats] = useState<any>(null);
+interface LocationAnalyticsData {
+  totalCountries: number;
+  enabledForDisplay: number;
+  enabledForShipping: number;
+  productsWithDisplayRules: number;
+  productsWithShippingRules: number;
+  regionPricingCount: number;
+  vendorDefaultsCount: number;
+}
+
+/**
+ * Location analytics, rendered from the real GET /locations/admin/analytics
+ * payload. (The previous version read `byCountry` / `activeLocations` fields
+ * the API has never returned, so it always showed zeroes, and it bypassed the
+ * shared api client with a hand-rolled fetch.)
+ */
+function LocationAnalytics() {
+  const [stats, setStats] = useState<LocationAnalyticsData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
+    setError('');
     try {
-      const token = localStorage.getItem('wmpc_access_token') || localStorage.getItem('token') || '';
-      const apiUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '');
-      const res = await fetch(`${apiUrl}/api/v1/locations/admin/analytics`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setStats(data.data ?? data);
-      }
-    } catch (e) {
-      console.error(e);
+      const res = await api.get('/locations/admin/analytics');
+      setStats((res.data?.data as LocationAnalyticsData) ?? null);
+    } catch (err: any) {
+      setStats(null);
+      setError(err?.response?.data?.error?.message || 'Location analytics could not be loaded.');
     } finally {
       setLoading(false);
     }
@@ -30,60 +45,74 @@ export default function LocationAnalytics() {
     void load();
   }, [load]);
 
-  if (loading) return <div className="p-8">Loading analytics...</div>;
+  const cards: Array<{ label: string; value: number | null; hint: string; danger?: boolean }> = stats
+    ? [
+        { label: 'Countries', value: stats.totalCountries, hint: 'Total countries in the location catalog' },
+        { label: 'Display Enabled', value: stats.enabledForDisplay, hint: `${stats.totalCountries - stats.enabledForDisplay} hidden from storefronts` },
+        { label: 'Shipping Enabled', value: stats.enabledForShipping, hint: `${stats.totalCountries - stats.enabledForShipping} blocked for shipping`, danger: stats.enabledForShipping === 0 },
+        { label: 'Products with Display Rules', value: stats.productsWithDisplayRules, hint: 'Products restricted to specific locations' },
+        { label: 'Products with Shipping Rules', value: stats.productsWithShippingRules, hint: 'Products with shipping restrictions' },
+        { label: 'Region Pricing Entries', value: stats.regionPricingCount, hint: 'Location-specific price overrides' },
+        { label: 'Vendor Location Defaults', value: stats.vendorDefaultsCount, hint: 'Vendors with saved default locations' },
+      ]
+    : [];
 
   return (
-    <div className="max-w-6xl mx-auto p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-8">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold">Location Analytics</h1>
-          <p className="text-sm text-gray-500">Geographic vendor distribution, active shipping zones, and country coverage.</p>
+          <p className="text-sm text-gray-500">Country coverage, display/shipping enablement and location-rule usage.</p>
         </div>
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => void load()}
-            className="rounded border px-3 py-1.5 text-xs font-medium hover:bg-gray-50"
+            disabled={loading}
+            className="rounded border px-3 py-1.5 text-xs font-medium hover:bg-gray-50 disabled:opacity-50"
           >
-            Refresh
+            {loading ? 'Refreshing…' : 'Refresh'}
           </button>
-          <Link
-            href="/dashboard/admin/location"
-            className="rounded bg-slate-900 px-3 py-1.5 text-xs font-medium text-white"
-          >
+          <Link href="/dashboard/admin/location" className="rounded bg-slate-900 px-3 py-1.5 text-xs font-medium text-white">
             ← Country Controls
           </Link>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-white border rounded-xl p-6">
-          <div className="text-sm text-gray-500">Vendors by Country</div>
-          <div className="mt-4 space-y-2 text-sm">
-            {(stats?.byCountry ?? []).slice(0, 5).map((item: any, i: number) => (
-              <div key={i} className="flex justify-between">
-                <span>{item.country}</span>
-                <span className="font-medium">{item.count}</span>
+      {error && (
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          {error}{' '}
+          <button type="button" onClick={() => void load()} className="font-semibold underline">Retry</button>
+        </div>
+      )}
+
+      {loading ? (
+        <div className="h-40 rounded-lg bg-gray-100 animate-pulse" aria-busy="true" />
+      ) : stats ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          {cards.map((card) => (
+            <div key={card.label} className="bg-white border rounded-xl p-5">
+              <div className="text-sm text-gray-500">{card.label}</div>
+              <div className={`mt-2 text-3xl font-semibold ${card.danger ? 'text-red-600' : 'text-gray-900'}`}>
+                {card.value ?? '—'}
               </div>
-            ))}
-            {(!stats?.byCountry || stats.byCountry.length === 0) && (
-              <div className="text-xs text-gray-400">No country breakdown recorded yet.</div>
-            )}
-          </div>
+              <div className="text-xs text-gray-400 mt-1">{card.hint}</div>
+            </div>
+          ))}
         </div>
-
-        <div className="bg-white border rounded-xl p-6">
-          <div className="text-sm text-gray-500">Active Locations</div>
-          <div className="mt-2 text-4xl font-semibold">{stats?.activeLocations ?? stats?.enabledCountries ?? 0}</div>
-          <div className="text-xs text-gray-500 mt-1">Across all vendors</div>
-        </div>
-
-        <div className="bg-white border rounded-xl p-6">
-          <div className="text-sm text-gray-500">Disabled Locations</div>
-          <div className="mt-2 text-4xl font-semibold text-red-600">{stats?.disabledLocations ?? stats?.disabledCountries ?? 0}</div>
-        </div>
-      </div>
+      ) : (
+        !error && <p className="text-sm text-gray-500">No analytics returned by the server.</p>
+      )}
     </div>
   );
 }
 
+export default function LocationAnalyticsPage() {
+  return (
+    <ProtectedRoute allowedRoles={['ADMIN', 'SUPER_ADMIN']}>
+      <DashboardLayout>
+        <LocationAnalytics />
+      </DashboardLayout>
+    </ProtectedRoute>
+  );
+}

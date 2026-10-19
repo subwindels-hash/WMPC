@@ -52,7 +52,10 @@ export default function Navbar() {
                 </div>
                 <div className="h-8 w-8 bg-primary-100 rounded-full flex items-center justify-center">
                   <span className="text-primary-700 font-medium text-sm">
-                    {user.firstName[0]}{user.lastName[0]}
+                    {/* Name fields can be absent on partially-migrated accounts;
+                        indexing [0] directly crashed every dashboard page. */}
+                    {(user.firstName?.trim()?.[0] ?? user.email?.trim()?.[0] ?? '?').toUpperCase()}
+                    {(user.lastName?.trim()?.[0] ?? '').toUpperCase()}
                   </span>
                 </div>
                 <button

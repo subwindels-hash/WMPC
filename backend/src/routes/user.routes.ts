@@ -11,10 +11,13 @@ router.put('/profile', authenticate, userController.updateProfile);
 router.put('/change-password', authenticate, userController.changePassword);
 
 // ---- Admin routes ----
+// The user LIST is also visible to CONTROL_ADMIN (read-only operational
+// oversight of vendors/customers). Status and role mutations below stay
+// ADMIN/SUPER_ADMIN-only.
 router.get(
   '/',
   authenticate,
-  requireRoles('ADMIN', 'SUPER_ADMIN'),
+  requireRoles('ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'),
   userController.listUsers
 );
 router.get(

@@ -20,10 +20,11 @@ router.get(
   adminController.listAdmins
 );
 
-// Platform stats (Admin & Super Admin)
+// Platform stats (Admin & Super Admin; CONTROL_ADMIN is the read-only
+// operational role and needs the same counts for its overview)
 router.get(
   '/stats',
-  requireRoles('ADMIN', 'SUPER_ADMIN'),
+  requireRoles('ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'),
   adminController.getPlatformStats
 );
 

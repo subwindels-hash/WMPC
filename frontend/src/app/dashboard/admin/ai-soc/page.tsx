@@ -5,6 +5,7 @@ import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import Card from '@/components/ui/Card';
 import api from '@/lib/api';
+import toast from 'react-hot-toast';
 
 /**
  * Session 13 — AI-SOC dashboard (Step 127). Renders the live security event
@@ -19,20 +20,24 @@ export default function AiSocDashboardPage() {
   const [predictions, setPredictions] = useState<any[]>([]);
   const [agentName, setAgentName] = useState('');
   const [agentType, setAgentType] = useState('ANOMALY_HUNTER');
+  const [loadError, setLoadError] = useState('');
+  const [spawning, setSpawning] = useState(false);
 
   const load = useCallback(() => {
-    Promise.all([
-      api.get('/ai-soc/dashboard').catch(() => null),
-      api.get('/ai-soc/events?limit=12').catch(() => null),
-      api.get('/ai-soc/agents').catch(() => null),
-      api.get('/ai-soc/feeds').catch(() => null),
-      api.get('/ai-soc/predictions').catch(() => null),
+    Promise.allSettled([
+      api.get('/ai-soc/dashboard'),
+      api.get('/ai-soc/events?limit=12'),
+      api.get('/ai-soc/agents'),
+      api.get('/ai-soc/feeds'),
+      api.get('/ai-soc/predictions'),
     ]).then(([d, e, a, f, p]) => {
-      if (d?.data?.data) setDashboard(d.data.data);
-      if (e?.data?.data) setEvents(e.data.data);
-      if (a?.data?.data) setAgents(a.data.data);
-      if (f?.data?.data) setFeeds(f.data.data);
-      if (p?.data?.data) setPredictions(p.data.data);
+      if (d.status === 'fulfilled' && d.value?.data?.data) setDashboard(d.value.data.data);
+      if (e.status === 'fulfilled' && e.value?.data?.data) setEvents(e.value.data.data);
+      if (a.status === 'fulfilled' && a.value?.data?.data) setAgents(a.value.data.data);
+      if (f.status === 'fulfilled' && f.value?.data?.data) setFeeds(f.value.data.data);
+      if (p.status === 'fulfilled' && p.value?.data?.data) setPredictions(p.value.data.data);
+      const failed = [d, e, a, f, p].filter((r) => r.status === 'rejected').length;
+      setLoadError(failed ? `${failed} of 5 AI-SOC feeds could not be loaded. Panels below may be incomplete.` : '');
     });
   }, []);
 
@@ -42,10 +47,23 @@ export default function AiSocDashboardPage() {
 
   const spawnSecurityAgent = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!agentName.trim()) return;
-    await api.post('/ai-soc/agents', { name: agentName.trim(), type: agentType }).catch(() => null);
-    setAgentName('');
-    load();
+    if (!agentName.trim()) {
+      toast.error('Agent name is required');
+      return;
+    }
+    setSpawning(true);
+    try {
+      // Previously a failed spawn was swallowed and the form cleared as if
+      // the agent had been created.
+      await api.post('/ai-soc/agents', { name: agentName.trim(), type: agentType });
+      toast.success(`Agent "${agentName.trim()}" spawned`);
+      setAgentName('');
+      load();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error?.message || 'Agent could not be spawned');
+    } finally {
+      setSpawning(false);
+    }
   };
 
   const severityColor = (s: string) =>
@@ -65,6 +83,13 @@ export default function AiSocDashboardPage() {
             </button>
           </div>
 
+          {loadError && (
+            <div role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+              {loadError}{' '}
+              <button type="button" onClick={load} className="font-semibold underline">Retry</button>
+            </div>
+          )}
+
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <Card title="Critical events"><p className="text-2xl font-bold text-rose-600">{dashboard?.criticalEvents ?? 0}</p></Card>
             <Card title="Open incidents"><p className="text-2xl font-bold text-amber-600">{dashboard?.openIncidents ?? 0}</p></Card>
@@ -80,8 +105,8 @@ export default function AiSocDashboardPage() {
                 <option value="FRAUD_SENTINEL">FRAUD_SENTINEL</option>
                 <option value="CREDENTIAL_GUARD">CREDENTIAL_GUARD</option>
               </select>
-              <button type="submit" className="rounded bg-slate-900 px-3 py-1.5 text-xs font-medium text-white">
-                Spawn Agent
+              <button type="submit" disabled={spawning} className="rounded bg-slate-900 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50">
+                {spawning ? 'Spawning…' : 'Spawn Agent'}
               </button>
             </form>
           </Card>

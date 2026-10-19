@@ -1463,7 +1463,7 @@ paths:
       tags: [Admin]
       description: Handled by admin.controller.getPlatformStats
       x-schema-derived: false
-      x-required-roles: [ADMIN, SUPER_ADMIN]
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -8250,6 +8250,23 @@ paths:
             schema: { type: object, additionalProperties: true }
       responses:
         '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/blog/admin/posts:
+    get:
+      operationId: blog_adminListPosts
+      summary: Admin list posts
+      tags: [Blog]
+      description: Handled by blog.controller.adminListPosts
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
           description: Successful response
           content:
             application/json:
@@ -32077,7 +32094,7 @@ paths:
       tags: [User]
       description: Handled by user.controller.listUsers
       x-schema-derived: false
-      x-required-roles: [ADMIN, SUPER_ADMIN]
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response

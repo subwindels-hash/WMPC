@@ -139,6 +139,9 @@ function TelegramControlCenter() {
       load();
     } catch (err: any) {
       toast.error(err?.response?.data?.error?.message || 'Failed to save');
+      // Feature toggles flip local state before saving; reload the server
+      // copy so a rejected save cannot leave the UI showing the wrong state.
+      void load();
     } finally {
       setSaving(false);
     }

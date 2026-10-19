@@ -15,6 +15,7 @@ import InventoryPanel from '@/components/products/InventoryPanel';
 import UnifiedProductForm from '@/components/products/UnifiedProductForm';
 import AdvancedLocationSelector from '@/components/location/AdvancedLocationSelector';
 import api from '@/lib/api';
+import ProtectedRoute from '@/components/auth/ProtectedRoute';
 
 // Presentation subset of productApproval.service's state machine. The server
 // remains authoritative; reviewer-only approval/rejection/featuring is not offered.
@@ -63,7 +64,7 @@ function ExtensionCard({ name, data }: { name: string; data: Record<string, unkn
   );
 }
 
-export default function EditProductPage() {
+function EditProductPageInner() {
   const params = useParams();
   const id = String(params.id);
   const productId = Number(id);
@@ -246,5 +247,13 @@ export default function EditProductPage() {
         product[key] && typeof product[key] === 'object' ? <ExtensionCard key={key} name={label} data={product[key]} /> : null,
       )}
     </div>
+  );
+}
+
+export default function EditProductPage() {
+  return (
+    <ProtectedRoute allowedRoles={['VENDOR', 'SUPER_ADMIN']}>
+      <EditProductPageInner />
+    </ProtectedRoute>
   );
 }

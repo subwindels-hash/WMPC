@@ -16,6 +16,7 @@ import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import api from '@/lib/api';
 import { formatNaira, formatDate } from '@/lib/constants';
+import toast from 'react-hot-toast';
 
 interface RevenuePoint { day: string; value: number }
 interface AuditRow {
@@ -41,6 +42,8 @@ function Reports() {
   const [loading, setLoading] = useState(true);
   const [scheduleName, setScheduleName] = useState('');
   const [scheduleFrequency, setScheduleFrequency] = useState('WEEKLY');
+  const [scheduleRecipients, setScheduleRecipients] = useState('');
+  const [scheduling, setScheduling] = useState(false);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -69,13 +72,29 @@ function Reports() {
 
   const scheduleReport = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!scheduleName.trim()) return;
-    await api.post('/bi/scheduled', {
-      name: scheduleName.trim(),
-      frequency: scheduleFrequency,
-      type: 'financial_summary',
-    }).catch(() => null);
-    setScheduleName('');
+    if (!scheduleName.trim()) {
+      toast.error('Give the scheduled report a title');
+      return;
+    }
+    setScheduling(true);
+    try {
+      // Backend contract: { name, reportType, schedule, recipients }.
+      // The previous { frequency, type } payload was always rejected (400)
+      // and the failure was swallowed, so the form cleared as if scheduled.
+      await api.post('/bi/scheduled', {
+        name: scheduleName.trim(),
+        reportType: 'financial_summary',
+        schedule: scheduleFrequency,
+        recipients: scheduleRecipients.split(',').map((r) => r.trim()).filter(Boolean),
+      });
+      toast.success(`"${scheduleName.trim()}" scheduled (${scheduleFrequency.toLowerCase()})`);
+      setScheduleName('');
+      setScheduleRecipients('');
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error?.message || 'Could not schedule the report');
+    } finally {
+      setScheduling(false);
+    }
   };
 
   return (
@@ -95,9 +114,10 @@ function Reports() {
             <option value={30}>Last 30 days</option>
             <option value={90}>Last 90 days</option>
           </select>
-          <button
-            onClick={async (e) => {
-              e.preventDefault();
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={async () => {
               try {
                 const res = await api.get('/admin/audit-log/export.csv', { responseType: 'blob' });
                 const url = window.URL.createObjectURL(res.data);
@@ -107,34 +127,43 @@ function Reports() {
                 a.click();
                 window.URL.revokeObjectURL(url);
               } catch {
-                // ignore
+                toast.error('Audit log export failed');
               }
             }}
           >
-            <Button variant="secondary" size="sm">Export audit CSV</Button>
-          </button>
+            Export audit CSV
+          </Button>
         </div>
       </div>
 
       <Card title="Schedule recurring financial report">
-        <form onSubmit={scheduleReport} className="grid sm:grid-cols-3 gap-2">
+        <form onSubmit={scheduleReport} className="grid sm:grid-cols-2 xl:grid-cols-4 gap-2">
           <input
             value={scheduleName}
             onChange={(e) => setScheduleName(e.target.value)}
             placeholder="Report title (e.g. Weekly Treasury & VAT Rollup)"
             className="rounded border px-3 py-1.5 text-xs"
+            aria-label="Scheduled report title"
           />
           <select
             value={scheduleFrequency}
             onChange={(e) => setScheduleFrequency(e.target.value)}
             className="rounded border px-3 py-1.5 text-xs"
+            aria-label="Schedule frequency"
           >
             <option value="DAILY">DAILY</option>
             <option value="WEEKLY">WEEKLY</option>
             <option value="MONTHLY">MONTHLY</option>
           </select>
-          <button type="submit" className="rounded bg-slate-900 px-3 py-1.5 text-xs font-medium text-white">
-            Schedule Report
+          <input
+            value={scheduleRecipients}
+            onChange={(e) => setScheduleRecipients(e.target.value)}
+            placeholder="Recipient emails (comma-separated, optional)"
+            className="rounded border px-3 py-1.5 text-xs"
+            aria-label="Recipient emails"
+          />
+          <button type="submit" disabled={scheduling} className="rounded bg-slate-900 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50">
+            {scheduling ? 'Scheduling…' : 'Schedule Report'}
           </button>
         </form>
       </Card>

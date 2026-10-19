@@ -7,7 +7,7 @@ import VendorApplausePanel from '@/components/applause/VendorApplausePanel';
 
 export default function VendorAnalyticsPage() {
   return (
-    <ProtectedRoute>
+    <ProtectedRoute allowedRoles={['VENDOR', 'SUPER_ADMIN']}>
       <DashboardLayout>
         <div className="space-y-6">
           <VendorAnalytics />

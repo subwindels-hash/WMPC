@@ -18,10 +18,16 @@ interface ModerationData {
 
 function Moderation() {
   const [data, setData] = useState<ModerationData | null>(null);
+  const [loadError, setLoadError] = useState('');
 
   async function load() {
-    const res = await api.get('/admin/moderation').catch(() => null);
-    if (res?.data?.data) setData(res.data.data);
+    setLoadError('');
+    try {
+      const res = await api.get('/admin/moderation');
+      setData(res.data?.data ?? null);
+    } catch (e: any) {
+      setLoadError(e?.response?.data?.error?.message || 'The moderation queue could not be loaded.');
+    }
   }
   useEffect(() => { load(); }, []);
 
@@ -40,6 +46,13 @@ function Moderation() {
         <h1 className="text-2xl font-bold text-gray-900">Content moderation</h1>
         <p className="text-sm text-gray-500">Flagged reviews &amp; chat messages across the platform.</p>
       </div>
+
+      {loadError && (
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          {loadError} Counts below may be stale.{' '}
+          <button type="button" onClick={() => void load()} className="font-semibold underline">Retry</button>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-3">
         <Card title="Flagged reviews"><p className="text-2xl font-bold text-amber-600">{data?.summary.flaggedReviews ?? 0}</p></Card>

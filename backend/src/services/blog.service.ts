@@ -63,7 +63,7 @@ export async function listCategories() {
 export async function createCategory(name: string) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('blog.service'), async (dbtx) => {
+  return withTenantContext(blogPlatformContext(), async (dbtx) => {
   const prisma = dbtx;
 
   const slug = slugify(name) || `cat-${Date.now()}`;
@@ -116,13 +116,17 @@ export async function getPost(slug: string, includeDraft = false) {
   });
 }
 
+// Admin-console writes run under the platform context like the reads:
+// under the ambient service context a header-less tenant-bound admin
+// stamped a NULL tenant_id and blog_posts RLS rejected every create
+// (verified on a live embedded-PG staging stack).
 export async function createPost(
   authorId: number,
   input: { title: string; body: string; excerpt?: string; categoryId?: number; tags?: string[]; coverImageUrl?: string; status?: string; isFeatured?: boolean; seoTitle?: string; seoDescription?: string }
 ) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('blog.service'), async (dbtx) => {
+  return withTenantContext(blogPlatformContext(), async (dbtx) => {
   const prisma = dbtx;
 
   if (!input.title.trim() || !input.body.trim()) throw createError(400, 'INVALID_INPUT', 'Title and body are required');
@@ -174,7 +178,7 @@ export function mapPostUpdate(input: Record<string, unknown>): Record<string, un
 export async function updatePost(slug: string, authorId: number, roleName: string, data: Record<string, unknown>) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('blog.service'), async (dbtx) => {
+  return withTenantContext(blogPlatformContext(), async (dbtx) => {
   const prisma = dbtx;
 
   const post = await prisma.blogPost.findUnique({ where: { slug } });

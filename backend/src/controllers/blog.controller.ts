@@ -21,6 +21,19 @@ export async function listPosts(req: Request, res: Response, next: NextFunction)
   } catch (e) { next(e); }
 }
 
+export async function adminListPosts(req: Request, res: Response, next: NextFunction) {
+  try {
+    const result = await blogService.listPosts({
+      publishedOnly: false,
+      categoryId: req.query.categoryId ? Number(req.query.categoryId) : undefined,
+      page: req.query.page ? Number(req.query.page) : 1,
+      limit: req.query.limit ? Number(req.query.limit) : 50,
+      q: typeof req.query.q === 'string' ? req.query.q : undefined,
+    });
+    successResponse(res, result.items, 200, result.meta);
+  } catch (e) { next(e); }
+}
+
 export async function getPost(req: Request, res: Response, next: NextFunction) {
   try { successResponse(res, await blogService.getPost(req.params.slug)); } catch (e) { next(e); }
 }

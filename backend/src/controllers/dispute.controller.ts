@@ -18,7 +18,10 @@ export async function openDispute(req: Request, res: Response, next: NextFunctio
 export async function listDisputes(req: Request, res: Response, next: NextFunction) {
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
-    const isAdmin = req.user.roleName === 'ADMIN' || req.user.roleName === 'SUPER_ADMIN';
+    // CONTROL_ADMIN (read-only operational role) may view the full queue;
+    // resolving a dispute stays ADMIN/SUPER_ADMIN-only (route + service).
+    const isAdmin =
+      req.user.roleName === 'ADMIN' || req.user.roleName === 'SUPER_ADMIN' || req.user.roleName === 'CONTROL_ADMIN';
     successResponse(res, await disputeService.listDisputes({
       status: typeof req.query.status === 'string' ? req.query.status : undefined,
       userId: isAdmin ? undefined : req.user.userId,

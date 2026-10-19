@@ -1,64 +1,116 @@
 'use client';
+import ProtectedRoute from '@/components/auth/ProtectedRoute';
+import DashboardLayout from '@/components/layout/DashboardLayout';
 import PromotionBuilder from '@/components/promotions/PromotionBuilder';
 import BoostProductPanel from '@/components/monetization/BoostProductPanel';
 import { useCallback, useEffect, useState } from 'react';
+import api from '@/lib/api';
+import toast from 'react-hot-toast';
+import { formatNaira } from '@/lib/constants';
 
-export default function VendorPromotionsPage() {
-  const [promos, setPromos] = useState<any[]>([]);
-  const [validatedPromoId, setValidatedPromoId] = useState<number | null>(null);
+interface PromoRow {
+  id: number;
+  name: string;
+  type: string;
+  discount_value: string | number;
+  discount_type?: string;
+  scope: string;
+  status?: string;
+}
 
-  const apiUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '');
+interface TestResult {
+  discount: number;
+  finalAmount: number;
+}
 
-  const loadPromos = useCallback(() => {
-    const token = localStorage.getItem('wmpc_access_token');
-    fetch(`${apiUrl}/api/v1/promotions`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    })
-      .then((r) => r.json())
-      .then((d) => setPromos(d.data ?? []))
-      .catch(() => {});
-  }, [apiUrl]);
+const TEST_BASE_AMOUNT = 15000;
+
+/**
+ * The rule test previously posted `{ orderTotal }` — a field the API schema
+ * does not accept (it requires `baseAmount`) — so every test failed with a
+ * 400, the error was swallowed, and the button still flipped to
+ * "✓ Verified". It now sends the real contract and only reports success
+ * with the discount the server actually computed.
+ */
+function VendorPromotions() {
+  const [promos, setPromos] = useState<PromoRow[]>([]);
+  const [results, setResults] = useState<Record<number, TestResult>>({});
+  const [testingId, setTestingId] = useState<number | null>(null);
+  const [loadError, setLoadError] = useState('');
+
+  const loadPromos = useCallback(async () => {
+    setLoadError('');
+    try {
+      const res = await api.get('/promotions');
+      setPromos(Array.isArray(res.data?.data) ? res.data.data : []);
+    } catch (err: any) {
+      setLoadError(err?.response?.data?.error?.message || 'Promotions could not be loaded.');
+    }
+  }, []);
 
   useEffect(() => {
-    loadPromos();
+    void loadPromos();
   }, [loadPromos]);
 
   const validatePromo = async (id: number) => {
-    const token = localStorage.getItem('wmpc_access_token');
-    await fetch(`${apiUrl}/api/v1/promotions/${id}/apply`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ orderTotal: 15000 }),
-    }).catch(() => {});
-    setValidatedPromoId(id);
+    setTestingId(id);
+    try {
+      const res = await api.post(`/promotions/${id}/apply`, { baseAmount: TEST_BASE_AMOUNT, quantity: 1 });
+      const data = res.data?.data as TestResult | undefined;
+      if (!data || typeof data.discount !== 'number') throw new Error('Unexpected response');
+      setResults((prev) => ({ ...prev, [id]: data }));
+      toast.success(`Rule verified — ${formatNaira(data.discount)} off a ${formatNaira(TEST_BASE_AMOUNT)} basket`);
+    } catch (err: any) {
+      setResults((prev) => {
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      });
+      toast.error(err?.response?.data?.error?.message || 'This promotion did not validate');
+    } finally {
+      setTestingId(null);
+    }
   };
 
   return (
-    <div className="p-6 max-w-6xl mx-auto space-y-6">
+    <div className="space-y-6">
       <BoostProductPanel />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Promotions &amp; marketing</h1>
           <p className="text-sm text-slate-600">Create campaigns, discounts and sponsored placements to grow your storefront.</p>
         </div>
-        <button type="button" onClick={loadPromos} className="rounded border px-3 py-1.5 text-xs font-medium hover:bg-gray-50">
+        <button type="button" onClick={() => void loadPromos()} className="rounded border px-3 py-1.5 text-xs font-medium hover:bg-gray-50">
           Refresh Campaigns
         </button>
       </div>
+      {loadError && (
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          {loadError}{' '}
+          <button type="button" onClick={() => void loadPromos()} className="font-semibold underline">Retry</button>
+        </div>
+      )}
       <PromotionBuilder onCreated={(p) => setPromos([p, ...promos])} />
+      {promos.length === 0 && !loadError && <p className="text-sm text-gray-500">No promotions yet.</p>}
       <div className="grid md:grid-cols-2 gap-3">
-        {promos.map((p: any) => (
+        {promos.map((p) => (
           <div key={p.id} className="border rounded p-3 flex items-center justify-between gap-3">
             <div>
               <div className="font-medium">{p.name} — {p.type} {p.discount_value}%</div>
               <div className="text-xs text-gray-500">Scope: {p.scope} • Status: {p.status ?? 'active'}</div>
+              {results[p.id] && (
+                <div className="text-xs text-emerald-700 mt-1" role="status">
+                  ✓ Verified: {formatNaira(results[p.id].discount)} off {formatNaira(TEST_BASE_AMOUNT)} → {formatNaira(results[p.id].finalAmount)}
+                </div>
+              )}
             </div>
             <button
               type="button"
               onClick={() => void validatePromo(p.id)}
-              className="rounded border px-2.5 py-1 text-xs font-medium hover:bg-gray-50"
+              disabled={testingId === p.id}
+              className="rounded border px-2.5 py-1 text-xs font-medium hover:bg-gray-50 disabled:opacity-50 shrink-0"
             >
-              {validatedPromoId === p.id ? '✓ Verified' : 'Test Rule'}
+              {testingId === p.id ? 'Testing…' : results[p.id] ? 'Test again' : 'Test Rule'}
             </button>
           </div>
         ))}
@@ -67,3 +119,12 @@ export default function VendorPromotionsPage() {
   );
 }
 
+export default function VendorPromotionsPage() {
+  return (
+    <ProtectedRoute allowedRoles={['VENDOR', 'SUPER_ADMIN']}>
+      <DashboardLayout>
+        <VendorPromotions />
+      </DashboardLayout>
+    </ProtectedRoute>
+  );
+}

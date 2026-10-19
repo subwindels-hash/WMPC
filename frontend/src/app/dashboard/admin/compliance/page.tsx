@@ -19,10 +19,18 @@ interface DataRequest {
 
 function Compliance() {
   const [requests, setRequests] = useState<DataRequest[]>([]);
+  const [loadError, setLoadError] = useState('');
 
   async function load() {
-    const res = await api.get('/legal/admin/data-requests').catch(() => null);
-    if (res?.data?.data) setRequests(res.data.data);
+    setLoadError('');
+    try {
+      const res = await api.get('/legal/admin/data-requests');
+      setRequests(Array.isArray(res.data?.data) ? res.data.data : []);
+    } catch (e: any) {
+      // Unanswered GDPR requests carry legal deadlines; a failed load must
+      // never present as an empty queue.
+      setLoadError(e?.response?.data?.error?.message || 'Data requests could not be loaded.');
+    }
   }
   useEffect(() => { load(); }, []);
 
@@ -44,7 +52,12 @@ function Compliance() {
       </div>
 
       <Card title="GDPR / data requests">
-        {requests.length === 0 ? (
+        {loadError ? (
+          <p role="alert" className="text-sm text-red-700">
+            {loadError}{' '}
+            <button type="button" onClick={() => void load()} className="font-semibold underline">Retry</button>
+          </p>
+        ) : requests.length === 0 ? (
           <p className="text-sm text-gray-500">No data requests.</p>
         ) : (
           <div className="divide-y divide-gray-100">
@@ -62,7 +75,8 @@ function Compliance() {
       </Card>
 
       <Card title="Financial summary export">
-        <button
+        <Button
+          variant="secondary"
           onClick={async () => {
             try {
               const res = await api.get('/admin/reports/financial-summary.csv', { responseType: 'blob' });
@@ -75,8 +89,8 @@ function Compliance() {
             } catch { toast.error('Export failed'); }
           }}
         >
-          <Button variant="secondary">Download financial CSV</Button>
-        </button>
+          Download financial CSV
+        </Button>
       </Card>
     </div>
   );

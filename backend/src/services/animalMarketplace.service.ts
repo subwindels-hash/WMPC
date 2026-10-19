@@ -562,7 +562,7 @@ export async function applyForAnimalSelling(vendorId: number, input: { categorie
 export async function reviewAnimalSeller(actorId: number, vendorId: number, status: string, note?: string, allowedCategories?: string[]) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('animalMarketplace.service'), async (dbtx) => {
+  return withTenantContext(animalPlatformContext(), async (dbtx) => {
   const prisma = dbtx;
 
   if (!ANIMAL_SELLER_STATUSES.includes(status as typeof ANIMAL_SELLER_STATUSES[number])) throw createError(400, 'INVALID_STATUS', 'Invalid animal seller status');
@@ -583,7 +583,7 @@ export async function reviewAnimalSeller(actorId: number, vendorId: number, stat
 export async function reviewAnimalListing(actorId: number, productId: number, status: 'APPROVED' | 'PUBLISHED' | 'SUSPENDED' | 'REJECTED' | 'DRAFT' | 'SOLD' | 'EXPIRED', note?: string) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('animalMarketplace.service'), async (dbtx) => {
+  return withTenantContext(animalPlatformContext(), async (dbtx) => {
   const prisma = dbtx;
 
   const product = await prisma.product.findUnique({ where: { id: productId } });
@@ -599,7 +599,7 @@ export async function reviewAnimalListing(actorId: number, productId: number, st
 export async function upsertAnimalPolicy(actorId: number, data: Record<string, unknown>) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('animalMarketplace.service'), async (dbtx) => {
+  return withTenantContext(animalPlatformContext(), async (dbtx) => {
   const prisma = dbtx;
 
   const before = await getActiveAnimalPolicy();

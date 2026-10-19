@@ -78,7 +78,7 @@ async function audit(announcementId: number, actorId: number | undefined, action
 export async function createAnnouncement(actorId: number, input: Record<string, unknown>, isVendor = false) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('announcement.service'), async (dbtx) => {
+  return withTenantContext(announcementPlatformContext(), async (dbtx) => {
   const prisma = dbtx;
 
   await assertFeatureEnabled(FEATURE_KEYS.COMMUNICATION_HUB_ANNOUNCEMENTS);
@@ -104,7 +104,7 @@ export async function createAnnouncement(actorId: number, input: Record<string, 
 export async function updateAnnouncement(actorId: number, id: number, input: Record<string, unknown>) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('announcement.service'), async (dbtx) => {
+  return withTenantContext(announcementPlatformContext(), async (dbtx) => {
   const prisma = dbtx;
 
   const existing = await prisma.announcement.findUnique({ where: { id } }); if (!existing) throw createError(404, 'ANNOUNCEMENT_NOT_FOUND', 'Not found');
@@ -122,7 +122,7 @@ export async function updateAnnouncement(actorId: number, id: number, input: Rec
 export async function setAnnouncementStatus(actorId: number, id: number, status: string) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('announcement.service'), async (dbtx) => {
+  return withTenantContext(announcementPlatformContext(), async (dbtx) => {
   const prisma = dbtx;
  const existing = await prisma.announcement.findUnique({ where: { id } }); if (!existing) throw createError(404, 'ANNOUNCEMENT_NOT_FOUND', 'Not found'); const row = await prisma.announcement.update({ where: { id }, data: { status: status as never, published_at: status === 'ACTIVE' ? new Date() : existing.published_at, updated_by: actorId } }); await audit(id, actorId, status, existing, row); return row;
   });}
@@ -196,7 +196,7 @@ export async function dismissAnnouncement(id: number, userId: number) {
 export async function dispatchAnnouncement(id: number, actorId?: number) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('announcement.service'), async (dbtx) => {
+  return withTenantContext(announcementPlatformContext(), async (dbtx) => {
   const prisma = dbtx;
  const a = await prisma.announcement.findUnique({ where: { id } }); if (!a) throw createError(404,'ANNOUNCEMENT_NOT_FOUND','Not found'); if (a.status !== 'ACTIVE') throw createError(409,'ANNOUNCEMENT_NOT_ACTIVE','Only active announcements'); const audience = (a.target_audience as Record<string,unknown>|null) ?? {}; const ids = await resolveAudience(audience); const { notify } = await import('./notification.service.js'); for (const userId of ids.slice(0, Number(audience.maxRecipients ?? 5000))) { for (const channel of a.channels) { const exists = await prisma.announcementNotification.findUnique({ where: { announcement_id_user_id_channel: { announcement_id: id, user_id: userId, channel } } }); if (exists) continue; await prisma.announcementNotification.create({ data: withTenantId({ announcement_id: id, user_id: userId, channel: channel.toLowerCase(), status: 'PENDING' }) }); try { await notify(userId, { type: a.type === 'EMERGENCY_SYSTEM' || a.priority === 'SECURITY' ? 'SECURITY' : 'ANNOUNCEMENT', title: a.title, body: a.message, channels: [channel as 'IN_APP'|'EMAIL'|'SMS'], data: { announcementId: id, cta: ctaDestination(a), couponCode: a.coupon_code, campaignId: a.campaign_id } }); await prisma.announcementNotification.updateMany({ where: { announcement_id: id, user_id: userId, channel: channel.toLowerCase() }, data: { status: 'SENT', sent_at: new Date() } }); } catch (e) { await prisma.announcementNotification.updateMany({ where: { announcement_id: id, user_id: userId, channel: channel.toLowerCase() }, data: { status: 'FAILED', failed_reason: (e as Error).message } }); } } }
   await audit(id, actorId ?? a.created_by ?? undefined, 'DISPATCH', null, { recipients: ids.length }); return { dispatched: ids.length };

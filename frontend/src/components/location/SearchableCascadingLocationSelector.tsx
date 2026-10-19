@@ -175,8 +175,8 @@ export default function SearchableCascadingLocationSelector({
     <div className="border rounded-xl p-5 space-y-4">
       <div className="flex justify-between items-center">
         <div className="font-semibold">{mode} Locations</div>
-        <label htmlFor="handleworldwidechange-e-target-checked-w" className="flex items-center gap-2 text-sm">
-          <input id="handleworldwidechange-e-target-checked-w" type="checkbox" checked={worldwide} onChange={e => handleWorldwideChange(e.target.checked)} />
+        <label htmlFor={`${mode}-worldwide`} className="flex items-center gap-2 text-sm">
+          <input id={`${mode}-worldwide`} type="checkbox" checked={worldwide} onChange={e => handleWorldwideChange(e.target.checked)} />
           Worldwide
         </label>
       </div>
@@ -197,8 +197,8 @@ export default function SearchableCascadingLocationSelector({
 
           {/* Country */}
           <div>
-            <label htmlFor="country" className="text-sm font-medium">Country</label>
-            <input id="country"
+            <label htmlFor={`${mode}-country-search`} className="text-sm font-medium">Country</label>
+            <input id={`${mode}-country-search`}
               type="text"
               value={countrySearch}
               onChange={e => handleCountrySearch(e.target.value)}
@@ -214,15 +214,15 @@ export default function SearchableCascadingLocationSelector({
               }}
             >
               <option value="">Select Country</option>
-              {countries.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+              {countries.filter(c => !countrySearch.trim() || c.name.toLowerCase().includes(countrySearch.trim().toLowerCase())).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           </div>
 
           {/* State */}
           {selection.country && (
             <div>
-              <label htmlFor="state-province" className="text-sm font-medium">State / Province</label>
-              <input id="state-province"
+              <label htmlFor={`${mode}-state-search`} className="text-sm font-medium">State / Province</label>
+              <input id={`${mode}-state-search`}
                 type="text"
                 value={stateSearch}
                 onChange={e => setStateSearch(e.target.value)}
@@ -238,7 +238,7 @@ export default function SearchableCascadingLocationSelector({
                 }}
               >
                 <option value="">Select State</option>
-                {states.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                {states.filter(s => !stateSearch.trim() || s.name.toLowerCase().includes(stateSearch.trim().toLowerCase())).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
               </select>
             </div>
           )}
@@ -246,8 +246,8 @@ export default function SearchableCascadingLocationSelector({
           {/* City */}
           {selection.state && (
             <div>
-              <label htmlFor="city" className="text-sm font-medium">City</label>
-              <input id="city"
+              <label htmlFor={`${mode}-city-search`} className="text-sm font-medium">City</label>
+              <input id={`${mode}-city-search`}
                 type="text"
                 value={citySearch}
                 onChange={e => setCitySearch(e.target.value)}
@@ -263,7 +263,7 @@ export default function SearchableCascadingLocationSelector({
                 }}
               >
                 <option value="">Select City</option>
-                {cities.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                {cities.filter(c => !citySearch.trim() || c.name.toLowerCase().includes(citySearch.trim().toLowerCase())).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
             </div>
           )}

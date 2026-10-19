@@ -226,7 +226,7 @@ function prettify(key: string): string {
 
 export default function VendorPage() {
   return (
-    <ProtectedRoute>
+    <ProtectedRoute allowedRoles={['VENDOR', 'SUPER_ADMIN']}>
       <DashboardLayout>
         <VendorDashboard />
       </DashboardLayout>

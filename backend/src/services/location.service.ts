@@ -1,8 +1,9 @@
-import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantId, withTenantContext, withFreshTenantContext, getServiceContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
+import { authIdentityContext } from './auth.service.js';
 import { isProductVisible, resolveRegionPrice, type DisplayRule, type CustomerLocation, type RegionPrice } from './locationEngine.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
@@ -158,10 +159,36 @@ export async function setProductShippingLocations(vendorId: number, productId: n
   return prisma.productShippingLocation.createMany({ data: rules.map((r) => ({ product_id: productId, country_id: r.countryId, state_id: r.stateId ?? null, city_id: r.cityId ?? null, rule_type: r.ruleType, shipping_rate: r.shippingRate ?? null, delivery_days_min: r.deliveryDaysMin ?? null, delivery_days_max: r.deliveryDaysMax ?? null, created_by: vendorId })) as never });
   });}
 
+// ------------------------------------------------------------------
+// Vendor location defaults are the vendor's OWN row. They previously ran
+// under the ambient service context: for a header-less vendor the tenant
+// GUC was NULL, so the lazy create in getVendorDefaults stamped a NULL
+// tenant_id and violated RLS — GET /locations/defaults returned 500 and
+// the vendor location dashboard could never load (verified on a live
+// embedded-PG staging stack). Resolve the vendor's tenant from the user
+// row and run under it (record-derived posture, cf. wallet/orders).
+// ------------------------------------------------------------------
+export function locationVendorContext(tenantId: number | null): RequestContext {
+  return {
+    tenantId,
+    userId: null,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'location.vendor',
+    requestId: undefined,
+  };
+}
+
+export async function resolveLocationVendorTenant(userId: number): Promise<number | null> {
+  const u = await withFreshTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({ where: { id: userId }, select: { tenant_id: true } }),
+  );
+  return u?.tenant_id ?? null;
+}
+
 export async function getVendorDefaults(vendorId: number) {
-  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('location.service'), async (dbtx) => {
+  const tenantId = await resolveLocationVendorTenant(vendorId);
+  return withTenantContext(locationVendorContext(tenantId), async (dbtx) => {
   const prisma = dbtx;
 
   let row = await prisma.vendorDefaultLocation.findUnique({ where: { vendor_id: vendorId } });
@@ -169,12 +196,11 @@ export async function getVendorDefaults(vendorId: number) {
   return row;
   });}
 export async function updateVendorDefaults(vendorId: number, data: Partial<Prisma.VendorDefaultLocationUpdateInput>) {
-  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('location.service'), async (dbtx) => {
+  const tenantId = await resolveLocationVendorTenant(vendorId);
+  return withTenantContext(locationVendorContext(tenantId), async (dbtx) => {
   const prisma = dbtx;
 
-  await prisma.vendorDefaultLocation.upsert({ where: { vendor_id: vendorId }, update: data, create: { vendor_id: vendorId, ...data } as never });
+  await prisma.vendorDefaultLocation.upsert({ where: { vendor_id: vendorId }, update: data, create: withTenantId({ vendor_id: vendorId, ...data }) as never });
   return getVendorDefaults(vendorId);
   });}
 export async function setRegionPricing(vendorId: number, productId: number, input: { countryId: number; stateId?: number; cityId?: number; price: number; comparePrice?: number; currencyCode?: string; validUntil?: Date }) {
