@@ -175,7 +175,7 @@ export const EN_UI_COPY: readonly string[] = [
   'Bookkeeping & tax',
   'Legal advice',
 
-  // ---- Events / Nigeria services ----
+  // ---- Events / services strip ----
   'Events & tickets',
   'Upcoming events',
   'View all events',
