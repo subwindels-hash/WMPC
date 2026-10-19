@@ -47,10 +47,10 @@ export function globalErrorHandler(
   // Known application errors
   const statusCode = err.statusCode || 500;
   const code = err.code || 'INTERNAL_ERROR';
-  const message =
-    statusCode === 500 && process.env.NODE_ENV === 'production'
-      ? 'An internal error occurred'
-      : err.message;
+  // Never disclose database/driver/filesystem details, even on staging or
+  // during local development. Those responses are often copied into client
+  // logs and support tickets, while the redacted cause remains server-side.
+  const message = statusCode >= 500 ? 'An internal error occurred' : err.message;
 
   // Log internal errors
   if (statusCode >= 500) {
@@ -68,7 +68,7 @@ export function globalErrorHandler(
       message,
     },
   };
-  if (err.details) {
+  if (err.details && statusCode < 500) {
     (response.error as Record<string, unknown>).details = err.details;
   }
 

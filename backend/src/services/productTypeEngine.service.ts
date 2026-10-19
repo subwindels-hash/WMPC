@@ -1,5 +1,5 @@
 import { withTenantId, withTenantContext, withFreshTenantContext, getServiceContext } from '../config/database.js';
-import { authIdentityContext } from './auth.service.js';
+import { productVendorContext, resolveProductVendor } from './product.service.js';
 import type { RequestContext } from '../config/database.js';
 import { PrismaClient, ProductType, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
@@ -581,27 +581,24 @@ export async function createTypedProduct(
   type: string,
   input: TypedProductInput
 ): Promise<CreateTypedProductResult> {
-  // Module 36 — typed creation under the vendor's own tenant context.
-  return withTenantContext(getServiceContext('productTypeEngine.service'), async (dbtx) => {
+  // Resolve the tenant from the persisted vendor identity; never trust an
+  // optional X-Tenant-ID header or an ambient service/admin context.
+  const vendor = await resolveProductVendor(vendorId);
+  const vendorContext = productVendorContext(vendor.tenant_id, vendorId);
+  return withTenantContext(vendorContext, async (dbtx) => {
     const prisma = dbtx;
 
     if (!isValidCommerceType(type)) throw createError(404, 'UNKNOWN_PRODUCT_TYPE', `Unknown product type “${type}”`);
     const card = PRODUCT_TYPE_BY_KEY[type];
     if (!card.vendorVisible) throw createError(403, 'SYSTEM_PRODUCT_TYPE', 'This product type is system-managed and cannot be created by vendors');
 
-    const cap = await prisma.productTypeCapability.findUnique({ where: { product_type: type } });
+    const cap = await withFreshTenantContext(productTypePlatformContext(), async (platformTx) =>
+      platformTx.productTypeCapability.findUnique({ where: { product_type: type } }),
+    );
     if (cap && !cap.is_active) throw createError(403, 'TYPE_DISABLED', `The “${card.name}” product type is currently disabled by the Super Admin`);
 
     const validation = validateTypedProduct(type, input);
     if (!validation.ok) throw createError(400, 'TYPE_VALIDATION_FAILED', validation.errors.join('; '));
-
-    // Module 12 doctrine — identity resolution is a PLATFORM read: under a
-    // service context there is no tenant GUC, so RLS hides the caller's own
-    // user row and a valid user is rejected as though unauthorised.
-    const vendor = await withFreshTenantContext(authIdentityContext(), async (idtx) =>
-      idtx.user.findFirst({ where: { id: vendorId, role: { name: 'VENDOR' } } }),
-    );
-    if (!vendor) throw createError(403, 'NOT_VENDOR', 'Only vendors can create products');
 
     const base = slugify(String(input.name)) || 'product';
     const slug = `${base}-${Date.now().toString(36)}`;
@@ -615,13 +612,16 @@ export async function createTypedProduct(
         price: type === 'INSTALLMENT' ? Number(input.totalPrice) : type === 'BUNDLE' ? Number(input.bundlePrice) : Number(input.price),
         currency: 'NGN',
         product_type: type as ProductType,
-        status: input.publish ? 'ACTIVE' : 'DRAFT',
+        // Animal listings must stay unpublished until the marketplace policy
+        // and seller-eligibility gates have run in createAnimalListing below.
+        status: type === 'ANIMAL' ? 'DRAFT' : input.publish ? 'ACTIVE' : 'DRAFT',
         stock: type === 'PHYSICAL' || type === 'ANIMAL' ? Number(input.stock ?? (type === 'ANIMAL' ? input.quantity ?? 0 : 0)) : 0,
         images: input.images?.length || input.videos?.length
           ? ({ images: input.images ?? [], videos: input.videos ?? [] } as Prisma.InputJsonValue)
           : Prisma.JsonNull,
       }),
     });
+    let responseProduct = product;
 
     const config: Record<string, unknown> = {};
 
@@ -803,29 +803,36 @@ export async function createTypedProduct(
         break;
       }
       case 'ANIMAL': {
-        const row = await prisma.animalProduct.create({
-          data: withTenantId({
-            product_id: product.id,
-            animal_category: input.animalCategory ?? 'LIVESTOCK',
-            species: input.species ?? null,
-            breed: input.breed ?? null,
-            sex: input.sex ?? null,
-            quantity: Number(input.quantity ?? 1),
-            health_info: (input.healthDocs ?? {}) as Prisma.InputJsonValue,
-            pricing_unit: 'HEAD',
-            document_status: 'VENDOR_PROVIDED',
-            verification_status: 'NOT_SUBMITTED',
-            required_documents: [],
-          }),
+        // Keep the existing animal-marketplace policy, seller eligibility,
+        // moderation and status-history logic authoritative for typed creates.
+        // Creating animalProduct directly here bypassed those controls.
+        const healthInfo = input.healthDocs && typeof input.healthDocs === 'object' && !Array.isArray(input.healthDocs)
+          ? input.healthDocs as Record<string, unknown>
+          : undefined;
+        const { createAnimalListing } = await import('./animalMarketplace.service.js');
+        const result = await createAnimalListing({
+          vendorId,
+          productId: product.id,
+          animalCategory: input.animalCategory!,
+          species: input.species,
+          breed: input.breed,
+          sex: input.sex,
+          quantity: Number(input.quantity ?? 1),
+          healthInfo,
+          askingPrice: Number(product.price),
+          publish: input.publish,
+          metadata: { complianceConfirmedByVendor: input.confirmedCompliance === true },
         });
-        config.animalProductId = row.id;
+        responseProduct = result.product;
+        config.animalProductId = result.animal.id;
+        config.animalDecision = result.decision;
         break;
       }
       default:
         break;
     }
 
-    return { product: { id: product.id, name: product.name, product_type: product.product_type, status: product.status, price: product.price }, config };
+    return { product: { id: responseProduct.id, name: responseProduct.name, product_type: responseProduct.product_type, status: responseProduct.status, price: responseProduct.price }, config };
   });
 }
 

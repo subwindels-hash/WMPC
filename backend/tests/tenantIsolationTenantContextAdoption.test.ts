@@ -91,9 +91,6 @@ const MONEY_PATH: { file: string; serviceId: string; wrappers: number; writers: 
     aliasFree: ['redeemCheckoutGiftCard'],
   },
   // ---- Phase 3 (2026-08-12): catalog / vendor / logistics / payout ----
-  { file: 'src/services/product.service.ts', serviceId: 'product.service', wrappers: 5,
-    readerAliases: 1, // getProduct (module 16) — platform read wrapper
-    writers: ['createProduct', 'updateProduct', 'deleteProduct', 'createCategory', 'bulkCreateProducts'] },
   { file: 'src/services/productApproval.service.ts', serviceId: 'productApproval.service', wrappers: 2,
     writers: ['transitionProductStatus', 'adminApprove'] },
   { file: 'src/services/productBrand.service.ts', serviceId: 'productBrand.service', wrappers: 3,
@@ -166,6 +163,21 @@ describe('module 8 withTenantContext adoption — money path', () => {
       expect(src.match(/const prisma = dbtx;/g)?.length ?? 0).toBe(expectedAliases);
     });
   }
+
+  it('product writes derive tenant scope from the persisted vendor and fail closed', () => {
+    const src = read('src/services/product.service.ts');
+    for (const fn of ['createProduct', 'updateProduct', 'deleteProduct']) {
+      const start = src.indexOf(`export async function ${fn}`);
+      expect(start, `${fn} exists`).toBeGreaterThanOrEqual(0);
+      const body = src.slice(start, start + 2500);
+      expect(body).toContain('resolveProductVendor');
+      expect(body).toContain('productVendorContext');
+    }
+    expect(src).toContain("throw createError(403, 'VENDOR_TENANT_REQUIRED'");
+    expect(src).toContain("platformRole: null");
+    expect(src).toContain("serviceIdentity: 'product.vendor'");
+    expect(src).toContain('withFreshTenantContext(catalogPlatformContext()');
+  });
 
   it('paymentGateway: provider network calls are hoisted OUTSIDE the tenant tx', () => {
     const src = read('src/services/paymentGateway.service.ts');
@@ -453,8 +465,12 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // superAdminConfiguration.service reads smm_providers under an explicit
     // service context for the per-panel descriptors (+1). That file is itself
     // a new participant, so the file count moves 233 -> 234.
-    expect(spans).toBe(1035);
-    expect(files).toBe(230);
+    // Re-pinned 2026-10-19 (dashboard follow-up): animal, announcement and
+    // catalog writes moved to record-derived or explicit platform contexts.
+    // Vendor product, typed-product and promotion writes now resolve persisted
+    // tenant ownership rather than inheriting an ambient request context.
+    expect(spans).toBe(1019);
+    expect(files).toBe(228);
   });
 
   it('no writer function escapes adoption (documented exclusions only)', () => {
@@ -490,7 +506,6 @@ const PHASE5A_FILES: { file: string; wrappers: number }[] = [
   { file: 'src/jobs/subscriptionRenewal.job.ts', wrappers: 5 },
   { file: 'src/jobs/fraudScan.job.ts', wrappers: 5 },
   { file: 'src/queue/notification.worker.ts', wrappers: 5 },
-  { file: 'src/controllers/animalMarketplace.controller.ts', wrappers: 1 },
   { file: 'src/controllers/security.controller.ts', wrappers: 1 },
   { file: 'src/controllers/storefront.controller.ts', wrappers: 2 },
 ];
@@ -505,7 +520,7 @@ describe('module 8 phase 5a — jobs/queue/middleware/controllers adoption', () 
     });
   }
 
-  it('census: exactly 26 wrappers across 8 non-service files (no strays)', () => {
+  it('census: exactly 25 wrappers across 7 non-service files (no strays)', () => {
     let spans = 0;
     let files = 0;
     for (const dir of ['jobs', 'queue', 'middleware', 'controllers']) {
@@ -525,8 +540,8 @@ describe('module 8 phase 5a — jobs/queue/middleware/controllers adoption', () 
       };
       walk(path.join(backendRoot, 'src', dir));
     }
-    expect(spans).toBe(26); // jobs 17 (4 + 3 + 5 + 5) + queue 5 + controllers 4; rbac left the census in the 2026-10-19 dashboard audit (record-derived denial audit, module-12 block)
-    expect(files).toBe(8);
+    expect(spans).toBe(25); // jobs 17 (4 + 3 + 5 + 5) + queue 5 + remaining controller wrappers 3; animal eligibility now delegates to its record-derived service helper.
+    expect(files).toBe(7);
   });
 
   it('jobs/workers hand DB access fully to scoped txs (no stray PrismaClient)', () => {
@@ -631,7 +646,8 @@ describe('module 8 phase 5a — jobs/queue/middleware/controllers adoption', () 
     expect(read('src/middleware/rbac.middleware.ts')).not.toContain("getServiceContext('middleware.rbac')");
     expect(read('src/controllers/storefront.controller.ts')).toContain("getServiceContext('controller.storefront')");
     expect(read('src/controllers/security.controller.ts')).toContain("getServiceContext('controller.security')");
-    expect(read('src/controllers/animalMarketplace.controller.ts')).toContain("getServiceContext('controller.animalMarketplace')");
+    expect(read('src/controllers/animalMarketplace.controller.ts')).toContain('svc.getAnimalSellerEligibility');
+    expect(read('src/services/animalMarketplace.service.ts')).toContain('resolveAnimalVendorTenant');
   });
 
   it('burn-down: still 0 base prisma.$transaction( sites anywhere in src/**', () => {
@@ -2064,7 +2080,7 @@ describe('module 33 — coupons/flash-sales/promotions read posture', () => {
 
   it('promotion.service: listPromotions + validateAndApply + promotionAnalytics run platform-scoped', () => {
     const svc = read('src/services/promotion.service.ts');
-    expect((svc.match(/withTenantContext\(promotionPlatformContext\(\)/g) ?? []).length).toBe(4);
+    expect((svc.match(/withTenantContext\(promotionPlatformContext\(\)/g) ?? []).length).toBe(3);
     expect(svc).toContain("serviceIdentity: 'promotion.public'");
     expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
     for (const fn of ['listPromotions', 'validateAndApply', 'promotionAnalytics']) {
@@ -2443,25 +2459,34 @@ describe('module 37 — warehouse/inventory read posture', () => {
 // Public listings / by-id detail / active policy / checkout seam
 // are CROSS-TENANT mall surfaces. animalAnalytics is a platform
 // admin console. searchAnimalAssistant only delegates to
-// listAnimalListings. Nested getActiveAnimalPolicy from writers
-// reuses the outer tenant tx.
+// listAnimalListings. Active policy always reads in a fresh platform tx,
+// while vendor eligibility/listing writes use the vendor record's tenant.
 // Evidence: scripts/pg-evidence/animal-read-probe.mjs +
 // docs/ops/embedded-pg-evidence-2026-08-12.md §34.
 // ------------------------------------------------------------------
 describe('module 38 — animal marketplace read posture', () => {
   it('animalMarketplace.service: public listings + by-id + policy + checkout run platform-scoped', () => {
     const svc = read('src/services/animalMarketplace.service.ts');
-    // 5 reads/checkout + 3 admin governance writes (policy upsert, seller
-    // + listing reviews) since the 2026-10-19 dashboard audit.
-    expect((svc.match(/withTenantContext\(animalPlatformContext\(\)/g) ?? []).length).toBe(8);
+    // 5 public/checkout reads + 3 admin governance writes, with the active
+    // policy read in its own fresh platform transaction.
+    expect((svc.match(/withTenantContext\(animalPlatformContext\(\)/g) ?? []).length).toBe(7);
     expect(svc).toContain("serviceIdentity: 'animalMarketplace.public'");
     expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
     expect(svc).toContain('Public listings / by-id detail / active policy / checkout seam');
-    for (const fn of ['getActiveAnimalPolicy', 'listAnimalListings', 'getAnimalListing', 'assertAnimalCheckoutAllowed', 'upsertAnimalPolicy', 'reviewAnimalSeller']) {
+    for (const fn of ['listAnimalListings', 'getAnimalListing', 'assertAnimalCheckoutAllowed', 'upsertAnimalPolicy', 'reviewAnimalSeller']) {
       const start = svc.indexOf(`export async function ${fn}`);
       const next = svc.indexOf('\nexport ', start + 10);
       const body = svc.slice(start, next > 0 ? next : start + 4000);
       expect(body, `${fn} must enter animalPlatformContext`).toContain('withTenantContext(animalPlatformContext()');
+    }
+    const policy = svc.slice(svc.indexOf('export async function getActiveAnimalPolicy'), svc.indexOf('\nexport ', svc.indexOf('export async function getActiveAnimalPolicy') + 10));
+    expect(policy).toContain('withFreshTenantContext(animalPlatformContext()');
+    for (const fn of ['getAnimalSellerEligibility', 'ensureSellerEligibility', 'createAnimalListing', 'applyForAnimalSelling']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 4500);
+      expect(body, `${fn} must resolve the vendor record tenant`).toContain('resolveAnimalVendorTenant');
+      expect(body).toContain('animalVendorContext(');
     }
   });
 
@@ -2479,8 +2504,8 @@ describe('module 38 — animal marketplace read posture', () => {
       const start = svc.indexOf(`export async function ${fn}`);
       const next = svc.indexOf('\nexport ', start + 10);
       const body = svc.slice(start, next > 0 ? next : start + 4500);
-      const wrapperAt = body.indexOf('withTenantContext(');
-      const firstRead = body.search(/prisma\.(animalPolicy|animalProduct|animalSellerEligibility|product|order|dispute)\.(findUnique|findFirst|findMany|count|aggregate)/);
+      const wrapperAt = body.search(/with(?:Fresh)?TenantContext\(/);
+      const firstRead = body.search(/(?:prisma|dbtx)\.(animalPolicy|animalProduct|animalSellerEligibility|product|order|dispute)\.(findUnique|findFirst|findMany|count|aggregate)/);
       if (firstRead === -1) continue;
       expect(wrapperAt, `${fn}: read before wrapper open`).toBeGreaterThan(-1);
       expect(firstRead, `${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);
@@ -3569,7 +3594,7 @@ describe('module 51 — announcements read posture', () => {
     // no announcement row, so it is a platform-scoped read like analytics.)
     // + create/update/status/dispatch admin writes (2026-10-19 dashboard
     // audit: the ambient wrapper failed RLS for header-less admins).
-    expect((svc.match(/withTenantContext\(announcementPlatformContext\(\)/g) ?? []).length).toBe(8);
+    expect((svc.match(/withTenantContext\(announcementPlatformContext\(\)/g) ?? []).length).toBe(10);
     expect(svc).toContain("serviceIdentity: 'announcement.public'");
     expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
     for (const fn of ['listAnnouncements', 'getActiveBar', 'analytics', 'createAnnouncement', 'setAnnouncementStatus']) {
@@ -3578,18 +3603,19 @@ describe('module 51 — announcements read posture', () => {
       const body = svc.slice(start, next > 0 ? next : start + 2500);
       expect(body, `${fn} must enter announcementPlatformContext`).toContain('withTenantContext(announcementPlatformContext()');
     }
-    // 6 remaining ambient writers (audience resolution, impressions/clicks,
-    // dismissals, scheduled activation) after the admin writes moved.
-    expect((svc.match(/withTenantContext\(getServiceContext\('announcement\.service'\)/g) ?? []).length).toBe(6);
+    // Interaction and maintenance writes no longer rely on ambient/null tenant
+    // context; all remaining contexts in this service are explicit.
+    expect((svc.match(/withTenantContext\(getServiceContext\('announcement\.service'\)/g) ?? []).length).toBe(0);
   });
 
-  it('announcement.service: resolveAudience stays unwrapped (dispatch helper)', () => {
+  it('announcement.service: resolveAudience uses a fresh platform context during dispatch', () => {
     const svc = read('src/services/announcement.service.ts');
     const start = svc.indexOf('export async function resolveAudience');
     const next = svc.indexOf('async function audit', start + 10);
     const body = svc.slice(start, next > 0 ? next : start + 2000);
-    expect(body).toContain('Intentionally NOT wrapped in withTenantContext');
-    expect(body).not.toContain('withTenantContext(');
+    expect(body).toContain('withFreshTenantContext(announcementPlatformContext()');
+    expect(body).toContain('dbtx.user.findMany');
+    expect(body).not.toContain('new PrismaClient');
   });
 
   it('no RLS-bound announcement read runs before its wrapper open', () => {
@@ -3598,8 +3624,8 @@ describe('module 51 — announcements read posture', () => {
       const start = svc.indexOf(`export async function ${fn}`);
       const next = svc.indexOf('\nexport ', start + 10);
       const body = svc.slice(start, next > 0 ? next : start + 2500);
-      const wrapperAt = body.indexOf('withTenantContext(');
-      const firstRead = body.search(/prisma\.(announcement|announcementImpression|announcementClick|announcementDismissal|announcementNotification)\.(findUnique|findFirst|findMany|count|groupBy|updateMany)/);
+      const wrapperAt = body.search(/with(?:Fresh)?TenantContext\(/);
+      const firstRead = body.search(/(?:prisma|dbtx)\.(announcement|announcementImpression|announcementClick|announcementDismissal|announcementNotification)\.(findUnique|findFirst|findMany|count|groupBy|updateMany)/);
       if (firstRead === -1) continue;
       expect(wrapperAt, `${fn}: missing wrapper`).toBeGreaterThan(-1);
       expect(firstRead, `${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);

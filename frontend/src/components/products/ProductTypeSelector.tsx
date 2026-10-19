@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { PRODUCT_TYPES, ProductType } from '@/lib/commerceTypes';
+import api from '@/lib/api';
 
 interface TypeCard {
   type: string;
@@ -36,20 +37,46 @@ export default function ProductTypeSelector({ value, onChange, onContinue }: Pro
     })),
   );
 
+  const [catalogError, setCatalogError] = useState('');
+  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [retryKey, setRetryKey] = useState(0);
+
   useEffect(() => {
-    const API = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '');
-    fetch(`${API}/api/v1/product-types`, {
-      headers: { Authorization: `Bearer ${localStorage.getItem('wmpc_access_token')}` },
-    })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (Array.isArray(d?.data) && d.data.length) setCards(d.data);
+    let active = true;
+    setCatalogLoading(true);
+    setCatalogError('');
+    api.get('/product-types')
+      .then(({ data }) => {
+        if (!active) return;
+        if (Array.isArray(data?.data)) {
+          setCards(data.data);
+        } else {
+          setCatalogError('Product types returned an unexpected response. Showing the built-in list.');
+        }
       })
-      .catch(() => {});
-  }, []);
+      .catch(() => {
+        if (active) setCatalogError('Product types could not be refreshed. Showing the built-in list; availability may be out of date.');
+      })
+      .finally(() => {
+        if (active) setCatalogLoading(false);
+      });
+    return () => { active = false; };
+  }, [retryKey]);
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+    <div className="space-y-3">
+      {catalogError && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+          <span>{catalogError}</span>
+          <button type="button" onClick={() => setRetryKey((key) => key + 1)} disabled={catalogLoading} className="font-semibold underline disabled:opacity-50">
+            {catalogLoading ? 'Refreshing…' : 'Retry'}
+          </button>
+        </div>
+      )}
+      {!catalogLoading && cards.length === 0 && !catalogError && (
+        <div role="status" className="rounded-lg border p-4 text-sm text-gray-600">No product types are currently available for your account.</div>
+      )}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
       {cards.map((t) => {
         const selected = value === t.type;
         return (
@@ -112,6 +139,7 @@ export default function ProductTypeSelector({ value, onChange, onContinue }: Pro
           </div>
         );
       })}
+      </div>
     </div>
   );
 }

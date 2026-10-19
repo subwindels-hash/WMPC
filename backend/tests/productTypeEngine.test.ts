@@ -34,8 +34,8 @@ async function seedFixtures() {
   await withTenantContext(TEST_SUPER_CONTEXT, async (tx) => {
     const q = (tx as unknown as { $executeRawUnsafe: (s: string) => Promise<unknown> }).$executeRawUnsafe.bind(tx);
     const run = async (sql: string) => (tx as unknown as { $queryRawUnsafe: (s: string, ...v: unknown[]) => Promise<Array<Record<string, unknown>>> }).$queryRawUnsafe.bind(tx)(sql) as unknown;
-    // Established cross-suite convention: VENDOR = 9100 (id conflict → skip).
-    await q(`INSERT INTO roles (id, name, updated_at) VALUES (9002, 'VENDOR', NOW()) ON CONFLICT (id) DO NOTHING`);
+    // Reuse the existing role on databases that already have the seeded VENDOR name.
+    await q(`INSERT INTO roles (id, name, updated_at) VALUES (9002, 'VENDOR', NOW()) ON CONFLICT DO NOTHING`);
     const roleRows = await run(`SELECT id FROM roles WHERE name = 'VENDOR' LIMIT 1`) as Array<{ id: number }>;
     const vendorRoleId = roleRows[0]?.id ?? 9100;
     for (const [id, email] of [
@@ -45,6 +45,11 @@ async function seedFixtures() {
       await q(`INSERT INTO users (id, tenant_id, email, password_hash, first_name, last_name, role_id, updated_at)
                VALUES (${id}, 1, '${email}', 'x', 'Pte', 'Vendor', ${vendorRoleId}, NOW()) ON CONFLICT (id) DO NOTHING`);
     }
+    // The typed ANIMAL workflow must pass the same verified-seller gate as
+    // the dedicated animal marketplace writer.
+    await q(`INSERT INTO animal_seller_eligibility (tenant_id, vendor_id, status, requested_categories, created_at, updated_at)
+             VALUES (1, ${VENDOR_A}, 'APPROVED', ARRAY['GOATS'], NOW(), NOW())
+             ON CONFLICT (vendor_id) DO UPDATE SET status = 'APPROVED', requested_categories = ARRAY['GOATS'], tenant_id = 1`);
     for (const [id, vendorId, title] of [
       [EVENT_A, VENDOR_A, 'PTE Masterclass A'],
       [EVENT_B, VENDOR_B, 'PTE Conference B'],
@@ -218,6 +223,7 @@ describeDb('product type engine: discovery + typed-create (DB)', () => {
       await q(`DELETE FROM product_type_capabilities WHERE product_type IN ('STREAM', 'PHYSICAL') AND tenant_id = 1`);
       await q(`DELETE FROM event_tickets WHERE id = ${TICKET_A}`);
       await q(`DELETE FROM events WHERE id IN (${EVENT_A}, ${EVENT_B})`);
+      await q(`DELETE FROM animal_seller_eligibility WHERE vendor_id IN (${VENDOR_A}, ${VENDOR_B})`);
       await q(`DELETE FROM users WHERE id IN (${VENDOR_A}, ${VENDOR_B})`);
     });
   });
@@ -345,7 +351,24 @@ describeDb('product type engine: discovery + typed-create (DB)', () => {
     expect((await getTypedProduct(community.product.id)).community_extension?.access_type).toBe('PAID');
 
     const animal = await createTypedProduct(VENDOR_A, 'ANIMAL', { name: 'PTE Goats', description: 'Healthy breeding goats with vet docs', price: 45000, animalCategory: 'GOATS', species: 'Capra aegagrus', sex: 'FEMALE', quantity: 3, confirmedCompliance: true });
-    expect((await getTypedProduct(animal.product.id)).animal_extension?.species).toBe('Capra aegagrus');
+    const fullAnimal = await getTypedProduct(animal.product.id);
+    expect(fullAnimal.animal_extension?.species).toBe('Capra aegagrus');
+    expect(fullAnimal.status).toBe(animal.product.status);
+  });
+
+  itDb('blocks typed animal creation until the vendor has approved seller eligibility', async () => {
+    const name = `PTE Unapproved Animal ${Date.now()}`;
+    await expect(createTypedProduct(VENDOR_B, 'ANIMAL', {
+      name,
+      description: 'This listing must be blocked until seller approval.',
+      price: 12000,
+      animalCategory: 'GOATS',
+      species: 'West African Dwarf Goat',
+      quantity: 1,
+      confirmedCompliance: true,
+      publish: true,
+    })).rejects.toMatchObject({ code: 'ANIMAL_SELLER_NOT_ELIGIBLE', statusCode: 403 });
+    expect(await prisma.product.count({ where: { vendor_id: VENDOR_B, name } })).toBe(0);
   });
 
   itDb('blocks vendors from creating the system-managed gift-card type', async () => {

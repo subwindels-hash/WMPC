@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import api from '@/lib/api';
 
 interface LocationOption {
   id: number;
@@ -13,12 +14,25 @@ interface LocationSelection {
   city?: LocationOption;
 }
 
+type FailedRequest = { kind: 'countries' } | { kind: 'states'; id: number } | { kind: 'cities'; id: number };
+
 interface Props {
   mode: 'display' | 'shipping';
   initialValue?: LocationSelection;
   onChange: (selection: LocationSelection, worldwide: boolean, ruleType: 'INCLUDE' | 'EXCLUDE') => void;
   ruleType?: 'INCLUDE' | 'EXCLUDE';
   worldwide?: boolean;
+}
+
+function isCanceled(error: unknown): boolean {
+  const requestError = error as { name?: string; code?: string };
+  return requestError?.name === 'CanceledError' || requestError?.code === 'ERR_CANCELED';
+}
+
+function responseRows(response: { data?: { data?: unknown } }): LocationOption[] {
+  const rows = response.data?.data;
+  if (!Array.isArray(rows)) throw new Error('Location service returned an unexpected response.');
+  return rows as LocationOption[];
 }
 
 export default function SearchableCascadingLocationSelector({
@@ -35,7 +49,6 @@ export default function SearchableCascadingLocationSelector({
   const [countries, setCountries] = useState<LocationOption[]>([]);
   const [states, setStates] = useState<LocationOption[]>([]);
   const [cities, setCities] = useState<LocationOption[]>([]);
-
   const [countrySearch, setCountrySearch] = useState('');
   const [stateSearch, setStateSearch] = useState('');
   const [citySearch, setCitySearch] = useState('');
@@ -43,237 +56,214 @@ export default function SearchableCascadingLocationSelector({
   const [loadingCountry, setLoadingCountry] = useState(false);
   const [loadingState, setLoadingState] = useState(false);
   const [loadingCity, setLoadingCity] = useState(false);
-
   const [error, setError] = useState<string | null>(null);
+  const [failedRequest, setFailedRequest] = useState<FailedRequest | null>(null);
 
-  const abortControllerRef = useRef<AbortController | null>(null);
+  const countryAbortRef = useRef<AbortController | null>(null);
+  const stateAbortRef = useRef<AbortController | null>(null);
+  const cityAbortRef = useRef<AbortController | null>(null);
 
-  const countrySearchTimer = useRef<NodeJS.Timeout | null>(null);
-
-  // Fetch countries with search
-  const fetchCountries = useCallback(async (search = '') => {
-    if (abortControllerRef.current) abortControllerRef.current.abort();
-    abortControllerRef.current = new AbortController();
-
+  const fetchCountries = useCallback(async () => {
+    countryAbortRef.current?.abort();
+    const controller = new AbortController();
+    countryAbortRef.current = controller;
     setLoadingCountry(true);
+    setError(null);
+    setFailedRequest(null);
     try {
-      const res = await fetch(
-        `/api/v1/locations/countries?search=${encodeURIComponent(search)}`,
-        { signal: abortControllerRef.current.signal }
-      );
-      if (!res.ok) throw new Error('Failed to load countries');
-      const data = await res.json();
-      setCountries(data.data || data);
-    } catch (err: any) {
-      if (err.name !== 'AbortError') setError('Failed to load countries');
+      const response = await api.get('/locations/countries', { signal: controller.signal });
+      if (countryAbortRef.current === controller) setCountries(responseRows(response));
+    } catch (requestError) {
+      if (!isCanceled(requestError) && countryAbortRef.current === controller) {
+        setError((requestError as Error)?.message || 'Failed to load countries.');
+        setFailedRequest({ kind: 'countries' });
+      }
     } finally {
-      setLoadingCountry(false);
+      if (countryAbortRef.current === controller) setLoadingCountry(false);
     }
   }, []);
 
-  // Fetch states
-  const fetchStates = useCallback(async (countryId: number, search = '') => {
+  const fetchStates = useCallback(async (countryId: number) => {
     if (!countryId) return;
+    stateAbortRef.current?.abort();
+    const controller = new AbortController();
+    stateAbortRef.current = controller;
     setLoadingState(true);
+    setError(null);
+    setFailedRequest(null);
     try {
-      const res = await fetch(
-        `/api/v1/locations/countries/${countryId}/states?search=${encodeURIComponent(search)}`
-      );
-      if (!res.ok) throw new Error();
-      const data = await res.json();
-      setStates(data.data || data);
-    } catch {
-      setError('Failed to load states');
+      const response = await api.get(`/locations/countries/${countryId}/states`, { signal: controller.signal });
+      if (stateAbortRef.current === controller) setStates(responseRows(response));
+    } catch (requestError) {
+      if (!isCanceled(requestError) && stateAbortRef.current === controller) {
+        setError((requestError as Error)?.message || 'Failed to load states.');
+        setFailedRequest({ kind: 'states', id: countryId });
+      }
     } finally {
-      setLoadingState(false);
+      if (stateAbortRef.current === controller) setLoadingState(false);
     }
   }, []);
 
-  // Fetch cities
-  const fetchCities = useCallback(async (stateId: number, search = '') => {
+  const fetchCities = useCallback(async (stateId: number) => {
     if (!stateId) return;
+    cityAbortRef.current?.abort();
+    const controller = new AbortController();
+    cityAbortRef.current = controller;
     setLoadingCity(true);
+    setError(null);
+    setFailedRequest(null);
     try {
-      const res = await fetch(
-        `/api/v1/locations/states/${stateId}/cities?search=${encodeURIComponent(search)}`
-      );
-      if (!res.ok) throw new Error();
-      const data = await res.json();
-      setCities(data.data || data);
-    } catch {
-      setError('Failed to load cities');
+      const response = await api.get(`/locations/states/${stateId}/cities`, { signal: controller.signal });
+      if (cityAbortRef.current === controller) setCities(responseRows(response));
+    } catch (requestError) {
+      if (!isCanceled(requestError) && cityAbortRef.current === controller) {
+        setError((requestError as Error)?.message || 'Failed to load cities.');
+        setFailedRequest({ kind: 'cities', id: stateId });
+      }
     } finally {
-      setLoadingCity(false);
+      if (cityAbortRef.current === controller) setLoadingCity(false);
     }
   }, []);
 
-  // Initial load
   useEffect(() => {
-    fetchCountries();
+    void fetchCountries();
+    return () => {
+      countryAbortRef.current?.abort();
+      stateAbortRef.current?.abort();
+      cityAbortRef.current?.abort();
+    };
   }, [fetchCountries]);
 
-  // Load initial value (important for reload)
   useEffect(() => {
     if (initialValue?.country) {
       setSelection(initialValue);
-      fetchStates(initialValue.country.id);
-      if (initialValue.state) {
-        fetchCities(initialValue.state.id);
-      }
+      void fetchStates(initialValue.country.id);
+      if (initialValue.state) void fetchCities(initialValue.state.id);
     }
   }, [initialValue, fetchStates, fetchCities]);
 
-  const handleCountrySearch = (val: string) => {
-    setCountrySearch(val);
-    if (countrySearchTimer.current) clearTimeout(countrySearchTimer.current);
-    countrySearchTimer.current = setTimeout(() => {
-      void fetchCountries(val);
-    }, 300);
-  };
+  const handleCountrySearch = (value: string) => setCountrySearch(value);
 
-  // Selection handlers
   const handleCountrySelect = (country: LocationOption) => {
-    const newSel = { country, state: undefined, city: undefined };
-    setSelection(newSel);
+    const nextSelection = { country, state: undefined, city: undefined };
+    setSelection(nextSelection);
     setStates([]);
     setCities([]);
-    fetchStates(country.id);
-    onChange(newSel, worldwide, ruleType);
+    setStateSearch('');
+    setCitySearch('');
+    void fetchStates(country.id);
+    onChange(nextSelection, worldwide, ruleType);
   };
 
   const handleStateSelect = (state: LocationOption) => {
-    const newSel = { ...selection, state, city: undefined };
-    setSelection(newSel);
+    const nextSelection = { ...selection, state, city: undefined };
+    setSelection(nextSelection);
     setCities([]);
-    fetchCities(state.id);
-    onChange(newSel, worldwide, ruleType);
+    setCitySearch('');
+    void fetchCities(state.id);
+    onChange(nextSelection, worldwide, ruleType);
   };
 
   const handleCitySelect = (city: LocationOption) => {
-    const newSel = { ...selection, city };
-    setSelection(newSel);
-    onChange(newSel, worldwide, ruleType);
+    const nextSelection = { ...selection, city };
+    setSelection(nextSelection);
+    onChange(nextSelection, worldwide, ruleType);
   };
 
-  const handleWorldwideChange = (val: boolean) => {
-    setWorldwide(val);
-    if (val) {
+  const handleWorldwideChange = (value: boolean) => {
+    setWorldwide(value);
+    if (value) {
       const cleared = { country: undefined, state: undefined, city: undefined };
       setSelection(cleared);
+      setStates([]);
+      setCities([]);
       onChange(cleared, true, ruleType);
     } else {
       onChange(selection, false, ruleType);
     }
   };
 
-  const handleRuleChange = (type: 'INCLUDE' | 'EXCLUDE') => {
-    setRuleType(type);
-    onChange(selection, worldwide, type);
+  const handleRuleChange = (value: 'INCLUDE' | 'EXCLUDE') => {
+    setRuleType(value);
+    onChange(selection, worldwide, value);
+  };
+
+  const retryFailedRequest = () => {
+    if (!failedRequest) return;
+    if (failedRequest.kind === 'countries') void fetchCountries();
+    if (failedRequest.kind === 'states') void fetchStates(failedRequest.id);
+    if (failedRequest.kind === 'cities') void fetchCities(failedRequest.id);
   };
 
   return (
-    <div className="border rounded-xl p-5 space-y-4">
-      <div className="flex justify-between items-center">
+    <div className="space-y-4 rounded-xl border p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="font-semibold">{mode} Locations</div>
         <label htmlFor={`${mode}-worldwide`} className="flex items-center gap-2 text-sm">
-          <input id={`${mode}-worldwide`} type="checkbox" checked={worldwide} onChange={e => handleWorldwideChange(e.target.checked)} />
+          <input id={`${mode}-worldwide`} type="checkbox" checked={worldwide} onChange={(event) => handleWorldwideChange(event.target.checked)} />
           Worldwide
         </label>
       </div>
 
       {!worldwide && (
         <>
-          <div className="flex gap-2">
-            {(['INCLUDE', 'EXCLUDE'] as const).map(t => (
-              <button
-                key={t}
-                onClick={() => handleRuleChange(t)}
-                className={`px-4 py-1 text-sm rounded-full border ${ruleType === t ? 'bg-black text-white' : ''}`}
-              >
-                {t}
+          <div className="flex flex-wrap gap-2">
+            {(['INCLUDE', 'EXCLUDE'] as const).map((item) => (
+              <button key={item} type="button" onClick={() => handleRuleChange(item)} className={`rounded-full border px-4 py-1 text-sm ${ruleType === item ? 'bg-black text-white' : ''}`}>
+                {item}
               </button>
             ))}
           </div>
 
-          {/* Country */}
           <div>
             <label htmlFor={`${mode}-country-search`} className="text-sm font-medium">Country</label>
-            <input id={`${mode}-country-search`}
-              type="text"
-              value={countrySearch}
-              onChange={e => handleCountrySearch(e.target.value)}
-              placeholder="Search countries..."
-              className="w-full border px-3 py-2 rounded mt-1 text-sm"
-            />
-            <select
-              className="w-full border mt-1 px-3 py-2 rounded text-sm"
-              value={selection.country?.id || ''}
-              onChange={e => {
-                const c = countries.find(x => x.id === Number(e.target.value));
-                if (c) handleCountrySelect(c);
-              }}
-            >
+            <input id={`${mode}-country-search`} type="search" value={countrySearch} onChange={(event) => handleCountrySearch(event.target.value)} placeholder="Search countries..." className="mt-1 w-full rounded border px-3 py-2 text-sm" />
+            <select aria-label="Select Country" className="mt-1 w-full rounded border px-3 py-2 text-sm" value={selection.country?.id || ''} onChange={(event) => {
+              const country = countries.find((item) => item.id === Number(event.target.value));
+              if (country) handleCountrySelect(country);
+            }}>
               <option value="">Select Country</option>
-              {countries.filter(c => !countrySearch.trim() || c.name.toLowerCase().includes(countrySearch.trim().toLowerCase())).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+              {countries.filter((country) => !countrySearch.trim() || country.name.toLowerCase().includes(countrySearch.trim().toLowerCase())).map((country) => <option key={country.id} value={country.id}>{country.name}</option>)}
             </select>
           </div>
 
-          {/* State */}
           {selection.country && (
             <div>
               <label htmlFor={`${mode}-state-search`} className="text-sm font-medium">State / Province</label>
-              <input id={`${mode}-state-search`}
-                type="text"
-                value={stateSearch}
-                onChange={e => setStateSearch(e.target.value)}
-                placeholder="Search states..."
-                className="w-full border px-3 py-2 rounded mt-1 text-sm"
-              />
-              <select
-                className="w-full border mt-1 px-3 py-2 rounded text-sm"
-                value={selection.state?.id || ''}
-                onChange={e => {
-                  const s = states.find(x => x.id === Number(e.target.value));
-                  if (s) handleStateSelect(s);
-                }}
-              >
+              <input id={`${mode}-state-search`} type="search" value={stateSearch} onChange={(event) => setStateSearch(event.target.value)} placeholder="Search states..." className="mt-1 w-full rounded border px-3 py-2 text-sm" />
+              <select aria-label="Select State" className="mt-1 w-full rounded border px-3 py-2 text-sm" value={selection.state?.id || ''} onChange={(event) => {
+                const state = states.find((item) => item.id === Number(event.target.value));
+                if (state) handleStateSelect(state);
+              }}>
                 <option value="">Select State</option>
-                {states.filter(s => !stateSearch.trim() || s.name.toLowerCase().includes(stateSearch.trim().toLowerCase())).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                {states.filter((state) => !stateSearch.trim() || state.name.toLowerCase().includes(stateSearch.trim().toLowerCase())).map((state) => <option key={state.id} value={state.id}>{state.name}</option>)}
               </select>
             </div>
           )}
 
-          {/* City */}
           {selection.state && (
             <div>
               <label htmlFor={`${mode}-city-search`} className="text-sm font-medium">City</label>
-              <input id={`${mode}-city-search`}
-                type="text"
-                value={citySearch}
-                onChange={e => setCitySearch(e.target.value)}
-                placeholder="Search cities..."
-                className="w-full border px-3 py-2 rounded mt-1 text-sm"
-              />
-              <select
-                className="w-full border mt-1 px-3 py-2 rounded text-sm"
-                value={selection.city?.id || ''}
-                onChange={e => {
-                  const c = cities.find(x => x.id === Number(e.target.value));
-                  if (c) handleCitySelect(c);
-                }}
-              >
+              <input id={`${mode}-city-search`} type="search" value={citySearch} onChange={(event) => setCitySearch(event.target.value)} placeholder="Search cities..." className="mt-1 w-full rounded border px-3 py-2 text-sm" />
+              <select aria-label="Select City" className="mt-1 w-full rounded border px-3 py-2 text-sm" value={selection.city?.id || ''} onChange={(event) => {
+                const city = cities.find((item) => item.id === Number(event.target.value));
+                if (city) handleCitySelect(city);
+              }}>
                 <option value="">Select City</option>
-                {cities.filter(c => !citySearch.trim() || c.name.toLowerCase().includes(citySearch.trim().toLowerCase())).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                {cities.filter((city) => !citySearch.trim() || city.name.toLowerCase().includes(citySearch.trim().toLowerCase())).map((city) => <option key={city.id} value={city.id}>{city.name}</option>)}
               </select>
             </div>
           )}
         </>
       )}
 
-      {loadingCountry || loadingState || loadingCity ? (
-        <div className="text-sm text-gray-500">Loading...</div>
-      ) : null}
-      {error && <div className="text-sm text-red-600">{error}</div>}
+      {(loadingCountry || loadingState || loadingCity) && <div role="status" className="text-sm text-gray-500">Loading locations…</div>}
+      {error && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          <span role="alert">{error}</span>
+          <button type="button" onClick={retryFailedRequest} disabled={loadingCountry || loadingState || loadingCity} className="font-semibold underline disabled:opacity-50">Retry</button>
+        </div>
+      )}
     </div>
   );
 }

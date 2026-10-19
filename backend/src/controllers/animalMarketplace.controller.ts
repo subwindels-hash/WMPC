@@ -3,7 +3,6 @@ import { z } from 'zod';
 import * as svc from '../services/animalMarketplace.service.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
-import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 
 const categoryEnum = z.enum(['LIVESTOCK', 'POULTRY', 'BIRDS', 'FISH_AQUACULTURE', 'RABBITS', 'GOATS', 'SHEEP', 'CATTLE', 'OTHER']);
 const documentSchema = z.object({ type: z.string().min(1), url: z.string().url(), label: z.string().optional(), verified: z.boolean().optional() });
@@ -119,19 +118,7 @@ export async function applySeller(req: Request, res: Response, next: NextFunctio
 export async function getMyEligibility(req: Request, res: Response, next: NextFunction) {
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
-    // FORCE-RLS phase 5a: direct controller write runs inside the request's
-    // tenant-scoped transaction (ambient ALS context), creating row stamped
-    // with the request tenant.
-    const vendorId = req.user.userId;
-    const eligibility = await withTenantContext(getServiceContext('controller.animalMarketplace'), async (dbtx) => {
-      const prisma = dbtx;
-      return prisma.animalSellerEligibility.upsert({
-        where: { vendor_id: vendorId },
-        update: {},
-        create: withTenantId({ vendor_id: vendorId, status: 'NOT_APPLIED' as const }),
-      });
-    });
-    successResponse(res, eligibility);
+    successResponse(res, await svc.getAnimalSellerEligibility(req.user.userId));
   } catch (error) { next(error); }
 }
 

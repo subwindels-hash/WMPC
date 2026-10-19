@@ -27197,6 +27197,23 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/promotions/mine:
+    get:
+      operationId: promotion_listMyPromotions
+      summary: List my promotions
+      tags: [Promotion]
+      description: Handled by promotion.controller.listMyPromotions
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, VENDOR]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/promotions/{id}/apply:
     parameters:
       - name: id

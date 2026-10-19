@@ -13272,6 +13272,8 @@ type Query {
   promotion_listPromotions: JSON
   """GET /api/v1/promotions/{id}/validate · operationId `promotion_validateAndApply` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   promotion_validateAndApply(id: String!): JSON
+  """GET /api/v1/promotions/mine · operationId `promotion_listMyPromotions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  promotion_listMyPromotions: JSON
   """GET /api/v1/recommendations/for-you/{userId} · operationId `aiRecommendation_forYou` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   aiRecommendation_forYou(userId: String!): JSON
   """GET /api/v1/recommendations/frequently-bought/{productId} · operationId `aiRecommendation_frequentlyBought` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""

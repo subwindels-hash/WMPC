@@ -5486,6 +5486,10 @@ public sealed class WmpcOperations
     public Task<object?> PromotionValidateAndApply(string id) =>
         _client.Request("GET", "/api/v1/promotions/{id}/validate", new Dictionary<string, object?> { ["id"] = id });
 
+    /// <summary>GET /api/v1/promotions/mine · operationId: promotion_listMyPromotions · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PromotionListMyPromotions() =>
+        _client.Request("GET", "/api/v1/promotions/mine");
+
     /// <summary>POST /api/v1/recommendations/assistant · operationId: aiRecommendation_assistant · public endpoint (no bearer token required)</summary>
     public Task<object?> AiRecommendationAssistant(object? body) =>
         _client.Request("POST", "/api/v1/recommendations/assistant", body: body);

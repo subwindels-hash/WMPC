@@ -6842,6 +6842,11 @@ export class WmpcOperations {
     return this.client.request('/api/v1/promotions/{id}/validate', { method: 'GET', pathParams: { id } });
   }
 
+  /** GET /api/v1/promotions/mine · operationId: promotion_listMyPromotions · requires bearer JWT (tenant scoping server-side via RLS) */
+  async promotion_listMyPromotions(): Promise<unknown> {
+    return this.client.request('/api/v1/promotions/mine', { method: 'GET' });
+  }
+
   /** POST /api/v1/recommendations/assistant · operationId: aiRecommendation_assistant · public endpoint (no bearer token required) */
   async aiRecommendation_assistant(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/recommendations/assistant', { method: 'POST', body });

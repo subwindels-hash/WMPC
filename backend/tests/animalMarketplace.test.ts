@@ -4,6 +4,7 @@ import {
   ageToMonths,
   evaluateAnimalPolicy,
   normalizeAnimalCategory,
+  animalVendorContext,
 } from '../src/services/animalMarketplace.service.js';
 
 describe('Animal & Livestock commerce policy', () => {
@@ -11,6 +12,11 @@ describe('Animal & Livestock commerce policy', () => {
     expect(normalizeAnimalCategory('Fish/Aquaculture')).toBe('FISH_AQUACULTURE');
     expect(normalizeAnimalCategory('goats')).toBe('GOATS');
     expect(ANIMAL_CATEGORIES).toContain('CATTLE');
+  });
+
+  it('scopes vendor animal writes to the recorded tenant and fails closed without one', () => {
+    expect(animalVendorContext(42, 9)).toMatchObject({ tenantId: 42, userId: 9, platformRole: null, serviceIdentity: 'animalMarketplace.vendor' });
+    expect(() => animalVendorContext(null, 9)).toThrowError('Vendor account is not associated with a tenant');
   });
 
   it('converts age units to months', () => {

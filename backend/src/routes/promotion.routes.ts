@@ -6,6 +6,7 @@ import { requireRoles } from '../middleware/rbac.middleware.js';
 const router = Router();
 
 router.get('/', c.listPromotions);
+router.get('/mine', authenticate, requireRoles('ADMIN', 'SUPER_ADMIN', 'VENDOR'), c.listMyPromotions);
 router.get('/:id/validate', authenticate, c.validateAndApply);
 
 router.use(authenticate);

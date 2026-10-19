@@ -11,6 +11,7 @@ import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import Alert from '@/components/ui/Alert';
 import { BrandLockup } from '@/components/brand/BrandLogo';
+import api from '@/lib/api';
 export { default as StandardLoginForm } from './LoginForm';
 
 interface PortalLoginFormProps {
@@ -73,33 +74,24 @@ export default function PortalLoginForm({
     if (isSuperAdminPortal && isBootstrapMode) {
       setBootstrapSubmitting(true);
       try {
-        const apiUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '');
-        const res = await fetch(`${apiUrl}/api/v1/auth/register`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            firstName: firstName.trim(),
-            lastName: lastName.trim(),
-            email: email.trim(),
-            password,
-            bootstrapFirstSuperAdmin: true,
-          }),
+        const response = await api.post('/auth/register', {
+          firstName: firstName.trim(),
+          lastName: lastName.trim(),
+          email: email.trim(),
+          password,
+          bootstrapFirstSuperAdmin: true,
         });
-        const payload = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          setBootstrapError(
-            payload?.error?.message ||
-              'First Super Admin already exists. Sign in below and create additional admins manually.',
-          );
-          setBootstrapSubmitting(false);
+        if (response.data?.success === false) {
+          setBootstrapError(response.data?.error?.message || 'Initial Super Admin setup was not accepted.');
           return;
         }
-      } catch {
-        setBootstrapError('Unable to reach server for initial Super Admin setup.');
-        setBootstrapSubmitting(false);
+      } catch (requestError) {
+        const message = (requestError as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message;
+        setBootstrapError(message || 'Unable to initialize Super Admin. If an account already exists, sign in and create additional admins manually.');
         return;
+      } finally {
+        setBootstrapSubmitting(false);
       }
-      setBootstrapSubmitting(false);
     }
 
     dispatch(setRedirectTo(DASHBOARD_ROUTES[portalRole] || '/dashboard'));

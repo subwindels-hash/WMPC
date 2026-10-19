@@ -73,44 +73,59 @@ function NgServices() {
     checks: Array<{ id: string; label: string; status: string; detail: string; action?: string }>;
   } | null>(null);
   const [runningReconciliation, setRunningReconciliation] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadErrors, setLoadErrors] = useState<string[]>([]);
 
   async function load() {
-    const [c, u, v, t, n, a, g, r, h, cert] = await Promise.all([
-      api.get('/ng/admin/services').catch(() => null),
-      api.get('/ng/admin/usage').catch(() => null),
-      api.get('/ng/admin/providers/vtpass').catch(() => null),
-      api.get('/ng/admin/providers/twilio').catch(() => null),
-      api.get('/ng/admin/providers/vonage').catch(() => null),
-      api.get('/ng/admin/providers/airalo').catch(() => null),
-      api.get('/ng/admin/providers/truphone').catch(() => null),
-      api.get('/ng/admin/reconciliation').catch(() => null),
-      api.get('/ng/admin/provider-health').catch(() => null),
-      api.get('/ng/admin/certification').catch(() => null),
+    setLoading(true);
+    setLoadErrors([]);
+    const labels = ['service catalog', 'usage', 'VTPass', 'Twilio', 'Vonage', 'Airalo', '1GLOBAL', 'reconciliation', 'provider health', 'certification'];
+    const results = await Promise.allSettled([
+      api.get('/ng/admin/services'),
+      api.get('/ng/admin/usage'),
+      api.get('/ng/admin/providers/vtpass'),
+      api.get('/ng/admin/providers/twilio'),
+      api.get('/ng/admin/providers/vonage'),
+      api.get('/ng/admin/providers/airalo'),
+      api.get('/ng/admin/providers/truphone'),
+      api.get('/ng/admin/reconciliation'),
+      api.get('/ng/admin/provider-health'),
+      api.get('/ng/admin/certification'),
     ]);
-    if (c?.data?.data) setCatalog(c.data.data);
-    if (u?.data?.data) setUsage(u.data.data);
-    if (v?.data?.data) setVtpass(v.data.data);
-    if (t?.data?.data) setTwilio(t.data.data);
-    if (n?.data?.data) setVonage(n.data.data);
-    if (a?.data?.data) setAiralo(a.data.data);
-    if (g?.data?.data) setTruphone(g.data.data);
-    if (r?.data?.data) setReconciliation(r.data.data);
-    if (h?.data?.data) setHealth(h.data.data);
-    if (cert?.data?.data) setCertification(cert.data.data);
+    const [c, u, v, tw, n, a, g, r, h, cert] = results;
+    if (c.status === 'fulfilled') setCatalog(Array.isArray(c.value.data?.data) ? c.value.data.data : []);
+    if (u.status === 'fulfilled') setUsage(u.value.data?.data ?? null);
+    if (v.status === 'fulfilled') setVtpass(v.value.data?.data ?? null);
+    if (tw.status === 'fulfilled') setTwilio(tw.value.data?.data ?? null);
+    if (n.status === 'fulfilled') setVonage(n.value.data?.data ?? null);
+    if (a.status === 'fulfilled') setAiralo(a.value.data?.data ?? null);
+    if (g.status === 'fulfilled') setTruphone(g.value.data?.data ?? null);
+    if (r.status === 'fulfilled') setReconciliation(r.value.data?.data ?? null);
+    if (h.status === 'fulfilled') setHealth(Array.isArray(h.value.data?.data) ? h.value.data.data : []);
+    if (cert.status === 'fulfilled') setCertification(cert.value.data?.data ?? null);
+    setLoadErrors(results.flatMap((result, index) => result.status === 'rejected' ? [labels[index]] : []));
+    setLoading(false);
   }
   useEffect(() => { load(); loadReloadly(); loadGds(); loadAirlines(); }, []);
 
   const [reloadly, setReloadly] = useState<{ enabled: boolean; environment: string; configured: boolean } | null>(null);
+  const [reloadlyError, setReloadlyError] = useState('');
   const [reloadlyForm, setReloadlyForm] = useState({ enabled: true, environment: 'sandbox', clientId: '', clientSecret: '' });
   const [airlines, setAirlines] = useState<Array<{ id: number; code: string; name: string; country_code: string }>>([]);
+  const [airlinesError, setAirlinesError] = useState('');
   const [gds, setGds] = useState<{ enabled: boolean; environment: string; configured: boolean; baseUrl: string } | null>(null);
+  const [gdsError, setGdsError] = useState('');
   const [gdsForm, setGdsForm] = useState({ enabled: true, environment: 'sandbox', clientId: '', clientSecret: '', baseUrl: 'https://test.api.amadeus.com' });
 
   async function loadReloadly() {
+    setReloadlyError('');
     try {
       const res = await api.get('/ng/admin/providers/reloadly');
       setReloadly(res.data?.data ?? null);
-    } catch { setReloadly(null); }
+    } catch (err: any) {
+      setReloadly(null);
+      setReloadlyError(err?.response?.data?.error?.message || 'Reloadly configuration could not be loaded.');
+    }
   }
   async function saveReloadly() {
     try {
@@ -130,10 +145,14 @@ function NgServices() {
     }
   }
   async function loadGds() {
+    setGdsError('');
     try {
       const res = await api.get('/ng/admin/providers/gds');
       setGds(res.data?.data ?? null);
-    } catch { setGds(null); }
+    } catch (err: any) {
+      setGds(null);
+      setGdsError(err?.response?.data?.error?.message || 'GDS configuration could not be loaded.');
+    }
   }
   async function saveGds() {
     try {
@@ -153,10 +172,14 @@ function NgServices() {
     }
   }
   async function loadAirlines() {
+    setAirlinesError('');
     try {
       const res = await api.get('/ng/flights/airlines');
       setAirlines(res.data?.data ?? []);
-    } catch { setAirlines([]); }
+    } catch (err: any) {
+      setAirlines([]);
+      setAirlinesError(err?.response?.data?.error?.message || 'Airline partners could not be loaded.');
+    }
   }
 
   async function save(e: React.FormEvent) {
@@ -288,6 +311,7 @@ function NgServices() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-gray-900">Other services — super admin</h1>
+        {loadErrors.length > 0 && <div role="alert" className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">Some data feeds could not be loaded: {loadErrors.join(', ')}. <button type="button" onClick={() => { void load(); void loadReloadly(); void loadGds(); void loadAirlines(); }} className="font-semibold underline">Retry all</button></div>}
         <p className="text-sm text-gray-500">Enable/disable services, set pricing/markup, monitor usage & transactions.</p>
       </div>
 
@@ -458,7 +482,8 @@ function NgServices() {
 
       <Card title="Reloadly — international airtime (170+ countries)">
         <div className="flex flex-wrap items-end gap-3">
-          <p className="text-xs text-gray-500">Status: {reloadly ? `${reloadly.environment} · ${reloadly.enabled ? 'enabled' : 'disabled'} · ${reloadly.configured ? 'credentials set' : 'sandbox-capable (no live credentials)'}` : 'loading…'}</p>
+          <div className="flex items-center gap-2 text-xs text-gray-500"><span>Status: {reloadly ? `${reloadly.environment} · ${reloadly.enabled ? 'enabled' : 'disabled'} · ${reloadly.configured ? 'credentials set' : 'sandbox-capable (no live credentials)'}` : reloadlyError ? 'unavailable' : loading ? 'loading…' : 'not configured'}</span>{reloadlyError && <button type="button" onClick={() => void loadReloadly()} className="font-semibold underline">Retry</button>}</div>
+          {reloadlyError && <p role="alert" className="text-xs text-red-700">{reloadlyError}</p>}
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={reloadlyForm.enabled} onChange={(e) => setReloadlyForm({ ...reloadlyForm, enabled: e.target.checked })} /> Enabled
           </label>
@@ -475,7 +500,8 @@ function NgServices() {
 
       <Card title="GDS — live flight inventory (Amadeus-style contract)">
         <div className="flex flex-wrap items-end gap-3">
-          <p className="text-xs text-gray-500">Status: {gds ? `${gds.environment} · ${gds.enabled ? 'enabled' : 'disabled'} · ${gds.configured ? 'live credentials set' : 'sandbox inventory (deterministic WMPC catalog)'}` : 'loading…'}</p>
+          <div className="flex items-center gap-2 text-xs text-gray-500"><span>Status: {gds ? `${gds.environment} · ${gds.enabled ? 'enabled' : 'disabled'} · ${gds.configured ? 'live credentials set' : 'sandbox inventory (deterministic WMPC catalog)'}` : gdsError ? 'unavailable' : loading ? 'loading…' : 'not configured'}</span>{gdsError && <button type="button" onClick={() => void loadGds()} className="font-semibold underline">Retry</button>}</div>
+          {gdsError && <p role="alert" className="text-xs text-red-700">{gdsError}</p>}
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={gdsForm.enabled} onChange={(e) => setGdsForm({ ...gdsForm, enabled: e.target.checked })} /> Enabled
           </label>
@@ -492,6 +518,7 @@ function NgServices() {
       </Card>
 
       <Card title={`Flight airline partners (${airlines.length})`}>
+        {airlinesError && <p role="alert" className="mb-2 text-xs text-red-700">{airlinesError}{' '}<button type="button" onClick={() => void loadAirlines()} className="font-semibold underline">Retry</button></p>}
         <div className="flex flex-wrap gap-2">
           {airlines.map((a) => (
             <span key={a.id} className="rounded-full border border-gray-200 px-2 py-0.5 text-xs">

@@ -41,7 +41,7 @@ function VendorPromotions() {
   const loadPromos = useCallback(async () => {
     setLoadError('');
     try {
-      const res = await api.get('/promotions');
+      const res = await api.get('/promotions/mine');
       setPromos(Array.isArray(res.data?.data) ? res.data.data : []);
     } catch (err: any) {
       setLoadError(err?.response?.data?.error?.message || 'Promotions could not be loaded.');
@@ -90,7 +90,7 @@ function VendorPromotions() {
           <button type="button" onClick={() => void loadPromos()} className="font-semibold underline">Retry</button>
         </div>
       )}
-      <PromotionBuilder onCreated={(p) => setPromos([p, ...promos])} />
+      <PromotionBuilder onCreated={(p) => setPromos((current) => [p, ...current.filter((existing) => existing.id !== p.id)])} />
       {promos.length === 0 && !loadError && <p className="text-sm text-gray-500">No promotions yet.</p>}
       <div className="grid md:grid-cols-2 gap-3">
         {promos.map((p) => (

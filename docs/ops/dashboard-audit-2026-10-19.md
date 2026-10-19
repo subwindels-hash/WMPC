@@ -2,22 +2,26 @@
 
 Full audit of every dashboard surface (`frontend/src/app/dashboard/**`, 42 pages)
 plus the vendor workspace pages under `frontend/src/app/vendor/**` that the
-dashboard navigation leads to. Every fix below was verified after the change;
-nothing is claimed working on the basis of code reading alone.
+dashboard navigation leads to. A targeted follow-up covers RLS-sensitive vendor
+and announcement writes, NG Services partial-fetch failures, and API error
+redaction. The outcomes of the issues originally left open are reconciled below.
+Claims are limited to the checks recorded here; local smoke checks are not
+hosted staging certification.
 
 ## How it was tested
 
 | Layer | Method | Result |
 |---|---|---|
-| Static sweep | Every dashboard page read end-to-end; cross-checked all 197 dashboard `api.*` calls (491 app-wide) against the 1,672 mounted backend endpoints | 5 dynamic-action routes verified by hand; no dead endpoint calls in dashboards |
+| Static sweep | Every dashboard page read end-to-end; cross-checked all 197 dashboard `api.*` calls (491 app-wide) against the mounted backend surface | 5 dynamic-action routes verified by hand; no dead endpoint calls found in dashboards |
 | Type checks | `npm run typecheck` in `backend/` and `frontend/` | Both clean |
-| Unit/component tests | Frontend vitest (full), backend vitest (full) | Frontend 71 files / 629 tests pass. Backend 220 files / 2,686 tests pass, 0 failed (245 DB-gated skipped) |
+| Unit/component tests | Full Vitest suites in `frontend/` and `backend/` | Frontend 76 files / 639 tests pass. Backend 225 files pass, 52 DB-gated files skipped; 2,701 tests pass, 251 skipped, 0 failed |
 | Lint | `npm run lint` in both apps | Clean |
-| Live staging verification | Embedded PostgreSQL (`backend/scripts/start-local-db.mjs`) + all 91 migrations + reference seed + demo accounts; backend on :5000, frontend dev server on :3000 | Role/permission matrix: 34 checks pass. CRUD workflow script: 34/34 pass. All 42+ dashboard routes compile and serve 200 |
-| Generated artifacts | `openapi:generate`, `sdk:generate`, `graphql:generate`, `docs-portal:generate`, `capability:matrix` | All `--check` gates pass |
+| Local runtime verification (not hosted staging) | Embedded local PostgreSQL (`backend/scripts/start-local-db.mjs`), 91 migrations, reference/demo seed, local API on :5000 | Earlier role/permission and CRUD checks: 34/34 each. Follow-up headerless API smoke checks are listed below. No complete desktop/mobile browser run |
+| Generated artifacts / documentation | OpenAPI, GraphQL, SDK, docs portal, inventory, SBOM, capability-matrix, and docs-reference checks | Pass: 1,301 OpenAPI paths / 1,687 operations; 735 GraphQL queries / 952 mutations; SDKs synced for 5 languages |
 
-Staging accounts used: the `backend/scripts/seed-demo-accounts.mjs` demo set
-(now including `controladmin@windels.test`).
+Local demo accounts came from `backend/scripts/seed-demo-accounts.mjs` (including
+`controladmin@windels.test`). The local database/API checks do not constitute a
+shared staging deployment or production certification.
 
 ## Critical fixes (security / data integrity)
 
@@ -108,7 +112,9 @@ Staging accounts used: the `backend/scripts/seed-demo-accounts.mjs` demo set
 - Blog management: create-only UI could never see its own drafts. Added
   `GET /blog/admin/posts` (ADMIN/SUPER_ADMIN, drafts included) plus list and
   publish/unpublish/archive actions in the dashboard. OpenAPI/SDK/GraphQL/docs
-  regenerated (1,300 paths / 1,686 operations).
+  were regenerated at that point (1,300 paths / 1,686 operations); the current
+  generated surface is 1,301 paths / 1,687 operations after adding
+  `/promotions/mine` for the vendor's own promotions.
 - BI: report generation omitted the required `data` field (always 400,
   swallowed); scheduled reports from Admin → Reports sent `{frequency, type}`
   instead of `{reportType, schedule, recipients}` (always 400, form cleared as
@@ -144,35 +150,67 @@ Admin-console writes in `blog`, `announcement`, `animalMarketplace` (governance)
 and `biReporting` services moved from the ambient `getServiceContext` wrapper to
 their explicit platform contexts, and vendor-owned writes in `vendorStore` and
 `location` (vendor defaults) moved to record-derived vendor contexts — the same
-patterns previous sessions applied module by module. The tenant-isolation census
-pins were re-based with explanations (1,055 → 1,035 ambient wrappers, 234 → 230
-files; non-service census 27 → 26).
+patterns previous sessions applied module by module. At the initial dashboard
+audit, the census pins were re-based with explanations (1,055 → 1,035 ambient
+wrappers, 234 → 230 files; non-service census 27 → 26). In the follow-up, the
+tenant-context census was re-pinned to 1,019 ambient service wrappers across 228
+files, including three promotion wrappers. This is a census of context wrappers,
+not proof that every remaining wrapper is a defective write. The broader
+FORCE-RLS posture still needs module-by-module verification.
 
-## Remaining issues (not fixed here, deliberately)
+## Follow-up status of issues flagged during the initial audit
 
-1. **Same RLS write-posture family outside dashboard paths.** Vendor-side animal
-   flows (`applyForAnimalSelling`, `createAnimalListing`,
-   `ensureSellerEligibility`), announcement impression/click/dismiss writes and
-   many non-dashboard services still use the ambient wrapper and are expected to
-   fail the same way for header-less tenant-bound callers. They were not
-   exercised by this dashboard audit; fixing them belongs to the ongoing
-   FORCE-RLS posture program, verified per module like modules 10–51 were.
-2. **NG Services provider panels** still show `loading…` indefinitely if an
-   individual provider-config fetch fails (saves/tests do surface toasts). Needs
-   per-provider load-state tracking.
-3. **Error responses leak internal messages** (e.g. raw Prisma/RLS text in
-   `INTERNAL_ERROR`). Pre-existing, global error-handler behaviour; out of
-   dashboard scope.
-4. Non-numeric IDs on some by-id endpoints (e.g. announcement analytics) 500
-   instead of 400. The dashboards only ever send real numeric IDs.
+1. **Targeted RLS write-posture gaps — fixed and exercised.** Vendor animal
+   eligibility/application/listing writes now resolve the vendor's persisted
+   role and tenant and use an explicit tenant context. Announcement click and
+   impression writes use an explicit platform context for global interactions.
+   Vendor product and promotion writes were also corrected to use persisted
+   vendor scope. The broader FORCE-RLS census is not complete: the remaining
+   ambient wrappers have not all been classified or exercised, so this does not
+   certify every non-dashboard write path.
+2. **NG Services provider panels — fixed.** Each provider feed now reports an
+   unavailable/error state and can be retried independently; a single rejected
+   fetch no longer leaves that card stuck at `loading…` or blocks other panels.
+3. **Internal API error disclosure — fixed for the covered error surfaces.**
+   Global 5xx responses redact internal messages and omit internal details in
+   every environment. The SMM reseller compatibility responses also redact
+   unexpected failures while retaining safe client errors and the existing
+   compatibility response shape. This is covered by focused regression tests.
+4. **Invalid announcement analytics IDs — fixed.** Non-numeric, zero, and
+   fractional IDs are rejected before database access. A complete audit of
+   every other by-ID endpoint was not performed; additional validation gaps may
+   remain outside the tested endpoint.
 5. Production remains **NOT PRODUCTION CERTIFIED** per
-   `docs/ops/production-status.json` — this audit does not change that status,
-   and nothing here was deployed anywhere.
+   `docs/ops/production-status.json`. Nothing was deployed, and the local checks
+   below are not a substitute for hosted staging verification.
 
-## Regressions
+## Follow-up verification and regressions
 
-None found. Frontend 621 → 629 tests (2 new dashboard test files), backend
-2,686 passing with the re-pinned census. Two existing frontend tests
-(`VendorCatalog`, `ProductManagement`) needed complete auth-store stubs +
-a `next/navigation` mock because the pages they render are now properly behind
-`ProtectedRoute`.
+- **Focused database-backed backend tests:** 10 files / 283 tests passed with
+  `WMPC_RUN_DB_TESTS=1` and `.env.local`. Additional SMM/error/announcement
+  redaction tests passed (3 files / 9 tests). The NG Services component tests
+  pass (2 tests), including both all-feed and one-provider-fails/retry cases.
+- **Headerless local API smoke checks** (no `X-Tenant-ID`): vendor product
+  create returned 201 and delete returned 200; animal seller eligibility was
+  `NOT_APPLIED`, application returned 201 / `PENDING`, and the original
+  eligibility row was restored; announcement click and homepage impression
+  returned 202 and their temporary analytics rows were removed; vendor
+  promotion creation returned 201, appeared in `/promotions/mine`, and a
+  `GLOBAL`-scope attempt returned 403. The temporary product and promotion
+  records were deleted. These ran against the local migrated database/API, not
+  hosted staging.
+- **Full suites after regeneration:** frontend 76 files / 639 tests passed;
+  backend 225 files / 2,701 tests passed with 52 DB-gated files / 251 tests
+  skipped and zero failures. The database-gated tests were not all enabled in
+  the full-suite run; the focused DB-backed result above is separate.
+- The first backend rerun after OpenAPI regeneration exposed stale derived
+  GraphQL, SDK, docs-portal, and inventory artifacts. Those were regenerated,
+  the OpenAPI/GraphQL/SDK/docs-portal/inventory/SBOM checks passed, and the
+  subsequent full backend suite passed. The derived inventory now records
+  1,301 OpenAPI paths, 1,687 operations, and 735 GraphQL queries; release status
+  remains unchanged.
+- Backend/frontend type checks and lints pass. There was no complete
+  desktop/mobile browser run, no hosted staging verification, and no
+  deployment. The earlier `VendorCatalog` and `ProductManagement` auth-store
+  stubs / `next/navigation` mock remain necessary because those pages are now
+  correctly protected.

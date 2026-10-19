@@ -8216,6 +8216,12 @@ public final class WmpcOperations
         return client.request("GET", "/api/v1/promotions/{id}/validate", WmpcClient.of("id", id), Map.of(), null);
     }
 
+    /** GET /api/v1/promotions/mine · operationId: promotion_listMyPromotions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object promotion_listMyPromotions()
+    {
+        return client.request("GET", "/api/v1/promotions/mine", Map.of(), Map.of(), null);
+    }
+
     /** POST /api/v1/recommendations/assistant · operationId: aiRecommendation_assistant · public endpoint (no bearer token required) */
     public Object aiRecommendation_assistant(String body)
     {

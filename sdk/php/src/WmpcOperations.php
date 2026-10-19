@@ -8209,6 +8209,12 @@ final class WmpcOperations
         return $this->client->request('GET', '/api/v1/promotions/{id}/validate', ['id' => $id]);
     }
 
+    /** GET /api/v1/promotions/mine · operationId: promotion_listMyPromotions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function promotion_listMyPromotions(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/promotions/mine');
+    }
+
     /** POST /api/v1/recommendations/assistant · operationId: aiRecommendation_assistant · public endpoint (no bearer token required) */
     public function aiRecommendation_assistant(array $body): mixed
     {

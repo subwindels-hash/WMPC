@@ -1,13 +1,11 @@
-import { PrismaClient, Prisma } from '@prisma/client';
-import { prismaClientOptions } from '../config/prismaAdapter.js';
-import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { Prisma } from '@prisma/client';
+import { withTenantId, withTenantContext, withFreshTenantContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { recordAdminAudit } from './adminAudit.service.js';
 import { assertFeatureEnabled } from './platformFeatureControl.service.js';
 import { FEATURE_KEYS } from './platformFeatureControl.catalog.js';
-
-const prisma = new PrismaClient(prismaClientOptions());
+import { authIdentityContext } from './auth.service.js';
 
 // ------------------------------------------------------------------
 // Module 51 (2026-08-12) — Announcements read posture.
@@ -26,6 +24,38 @@ export function announcementPlatformContext(): RequestContext {
     serviceIdentity: 'announcement.public',
     requestId: undefined,
   };
+}
+
+export function announcementTenantContext(tenantId: number | null, userId: number | null = null): RequestContext {
+  // The interaction-table WITH CHECK policies permit tenant-owned rows under
+  // their tenant GUC; a NULL tenant_id does not compare equal to a NULL GUC in
+  // SQL and therefore requires app_is_super_admin(). Keep that platform role
+  // confined to a single impression/click/dismissal write, and derive the
+  // tenant from the announcement or user record rather than request headers.
+  return {
+    tenantId,
+    userId,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'announcement.interaction',
+    requestId: undefined,
+  };
+}
+
+async function resolveAnnouncementTenant(announcementId: number) {
+  const announcement = await withFreshTenantContext(announcementPlatformContext(), (dbtx) =>
+    dbtx.announcement.findUnique({ where: { id: announcementId }, select: { id: true, tenant_id: true, dismissible: true, type: true, priority: true } }),
+  );
+  if (!announcement) throw createError(404, 'ANNOUNCEMENT_NOT_FOUND', 'Announcement not found');
+  return announcement;
+}
+
+async function resolveUserTenant(userId: number): Promise<number | null> {
+  const user = await withFreshTenantContext(authIdentityContext(), (dbtx) =>
+    dbtx.user.findUnique({ where: { id: userId }, select: { tenant_id: true } }),
+  );
+  if (!user) throw createError(401, 'UNAUTHORIZED', 'Authenticated user no longer exists');
+  return user.tenant_id;
 }
 
 export const ANNOUNCEMENT_STATUSES = ['DRAFT', 'SCHEDULED', 'ACTIVE', 'PAUSED', 'EXPIRED', 'ARCHIVED'] as const;
@@ -48,27 +78,32 @@ export function normalizeLocations(locations?: string[]) { const list = location
 export function ctaDestination(a: { cta_destination?: string | null; internal_url?: string | null; external_url?: string | null }) { return a.cta_destination || a.internal_url || a.external_url || null; }
 
 export async function resolveAudience(audience: Record<string, unknown> = {}): Promise<number[]> {
-  // Intentionally NOT wrapped in withTenantContext: called from
-  // dispatchAnnouncement (already ambient-wrapped). A nested wrap
-  // would reuse the outer tenant tx and hide other tenants' users.
-  const where: Record<string, unknown> = { account_status: 'ACTIVE' };
-  const roles: string[] = [];
-  if (audience.allUsers) return prisma.user.findMany({ where, select: { id: true }, take: 20000 }).then(r => r.map(x => x.id));
-  if (audience.customers) roles.push('CUSTOMER');
-  if (audience.vendors) roles.push('VENDOR');
-  if (audience.admins) roles.push('ADMIN', 'SUPER_ADMIN');
-  if (audience.role && typeof audience.role === 'string') roles.push(audience.role);
-  if (roles.length) where.role = { name: { in: roles } };
-  if (audience.verifiedVendors) where.vendor_profile = { is_verified: true };
-  if (audience.newUsers) where.created_at = { gte: new Date(Date.now() - 30*24*60*60*1000) };
-  if (audience.segmentId) { const segment = await prisma.customerSegment.findUnique({ where: { id: Number(audience.segmentId) } }); if (segment) where.OR = [{ customer_360_profile: { segments: { has: segment.name } } }]; }
-  return prisma.user.findMany({ where, select: { id: true }, take: Number(audience.limit ?? 10000) }).then(r => r.map(x => x.id));
+  // Audience resolution is a cross-tenant read. It needs its own explicit
+  // platform transaction: dispatch already has a transaction, and nested
+  // withTenantContext would otherwise reuse the caller's tenant GUC.
+  return withFreshTenantContext(announcementPlatformContext(), async (dbtx) => {
+    const where: Record<string, unknown> = { account_status: 'ACTIVE' };
+    const roles: string[] = [];
+    if (audience.allUsers) return dbtx.user.findMany({ where, select: { id: true }, take: 20000 }).then(r => r.map(x => x.id));
+    if (audience.customers) roles.push('CUSTOMER');
+    if (audience.vendors) roles.push('VENDOR');
+    if (audience.admins) roles.push('ADMIN', 'SUPER_ADMIN');
+    if (audience.role && typeof audience.role === 'string') roles.push(audience.role);
+    if (roles.length) where.role = { name: { in: roles } };
+    if (audience.verifiedVendors) where.vendor_profile = { is_verified: true };
+    if (audience.newUsers) where.created_at = { gte: new Date(Date.now() - 30*24*60*60*1000) };
+    if (audience.segmentId) {
+      const segment = await dbtx.customerSegment.findUnique({ where: { id: Number(audience.segmentId) } });
+      if (segment) where.OR = [{ customer_360_profile: { segments: { has: segment.name } } }];
+    }
+    return dbtx.user.findMany({ where, select: { id: true }, take: Number(audience.limit ?? 10000) }).then(r => r.map(x => x.id));
+  });
 }
 
 async function audit(announcementId: number, actorId: number | undefined, action: string, before: unknown, after: unknown, ip?: string) {
-  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('announcement.service'), async (dbtx) => {
+  // Audit rows belong to the platform announcement catalog; nested admin
+  // writes reuse their already-open platform transaction.
+  return withTenantContext(announcementPlatformContext(), async (dbtx) => {
   const prisma = dbtx;
 
   await prisma.announcementAuditLog.create({ data: withTenantId({ announcement_id: announcementId, action, actor_id: actorId, before_data: before ? json(before) : Prisma.JsonNull, after_data: after ? json(after) : Prisma.JsonNull, ip_address: ip }) });
@@ -147,12 +182,13 @@ export async function getActiveBar(userId: number | undefined, location = 'HOMEP
   return rows.filter(r => !dismissed.has(r.id) || isCritical(r.type, r.priority) || !r.dismissible).sort((a,b)=>PRIORITY_RANK[b.priority]-PRIORITY_RANK[a.priority]).slice(0,5);
   });}
 export async function recordImpression(id: number, userId: number | undefined, location?: string, anonymousId?: string) {
-  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('announcement.service'), async (dbtx) => {
-  const prisma = dbtx;
- return prisma.announcementImpression.create({ data: withTenantId({ announcement_id: id, user_id: userId, location, anonymous_id: anonymousId }) });
-  });}
+  // Attribute analytics to the announcement's owning tenant, not the optional
+  // X-Tenant-ID header (public bar views commonly arrive without one).
+  const announcement = await resolveAnnouncementTenant(id);
+  return withTenantContext(announcementTenantContext(announcement.tenant_id, userId ?? null), async (dbtx) =>
+    dbtx.announcementImpression.create({ data: withTenantId({ announcement_id: id, user_id: userId, location, anonymous_id: anonymousId }) }),
+  );
+}
 /**
  * Campaign click (no announcement row). Seasonal homepage bars (Christmas §3)
  * are config-driven — their copy lives in the homepage config JSON, so there
@@ -160,11 +196,12 @@ export async function recordImpression(id: number, userId: number | undefined, l
  * config-driven bars are measurable next to DB-backed announcements.
  */
 export async function recordCampaignClick(campaign: string, userId: number | undefined, destination?: string) {
-  return withTenantContext(getServiceContext('announcement.service'), async (dbtx) => {
-    return dbtx.announcementClick.create({
+  const tenantId = userId ? await resolveUserTenant(userId) : null;
+  return withTenantContext(announcementTenantContext(tenantId, userId ?? null), async (dbtx) =>
+    dbtx.announcementClick.create({
       data: withTenantId({ announcement_id: null, campaign: campaign.toUpperCase().slice(0, 60), user_id: userId, destination }),
-    });
-  });
+    }),
+  );
 }
 
 /** Click/CTR rollup for a config-driven campaign bar. */
@@ -180,19 +217,30 @@ export async function campaignAnalytics(campaign: string) {
 }
 
 export async function recordClick(id: number, userId: number | undefined, destination?: string) {
-  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('announcement.service'), async (dbtx) => {
-  const prisma = dbtx;
- const row = await prisma.announcementClick.create({ data: withTenantId({ announcement_id: id, user_id: userId, destination }) }); if (userId) { const { notify } = await import('./notification.service.js'); await notify(userId, { type: 'ANNOUNCEMENT', title: 'Announcement opened', body: destination, data: { announcementId: id, destination }, channels: ['IN_APP'] }).catch(()=>undefined); } return row;
-  });}
+  const announcement = await resolveAnnouncementTenant(id);
+  const row = await withTenantContext(announcementTenantContext(announcement.tenant_id, userId ?? null), async (dbtx) =>
+    dbtx.announcementClick.create({ data: withTenantId({ announcement_id: id, user_id: userId, destination }) }),
+  );
+  if (userId) {
+    const { notify } = await import('./notification.service.js');
+    await notify(userId, { type: 'ANNOUNCEMENT', title: 'Announcement opened', body: destination, data: { announcementId: id, destination }, channels: ['IN_APP'] }).catch(() => undefined);
+  }
+  return row;
+}
+
 export async function dismissAnnouncement(id: number, userId: number) {
-  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('announcement.service'), async (dbtx) => {
-  const prisma = dbtx;
- const a = await prisma.announcement.findUnique({ where: { id } }); if (!a) throw createError(404,'NOT_FOUND','Announcement not found'); if (!a.dismissible && isCritical(a.type,a.priority)) throw createError(403,'NOT_DISMISSIBLE','Critical announcements cannot be dismissed'); return prisma.announcementDismissal.upsert({ where: { announcement_id_user_id: { announcement_id: id, user_id: userId } }, update: {}, create: withTenantId({ announcement_id: id, user_id: userId }) });
-  });}
+  const [announcement, tenantId] = await Promise.all([resolveAnnouncementTenant(id), resolveUserTenant(userId)]);
+  if (!announcement.dismissible && isCritical(announcement.type, announcement.priority)) {
+    throw createError(403, 'NOT_DISMISSIBLE', 'Critical announcements cannot be dismissed');
+  }
+  return withTenantContext(announcementTenantContext(tenantId, userId), async (dbtx) =>
+    dbtx.announcementDismissal.upsert({
+      where: { announcement_id_user_id: { announcement_id: id, user_id: userId } },
+      update: {},
+      create: withTenantId({ announcement_id: id, user_id: userId }),
+    }),
+  );
+}
 export async function dispatchAnnouncement(id: number, actorId?: number) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
@@ -202,9 +250,8 @@ export async function dispatchAnnouncement(id: number, actorId?: number) {
   await audit(id, actorId ?? a.created_by ?? undefined, 'DISPATCH', null, { recipients: ids.length }); return { dispatched: ids.length };
   });}
 export async function activateScheduled(now = new Date()) {
-  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('announcement.service'), async (dbtx) => {
+  // Scheduled catalog maintenance intentionally spans all announcement tenants.
+  return withTenantContext(announcementPlatformContext(), async (dbtx) => {
   const prisma = dbtx;
  const rows = await prisma.announcement.findMany({ where: { status: 'SCHEDULED', start_at: { lte: now } }, select: { id: true } }); await prisma.announcement.updateMany({ where: { id: { in: rows.map(a=>a.id) } }, data: { status: 'ACTIVE', published_at: now } }); await prisma.announcement.updateMany({ where: { status: { in: ['ACTIVE','SCHEDULED'] }, end_at: { lte: now } }, data: { status: 'EXPIRED' } }); return { activated: rows.length };
   });}
