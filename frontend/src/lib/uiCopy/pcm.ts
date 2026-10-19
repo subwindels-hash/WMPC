@@ -154,7 +154,7 @@ Legal advice\tLegal advice
 Events & tickets\tEvents and tickets
 Upcoming events\tEvents wey dey come
 View all events\tSee all events
-Nigeria services\tNigeria services
+Other services\tOda services
 See all services\tSee all services
 Swipe or use the arrow buttons to scroll left and right. Tab to move through the service links.\tSwipe or use the arrow button to move left and right. Use Tab to waka through the service links.
 Flights\tFlights

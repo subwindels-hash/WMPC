@@ -153,7 +153,7 @@ Legal advice\tUshauri wa kisheria
 Events & tickets\tMatukio na tiketi
 Upcoming events\tMatukio yajayo
 View all events\tTazama matukio yote
-Nigeria services\tHuduma za Nigeria
+Other services\tHuduma zingine
 See all services\tTazama huduma zote
 Swipe or use the arrow buttons to scroll left and right. Tab to move through the service links.\tTelezesha au tumia vitufe vya mishale kusogeza kushoto na kulia. Tumia Tab kupitia viungo vya huduma.
 Flights\tNdege

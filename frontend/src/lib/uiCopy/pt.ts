@@ -153,7 +153,7 @@ Legal advice\tConsultoria jurídica
 Events & tickets\tEventos e bilhetes
 Upcoming events\tPróximos eventos
 View all events\tVer todos os eventos
-Nigeria services\tServiços da Nigéria
+Other services\tOutros serviços
 See all services\tVer todos os serviços
 Swipe or use the arrow buttons to scroll left and right. Tab to move through the service links.\tDeslize ou use as setas para deslocar para a esquerda e a direita. Use Tab para percorrer as ligações de serviços.
 Flights\tVoos

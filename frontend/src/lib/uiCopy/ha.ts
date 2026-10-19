@@ -153,7 +153,7 @@ Legal advice\tShawarar doka
 Events & tickets\tAbubuwan da suka faru da tikitoci
 Upcoming events\tAbubuwa masu zuwa
 View all events\tDuba duk abubuwan da suka faru
-Nigeria services\tAyyukan Najeriya
+Other services\tSauran ayyuka
 See all services\tDuba duk ayyuka
 Swipe or use the arrow buttons to scroll left and right. Tab to move through the service links.\tYi swipe ko amfani da maɓallan kibiya don gungurawa hagu da dama. Yi amfani da Tab don wucewa cikin hanyoyin ayyuka.
 Flights\tJiragen sama

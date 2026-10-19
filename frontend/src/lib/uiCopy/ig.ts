@@ -153,7 +153,7 @@ Legal advice\tNdụmọdụ iwu
 Events & tickets\tIhe omume na tiketi
 Upcoming events\tIhe omume na-abịa
 View all events\tLee ihe omume niile
-Nigeria services\tỌrụ Naịjirịa
+Other services\tỌrụ ndị ọzọ
 See all services\tLee ọrụ niile
 Swipe or use the arrow buttons to scroll left and right. Tab to move through the service links.\tSufe ma ọ bụ jiri bọtịnụ akụ iji kpọga aka ekpe na aka nri. Jiri Tab aga n'etiti njikọ ọrụ.
 Flights\tỤgbọ elu

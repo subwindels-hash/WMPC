@@ -153,7 +153,7 @@ Legal advice\tاستشارة قانونية
 Events & tickets\tالفعاليات والتذاكر
 Upcoming events\tالفعاليات القادمة
 View all events\tعرض كل الفعاليات
-Nigeria services\tخدمات نيجيريا
+Other services\tخدمات أخرى
 See all services\tعرض كل الخدمات
 Swipe or use the arrow buttons to scroll left and right. Tab to move through the service links.\tاسحب أو استخدم أزرار الأسهم للتمرير يمينًا ويسارًا. استخدم Tab للتنقل بين روابط الخدمات.
 Flights\tالرحلات الجوية

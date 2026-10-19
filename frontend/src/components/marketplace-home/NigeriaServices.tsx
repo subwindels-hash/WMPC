@@ -88,13 +88,13 @@ export default function NigeriaServices() {
           className="flex min-w-0 items-center gap-1.5 text-sm font-extrabold text-slate-900"
         >
           <NigeriaFlag />
-          <span className="truncate">Nigeria services</span>
+          <span className="truncate">Other services</span>
         </h2>
         <div className="flex shrink-0 items-center gap-2">
           <Link href="/services" className="text-[10px] font-bold text-primary-700">See all services</Link>
           <div className="flex gap-1">
-            <button type="button" aria-label="Scroll Nigeria services left" aria-controls={`${id}-rail`} disabled={!scroll.left} onClick={() => move(-1)} className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-700 disabled:cursor-not-allowed disabled:opacity-40"><MarketplaceIcon name="chevronLeft" className="h-4 w-4" /></button>
-            <button type="button" aria-label="Scroll Nigeria services right" aria-controls={`${id}-rail`} disabled={!scroll.right} onClick={() => move(1)} className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-700 disabled:cursor-not-allowed disabled:opacity-40"><MarketplaceIcon name="chevronRight" className="h-4 w-4" /></button>
+            <button type="button" aria-label="Scroll Other services left" aria-controls={`${id}-rail`} disabled={!scroll.left} onClick={() => move(-1)} className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-700 disabled:cursor-not-allowed disabled:opacity-40"><MarketplaceIcon name="chevronLeft" className="h-4 w-4" /></button>
+            <button type="button" aria-label="Scroll Other services right" aria-controls={`${id}-rail`} disabled={!scroll.right} onClick={() => move(1)} className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-700 disabled:cursor-not-allowed disabled:opacity-40"><MarketplaceIcon name="chevronRight" className="h-4 w-4" /></button>
           </div>
         </div>
       </div>
@@ -106,7 +106,7 @@ export default function NigeriaServices() {
         ref={railRef}
         id={`${id}-rail`}
         role="region"
-        aria-label="Nigeria service links"
+        aria-label="Other service links"
         aria-describedby={`${id}-hint`}
         onScroll={updateScroll}
         data-testid="nigeria-services-rail"

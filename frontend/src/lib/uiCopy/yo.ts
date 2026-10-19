@@ -153,7 +153,7 @@ Legal advice\tÌmọ̀ràn òfin
 Events & tickets\tÀwọn ìṣẹ̀lẹ̀ àti tíkẹ́ẹ̀tì
 Upcoming events\tÀwọn ìṣẹ̀lẹ̀ tó ń bọ̀
 View all events\tWo gbogbo ìṣẹ̀lẹ̀
-Nigeria services\tÀwọn iṣẹ́ Nàìjíríà
+Other services\tÀwọn iṣẹ́ mìíràn
 See all services\tWo gbogbo iṣẹ́
 Swipe or use the arrow buttons to scroll left and right. Tab to move through the service links.\tYi ojúewé tàbí lo àwọn bọ́tìnì ọfà láti lọ sí òsì àti ọ̀tún. Lo Tab láti rìn káàkiri àwọn ìjápọ̀ iṣẹ́.
 Flights\tỌkọ̀ òfúrufú

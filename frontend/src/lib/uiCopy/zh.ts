@@ -154,7 +154,7 @@ Legal advice\t法律咨询
 Events & tickets\t活动与门票
 Upcoming events\t即将举行的活动
 View all events\t查看所有活动
-Nigeria services\t尼日利亚服务
+Other services\t其他服务
 See all services\t查看所有服务
 Swipe or use the arrow buttons to scroll left and right. Tab to move through the service links.\t滑动或使用箭头按钮左右滚动。按 Tab 键浏览服务链接。
 Flights\t机票

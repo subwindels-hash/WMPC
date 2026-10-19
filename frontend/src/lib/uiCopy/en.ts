@@ -179,7 +179,7 @@ export const EN_UI_COPY: readonly string[] = [
   'Events & tickets',
   'Upcoming events',
   'View all events',
-  'Nigeria services',
+  'Other services',
   'See all services',
   'Swipe or use the arrow buttons to scroll left and right. Tab to move through the service links.',
   'Flights',
