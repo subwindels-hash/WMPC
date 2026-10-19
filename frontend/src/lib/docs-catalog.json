@@ -2306,7 +2306,7 @@
       "name": "SBOM (CycloneDX 1.5)",
       "path": "backend/docs/sbom/wmpc-sbom.json",
       "description": "2,657 components across backend/frontend/mobile/component-library (sbom:check).",
-      "size": 720270
+      "size": 699349
     },
     {
       "name": "Threat model / STRIDE",

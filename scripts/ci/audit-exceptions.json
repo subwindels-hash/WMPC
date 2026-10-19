@@ -4,8 +4,8 @@
       "package": "image-size",
       "advisory": "GHSA-w3rx-r6r6-pgpr",
       "severity": "high",
-      "reason": "Unmaintained package (last publish 2025-04-02); no patched release exists — advisory applies to every published version. Build-time dependency of Metro (React Native bundler); never shipped inside the app bundle. Exposure is limited to the dev/build machine parsing developer-controlled image assets.",
-      "remediation": "Complete the Expo SDK 51 → 55+/React Native 0.87+ upgrade (mobile release validation, Phase 14), which removes image-size from the Metro dependency chain. No override exists that does not break Metro.",
+      "reason": "Unmaintained package (last publish 2025-04-02); no patched release exists \u2014 advisory applies to every published version. Build-time dependency of Metro (React Native bundler); never shipped inside the app bundle. Exposure is limited to the dev/build machine parsing developer-controlled image assets.",
+      "remediation": "Complete the Expo SDK 51 \u2192 55+/React Native 0.87+ upgrade (mobile release validation, Phase 14), which removes image-size from the Metro dependency chain. No override exists that does not break Metro.",
       "owner": "Mobile / Platform engineering",
       "until": "2026-11-30",
       "workspaces": [
@@ -16,10 +16,35 @@
       "package": "image-size",
       "advisory": "GHSA-5p2g-fcmc-qvqq",
       "severity": "high",
-      "reason": "Unmaintained package (last publish 2025-04-02); no patched release exists — advisory applies to every published version. Build-time dependency of Metro (React Native bundler); never shipped inside the app bundle. Exposure is limited to the dev/build machine parsing developer-controlled image assets.",
-      "remediation": "Complete the Expo SDK 51 → 55+/React Native 0.87+ upgrade (mobile release validation, Phase 14), which removes image-size from the Metro dependency chain. No override exists that does not break Metro.",
+      "reason": "Unmaintained package (last publish 2025-04-02); no patched release exists \u2014 advisory applies to every published version. Build-time dependency of Metro (React Native bundler); never shipped inside the app bundle. Exposure is limited to the dev/build machine parsing developer-controlled image assets.",
+      "remediation": "Complete the Expo SDK 51 \u2192 55+/React Native 0.87+ upgrade (mobile release validation, Phase 14), which removes image-size from the Metro dependency chain. No override exists that does not break Metro.",
       "owner": "Mobile / Platform engineering",
       "until": "2026-11-30",
+      "workspaces": [
+        "mobile"
+      ]
+    },
+    {
+      "package": "braces",
+      "advisory": "GHSA-vfj7-8cjw-p6xm",
+      "severity": "high",
+      "reason": "Build/dev-time only. In frontend it is a transitive of the Tailwind 3/PostCSS toolchain; in mobile it is a transitive of jest -> micromatch. Neither workspace imports `braces` directly (verified: no import in frontend/src, mobile/src or backend/src), and it is not part of either shipped bundle. The advisory is stack exhaustion from attacker-supplied glob patterns, and the patterns come from developer-controlled build config, not from user input.",
+      "remediation": "Frontend: Tailwind CSS 4 migration (its dependency chain replaces braces); mobile: Expo SDK 55+/React Native 0.87+ upgrade, which moves jest/micromatch forward. Both are already tracked in the platform upgrade plan; no non-breaking fix exists in braces 3.x.",
+      "owner": "Frontend / Mobile platform engineering",
+      "until": "2026-12-31",
+      "workspaces": [
+        "frontend",
+        "mobile"
+      ]
+    },
+    {
+      "package": "node-forge",
+      "advisory": "GHSA-86w9-cpqp-85rv",
+      "severity": "high",
+      "reason": "Dev-time only and not reachable from app code: node-forge arrives through the Expo CLI toolchain (expo@51 -> @expo/cli -> @expo/code-signing-certificates, and @react-native/dev-middleware -> selfsigned). mobile/src never imports node-forge, and the advisory concerns RSA PKCS#1 v1.5 signature *verification* accepting extra nested DigestAlgorithm elements \u2014 a path the Expo dev server does not expose to untrusted input. Nothing ships to a device from this package.",
+      "remediation": "Expo SDK 51 -> 55+ upgrade (same release train already required by the image-size exceptions), which removes @expo/cli 0.18 and the selfsigned dependency chain.",
+      "owner": "Mobile / Platform engineering",
+      "until": "2026-12-31",
       "workspaces": [
         "mobile"
       ]

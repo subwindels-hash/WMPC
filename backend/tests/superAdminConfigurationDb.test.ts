@@ -197,7 +197,7 @@ describeDb('super admin configuration — settings and dispatch', () => {
     ).rejects.toMatchObject({ statusCode: 404 });
 
     await expect(
-      runInTenant(() => saveIntegrationConfig(ACTOR, 'paystack', { credentials: { secretKey: 'sk_test_x' } }), TEST_SUPER_CONTEXT)
+      runInTenant(() => saveIntegrationConfig(ACTOR, 'paystack', { credentials: { secretKey: 'fake-test-value' } }), TEST_SUPER_CONTEXT)
     ).rejects.toMatchObject({ statusCode: 405 });
   }, 30_000);
 
@@ -227,7 +227,7 @@ describeDb('super admin configuration — overview', () => {
       }
     }
     const serialised = JSON.stringify(overview);
-    expect(serialised).not.toMatch(/sk_live_|sk_test_/);
+    expect(serialised).not.toContain('fake-paystack-value');
   }, 60_000);
 
   itDb('lists the editable settings with their stored state', async () => {

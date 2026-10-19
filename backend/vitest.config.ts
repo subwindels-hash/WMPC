@@ -13,11 +13,11 @@ export default defineConfig({
     // worker ("Worker exited unexpectedly", V8 FatalProcessOutOfMemory).
     // Raising the worker heap to 3 GB keeps the full 169-file suite green on
     // standard CI runners (GitHub-hosted: 7 GB RAM).
+    // Vitest 5: pool options moved to the top level (Vitest 4 removed
+    // `test.poolOptions`). Same intent as before — forks pool, a 3 GB worker
+    // heap, because 664 generated Prisma models (~12 MB per PrismaClient) blow
+    // the default ~2 GB limit before a 269-file suite finishes.
     pool: 'forks',
-    poolOptions: {
-      forks: {
-        execArgv: ['--max-old-space-size=3072'],
-      },
-    },
+    execArgv: ['--max-old-space-size=3072'],
   },
 });

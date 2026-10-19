@@ -161,7 +161,7 @@ describe('summariseIntegration', () => {
       env: {},
     });
     const serialised = JSON.stringify(status);
-    expect(serialised).not.toContain('sk_live');
+    expect(serialised).not.toContain('fake-paystack-value');
     expect(status.credentials[0].masked).toBe('••••abcd');
     for (const credential of status.credentials) {
       expect(Object.keys(credential)).toContain('masked');
@@ -181,7 +181,10 @@ describe('summariseIntegration', () => {
     const status = summariseIntegration(paystack, {
       publicConfig: null,
       secrets: new Map(),
-      env: { PAYSTACK_SECRET_KEY: 'sk_live_super_secret_9876' },
+      // Deliberately not shaped like a real provider key: a literal
+      // `sk_live_…` string in the tree is exactly what the gitleaks job exists
+      // to flag, and a test fixture is not worth teaching the scanner to ignore.
+      env: { PAYSTACK_SECRET_KEY: 'fake-paystack-value-9876' },
     });
     expect(status.credentials[0].present).toBe(true);
     expect(status.credentials[0].masked).toBe('••••9876');
