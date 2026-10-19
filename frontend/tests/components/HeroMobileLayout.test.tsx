@@ -105,19 +105,25 @@ describe('hero sliders keep their controls below the write-up', () => {
       expect(parents.size).toBe(1);
     });
 
-    it(`${hero.name}: the control bar sits outside the slide card, below it`, () => {
+    it(`${hero.name}: the control bar sits inside the slide card`, () => {
       hero.render();
       const heading = screen.getByRole('heading', { level: 1, name: hero.heading });
       const bar = arrows()[0].parentElement!;
-      // The slide card is the sibling that holds the artwork and the copy.
-      const card = bar.previousElementSibling as HTMLElement | null;
-      expect(card).not.toBeNull();
-      expect(card!.contains(heading)).toBe(true);
-      expect(card!.contains(bar)).toBe(false);
-      // Still inside the carousel itself, so it is part of the same widget.
       const carousel = bar.closest('[aria-roledescription="carousel"]');
       expect(carousel).not.toBeNull();
-      expect(carousel!.contains(card!)).toBe(true);
+      // The controls are part of the card, not a detached row underneath it.
+      expect(carousel!.contains(bar)).toBe(true);
+      expect(carousel!.contains(heading)).toBe(true);
+      expect(bar.parentElement).toBe(carousel);
+    });
+
+    it(`${hero.name}: the headline stays a readable, compact size`, () => {
+      hero.render();
+      const heading = screen.getByRole('heading', { level: 1, name: hero.heading });
+      const tokens = heading.className.split(/\s+/);
+      // The hero headline used to run up to 42px / 7xl. Keep it clear of the
+      // oversized display sizes so the slider copy stays balanced.
+      expect(tokens.some(token => /^text-\[[\d.]+(px|rem|em)\]$/.test(token) || /^text-(4xl|5xl|6xl|7xl|8xl|9xl)$/.test(token))).toBe(false);
     });
 
     it(`${hero.name}: the whole write-up is rendered and never truncated`, () => {

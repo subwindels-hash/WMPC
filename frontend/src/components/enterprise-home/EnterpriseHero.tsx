@@ -112,15 +112,14 @@ export function EnterpriseHero({ config, loading = false }: { config?: Enterpris
   const slide = slides[index];
 
   return (
-    <section className="flex flex-col" aria-roledescription="carousel" aria-label="Marketplace campaigns">
-      <div className="relative flex flex-col overflow-hidden rounded-2xl bg-slate-950 shadow-lg">
+    <section className="relative flex flex-col overflow-hidden rounded-2xl bg-slate-950 shadow-lg" aria-roledescription="carousel" aria-label="Marketplace campaigns">
       <Image src={slide.image} alt={`${slide.heading} — featured products from trusted WMPC sellers`} fill priority sizes="(max-width: 1024px) 100vw, 94vw" className="object-cover object-center" />
       <div className="absolute inset-0 bg-gradient-to-r from-slate-950/95 via-slate-950/75 to-slate-950/25" />
       <div className="relative z-10 flex min-h-[280px] flex-1 flex-col justify-center px-6 py-10 sm:px-12 sm:py-14 lg:px-16">
         <div className="min-w-0 max-w-full sm:max-w-xl">
           {slide.badge && <span className="inline-flex max-w-full items-center gap-1.5 break-words rounded-full bg-white/15 px-3 py-1 text-[9px] font-black uppercase tracking-widest text-white backdrop-blur">{slide.badge}</span>}
           <p className="mt-4 break-words text-[10px] font-black uppercase tracking-[0.25em] text-primary-300">{slide.eyebrow}</p>
-          <h1 className="mt-2 break-words text-3xl font-black leading-[1.05] tracking-tight text-white sm:text-4xl lg:text-5xl">{slide.heading}</h1>
+          <h1 className="mt-2 break-words text-xl font-black leading-[1.15] tracking-tight text-white sm:text-3xl lg:text-4xl">{slide.heading}</h1>
           <p className="mt-4 max-w-full break-words text-sm leading-6 text-slate-200 sm:max-w-md sm:text-base">{slide.description}</p>
           {slide.countdownTo && <Countdown to={slide.countdownTo} />}
           <div className="mt-7 flex flex-wrap gap-3">
@@ -131,12 +130,11 @@ export function EnterpriseHero({ config, loading = false }: { config?: Enterpris
           </div>
         </div>
       </div>
-      </div>
-      {/* Controls sit below the slide card at every screen size. */}
-      <div className="mt-2 flex items-center justify-center gap-4">
-        <button onClick={() => setIndex(value => (value - 1 + slides.length) % slides.length)} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-800 shadow-sm transition hover:bg-slate-50" aria-label="Previous campaign"><MarketplaceIcon name="chevronLeft" className="h-5 w-5" /></button>
-        <div className="flex items-center gap-2">{slides.map((_, dot) => <button key={dot} onClick={() => setIndex(dot)} aria-label={`Show campaign ${dot + 1}`} aria-current={dot === index ? 'true' : undefined} className={`h-1.5 rounded-full transition-all ${dot === index ? 'w-6 bg-primary-600' : 'w-1.5 bg-slate-300'}`} />)}</div>
-        <button onClick={() => setIndex(value => (value + 1) % slides.length)} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-800 shadow-sm transition hover:bg-slate-50" aria-label="Next campaign"><MarketplaceIcon name="chevronRight" className="h-5 w-5" /></button>
+      {/* Controls sit in a bar below the slide at every screen size. */}
+      <div className="relative z-20 flex items-center justify-center gap-4 border-t border-white/10 bg-black/30 px-6 py-2.5 backdrop-blur">
+        <button onClick={() => setIndex(value => (value - 1 + slides.length) % slides.length)} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/30" aria-label="Previous campaign"><MarketplaceIcon name="chevronLeft" className="h-5 w-5" /></button>
+        <div className="flex items-center gap-2">{slides.map((_, dot) => <button key={dot} onClick={() => setIndex(dot)} aria-label={`Show campaign ${dot + 1}`} aria-current={dot === index ? 'true' : undefined} className={`h-1.5 rounded-full transition-all ${dot === index ? 'w-6 bg-primary-400' : 'w-1.5 bg-white/50'}`} />)}</div>
+        <button onClick={() => setIndex(value => (value + 1) % slides.length)} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/30" aria-label="Next campaign"><MarketplaceIcon name="chevronRight" className="h-5 w-5" /></button>
       </div>
     </section>
   );
