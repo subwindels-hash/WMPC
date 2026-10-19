@@ -105,6 +105,13 @@ function VendorDashboard() {
         </div>
       </Card>
 
+      <Card title="Affiliate Program" subtitle="Control product eligibility, default commissions, overrides and affiliate terms.">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="max-w-2xl text-sm text-gray-600">Enable your vendor program, choose eligible products, configure per-product commission overrides and review affiliate-attributed earnings.</p>
+          <Link href="/vendor/affiliate" className="rounded-lg bg-primary-700 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-800">Manage affiliate program →</Link>
+        </div>
+      </Card>
+
       <div className="grid lg:grid-cols-4 gap-6">
         {/* Category navigation */}
         <aside className="lg:col-span-1">

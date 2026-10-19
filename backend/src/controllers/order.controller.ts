@@ -23,6 +23,7 @@ const createOrderSchema = z.object({
   couponCode: z.string().optional(),
   giftCardCode: z.string().optional(),
   idempotencyKey: z.string().min(8).max(128).optional(),
+  affiliateCode: z.string().min(8).max(32).regex(/^[a-f0-9]+$/i).optional(),
 });
 
 const listOrdersQuerySchema = z.object({
@@ -54,6 +55,7 @@ export async function createOrder(req: Request, res: Response, next: NextFunctio
       couponCode: data.couponCode,
       giftCardCode: data.giftCardCode,
       idempotencyKey,
+      affiliateCode: data.affiliateCode,
     });
 
     // Session 6 Deep Batch 2 — coupon redemption moved INSIDE createOrder's

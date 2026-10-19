@@ -27,6 +27,7 @@ const navItemsByRole: Record<string, NavItem[]> = {
     { label: 'Events', href: '/events', icon: '🎪' },
     { label: 'Live', href: '/live', icon: '📺' },
     { label: 'Fraud', href: '/dashboard/admin#fraud', icon: '🛡️' },
+    { label: 'Affiliate Governance', href: '/dashboard/admin/affiliates', icon: '🔗' },
     { label: 'Configuration', href: '/dashboard/super-admin/configuration', icon: '⚙️' },
   ],
   ADMIN: [
@@ -80,7 +81,8 @@ const navItemsByRole: Record<string, NavItem[]> = {
     { label: 'Shipments', href: '/orders#track', icon: '🚚' },
     { label: 'Wallet', href: '/wallet', icon: '💰' },
     { label: 'Commissions', href: '/commissions', icon: '🧾' },
-    { label: 'Affiliate', href: '/affiliate', icon: '🔗' },
+    { label: 'Affiliate Program', href: '/vendor/affiliate', icon: '🔗' },
+    { label: 'Affiliate Marketplace', href: '/affiliate', icon: '🛍️' },
     { label: 'Events', href: '/events', icon: '🎪' },
     { label: 'Live', href: '/live', icon: '📺' },
     { label: 'Messages', href: '/messages', icon: '💬' },

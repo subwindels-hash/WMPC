@@ -52,6 +52,16 @@ const api: AxiosInstance = axios.create({
 api.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
     const token = getAccessToken();
+    // A referral landing persists only the opaque link code. Attach it at checkout;
+    // the server revalidates the code and product eligibility before recording any commission.
+    if (typeof window !== 'undefined' && config.method?.toLowerCase() === 'post' && /\/orders(?:\?|$)/.test(config.url ?? '')) {
+      try {
+        const affiliateCode = window.localStorage.getItem('wmpc_affiliate_code');
+        if (affiliateCode && config.data && typeof config.data === 'object' && !('affiliateCode' in config.data)) {
+          config.data.affiliateCode = affiliateCode;
+        }
+      } catch { /* storage can be unavailable in privacy mode */ }
+    }
     if (token && config.headers && !config.headers.Authorization) {
       config.headers.Authorization = `Bearer ${token}`;
     }

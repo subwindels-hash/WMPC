@@ -176,6 +176,7 @@ model User {
   avatar_url          String?          @map("avatar_url")
   role_id             Int              @map("role_id")
   account_status      AccountStatus    @default(ACTIVE) @map("account_status")
+  affiliate_status    AffiliateStatus  @default(ACTIVE) @map("affiliate_status")
   email_verified      Boolean          @default(false) @map("email_verified")
   two_factor_enabled  Boolean          @default(false) @map("two_factor_enabled")
   two_factor_secret   String?          @map("two_factor_secret")
@@ -400,6 +401,7 @@ model Order {
   tenant_id       Int?         @map("tenant_id")
   order_number    String       @unique @map("order_number") // Human-readable: WMPC-20260803-0001
   idempotency_key String?      @unique @map("idempotency_key") // Session 2 Deep Batch 2 — client-supplied duplicate-order guard
+  affiliate_code  String?      @map("affiliate_code")
   customer_id     Int          @map("customer_id")
   vendor_id       Int          @map("vendor_id")
   status          OrderStatus  @default(PENDING)
@@ -929,6 +931,11 @@ model Product {
   average_rating Decimal        @default("0.00") @db.Decimal(3, 2) @map("average_rating")
   rating_count   Int            @default(0) @map("rating_count")
   sales_count    Int            @default(0) @map("sales_count")
+  affiliate_enabled Boolean     @default(false) @map("affiliate_enabled")
+  affiliate_approved Boolean    @default(false) @map("affiliate_approved")
+  affiliate_commission_rate Decimal? @db.Decimal(5, 2) @map("affiliate_commission_rate")
+  affiliate_calculation_method String? @map("affiliate_calculation_method")
+  affiliate_terms String?       @map("affiliate_terms")
   // Session 4 — food attributes seam (Mega Prompt §11: "products (+ food_attributes)").
   // Lightweight JSON (prep_time_minutes, serves, allergens, spicy_level, …); the full
   // Food Vendor operational system (food_menus/menu_categories/dishes) is Session 5 and
@@ -1247,6 +1254,7 @@ model AffiliateProgram {
   commission_rate Decimal     @db.Decimal(5, 2) // percent
   min_payout      Decimal     @default("1000.00") @db.Decimal(12, 2) @map("min_payout")
   is_active       Boolean     @default(true) @map("is_active")
+  calculation_method String   @default("PERCENTAGE") @map("calculation_method")
   description     String?
   created_at      DateTime    @default(now()) @map("created_at")
   updated_at      DateTime    @updatedAt @map("updated_at")
@@ -1265,6 +1273,7 @@ model AffiliateLink {
   affiliate_id Int              @map("affiliate_id")
   code         String           @unique
   url_path     String?          @map("url_path")
+  product_id   Int?             @map("product_id")
   click_count  Int              @default(0) @map("click_count")
   created_at   DateTime         @default(now()) @map("created_at")
   tenant_id    Int?             @map("tenant_id")
@@ -1273,7 +1282,7 @@ model AffiliateLink {
   affiliate    User             @relation(fields: [affiliate_id], references: [id], onDelete: Cascade)
   referrals    AffiliateReferral[]
 
-  @@unique([program_id, affiliate_id])
+  @@unique([program_id, affiliate_id, product_id])
   @@index([affiliate_id])
   @@index([tenant_id])
   @@map("affiliate_links")
@@ -1286,6 +1295,11 @@ model AffiliateReferral {
   order_id          Int?           @map("order_id")
   commission_rate   Decimal        @db.Decimal(5, 2) @map("commission_rate")
   commission_amount Decimal        @default("0.00") @db.Decimal(12, 2) @map("commission_amount")
+  product_id        Int?           @map("product_id")
+  vendor_id         Int?           @map("vendor_id")
+  calculation_method String?       @map("calculation_method")
+  eligible_base     Decimal?       @db.Decimal(12, 2) @map("eligible_base")
+  currency          String?        @db.Char(3)
   status            ReferralStatus @default(PENDING)
   approved_at       DateTime?      @map("approved_at")
   paid_at           DateTime?      @map("paid_at")
@@ -1295,6 +1309,7 @@ model AffiliateReferral {
 
   link              AffiliateLink  @relation(fields: [link_id], references: [id], onDelete: Cascade)
 
+  @@unique([link_id, order_id, product_id])
   @@index([link_id])
   @@index([order_id])
   @@index([status])
