@@ -102,11 +102,15 @@ const STATE_BADGE: Record<IntegrationState, { label: string; variant: 'success' 
 
 const GROUP_LABELS: Record<string, string> = {
   payments: 'Payments',
-  messaging: 'Messaging (SMS, WhatsApp, voice)',
+  messaging: 'Messaging (SMS, email, WhatsApp, voice)',
   commerce: 'Commerce & fulfilment',
   connectivity: 'Connectivity (eSIM, SIM, airtime)',
   social: 'Social & conversational channels',
   discovery: 'Search & discovery',
+  storage: 'Storage',
+  ai: 'AI & speech',
+  media: 'Live media',
+  security: 'Security services',
 };
 
 function errorMessage(err: unknown, fallback: string): string {

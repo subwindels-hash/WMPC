@@ -58,7 +58,11 @@ export type IntegrationGroup =
   | 'commerce'
   | 'connectivity'
   | 'social'
-  | 'discovery';
+  | 'discovery'
+  | 'storage'
+  | 'ai'
+  | 'media'
+  | 'security';
 
 export interface ApiIntegrationDescriptor {
   id: string;
@@ -298,6 +302,7 @@ export const API_INTEGRATIONS: ApiIntegrationDescriptor[] = [
     purpose: 'Alternate gateway for card charges and webhook verification.',
     credentials: [
       { name: 'secretKey', label: 'Secret key', source: 'env', envVar: 'FLUTTERWAVE_SECRET_KEY', required: true },
+      { name: 'webhookHash', label: 'Webhook secret hash', source: 'env', envVar: 'FLUTTERWAVE_WEBHOOK_SECRET_HASH', required: false },
     ],
     fields: [],
   },
@@ -308,6 +313,118 @@ export const API_INTEGRATIONS: ApiIntegrationDescriptor[] = [
     purpose: 'Indexing and query side of platform search quality.',
     credentials: [
       { name: 'apiKey', label: 'API key', source: 'env', envVar: 'MEILISEARCH_API_KEY', required: false },
+      { name: 'url', label: 'Server URL', source: 'env', envVar: 'MEILISEARCH_URL', required: false },
+    ],
+    fields: [],
+  },
+  {
+    id: 'stripe',
+    label: 'Stripe',
+    group: 'payments',
+    purpose: 'Card charges and webhook signature verification for Stripe-backed checkouts.',
+    credentials: [
+      { name: 'secretKey', label: 'Secret key', source: 'env', envVar: 'STRIPE_SECRET_KEY', required: false },
+      { name: 'webhookSecret', label: 'Webhook signing secret', source: 'env', envVar: 'STRIPE_WEBHOOK_SECRET', required: false },
+    ],
+    fields: [],
+  },
+  {
+    id: 'paypal',
+    label: 'PayPal',
+    group: 'payments',
+    purpose: 'PayPal checkout and webhook verification (sandbox/live selected by deployment).',
+    credentials: [
+      { name: 'clientId', label: 'Client ID', source: 'env', envVar: 'PAYPAL_CLIENT_ID', required: false },
+      { name: 'clientSecret', label: 'Client secret', source: 'env', envVar: 'PAYPAL_CLIENT_SECRET', required: false },
+      { name: 'webhookId', label: 'Webhook ID', source: 'env', envVar: 'PAYPAL_WEBHOOK_ID', required: false },
+    ],
+    fields: [],
+  },
+  {
+    id: 'blockonomics',
+    label: 'Blockonomics (Bitcoin)',
+    group: 'payments',
+    purpose: 'Bitcoin payment addresses and on-chain confirmation callbacks.',
+    credentials: [
+      { name: 'apiKey', label: 'API key', source: 'env', envVar: 'BLOCKONOMICS_API_KEY', required: false },
+      { name: 'xpub', label: 'Extended public key (xpub)', source: 'env', envVar: 'BLOCKONOMICS_XPUB', required: false },
+    ],
+    fields: [],
+  },
+  {
+    id: 'sms_gateway',
+    label: 'SMS gateway (generic HTTP)',
+    group: 'messaging',
+    purpose: 'Fallback SMS route used when the Twilio/Vonage providers are not configured.',
+    credentials: [
+      { name: 'apiUrl', label: 'API URL', source: 'env', envVar: 'SMS_API_URL', required: false },
+      { name: 'apiKey', label: 'API key', source: 'env', envVar: 'SMS_API_KEY', required: false },
+    ],
+    fields: [],
+  },
+  {
+    id: 'smtp',
+    label: 'Transactional email (SMTP)',
+    group: 'messaging',
+    purpose: 'Order receipts, verification mail and admin notifications.',
+    credentials: [
+      { name: 'host', label: 'SMTP host', source: 'env', envVar: 'SMTP_HOST', required: true },
+      { name: 'user', label: 'SMTP user', source: 'env', envVar: 'SMTP_USER', required: true },
+      { name: 'pass', label: 'SMTP password', source: 'env', envVar: 'SMTP_PASS', required: true },
+    ],
+    fields: [],
+  },
+  {
+    id: 'object_storage',
+    label: 'Object storage (S3/R2)',
+    group: 'storage',
+    purpose: 'Product images, documents and exports when STORAGE_PROVIDER=s3.',
+    credentials: [
+      { name: 'bucket', label: 'Bucket', source: 'env', envVar: 'S3_BUCKET', required: false },
+      { name: 'endpoint', label: 'Endpoint (R2/custom)', source: 'env', envVar: 'S3_ENDPOINT', required: false },
+    ],
+    fields: [],
+  },
+  {
+    id: 'ai_runtime',
+    label: 'WMPC AI runtime',
+    group: 'ai',
+    purpose: 'Self-hosted model runtime for recommendations, care and workforce agents.',
+    credentials: [
+      { name: 'baseUrl', label: 'Runtime URL', source: 'env', envVar: 'WMPC_AI_BASE_URL', required: false },
+      { name: 'model', label: 'Model', source: 'env', envVar: 'WMPC_AI_MODEL', required: false },
+    ],
+    fields: [],
+  },
+  {
+    id: 'ai_speech',
+    label: 'Speech-to-text provider',
+    group: 'ai',
+    purpose: 'Voice search transcription.',
+    credentials: [
+      { name: 'apiUrl', label: 'API URL', source: 'env', envVar: 'AI_STT_API_URL', required: false },
+      { name: 'apiKey', label: 'API key', source: 'env', envVar: 'AI_STT_API_KEY', required: false },
+    ],
+    fields: [],
+  },
+  {
+    id: 'live_streaming',
+    label: 'Live-stream ingest',
+    group: 'media',
+    purpose: 'Per-stream playback URLs and RTMP publish keys for live commerce.',
+    credentials: [
+      { name: 'ingestBaseUrl', label: 'Ingest base URL', source: 'env', envVar: 'STREAM_INGEST_BASE_URL', required: false },
+      { name: 'ingestSecret', label: 'Publish-key secret', source: 'env', envVar: 'STREAM_INGEST_SECRET', required: false },
+    ],
+    fields: [],
+  },
+  {
+    id: 'malware_scan',
+    label: 'Malware scanning (ClamAV)',
+    group: 'security',
+    purpose: 'Upload scanning before files are served.',
+    credentials: [
+      { name: 'host', label: 'Scanner host', source: 'env', envVar: 'MALWARE_SCAN_HOST', required: false },
     ],
     fields: [],
   },

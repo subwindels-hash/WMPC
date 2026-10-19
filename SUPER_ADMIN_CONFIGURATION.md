@@ -12,12 +12,18 @@ One row per external API, grouped by function:
 
 | Group | Integrations |
 | --- | --- |
-| Payments | Paystack, Flutterwave |
-| Messaging | Twilio, Vonage (SMS, WhatsApp sender, voice) |
+| Payments | Paystack, Flutterwave, Stripe, PayPal, Blockonomics (Bitcoin) |
+| Messaging | Twilio, Vonage (SMS, WhatsApp sender, voice), generic SMS gateway, transactional email (SMTP) |
 | Commerce & fulfilment | VTPass (electricity), GDS gift-card marketplace |
 | Connectivity | Airalo (eSIM), Truphone (SIM/eSIM), Reloadly (international airtime) |
 | Social & conversational | WhatsApp Cloud API, Telegram bot, one entry per SMM panel |
 | Search & discovery | Meilisearch |
+| Storage | Object storage (S3/R2) |
+| AI & speech | WMPC AI runtime, speech-to-text provider |
+| Live media | Live-stream ingest |
+| Security services | Malware scanning (ClamAV) |
+
+That is 23 integration entries plus one per SMM panel — and coverage is enforced, not claimed: `superAdminConfiguration.registry.test.ts` derives the credential-bearing variables from `backend/src/config/env.ts` **and** from every `process.env` read under `backend/src/`, and fails if any of them is absent from the registry (platform-internal secrets such as the JWT and vault master keys are the only exclusions, and the list is explicit in the test). It also runs in the other direction: a registry entry naming a variable the code never reads fails too.
 
 SMM panel entries are built from the `smm_providers` rows at read time, one per panel, using the panel module's own `smmSecretKey(code)` helper (`smm.provider.<CODE>.api_key`). That is deliberate: a key name spelled out a second time in the configuration registry is a key name that can drift and silently orphan a stored credential. `tests/superAdminConfiguration.registry.test.ts` pins the whole registry to the provider modules' own `*_SECRET_KEYS` maps in both directions — nothing missing, nothing invented.
 
@@ -93,6 +99,6 @@ Every integration read goes through the owning module's own public-config getter
 
 ## Verification (2026-10-19)
 
-- `backend/tests/superAdminConfiguration.registry.test.ts` — 27 tests: registry ↔ provider key maps both directions, settings list ⊆ seeded defaults, status precedence, write-side filtering (unknown field/credential, number range, URL scheme, select options), key-shape rules, `maskPair`, master-key resolution incl. fail-closed.
+- `backend/tests/superAdminConfiguration.registry.test.ts` — 31 tests: registry ↔ provider key maps both directions, **coverage of every credential-bearing env var and `process.env` read**, settings list ⊆ seeded defaults, status precedence, write-side filtering (unknown field/credential, number range, URL scheme, select options), key-shape rules, `maskPair`, master-key resolution incl. fail-closed.
 - `backend/tests/superAdminConfigurationDb.test.ts` — 15 tests on real PostgreSQL under FORCE RLS: ciphertext at rest + round-trip, empty value refused without blanking, unreadable row surfaced as `stored_unusable` and repaired by re-saving, soft retire reversible, hard delete 404 on repeat, non-dotted key refused, settings write/restore, module-owned setting refused, non-object refused, 404/405 dispatch, unknown field refused, overview leaks nothing, per-SMM-panel descriptor derivation.
 - `frontend/tests/components/SuperAdminConfiguration.test.tsx` — 11 tests: unreadable credential shown as a problem, no credential value rendered/pre-filled, env-only API has no edit control, missing-master-key warning, unmanaged secrets listed, credential-only PATCH body, module validation message verbatim with the form still open, deactivate via the vault endpoint, settings saved as parsed JSON, invalid JSON/non-object refused client-side, group filter.

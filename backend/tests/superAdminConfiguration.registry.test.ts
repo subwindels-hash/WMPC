@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   API_INTEGRATIONS,
   EDITABLE_PLATFORM_SETTINGS,
@@ -293,5 +295,75 @@ describe('master key', () => {
   it('masks to the last four characters and never repeats the value', () => {
     expect(maskedTail('abcdef1234')).toBe('••••1234');
     expect(maskedTail('  ')).toBe('••••');
+  });
+});
+
+
+// ---------------------------------------------------------------------------
+// Coverage: "all APIs" has to mean all of them.
+//
+// The registry is only a complete answer if it tracks what the code actually
+// reads. These tests derive the set of credential-bearing variables from the
+// validated config schema and from `process.env` reads across `src/`, so adding
+// a provider without registering it fails here rather than shipping an
+// integration the Super Admin screen cannot see.
+// ---------------------------------------------------------------------------
+
+function envSchemaKeys(): string[] {
+  const source = readFileSync(new URL('../src/config/env.ts', import.meta.url), 'utf8');
+  return [...source.matchAll(/^ {2}([A-Z0-9_]+):/gm)].map((match) => match[1]);
+}
+
+function processEnvKeys(): string[] {
+  const root = new URL('../src/', import.meta.url).pathname;
+  const found = new Set<string>();
+  const walk = (dir: string) => {
+    for (const name of readdirSync(dir)) {
+      const full = join(dir, name);
+      if (statSync(full).isDirectory()) walk(full);
+      else if (name.endsWith('.ts')) {
+        const source = readFileSync(full, 'utf8');
+        for (const match of source.matchAll(/process\.env\.([A-Z0-9_]+)/g)) found.add(match[1]);
+      }
+    }
+  };
+  walk(root);
+  return [...found];
+}
+
+describe('configuration registry coverage', () => {
+  const CREDENTIAL = /(SECRET|_KEY$|_TOKEN$|_PASS$|CLIENT_ID|XPUB|WEBHOOK_ID|_HASH$|_USER$)/;
+  const INTERNAL = new Set([
+    // Platform-internal plumbing, not a third-party API credential.
+    'OBSERVABILITY_METRICS_TOKEN',
+    'JWT_ACCESS_SECRET',
+    'JWT_REFRESH_SECRET',
+    'SECRETS_MASTER_KEY',
+    'SECRET_MASTER_KEY',
+    'ENCRYPTION_KEY',
+  ]);
+  const registered = new Set(
+    API_INTEGRATIONS.flatMap((integration) => integration.credentials.map((c) => c.envVar)).filter((v): v is string => Boolean(v))
+  );
+
+  it('covers every credential-bearing variable in the validated config schema', () => {
+    const expected = envSchemaKeys().filter((key) => CREDENTIAL.test(key) && !INTERNAL.has(key));
+    expect(expected.filter((key) => !registered.has(key))).toEqual([]);
+  });
+
+  it('covers every credential-bearing process.env read outside the schema', () => {
+    const expected = processEnvKeys().filter((key) => CREDENTIAL.test(key) && !INTERNAL.has(key) && !key.startsWith('TEST_'));
+    expect(expected.filter((key) => !registered.has(key))).toEqual([]);
+  });
+
+  it('declares only variables the code actually reads', () => {
+    const known = new Set([...envSchemaKeys(), ...processEnvKeys()]);
+    const declared = [...registered];
+    expect(declared.filter((key) => !known.has(key))).toEqual([]);
+  });
+
+  it('registers the service endpoints an operator needs to locate, not only the keys', () => {
+    const endpoints = ['MEILISEARCH_URL', 'SMS_API_URL', 'SMTP_HOST', 'AI_STT_API_URL', 'STREAM_INGEST_BASE_URL', 'WMPC_AI_BASE_URL', 'S3_ENDPOINT'];
+    for (const endpoint of endpoints) expect(registered.has(endpoint), `${endpoint} missing from the registry`).toBe(true);
   });
 });
