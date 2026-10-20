@@ -7,7 +7,7 @@ npm --prefix backend run db:generate:offline
 npm --prefix backend test -- auction
 ```
 
-`backend/tests/auction.test.ts` — **178 tests**, all green, no database or Redis
+`backend/tests/auction.test.ts` — **179 tests**, all green, no database or Redis
 required. The suite is intentionally built on:
 
 - the **pure decision functions** exported from `auction.service.ts`, and
@@ -29,7 +29,7 @@ audit).
 | 5 | Closed auction rejects bids | `bid eligibility` | Every closed status rejected |
 | 6 | Simultaneous bids resolved deterministically | `winner selection` | All permutations of the same input produce the same winner |
 | 7 | Outbid notification | `auction service` source assertions | `placeBid` demotes the prior leader and queues `AUCTION_OUTBID` in post-commit |
-| 8 | Anti-sniping | `anti-sniping` | Inside window extends by configured amount; outside window does not; `max_extensions` caps; chaining works |
+| 8 | Anti-sniping | `anti-sniping` | Every qualifying bid adds exactly one full extension period to `ends_at` (asserted at 1 ms / 1 s / 30 s / 60 s / 119 s before close); outside window does not extend; `max_extensions` caps; chaining works |
 | 9 | Highest bidder wins | `winner selection` | Highest amount wins regardless of insertion order |
 | 10 | No-bid auction ends without a winner | `winner selection` / lifecycle | `resolveWinningBid([]) === null`; close produces `ENDED_NO_BIDS` |
 | 11 | Reserve met / not met | `reserve price` | Reserve never disclosed while live; unmet reserve produces no winner |
@@ -85,8 +85,8 @@ audit).
 npm --prefix backend run db:generate:offline
 npm --prefix backend exec tsc -- --noEmit            # exit 0
 npm --prefix backend exec eslint src --ext .ts       # clean
-npm --prefix backend test -- auction                 # 178/178
-npm --prefix backend test                            # 2888 passed, 8 failed (6 pre-existing files)
+npm --prefix backend test -- auction                 # 179/179
+npm --prefix backend test                            # 2889 passed, 8 failed (6 pre-existing files)
 npm --prefix frontend exec tsc -- --noEmit           # exit 0
 npm --prefix frontend run lint                       # clean
 npm --prefix frontend run build                      # exit 0, all auction routes emitted
@@ -95,7 +95,7 @@ node scripts/docs-reference-check.mjs                # PASS
 
 ### Pre-existing failures (not caused by this module)
 
-Current result: **2888 passed | 8 failed | 287 skipped**, 6 failing files.
+Current result: **2889 passed | 8 failed | 287 skipped**, 6 failing files.
 
 All 8 are pre-existing and fail identically on the pre-auction tree (verified by
 stashing this work, running the suite and popping the stash):

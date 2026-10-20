@@ -1,6 +1,6 @@
 # WMPC — Product Bidding & Highest-Bidder-Win Auctions (Session 37)
 
-**Status: implemented in code, exercised by 178 unit/contract tests. Not staging-certified.**
+**Status: implemented in code, exercised by 179 unit/contract tests. Not staging-certified.**
 See §12 *Limitations* before describing this as production-ready.
 
 The auction module lets a WMPC vendor list a product as an auction, lets customers
@@ -136,7 +136,7 @@ POST /api/v1/auctions/:id/bids
        ├─ demote previous leader  ACTIVE → OUTBID  (status flip only)
        ├─ UPDATE auctions SET current_price, current_bid_id, bid_count+1
        ├─ anti-sniping: if inside window and extensions remain,
-       │                ends_at = now + extension, extension_count+1
+       │                ends_at = ends_at + extension, extension_count+1
        ├─ INSERT auction_events (bid_accepted)
        └─ onPostCommit → notifications + socket broadcast
 ```
@@ -317,7 +317,7 @@ existing `FraudAlert` queue. Nothing is auto-cancelled on a signal alone.
 
 ## 11. Tests
 
-`backend/tests/auction.test.ts` — **178 tests**, no database required (pure decision
+`backend/tests/auction.test.ts` — **179 tests**, no database required (pure decision
 contracts + schema/migration assertions). Coverage map to the spec's 22 requirements:
 
 | # | Requirement | Where |
@@ -353,7 +353,7 @@ npm --prefix backend test -- auction             # the auction suite
 npm --prefix backend test                        # full suite
 ```
 
-Current full-suite result: **2888 passed | 8 failed | 287 skipped** (6 failing files).
+Current full-suite result: **2889 passed | 8 failed | 287 skipped** (6 failing files).
 All 8 failures are pre-existing and unrelated to auctions — homepage visual assertions
 and one frontend wiring assertion — and they fail identically on the pre-auction tree
 (verified by stashing this work and re-running). Two baseline failures

@@ -156,6 +156,14 @@ export function isInSnipingWindow(auction: AuctionLike, now: Date): boolean {
  * The extension is applied in the SAME transaction as the bid, so a
  * bid can never be accepted against an already-closed auction and a
  * viewer never sees an end time the database did not commit.
+ *
+ * The new end time is computed from the CURRENT END TIME, not from `now`.
+ * Extending from `now` gives the bidder only the remainder of the window:
+ * a bid landing the instant the window opens (2 min − 1 ms left) would push
+ * the end out by 1 ms, and a bid 90 s before close would add 30 s. That
+ * defeats the mechanism precisely when it is needed. `ends_at + extension`
+ * always grants a full extension period, regardless of where in the window
+ * the bid lands.
  */
 export function computeSnipingExtension(
   auction: AuctionLike,
@@ -165,7 +173,10 @@ export function computeSnipingExtension(
   if (!isInSnipingWindow(auction, now)) return null;
   const maxExt = overrideMaxExtensions !== undefined ? overrideMaxExtensions : auction.max_extensions;
   if (maxExt !== null && auction.extension_count >= maxExt) return null;
-  return new Date(now.getTime() + auction.anti_sniping_extension_minutes * 60_000);
+  // Inside the window `now < ends_at`, so the max() only guards against a
+  // clock that moved backwards — it never shortens an auction.
+  const base = Math.max(auction.ends_at.getTime(), now.getTime());
+  return new Date(base + auction.anti_sniping_extension_minutes * 60_000);
 }
 
 /**

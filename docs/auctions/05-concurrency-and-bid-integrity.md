@@ -63,13 +63,21 @@ lagging browser clock or an `endsAt` field in the body.
 ## 3. Anti-sniping inside the same transaction
 
 ```ts
-if (config.anti_sniping.enabled && isInSnipingWindow(auction, now)) {
-  const extension = computeSnipingExtension(auction, config, now);   // pure
-  if (extension) {
-    update.ends_at = extension.newEndsAt;
-    update.extension_count = { increment: 1 };
-  }
+// Pure. Returns the new end time, or null when no extension applies.
+const newEnd = computeSnipingExtension(auction, now, config.anti_sniping.max_extensions);
+if (newEnd) {
+  update.ends_at = newEnd;                       // ends_at + extension
+  update.extension_count = { increment: 1 };
 }
+```
+
+**The new end is `ends_at + extension`, never `now + extension`.** Extending from
+`now` only ever grants the remainder of the window: a bid landing the instant the
+window opens (2 min − 1 ms before close) would move the end out by 1 ms, and a bid
+90 s before close would add 30 s. That silently defeats the mechanism for exactly
+the bidders it exists to stop. One extension period is always added to the end
+time, so `max_extensions × extension_minutes` is a real ceiling on how far a lot
+can drift.
 ```
 
 Consequences of doing it here rather than in a job:

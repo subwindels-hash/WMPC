@@ -464,11 +464,28 @@ describe('anti-sniping (spec §6)', () => {
     expect(isInSnipingWindow(a, new Date('2026-10-20T13:57:59Z'))).toBe(false);
   });
 
-  it('extends by the configured window when a late bid lands', () => {
+  it('extends the end time by the full window, not by "now + window"', () => {
     const a = auction({ ends_at: endsAt });
     const now = new Date('2026-10-20T13:59:00Z');
-    const extended = computeSnipingExtension(a, now);
-    expect(extended?.toISOString()).toBe('2026-10-20T14:01:00.000Z');
+    expect(computeSnipingExtension(a, now)?.toISOString()).toBe('2026-10-20T14:02:00.000Z');
+
+    // The regression this guards: at the very start of the window a
+    // `now + extensions` implementation adds almost nothing.
+    const atWindowOpen = new Date('2026-10-20T13:58:00.001Z');
+    expect(computeSnipingExtension(a, atWindowOpen)?.toISOString()).toBe('2026-10-20T14:02:00.000Z');
+
+    // ...and mid-window it adds only the remainder (30 s instead of 2 min).
+    const midWindow = new Date('2026-10-20T13:58:30Z');
+    expect(computeSnipingExtension(a, midWindow)?.toISOString()).toBe('2026-10-20T14:02:00.000Z');
+  });
+
+  it('always grants exactly one extension period per qualifying bid', () => {
+    const a = auction({ ends_at: endsAt });
+    for (const offsetMs of [1, 1_000, 30_000, 60_000, 119_000]) {
+      const now = new Date(endsAt.getTime() - offsetMs);
+      const extended = computeSnipingExtension(a, now)!;
+      expect(extended.getTime() - endsAt.getTime()).toBe(120_000);
+    }
   });
 
   it('does not extend a bid placed outside the window', () => {
@@ -492,13 +509,15 @@ describe('anti-sniping (spec §6)', () => {
   it('resets the window after each qualifying bid (chained extensions)', () => {
     const a = auction({ ends_at: endsAt, max_extensions: 5, extension_count: 0 });
     const first = computeSnipingExtension(a, new Date('2026-10-20T13:59:00Z'))!;
-    expect(first.toISOString()).toBe('2026-10-20T14:01:00.000Z');
+    expect(first.toISOString()).toBe('2026-10-20T14:02:00.000Z');
 
     // A bid one minute into the extension is again inside the window of the
     // NEW end time, so it extends again (window resets).
     const a2 = auction({ ends_at: first, max_extensions: 5, extension_count: 1 });
+    // first is 14:02:00, so the second bid pushes it to 14:04:00 — one full
+    // period past the (already extended) end, never `now + period`.
     const second = computeSnipingExtension(a2, new Date('2026-10-20T14:00:30Z'))!;
-    expect(second.toISOString()).toBe('2026-10-20T14:02:30.000Z');
+    expect(second.toISOString()).toBe('2026-10-20T14:04:00.000Z');
   });
 
   it('never extends a bid arriving after the end time', () => {
