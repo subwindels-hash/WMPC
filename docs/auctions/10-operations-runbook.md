@@ -250,7 +250,7 @@ persists, check that `auction:bid` broadcasts are reaching the client and that t
 11. **No buyer premium or auction fee.** Platform commission flows through the normal
     order rules.
 12. **The repository's backend suite is not green at baseline.** Current full-suite
-    result is 2889 passed / 8 failed / 287 skipped across 6 pre-existing failing files
+    result is 2892 passed / 8 failed / 287 skipped across 6 pre-existing failing files
     (homepage visual assertions and one AI-commerce page wiring assertion), all
     unrelated to auctions and failing identically on the pre-auction tree. The release
     gate will stay red until those are fixed separately.

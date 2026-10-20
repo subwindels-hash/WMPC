@@ -745,6 +745,45 @@ describe('public auction view (spec §3)', () => {
     expect((r.config as never as Record<string, unknown>).evil_key).toBeUndefined();
   });
 
+  it('never broadcasts an account id into the public auction room', () => {
+    const src = fs.readFileSync(path.resolve(__dirname, '../src/services/auction.service.ts'), 'utf8');
+    // `offeredTo: nextBid.bidder_id` leaked the next bidder's users.id to every
+    // socket subscriber; with the masked bid history that identifies a person.
+    // The audit EVENT may record it (tenant-scoped DB row, needed for disputes);
+    // the public broadcast may not.
+    expect(src).toContain("broadcastAuctionBestEffort(auctionId, 'auction:fallback_offered', { auctionId })");
+    const fb = src.slice(src.indexOf("'auction:fallback_offered'") - 400, src.indexOf("'auction:fallback_offered'") + 60);
+    expect(fb).not.toContain('bidder_id');
+    // General rule: no broadcast payload mentions a bidder/offer target id.
+    const broadcasts = src.match(/broadcastAuctionBestEffort\([^)]*\)/g) ?? [];
+    expect(broadcasts.length).toBeGreaterThan(0);
+    for (const b of broadcasts) {
+      expect(b).not.toMatch(/bidder_id|offeredTo|targetUserId/);
+    }
+  });
+
+  it('surfaces the documented repeat-non-payment alert', () => {
+    // `flagRepeatNonPayingBidder` existed but was never called, so the
+    // documented "2+ expired wins → FraudAlert" control never fired.
+    const src = fs.readFileSync(path.resolve(__dirname, '../src/services/auction.service.ts'), 'utf8');
+    const expiry = src.slice(src.indexOf('export async function expireWinnerPayment'));
+    expect(expiry).toContain('flagRepeatNonPayingBidder');
+    // Best-effort: the import sits inside a post-commit hook with its own catch.
+    expect(expiry).toContain("await import('./auctionFraud.service.js')");
+    expect(expiry).toContain('[auction] non-payment flag failed:');
+  });
+
+  it('labels fraud alerts by what actually happened', () => {
+    const fraud = fs.readFileSync(path.resolve(__dirname, '../src/services/auctionFraud.service.ts'), 'utf8');
+    // A high-value bid from a new/unverified account is a pattern, not self-bidding.
+    expect(fraud).not.toContain("=== 'HIGH_VALUE_FROM_NEW_OR_UNVERIFIED'");
+    expect(fraud).toContain("top.kind === 'VENDOR_NETWORK_BID'");
+    expect(fraud).toContain("top.kind === 'SHARED_NETWORK_BIDDERS'");
+    // The dead ternary (both branches identical) is gone.
+    expect(fraud).not.toContain("? input.bidderId ?? input.vendorId\n    : input.bidderId ?? input.vendorId");
+    expect(fraud).toContain('const targetUserId = input.bidderId ?? input.vendorId;');
+  });
+
   it('never tells a disputed winner they lost', () => {
     const src = fs.readFileSync(path.resolve(__dirname, '../src/services/auction.service.ts'), 'utf8');
     const bids = src.slice(src.indexOf('export async function listMyBids'), src.indexOf('export async function listMyAuctions'));

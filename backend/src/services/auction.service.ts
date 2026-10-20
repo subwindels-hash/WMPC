@@ -2099,6 +2099,17 @@ export async function expireWinnerPayment(auctionId: number): Promise<ExpireWinn
       body: `Your winning bid expired because payment was not completed within the deadline. The item may be offered to the next bidder.`,
       data: { auctionId, entityType: 'auction', entityId: auctionId },
     }));
+    // Repeat non-payment is an AUCTION-specific risk pattern that the
+    // documented fraud controls promise to surface. It was implemented but
+    // never called, so the alert never fired. Best-effort and post-commit:
+    // a review flag must never fail the expiry itself, and the bidder is not
+    // penalised automatically — a human decides.
+    onPostCommit(async () => {
+      try {
+        const { flagRepeatNonPayingBidder } = await import('./auctionFraud.service.js');
+        await flagRepeatNonPayingBidder(winner.bidder_id);
+      } catch (e) { console.error('[auction] non-payment flag failed:', redactError(e)); }
+    });
 
     const rules = (auction.rules ?? {}) as Record<string, unknown>;
     const fallbackAllowed =
@@ -2172,7 +2183,12 @@ export async function expireWinnerPayment(auctionId: number): Promise<ExpireWinn
             body: `The winning bidder of “this auction” did not pay. Your bid of ₦${n2(nextBid!.amount).toLocaleString()} has been offered to you — accept it in My Bids & Auctions before the deadline. You will NOT be charged automatically.`,
             data: { auctionId, winnerId: newWinner.id, entityType: 'auction', entityId: auctionId },
           });
-          await broadcastAuctionBestEffort(auctionId, 'auction:fallback_offered', { auctionId, offeredTo: nextBid!.bidder_id });
+          // Public room payload: never an account id. The offer itself is
+          // delivered privately by `notifyUserBestEffort` above; broadcasting
+          // `offeredTo` would hand every watcher the winning account id of the
+          // next bidder, which combined with the masked bid history is a
+          // de-anonymisation vector.
+          await broadcastAuctionBestEffort(auctionId, 'auction:fallback_offered', { auctionId });
         });
         return { auctionId, outcome: 'FALLBACK_OFFERED', nextBidderId: nextBid!.bidder_id };
       }

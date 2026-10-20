@@ -29,14 +29,20 @@ export async function createAuctionFraudAlert(input: {
 }): Promise<{ created: boolean }> {
   if (input.signals.length === 0) return { created: false };
   const top = input.signals.reduce((a, b) => (b.severity > a.severity ? b : a));
-  const targetUserId = input.signals.some((s) => s.kind === 'VENDOR_NETWORK_BID' || s.kind === 'SHARED_NETWORK_BIDDERS')
-    ? input.bidderId ?? input.vendorId
-    : input.bidderId ?? input.vendorId;
+  // The reviewer cares about the ACCOUNT under suspicion. For a bidder-side
+  // signal that is the bidder; when no bidder is attributable (vendor-side
+  // patterns) it falls back to the vendor so the alert is never unassigned.
+  const targetUserId = input.bidderId ?? input.vendorId;
 
+  // Alert types are the vocabulary the existing fraud-review queue already
+  // filters on. A high-value bid from a fresh or unverified account is a
+  // *pattern* signal, not evidence of self-bidding: mapping it to
+  // AUCTION_SELF_BID would put the wrong label in front of the reviewer and
+  // skew any count of self-bid incidents.
   const alertType =
     top.kind === 'VENDOR_NETWORK_BID'
       ? 'AUCTION_SHILL_BIDDING'
-      : top.kind === 'SHARED_NETWORK_BIDDERS' || top.kind === 'HIGH_VALUE_FROM_NEW_OR_UNVERIFIED'
+      : top.kind === 'SHARED_NETWORK_BIDDERS'
         ? 'AUCTION_SELF_BID'
         : 'AUCTION_SUSPICIOUS_PATTERN';
 

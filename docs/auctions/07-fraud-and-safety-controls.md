@@ -21,7 +21,7 @@ path.*
 | Scripted bid spam | Per-user `bids_per_minute_per_user` (5) and `bids_per_hour_per_user` (30) inside the transaction, plus a route limiter (20/min per IP+user) | Reject with `AUCTION_BID_RATE_LIMITED` |
 | Duplicate / replayed request | `idempotency_key` UNIQUE + same-amount-within-60 s duplicate guard | Return the original bid / reject as replay |
 | Last-second sniping | `LAST_SECOND_BURST` signal (multiple bids inside the sniping window) + anti-sniping extension | Alert; deadline extended |
-| Winner refuses to pay | Deadline + expiry + fallback chain + `flagRepeatNonPayingBidder` at 2+ expired wins | Auction re-offered / `UNSOLD`; repeat offenders flagged |
+| Winner refuses to pay | Deadline + expiry + fallback chain + `flagRepeatNonPayingBidder` at 2+ expired wins (called from `expireWinnerPayment`'s post-commit hook) | Auction re-offered / `UNSOLD`; repeat offenders flagged for review |
 | Vendor cancels to dodge a winner | Policy gate + audit row + `notifyAdminsOfSuspiciousCancellation` when bids existed | Admin notification |
 | Shared IP / café / corporate NAT | Recorded as a **signal only** | No action; review path |
 

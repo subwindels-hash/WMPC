@@ -130,11 +130,18 @@ Net effect: the tenth webhook retry produces zero extra state.
 2. auction `→ WINNER_PAYMENT_EXPIRED`;
 3. if `config.fallback_to_next_bidder` **and** `auction.rules.fallback_to_next_bidder`
    is not `false` **and** `fallback_depth < config.max_fallback_depth` (3):
-   - the next eligible bidder (highest remaining, not already expired) is offered
-     **their own bid amount**, never the higher failing price;
-   - `auction:fallback_offered` event + notification;
-   - auction moves to `ENDED_AWAITING_PAYMENT` only when they **accept**
-     (`POST /accept-fallback`) — nothing is auto-charged;
+   - the next eligible bidder is offered **their own bid amount**, never the higher
+     failing price. "Eligible" is walked down the ladder, not just the top row: an
+     active, verified account whose bid still clears the vendor's reserve, who has
+     not already let a win lapse;
+   - the auction moves to `ENDED_AWAITING_PAYMENT` at that moment and a **new
+     `auction_winners` row** is created for them (`PENDING_PAYMENT`); the previous
+     attempt stays as `EXPIRED` history;
+   - `auction:fallback_offered` event + a private notification. The public socket
+     event carries only `{ auctionId }` — never the next bidder's account id;
+   - `POST /accept-fallback` records the bidder's consent and unlocks the pay form.
+     It moves no money and changes no auction status; the order is still created by
+     `POST /auctions/:id/pay`;
 4. otherwise `→ UNSOLD` and the vendor is notified.
 
 Guarantees:
