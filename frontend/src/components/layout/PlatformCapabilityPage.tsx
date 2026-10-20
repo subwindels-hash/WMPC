@@ -110,11 +110,13 @@ const FOCUS_CONTENT: Record<Focus, { eyebrow: string; features: Array<[string, s
 export default function PlatformCapabilityPage({
   path,
   focus = 'operations',
+  heroSurface = 'default',
   featureOverride,
   workspace,
 }: {
   path: string;
   focus?: Focus;
+  heroSurface?: 'default' | 'silver';
   featureOverride?: Array<[string, string]>;
   workspace?: ReactNode;
 }) {
@@ -123,6 +125,7 @@ export default function PlatformCapabilityPage({
   const description = page?.description ?? pageDescription(path);
   const content = FOCUS_CONTENT[focus];
   const features = featureOverride ?? content.features;
+  const isSilver = heroSurface === 'silver';
 
   return (
     <PublicFeaturePage
@@ -130,12 +133,20 @@ export default function PlatformCapabilityPage({
       eyebrow={content.eyebrow}
       title={title}
       description={description}
+      heroSurface={heroSurface}
       actions={
         <>
-          <Link href="/contact" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-primary-100">
+          <Link href="/contact" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 shadow-sm transition hover:bg-slate-100">
             Talk to our team
           </Link>
-          <Link href="/all-pages" className="rounded-lg bg-white/10 px-5 py-2.5 text-xs font-bold text-white ring-1 ring-white/20 transition hover:bg-white/20">
+          <Link
+            href="/all-pages"
+            className={
+              isSilver
+                ? 'rounded-lg bg-[#232F3E] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[#37475A]'
+                : 'rounded-lg bg-white/10 px-5 py-2.5 text-xs font-bold text-white ring-1 ring-white/20 transition hover:bg-white/20'
+            }
+          >
             Explore all capabilities
           </Link>
         </>

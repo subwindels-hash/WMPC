@@ -75,23 +75,24 @@ export default function WmpcAiAgent() {
     finally { setBusy(false); }
   }
 
-  return <section className="space-y-4 rounded-xl border bg-white p-5 shadow-sm">
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <div><h2 className="text-lg font-semibold">WMPC AI Agent</h2><p className="text-xs text-gray-500">Understand → plan → retrieve → use authorized tools → monitor</p></div>
-      <div className={`rounded-full px-3 py-1 text-xs ${runtime?.available ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'}`}>{runtime?.available ? `${runtime.provider} · ${runtime.model}` : 'Local model unavailable'}</div>
+  return <section className="overflow-hidden rounded-xl border border-[#A8B0BA] bg-white shadow-sm">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#A8B0BA] bg-[#C0C0C0] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_55%,#B0B6BF_100%)] px-5 py-4 text-[#131A22]">
+      <div><h2 className="text-lg font-semibold text-[#131A22]">WMPC AI Agent</h2><p className="text-xs text-[#232F3E]">Understand → plan → retrieve → use authorized tools → monitor</p></div>
+      <div className={`rounded-full px-3 py-1 text-xs font-semibold ${runtime?.available ? 'bg-emerald-100 text-emerald-900' : 'bg-white/90 text-[#131A22]'}`}>{runtime?.available ? `${runtime.provider} · ${runtime.model}` : 'Local model unavailable'}</div>
     </div>
+    <div className="space-y-4 p-5">
     {runtime && !runtime.available && <div className="rounded border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">WMPC tools remain available, but generated language responses are degraded. {runtime.error}</div>}
     <div className="flex flex-wrap gap-2">
-      <select value={contextType} onChange={e => setContextType(e.target.value)} className="rounded border p-2 text-sm">{['marketplace_assistant','product_discovery','order_support','content_studio','business_analytics','operations'].map(value => <option key={value}>{value}</option>)}</select>
-      <button onClick={createSession} className="rounded bg-black px-4 py-2 text-sm text-white">New session</button>
+      <select aria-label="Agent session context" value={contextType} onChange={e => setContextType(e.target.value)} className="rounded border p-2 text-sm">{['marketplace_assistant','product_discovery','order_support','content_studio','business_analytics','operations'].map(value => <option key={value}>{value}</option>)}</select>
+      <button onClick={createSession} className="rounded border border-[#9CA3AF] bg-[#C0C0C0] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_55%,#B0B6BF_100%)] px-4 py-2 text-sm font-semibold text-[#131A22] transition hover:brightness-95">New session</button>
     </div>
     {sessionId && <>
-      <div className="max-h-96 space-y-2 overflow-y-auto rounded border bg-gray-50 p-3">{messages.map((message, index) => <div key={message.id ?? index} className={`rounded p-3 text-sm ${message.sender === 'user' ? 'ml-10 bg-blue-100' : 'mr-10 bg-white'}`}>
+      <div className="max-h-96 space-y-2 overflow-y-auto rounded border bg-gray-50 p-3">{messages.map((message, index) => <div key={message.id ?? index} className={`rounded p-3 text-sm ${message.sender === 'user' ? 'ml-10 bg-slate-200 text-[#131A22]' : 'mr-10 bg-white'}`}>
         <div className="mb-1 text-[10px] uppercase tracking-wide text-gray-500">{message.sender} {message.intent && `· ${message.intent}`}</div><p>{message.message}</p>
         {message.vendors && message.vendors.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-2">
             {message.vendors.map(v => (
-              <Link key={v.id} href={v.storeUrl} className="rounded-lg border border-primary-200 bg-primary-50 px-2.5 py-1 text-xs font-semibold text-primary-800 hover:bg-primary-100">
+              <Link key={v.id} href={v.storeUrl} className="rounded-lg border border-slate-300 bg-slate-100 px-2.5 py-1 text-xs font-semibold text-[#131A22] hover:bg-slate-200">
                 🏪 {v.name}{v.isVerified ? ' · ✓ Verified' : ''} →
               </Link>
             ))}
@@ -109,9 +110,10 @@ export default function WmpcAiAgent() {
         {message.tools_used?.results && <div className="mt-2 text-[10px] text-gray-500">{message.tools_used.results.map(result => `${result.tool}: ${result.status}`).join(' · ')}</div>}
         {message.pendingApproval && <button disabled={busy} onClick={() => approve(message)} className="mt-3 rounded bg-amber-600 px-3 py-1 text-xs text-white">Review complete — approve action</button>}
       </div>)}</div>
-      <div className="flex gap-2"><input value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && send()} placeholder="Ask, search products or vendors, analyze, draft, or request an operation…" className="flex-1 rounded border p-3 text-sm"/><button disabled={busy} onClick={send} className="rounded bg-black px-5 text-sm text-white disabled:opacity-50">{busy ? 'Working…' : 'Send'}</button></div>
+      <div className="flex gap-2"><input value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && send()} placeholder="Ask, search products or vendors, analyze, draft, or request an operation…" className="flex-1 rounded border p-3 text-sm"/><button disabled={busy} onClick={send} className="rounded border border-[#9CA3AF] bg-[#C0C0C0] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_55%,#B0B6BF_100%)] px-5 text-sm font-semibold text-[#131A22] transition hover:brightness-95 disabled:opacity-50">{busy ? 'Working…' : 'Send'}</button></div>
     </>}
     {error && <p className="text-sm text-red-600">{error}</p>}
     <p className="text-xs text-gray-500">Reads run immediately within your tenant and role. Writes and irreversible operations require explicit approval.</p>
+    </div>
   </section>;
 }
