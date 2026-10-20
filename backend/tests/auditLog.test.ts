@@ -31,7 +31,7 @@ function auditLogData(overrides: Partial<Parameters<typeof createAuditLog>[0]> =
 
 describeDb('AuditLog Service', () => {
   beforeAllDb(async () => {
-    await prisma.auditLog.deleteMany({});
+    await prisma.auditLog.deleteMany({ where: { tenant_id: 1 } });
     // Clean up any existing test data
     await prisma.auditLog.deleteMany({
       where: { action_type: { contains: 'CREATE' } },

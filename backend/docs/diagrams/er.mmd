@@ -642,6 +642,7 @@ erDiagram
         String avatar_url
         Int role_id
         AccountStatus account_status
+        AffiliateStatus affiliate_status
         Boolean email_verified
         Boolean two_factor_enabled
         String two_factor_secret
@@ -711,6 +712,7 @@ erDiagram
         Int tenant_id
         String order_number
         String idempotency_key
+        String affiliate_code
         Int customer_id
         Int vendor_id
         OrderStatus status
@@ -891,6 +893,11 @@ erDiagram
         Decimal average_rating
         Int rating_count
         Int sales_count
+        Boolean affiliate_enabled
+        Boolean affiliate_approved
+        Decimal affiliate_commission_rate
+        String affiliate_calculation_method
+        String affiliate_terms
         Json food_attributes
         Json variant_options
         DateTime created_at
@@ -1006,6 +1013,7 @@ erDiagram
         Decimal commission_rate
         Decimal min_payout
         Boolean is_active
+        String calculation_method
         String description
         DateTime created_at
         DateTime updated_at
@@ -1017,6 +1025,7 @@ erDiagram
         Int affiliate_id
         String code
         String url_path
+        Int product_id
         Int click_count
         DateTime created_at
         Int tenant_id
@@ -1028,6 +1037,11 @@ erDiagram
         Int order_id
         Decimal commission_rate
         Decimal commission_amount
+        Int product_id
+        Int vendor_id
+        String calculation_method
+        Decimal eligible_base
+        String currency
         ReferralStatus status
         DateTime approved_at
         DateTime paid_at

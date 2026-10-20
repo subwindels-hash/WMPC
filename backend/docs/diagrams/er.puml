@@ -29,6 +29,7 @@ entity "users" as User {
   * avatar_url : String
   * role_id : Int
   * account_status : AccountStatus
+  * affiliate_status : AffiliateStatus
   * email_verified : Boolean
   * two_factor_enabled : Boolean
   * two_factor_secret : String
@@ -98,6 +99,7 @@ entity "orders" as Order {
   * tenant_id : Int
   * order_number : String
   * idempotency_key : String
+  * affiliate_code : String
   * customer_id : Int
   * vendor_id : Int
   * status : OrderStatus
@@ -278,6 +280,11 @@ entity "products" as Product {
   * average_rating : Decimal
   * rating_count : Int
   * sales_count : Int
+  * affiliate_enabled : Boolean
+  * affiliate_approved : Boolean
+  * affiliate_commission_rate : Decimal
+  * affiliate_calculation_method : String
+  * affiliate_terms : String
   * food_attributes : Json
   * variant_options : Json
   * created_at : DateTime
@@ -393,6 +400,7 @@ entity "affiliate_programs" as AffiliateProgram {
   * commission_rate : Decimal
   * min_payout : Decimal
   * is_active : Boolean
+  * calculation_method : String
   * description : String
   * created_at : DateTime
   * updated_at : DateTime
@@ -404,6 +412,7 @@ entity "affiliate_links" as AffiliateLink {
   * affiliate_id : Int
   * code : String
   * url_path : String
+  * product_id : Int
   * click_count : Int
   * created_at : DateTime
   * tenant_id : Int
@@ -415,6 +424,11 @@ entity "affiliate_referrals" as AffiliateReferral {
   * order_id : Int
   * commission_rate : Decimal
   * commission_amount : Decimal
+  * product_id : Int
+  * vendor_id : Int
+  * calculation_method : String
+  * eligible_base : Decimal
+  * currency : String
   * status : ReferralStatus
   * approved_at : DateTime
   * paid_at : DateTime

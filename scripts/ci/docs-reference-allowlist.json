@@ -41,6 +41,11 @@
       "reference": "operations/evidence",
       "justification": "Inventory evidence directory created by CI: the backend suite, frontend suite and next build tee their output here so the release gate can verify measured counts against a real run. Gitignored on purpose \u2014 committing run logs would let a stale log stand in for an execution, which is the failure mode the inventory gate exists to prevent.",
       "owner": "platform-engineering"
+    },
+    {
+      "reference": "backend/.cache",
+      "justification": "Local development database and credential cache created by db:local; intentionally excluded from Git and Arena snapshots.",
+      "owner": "developer-experience"
     }
   ],
   "scripts": []

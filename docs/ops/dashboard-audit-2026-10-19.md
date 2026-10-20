@@ -401,3 +401,116 @@ production verification.
   restrictions. Production remains **NOT PRODUCTION CERTIFIED**. The earlier
   `VendorCatalog` and `ProductManagement` auth-store stubs / `next/navigation`
   mock remain necessary because those pages are now correctly protected.
+
+---
+
+## 2026-10-20 Verification & Remediation Update (Items 1–7)
+
+This update records the completion of the seven outstanding verification items
+identified above against an authorized local verification environment running
+embedded **PostgreSQL 17.10** (`127.0.0.1:5432`, 92 applied migrations plus
+`backend/scripts/force-rls-cutover.sql` enforcing `ENABLE = 701, FORCE = 701`
+row-level security across every RLS-protected table) and **`miniredis`**
+(`backend/scripts/miniredis.mjs` on `127.0.0.1:6379`) for real BullMQ queue and
+worker execution.
+
+### Summary of Verification Matrix (2026-10-20)
+
+| Verification Gate | Command / Harness | Result |
+|---|---|---|
+| Payment Intent, Payment Callers, Settlement & Admin HTTP/API + Cross-Tenant Mismatches (Items 1 & 2) | `WMPC_RUN_DB_TESTS=1 npx vitest run tests/paymentAndSettlementHttpApiRlsDb.test.ts` | **PASS** — 1 file / 5 tests passed against PostgreSQL 17 `FORCE ROW LEVEL SECURITY` |
+| WINDELS Routes, Capabilities & End-to-End Payment Lifecycle Audit (Item 3) | `WMPC_RUN_DB_TESTS=1 npx vitest run tests/windelsPaymentLifecycleAuditRlsDb.test.ts` | **PASS** — 1 file / 2 tests passed against PostgreSQL 17 `FORCE ROW LEVEL SECURITY` |
+| Notification Queue Delivery, Retries, Duplicate-Event Deduplication & Side Effects (Item 4) | `WMPC_RUN_DB_TESTS=1 npx vitest run tests/notificationQueueDeliveryRlsDb.test.ts` | **PASS** — 1 file / 3 tests passed against PostgreSQL 17 `FORCE ROW LEVEL SECURITY` + `miniredis` (`127.0.0.1:6379`) |
+| All Real-DB RLS Regression Suites (`tests/*RlsDb.test.ts`) | `WMPC_RUN_DB_TESTS=1 npx vitest run tests/*RlsDb.test.ts` | **PASS** — 20 files / 33 tests passed (0 failed, 0 skipped) |
+| Full Backend Test Suite (with DB + Redis enabled, Item 5) | `WMPC_RUN_DB_TESTS=1 DATABASE_URL=postgresql://wmpc:wmpc_dev@127.0.0.1:5432/wmpc REDIS_HOST=127.0.0.1 REDIS_PORT=6379 npm test` | **PASS** — **299/299 files passed**, **3,516/3,516 tests passed** (0 failed, 0 skipped) |
+| PostgreSQL 17 Two-Tenant & RFQ Negative Probes | `two-tenant-negative-tests.mjs` & `rfq-negative-tests.mjs` | **PASS** — 20/20 two-tenant checks and 9/9 RFQ checks passed |
+| PostgreSQL 17 Read-Posture Probes (43 domains) | `node scripts/pg-evidence/run-read-probes.mjs` | **PASS** — **43/43 domain probes passed** |
+| Backend Typecheck & OpenAPI / GraphQL / SDK / Docs-Portal / Inventory Drift Checks | `npm run typecheck`, `openapi:check`, `graphql:check`, `sdk:check`, `docs-portal:check`, `inventory:check` | **PASS** — 1,307 OpenAPI paths / 1,694 operations; 738 GraphQL queries / 956 mutations; 5 SDK targets in sync; 116 docs-portal documents |
+| Capability, Docs Reference, SBOM, Observability, Security, Privacy & Audit Gates | `capability:check`, `docs:check`, `sbom:check`, `observability:check`, `security:check`, `privacy:check`, `audit-gate.mjs` | **PASS** — 22 capabilities / 205 route groups; 819 cited paths resolved; 2,765 SBOM components; 753 files scanned (9 security rules); 121 personal-data tables classified; 0 unregistered high/critical advisories |
+| Frontend Lint, Typecheck, Unit/Component Suite & Token/UI Drift Guards | `npm run lint`, `npm run typecheck`, `npm test`, `tokens:check`, `ui:check` in `frontend/` | **PASS** — **80/80 files passed**, **657/657 tests passed** |
+
+### Item-by-Item Verification Evidence
+
+#### Items 1 & 2 — Payment Intent HTTP/API, Checkout Callers, Settlement Endpoints, Admin Routes & Cross-Tenant Mismatches (`backend/tests/paymentAndSettlementHttpApiRlsDb.test.ts`)
+
+- **Authentication, RBAC & ownership guards verified over HTTP:**
+  - Unauthenticated requests to `/api/v1/payment-intent-engine/*`, `/api/v1/vendor-settlements/*`, and `/api/v1/financial-events/*` return `401 UNAUTHORIZED`.
+  - `CUSTOMER` callers are denied admin-only routes (`GET /intents`, `POST /routing-rules`, `POST /intents/:id/route`, `POST /reconcile`, `POST /reconciliation/cases`, `POST /disputes`, `POST /disputes/:id/status`, `/api/v1/vendor-settlements/holds`, `/batches/*`, `/transfers/*`, `/ledger`, and all `/api/v1/financial-events/*` routes) with `403 FORBIDDEN`.
+  - `CUSTOMER` callers cannot read, execute, confirm, or cancel another customer's Payment Intent (`403 FORBIDDEN`).
+  - `VENDOR` callers can read/create their own settlement account and list their own settlements (`GET /api/v1/vendor-settlements/vendor/:vendorId` when `:vendorId === req.user.id`), but are rejected with `403 FORBIDDEN` when querying another vendor's settlements or invoking admin-only settlement/hold/batch/transfer endpoints.
+- **All Payment Intent checkout callers verified end-to-end against PostgreSQL 17 FORCE RLS:**
+  - Direct HTTP `POST /api/v1/payment-intent-engine/intents` stamps the authenticated user's persisted `tenant_id` when `tenantId` is omitted.
+  - `order.service.createPaymentIntentForOrder` stamps the persisted `order.tenant_id`.
+  - `nigerianService.createGatewayServiceCheckout` stamps the persisted `serviceOrder.tenant_id`.
+  - `POST /api/v1/integrations/windels/payment/initiate` stamps the validated WINDELS user/header tenant and blocks cross-tenant order initiation.
+- **Mismatched tenant IDs rejected across headers, JWT users, request bodies, and linked financial records (`403 TENANT_MISMATCH`):**
+  - Header vs. JWT user: a tenant-A JWT caller sending `X-Tenant-ID: <tenantB>` is rejected at `authenticateToken` with `403 TENANT_MISMATCH` before reaching any controller.
+  - Request body vs. caller tenant: a tenant-A caller passing `tenantId: <tenantB>` in the body of `POST /intents` or `POST /vendor-settlements` is rejected with `403 TENANT_MISMATCH`.
+  - Linked financial record mismatches:
+    - `POST /intents` with `customerId` belonging to Tenant A and `orderId` belonging to Tenant B is rejected with `403 TENANT_MISMATCH` (even when invoked by `SUPER_ADMIN`).
+    - `POST /intents/:id/attempts`, `POST /intents/:id/route`, `POST /reconcile`, `POST /reconciliation/cases`, and `POST /disputes` with an explicit `tenantId` differing from the linked `PaymentIntent` or `ReconciliationRecord`'s persisted `tenant_id` are rejected with `403 TENANT_MISMATCH` and leave zero orphan rows.
+    - `POST /vendor-settlements` with a `vendorId`, `orderId`, or `intentId` whose persisted `tenant_id` disagrees is rejected with `403 TENANT_MISMATCH`.
+    - `POST /vendor-settlements/accounts`, `POST /holds`, and `POST /transfers` with explicit `tenantId` mismatches against the linked vendor or settlement are rejected with `403 TENANT_MISMATCH`.
+    - Tenant-scoped `ADMIN` callers attempting to read, transition, or replay another tenant's Payment Intent, Vendor Settlement, or Financial Domain Event receive `403 TENANT_MISMATCH` / `404`.
+
+#### Item 3 — WINDELS Routes & Downstream Payment Lifecycle Audit (`backend/tests/windelsPaymentLifecycleAuditRlsDb.test.ts`)
+
+- **M2M Authentication, Capability & Tenant/User Guard Enforcement:**
+  - Verified `POST /api/v1/integrations/windels/auth/token` client-credential validation, `requireWindelsServiceAuth` token type/issuer/audience enforcement, and `requireCapability` denials (`403 INSUFFICIENT_CAPABILITY`) when a token lacks the route's required capability (`checkout:execute`, `payments:initiate`, `payments:status`, `orders:refund`, `orders:cancel`, `giftcards:validate`, `giftcards:apply`, `giftcards:transactions`).
+  - Verified `windelsTenantUserGuard` rejects: (a) active `X-Tenant-ID: <tenantA>` paired with a user belonging to `tenantB` (`403 TENANT_MISMATCH`), and (b) active `X-Tenant-ID: <tenantA>` paired with a user whose persisted `tenant_id` is `NULL` (`403 TENANT_MISMATCH`).
+- **Complete Payment Lifecycle Tenant Attribution:**
+  - Verified the full Tenant A commerce flow (`POST /cart/items` → `GET /cart` → `POST /checkout` → `POST /payment/initiate` → `POST /api/v1/payment-intent-engine/webhooks/paystack` → `GET /payment/status` → `GET /orders/:id/tracking` → `POST /orders/:id/refund` → `POST /orders/:id/cancel` and `POST /giftcards/apply` → `GET /giftcards/:code/transactions`):
+    - Every persisted record (`Cart`, `Order`, `PaymentIntent`, `PaymentAttempt`, `WebhookInboundEvent`, `EscrowLedger`, `EscrowEvent`, `FinancialDomainEvent` for `payment_intent.succeeded` and `settlement.created`, `VendorSettlement`, `Refund`, and `WindelsAuditLog`) is stamped with `tenant_id = tenantA`.
+    - Tenant B WINDELS callers are denied access (`403`/`404`) to Tenant A's orders, payment status, tracking, refunds, cancellations, and assigned gift cards, with zero cross-tenant mutations.
+
+#### Item 4 — Redis Test-Environment & Notification Queue Verification (`backend/tests/notificationQueueDeliveryRlsDb.test.ts`)
+
+- **Redis / BullMQ Environment Resolution:**
+  - Provisioned `backend/scripts/miniredis.mjs` on `127.0.0.1:6379` alongside embedded PostgreSQL 17.10 (`127.0.0.1:5432`), eliminating the prior `ECONNREFUSED 127.0.0.1:6379` limitation.
+- **Queue Delivery, Retries, Deduplication & Side Effects Verified:**
+  1. **Wishlist price-drop notification (`checkPriceDrops`):** Enqueues a BullMQ job on `notifications`; `startNotificationWorker()` processes the job and persists exactly one `Notification` row and one `CommunicationTimeline` entry under `tenantA` (invisible to `tenantB` under FORCE RLS). Re-running `checkPriceDrops()` at the same price is suppressed by `price_drop_notified_at`.
+  2. **Settlement creation & Dispute Revenue Guardian consumers:** Dispatching `settlement.created` and `payment_intent.disputed` enqueues vendor/admin notifications processed by the live BullMQ worker into `Notification` and `CommunicationTimeline` rows under `tenantA`, plus one `RevenueGuardianActivity` (`DISPUTE_ESCALATION_HOOK`) row. Replaying both events via `replayEvent()` produces zero duplicate settlements, zero duplicate notifications, and zero duplicate guardian hooks.
+  3. **Transient Failure Retry & Duplicate Event Deduplication:** Simulated a transient failure on attempt 1 inside the BullMQ notification worker (`attemptsMade === 0`), verified automatic BullMQ backoff retry succeeds on attempt 2 (`attemptsMade >= 1`), and verified that duplicate `notify()` calls carrying the same `eventKey` are deduplicated both at the deterministic BullMQ `jobId` layer and inside the worker transaction before persisting `Notification` or `CommunicationTimeline` side effects.
+
+### Defects Discovered and Fixed Individually (Item 6)
+
+1. **`backend/src/middleware/auth.middleware.ts` — Missing JWT user vs. `X-Tenant-ID` mismatch rejection.**
+   - *Root cause:* `authenticateToken` resolved the JWT user and called `reenterDatabaseContextWithUser(req)` without verifying whether a non-`SUPER_ADMIN` user's persisted `user.tenant_id` matched an explicit `req.tenantId` header, or deriving `req.tenantId = user.tenant_id` when the header was omitted.
+   - *Fix:* Enforced `req.tenantId !== user.tenant_id` rejection (`403 TENANT_MISMATCH`) for non-`SUPER_ADMIN` users with a non-null `tenant_id`, and derived `req.tenantId = user.tenant_id` when no header was supplied.
+   - *Regression:* `backend/tests/paymentAndSettlementHttpApiRlsDb.test.ts`.
+2. **`backend/src/services/paymentIntentEngine.service.ts` & `backend/src/controllers/paymentIntentEngine.controller.ts` — Cross-record tenant mismatches, transaction-client leakage, and missing route ownership checks.**
+   - *Root cause:* `createPaymentIntent`, `recordPaymentAttempt`, `routePaymentIntent`, `reconcileIntent`, `openReconciliationCase`, and `recordDispute` did not reject callers supplying an explicit `tenantId` or linked record (`orderId`, `customerId`, `intentId`, `reconciliationRecordId`) belonging to a different tenant; `reconcileIntent` called `getIntentOrThrow(input.intentId)` on the base Prisma client inside `withFreshTenantContext`; controller endpoints lacked customer ownership and admin-tenant guards.
+   - *Fix:* Added cross-record tenant validation (`403 TENANT_MISMATCH`), passed the transaction client into `getIntentOrThrow(input.intentId, prisma)`, replaced concurrent `Promise.all` queries inside single-connection transactions with sequential `await` calls, and enforced controller-level ownership/tenant guards.
+   - *Regression:* `backend/tests/paymentAndSettlementHttpApiRlsDb.test.ts`.
+3. **`backend/src/services/paymentExecution.service.ts` — Webhook attempt lookup outside transaction and state-machine transition from `CREATED`.**
+   - *Root cause:* `processEngineWebhook` called `latestAttempt(intent.id)` without passing the active tenant-scoped transaction client (`prisma`) and attempted to transition directly from `CREATED` to `PROCESSING` (invalid in `PaymentIntentEngine` state machine when a hosted gateway webhook arrives before `executePaymentIntent`).
+   - *Fix:* Passed `prisma` to `latestAttempt(intent.id, prisma)` and stepped `CREATED → PENDING → PROCESSING` before settling `SUCCEEDED`/`FAILED`.
+   - *Regression:* `backend/tests/windelsPaymentLifecycleAuditRlsDb.test.ts`.
+4. **`backend/src/services/escrow.service.ts` — Missing `withTenantId(...)` on nested `escrow_events` create in `holdInEscrow`.**
+   - *Root cause:* `prisma.escrowLedger.create` in `holdInEscrow` wrapped the parent `escrow_ledgers` payload in `withTenantId(...)`, but omitted `withTenantId(...)` on the nested `events: { create: ... }` payload, causing a PostgreSQL `42501` FORCE RLS violation on `escrow_events` during order webhook settlement.
+   - *Fix:* Wrapped the nested `events.create` payload in `withTenantId(...)`.
+   - *Regression:* `backend/tests/windelsPaymentLifecycleAuditRlsDb.test.ts`.
+5. **`backend/src/services/vendorSettlement.service.ts`, `backend/src/controllers/vendorSettlement.controller.ts` & `backend/src/controllers/financialEvents.controller.ts` — Cross-record tenant validation, `deriveEligibilityFlags` unscoped read, and vendor/admin access checks.**
+   - *Root cause:* Settlement creation/account/hold/transfer paths did not reject cross-tenant linked records (`vendorId`, `orderId`, `intentId`, `settlementId`); `deriveEligibilityFlags` queried `reconciliationRecord` and `paymentDispute` on the base client instead of the active transaction client; `getSettlement`, `getSettlementAccount`, and `listVendorSettlements` lacked platform-read context to distinguish `403 TENANT_MISMATCH` from `404`; controller endpoints lacked vendor self-access (`:vendorId === req.user.id`) and admin tenant-mismatch guards.
+   - *Fix:* Added cross-record tenant validation (`403 TENANT_MISMATCH`), passed the transaction client into `deriveEligibilityFlags(s, prisma)`, wrapped reads in `settlementPlatformContext()`, and added controller role/ownership/tenant guards (plus route-level `requireRoles(...)` synced with OpenAPI/GraphQL/SDKs).
+   - *Regression:* `backend/tests/paymentAndSettlementHttpApiRlsDb.test.ts`.
+6. **`backend/src/middleware/windels.auth.middleware.ts`, `backend/src/services/windels/windels.gateway.service.ts` & `backend/src/controllers/windels.controller.ts` — Null-tenant user guard, unscoped gateway reads under FORCE RLS, and GET query parsing.**
+   - *Root cause:* `windelsTenantUserGuard` allowed an explicit `X-Tenant-ID` header when `user.tenant_id` was `NULL`; `getCart`, `addCartItem`, `getPaymentStatus`, `applyGiftCard`, and `getTracking` queried FORCE-RLS tables outside `withTenantContext(gatewayScopedContext(), ...)`; `initiatePayment` did not pass `tenantId` to `createPaymentIntent`; `windels.controller.ts` used `req.body ?? req.query` on `GET` routes (`paymentStatus`, `giftValidate`, `giftTransactions`), ignoring `req.query` because `express.json()` sets `req.body = {}`.
+   - *Fix:* Rejected null-tenant users when an explicit `X-Tenant-ID` is supplied (`403 TENANT_MISMATCH`), wrapped the gateway methods in `withTenantContext(gatewayScopedContext(), ...)`, passed `tenantId` into `initiatePayment`, and merged `{ ...req.query, ...req.body }` with `z.coerce.number().int().optional()` for `orderId`.
+   - *Regression:* `backend/tests/windelsPaymentLifecycleAuditRlsDb.test.ts`.
+7. **`backend/src/services/notification.service.ts`, `backend/src/queue/queue.ts` & `backend/src/queue/notification.worker.ts` — AsyncLocalStorage context capture in BullMQ worker and duplicate-event notification idempotency.**
+   - *Root cause:* When `getRedisConnection()` or `startNotificationWorker()` was initialized inside an active `tenantContextStorage` (`AsyncLocalStorage`) scope, Node.js bound the `IORedis` socket and BullMQ `Worker` callback to that ambient context, causing `getServiceContext('worker.notification', ...)` to return the caller's ambient context instead of the worker's `SUPER_ADMIN` / `user.tenant_id` overrides (violating FORCE RLS on `users`, `notifications`, and `communication_timelines`). Additionally, `notify()` had no deterministic `eventKey` / `jobId` or DB-level deduplication across retries and duplicate event emissions.
+   - *Fix:* Wrapped `getRedisConnection()` and `startNotificationWorker()` in `tenantContextStorage.run(undefined as unknown as RequestContext, ...)` and added deterministic `eventKey` job IDs plus transaction-scoped `Notification` and `CommunicationTimeline` deduplication.
+   - *Regression:* `backend/tests/notificationQueueDeliveryRlsDb.test.ts`.
+
+### What Remains Unverified & Security Limitations (Item 7)
+
+1. **Hosted Staging & External Provider Certification (Primary Blocker):**
+   - All tests and probes recorded above executed against the local embedded PostgreSQL 17.10 (`FORCE ROW LEVEL SECURITY`) and `miniredis` verification environment. Shared cloud staging infrastructure (VPC, managed PostgreSQL, managed Redis, KMS/Secrets Manager, load balancer/WAF) and live sandbox/production credentials for external providers (Paystack, Flutterwave, Monnify, Reloadly, Amadeus/GDS, WhatsApp/Meta, SendGrid/Twilio) remain unprovisioned.
+2. **Hosted GitHub Actions Billing Block:**
+   - GitHub-hosted runner execution remains blocked by repository/account billing and spending-limit restrictions. All CI gates (`backend-gates`, `frontend-gates`, `rls-evidence`, `dependency-audit`, `capability:check`, `docs:check`, `sbom:check`, `observability:check`, `security:check`, `privacy:check`) were executed directly in the sandbox workspace as the authorized alternative verification process.
+3. **Broader Ambient-Context Mutation Census & Service-Token Trust Model:**
+   - While all Payment Intent, Payment Execution, Escrow, Vendor Settlement, Financial Event Bus, WINDELS, and Notification Queue paths now have end-to-end FORCE RLS regressions, the remaining ambient-context service wrappers outside these audited domains still require module-by-module verification before full multi-tenant production sign-off.
+   - WINDELS M2M routes authenticate the upstream WINDELS service (`requireWindelsServiceAuth` + `requireCapability`) and validate that `X-Windels-User-Id` belongs to the active `X-Tenant-ID`; the architecture trusts a compromise-free WINDELS service not to impersonate arbitrary users within the same tenant.
+4. **Release Status:**
+   - In accordance with standing operational constraints, nothing has been deployed to production, and the platform status in `docs/ops/production-status.json` remains **`NOT PRODUCTION CERTIFIED`** until hosted staging deployment, external provider certification, and human release sign-off are completed.

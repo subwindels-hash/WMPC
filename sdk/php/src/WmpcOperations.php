@@ -379,6 +379,24 @@ final class WmpcOperations
         return $this->client->request('GET', '/api/v1/adrs/search');
     }
 
+    /** PUT /api/v1/affiliate/admin/accounts/{affiliateId}/status · operationId: affiliate_updateAffiliateAccountStatus · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function affiliate_updateAffiliateAccountStatus(string $affiliateId, array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/affiliate/admin/accounts/{affiliateId}/status', ['affiliateId' => $affiliateId], body: $body);
+    }
+
+    /** PUT /api/v1/affiliate/admin/policy · operationId: affiliate_updateAffiliatePolicy · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function affiliate_updateAffiliatePolicy(array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/affiliate/admin/policy', body: $body);
+    }
+
+    /** PUT /api/v1/affiliate/admin/products/{productId}/review · operationId: affiliate_reviewAffiliateProduct · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function affiliate_reviewAffiliateProduct(string $productId, array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/affiliate/admin/products/{productId}/review', ['productId' => $productId], body: $body);
+    }
+
     /** GET /api/v1/affiliate/admin/referrals · operationId: affiliate_adminListReferrals · requires bearer JWT (tenant scoping server-side via RLS) */
     public function affiliate_adminListReferrals(): mixed
     {
@@ -395,6 +413,18 @@ final class WmpcOperations
     public function affiliate_adminRejectReferral(string $id, array $body): mixed
     {
         return $this->client->request('POST', '/api/v1/affiliate/admin/referrals/{id}/reject', ['id' => $id], body: $body);
+    }
+
+    /** GET /api/v1/affiliate/admin/settings · operationId: affiliate_getAffiliateAdminSettings · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function affiliate_getAffiliateAdminSettings(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/affiliate/admin/settings');
+    }
+
+    /** GET /api/v1/affiliate/eligible-products · operationId: affiliate_eligibleProducts · public endpoint (no bearer token required) */
+    public function affiliate_eligibleProducts(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/affiliate/eligible-products');
     }
 
     /** POST /api/v1/affiliate/links · operationId: affiliate_generateLink · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -455,6 +485,18 @@ final class WmpcOperations
     public function affiliate_resolveLink(string $code): mixed
     {
         return $this->client->request('GET', '/api/v1/affiliate/r/{code}', ['code' => $code]);
+    }
+
+    /** GET /api/v1/affiliate/vendor-settings · operationId: affiliate_getVendorSettings · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function affiliate_getVendorSettings(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/affiliate/vendor-settings');
+    }
+
+    /** PUT /api/v1/affiliate/vendor-settings · operationId: affiliate_updateVendorSettings · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function affiliate_updateVendorSettings(array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/affiliate/vendor-settings', body: $body);
     }
 
     /** GET /api/v1/agent-marketplace/installations · operationId: aiAgentMarketplace_listInstallations · requires bearer JWT (tenant scoping server-side via RLS) */

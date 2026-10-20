@@ -3,7 +3,8 @@ import { Prisma, NotificationChannel } from '@prisma/client';
 import { QUEUES, getRedisConnection, NotificationJobPayload } from './queue.js';
 import { renderTemplate, sendEmail } from '../utils/email.js';
 import { env } from '../config/env.js';
-import { withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantContext, getServiceContext, tenantContextStorage } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { maskPhone, redactError } from '../utils/redact.js';
 
 // ------------------------------------------------------------------
@@ -93,9 +94,11 @@ async function getChannelPrefs(userId: number): Promise<ChannelPrefs> {
 // on final failure the job is retained (removeOnFail) as a dead-letter record.
 
 export function startNotificationWorker(): Worker<NotificationJobPayload> {
+  return tenantContextStorage.run(undefined as unknown as RequestContext, () => {
   const worker = new Worker<NotificationJobPayload>(
     QUEUES.notifications,
-    async (job: Job<NotificationJobPayload>) => {
+    async (job: Job<NotificationJobPayload>) =>
+      tenantContextStorage.run(undefined as unknown as RequestContext, async () => {
       const { userId, type, title, body, data, channels } = job.data;
       const requested = channels?.length ? channels : ['IN_APP', 'EMAIL'];
       const prefs = await getChannelPrefs(userId);
@@ -124,23 +127,43 @@ export function startNotificationWorker(): Worker<NotificationJobPayload> {
       const failed: string[] = [];
 
       // 1. In-app (always persisted; read by NotificationCenter)
+      const dedupeKey = String(
+        (data as Record<string, unknown> | undefined)?.eventKey ??
+          (data as Record<string, unknown> | undefined)?.idempotencyKey ??
+          (data as Record<string, unknown> | undefined)?.dedupeKey ??
+          (data as Record<string, unknown> | undefined)?._dedupeKey ??
+          `job:${job.id}`,
+      );
       if (requested.includes('IN_APP') && prefs.inApp) {
-        // Write under the recipient's own tenant GUC.
+        // Write under the recipient's own tenant GUC. Deduplicate by eventKey /
+        // jobId so worker retries and duplicate event dispatches never insert
+        // duplicate IN_APP notification rows.
         await withTenantContext(
           getServiceContext('worker.notification', { tenantId: user.tenant_id ?? null }),
           async (dbtx) => {
             const prisma = dbtx;
-            await prisma.notification.create({
-              data: {
-                tenant_id: user.tenant_id ?? undefined,
+            const existing = await prisma.notification.findFirst({
+              where: {
                 user_id: userId,
                 type,
-                channel: 'IN_APP' as const,
-                title,
-                body,
-                data: (data ?? {}) as Prisma.InputJsonValue,
+                channel: 'IN_APP',
+                data: { path: ['_dedupeKey'], equals: dedupeKey },
               },
+              select: { id: true },
             });
+            if (!existing) {
+              await prisma.notification.create({
+                data: {
+                  tenant_id: user.tenant_id ?? undefined,
+                  user_id: userId,
+                  type,
+                  channel: 'IN_APP' as const,
+                  title,
+                  body,
+                  data: { ...(data ?? {}), _dedupeKey: dedupeKey } as Prisma.InputJsonValue,
+                },
+              });
+            }
           },
         );
         results.push('in-app');
@@ -237,7 +260,8 @@ export function startNotificationWorker(): Worker<NotificationJobPayload> {
           });
         },
       );
-    },
+      return results;
+      }),
     { connection: getRedisConnection(), concurrency: 10 }
   );
 
@@ -249,4 +273,5 @@ export function startNotificationWorker(): Worker<NotificationJobPayload> {
     console.log(`[queue] notification job ${job.id} delivered (${job.returnvalue})`);
   });
   return worker;
+  });
 }

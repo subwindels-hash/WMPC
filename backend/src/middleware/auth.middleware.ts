@@ -55,7 +55,13 @@ export async function authenticate(
     const user = await withTenantContext(authIdentityContext(), async (dbtx) =>
       dbtx.user.findUnique({
         where: { id: payload.userId },
-        select: { id: true, account_status: true },
+        select: {
+          id: true,
+          account_status: true,
+          tenant_id: true,
+          role_id: true,
+          role: { select: { name: true } },
+        },
       }),
     );
 
@@ -63,7 +69,27 @@ export async function authenticate(
       throw createError(401, 'ACCOUNT_INACTIVE', 'Account is not active');
     }
 
-    req.user = payload;
+    const resolvedRoleName = user.role?.name ?? payload.roleName;
+    const resolvedRoleId = user.role_id ?? payload.roleId;
+
+    if (
+      req.tenantId != null &&
+      user.tenant_id != null &&
+      user.tenant_id !== req.tenantId &&
+      resolvedRoleName !== 'SUPER_ADMIN'
+    ) {
+      throw createError(403, 'TENANT_MISMATCH', 'The requested tenant does not match your account');
+    }
+
+    if (req.tenantId == null && user.tenant_id != null && resolvedRoleName !== 'SUPER_ADMIN') {
+      req.tenantId = user.tenant_id;
+    }
+
+    req.user = {
+      ...payload,
+      roleId: resolvedRoleId,
+      roleName: resolvedRoleName,
+    };
   } catch (error) {
     next(error);
     return;
@@ -88,11 +114,33 @@ export async function optionalAuthenticate(
       const user = await withTenantContext(authIdentityContext(), async (dbtx) =>
         dbtx.user.findUnique({
           where: { id: payload.userId },
-          select: { id: true, account_status: true },
+          select: {
+            id: true,
+            account_status: true,
+            tenant_id: true,
+            role_id: true,
+            role: { select: { name: true } },
+          },
         }),
       );
       if (user && user.account_status === 'ACTIVE') {
-        req.user = payload;
+        const resolvedRoleName = user.role?.name ?? payload.roleName;
+        const resolvedRoleId = user.role_id ?? payload.roleId;
+        const tenantMismatch =
+          req.tenantId != null &&
+          user.tenant_id != null &&
+          user.tenant_id !== req.tenantId &&
+          resolvedRoleName !== 'SUPER_ADMIN';
+        if (!tenantMismatch) {
+          if (req.tenantId == null && user.tenant_id != null && resolvedRoleName !== 'SUPER_ADMIN') {
+            req.tenantId = user.tenant_id;
+          }
+          req.user = {
+            ...payload,
+            roleId: resolvedRoleId,
+            roleName: resolvedRoleName,
+          };
+        }
       }
     }
   } catch {

@@ -26,6 +26,17 @@ export function gatewayPlatformContext(): RequestContext {
   };
 }
 
+export function gatewayScopedContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'windels.gateway.scoped',
+    requestId: undefined,
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Catalog / Search (read-only)
 // ---------------------------------------------------------------------------
@@ -117,7 +128,9 @@ export interface WindelsCartItem {
 }
 
 export async function getCart(userId: number) {
-  const cart = await prisma.cartSession.findFirst({ where: { user_id: userId, status: 'ACTIVE' }, orderBy: { updated_at: 'desc' } });
+  const cart = await withTenantContext(gatewayScopedContext(), (dbtx) =>
+    dbtx.cartSession.findFirst({ where: { user_id: userId, status: 'ACTIVE' }, orderBy: { updated_at: 'desc' } }),
+  );
   const items = (cart?.items as unknown as Array<Record<string, any>>) ?? [];
   return {
     cartId: cart?.id ?? 0,
@@ -135,7 +148,9 @@ export async function getCart(userId: number) {
 
 export async function addCartItem(userId: number, productId: number, quantity: number) {
   if (!quantity || quantity < 1) throw createError(400, 'INVALID_REQUEST', 'quantity must be >= 1');
-  const product = await prisma.product.findUnique({ where: { id: productId } });
+  const product = await withTenantContext(gatewayScopedContext(), (dbtx) =>
+    dbtx.product.findUnique({ where: { id: productId } }),
+  );
   if (!product || product.status !== 'ACTIVE') throw createError(404, WINDELS_ERROR_CODES.PRODUCT_UNAVAILABLE, 'Product not found');
   if ((product.stock ?? 0) < quantity) throw createError(409, WINDELS_ERROR_CODES.OUT_OF_STOCK, 'Insufficient stock');
 
@@ -311,6 +326,9 @@ export async function initiatePayment(
   try {
     intent = await createPaymentIntent({
       intentKey,
+      ...((order as { tenant_id?: number | null }).tenant_id != null
+        ? { tenantId: (order as { tenant_id?: number | null }).tenant_id! }
+        : {}),
       customerId: userId,
       merchantId: order.vendor_id,
       orderId: order.id,
@@ -372,7 +390,9 @@ export async function getPaymentStatus(userId: number, input: { orderId?: number
   }
 
   const order = intent.order_id
-    ? await prisma.order.findUnique({ where: { id: intent.order_id }, select: { id: true, customer_id: true, status: true, paid_at: true } })
+    ? await withTenantContext(gatewayScopedContext(), (dbtx) =>
+        dbtx.order.findUnique({ where: { id: intent.order_id }, select: { id: true, customer_id: true, status: true, paid_at: true } }),
+      )
     : null;
 
   if (order && order.customer_id !== userId) throw createError(403, 'FORBIDDEN', 'Not your payment');
@@ -415,7 +435,9 @@ export async function validateGiftCard(code: string) {
 
 export async function applyGiftCard(userId: number, code: string, orderId: number, amount: number) {
   const { redeemCard } = await import('../giftCardPlatform.service.js');
-  const card = await prisma.giftCard.findFirst({ where: { code } });
+  const card = await withTenantContext(gatewayScopedContext(), (dbtx) =>
+    dbtx.giftCard.findFirst({ where: { code } }),
+  );
   if (!card) throw createError(400, WINDELS_ERROR_CODES.GIFT_CARD_INVALID, 'Invalid gift card');
   const { getOrder } = await import('../order.service.js');
   const order = await getOrder(orderId, userId, 'CUSTOMER');
@@ -488,7 +510,9 @@ export async function getOrderStatus(userId: number, orderId: number) {
 export async function getTracking(userId: number, orderId: number) {
   const { getOrder } = await import('../order.service.js');
   const order = await getOrder(orderId, userId, 'CUSTOMER');
-  const shipment = await prisma.shipment.findFirst({ where: { order_id: orderId } });
+  const shipment = await withTenantContext(gatewayScopedContext(), (dbtx) =>
+    dbtx.shipment.findFirst({ where: { order_id: orderId } }),
+  );
   return {
     orderId: order.id,
     status: order.status,

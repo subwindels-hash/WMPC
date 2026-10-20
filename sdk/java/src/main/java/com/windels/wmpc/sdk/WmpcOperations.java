@@ -386,6 +386,24 @@ public final class WmpcOperations
         return client.request("GET", "/api/v1/adrs/search", Map.of(), Map.of(), null);
     }
 
+    /** PUT /api/v1/affiliate/admin/accounts/{affiliateId}/status · operationId: affiliate_updateAffiliateAccountStatus · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object affiliate_updateAffiliateAccountStatus(String affiliateId, String body)
+    {
+        return client.request("PUT", "/api/v1/affiliate/admin/accounts/{affiliateId}/status", WmpcClient.of("affiliateId", affiliateId), Map.of(), body);
+    }
+
+    /** PUT /api/v1/affiliate/admin/policy · operationId: affiliate_updateAffiliatePolicy · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object affiliate_updateAffiliatePolicy(String body)
+    {
+        return client.request("PUT", "/api/v1/affiliate/admin/policy", Map.of(), Map.of(), body);
+    }
+
+    /** PUT /api/v1/affiliate/admin/products/{productId}/review · operationId: affiliate_reviewAffiliateProduct · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object affiliate_reviewAffiliateProduct(String productId, String body)
+    {
+        return client.request("PUT", "/api/v1/affiliate/admin/products/{productId}/review", WmpcClient.of("productId", productId), Map.of(), body);
+    }
+
     /** GET /api/v1/affiliate/admin/referrals · operationId: affiliate_adminListReferrals · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object affiliate_adminListReferrals()
     {
@@ -402,6 +420,18 @@ public final class WmpcOperations
     public Object affiliate_adminRejectReferral(String id, String body)
     {
         return client.request("POST", "/api/v1/affiliate/admin/referrals/{id}/reject", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** GET /api/v1/affiliate/admin/settings · operationId: affiliate_getAffiliateAdminSettings · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object affiliate_getAffiliateAdminSettings()
+    {
+        return client.request("GET", "/api/v1/affiliate/admin/settings", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/affiliate/eligible-products · operationId: affiliate_eligibleProducts · public endpoint (no bearer token required) */
+    public Object affiliate_eligibleProducts()
+    {
+        return client.request("GET", "/api/v1/affiliate/eligible-products", Map.of(), Map.of(), null);
     }
 
     /** POST /api/v1/affiliate/links · operationId: affiliate_generateLink · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -462,6 +492,18 @@ public final class WmpcOperations
     public Object affiliate_resolveLink(String code)
     {
         return client.request("GET", "/api/v1/affiliate/r/{code}", WmpcClient.of("code", code), Map.of(), null);
+    }
+
+    /** GET /api/v1/affiliate/vendor-settings · operationId: affiliate_getVendorSettings · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object affiliate_getVendorSettings()
+    {
+        return client.request("GET", "/api/v1/affiliate/vendor-settings", Map.of(), Map.of(), null);
+    }
+
+    /** PUT /api/v1/affiliate/vendor-settings · operationId: affiliate_updateVendorSettings · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object affiliate_updateVendorSettings(String body)
+    {
+        return client.request("PUT", "/api/v1/affiliate/vendor-settings", Map.of(), Map.of(), body);
     }
 
     /** GET /api/v1/agent-marketplace/installations · operationId: aiAgentMarketplace_listInstallations · requires bearer JWT (tenant scoping server-side via RLS) */

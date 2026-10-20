@@ -261,6 +261,18 @@ class WmpcOperations:
         """GET /api/v1/adrs/search · operationId: adr_get_search · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/adrs/search")
 
+    def affiliate_updateAffiliateAccountStatus(self, affiliateId: str, body: object) -> object:
+        """PUT /api/v1/affiliate/admin/accounts/{affiliateId}/status · operationId: affiliate_updateAffiliateAccountStatus · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PUT", "/api/v1/affiliate/admin/accounts/{affiliateId}/status", path_params={"affiliateId": affiliateId}, body=body)
+
+    def affiliate_updateAffiliatePolicy(self, body: object) -> object:
+        """PUT /api/v1/affiliate/admin/policy · operationId: affiliate_updateAffiliatePolicy · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PUT", "/api/v1/affiliate/admin/policy", body=body)
+
+    def affiliate_reviewAffiliateProduct(self, productId: str, body: object) -> object:
+        """PUT /api/v1/affiliate/admin/products/{productId}/review · operationId: affiliate_reviewAffiliateProduct · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PUT", "/api/v1/affiliate/admin/products/{productId}/review", path_params={"productId": productId}, body=body)
+
     def affiliate_adminListReferrals(self) -> object:
         """GET /api/v1/affiliate/admin/referrals · operationId: affiliate_adminListReferrals · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/affiliate/admin/referrals")
@@ -272,6 +284,14 @@ class WmpcOperations:
     def affiliate_adminRejectReferral(self, id: str, body: object) -> object:
         """POST /api/v1/affiliate/admin/referrals/{id}/reject · operationId: affiliate_adminRejectReferral · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/affiliate/admin/referrals/{id}/reject", path_params={"id": id}, body=body)
+
+    def affiliate_getAffiliateAdminSettings(self) -> object:
+        """GET /api/v1/affiliate/admin/settings · operationId: affiliate_getAffiliateAdminSettings · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/affiliate/admin/settings")
+
+    def affiliate_eligibleProducts(self) -> object:
+        """GET /api/v1/affiliate/eligible-products · operationId: affiliate_eligibleProducts · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/affiliate/eligible-products")
 
     def affiliate_generateLink(self, body: object) -> object:
         """POST /api/v1/affiliate/links · operationId: affiliate_generateLink · requires bearer JWT (tenant scoping server-side via RLS)"""
@@ -312,6 +332,14 @@ class WmpcOperations:
     def affiliate_resolveLink(self, code: str) -> object:
         """GET /api/v1/affiliate/r/{code} · operationId: affiliate_resolveLink · public endpoint (no bearer token required)"""
         return self._client.request("GET", "/api/v1/affiliate/r/{code}", path_params={"code": code})
+
+    def affiliate_getVendorSettings(self) -> object:
+        """GET /api/v1/affiliate/vendor-settings · operationId: affiliate_getVendorSettings · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/affiliate/vendor-settings")
+
+    def affiliate_updateVendorSettings(self, body: object) -> object:
+        """PUT /api/v1/affiliate/vendor-settings · operationId: affiliate_updateVendorSettings · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PUT", "/api/v1/affiliate/vendor-settings", body=body)
 
     def aiAgentMarketplace_listInstallations(self) -> object:
         """GET /api/v1/agent-marketplace/installations · operationId: aiAgentMarketplace_listInstallations · requires bearer JWT (tenant scoping server-side via RLS)"""

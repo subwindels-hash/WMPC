@@ -359,7 +359,7 @@ itDb('ANIMAL: create → publish → order → pay → animal fulfilment arrange
   const created = await runWithTenantContext(
     { tenantId: 1, userId: VENDOR, platformRole: 'VENDOR', tenantRole: 'VENDOR', serviceIdentity: 'vitest.matrix', requestId: 'matrix-animal' },
     () => createTypedProduct(VENDOR, 'ANIMAL', {
-      name: 'M5 Goat', description: 'A matrix goat listing', price: 80000, species: 'West African Dwarf Goat', quantity: 3, confirmedCompliance: true, publish: true,
+      name: 'M5 Goat', description: 'A matrix goat listing', price: 80000, animalCategory: 'LIVESTOCK', species: 'West African Dwarf Goat', quantity: 3, confirmedCompliance: true, publish: true,
     }),
   );
   const product = await prisma.product.findUniqueOrThrow({ where: { id: created.product.id } });

@@ -276,6 +276,7 @@ CREATE TABLE "users" (
   "avatar_url" TEXT,
   "role_id" INTEGER NOT NULL,
   "account_status" "AccountStatus" NOT NULL DEFAULT 'ACTIVE',
+  "affiliate_status" "AffiliateStatus" NOT NULL DEFAULT 'ACTIVE',
   "email_verified" BOOLEAN NOT NULL DEFAULT false,
   "two_factor_enabled" BOOLEAN NOT NULL DEFAULT false,
   "two_factor_secret" TEXT,
@@ -363,6 +364,7 @@ CREATE TABLE "orders" (
   "tenant_id" INTEGER,
   "order_number" TEXT NOT NULL,
   "idempotency_key" TEXT,
+  "affiliate_code" TEXT,
   "customer_id" INTEGER NOT NULL,
   "vendor_id" INTEGER NOT NULL,
   "status" "OrderStatus" NOT NULL DEFAULT 'PENDING',
@@ -576,6 +578,11 @@ CREATE TABLE "products" (
   "average_rating" DECIMAL(3, 2) NOT NULL DEFAULT 0,
   "rating_count" INTEGER NOT NULL DEFAULT 0,
   "sales_count" INTEGER NOT NULL DEFAULT 0,
+  "affiliate_enabled" BOOLEAN NOT NULL DEFAULT false,
+  "affiliate_approved" BOOLEAN NOT NULL DEFAULT false,
+  "affiliate_commission_rate" DECIMAL(5, 2),
+  "affiliate_calculation_method" TEXT,
+  "affiliate_terms" TEXT,
   "food_attributes" JSONB,
   "variant_options" JSONB,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -718,6 +725,7 @@ CREATE TABLE "affiliate_programs" (
   "commission_rate" DECIMAL(5, 2) NOT NULL,
   "min_payout" DECIMAL(12, 2) NOT NULL DEFAULT 1000,
   "is_active" BOOLEAN NOT NULL DEFAULT true,
+  "calculation_method" TEXT NOT NULL DEFAULT 'PERCENTAGE',
   "description" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP(3) NOT NULL,
@@ -732,6 +740,7 @@ CREATE TABLE "affiliate_links" (
   "affiliate_id" INTEGER NOT NULL,
   "code" TEXT NOT NULL,
   "url_path" TEXT,
+  "product_id" INTEGER,
   "click_count" INTEGER NOT NULL DEFAULT 0,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "tenant_id" INTEGER,
@@ -746,6 +755,11 @@ CREATE TABLE "affiliate_referrals" (
   "order_id" INTEGER,
   "commission_rate" DECIMAL(5, 2) NOT NULL,
   "commission_amount" DECIMAL(12, 2) NOT NULL DEFAULT 0,
+  "product_id" INTEGER,
+  "vendor_id" INTEGER,
+  "calculation_method" TEXT,
+  "eligible_base" DECIMAL(12, 2),
+  "currency" CHAR(3),
   "status" "ReferralStatus" NOT NULL DEFAULT 'PENDING',
   "approved_at" TIMESTAMP(3),
   "paid_at" TIMESTAMP(3),
@@ -11115,11 +11129,13 @@ CREATE INDEX "affiliate_programs_tenant_id_idx" ON "affiliate_programs" ("tenant
 
 CREATE UNIQUE INDEX "affiliate_links_code_key" ON "affiliate_links" ("code");
 
-CREATE UNIQUE INDEX "affiliate_links_program_id_affiliate_id_key" ON "affiliate_links" ("program_id", "affiliate_id");
+CREATE UNIQUE INDEX "affiliate_links_program_id_affiliate_id_product_id_key" ON "affiliate_links" ("program_id", "affiliate_id", "product_id");
 
 CREATE INDEX "affiliate_links_affiliate_id_idx" ON "affiliate_links" ("affiliate_id");
 
 CREATE INDEX "affiliate_links_tenant_id_idx" ON "affiliate_links" ("tenant_id");
+
+CREATE UNIQUE INDEX "affiliate_referrals_link_id_order_id_product_id_key" ON "affiliate_referrals" ("link_id", "order_id", "product_id");
 
 CREATE INDEX "affiliate_referrals_link_id_idx" ON "affiliate_referrals" ("link_id");
 
