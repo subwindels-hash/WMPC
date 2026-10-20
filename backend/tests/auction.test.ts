@@ -889,6 +889,18 @@ describe('winner payment fallback policy (spec §5 scenario E)', () => {
     expect(src).toContain("c.bidder.account_status === 'ACTIVE'");
   });
 
+  it('ships a customer-facing consent step for a fallback offer', () => {
+    const page = fs.readFileSync(
+      path.resolve(__dirname, '../../frontend/src/app/auctions/[id]/page.tsx'),
+      'utf8'
+    );
+    // The notification tells the bidder to accept in My Bids; the page must
+    // therefore expose the accept action and must gate the pay form on it.
+    expect(page).toContain('/accept-fallback');
+    expect(page).toContain('You will NOT be charged automatically');
+    expect(page).toContain('fallback_depth');
+  });
+
   it('resolves the current attempt deterministically for display', () => {
     const rows = [
       { id: 1, status: 'EXPIRED' },

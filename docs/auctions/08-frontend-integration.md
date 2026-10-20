@@ -89,6 +89,23 @@ returns.
 Winner visibility comes from `winner.is_mine` (server-scoped). `winner.bidder_id` does
 not exist in the payload, by design.
 
+### 4c. Fallback offers (Scenario E) need an explicit accept
+
+When `winner.is_mine` is true and `fallback_depth > 0`, the lot did **not** come from
+this bidder winning the close — the previous winner failed to pay and the seller's
+published fallback policy offered the lot down the ladder. The page shows a consent
+panel first:
+
+```ts
+await api.post(`/auctions/${id}/accept-fallback`, {});   // records agreement only
+// then the normal /pay form (and only then) opens
+```
+
+The panel says, in the UI text, that nothing is charged automatically and that the
+price is **the bidder's own bid**, not the expired winner's higher bid. Acceptance is
+idempotent and does not move money; the actual order + payment still go through
+`POST /auctions/:id/pay`.
+
 ## 5. Realtime
 
 ```ts

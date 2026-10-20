@@ -58,6 +58,12 @@ export interface AuctionView {
   is_open: boolean;
   /** True when the signed-in viewer is on this auction's watchlist. */
   is_watching: boolean;
+  /**
+   * How many times the win has cascaded to another bidder (Scenario E).
+   * `> 0` means the viewer's offer is a fallback and must be accepted
+   * explicitly before the payment form opens.
+   */
+  fallback_depth?: number;
   watcher_count: number;
   bid_count: number;
   my_bid_status: 'HIGHEST' | 'OUTBID' | null;
@@ -70,7 +76,7 @@ export interface AuctionView {
   winner?: {
     id: number;
     final_amount: number | string;
-    status: 'PENDING_PAYMENT' | 'PAID' | 'PAYMENT_EXPIRED' | 'FORFEITED' | 'DISPUTED' | 'CANCELLED';
+    status: 'PENDING_PAYMENT' | 'PAID' | 'EXPIRED' | 'CANCELLED';
     payment_deadline: string;
     order_id: number | null;
     is_mine: boolean;

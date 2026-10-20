@@ -44,6 +44,11 @@ export default function AuctionDetailPage() {
   const [payOpen, setPayOpen] = useState(false);
   const [payMethod, setPayMethod] = useState('WALLET');
   const [payLoading, setPayLoading] = useState(false);
+  // A fallback offer (Scenario E) must be explicitly accepted before the
+  // payment form opens. The acceptance is recorded server-side; it is a
+  // consent record, never a charge.
+  const [offerAccepted, setOfferAccepted] = useState(false);
+  const [accepting, setAccepting] = useState(false);
   const [ship, setShip] = useState({
     fullName: '',
     line1: '',
@@ -191,6 +196,19 @@ export default function AuctionDetailPage() {
       await load();
     } catch (e: any) {
       toast.error(e?.response?.data?.error?.message || 'Could not update your watchlist.');
+    }
+  }
+
+  async function acceptFallbackOffer() {
+    setAccepting(true);
+    try {
+      await api.post(`/auctions/${auctionId}/accept-fallback`, {});
+      setOfferAccepted(true);
+      toast.success('Offer accepted — review the total and pay when you are ready.');
+    } catch (e: any) {
+      toast.error(e?.response?.data?.error?.message || 'Could not accept this offer.');
+    } finally {
+      setAccepting(false);
     }
   }
 
@@ -434,7 +452,29 @@ export default function AuctionDetailPage() {
                 <strong>{formatLocalDateTime(auction.winner.payment_deadline)}</strong>
               </p>
               {auction.winner.status === 'PENDING_PAYMENT' ? (
-                payOpen ? (
+                (auction.fallback_depth ?? 0) > 0 && !offerAccepted ? (
+                  <div className="mt-4 rounded-lg border border-emerald-300 bg-white p-4">
+                    <h3 className="font-semibold text-emerald-900">This lot was offered to you</h3>
+                    <p className="mt-1 text-sm text-emerald-900">
+                      The previous winning bidder did not pay, so the seller&apos;s published policy offers the lot to
+                      the next bidder at <strong>your own bid</strong> of{' '}
+                      {formatNaira(Number(auction.winner.final_amount))}. Accepting does not charge you — you still
+                      review delivery and choose a payment method on the next step.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={acceptFallbackOffer}
+                      disabled={accepting}
+                      className="mt-3 w-full rounded-md bg-emerald-700 px-5 py-2.5 font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+                    >
+                      {accepting ? 'Accepting…' : 'Accept this offer'}
+                    </button>
+                    <p className="mt-2 text-xs text-emerald-800">
+                      You will NOT be charged automatically. Pay before{' '}
+                      {formatLocalDateTime(auction.winner.payment_deadline)} to keep the item.
+                    </p>
+                  </div>
+                ) : payOpen ? (
                   <form onSubmit={finalizePurchase} className="mt-4 space-y-3">
                     <fieldset className="space-y-2">
                       <legend className="text-xs font-semibold uppercase tracking-wide text-emerald-900">Delivery address</legend>
