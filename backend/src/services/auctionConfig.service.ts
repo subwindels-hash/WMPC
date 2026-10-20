@@ -282,17 +282,51 @@ export function validateAuctionConfigPatch(
 }
 
 /** Read the live auction configuration (DB row or defaults). */
+/**
+ * Turn whatever is stored in `PlatformSetting.value` into a usable config.
+ *
+ * Stored JSON is not automatically trustworthy. A hand-edited row, a partial
+ * write from an older version, or `{"enabled": "false"}` — a **string**, which
+ * is truthy — must never leave the module looking enabled. Anything that fails
+ * validation falls back to the defaults with `enabled: false`: fail closed on
+ * the safety switch. Closing, payment expiry and reconciliation keep running
+ * because they never read `enabled`.
+ */
+export function resolveStoredAuctionConfig(
+  stored: unknown
+): { config: AuctionConfig; valid: boolean; error?: string } {
+  if (stored == null) return { config: DEFAULT_AUCTION_CONFIG, valid: true };
+  if (typeof stored !== 'object' || Array.isArray(stored)) {
+    return {
+      config: { ...DEFAULT_AUCTION_CONFIG, enabled: false },
+      valid: false,
+      error: 'stored config is not an object',
+    };
+  }
+  const validation = validateAuctionConfigPatch(stored as Partial<AuctionConfig>);
+  if (!validation.ok) {
+    return {
+      config: { ...DEFAULT_AUCTION_CONFIG, enabled: false },
+      valid: false,
+      error: validation.error,
+    };
+  }
+  return { config: mergeAuctionConfig(DEFAULT_AUCTION_CONFIG, validation.value), valid: true };
+}
+
 export async function getAuctionConfig(): Promise<AuctionConfig> {
   return withTenantContext(auctionConfigContext(), async (tx) => {
     const row = await tx.platformSetting.findUnique({
       where: { key: AUCTION_SETTING_KEY },
     });
     if (!row) return DEFAULT_AUCTION_CONFIG;
-    try {
-      return mergeAuctionConfig(DEFAULT_AUCTION_CONFIG, (row.value ?? {}) as Partial<AuctionConfig>);
-    } catch {
-      return DEFAULT_AUCTION_CONFIG;
+    const resolved = resolveStoredAuctionConfig(row.value);
+    if (!resolved.valid) {
+      // Loud, because a silently "restored" default would re-enable a module an
+      // operator had switched off.
+      console.error('[auctionConfig] stored config rejected — failing closed:', resolved.error);
     }
+    return resolved.config;
   });
 }
 

@@ -24,6 +24,7 @@ import {
   mergeAuctionConfig,
   validateAuctionConfigPatch,
   isCategoryAuctionEligible,
+  resolveStoredAuctionConfig,
 } from '../src/services/auctionConfig.service.js';
 
 // ============================================================
@@ -691,6 +692,38 @@ describe('public auction view (spec §3)', () => {
     expect(update).not.toContain('original_ends_at: auction.original_ends_at');
     // Editing stays limited to lots nobody has bid on.
     expect(update).toContain("!['DRAFT', 'SCHEDULED'].includes(auction.status)");
+  });
+
+  it('fails closed when the stored config cannot be trusted', () => {
+    // A string "false" is truthy. Without validation, `if (!config.enabled)`
+    // would pass and the platform would look enabled after someone hand-edited
+    // the row or wrote a partial value.
+    const bad = resolveStoredAuctionConfig({ ...DEFAULT_AUCTION_CONFIG, enabled: 'false' });
+    expect(bad.valid).toBe(false);
+    expect(bad.config.enabled).toBe(false);
+
+    const garbage = resolveStoredAuctionConfig(['not', 'a', 'config']);
+    expect(garbage.valid).toBe(false);
+    expect(garbage.config.enabled).toBe(false);
+
+    const broken = resolveStoredAuctionConfig({ ...DEFAULT_AUCTION_CONFIG, min_duration_minutes: 'ten' });
+    expect(broken.valid).toBe(false);
+    expect(broken.config.enabled).toBe(false);
+
+    // A legitimately disabled module stays disabled...
+    expect(resolveStoredAuctionConfig({ enabled: false }).config.enabled).toBe(false);
+    // ...an empty/missing row is the shipped default, and a valid row round-trips.
+    expect(resolveStoredAuctionConfig(null).config).toEqual(DEFAULT_AUCTION_CONFIG);
+    const good = resolveStoredAuctionConfig({ enabled: true, max_duration_minutes: 10080 });
+    expect(good.valid).toBe(true);
+    expect(good.config.max_duration_minutes).toBe(10080);
+    expect(good.config.enabled).toBe(true);
+  });
+
+  it('drops unknown keys from a stored config instead of passing them through', () => {
+    const r = resolveStoredAuctionConfig({ enabled: true, evil_key: 'DROP TABLE auctions' });
+    expect(r.valid).toBe(true);
+    expect((r.config as never as Record<string, unknown>).evil_key).toBeUndefined();
   });
 
   it('keeps a DRAFT auction invisible to the marketplace', () => {

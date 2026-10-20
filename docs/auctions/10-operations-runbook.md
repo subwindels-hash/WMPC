@@ -22,7 +22,7 @@ from `/dashboard/admin/auctions` by a SUPER_ADMIN.
 
 | Key | Default | Review because |
 |---|---|---|
-| `enabled` | `true` | Platform kill switch; disabling stops new activity without touching existing rows. |
+| `enabled` | `true` | Platform kill switch; disabling stops new activity (create **and** publish, bids, Buy Now) without touching existing rows. Closing, payment expiry, reconciliation and refunds keep running. |
 | `enabled_categories` / `disabled_categories` | `[]` | Restrict auctions to categories that can be verified/shipped. |
 | `min_duration_minutes` / `max_duration_minutes` | 5 / 10080 | 7 days max; shorter caps reduce stale listings. |
 | `min_bid_increment` / `max_bid_increment` | 100 / 1 000 000 | Increment bounds per auction are validated against these. |
@@ -37,6 +37,18 @@ from `/dashboard/admin/auctions` by a SUPER_ADMIN.
 | `high_value_bid_amount` / `new_account_age_hours` | 5 000 000 / 72 | Fraud-signal thresholds; tune from alert volume. |
 
 Every change is audited (`AUCTION_CONFIG_UPDATED`) with a before/after diff.
+
+### 2.1 A corrupt config fails closed
+
+`getAuctionConfig` validates whatever is stored in `PlatformSetting`
+(`key = 'auction_config'`). If the row is not an object, or any field has the wrong type
+(for example `"enabled": "false"` as a **string**, which is truthy), the module runs on
+defaults with **`enabled: false`** and logs
+`[auctionConfig] stored config rejected — failing closed`. That is deliberate: silently
+restoring `enabled: true` would re-open a module an operator had closed.
+
+Fix it by saving a valid configuration from `/dashboard/admin/auctions` (which validates
+and rewrites the whole object), not by hand-editing the row.
 
 ## 3. Smoke test
 
@@ -238,7 +250,7 @@ persists, check that `auction:bid` broadcasts are reaching the client and that t
 11. **No buyer premium or auction fee.** Platform commission flows through the normal
     order rules.
 12. **The repository's backend suite is not green at baseline.** Current full-suite
-    result is 2885 passed / 8 failed / 287 skipped across 6 pre-existing failing files
+    result is 2887 passed / 8 failed / 287 skipped across 6 pre-existing failing files
     (homepage visual assertions and one AI-commerce page wiring assertion), all
     unrelated to auctions and failing identically on the pre-auction tree. The release
     gate will stay red until those are fixed separately.
