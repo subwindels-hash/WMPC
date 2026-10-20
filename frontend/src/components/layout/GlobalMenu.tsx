@@ -39,18 +39,35 @@ export function pickPreviewProducts(href: string, products: Product[]): Product[
   }
 }
 
-function ProductPreview({ href, products, onPick }: { href: string; products: Product[] | null; onPick: () => void }) {
-  if (products === null) return <p className="ml-2 mt-1 text-[10px] text-slate-400">Loading products…</p>;
-  const items = pickPreviewProducts(href, products).slice(0, 4);
-  if (items.length === 0) return <p className="ml-2 mt-1 text-[10px] text-slate-400">No products here yet.</p>;
+function WireframeGlobeIcon() {
   return (
-    <ul className="ml-2 mt-1 space-y-0.5 border-l border-white/10 pl-2" aria-label="Products">
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.35"
+      className="h-3.5 w-3.5 shrink-0 text-[#CCCCCC]"
+    >
+      <circle cx="8" cy="8" r="6.25" />
+      <ellipse cx="8" cy="8" rx="3" ry="6.25" />
+      <path d="M2 6h12M2 10h12" />
+    </svg>
+  );
+}
+
+function ProductPreview({ href, products, onPick }: { href: string; products: Product[] | null; onPick: () => void }) {
+  if (products === null) return <p className="ml-2 mt-1 text-[10px] text-[#CCCCCC]">Loading products…</p>;
+  const items = pickPreviewProducts(href, products).slice(0, 4);
+  if (items.length === 0) return <p className="ml-2 mt-1 text-[10px] text-[#CCCCCC]">No products here yet.</p>;
+  return (
+    <ul className="ml-2 mt-1 space-y-0.5 rounded-r-md border-l-2 border-[#485769] bg-[#131A22] py-1 pl-2 pr-1" aria-label="Products">
       {items.map(product => (
         <li key={product.id}>
           <Link
             href={`/products/${product.id}`}
             onClick={onPick}
-            className="block truncate rounded px-2 py-0.5 text-[10px] text-slate-300 hover:bg-white/10 hover:text-white focus-visible:bg-white/10 focus-visible:outline-none"
+            className="block truncate rounded px-2 py-0.5 text-[10px] text-[#DDDDDD] hover:bg-[#37475A] hover:text-white focus-visible:bg-[#37475A] focus-visible:text-white focus-visible:outline-none"
           >
             {product.name}
           </Link>
@@ -65,10 +82,9 @@ function ProductPreview({ href, products, onPick }: { href: string; products: Pr
  * homepage theme (MARKETPLACE / ENTERPRISE / COMMERCE / SOURCING / B2B /
  * CHRISTMAS / CLASSIC …) via SiteChrome.
  *
- * The three-line menu button sits before the logo and opens the full mega
- * menu, so every marketplace page is reachable from every theme. Wallet and
- * account links are auth-only: signed-out visitors never see a wallet entry
- * point here or anywhere else.
+ * Uses the shared Amazon slate-navy palette (`#131A22` top utility strip,
+ * `#232F3E` menu bar & mega-menu surface, `#37475A` / `#485769` interactive
+ * bands & controls, `#3a4553` dividers) matching GlobalFooter & MarketplaceFooter.
  */
 export default function GlobalMenu() {
   const isAuthenticated = useIsAuthenticated();
@@ -136,17 +152,15 @@ export default function GlobalMenu() {
   return (
     // No z-index on the bar itself: the mega-menu panel must be able to rise
     // above sticky theme headers (Christmas is z-[60]) and light page sections.
-    // Giving this wrapper `z-40` created a stacking context that capped the
-    // panel at 40, so the panel was painted *behind* those headers.
-    <div className="relative bg-slate-950 text-white">
-      {/* Utility strip */}
-      <div className="border-b border-white/10">
+    <div className="relative bg-[#232F3E] text-white">
+      {/* Utility strip — matches lower footer band (#131A22) */}
+      <div className="border-b border-[#3a4553] bg-[#131A22]">
         <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-3 px-3 py-1.5 text-[10px] sm:px-5 lg:px-8">
-          <p className="flex min-w-0 items-center gap-2 truncate font-semibold text-primary-200">
-            <span aria-hidden="true">🌍</span>
+          <p className="flex min-w-0 items-center gap-2 truncate font-semibold text-[#DDDDDD]">
+            <WireframeGlobeIcon />
             <span className="truncate">{translateText('Global marketplace · Verified vendors · Secure worldwide checkout', language)}</span>
           </p>
-          <div className="flex shrink-0 items-center gap-3 text-slate-300">
+          <div className="flex shrink-0 items-center gap-3 text-[#DDDDDD]">
             <select
               aria-label="Currency"
               value={currency}
@@ -157,10 +171,10 @@ export default function GlobalMenu() {
                 setDisplayCurrency(next);
                 syncPlatformDomPreferences();
               }}
-              className="cursor-pointer rounded border border-white/20 bg-slate-900 px-1.5 py-0.5 text-[10px] font-semibold text-slate-100 outline-none hover:border-white/40 focus:border-primary-400"
+              className="cursor-pointer rounded border border-[#848688] bg-[#232F3E] px-1.5 py-0.5 text-[10px] font-semibold text-white outline-none hover:border-white focus:border-white"
             >
               {CURRENCIES.map((item) => (
-                <option key={item.code} value={item.code} className="bg-slate-900 text-white">
+                <option key={item.code} value={item.code} className="bg-[#232F3E] text-white">
                   {item.symbol} {item.code}
                 </option>
               ))}
@@ -175,173 +189,175 @@ export default function GlobalMenu() {
                 setDisplayLanguage(next);
                 syncPlatformDomPreferences();
               }}
-              className="cursor-pointer rounded border border-white/20 bg-slate-900 px-1.5 py-0.5 text-[10px] font-semibold text-slate-100 outline-none hover:border-white/40 focus:border-primary-400"
+              className="cursor-pointer rounded border border-[#848688] bg-[#232F3E] px-1.5 py-0.5 text-[10px] font-semibold text-white outline-none hover:border-white focus:border-white"
             >
               {LANGUAGES.map((item) => (
-                <option key={item.code} value={item.code} className="bg-slate-900 text-white">
+                <option key={item.code} value={item.code} className="bg-[#232F3E] text-white">
                   {item.label} ({item.code.toUpperCase()})
                 </option>
               ))}
             </select>
-            <span aria-hidden="true" className="text-white/20">|</span>
-            <Link href="/help" className="hover:text-white">{translateText('Help', language)}</Link>
-            <span aria-hidden="true" className="text-white/20">|</span>
-            <Link href="/track-order" className="hover:text-white">{translateText('Track order', language)}</Link>
-            <span aria-hidden="true" className="hidden text-white/20 sm:inline">|</span>
-            <Link href="/sell" className="hidden hover:text-white sm:inline">{translateText('Sell on WMPC', language)}</Link>
+            <span aria-hidden="true" className="text-[#848688]">|</span>
+            <Link href="/help" className="text-[#DDDDDD] hover:text-white hover:underline">{translateText('Help', language)}</Link>
+            <span aria-hidden="true" className="text-[#848688]">|</span>
+            <Link href="/track-order" className="text-[#DDDDDD] hover:text-white hover:underline">{translateText('Track order', language)}</Link>
+            <span aria-hidden="true" className="hidden text-[#848688] sm:inline">|</span>
+            <Link href="/sell" className="hidden text-[#DDDDDD] hover:text-white hover:underline sm:inline">{translateText('Sell on WMPC', language)}</Link>
           </div>
         </div>
       </div>
 
-      {/* Primary row */}
-      <div className="mx-auto flex max-w-[1600px] items-center gap-2 px-3 py-2 sm:px-5 lg:px-8">
-        {/* Three-line menu button before the logo; opens the mega menu. */}
-        <div
-          className="relative shrink-0"
-          ref={panelRef}
-          onBlur={event => {
-            if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
-          }}
-        >
-          <button
-            ref={buttonRef}
-            type="button"
-            onClick={() => setOpen((value) => !value)}
-            aria-expanded={open}
-            aria-controls={open ? panelId : undefined}
-            aria-label={open ? 'Close menu' : 'Open menu'}
-            className="flex h-8 w-8 items-center justify-center rounded-md bg-white/10 ring-1 ring-white/15 hover:bg-white/20"
+      {/* Primary menu bar — matches primary footer band (#232F3E) */}
+      <div className="border-b border-[#3a4553] bg-[#232F3E]">
+        <div className="mx-auto flex max-w-[1600px] items-center gap-2 px-3 py-2 sm:px-5 lg:px-8">
+          {/* Three-line menu button before the logo; opens the mega menu. */}
+          <div
+            className="relative shrink-0"
+            ref={panelRef}
+            onBlur={event => {
+              if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+            }}
           >
-            <span aria-hidden="true" className="flex h-3.5 w-4 flex-col justify-between">
-              <span className="h-0.5 w-full rounded bg-white" />
-              <span className="h-0.5 w-full rounded bg-white" />
-              <span className="h-0.5 w-full rounded bg-white" />
-            </span>
-          </button>
-
-          {/* Keep the opaque panel absolutely anchored within the menu-button
-              wrapper at every breakpoint. `bg-slate-950/98` is not on
-              Tailwind's default opacity scale, so it emitted no CSS and the
-              panel rendered transparent over the light page. */}
-          {open && (
-            <nav
-              id={panelId}
-              className="absolute left-0 top-full z-[90] mt-2 max-h-[78vh] w-[calc(100vw_-_1.5rem)] max-w-[1180px] overflow-y-auto rounded-2xl border border-white/15 bg-slate-950 p-5 text-slate-100 shadow-2xl shadow-black/50 sm:w-[calc(100vw_-_2.5rem)] lg:w-[min(1180px,calc(100vw_-_4rem))]"
-              aria-label="All marketplace pages"
+            <button
+              ref={buttonRef}
+              type="button"
+              onClick={() => setOpen((value) => !value)}
+              aria-expanded={open}
+              aria-controls={open ? panelId : undefined}
+              aria-label={open ? 'Close menu' : 'Open menu'}
+              className="flex h-8 w-8 items-center justify-center rounded-md bg-[#37475A] ring-1 ring-[#848688]/70 transition-colors hover:bg-[#485769]"
             >
-              <div className="mb-4 flex items-center justify-between">
-                <p className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-400">Site menu</p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setOpen(false);
-                    buttonRef.current?.focus();
-                  }}
-                  aria-label="Close menu panel"
-                  className="flex h-7 w-7 items-center justify-center rounded-md text-sm text-slate-200 hover:bg-white/10 hover:text-white focus-visible:bg-white/10 focus-visible:outline-none"
-                >
-                  ✕
-                </button>
-              </div>
-              <div className="grid grid-cols-2 gap-x-6 gap-y-7 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
-                {sections.map((section) => (
-                  <div key={section.title}>
-                    <h3 className="text-[10px] font-black uppercase tracking-[0.18em] text-primary-300">{translateText(section.title, language)}</h3>
-                    <ul className="mt-3 space-y-1.5">
-                      {section.links.map((link) => (
-                        <li key={link.href + link.label}>
-                          <div className="-mx-2 flex items-center gap-1">
-                            <Link
-                              href={link.href}
-                              onClick={() => setOpen(false)}
-                              aria-current={pathname === link.href ? 'page' : undefined}
-                              className="block min-w-0 flex-1 rounded-md px-2 py-1 text-[11px] leading-5 text-slate-200 transition hover:bg-white/10 hover:text-white focus-visible:bg-white/10 focus-visible:text-white focus-visible:outline-none aria-[current=page]:bg-white/10 aria-[current=page]:text-white"
-                            >
-                              {translateText(link.label, language)}
-                              {link.badge && (
-                                <span className="ml-1 rounded-full bg-rose-600 px-1 text-[7px] font-black text-white">{link.badge}</span>
-                              )}
-                            </Link>
-                            {PRODUCT_PREVIEW_HREFS.has(link.href) && (
-                              <button
-                                type="button"
-                                aria-expanded={expanded === link.href}
-                                aria-label={`Show products for ${link.label}`}
-                                onClick={() => setExpanded(current => (current === link.href ? null : link.href))}
-                                className="shrink-0 rounded px-1.5 py-0.5 text-[10px] text-slate-400 hover:bg-white/10 hover:text-white"
+              <span aria-hidden="true" className="flex h-3.5 w-4 flex-col justify-between">
+                <span className="h-0.5 w-full rounded bg-white" />
+                <span className="h-0.5 w-full rounded bg-white" />
+                <span className="h-0.5 w-full rounded bg-white" />
+              </span>
+            </button>
+
+            {/* Keep the opaque mega-menu panel anchored to the trigger at every breakpoint
+                using the same #37475A -> #232F3E -> #131A22 multi-band palette as the footer. */}
+            {open && (
+              <nav
+                id={panelId}
+                className="absolute left-0 top-full z-[90] mt-2 max-h-[78vh] w-[calc(100vw_-_1.5rem)] max-w-[1180px] overflow-y-auto rounded-2xl border border-[#3a4553] bg-[#232F3E] p-5 text-[#DDDDDD] shadow-2xl shadow-black/50 sm:w-[calc(100vw_-_2.5rem)] lg:w-[min(1180px,calc(100vw_-_4rem))]"
+                aria-label="All marketplace pages"
+              >
+                <div className="-mx-5 -mt-5 mb-4 flex items-center justify-between border-b border-[#3a4553] bg-[#37475A] px-5 py-3">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-white">Site menu</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpen(false);
+                      buttonRef.current?.focus();
+                    }}
+                    aria-label="Close menu panel"
+                    className="flex h-7 w-7 items-center justify-center rounded-md text-sm text-white transition-colors hover:bg-[#485769] focus-visible:bg-[#485769] focus-visible:outline-none"
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 gap-x-6 gap-y-7 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
+                  {sections.map((section) => (
+                    <div key={section.title}>
+                      <h3 className="text-[12px] font-bold tracking-tight text-white">{translateText(section.title, language)}</h3>
+                      <ul className="mt-2.5 space-y-1">
+                        {section.links.map((link) => (
+                          <li key={link.href + link.label}>
+                            <div className="-mx-2 flex items-center gap-1">
+                              <Link
+                                href={link.href}
+                                onClick={() => setOpen(false)}
+                                aria-current={pathname === link.href ? 'page' : undefined}
+                                className="block min-w-0 flex-1 rounded-md px-2 py-1 text-[11.5px] leading-5 text-[#DDDDDD] transition hover:bg-[#37475A] hover:text-white focus-visible:bg-[#37475A] focus-visible:text-white focus-visible:outline-none aria-[current=page]:bg-[#37475A] aria-[current=page]:text-white"
                               >
-                                {expanded === link.href ? '▴' : '▾'}
-                              </button>
+                                {translateText(link.label, language)}
+                                {link.badge && (
+                                  <span className="ml-1 rounded-full bg-rose-700 px-1.5 py-px text-[7px] font-black text-white">{link.badge}</span>
+                                )}
+                              </Link>
+                              {PRODUCT_PREVIEW_HREFS.has(link.href) && (
+                                <button
+                                  type="button"
+                                  aria-expanded={expanded === link.href}
+                                  aria-label={`Show products for ${link.label}`}
+                                  onClick={() => setExpanded(current => (current === link.href ? null : link.href))}
+                                  className="shrink-0 rounded px-1.5 py-0.5 text-[10px] text-[#CCCCCC] hover:bg-[#37475A] hover:text-white"
+                                >
+                                  {expanded === link.href ? '▴' : '▾'}
+                                </button>
+                              )}
+                            </div>
+                            {PRODUCT_PREVIEW_HREFS.has(link.href) && expanded === link.href && (
+                              <ProductPreview href={link.href} products={catalog} onPick={() => setOpen(false)} />
                             )}
-                          </div>
-                          {PRODUCT_PREVIEW_HREFS.has(link.href) && expanded === link.href && (
-                            <ProductPreview href={link.href} products={catalog} onPick={() => setOpen(false)} />
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-              <div className="mt-5 flex flex-col items-start justify-between gap-3 border-t border-white/10 pt-4 sm:flex-row sm:items-center">
-                <p className="text-[10px] text-slate-400">
-                  Review order policies · 💳 Payment options at checkout{isAuthenticated ? ' and in your wallet' : ''} · 🚚 Delivery depends on supplier and destination
-                </p>
-                <Link
-                  href={ALL_PAGES_ENTRY.href}
-                  onClick={() => setOpen(false)}
-                  className="rounded-lg bg-primary-600 px-4 py-2 text-[11px] font-bold text-white hover:bg-primary-700"
-                >
-                  Browse the full site directory →
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="-mx-5 -mb-5 mt-5 flex flex-col items-start justify-between gap-3 border-t border-[#3a4553] bg-[#131A22] px-5 py-3.5 sm:flex-row sm:items-center">
+                  <p className="text-[11px] text-[#CCCCCC]">
+                    Review order policies · Payment options at checkout{isAuthenticated ? ' and in your wallet' : ''} · Delivery depends on supplier and destination
+                  </p>
+                  <Link
+                    href={ALL_PAGES_ENTRY.href}
+                    onClick={() => setOpen(false)}
+                    className="rounded-md border border-[#848688] bg-[#37475A] px-4 py-2 text-[11px] font-bold text-white transition-colors hover:border-white hover:bg-[#485769]"
+                  >
+                    Browse the full site directory →
+                  </Link>
+                </div>
+              </nav>
+            )}
+          </div>
+
+          <Link href="/" className="flex shrink-0 items-center" aria-label="Windels Marketplace Community home">
+            <BrandLockup className="h-7 sm:h-8" priority />
+          </Link>
+
+          <nav aria-label="Global menu" className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto py-1 pr-4 [scrollbar-width:none] [-webkit-mask-image:linear-gradient(to_right,#000_calc(100%_-_20px),transparent)] [mask-image:linear-gradient(to_right,#000_calc(100%_-_20px),transparent)] [&::-webkit-scrollbar]:hidden">
+            {primaryLinks.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                aria-current={pathname === link.href ? 'page' : undefined}
+                className={`relative shrink-0 rounded-md px-1.5 py-1.5 text-[11px] font-semibold transition hover:bg-[#37475A] hover:text-white ${
+                  pathname === link.href ? 'bg-[#37475A] text-white' : 'text-[#DDDDDD]'
+                }`}
+              >
+                {translateText(link.label, language)}
+                {link.badge && (
+                  <span className="ml-1 rounded-full bg-rose-700 px-1.5 py-px text-[8px] font-black text-white">{link.badge}</span>
+                )}
+              </Link>
+            ))}
+          </nav>
+
+          <div className="flex shrink-0 items-center gap-1.5">
+            {isAuthenticated ? (
+              <>
+                {/* Wallet is rendered only for signed-in users. */}
+                <Link href="/wallet" className="hidden rounded-md border border-[#848688] bg-[#37475A] px-2.5 py-1.5 text-[11px] font-bold text-white transition-colors hover:border-white hover:bg-[#485769] sm:block">
+                  {translateText('Wallet', language)}
                 </Link>
-              </div>
-            </nav>
-          )}
-        </div>
-
-        <Link href="/" className="flex shrink-0 items-center" aria-label="Windels Marketplace Community home">
-          <BrandLockup className="h-7 sm:h-9" priority />
-        </Link>
-
-        <nav aria-label="Global menu" className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {primaryLinks.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              aria-current={pathname === link.href ? 'page' : undefined}
-              className={`relative shrink-0 rounded-md px-2.5 py-1.5 text-[11px] font-semibold transition hover:bg-white/10 hover:text-white ${
-                pathname === link.href ? 'bg-white/10 text-white' : 'text-slate-200'
-              }`}
-            >
-              {translateText(link.label, language)}
-              {link.badge && (
-                <span className="ml-1 rounded-full bg-rose-600 px-1.5 py-px text-[8px] font-black text-white">{link.badge}</span>
-              )}
-            </Link>
-          ))}
-        </nav>
-
-        <div className="flex shrink-0 items-center gap-1.5">
-          {isAuthenticated ? (
-            <>
-              {/* Wallet is rendered only for signed-in users. */}
-              <Link href="/wallet" className="hidden rounded-md bg-primary-700 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-primary-700 sm:block">
-                💰 {translateText('Wallet', language)}
-              </Link>
-              <Link href="/dashboard" className="hidden rounded-md px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:bg-white/10 lg:block">
-                {translateText('Dashboard', language)}
-              </Link>
-            </>
-          ) : (
-            <>
-              <Link href="/login" className="rounded-md px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:bg-white/10">
-                {translateText('Sign in', language)}
-              </Link>
-              <Link href="/register" className="hidden rounded-md bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-950 hover:bg-primary-100 sm:block">
-                {translateText('Join free', language)}
-              </Link>
-            </>
-          )}
+                <Link href="/dashboard" className="hidden rounded-md px-2.5 py-1.5 text-[11px] font-semibold text-[#DDDDDD] transition-colors hover:bg-[#37475A] hover:text-white lg:block">
+                  {translateText('Dashboard', language)}
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link href="/login" className="rounded-md px-2.5 py-1.5 text-[11px] font-semibold text-[#DDDDDD] transition-colors hover:bg-[#37475A] hover:text-white">
+                  {translateText('Sign in', language)}
+                </Link>
+                <Link href="/register" className="hidden rounded-md border border-[#848688] bg-[#37475A] px-2.5 py-1.5 text-[11px] font-bold text-white transition-colors hover:border-white hover:bg-[#485769] sm:block">
+                  {translateText('Join free', language)}
+                </Link>
+              </>
+            )}
+          </div>
         </div>
       </div>
     </div>

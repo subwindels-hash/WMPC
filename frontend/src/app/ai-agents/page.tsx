@@ -6,5 +6,5 @@ import { pageMetadata } from '@/lib/siteCatalog';
 export const metadata: Metadata = pageMetadata('/ai-agents');
 
 export default function Page() {
-  return <PlatformCapabilityPage path="/ai-agents" focus="developer" workspace={<WmpcAiAgent />} />;
+  return <PlatformCapabilityPage path="/ai-agents" focus="developer" heroSurface="silver" workspace={<WmpcAiAgent />} />;
 }

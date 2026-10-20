@@ -205,17 +205,17 @@ export function VoiceShopping() {
     setListening(true);
   }
   return (
-    <section aria-label="Just ask WMPC" className="rounded-2xl border border-slate-200 bg-gradient-to-br from-primary-50 via-white to-primary-50 p-4 shadow-sm sm:p-5">
+    <section aria-label="Just ask WMPC" className="rounded-2xl border border-[#A8B0BA] bg-[linear-gradient(135deg,#F3F4F6_0%,#D9DDE3_52%,#C0C0C0_100%)] p-4 shadow-sm sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-4">
-          <span className={`flex h-14 w-14 items-center justify-center rounded-full text-2xl shadow-lg ${listening ? 'animate-pulse bg-rose-100 text-rose-600' : 'bg-gradient-to-br from-primary-700 to-primary-600 text-white'}`}>🎙️</span>
+          <span className={`flex h-14 w-14 items-center justify-center rounded-full text-2xl shadow-lg ${listening ? 'animate-pulse bg-rose-100 text-rose-600' : 'border border-white/80 bg-[#C0C0C0] bg-[linear-gradient(135deg,#ECEFF3_0%,#C0C0C0_60%,#A6AEB9_100%)] text-[#131A22]'}`}>🎙️</span>
           <div>
-            <p className="text-[9px] font-black uppercase tracking-[0.25em] text-primary-600">Voice Shopping</p>
-            <h2 className="mt-1 text-xl font-black tracking-tight text-slate-900">Just Ask WMPC</h2>
-            <p className="mt-1 text-xs text-slate-500">“Find me a black leather office chair under ₦150,000.”</p>
+            <p className="text-[9px] font-black uppercase tracking-[0.25em] text-[#232F3E]">Voice Shopping</p>
+            <h2 className="mt-1 text-xl font-black tracking-tight text-[#131A22]">Just Ask WMPC</h2>
+            <p className="mt-1 text-xs text-slate-700">“Find me a black leather office chair under ₦150,000.”</p>
           </div>
         </div>
-        <button onClick={voice} className={`rounded-xl px-6 py-3 text-xs font-extrabold shadow-lg transition ${listening ? 'animate-pulse bg-rose-600 text-white' : 'bg-primary-700 text-white hover:-translate-y-0.5 hover:bg-primary-900'}`}>
+        <button onClick={voice} className={`rounded-xl px-6 py-3 text-xs font-extrabold shadow-lg transition ${listening ? 'animate-pulse bg-rose-600 text-white' : 'border border-[#8E95A0] bg-[#232F3E] text-white hover:-translate-y-0.5 hover:bg-[#37475A]'}`}>
           {listening ? 'Listening…' : 'Try Voice Search'}
         </button>
       </div>

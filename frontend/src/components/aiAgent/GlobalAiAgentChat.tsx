@@ -144,16 +144,16 @@ export default function GlobalAiAgentChat() {
   }
 
   return <div className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-4 z-[100] sm:right-6 lg:bottom-1">
-    {open && <section className="mb-3 flex h-[min(620px,75vh)] w-[min(390px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-primary-200 bg-white shadow-2xl" role="dialog" aria-label="WMPC AI Agent chat">
-      <header className="flex items-center justify-between bg-gradient-to-r from-primary-800 to-primary-700 p-4 text-white">
-        <div className="flex items-center gap-3"><Image src="/brand/wmpc-ai-agent.png" alt="WMPC AI Agent" width={44} height={44} className="rounded-full border-2 border-white/70" priority/><div><strong className="block text-sm">WMPC AI Agent</strong><span className="text-[10px] text-primary-100">Private local intelligence · inside WMPC</span></div></div>
-        <button onClick={() => setOpen(false)} aria-label="Close AI Agent" className="rounded-full p-2 hover:bg-white/10">✕</button>
+    {open && <section className="mb-3 flex h-[min(620px,75vh)] w-[min(390px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-[#A8B0BA] bg-white shadow-2xl" role="dialog" aria-label="WMPC AI Agent chat">
+      <header className="flex items-center justify-between border-b border-[#A8B0BA] bg-[#C0C0C0] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_55%,#B0B6BF_100%)] p-4 text-[#131A22]">
+        <div className="flex items-center gap-3"><Image src="/brand/wmpc-ai-agent.png" alt="WMPC AI Agent" width={44} height={44} className="rounded-full border-2 border-white shadow-sm" priority/><div><strong className="block text-sm font-bold text-[#131A22]">WMPC AI Agent</strong><span className="text-[10px] font-medium text-[#232F3E]">Private local intelligence · inside WMPC</span></div></div>
+        <button onClick={() => setOpen(false)} aria-label="Close AI Agent" className="rounded-full p-2 text-[#131A22] transition-colors hover:bg-black/10">✕</button>
       </header>
       {runtimeOffline && <p className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-[10px] text-amber-900">Local model currently unavailable. No request was sent to an external AI provider.</p>}
       <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50 p-4">
         {messages.map((message, index) => (
           <div key={index} className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-            <div className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-xs leading-5 ${message.role === 'user' ? 'rounded-br-sm bg-primary-700 text-white' : 'rounded-bl-sm border bg-white text-slate-700'}`}>
+            <div className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-xs leading-5 ${message.role === 'user' ? 'rounded-br-sm bg-[#232F3E] text-white' : 'rounded-bl-sm border border-slate-200 bg-white text-slate-800'}`}>
               <p>{message.text}</p>
               {message.vendors && message.vendors.length > 0 && (
                 <div className="mt-2 space-y-1.5 border-t border-slate-100 pt-2">
@@ -163,12 +163,12 @@ export default function GlobalAiAgentChat() {
                       key={v.vendor_id}
                       href={v.store_url || `/stores/${v.vendor_id}`}
                       onClick={() => setOpen(false)}
-                      className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] font-semibold text-primary-800 hover:border-primary-300 hover:bg-primary-50"
+                      className="flex items-center justify-between gap-2 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-[11px] font-semibold text-[#131A22] hover:border-slate-400 hover:bg-slate-100"
                     >
                       <span className="truncate">
                         🏪 {v.name} {v.is_verified ? '· ✓ Verified' : ''}
                       </span>
-                      <span className="shrink-0 text-[10px] font-bold text-primary-700">Visit store →</span>
+                      <span className="shrink-0 text-[10px] font-bold text-[#232F3E]">Visit store →</span>
                     </Link>
                   ))}
                 </div>
@@ -181,10 +181,10 @@ export default function GlobalAiAgentChat() {
                       key={p.product_id}
                       href={`/products/${p.product_id}`}
                       onClick={() => setOpen(false)}
-                      className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] font-semibold text-slate-800 hover:border-primary-300 hover:bg-primary-50"
+                      className="flex items-center justify-between gap-2 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-[11px] font-semibold text-slate-800 hover:border-slate-400 hover:bg-slate-100"
                     >
                       <span className="truncate">🛍️ {p.name}</span>
-                      <span className="shrink-0 text-[10px] font-bold text-primary-700">View →</span>
+                      <span className="shrink-0 text-[10px] font-bold text-[#232F3E]">View →</span>
                     </Link>
                   ))}
                 </div>
@@ -192,11 +192,11 @@ export default function GlobalAiAgentChat() {
             </div>
           </div>
         ))}
-        {busy && <p className="text-xs text-primary-700">WMPC Agent is working…</p>}
-        {messages.length === 1 && <div className="flex flex-wrap gap-2">{STARTERS.map(item => <button key={item} onClick={() => send(item)} className="rounded-full border border-primary-200 bg-white px-3 py-1.5 text-[10px] font-semibold text-primary-800">{item}</button>)}</div>}
+        {busy && <p className="text-xs font-medium text-[#232F3E]">WMPC Agent is working…</p>}
+        {messages.length === 1 && <div className="flex flex-wrap gap-2">{STARTERS.map(item => <button key={item} onClick={() => send(item)} className="rounded-full border border-[#A8B0BA] bg-[#E5E7EB] px-3 py-1.5 text-[10px] font-semibold text-[#131A22] transition-colors hover:bg-[#D1D5DB]">{item}</button>)}</div>}
       </div>
-      <form onSubmit={event => { event.preventDefault(); void send(); }} className="border-t bg-white p-3"><div className="flex gap-2"><input value={draft} onChange={event => setDraft(event.target.value)} maxLength={1000} placeholder="Ask WMPC for products or vendors…" aria-label="Message WMPC AI Agent" className="min-w-0 flex-1 rounded-xl border px-3 py-2.5 text-sm outline-none focus:border-primary-500"/><button disabled={busy || !draft.trim()} className="rounded-xl bg-primary-700 px-4 text-sm font-bold text-white disabled:opacity-40">Send</button></div>{!authenticated && <p className="mt-2 text-[9px] text-slate-500">Public help only. <Link href="/login" className="font-bold text-primary-700">Sign in</Link> for order and account help.</p>}</form>
+      <form onSubmit={event => { event.preventDefault(); void send(); }} className="border-t border-slate-200 bg-white p-3"><div className="flex gap-2"><input value={draft} onChange={event => setDraft(event.target.value)} maxLength={1000} placeholder="Ask WMPC for products or vendors…" aria-label="Message WMPC AI Agent" className="min-w-0 flex-1 rounded-xl border border-slate-300 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-[#232F3E]"/><button disabled={busy || !draft.trim()} className="rounded-xl border border-[#9CA3AF] bg-[#C0C0C0] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_55%,#B0B6BF_100%)] px-4 text-sm font-bold text-[#131A22] transition hover:brightness-95 disabled:opacity-40">Send</button></div>{!authenticated && <p className="mt-2 text-[9px] text-slate-600">Public help only. <Link href="/login" className="font-bold text-[#131A22] underline">Sign in</Link> for order and account help.</p>}</form>
     </section>}
-    <button onClick={() => setOpen(value => !value)} aria-label={open ? 'Close WMPC AI Agent' : 'Open WMPC AI Agent'} className="ml-auto flex items-center gap-2 rounded-full bg-primary-800 p-2.5 pr-4 text-white shadow-xl transition hover:scale-105"><Image src="/brand/wmpc-ai-agent.png" alt="" width={42} height={42} className="rounded-full"/><span className="text-xs font-bold">Ask WMPC AI</span></button>
+    <button onClick={() => setOpen(value => !value)} aria-label={open ? 'Close WMPC AI Agent' : 'Open WMPC AI Agent'} className="ml-auto flex items-center gap-2 rounded-full border border-[#9CA3AF] bg-[#C0C0C0] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_55%,#AEB4BC_100%)] p-2.5 pr-4 text-[#131A22] shadow-xl shadow-slate-900/20 transition hover:scale-105 hover:brightness-105"><Image src="/brand/wmpc-ai-agent.png" alt="" width={42} height={42} className="rounded-full border border-white/80"/><span className="text-xs font-bold text-[#131A22]">Ask WMPC AI</span></button>
   </div>;
 }

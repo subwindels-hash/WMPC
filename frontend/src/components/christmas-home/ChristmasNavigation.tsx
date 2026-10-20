@@ -6,7 +6,7 @@ import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
 import type { HomeCategory } from '@/components/marketplace-home/types';
 import { ChristmasLights } from './ChristmasAtmosphere';
 
-/** §13 — Dark evergreen Christmas navigation with gold accents. */
+/** §13 — Seasonal navigation using the shared Amazon slate-navy palette (#232F3E / #37475A / #131A22). */
 
 const NAV_LINKS: Array<{ label: string; href: string; highlight?: boolean; live?: boolean; icon?: string }> = [
   { label: "Today's Deals", href: '/products?deals=1' },
@@ -42,29 +42,29 @@ export default function ChristmasNavigation({ categories }: { categories: HomeCa
   }, [megaOpen]);
 
   return (
-    <nav className="relative z-[55] hidden bg-gradient-to-r from-[#0b3d20] via-[#14532d] to-[#0b3d20] text-white shadow-md lg:block" aria-label="Christmas marketplace navigation">
+    <nav className="relative z-[55] hidden border-b border-[#3a4553] bg-[#232F3E] text-white shadow-md lg:block" aria-label="Christmas marketplace navigation">
       <ChristmasLights className="absolute inset-x-0 top-0 h-3 px-6 opacity-80" />
-      <div className="mx-auto flex max-w-[1600px] items-center gap-1 px-5 pb-1 pt-2.5 lg:px-8" ref={ref}>
+      <div className="mx-auto flex max-w-[1600px] items-center gap-1 px-5 pb-1.5 pt-2.5 lg:px-8" ref={ref}>
         <div className="relative">
           <button
             onClick={() => setMegaOpen(value => !value)}
             aria-expanded={megaOpen}
             aria-haspopup="true"
-            className="flex items-center gap-2 rounded-lg bg-white/10 px-3 py-2 text-xs font-black text-amber-200 ring-1 ring-amber-300/25 transition hover:bg-white/20"
+            className="flex items-center gap-2 rounded-md border border-[#848688]/70 bg-[#37475A] px-3 py-1.5 text-xs font-bold text-white transition hover:border-white hover:bg-[#485769]"
           >
             <MarketplaceIcon name="menu" className="h-4 w-4" />All Categories
           </button>
           {megaOpen && (
-            <div className="absolute left-0 top-full z-[86] mt-2 grid w-[62rem] max-w-[92vw] grid-cols-5 gap-5 rounded-2xl border border-emerald-100 bg-white p-5 text-slate-900 shadow-2xl">
-              <div className="border-r border-slate-100 pr-4">
-                <p className="text-[9px] font-black uppercase tracking-widest text-[#c1121f]">Marketplace</p>
+            <div className="absolute left-0 top-full z-[86] mt-2 grid w-[62rem] max-w-[92vw] grid-cols-5 gap-5 rounded-2xl border border-[#3a4553] bg-[#232F3E] p-5 text-[#DDDDDD] shadow-2xl">
+              <div className="border-r border-[#3a4553] pr-4">
+                <p className="text-[10px] font-black uppercase tracking-widest text-white">Marketplace</p>
                 <ul className="mt-2 space-y-1">
                   {categories.slice(0, 12).map(category => (
                     <li key={category.id}>
                       <Link
                         href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`}
                         onClick={() => setMegaOpen(false)}
-                        className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:bg-red-50 hover:text-[#c1121f]"
+                        className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-[11px] font-semibold text-[#DDDDDD] transition hover:bg-[#37475A] hover:text-white"
                       >
                         <span aria-hidden="true">{category.icon || '🎁'}</span><span className="truncate">{category.name}</span>
                       </Link>
@@ -74,11 +74,11 @@ export default function ChristmasNavigation({ categories }: { categories: HomeCa
               </div>
               {FESTIVE_COLUMNS.map(column => (
                 <div key={column.title}>
-                  <p className="text-[9px] font-black uppercase tracking-widest text-[#14532d]">{column.title}</p>
+                  <p className="text-[10px] font-black uppercase tracking-widest text-white">{column.title}</p>
                   <ul className="mt-2 space-y-1">
                     {column.links.map(([label, href]) => (
                       <li key={label}>
-                        <Link href={href} onClick={() => setMegaOpen(false)} className="block truncate rounded-lg px-2 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:bg-emerald-50 hover:text-[#14532d]">{label}</Link>
+                        <Link href={href} onClick={() => setMegaOpen(false)} className="block truncate rounded-lg px-2 py-1.5 text-[11px] font-semibold text-[#DDDDDD] transition hover:bg-[#37475A] hover:text-white">{label}</Link>
                       </li>
                     ))}
                   </ul>
@@ -91,22 +91,22 @@ export default function ChristmasNavigation({ categories }: { categories: HomeCa
           <Link
             key={link.label}
             href={link.href}
-            className={`flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold transition ${
+            className={`flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-bold transition ${
               link.highlight
-                ? 'bg-gradient-to-r from-[#c1121f] to-[#9b0f1c] text-white shadow-sm ring-1 ring-amber-300/40 hover:from-[#9b0f1c] hover:to-[#7f1020]'
-                : 'text-emerald-50 hover:bg-white/10 hover:text-amber-200'
+                ? 'border border-[#848688] bg-[#37475A] text-white shadow-sm hover:bg-[#485769]'
+                : 'text-[#DDDDDD] hover:bg-[#37475A] hover:text-white'
             }`}
           >
             {link.icon && <span aria-hidden="true">{link.icon}</span>}
             {link.label}
             {link.live && (
-              <span className="ml-0.5 flex items-center gap-1 rounded bg-[#c1121f] px-1.5 py-0.5 text-[8px] font-black text-white">
+              <span className="ml-0.5 flex items-center gap-1 rounded bg-rose-700 px-1.5 py-0.5 text-[8px] font-black text-white">
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white motion-reduce:animate-none" />LIVE
               </span>
             )}
           </Link>
         ))}
-        <Link href="/search?ai=1" className="ml-auto shrink-0 rounded-lg bg-amber-400/15 px-3 py-2 text-xs font-black text-amber-200 ring-1 ring-amber-300/30 transition hover:bg-amber-400/25">
+        <Link href="/search?ai=1" className="ml-auto shrink-0 rounded-md border border-[#848688] bg-[#37475A] px-3 py-1.5 text-xs font-bold text-white transition hover:border-white hover:bg-[#485769]">
           ✨ Windels AI Gift Finder
         </Link>
       </div>

@@ -52,43 +52,43 @@ export default function CommerceNavigation({ categories }: { categories: HomeCat
 
   const current = DEPARTMENTS[section];
   return (
-    <nav ref={ref} aria-label="Primary marketplace navigation" className="relative hidden bg-slate-900 lg:block">
+    <nav ref={ref} aria-label="Primary marketplace navigation" className="relative hidden border-b border-[#3a4553] bg-[#232F3E] text-white lg:block">
       <div className="mx-auto flex h-11 max-w-[1600px] items-center gap-1 px-5 xl:px-8">
-        <button onClick={() => setOpen(value => !value)} aria-expanded={open} aria-haspopup="true" className={`mr-2 flex h-full items-center gap-2 px-4 text-xs font-bold transition ${open ? 'bg-white/10 text-white' : 'text-slate-200 hover:bg-white/10 hover:text-white'}`}>
+        <button onClick={() => setOpen(value => !value)} aria-expanded={open} aria-haspopup="true" className={`mr-2 flex h-8 items-center gap-2 rounded-md border border-[#848688]/60 px-3.5 text-xs font-bold text-white transition ${open ? 'bg-[#485769] border-white' : 'bg-[#37475A] hover:border-white hover:bg-[#485769]'}`}>
           <MarketplaceIcon name="menu" className="h-4 w-4" />All Categories<MarketplaceIcon name="chevronDown" className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
         </button>
         <div className="flex h-full min-w-0 flex-1 items-center gap-1 overflow-hidden">
           {NAV_ITEMS.map(([label, href]) => (
-            <Link key={label} href={href} className="flex h-full shrink-0 items-center px-3.5 text-xs font-bold text-slate-200 transition hover:bg-white/10 hover:text-white">{label}</Link>
+            <Link key={label} href={href} className="flex h-full shrink-0 items-center px-3 text-xs font-bold text-[#DDDDDD] transition hover:bg-[#37475A] hover:text-white">{label}</Link>
           ))}
         </div>
-        <span className="ml-auto flex items-center gap-2 text-[10px] font-bold text-primary-300">
+        <span className="ml-auto flex items-center gap-2 text-[10px] font-bold text-white">
           <span className="relative flex h-2 w-2"><span className="h-2 w-2 animate-ping rounded-full bg-rose-500 opacity-75" /><span className="absolute h-2 w-2 rounded-full bg-rose-500" /></span>
-          <Link href="/live" className="hover:text-white">LIVE</Link>
+          <Link href="/live" className="text-[#DDDDDD] hover:text-white">LIVE</Link>
         </span>
       </div>
       {open && (
-        <div className="absolute inset-x-0 top-full z-[85] border-t border-white/10 bg-slate-950 text-slate-200 shadow-2xl">
+        <div className="absolute inset-x-0 top-full z-[85] border-t border-[#3a4553] bg-[#232F3E] text-[#DDDDDD] shadow-2xl">
           <div className="mx-auto flex max-w-[1600px]">
-            <div className="w-64 shrink-0 border-r border-white/10 py-3" role="tablist" aria-label="Departments">
+            <div className="w-64 shrink-0 border-r border-[#3a4553] bg-[#131A22] py-3" role="tablist" aria-label="Departments">
               {DEPARTMENTS.map((department, index) => (
-                <button key={department.label} role="tab" aria-selected={index === section} onMouseEnter={() => setSection(index)} onFocus={() => setSection(index)} className={`flex w-full items-center gap-2.5 px-4 py-2 text-left text-xs font-semibold transition ${index === section ? 'bg-white/10 text-white' : 'text-slate-300 hover:bg-white/5 hover:text-white'}`}>
-                  <span>{department.icon}</span>{department.label}<MarketplaceIcon name="chevronRight" className="ml-auto h-3.5 w-3.5 text-slate-500" />
+                <button key={department.label} role="tab" aria-selected={index === section} onMouseEnter={() => setSection(index)} onFocus={() => setSection(index)} className={`flex w-full items-center gap-2.5 px-4 py-2 text-left text-xs font-semibold transition ${index === section ? 'bg-[#37475A] text-white' : 'text-[#DDDDDD] hover:bg-[#232F3E] hover:text-white'}`}>
+                  <span>{department.icon}</span>{department.label}<MarketplaceIcon name="chevronRight" className="ml-auto h-3.5 w-3.5 text-[#CCCCCC]" />
                 </button>
               ))}
             </div>
-            <div className="flex-1 p-6" role="tabpanel" aria-label={current.label}>
-              <p className="text-[10px] font-black uppercase tracking-widest text-primary-300">{current.icon} {current.label}</p>
+            <div className="flex-1 bg-[#232F3E] p-6" role="tabpanel" aria-label={current.label}>
+              <p className="text-[11px] font-bold uppercase tracking-widest text-white">{current.icon} {current.label}</p>
               <div className="mt-3 grid grid-cols-3 gap-x-8 gap-y-2.5">
                 {current.items.map(([label, href]) => (
-                  <Link key={label} href={href} onClick={() => setOpen(false)} className="text-xs text-slate-300 transition hover:text-white">{label}</Link>
+                  <Link key={label} href={href} onClick={() => setOpen(false)} className="text-xs text-[#DDDDDD] transition hover:text-white hover:underline">{label}</Link>
                 ))}
               </div>
-              <div className="mt-4 border-t border-white/10 pt-3">
-                <p className="text-[10px] font-black uppercase tracking-widest text-slate-500">Live marketplace categories</p>
+              <div className="mt-4 border-t border-[#3a4553] pt-3">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-[#CCCCCC]">Live marketplace categories</p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {categories.slice(0, 8).map(category => (
-                    <Link key={category.id} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} onClick={() => setOpen(false)} className="rounded-full bg-white/8 px-3 py-1.5 text-[10px] font-semibold text-slate-300 ring-1 ring-white/10 transition hover:bg-primary-800 hover:text-white">
+                    <Link key={category.id} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} onClick={() => setOpen(false)} className="rounded-full border border-[#848688]/60 bg-[#37475A] px-3 py-1.5 text-[10px] font-semibold text-white transition hover:border-white hover:bg-[#485769]">
                       {category.icon || '◈'} {category.name}
                     </Link>
                   ))}

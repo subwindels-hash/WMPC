@@ -31,35 +31,35 @@ export function CategorySidebar() {
   const [hovered, setHovered] = useState<number | null>(null);
   const current = hovered !== null ? DEPARTMENTS[hovered] : null;
   return (
-    <aside className="relative hidden rounded-xl border border-slate-200 bg-white lg:block" aria-label="All categories" onMouseLeave={() => setHovered(null)}>
-      <h2 className="border-b border-slate-100 px-4 py-3 text-xs font-extrabold text-slate-900">All Categories</h2>
+    <aside className="relative z-30 hidden rounded-xl border border-[#3a4553] bg-[#232F3E] text-[#DDDDDD] lg:block" aria-label="All categories" onMouseLeave={() => setHovered(null)}>
+      <h2 className="rounded-t-xl border-b border-[#3a4553] bg-[#37475A] px-4 py-3 text-xs font-extrabold text-white">All Categories</h2>
       <ul className="py-1.5">
         {DEPARTMENTS.map((department, index) => (
           <li key={department.label} onMouseEnter={() => setHovered(index)}>
-            <Link href={department.href} className="flex items-center gap-2.5 px-4 py-2 text-[11px] font-semibold text-slate-700 transition hover:bg-primary-50 hover:text-primary-700">
+            <Link href={department.href} className="flex items-center gap-2.5 px-4 py-2 text-[11px] font-semibold text-[#DDDDDD] transition hover:bg-[#37475A] hover:text-white">
               <span className="text-base">{department.icon}</span>
               <span className="min-w-0 flex-1 truncate">{department.label}</span>
-              <MarketplaceIcon name="chevronRight" className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+              <MarketplaceIcon name="chevronRight" className="h-3.5 w-3.5 shrink-0 text-[#CCCCCC]" />
             </Link>
           </li>
         ))}
       </ul>
       {current && (
-        <div className="absolute left-full top-0 z-[85] ml-2 flex min-h-full w-[560px] gap-6 rounded-xl border border-slate-200 bg-white p-5 shadow-2xl" role="menu" aria-label={`${current.label} categories`}>
+        <div className="absolute left-full top-0 z-[85] ml-2 flex min-h-full w-[560px] gap-6 rounded-xl border border-[#3a4553] bg-[#232F3E] p-5 text-[#DDDDDD] shadow-2xl" role="menu" aria-label={`${current.label} categories`}>
           {current.columns.map(column => (
             <div key={column.heading} className="min-w-0 flex-1">
-              <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">{column.heading}</p>
+              <p className="text-[10px] font-black uppercase tracking-widest text-white">{column.heading}</p>
               <ul className="mt-2 space-y-1.5">
                 {column.items.map(([label, href]) => (
-                  <li key={label}><Link href={href} className="text-[11px] font-medium text-slate-600 transition hover:text-primary-700">{label}</Link></li>
+                  <li key={label}><Link href={href} className="text-[11px] font-medium text-[#DDDDDD] transition hover:text-white hover:underline">{label}</Link></li>
                 ))}
               </ul>
             </div>
           ))}
-          <div className="flex w-28 shrink-0 flex-col items-center justify-center gap-2 rounded-xl bg-gradient-to-br from-primary-700 to-primary-900 p-3 text-center text-white">
+          <div className="flex w-28 shrink-0 flex-col items-center justify-center gap-2 rounded-xl border border-[#3a4553] bg-[#131A22] p-3 text-center text-white">
             <span className="text-2xl">{current.icon}</span>
-            <span className="text-[9px] font-black uppercase tracking-widest">New Arrivals · Best Sellers · Wholesale Deals</span>
-            <Link href={current.href} className="rounded-lg bg-white px-3 py-1.5 text-[9px] font-bold text-primary-800">Shop {current.label}</Link>
+            <span className="text-[9px] font-black uppercase tracking-widest text-[#DDDDDD]">New Arrivals · Best Sellers · Wholesale Deals</span>
+            <Link href={current.href} className="rounded-lg border border-[#848688] bg-[#37475A] px-3 py-1.5 text-[9px] font-bold text-white transition-colors hover:bg-[#485769]">Shop {current.label}</Link>
           </div>
         </div>
       )}
