@@ -125,13 +125,22 @@ which order had to be voided. A single-row model could not express that without
 destroying history, and the fallback `INSERT` violated the unique constraint.
 
 The "sold twice" guarantee moved to a **partial** unique index, which Prisma's
-DSL cannot express and therefore lives only in the SQL migration:
+DSL cannot express. It is declared once, in
+`backend/src/utils/baselineDdl.ts` (`BASELINE_EXTRA_DDL`), and emitted by both the
+generated baseline and the module migration:
 
 ```sql
 CREATE UNIQUE INDEX "auction_winners_one_live"
   ON "auction_winners"("auction_id")
   WHERE "status" IN ('PENDING_PAYMENT', 'PAID');
 ```
+
+The generator derives the other 7,000+ statements from `schema.prisma`, but a
+partial index has no schema syntax, so `BASELINE_EXTRA_DDL` is the single source
+for it. `db:migrate:baseline --check` therefore fails if the baseline ever loses
+the index, and a database bootstrapped from the baseline alone still gets the
+invariant. Both statements use `IF NOT EXISTS`, so baseline + migration is a
+no-op.
 
 Consequences:
 

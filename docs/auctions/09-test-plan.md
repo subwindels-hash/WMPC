@@ -7,7 +7,7 @@ npm --prefix backend run db:generate:offline
 npm --prefix backend test -- auction
 ```
 
-`backend/tests/auction.test.ts` — **157 tests**, all green, no database or Redis
+`backend/tests/auction.test.ts` — **165 tests**, all green, no database or Redis
 required. The suite is intentionally built on:
 
 - the **pure decision functions** exported from `auction.service.ts`, and
@@ -39,6 +39,10 @@ audit).
 | 14a | Fallback writes a **new attempt row** | `winner fallback policy` | `auction_id` is not unique in schema or SQL; the `auction_winners_one_live` partial index is the real guard; `pickCurrentWinner` resolves PAID → newest PENDING_PAYMENT → newest |
 | 14b | Lapsed winner cannot resurrect their order | `winner fallback policy` | Expiry cancels the abandoned `PENDING` order, writes `order_status_history`, emits `admin_action` + `payment_expired` events |
 | 14c | A lapsed bidder is never re-offered the lot | `winner fallback policy` | Fallback query excludes bidders/bids whose earlier attempts are `EXPIRED`/`CANCELLED`, and never drops below the reserve |
+| 14d | Expiry records `WINNER_PAYMENT_EXPIRED` first | `winner fallback policy` | The sweep writes the lapse edge before the fallback edge, so a `PAYMENT_PENDING` auction never jumps straight to `ENDED_AWAITING_PAYMENT` |
+| 19a | Ending a sale ends the attempt | `cancellation + moderation audit` | Vendor cancel, admin cancel and dispute→`UNSOLD`/`CANCELLED` close the live attempt and void its `PENDING` order via one shared helper |
+| 19b | Unsupported resolutions are refused | `cancellation + moderation audit` | `SOLD` without a `PAID` attempt → `AUCTION_NOT_PAID`; `ENDED_AWAITING_PAYMENT` without a live attempt → `AUCTION_NO_LIVE_WINNER` |
+| 20a | A late payment cannot resurrect a dead sale | `financial integrity` | `reconcileAuctionOrderPayment` refuses `SOLD` from a closed state, emits `payment_after_auction_closed`, notifies the buyer about the refund |
 | 15 | Webhook retries don't duplicate | `payment idempotency` | `reconcileAuctionOrderPayment` early-returns unless `PAID`; order key derived from winner id |
 | 16 | Vendor cannot bid on own listing | `self-bid prevention` | `AUCTION_SELF_BID_FORBIDDEN`; Buy Now equivalent; self-purchase blocked |
 | 17 | Unauthorized users cannot modify | `authorization surface` | No status/bid/winner-writing route exists; admin routes role-guarded; vendor ownership re-checked in service |
@@ -81,8 +85,8 @@ audit).
 npm --prefix backend run db:generate:offline
 npm --prefix backend exec tsc -- --noEmit            # exit 0
 npm --prefix backend exec eslint src --ext .ts       # clean
-npm --prefix backend test -- auction                 # 157/157
-npm --prefix backend test                            # 2865 passed, 8 failed (6 pre-existing files)
+npm --prefix backend test -- auction                 # 165/165
+npm --prefix backend test                            # 2875 passed, 8 failed (6 pre-existing files)
 npm --prefix frontend exec tsc -- --noEmit           # exit 0
 npm --prefix frontend run lint                       # clean
 npm --prefix frontend run build                      # exit 0, all auction routes emitted
@@ -91,7 +95,7 @@ node scripts/docs-reference-check.mjs                # PASS
 
 ### Pre-existing failures (not caused by this module)
 
-Current result: **2865 passed | 8 failed | 287 skipped**, 6 failing files.
+Current result: **2875 passed | 8 failed | 287 skipped**, 6 failing files.
 
 All 8 are pre-existing and fail identically on the pre-auction tree (verified by
 stashing this work, running the suite and popping the stash):

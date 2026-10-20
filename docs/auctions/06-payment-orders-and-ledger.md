@@ -159,6 +159,38 @@ creates a `FraudAlert` for review — never an automatic ban.
 Money never moves outside the order/escrow/refund machinery, so disputes are ordinary
 order disputes with an auction-shaped audit trail on top.
 
+### 8.1 Ending a sale also ends the attempt that holds it
+
+Any path that ends a sale — winner payment expiry, vendor cancellation, admin
+cancellation, a dispute resolved to `UNSOLD`/`CANCELLED` — closes the live
+`PENDING_PAYMENT` attempt (`CANCELLED`, or `EXPIRED` when the *bidder* ran out of
+time) **and cancels any `PENDING` order that attempt created**.
+
+Both halves matter:
+
+- Without closing the attempt, the auction looks like it still has a winner
+  (`listMyBids` keeps saying "awaiting payment") and a later relist cannot create a
+  new live attempt — the `auction_winners_one_live` partial index rejects it.
+- Without voiding the order, the order stays payable through the ordinary order
+  payment path. Money would move for a sale that has already been cancelled or
+  re-offered. The status-history row names the bidder as `changed_by` (the column is
+  a non-nullable `Int` with no FK, so a system actor cannot be `NULL`).
+
+`CANCELLED` rather than `EXPIRED` is used when an operator or the vendor ends the
+sale, because `flagRepeatNonPayingBidder` counts `EXPIRED` rows and the bidder did
+nothing wrong.
+
+### 8.2 A late payment never resurrects a dead sale
+
+A gateway webhook can settle an order after the auction stopped accepting that sale.
+`reconcileAuctionOrderPayment` refuses the `SOLD` transition when
+`auctionTransitionAllowed(<current>, 'SOLD')` is false (e.g. the auction is
+`CANCELLED`), records `payment_after_auction_closed` on the auction with
+`reason: refund required`, and tells the customer a refund is coming. It does **not**
+flip the attempt to `PAID`. The money is real and must be refunded through the
+existing refund path — the auction row is never rewritten to pretend the sale was
+valid.
+
 ## 9. Reconciliation queries an operator should have
 
 ```sql

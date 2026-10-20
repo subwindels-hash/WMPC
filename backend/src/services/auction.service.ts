@@ -723,10 +723,14 @@ export async function cancelAuction(
         cancel_reason: reason,
       }),
     });
+    // A cancellation can land while a winner holds the lot (policy permits it
+    // after bids). Close that attempt and void its unpaid order, or the order
+    // would remain payable for an auction that no longer exists.
+    const closedAttempts = await closeLiveWinnerAttempt(tx, auction, 'Auction cancelled by the vendor — order voided');
     await recordAuctionEvent(tx, {
       auctionId, tenantId: auction.tenant_id ?? null, eventType: 'cancelled',
       actorId: vendorId, actorRole: 'VENDOR',
-      metadata: { reason, hadBids: hasBids, suspicious, ipAddress: meta?.ipAddress ?? null },
+      metadata: { reason, hadBids: hasBids, suspicious, closedWinnerAttempts: closedAttempts, ipAddress: meta?.ipAddress ?? null },
     });
     if (suspicious) {
       // Flag for admin review — a vendor cancelling a live auction
@@ -1753,6 +1757,8 @@ export async function finalizeWinnerPurchase(
  * with an auction link becomes PAID. Moves the auction to SOLD
  * and the winner to PAID. Idempotent.
  */
+const auctionStatusOf = (row: { status: string } | null): string => row?.status ?? 'UNKNOWN';
+
 export async function reconcileAuctionOrderPayment(orderId: number): Promise<boolean> {
   return withTenantContext(getServiceContext('auction.service'), async (tx) => {
     const order = await tx.order.findUnique({
@@ -1763,6 +1769,31 @@ export async function reconcileAuctionOrderPayment(orderId: number): Promise<boo
 
     const winner = await tx.auctionWinner.findUnique({ where: { id: order.auction_winner_id } });
     if (!winner || winner.status === 'PAID') return false;
+
+    // The order was paid, but the SALE may already be dead: the vendor or an
+    // admin can cancel after the winner opened a checkout, and an expired
+    // attempt's order is voided by the sweep. Flipping the auction to SOLD
+    // here would resurrect a cancelled sale and hide the fact that money has
+    // to be refunded. Refuse the transition and leave an operator-visible trail.
+    if (!auctionTransitionAllowed(auctionStatusOf(await tx.auction.findUnique({ where: { id: winner.auction_id }, select: { status: true } })), 'SOLD')) {
+      await recordAuctionEvent(tx, {
+        auctionId: winner.auction_id, tenantId: order.tenant_id ?? null,
+        eventType: 'payment_after_auction_closed', actorId: winner.bidder_id, actorRole: 'SYSTEM',
+        metadata: {
+          orderId, winnerId: winner.id, amount: Number(order.total_amount),
+          attemptStatus: winner.status,
+          reason: 'order paid after the auction stopped accepting this sale — refund required',
+        },
+      });
+      onPostCommit(async () => {
+        await notifyUserBestEffort(winner.bidder_id, {
+          type: 'MARKETPLACE', title: 'Payment received for a closed auction',
+          body: `We received your payment for auction #${winner.auction_id}, but that sale had already closed. Our team will contact you about a refund.`,
+          data: { auctionId: winner.auction_id, orderId, entityType: 'auction', entityId: winner.auction_id },
+        });
+      });
+      return false;
+    }
 
     await tx.auctionWinner.update({
       where: { id: winner.id },
@@ -1787,6 +1818,96 @@ export async function reconcileAuctionOrderPayment(orderId: number): Promise<boo
     });
     return true;
   });
+}
+
+// ------------------------------------------------------------------
+// Closing a live winner attempt outside the payment path
+//
+// Every path that ends a sale must close the attempt that holds it.
+// Otherwise a PENDING_PAYMENT row outlives the sale, `listMyBids` keeps
+// saying "awaiting payment", and a later relist cannot create a new live
+// attempt (the partial unique index would reject it).
+// ------------------------------------------------------------------
+
+/**
+ * Cancel a PENDING order created by a winner attempt that will never be paid.
+ *
+ * This is the difference between "the winner is late" and "the winner can
+ * still take an item that has already been re-offered or cancelled": an
+ * unpaid order left PENDING remains payable through the ordinary order
+ * payment path, which would move money for a dead sale.
+ */
+async function voidAttemptOrder(
+  tx: any,
+  attempt: { id: number; bidder_id: number; order_id?: number | null },
+  auctionId: number,
+  tenantId: number | null,
+  reason: string
+): Promise<number | null> {
+  if (!attempt.order_id) return null;
+  const abandoned = await tx.order.findUnique({
+    where: { id: attempt.order_id },
+    select: { id: true, status: true },
+  });
+  if (!abandoned || abandoned.status !== 'PENDING') return null;
+  const voided = await tx.order.updateMany({
+    where: { id: abandoned.id, status: 'PENDING' },
+    data: { status: 'CANCELLED', cancelled_at: new Date() },
+  });
+  if (voided.count === 0) return null;
+  await tx.orderStatusHistory.create({
+    data: withTenantId({
+      order_id: abandoned.id,
+      status: 'CANCELLED',
+      // The bidder's own account is the actor of record: their non-payment
+      // (or the operator's decision) caused the cancellation. The column is
+      // a non-nullable Int with no FK, so a system actor cannot be null.
+      changed_by: attempt.bidder_id,
+      note: reason,
+    }),
+  });
+  await recordAuctionEvent(tx, {
+    auctionId, tenantId, eventType: 'admin_action',
+    actorId: null, actorRole: 'SYSTEM',
+    metadata: { action: 'abandoned_order_cancelled', orderId: abandoned.id, winnerId: attempt.id },
+  });
+  return abandoned.id;
+}
+
+/**
+ * Close the attempt that currently holds the win.
+ *
+ * `CANCELLED` (not `EXPIRED`) is the right status when an operator or the
+ * vendor ends the sale: `flagRepeatNonPayingBidder` counts `EXPIRED` rows, and
+ * the bidder did nothing wrong. A `PAID` attempt is never touched here — money
+ * moved, and only the refund/dispute machinery may unwind that.
+ *
+ * Returns the ids it closed (empty when there was nothing live).
+ */
+async function closeLiveWinnerAttempt(
+  tx: any,
+  auction: { id: number; tenant_id?: number | null },
+  reason: string
+): Promise<number[]> {
+  const live = await tx.auctionWinner.findMany({
+    where: { auction_id: auction.id, status: { in: ['PENDING_PAYMENT', 'PAID'] } },
+    select: { id: true, status: true, bidder_id: true, order_id: true },
+  });
+  const closable = live.filter((w: any) => w.status === 'PENDING_PAYMENT');
+  if (closable.length === 0) return [];
+  await tx.auctionWinner.updateMany({
+    where: { id: { in: closable.map((w: any) => w.id) }, status: 'PENDING_PAYMENT' },
+    data: withTenantId({ status: 'CANCELLED', expired_at: new Date() }),
+  });
+  for (const w of closable) {
+    await voidAttemptOrder(tx, w, auction.id, auction.tenant_id ?? null, reason);
+    await recordAuctionEvent(tx, {
+      auctionId: auction.id, tenantId: auction.tenant_id ?? null,
+      eventType: 'winner_attempt_closed', actorId: null, actorRole: 'SYSTEM',
+      metadata: { winnerId: w.id, status: 'CANCELLED', reason },
+    });
+  }
+  return closable.map((w: any) => w.id);
 }
 
 // ------------------------------------------------------------------
@@ -1836,39 +1957,34 @@ export async function expireWinnerPayment(auctionId: number): Promise<ExpireWinn
     // Void any order this attempt created. Without this, the expired winner
     // could still pay their abandoned PENDING order later and take the item
     // that has since been offered to someone else.
-    if (winner.order_id) {
-      const abandoned = await tx.order.findUnique({
-        where: { id: winner.order_id },
-        select: { id: true, status: true },
-      });
-      if (abandoned && abandoned.status === 'PENDING') {
-        const voided = await tx.order.updateMany({
-          where: { id: abandoned.id, status: 'PENDING' },
-          data: { status: 'CANCELLED', cancelled_at: new Date() },
-        });
-        if (voided.count > 0) {
-          await tx.orderStatusHistory.create({
-            data: withTenantId({
-              order_id: abandoned.id,
-              status: 'CANCELLED',
-              // The winner's own account is the actor of record: their
-              // non-payment caused the cancellation.
-              changed_by: winner.bidder_id,
-              note: 'Auction winner did not pay before the deadline — order voided',
-            }),
-          });
-          await recordAuctionEvent(tx, {
-            auctionId, tenantId: auction.tenant_id ?? null, eventType: 'admin_action',
-            actorId: null, actorRole: 'SYSTEM',
-            metadata: { action: 'abandoned_order_cancelled', orderId: abandoned.id, winnerId: winner.id },
-          });
-        }
-      }
+    await voidAttemptOrder(
+      tx,
+      winner,
+      auctionId,
+      auction.tenant_id ?? null,
+      'Auction winner did not pay before the deadline — order voided'
+    );
+    // Record the lapse as its own status before anything is re-offered.
+    // This is the only legal edge out of BOTH source states (the auction may
+    // already be PAYMENT_PENDING when an abandoned gateway checkout lapses),
+    // and it keeps the state machine honest instead of jumping straight back
+    // to ENDED_AWAITING_PAYMENT for the next bidder.
+    if (!auctionTransitionAllowed(auction.status, 'WINNER_PAYMENT_EXPIRED')) {
+      throw createError(409, 'AUCTION_INVALID_TRANSITION', `Invalid transition ${auction.status} → WINNER_PAYMENT_EXPIRED`);
     }
+    await tx.auction.update({
+      where: { id: auctionId },
+      data: withTenantId({ status: 'WINNER_PAYMENT_EXPIRED' }),
+    });
     await recordAuctionEvent(tx, {
       auctionId, tenantId: auction.tenant_id ?? null, eventType: 'payment_expired',
       actorId: null, actorRole: 'SYSTEM',
-      metadata: { winnerId: winner.id, finalAmount: n2(winner.final_amount) },
+      metadata: {
+        winnerId: winner.id,
+        finalAmount: n2(winner.final_amount),
+        fromStatus: auction.status,
+        voidedOrderId: winner.order_id ?? null,
+      },
     });
     onPostCommit(() => notifyUserBestEffort(winner.bidder_id, {
       type: 'MARKETPLACE', title: 'Winning bid expired',
@@ -2138,9 +2254,11 @@ export async function adminCancelAuction(
       where: { id: auctionId },
       data: withTenantId({ status: 'CANCELLED', cancelled_at: new Date(), cancelled_by: adminId, cancel_reason: reason }),
     });
+    const closedAttempts = await closeLiveWinnerAttempt(tx, auction, 'Auction cancelled by an administrator — order voided');
     await recordAuctionEvent(tx, {
       auctionId, tenantId: auction.tenant_id ?? null, eventType: 'cancelled',
-      actorId: adminId, actorRole: 'ADMIN', metadata: { reason, ipAddress: meta?.ipAddress ?? null },
+      actorId: adminId, actorRole: 'ADMIN',
+      metadata: { reason, closedWinnerAttempts: closedAttempts, ipAddress: meta?.ipAddress ?? null },
     });
     const { recordAdminAudit } = await import('./adminAudit.service.js');
     await recordAdminAudit(adminId, 'AUCTION_CANCELLED', 'auction', auctionId, { reason, auctionId });
@@ -2163,13 +2281,37 @@ export async function adminResolveDispute(
     if (!auctionTransitionAllowed(auction.status, resolution.status)) {
       throw createError(409, 'AUCTION_INVALID_TRANSITION', `Resolution ${resolution.status} is not valid from DISPUTED`);
     }
+    // A resolution must leave the auction in a state that is actually
+    // reachable, not just graph-legal:
+    //  • SOLD requires money: a PAID attempt must exist. Marking SOLD from an
+    //    opinion would create a sold auction with no paid order — exactly the
+    //    P1 row the reconciliation query looks for.
+    //  • ENDED_AWAITING_PAYMENT requires someone who can actually pay. With no
+    //    live attempt the auction would wait forever (the sweep has nothing to
+    //    expire), so the admin must choose UNSOLD and relist instead.
+    const liveAttempts = await tx.auctionWinner.findMany({
+      where: { auction_id: auctionId, status: { in: ['PENDING_PAYMENT', 'PAID'] } },
+      select: { id: true, status: true },
+    });
+    if (resolution.status === 'SOLD' && !liveAttempts.some((w) => w.status === 'PAID')) {
+      throw createError(409, 'AUCTION_NOT_PAID', 'No paid winning bid exists for this auction — it cannot be resolved to SOLD');
+    }
+    if (resolution.status === 'ENDED_AWAITING_PAYMENT' && !liveAttempts.some((w) => w.status === 'PENDING_PAYMENT')) {
+      throw createError(409, 'AUCTION_NO_LIVE_WINNER', 'There is no winner waiting to pay — resolve to UNSOLD instead');
+    }
+    // Ending the sale voids everything still pending on it.
+    const closedAttempts =
+      resolution.status === 'UNSOLD' || resolution.status === 'CANCELLED'
+        ? await closeLiveWinnerAttempt(tx, auction, `Auction dispute resolved to ${resolution.status} — order voided`)
+        : [];
     const updated = await tx.auction.update({
       where: { id: auctionId },
       data: withTenantId({ status: resolution.status }),
     });
     await recordAuctionEvent(tx, {
       auctionId, tenantId: auction.tenant_id ?? null, eventType: 'dispute_resolved',
-      actorId: adminId, actorRole: 'ADMIN', metadata: { resolution: resolution.status, note: resolution.note },
+      actorId: adminId, actorRole: 'ADMIN',
+      metadata: { resolution: resolution.status, note: resolution.note, closedWinnerAttempts: closedAttempts },
     });
     const { recordAdminAudit } = await import('./adminAudit.service.js');
     await recordAdminAudit(adminId, 'AUCTION_DISPUTE_RESOLVED', 'auction', auctionId, { resolution: resolution.status, note: resolution.note });

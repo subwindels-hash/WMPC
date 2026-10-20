@@ -15353,3 +15353,14 @@ ALTER TABLE "auction_events" ADD CONSTRAINT "auction_events_auction_id_fkey" FOR
 ALTER TABLE "auction_watchers" ADD CONSTRAINT "auction_watchers_auction_id_fkey" FOREIGN KEY ("auction_id") REFERENCES "auctions" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "auction_watchers" ADD CONSTRAINT "auction_watchers_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- ------------------------------------------------------------
+-- Objects the Prisma DSL cannot express (declared in
+-- src/utils/baselineDdl.ts BASELINE_EXTRA_DDL). Without these the
+-- baseline alone would be missing real database invariants.
+-- ------------------------------------------------------------
+
+-- AuctionWinner: auction_winners_one_live
+CREATE UNIQUE INDEX IF NOT EXISTS "auction_winners_one_live"
+  ON "auction_winners"("auction_id")
+  WHERE "status" IN ('PENDING_PAYMENT', 'PAID');

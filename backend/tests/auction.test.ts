@@ -773,6 +773,19 @@ describe('one-sale-per-auction guarantees (spec §16.12)', () => {
     expect(model![1]).not.toMatch(/auction_id\s+Int\s+@unique/);
   });
 
+  it('the generated BASELINE also carries the partial index (baseline-only bootstraps)', () => {
+    // `prisma migrate deploy` applies the baseline and then the module
+    // migration, so the invariant exists either way. This asserts the stronger
+    // property: the derived baseline itself is not missing it, which matters
+    // for environments bootstrapped from the baseline alone.
+    const baseline = fs.readFileSync(
+      path.join(backendRoot, 'prisma/migrations/000000000000_baseline/migration.sql'),
+      'utf8'
+    );
+    expect(baseline).toContain('CREATE UNIQUE INDEX IF NOT EXISTS "auction_winners_one_live"');
+    expect(baseline).toMatch(/WHERE "status" IN \('PENDING_PAYMENT', 'PAID'\)/);
+  });
+
   it('at most ONE live attempt per auction is enforced by a partial unique index', () => {
     const sql = fs.readFileSync(
       path.join(backendRoot, 'prisma/migrations/20261020000000_auction_system/migration.sql'),
@@ -887,6 +900,25 @@ describe('winner payment fallback policy (spec §5 scenario E)', () => {
     expect(src).toContain('const candidates = await tx.auctionBid.findMany({');
     expect(src).toContain('const nextBid = candidates.find(');
     expect(src).toContain("c.bidder.account_status === 'ACTIVE'");
+  });
+
+  it('passes through WINNER_PAYMENT_EXPIRED before re-offering the lot', () => {
+    // The auction may already be PAYMENT_PENDING (abandoned gateway checkout).
+    // ENDED_AWAITING_PAYMENT is reachable from WINNER_PAYMENT_EXPIRED but NOT
+    // from PAYMENT_PENDING, so the sweep must record the lapse first.
+    expect(auctionTransitionAllowed('PAYMENT_PENDING', 'ENDED_AWAITING_PAYMENT')).toBe(false);
+    expect(auctionTransitionAllowed('PAYMENT_PENDING', 'WINNER_PAYMENT_EXPIRED')).toBe(true);
+    expect(auctionTransitionAllowed('ENDED_AWAITING_PAYMENT', 'WINNER_PAYMENT_EXPIRED')).toBe(true);
+    expect(auctionTransitionAllowed('WINNER_PAYMENT_EXPIRED', 'ENDED_AWAITING_PAYMENT')).toBe(true);
+    expect(auctionTransitionAllowed('WINNER_PAYMENT_EXPIRED', 'UNSOLD')).toBe(true);
+
+    const src = fs.readFileSync(path.resolve(__dirname, '../src/services/auction.service.ts'), 'utf8');
+    const expiry = src.slice(src.indexOf('export async function expireWinnerPayment'));
+    expect(expiry).toContain("auctionTransitionAllowed(auction.status, 'WINNER_PAYMENT_EXPIRED')");
+    // ...and the fallback/terminal writes come AFTER that transition.
+    expect(expiry.indexOf("status: 'WINNER_PAYMENT_EXPIRED'")).toBeLessThan(
+      expiry.indexOf("status: 'ENDED_AWAITING_PAYMENT'")
+    );
   });
 
   it('ships a customer-facing consent step for a fallback offer', () => {
@@ -1101,6 +1133,57 @@ describe('cancellation + moderation audit (spec §16.19)', () => {
   it('never lets an admin rewrite bid history — only status via a dispute', () => {
     // There is no code path that updates auction_bids.amount.
     expect(src).not.toMatch(/auctionBid\.update\(\{[\s\S]*?amount:/);
+  });
+
+  // ---- Ending a sale must also end the attempt that holds it ----------
+  // A live PENDING_PAYMENT attempt outliving its auction is not cosmetic:
+  // the unpaid order stays payable through the ordinary order path (money
+  // moves for a dead sale), and a later relist cannot create a new live
+  // attempt because the partial unique index would reject it.
+
+  it('closes the live winner attempt and voids its order on vendor cancel', () => {
+    const vendorCancel = src.slice(src.indexOf('export async function cancelAuction'), src.indexOf('export async function cancelAuction') + 4000);
+    expect(vendorCancel).toContain('closeLiveWinnerAttempt(tx, auction');
+    expect(vendorCancel).toContain('closedWinnerAttempts');
+  });
+
+  it('closes the live winner attempt on admin cancel too', () => {
+    const adminCancel = src.slice(src.indexOf('export async function adminCancelAuction'));
+    expect(adminCancel.slice(0, 2500)).toContain('closeLiveWinnerAttempt(tx, auction');
+  });
+
+  it('voids the unpaid order exactly once, from the shared helper', () => {
+    // One implementation, used by expiry and by every sale-ending path.
+    expect(src.match(/async function voidAttemptOrder\(/g)).toHaveLength(1);
+    expect(src).toContain("note: reason,");
+    expect(src).toContain("eventType: 'admin_action'");
+    const expiry = src.slice(src.indexOf('export async function expireWinnerPayment'));
+    expect(expiry).toContain('await voidAttemptOrder(');
+  });
+
+  it('refuses a dispute resolution that the data cannot support', () => {
+    expect(src).toContain("throw createError(409, 'AUCTION_NOT_PAID'");
+    expect(src).toContain("throw createError(409, 'AUCTION_NO_LIVE_WINNER'");
+    // SOLD needs a PAID attempt; ENDED_AWAITING_PAYMENT needs someone who can pay.
+    expect(src).toContain("resolution.status === 'SOLD' && !liveAttempts.some((w) => w.status === 'PAID')");
+    expect(src).toContain("resolution.status === 'ENDED_AWAITING_PAYMENT' && !liveAttempts.some((w) => w.status === 'PENDING_PAYMENT')");
+  });
+
+  it('closes pending attempts when a dispute resolves to UNSOLD or CANCELLED', () => {
+    expect(src).toContain("resolution.status === 'UNSOLD' || resolution.status === 'CANCELLED'");
+  });
+
+  it('never flips a dead sale back to SOLD when a late payment arrives', () => {
+    // The gateway can settle an order after the vendor/admin cancelled the
+    // auction. Marking SOLD there would resurrect the sale and hide a refund.
+    expect(src).toContain("eventType: 'payment_after_auction_closed'");
+    expect(src).toContain('refund required');
+    expect(src).toContain("auctionTransitionAllowed(auctionStatusOf(");
+    // The guard must run BEFORE the winner is marked PAID.
+    const reconcile = src.slice(src.indexOf('export async function reconcileAuctionOrderPayment'));
+    expect(reconcile.indexOf('payment_after_auction_closed')).toBeLessThan(
+      reconcile.indexOf("data: withTenantId({ status: 'PAID'")
+    );
   });
 });
 

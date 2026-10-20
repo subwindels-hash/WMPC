@@ -292,11 +292,21 @@ Body: `{ note }`. Moves the auction to `DISPUTED`, freezing automatic transition
 Allowed `status`: `SOLD`, `UNSOLD`, `CANCELLED`, `ENDED_AWAITING_PAYMENT`. **There is no
 way to name a winner.** See `04-state-machine.md` §5.
 
+Two preconditions keep a resolution from creating an unresolvable auction:
+
+| Resolution | Requires | Otherwise |
+|---|---|---|
+| `SOLD` | a `PAID` winning attempt (money actually arrived) | `409 AUCTION_NOT_PAID` |
+| `ENDED_AWAITING_PAYMENT` | a live `PENDING_PAYMENT` attempt (someone who can pay) | `409 AUCTION_NO_LIVE_WINNER` — resolve to `UNSOLD` and relist |
+| `UNSOLD` / `CANCELLED` | — | closes the live attempt (`CANCELLED`) and voids its unpaid order |
+
 ## 6. Error code index
 
 | Code | HTTP | Retryable |
 |---|---|---|
 | `AUCTION_NOT_FOUND` | 404 | no |
+| `AUCTION_NOT_PAID` | 409 | no |
+| `AUCTION_NO_LIVE_WINNER` | 409 | no |
 | `AUCTION_FORBIDDEN` | 403 | no |
 | `AUCTION_INVALID_STATE` / `AUCTION_INVALID_TRANSITION` | 409 | no |
 | `AUCTION_BID_TOO_LOW` | 409 | yes, with a higher amount |
