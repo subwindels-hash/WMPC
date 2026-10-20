@@ -45,9 +45,15 @@
 .cardActions { margin-top: auto; padding: 0 12px 12px; }
 .catalog { display: block; min-width: 0; }
 /* Product filters render as a straight horizontal bar directly below the catalog search form. */
-.filterBar { border: 1px solid var(--market-border, #e5e5e5); background: white; border-radius: var(--market-radius, 10px); box-shadow: var(--market-shadow); padding: 12px 16px 14px; margin-bottom: 16px; min-width: 0; }
+.filterBar { position: relative; border: 1px solid var(--market-border, #e5e5e5); background: white; border-radius: var(--market-radius, 10px); box-shadow: var(--market-shadow); padding: 12px 16px 14px; margin-bottom: 16px; min-width: 0; }
+.filterDetails { min-width: 0; }
 .filterSummary { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px; font-weight: 700; }
 .filterSummary::marker { color: var(--market-action, #c54300); }
+.filterSummary::-webkit-details-marker { display: none; }
+.filterChevron { flex: none; color: var(--market-muted, #646464); transition: transform 150ms ease; }
+.filterDetails[open] > .filterSummary .filterChevron { transform: rotate(180deg); }
+.filterClose { position: absolute; top: 9px; right: 10px; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; border: 1px solid var(--market-border, #e5e5e5); border-radius: 6px; background: white; color: var(--market-text, #242424); line-height: 1; }
+.filterClose:hover { border-color: var(--market-action, #c54300); background: #fff7f2; color: var(--market-action, #c54300); }
 .filterRow { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; margin-top: 10px; }
 .filterField { display: flex; flex-direction: column; gap: 5px; flex: 0 0 140px; min-width: 0; }
 .filterFieldWide { flex: 1 1 220px; max-width: 320px; }
