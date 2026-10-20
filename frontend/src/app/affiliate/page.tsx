@@ -42,15 +42,15 @@ export default function AffiliatePage() {
       eyebrow="Sell & Grow · Partner programme"
       actions={
         isAuthenticated ? (
-          <Link href="/products" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-primary-100">
+          <Link href="/products" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-[#E5E7EB]">
             Find products to promote
           </Link>
         ) : (
           <>
-            <Link href="/register" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-primary-100">
+            <Link href="/register" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-[#E5E7EB]">
               Join the programme
             </Link>
-            <Link href="/login?redirect=%2Faffiliate" className="rounded-lg bg-white/10 px-5 py-2.5 text-xs font-bold text-white ring-1 ring-white/20 transition hover:bg-white/20">
+            <Link href="/login?redirect=%2Faffiliate" className="rounded-lg bg-[#232F3E] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[#37475A]">
               Sign in
             </Link>
           </>
@@ -91,7 +91,7 @@ export default function AffiliatePage() {
                 <p className="text-sm font-extrabold text-slate-900">{category}</p>
                 <p className="text-[11px] text-slate-600">{copy}</p>
               </div>
-              <span className="rounded-full bg-primary-50 px-3 py-1 text-xs font-black text-primary-700">{rate}</span>
+              <span className="rounded-full bg-[#E5E7EB] px-3 py-1 text-xs font-black text-slate-700 ring-1 ring-slate-300">{rate}</span>
             </div>
           ))}
         </div>
@@ -112,7 +112,7 @@ export default function AffiliatePage() {
             <p className="text-xs font-extrabold">Understand your earnings</p>
             <p className="mt-0.5 text-[11px] text-slate-300">Review your referrals and earnings in your signed-in affiliate workspace.</p>
           </div>
-          <Link href={isAuthenticated ? '/affiliate' : '/register'} className="rounded-lg bg-white px-4 py-2 text-xs font-bold text-slate-950 hover:bg-primary-100">
+          <Link href={isAuthenticated ? '/affiliate' : '/register'} className="rounded-lg bg-white px-4 py-2 text-xs font-bold text-slate-950 hover:bg-[#E5E7EB]">
             {isAuthenticated ? 'View my links' : 'Create a free account'}
           </Link>
         </div>

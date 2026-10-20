@@ -21,7 +21,7 @@ export default function PublicFeaturePage({
   title,
   description,
   actions,
-  heroSurface = 'default',
+  // Keep the prop in the public type for page compatibility; shared public heroes are silver platform-wide.
   children,
 }: {
   path: string;
@@ -29,7 +29,7 @@ export default function PublicFeaturePage({
   title?: string;
   description?: string;
   actions?: ReactNode;
-  heroSurface?: 'default' | 'silver';
+  heroSurface?: 'silver';
   children?: ReactNode;
 }) {
   const { active } = useMarketplace();
@@ -37,7 +37,6 @@ export default function PublicFeaturePage({
   const resolvedTitle = title ?? page?.label ?? pageTitle(path);
   const resolvedDescription = description ?? page?.description ?? pageDescription(path);
   const group = page?.group;
-  const isSilver = heroSurface === 'silver';
   const related = page
     ? SITE_PAGES.filter((item) => item.group === page.group && item.href !== page.href && item.menu !== false && !item.authOnly).slice(0, 8)
     : [];
@@ -52,43 +51,39 @@ export default function PublicFeaturePage({
   return (
     <main className="bg-slate-50 text-slate-900">
       <section
-        className={
-          isSilver
-            ? 'relative overflow-hidden border-b border-[#9CA3AF] bg-[#C0C0C0] bg-[linear-gradient(135deg,#ECEFF3_0%,#C0C0C0_52%,#A8B0BA_100%)] text-[#131A22]'
-            : 'relative overflow-hidden border-b border-primary-950/20 bg-gradient-to-br from-slate-950 via-primary-950 to-primary-950 text-white'
-        }
+        className="relative overflow-hidden border-b border-[#9CA3AF] bg-[#C0C0C0] bg-[linear-gradient(135deg,#ECEFF3_0%,#C0C0C0_52%,#A8B0BA_100%)] text-[#131A22]"
       >
         <div
-          className={`pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full blur-3xl ${isSilver ? 'bg-white/60' : 'bg-primary-500/20'}`}
+          className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-white/60 blur-3xl"
           aria-hidden="true"
         />
         <div
-          className={`pointer-events-none absolute -bottom-28 left-1/3 h-64 w-64 rounded-full blur-3xl ${isSilver ? 'bg-slate-400/30' : 'bg-primary-500/10'}`}
+          className="pointer-events-none absolute -bottom-28 left-1/3 h-64 w-64 rounded-full bg-slate-400/30 blur-3xl"
           aria-hidden="true"
         />
         <div className="relative mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-14 lg:px-8">
           <nav
             aria-label="Breadcrumb"
-            className={`flex flex-wrap items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] ${isSilver ? 'text-[#232F3E]' : 'text-primary-300'}`}
+            className="flex flex-wrap items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#232F3E]"
           >
-            <Link href="/" className={`transition ${isSilver ? 'hover:text-black hover:underline' : 'hover:text-white'}`}>Home</Link>
-            <span aria-hidden="true" className={isSilver ? 'text-slate-600' : 'text-white/30'}>/</span>
+            <Link href="/" className="transition hover:text-black hover:underline">Home</Link>
+            <span aria-hidden="true" className="text-slate-600">/</span>
             {group && <span>{group}</span>}
-            <span aria-hidden="true" className={isSilver ? 'text-slate-600' : 'text-white/30'}>/</span>
-            <span className={isSilver ? 'text-[#131A22]' : 'text-slate-300'}>{resolvedTitle}</span>
+            <span aria-hidden="true" className="text-slate-600">/</span>
+            <span className="text-[#131A22]">{resolvedTitle}</span>
           </nav>
-          <p className={`mt-5 text-[11px] font-black uppercase tracking-[0.22em] ${isSilver ? 'text-[#232F3E]' : 'text-primary-300'}`}>
+          <p className="mt-5 text-[11px] font-black uppercase tracking-[0.22em] text-[#232F3E]">
             {eyebrow ?? `${group ?? 'WMPC'} · Global marketplace`}
           </p>
           <h1 className="mt-3 max-w-3xl text-3xl font-black tracking-tight sm:text-4xl lg:text-[2.65rem] lg:leading-[1.1]">
             {resolvedTitle}
           </h1>
-          <p className={`mt-4 max-w-2xl text-sm leading-6 ${isSilver ? 'text-[#232F3E]' : 'text-slate-300'}`}>{resolvedDescription}</p>
-          <div className={`mt-6 flex flex-wrap gap-2 text-[10px] font-bold ${isSilver ? 'text-[#131A22]' : 'text-slate-200'}`}>
-            <span className={`rounded-full px-3 py-1.5 ring-1 ${isSilver ? 'bg-white/75 ring-slate-400/60' : 'bg-white/10 ring-white/15'}`}>🛡️ Order support</span>
-            <span className={`rounded-full px-3 py-1.5 ring-1 ${isSilver ? 'bg-white/75 ring-slate-400/60' : 'bg-white/10 ring-white/15'}`}>🚚 Delivery options</span>
-            <span className={`rounded-full px-3 py-1.5 ring-1 ${isSilver ? 'bg-white/75 ring-slate-400/60' : 'bg-white/10 ring-white/15'}`}>⭐ Supplier information</span>
-            <span className={`rounded-full px-3 py-1.5 ring-1 ${isSilver ? 'bg-white/75 ring-slate-400/60' : 'bg-white/10 ring-white/15'}`}>🔒 Secure checkout</span>
+          <p className="mt-4 max-w-2xl text-sm leading-6 text-[#232F3E]">{resolvedDescription}</p>
+          <div className="mt-6 flex flex-wrap gap-2 text-[10px] font-bold text-[#131A22]">
+            <span className="rounded-full bg-white/75 px-3 py-1.5 ring-1 ring-slate-400/60">🛡️ Order support</span>
+            <span className="rounded-full bg-white/75 px-3 py-1.5 ring-1 ring-slate-400/60">🚚 Delivery options</span>
+            <span className="rounded-full bg-white/75 px-3 py-1.5 ring-1 ring-slate-400/60">⭐ Supplier information</span>
+            <span className="rounded-full bg-white/75 px-3 py-1.5 ring-1 ring-slate-400/60">🔒 Secure checkout</span>
           </div>
           {actions && <div className="mt-6 flex flex-wrap gap-3">{actions}</div>}
         </div>
@@ -113,7 +108,7 @@ export default function PublicFeaturePage({
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-xs font-semibold text-slate-700 transition hover:border-primary-300 hover:bg-primary-50 hover:text-primary-800"
+                  className="rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-xs font-semibold text-slate-700 transition hover:border-slate-400 hover:bg-[#E5E7EB] hover:text-slate-800"
                 >
                   {item.label}
                 </Link>
@@ -130,7 +125,7 @@ export default function PublicFeaturePage({
             </p>
           </div>
           <div className="mt-4 flex flex-wrap gap-2 sm:mt-0">
-            <Link href="/help" className="rounded-lg bg-white px-4 py-2 text-xs font-bold text-slate-950 hover:bg-primary-100">Help centre</Link>
+            <Link href="/help" className="rounded-lg bg-white px-4 py-2 text-xs font-bold text-slate-950 hover:bg-[#E5E7EB]">Help centre</Link>
             <Link href="/sell" className="rounded-lg bg-primary-600 px-4 py-2 text-xs font-bold text-white hover:bg-primary-700">Start selling</Link>
           </div>
         </section>

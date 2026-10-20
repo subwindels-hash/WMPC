@@ -73,7 +73,7 @@ export function CommerceHero({ config, loading = false }: { config?: CommerceHer
 
   return (
     <section
-      className="relative flex flex-col overflow-hidden rounded-2xl bg-slate-950 shadow-lg"
+      className="relative flex flex-col overflow-hidden rounded-2xl border border-[#9CA3AF] bg-[#C0C0C0] shadow-lg"
       aria-roledescription="carousel"
       aria-label="Marketplace campaigns"
       onMouseEnter={() => setPaused(true)}
@@ -82,30 +82,31 @@ export function CommerceHero({ config, loading = false }: { config?: CommerceHer
       onTouchEnd={onTouchEnd}
     >
       <Image src={slide.image} alt={`${slide.heading} — featured products from trusted WMPC sellers`} fill priority sizes="(max-width: 1024px) 100vw, 94vw" className="object-cover object-center" />
-      <div className="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-950/45 to-transparent" />
+      <div className="absolute inset-0 bg-gradient-to-r from-[#E5E7EB]/95 via-[#C0C0C0]/80 to-[#C0C0C0]/25" />
       <div className="relative z-10 flex min-h-[240px] flex-1 flex-col justify-center px-6 pb-12 pr-14 pt-10 sm:px-10 sm:py-12 sm:pr-16 lg:px-14">
         <div className="min-w-0 max-w-full sm:max-w-lg">
-          <p className="break-words text-[10px] font-black uppercase tracking-[0.25em] text-primary-300">{slide.eyebrow}</p>
-          <h1 className="mt-2 break-words text-xl font-black leading-[1.15] tracking-tight text-white sm:text-3xl lg:text-4xl">{slide.heading}</h1>
-          <p className="mt-3 max-w-full break-words text-xs leading-5 text-slate-200 sm:max-w-md sm:text-sm">{slide.description}</p>
+          <p className="break-words text-[10px] font-black uppercase tracking-[0.25em] text-[#374151]">{slide.eyebrow}</p>
+          <h1 className="mt-2 break-words text-xl font-black leading-[1.15] tracking-tight text-[#1F2937] sm:text-3xl lg:text-4xl">{slide.heading}</h1>
+          <p className="mt-3 max-w-full break-words text-xs leading-5 text-[#4B5563] sm:max-w-md sm:text-sm">{slide.description}</p>
           <Link href={slide.ctaUrl} className="mt-6 inline-flex max-w-full items-center gap-2 rounded-xl bg-white px-7 py-3 text-sm font-extrabold text-slate-900 shadow-lg transition hover:-translate-y-0.5 hover:bg-primary-50">{slide.ctaText}<MarketplaceIcon name="arrowRight" className="h-4 w-4" /></Link>
         </div>
       </div>
       {/* Arrows sit over the artwork's right edge, vertically centred, clear of the copy column. */}
       <div className="absolute right-3 top-1/2 z-20 flex -translate-y-1/2 flex-col gap-2">
-        <button onClick={() => setIndex(value => (value - 1 + slides.length) % slides.length)} aria-label="Previous campaign" className="flex h-9 w-9 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur transition hover:bg-black/60"><MarketplaceIcon name="chevronLeft" className="h-4 w-4" /></button>
-        <button onClick={() => setIndex(value => (value + 1) % slides.length)} aria-label="Next campaign" className="flex h-9 w-9 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur transition hover:bg-black/60"><MarketplaceIcon name="chevronRight" className="h-4 w-4" /></button>
-        <button onClick={() => setPaused(value => !value)} aria-label={paused ? 'Resume rotation' : 'Pause rotation'} className="flex h-9 w-9 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur transition hover:bg-black/60">{paused ? <MarketplaceIcon name="play" className="h-3.5 w-3.5" /> : <span className="flex gap-0.5"><span className="h-2.5 w-0.5 rounded bg-white" /><span className="h-2.5 w-0.5 rounded bg-white" /></span>}</button>
+        <button onClick={() => setIndex(value => (value - 1 + slides.length) % slides.length)} aria-label="Previous campaign" className="flex h-9 w-9 items-center justify-center rounded-full bg-white/80 text-[#1F2937] shadow-sm backdrop-blur transition hover:bg-white"><MarketplaceIcon name="chevronLeft" className="h-4 w-4" /></button>
+        <button onClick={() => setIndex(value => (value + 1) % slides.length)} aria-label="Next campaign" className="flex h-9 w-9 items-center justify-center rounded-full bg-white/80 text-[#1F2937] shadow-sm backdrop-blur transition hover:bg-white"><MarketplaceIcon name="chevronRight" className="h-4 w-4" /></button>
+        <button onClick={() => setPaused(value => !value)} aria-label={paused ? 'Resume rotation' : 'Pause rotation'} className="flex h-9 w-9 items-center justify-center rounded-full bg-white/80 text-[#1F2937] shadow-sm backdrop-blur transition hover:bg-white">{paused ? <MarketplaceIcon name="play" className="h-3.5 w-3.5" /> : <span className="flex gap-0.5"><span className="h-2.5 w-0.5 rounded bg-[#232F3E]" /><span className="h-2.5 w-0.5 rounded bg-[#232F3E]" /></span>}</button>
       </div>
-      <div className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 gap-2">{slides.map((_, dot) => <button key={dot} onClick={() => setIndex(dot)} aria-label={`Show campaign ${dot + 1}`} aria-current={dot === index ? 'true' : undefined} className={`h-1.5 rounded-full transition-all ${dot === index ? 'w-6 bg-primary-400' : 'w-1.5 bg-white/50'}`} />)}</div>
+      <div className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 gap-2">{slides.map((_, dot) => <button key={dot} onClick={() => setIndex(dot)} aria-label={`Show campaign ${dot + 1}`} aria-current={dot === index ? 'true' : undefined} className={`h-1.5 rounded-full transition-all ${dot === index ? 'w-6 bg-[#232F3E]' : 'w-1.5 bg-slate-500/45'}`} />)}</div>
     </section>
   );
 }
 
 const QUICK_CARDS: Array<{ icon: string; title: string; text: string; cta: string; href: string; className: string }> = [
-  { icon: '⚡', title: 'Deals of the Day', text: "Shop today's biggest savings.", cta: 'Shop Deals', href: '/products?deals=1', className: 'from-amber-100 to-orange-50 text-orange-900' },
-  { icon: '📱', title: 'Electronics', text: 'Upgrade your technology.', cta: 'Shop Electronics', href: '/search?q=electronics', className: 'from-primary-100 to-primary-50 text-primary-900' },
-  { icon: '👗', title: 'Fashion', text: 'Discover trending styles.', cta: 'Shop Fashion', href: '/search?q=fashion', className: 'from-primary-100 to-primary-50 text-primary-900' },
+  { icon: '⚡', title: 'Deals of the Day', text: "Shop today's biggest savings.", cta: 'Shop Deals', href: '/products?deals=1', className: 'from-[#E5E7EB] to-[#C0C0C0] text-[#1F2937]' },
+  { icon: '📱', title: 'Electronics', text: 'Upgrade your technology.', cta: 'Shop Electronics', href: '/search?q=electronics', className: 'from-[#F1F5F9] to-[#E5E7EB] text-[#1F2937]' },
+  { icon: '👗', title: 'Fashion', text: 'Discover trending styles.', cta: 'Shop Fashion', href: '/search?q=fashion', className: 'from-[#E5E7EB] to-[#C0C0C0] text-[#1F2937]' },
+
   { icon: '📍', title: 'Local Vendors', text: 'Shop businesses near you.', cta: 'Explore Nearby', href: '/store', className: 'from-emerald-100 to-teal-50 text-emerald-900' },
 ];
 
@@ -138,7 +139,7 @@ export function CommerceCategoryGrid({ categories, loading }: { categories: Home
       ) : categories.length ? (
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
           {categories.slice(0, 12).map((category, index) => (
-            <Link key={category.id} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} className={`group rounded-xl p-3.5 text-center ring-1 ring-slate-100 transition hover:-translate-y-0.5 hover:shadow-md ${index % 2 ? 'bg-gradient-to-b from-slate-50 to-primary-50/60' : 'bg-gradient-to-b from-primary-50/60 to-slate-50'}`}>
+            <Link key={category.id} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} className={`group rounded-xl p-3.5 text-center ring-1 ring-slate-100 transition hover:-translate-y-0.5 hover:shadow-md ${index % 2 ? 'bg-gradient-to-b from-slate-50 to-[#E5E7EB]/80' : 'bg-gradient-to-b from-[#E5E7EB]/80 to-slate-50'}`}>
               <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-white text-2xl shadow-sm ring-1 ring-slate-100 transition group-hover:scale-110">{category.icon || '◈'}</span>
               <strong className="mt-2 block truncate text-[10px] font-bold text-slate-800 group-hover:text-primary-700">{category.name}</strong>
               <span className="mt-0.5 block text-[8px] text-slate-400">{index % 3 === 0 ? 'Top deals' : index % 3 === 1 ? 'Trusted sellers' : 'New arrivals'}</span>

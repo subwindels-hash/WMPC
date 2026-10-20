@@ -76,7 +76,7 @@ export default function EnterpriseIamManager() {
           </div>
         </div>
       </div>
-      <div className="border rounded p-4 bg-primary-50 dark:bg-primary-900/10">
+      <div className="border rounded p-4 bg-[#E5E7EB] dark:bg-slate-800/60">
         <h4 className="font-semibold text-sm">SSO / SAML / OIDC / OAuth + RBAC + ABAC + PBAC + MFA + Device Trust + Session + Risk-Adaptive</h4>
         <div className="text-xs text-gray-600 mt-1">Extends RBAC into ABAC + PBAC, MFA, SSO SAML 2.0/OIDC/OAuth 2.0, identity federation, temporary/approval-based elevation, device trust, session mgmt, risk-based/adaptive authentication. Reuses Role/Permission/SsoConfig/DeviceFingerprint/LoginActivity/RefreshToken/ApiKey/OAuthApp. Pure deviceTrust score, elevation request, riskAdaptiveAuth risk factors new_device/new_location/velocity/failed_attempts → risk_score → ALLOW/REQUIRE_MFA/BLOCK.</div>
       </div>

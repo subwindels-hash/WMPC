@@ -110,13 +110,13 @@ const FOCUS_CONTENT: Record<Focus, { eyebrow: string; features: Array<[string, s
 export default function PlatformCapabilityPage({
   path,
   focus = 'operations',
-  heroSurface = 'default',
+  heroSurface = 'silver',
   featureOverride,
   workspace,
 }: {
   path: string;
   focus?: Focus;
-  heroSurface?: 'default' | 'silver';
+  heroSurface?: 'silver';
   featureOverride?: Array<[string, string]>;
   workspace?: ReactNode;
 }) {
@@ -125,8 +125,6 @@ export default function PlatformCapabilityPage({
   const description = page?.description ?? pageDescription(path);
   const content = FOCUS_CONTENT[focus];
   const features = featureOverride ?? content.features;
-  const isSilver = heroSurface === 'silver';
-
   return (
     <PublicFeaturePage
       path={path}
@@ -141,11 +139,7 @@ export default function PlatformCapabilityPage({
           </Link>
           <Link
             href="/all-pages"
-            className={
-              isSilver
-                ? 'rounded-lg bg-[#232F3E] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[#37475A]'
-                : 'rounded-lg bg-white/10 px-5 py-2.5 text-xs font-bold text-white ring-1 ring-white/20 transition hover:bg-white/20'
-            }
+            className="rounded-lg bg-[#232F3E] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[#37475A]"
           >
             Explore all capabilities
           </Link>
@@ -217,7 +211,7 @@ export default function PlatformCapabilityPage({
           </p>
         </div>
         <div className="mt-4 flex flex-wrap gap-2 sm:mt-0">
-          <Link href="/contact" className="rounded-lg bg-white px-4 py-2 text-xs font-bold text-slate-950 hover:bg-primary-100">Book a demo</Link>
+          <Link href="/contact" className="rounded-lg bg-white px-4 py-2 text-xs font-bold text-slate-950 hover:bg-[#E5E7EB]">Book a demo</Link>
           <Link href="/sell" className="rounded-lg bg-primary-600 px-4 py-2 text-xs font-bold text-white hover:bg-primary-700">Start selling</Link>
         </div>
       </section>

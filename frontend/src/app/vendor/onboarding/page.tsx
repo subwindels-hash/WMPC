@@ -75,7 +75,7 @@ function VendorOnboarding() {
         </div>
         <div className="mt-3 h-2 overflow-hidden rounded-full bg-gray-100"><div className="h-full bg-primary-600 transition-all" style={{ width: `${state?.progress_pct ?? 0}%` }} /></div>
         <ol className="mt-5 grid gap-3 sm:grid-cols-4">
-          {(state?.steps ?? []).map((step, index) => <li key={step.id} className={`rounded-lg border p-3 text-sm ${step.complete ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : state?.current_step === step.id ? 'border-primary-300 bg-primary-50' : 'border-gray-200 text-gray-500'}`}><span className="font-semibold">{step.complete ? '✓' : index + 1}. {step.label}</span></li>)}
+          {(state?.steps ?? []).map((step, index) => <li key={step.id} className={`rounded-lg border p-3 text-sm ${step.complete ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : state?.current_step === step.id ? 'border-slate-400 bg-[#E5E7EB]' : 'border-gray-200 text-gray-500'}`}><span className="font-semibold">{step.complete ? '✓' : index + 1}. {step.label}</span></li>)}
         </ol>
       </Card>
 

@@ -200,7 +200,7 @@ export default function DeliveryDashboard() {
               { label: 'Active Deliveries', value: loading ? '…' : String(activeJobs.length), icon: '🚚', color: 'bg-blue-50' },
               { label: 'Completed Today', value: loading ? '…' : String(completedToday), icon: '✅', color: 'bg-green-50' },
               { label: 'Needs Attention (Failed)', value: loading ? '…' : String(needsAttention), icon: '⚠️', color: 'bg-yellow-50' },
-              { label: 'Wallet Balance', value: wallet ? formatNaira(Number(wallet.availableBalance)) : '—', icon: '💰', color: 'bg-primary-50' },
+              { label: 'Wallet Balance', value: wallet ? formatNaira(Number(wallet.availableBalance)) : '—', icon: '💰', color: 'bg-[#E5E7EB]' },
             ].map((stat) => (
               <Card key={stat.label} className={`${stat.color} border-0`}>
                 <div className="flex items-center gap-3">

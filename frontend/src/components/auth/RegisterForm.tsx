@@ -127,7 +127,7 @@ export default function RegisterForm() {
                         onClick={() => setForm((p) => ({ ...p, roleName: value as any }))}
                         className={`p-3 rounded-lg border text-center transition-colors ${
                           form.roleName === value
-                            ? 'border-primary-500 bg-primary-50 text-primary-700'
+                            ? 'border-slate-500 bg-[#E5E7EB] text-slate-800'
                             : 'border-gray-200 hover:border-gray-300'
                         }`}
                       >

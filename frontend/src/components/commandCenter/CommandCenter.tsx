@@ -124,7 +124,7 @@ export default function CommandCenter() {
             <div className="text-gray-500">executiveSummary headlines the top KPIs; widgetLayout maps HEATMAP/MAP to 2-col spans.</div>
           </div>
         </div>
-        <div className="border rounded p-4 bg-amber-50 dark:bg-amber-900/10">
+        <div className="border rounded p-4 bg-[#E5E7EB] dark:bg-slate-800/60">
           <h4 className="font-semibold text-sm">Realtime Sources</h4>
           <div className="text-xs mt-2">BI Step 138 KPIs, Observability Step 148 health, Fraud Step 10 alerts, AI-SOC Step 127, Digital Twin Step 160 sims, Notification Center Step 152, API performance — all aggregated here, no duplicate telemetry stack. Predictive alerts via AI anomaly detection (Step 148).</div>
         </div>

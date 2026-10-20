@@ -87,7 +87,7 @@ export default function DigitalIdentityCenter() {
             {identities.length === 0 && <div className="text-gray-500">DigitalIdentity user_id/did unique/wallet_address/verification_level BASIC|VERIFIED|PREMIUM/credentials JSON — DID readiness (did:wmpc:…) + credential wallet. generateDid pure helper mints hashed DIDs.</div>}
           </div>
         </div>
-        <div className="border rounded p-4 bg-primary-50 dark:bg-primary-900/10">
+        <div className="border rounded p-4 bg-[#E5E7EB] dark:bg-slate-800/60">
           <h3 className="font-semibold">Verifiable Credentials — {vcs.length}</h3>
           <form onSubmit={issueVc} className="flex gap-2 mt-3 flex-wrap">
             <input className="border rounded p-2 w-16" value={userId} onChange={e => setUserId(e.target.value)} required />
@@ -120,7 +120,7 @@ export default function DigitalIdentityCenter() {
           <div className="text-xs mt-2">Root → issuer → subject at depths 0-2 (90/80/70) → <b>{chain.score}/100</b> — {chain.valid ? 'valid ✓' : 'invalid'}</div>
           <div className="text-gray-500 text-xs mt-1">trustChainScore decays trust by 0.9^depth; identity federation links Step 177 verification results + Step 167 certificates — one credential system.</div>
         </div>
-        <div className="border rounded p-4 bg-amber-50 dark:bg-amber-900/10">
+        <div className="border rounded p-4 bg-[#E5E7EB] dark:bg-slate-800/60">
           <h4 className="font-semibold text-sm">API Surface</h4>
           <div className="text-xs mt-2">POST /digital-identity/credentials|verifiable-credentials|wallets|trust-chains; existing /commerce-os/identities|credentials. Revocation: POST /verifiable-credentials/:id/revoke. Reuses Step 177 verification + Step 167 certificate logic — no second identity stack.</div>
         </div>

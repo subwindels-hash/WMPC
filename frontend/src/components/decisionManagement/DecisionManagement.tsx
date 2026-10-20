@@ -68,7 +68,7 @@ export default function DecisionManagement() {
           </div>
         </div>
       </div>
-      <div className="border rounded p-4 bg-primary-50 dark:bg-primary-900/10">
+      <div className="border rounded p-4 bg-[#E5E7EB] dark:bg-slate-800/60">
         <h4 className="font-semibold text-sm">Batch 2 — Decision Tree Walk &amp; Domain Coverage</h4>
         <div className="text-xs mt-2 space-y-1">
           <div>Table result: order ₦{orderValue} → <b>{res.action ? `${res.action.label} (fee ₦${res.action.fee})` : 'no match'}</b> — row {res.matchedRow} (evaluateDecisionTable)</div>

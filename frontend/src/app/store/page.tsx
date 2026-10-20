@@ -157,7 +157,7 @@ export default function StorePage() {
       path="/store"
       actions={
         <>
-          <Link href="/sell" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-primary-100">Open a store</Link>
+          <Link href="/sell" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-[#E5E7EB]">Open a store</Link>
           <Link href="/categories" className="rounded-lg bg-primary-600 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-primary-700">Browse categories</Link>
         </>
       }

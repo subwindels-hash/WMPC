@@ -30,7 +30,7 @@ export default function EventDetail({ event, initialTickets }: { event: EventIte
     <div className="space-y-6">
       {/* Header */}
       <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
-        <div className="h-56 bg-gradient-to-br from-primary-500 to-primary-800">
+        <div className="h-56 border-b border-[#9CA3AF] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_52%,#A8B0BA_100%)]">
           {event.cover_image_url && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={event.cover_image_url} alt={event.title} className="w-full h-full object-cover" />

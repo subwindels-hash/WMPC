@@ -55,7 +55,7 @@ export default function FoodVendorCard({ vendor }: { vendor: FoodVendor }) {
       aria-label={`${vendor.name} food vendor`}
       className="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-lg"
     >
-      <div className="relative h-20 bg-gradient-to-br from-amber-100 via-orange-50 to-rose-50">
+      <div className="relative h-20 border-b border-[#A8B0BA] bg-[linear-gradient(135deg,#F1F5F9_0%,#E5E7EB_55%,#C0C0C0_100%)]">
         <span
           className={`absolute left-3 top-3 inline-flex items-center gap-1 rounded-full px-2 py-1 text-[9px] font-black ${
             vendor.isOpen ? 'bg-emerald-600 text-white' : 'bg-slate-700 text-white'

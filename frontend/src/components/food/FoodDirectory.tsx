@@ -38,20 +38,20 @@ export default function FoodDirectory() {
 
   return (
     <main className="min-h-screen bg-[#f7f7fb]">
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#1c1917] via-[#292018] to-[#7c2d12] text-white">
-        <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-amber-400/20 blur-3xl" aria-hidden="true" />
-        <div className="pointer-events-none absolute -bottom-24 left-10 h-56 w-56 rounded-full bg-orange-500/20 blur-3xl" aria-hidden="true" />
+      <section className="relative overflow-hidden border-b border-[#9CA3AF] bg-[#C0C0C0] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_52%,#A8B0BA_100%)] text-[#1F2937]">
+        <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-white/60 blur-3xl" aria-hidden="true" />
+        <div className="pointer-events-none absolute -bottom-24 left-10 h-56 w-56 rounded-full bg-slate-400/30 blur-3xl" aria-hidden="true" />
         <div className="relative mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
-          <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-amber-300">
-            <Link href="/" className="hover:text-white">Home</Link>
-            <span aria-hidden="true" className="text-white/30">/</span>
-            <span className="text-slate-300">Food vendors</span>
+          <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#232F3E]">
+            <Link href="/" className="hover:text-black hover:underline">Home</Link>
+            <span aria-hidden="true" className="text-slate-600">/</span>
+            <span className="text-[#374151]">Food vendors</span>
           </nav>
-          <p className="mt-4 text-[10px] font-black uppercase tracking-[0.24em] text-amber-300">🍲 Quick food order</p>
+          <p className="mt-4 text-[10px] font-black uppercase tracking-[0.24em] text-[#374151]">🍲 Quick food order</p>
           <h1 className="mt-2 max-w-2xl text-3xl font-black tracking-tight sm:text-4xl">
             Order food from verified kitchens near you
           </h1>
-          <p className="mt-3 max-w-xl text-sm leading-6 text-slate-300">
+          <p className="mt-3 max-w-xl text-sm leading-6 text-[#4B5563]">
             Browse live menus, see prep times and ratings, and add dishes straight to your cart. Local delivery and
             secure checkout, protected by WMPC buyer protection.
           </p>

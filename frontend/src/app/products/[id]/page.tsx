@@ -302,8 +302,8 @@ export default function ProductDetailPage() {
 
             {/* Food attributes (Session 4 seam; full food system in Session 5) */}
             {foodAttrs && Object.keys(foodAttrs).length > 0 && (
-              <div className="rounded-lg border border-orange-200 bg-orange-50 p-3">
-                <p className="text-xs font-semibold text-orange-700 uppercase">Food details</p>
+              <div className="rounded-lg border border-[#A8B0BA] bg-[#E5E7EB] p-3">
+                <p className="text-xs font-semibold uppercase text-[#374151]">Food details</p>
                 <dl className="mt-2 grid grid-cols-2 gap-2 text-sm">
                   {Object.entries(foodAttrs).map(([k, v]) => (
                     <div key={k}>

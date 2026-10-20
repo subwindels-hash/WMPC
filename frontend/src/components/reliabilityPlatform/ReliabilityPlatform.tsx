@@ -63,7 +63,7 @@ export default function ReliabilityPlatform() {
           </div>
         </div>
       </div>
-      <div className="border rounded p-4 bg-primary-50 dark:bg-primary-900/10">
+      <div className="border rounded p-4 bg-[#E5E7EB] dark:bg-slate-800/60">
         <h4 className="font-semibold text-sm">Batch 2 — RCA Table &amp; Budget Consumption</h4>
         <div className="text-xs mt-2 space-y-1">
           <div>SLO {sloTarget}% vs observed {observed}% → consumed <b>{bc.consumedPct}%</b>, remaining <b>{bc.remainingPct}%</b> — <b>{errorBudgetStatus(bc.remainingPct)}</b> (budgetConsumption)</div>

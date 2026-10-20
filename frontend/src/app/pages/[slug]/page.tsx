@@ -68,18 +68,18 @@ function BlockRenderer({ block }: { block: PageBlock }) {
   switch (block.type) {
     case 'HERO':
       return (
-        <section className="rounded-2xl bg-gradient-to-br from-primary-600 to-primary-800 text-white p-10 text-center">
+        <section className="rounded-2xl border border-[#9CA3AF] bg-[#C0C0C0] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_52%,#A8B0BA_100%)] p-10 text-center text-[#1F2937]">
           <h2 className="text-3xl font-bold">{String(cfg.heading ?? '')}</h2>
-          {cfg.subheading ? <p className="mt-2 text-white/85">{String(cfg.subheading)}</p> : null}
-          {cfg.ctaLabel ? <span className="mt-4 inline-block rounded-lg bg-white text-primary-700 px-5 py-2 font-medium">{String(cfg.ctaLabel)}</span> : null}
+          {cfg.subheading ? <p className="mt-2 text-[#4B5563]">{String(cfg.subheading)}</p> : null}
+          {cfg.ctaLabel ? <span className="mt-4 inline-block rounded-lg bg-[#232F3E] px-5 py-2 font-medium text-white">{String(cfg.ctaLabel)}</span> : null}
         </section>
       );
     case 'TEXT':
       return <div className="prose prose-sm max-w-none whitespace-pre-wrap text-gray-700">{String(cfg.body ?? '')}</div>;
     case 'CTA':
       return (
-        <section className="rounded-xl border border-primary-200 bg-primary-50 p-6 flex items-center justify-between">
-          <p className="font-medium text-gray-800">{String(cfg.heading ?? '')}</p>
+        <section className="flex items-center justify-between rounded-xl border border-[#A8B0BA] bg-[#E5E7EB] p-6">
+          <p className="font-medium text-[#1F2937]">{String(cfg.heading ?? '')}</p>
           {cfg.ctaLabel ? <span className="rounded-lg bg-primary-600 text-white px-4 py-2 text-sm">{String(cfg.ctaLabel)}</span> : null}
         </section>
       );

@@ -139,7 +139,7 @@ export default function VendorSettlementEngine() {
           <button onClick={addAccount} className="mt-2 bg-black text-white px-2 rounded text-xs">+ Verified Bank Account</button>
           <div className="text-xs text-gray-500 mt-1">Accounts: {accounts.length} — bank details tokenized, never exposed in admin screens.</div>
         </div>
-        <div className="border rounded p-4 bg-amber-50 dark:bg-amber-900/10">
+        <div className="border rounded p-4 bg-[#E5E7EB] dark:bg-slate-800/60">
           <h3 className="font-semibold">Transfers: state machine + double-pay protection</h3>
           <div className="text-xs mt-2 space-y-1">
             <div>PENDING → ELIGIBLE → APPROVED → TRANSFER_CREATED → PROCESSING → <b>COMPLETED</b> (failure: FAILED/REQUIRES_REVIEW/REVERSED/CANCELLED/ON_HOLD)</div>

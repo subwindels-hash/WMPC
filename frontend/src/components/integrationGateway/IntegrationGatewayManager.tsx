@@ -74,7 +74,7 @@ export default function IntegrationGatewayManager() {
             {gateways.length === 0 && <div className="text-gray-500">ApiGateway name unique/endpoint/target_service/config rate_limit+auth jwt|key|none+cors+circuit_breaker/is_active. apiGatewayRouting builds the protected route; ApiLifecycle version/stage dev|staging|production|deprecated; ApiMarketplace name/pricing/is_public; ApiAnalytics calls_count/avg_latency/error_rate per period; ApiMonetization pricing_model free|paid|usage-based/price.</div>}
           </div>
         </div>
-        <div className="border rounded p-4 bg-primary-50 dark:bg-primary-900/10">
+        <div className="border rounded p-4 bg-[#E5E7EB] dark:bg-slate-800/60">
           <h3 className="font-semibold">Architecture Decision Records — {adrs.length}</h3>
           <form onSubmit={createAdr} className="flex gap-2 mt-3 flex-wrap">
             <input className="border rounded p-2 flex-1" value={adrTitle} onChange={e => setAdrTitle(e.target.value)} required />
@@ -97,7 +97,7 @@ export default function IntegrationGatewayManager() {
             <div className="text-gray-500">v2.1.0 PRODUCTION → deprecated? <b>{String(ls.isDeprecated)}</b> — lifecycleStage. WebhookGateway name/url/events/secret HMAC; EventStreaming topic/type/partitions/retention_days; ServiceMesh service_name/mesh_config (mTLS, canary weight); MessageBroker name/type redis|rabbitmq|kafka/config — reuses existing Redis+Bull/RabbitMQ, no second broker.</div>
           </div>
         </div>
-        <div className="border rounded p-4 bg-amber-50 dark:bg-amber-900/10">
+        <div className="border rounded p-4 bg-[#E5E7EB] dark:bg-slate-800/60">
           <h4 className="font-semibold text-sm">Future Cryptography (post-quantum readiness)</h4>
           <select className="border rounded p-2 mt-2 text-xs w-full" value={algorithm} onChange={e => setAlgorithm(e.target.value)}>{['RSA-2048','RSA-3072','ECDSA-P256','ML-DSA-65','ML-KEM-768','SLH-DSA-128s'].map(a => <option key={a} value={a}>{a}</option>)}</select>
           <div className={`text-xs mt-2 font-medium ${cq.shouldMigrate ? 'text-red-600' : 'text-green-600'}`}>

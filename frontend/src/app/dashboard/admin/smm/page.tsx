@@ -538,7 +538,7 @@ function SmmServiceManagement() {
                         return (
                           <label
                             key={mode}
-                            className={`block cursor-pointer rounded-lg border p-3 text-sm ${selected ? 'border-primary-500 bg-primary-50' : 'border-gray-200'} ${decision.allowed ? '' : 'opacity-70'}`}
+                            className={`block cursor-pointer rounded-lg border p-3 text-sm ${selected ? 'border-slate-500 bg-[#E5E7EB]' : 'border-gray-200'} ${decision.allowed ? '' : 'opacity-70'}`}
                           >
                             <input
                               type="radio"

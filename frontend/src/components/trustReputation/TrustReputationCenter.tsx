@@ -101,7 +101,7 @@ export default function TrustReputationCenter() {
           <h4 className="font-semibold text-sm">Reuse</h4>
           <div className="text-xs mt-2">Community reputation Step 168 (posts/likes/badges) feeds customer trust; Vendor SLA scoring (Step 83) feeds vendor trust; dispute outcomes from Step 5 disputes. No parallel reputation store — same discipline, more dimensions.</div>
         </div>
-        <div className="border rounded p-4 bg-amber-50 dark:bg-amber-900/10">
+        <div className="border rounded p-4 bg-[#E5E7EB] dark:bg-slate-800/60">
           <h4 className="font-semibold text-sm">API</h4>
           <div className="text-xs mt-2">POST /trust-reputation/scores|factors|adjustments|audit. factorImpact computes new score + direction; explainScore produces the human-readable breakdown; TrustScore upserts by entity.</div>
         </div>

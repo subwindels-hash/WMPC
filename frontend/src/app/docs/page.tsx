@@ -14,23 +14,23 @@ export const metadata: Metadata = pageMetadata('/docs', {
 export default function DocsPage() {
   return (
     <main className="bg-slate-50 text-slate-900">
-      <section className="relative overflow-hidden bg-gradient-to-br from-slate-950 via-primary-950 to-primary-950 text-white">
-        <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-primary-500/20 blur-3xl" aria-hidden="true" />
+      <section className="relative overflow-hidden border-b border-[#9CA3AF] bg-[#C0C0C0] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_52%,#A8B0BA_100%)] text-[#1F2937]">
+        <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-white/60 blur-3xl" aria-hidden="true" />
         <div className="relative mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
-          <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-primary-300">
-            <Link href="/" className="hover:text-white">Home</Link>
-            <span aria-hidden="true" className="text-white/30">/</span>
-            <span className="text-slate-300">Documentation</span>
+          <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#232F3E]">
+            <Link href="/" className="hover:text-black hover:underline">Home</Link>
+            <span aria-hidden="true" className="text-slate-600">/</span>
+            <span className="text-[#374151]">Documentation</span>
           </nav>
-          <p className="mt-5 text-[11px] font-black uppercase tracking-[0.22em] text-primary-300">Developer resources</p>
+          <p className="mt-5 text-[11px] font-black uppercase tracking-[0.22em] text-[#374151]">Developer resources</p>
           <h1 className="mt-3 max-w-3xl text-3xl font-black tracking-tight sm:text-4xl">WMPC documentation</h1>
-          <p className="mt-4 max-w-2xl text-sm leading-6 text-slate-300">
+          <p className="mt-4 max-w-2xl text-sm leading-6 text-[#4B5563]">
             Everything you need to build, integrate and operate on Windels Marketplace Community — from storefront and
             checkout flows to APIs, SDKs, security and platform operations.
           </p>
           <div className="mt-6 flex flex-wrap gap-2">
-            <Link href="/developer" className="rounded-lg bg-white px-4 py-2 text-xs font-bold text-slate-950 hover:bg-primary-100">Developer platform</Link>
-            <Link href="/documentation" className="rounded-lg bg-white/10 px-4 py-2 text-xs font-bold text-white ring-1 ring-white/20 hover:bg-white/20">Documentation library</Link>
+            <Link href="/developer" className="rounded-lg bg-white px-4 py-2 text-xs font-bold text-slate-950 hover:bg-[#E5E7EB]">Developer platform</Link>
+            <Link href="/documentation" className="rounded-lg bg-[#232F3E] px-4 py-2 text-xs font-bold text-white ring-1 ring-[#131A22]/20 hover:bg-[#37475A]">Documentation library</Link>
             <Link href="/contact" className="rounded-lg bg-primary-600 px-4 py-2 text-xs font-bold text-white hover:bg-primary-700">Talk to our team</Link>
           </div>
         </div>
@@ -51,7 +51,7 @@ export default function DocsPage() {
                 <li key={entry.slug}>
                   <Link
                     href={`/docs/${entry.slug}`}
-                    className="group flex h-full flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-primary-300 hover:bg-primary-50"
+                    className="group flex h-full flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-slate-400 hover:bg-[#E5E7EB]"
                   >
                     <span className="text-sm font-bold text-slate-900 group-hover:text-primary-800">{entry.title}</span>
                     <span className="mt-1.5 line-clamp-2 text-[11px] leading-5 text-slate-500">{entry.excerpt}</span>

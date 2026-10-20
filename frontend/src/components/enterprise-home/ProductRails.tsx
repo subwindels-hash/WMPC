@@ -53,7 +53,7 @@ function QuickView({ product, onClose }: { product: Product; onClose: () => void
           <p className="mt-1 text-[11px] font-semibold text-emerald-600">{Number(product.stock) > 0 ? product.flash_sale?.stock_remaining ? `Only ${product.flash_sale.stock_remaining} left at this price` : 'In stock' : 'Out of stock'}</p>
           <div className="mt-4 flex gap-2">
             <button onClick={add} disabled={Number(product.stock) <= 0} className="flex-1 rounded-xl bg-primary-700 px-4 py-3 text-xs font-extrabold text-white transition hover:bg-primary-900 disabled:bg-slate-300">Add to Cart</button>
-            <button onClick={() => { add(); router.push('/checkout'); }} disabled={Number(product.stock) <= 0} className="flex-1 rounded-xl border-2 border-primary-700 px-4 py-3 text-xs font-extrabold text-primary-700 transition hover:bg-primary-50 disabled:border-slate-200 disabled:text-slate-300">Buy Now</button>
+            <button onClick={() => { add(); router.push('/checkout'); }} disabled={Number(product.stock) <= 0} className="flex-1 rounded-xl border-2 border-primary-700 px-4 py-3 text-xs font-extrabold text-primary-700 transition hover:bg-[#E5E7EB] disabled:border-slate-200 disabled:text-slate-300">Buy Now</button>
           </div>
           <Link href={productHref(product)} className="mt-3 block text-center text-[11px] font-bold text-primary-700 underline-offset-2 hover:underline">View full details</Link>
         </div>
@@ -132,7 +132,7 @@ export function ProductRail({ title, subtitle, products, loading, href, icon, ba
         <div className="flex shrink-0 items-center gap-1.5">
           <button onClick={() => scroll(-1)} aria-label={`Scroll ${title} left`} className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 text-slate-600 transition hover:border-primary-300 hover:text-primary-700"><MarketplaceIcon name="chevronLeft" className="h-4 w-4" /></button>
           <button onClick={() => scroll(1)} aria-label={`Scroll ${title} right`} className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 text-slate-600 transition hover:border-primary-300 hover:text-primary-700"><MarketplaceIcon name="chevronRight" className="h-4 w-4" /></button>
-          <Link href={href} className="ml-1 rounded-full border border-primary-200 px-3 py-1.5 text-[10px] font-bold text-primary-700 transition hover:bg-primary-50">View All</Link>
+          <Link href={href} className="ml-1 rounded-full border border-primary-200 px-3 py-1.5 text-[10px] font-bold text-primary-700 transition hover:bg-[#E5E7EB]">View All</Link>
         </div>
       </div>
       {loading ? <ProductSkeletons /> : products.length ? (

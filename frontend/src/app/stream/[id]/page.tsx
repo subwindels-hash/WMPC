@@ -80,11 +80,11 @@ export default function StreamProductPage() {
       description="Watch live sessions and on-demand replays in high quality, with DRM protection and resume-where-you-left-off playback."
     >
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="flex aspect-video items-center justify-center bg-gradient-to-br from-slate-950 via-primary-950 to-primary-950 text-center text-white">
+        <div className="flex aspect-video items-center justify-center border-b border-[#9CA3AF] bg-[#C0C0C0] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_52%,#A8B0BA_100%)] text-center text-[#1F2937]">
           <div className="px-6">
             <span className="text-4xl" aria-hidden="true">🎬</span>
             <h2 className="mt-3 text-lg font-extrabold">{nextSession?.title ?? 'Streaming player'}</h2>
-            <p className="mx-auto mt-1 max-w-md text-xs text-slate-300">
+            <p className="mx-auto mt-1 max-w-md text-xs text-[#4B5563]">
               {nextSession?.scheduled_at
                 ? `Next session ${new Date(nextSession.scheduled_at).toLocaleString()}`
                 : 'This stream is not live right now. Replays are available below.'}
@@ -92,7 +92,7 @@ export default function StreamProductPage() {
             {nextSession?.replay_url ? (
               <a href={nextSession.replay_url} target="_blank" rel="noreferrer" className="mt-4 inline-block rounded-lg bg-white px-4 py-2 text-xs font-bold text-slate-950">Watch replay</a>
             ) : isAuthenticated ? (
-              <p className="mt-4 text-[11px] text-primary-200">Playback tracking is on — your position is saved automatically.</p>
+              <p className="mt-4 text-[11px] text-[#374151]">Playback tracking is on — your position is saved automatically.</p>
             ) : (
               <Link href={`/login?redirect=/stream/${id}`} className="mt-4 inline-block rounded-lg bg-primary-600 px-4 py-2 text-xs font-bold text-white hover:bg-primary-700">
                 Sign in to watch

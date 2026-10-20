@@ -22,7 +22,7 @@ export function CommerceTrust() {
       <p className="mx-auto mt-1 max-w-lg text-center text-[11px] text-slate-500">Every order is protected from click to delivery — so you can focus on finding what you love.</p>
       <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {TRUST_ITEMS.map(item => (
-          <Link key={item.title} href={item.href} className="group rounded-xl border border-slate-100 bg-slate-50/50 p-4 transition hover:-translate-y-0.5 hover:border-primary-300 hover:bg-primary-50/50">
+          <Link key={item.title} href={item.href} className="group rounded-xl border border-slate-100 bg-slate-50/50 p-4 transition hover:-translate-y-0.5 hover:border-slate-400 hover:bg-[#E5E7EB]/70">
             <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-lg shadow-sm ring-1 ring-slate-100 transition group-hover:scale-110">{item.icon}</span>
             <strong className="mt-2.5 block text-[11px] text-slate-900">{item.title}</strong>
             <span className="mt-0.5 block text-[9px] leading-4 text-slate-500">{item.text}</span>
@@ -59,7 +59,7 @@ export function CommerceDelivery() {
               </span>
             ))}
           </div>
-          <Link href="/delivery" className="mt-5 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-[11px] font-extrabold text-slate-900 transition hover:bg-primary-50">Track a Delivery<MarketplaceIcon name="arrowRight" className="h-4 w-4" /></Link>
+          <Link href="/delivery" className="mt-5 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-[11px] font-extrabold text-slate-900 transition hover:bg-[#E5E7EB]">Track a Delivery<MarketplaceIcon name="arrowRight" className="h-4 w-4" /></Link>
         </div>
         <div className="hidden rounded-2xl bg-white/5 p-6 text-center ring-1 ring-white/10 lg:block">
           <span className="text-4xl">🚚</span>

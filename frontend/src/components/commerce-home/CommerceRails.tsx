@@ -41,7 +41,7 @@ export function FlashDeals({ products, loading }: { products: Product[]; loading
             const claimed = Math.max(0, Math.min(1, 1 - remaining / Math.max(1, total)));
             const save = Number(product.price) > productPrice(product) ? Math.round(((Number(product.price) - productPrice(product)) / Number(product.price)) * 100) : 0;
             return (
-              <div key={product.id} className="min-w-[240px] shrink-0 snap-start rounded-xl border border-rose-100 bg-rose-50/40 p-3">
+              <div key={product.id} className="min-w-[240px] shrink-0 snap-start rounded-xl border border-[#A8B0BA] bg-[#E5E7EB]/70 p-3">
                 <div className="flex gap-3">
                   <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-white">
                     {productImage(product) ? <img src={productImage(product)} alt="" loading="lazy" className="h-full w-full object-contain p-1.5" /> : <span className="flex h-full items-center justify-center text-2xl">🛍️</span>}
@@ -67,7 +67,7 @@ export function FlashDeals({ products, loading }: { products: Product[]; loading
             );
           })}
         </div>
-      ) : <div className="rounded-xl bg-rose-50 py-12 text-center"><span className="text-3xl">⚡</span><p className="mt-2 text-xs font-bold text-slate-700">No active flash sales right now</p><p className="text-[10px] text-slate-500">Vendors launch flash-sale campaigns from their dashboards.</p></div>}
+      ) : <div className="rounded-xl bg-[#E5E7EB] py-12 text-center"><span className="text-3xl">⚡</span><p className="mt-2 text-xs font-bold text-slate-700">No active flash sales right now</p><p className="text-[10px] text-slate-500">Vendors launch flash-sale campaigns from their dashboards.</p></div>}
     </section>
   );
 }
@@ -81,7 +81,7 @@ export function CommerceBestSellers({ products, loading }: { products: Product[]
           <h2 className="flex items-center gap-2 text-sm font-extrabold text-slate-900">🏆 Best Sellers</h2>
           <p className="mt-0.5 text-[10px] text-slate-500">The most purchased products on WMPC, ranked by sales and ratings.</p>
         </div>
-        <Link href="/products?sort=best-selling" className="shrink-0 rounded-full border border-primary-200 px-3 py-1.5 text-[10px] font-bold text-primary-700 transition hover:bg-primary-50">See More</Link>
+        <Link href="/products?sort=best-selling" className="shrink-0 rounded-full border border-primary-200 px-3 py-1.5 text-[10px] font-bold text-primary-700 transition hover:bg-[#E5E7EB]">See More</Link>
       </div>
       {loading ? <ProductSkeletons count={6} /> : sorted.length ? (
         <div className="flex snap-x gap-3 overflow-x-auto pb-1">{sorted.slice(0, 10).map((product, index) => <EnterpriseProductCard key={product.id} product={product} rank={index + 1} />)}</div>
@@ -114,11 +114,11 @@ export function CommerceNewArrivals({ products, loading }: { products: Product[]
           <h2 className="flex items-center gap-2 text-sm font-extrabold text-slate-900">🆕 New Arrivals</h2>
           <p className="mt-0.5 text-[10px] text-slate-500">Freshly listed products from verified sellers.</p>
         </div>
-        <Link href="/products?sort=newest" className="shrink-0 rounded-full border border-primary-200 px-3 py-1.5 text-[10px] font-bold text-primary-700 transition hover:bg-primary-50">View All</Link>
+        <Link href="/products?sort=newest" className="shrink-0 rounded-full border border-primary-200 px-3 py-1.5 text-[10px] font-bold text-primary-700 transition hover:bg-[#E5E7EB]">View All</Link>
       </div>
       <div className="mb-3 flex gap-1.5 overflow-x-auto pb-0.5">
         {NEW_ARRIVAL_FILTERS.map(item => (
-          <button key={item} onClick={() => setFilter(item)} aria-pressed={filter === item} className={`shrink-0 rounded-full px-3 py-1.5 text-[10px] font-bold transition ${filter === item ? 'bg-primary-700 text-white' : 'bg-slate-100 text-slate-600 hover:bg-primary-100 hover:text-primary-800'}`}>{item}</button>
+          <button key={item} onClick={() => setFilter(item)} aria-pressed={filter === item} className={`shrink-0 rounded-full px-3 py-1.5 text-[10px] font-bold transition ${filter === item ? 'bg-primary-700 text-white' : 'bg-slate-100 text-slate-600 hover:bg-[#E5E7EB] hover:text-primary-800'}`}>{item}</button>
         ))}
       </div>
       {loading ? <ProductSkeletons count={6} /> : filtered.length ? (
@@ -137,13 +137,13 @@ export function CommerceTrending({ products, searches, loading }: { products: Pr
           <h2 className="flex items-center gap-2 text-sm font-extrabold text-slate-900">🔥 Trending Now</h2>
           <p className="mt-0.5 text-[10px] text-slate-500">Products gaining popularity from views, buys and wishlists.</p>
         </div>
-        <Link href="/products?sort=trending" className="shrink-0 rounded-full border border-primary-200 px-3 py-1.5 text-[10px] font-bold text-primary-700 transition hover:bg-primary-50">See More</Link>
+        <Link href="/products?sort=trending" className="shrink-0 rounded-full border border-primary-200 px-3 py-1.5 text-[10px] font-bold text-primary-700 transition hover:bg-[#E5E7EB]">See More</Link>
       </div>
       {searches.length > 0 && (
         <div className="mb-3 flex flex-wrap items-center gap-1.5">
           <span className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Popular searches</span>
           {searches.slice(0, 6).map(search => (
-            <Link key={search} href={`/search?q=${encodeURIComponent(search)}`} className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-600 transition hover:bg-primary-100 hover:text-primary-800">{search}</Link>
+            <Link key={search} href={`/search?q=${encodeURIComponent(search)}`} className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-600 transition hover:bg-[#E5E7EB] hover:text-primary-800">{search}</Link>
           ))}
         </div>
       )}

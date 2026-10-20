@@ -67,7 +67,7 @@ export default function FutureReadyStandards() {
           <div className="text-xs mt-2">Required bodies: <b>{gate.bodies.map(b => b.replace(/_/g, ' ')).join(', ') || '—'}</b> (quorum {gate.quorum})</div>
           <div className={`text-xs mt-1 font-medium ${eligible.eligible ? 'text-green-600' : 'text-amber-600'}`}>{eligible.eligible ? '✓ ' : '✗ '}{eligible.reason}</div>
         </div>
-        <div className="border rounded p-4 bg-amber-50 dark:bg-amber-900/10">
+        <div className="border rounded p-4 bg-[#E5E7EB] dark:bg-slate-800/60">
           <h3 className="font-semibold">Backward-Compatibility Rule</h3>
           <div className="text-xs mt-2">Any future build must reuse existing stacks — wallet/ledger (Steps 8–9), search (171), calendar (173), streaming (20), messaging (126/188), certificates (167) — never a parallel stack. Additions stay modular/optional/backward-compatible per spec.</div>
         </div>

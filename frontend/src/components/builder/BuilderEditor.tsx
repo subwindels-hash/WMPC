@@ -177,7 +177,7 @@ export default function BuilderEditor({ initialTree, widgets, onChange, canWrite
                     draggable
                     onDragStart={() => { dragType.current = widget.type; dragNodeId.current = null; }}
                     onClick={() => addWidget(widget.type)}
-                    className="flex flex-col items-center gap-1 rounded-lg border border-gray-200 p-2 text-center text-[11px] hover:border-primary-400 hover:bg-primary-50"
+                    className="flex flex-col items-center gap-1 rounded-lg border border-gray-200 p-2 text-center text-[11px] hover:border-slate-400 hover:bg-[#E5E7EB]"
                     title={`${widget.label} — drag onto the canvas`}
                   >
                     <span className="text-base">{widget.icon}</span>
@@ -467,7 +467,7 @@ function CanvasNode({ node, device, selectedId, widgets, onSelect, onDropWidget,
         onSelect(node.id);
       }}
       style={inlineStylesFor(node, device)}
-      className={`relative ${isSelected ? 'outline outline-2 outline-primary-500' : 'hover:outline hover:outline-1 hover:outline-primary-200'} ${over ? 'bg-primary-50' : ''}`}
+      className={`relative ${isSelected ? 'outline outline-2 outline-primary-500' : 'hover:outline hover:outline-1 hover:outline-primary-200'} ${over ? 'bg-[#E5E7EB]' : ''}`}
     >
       {isSelected && (
         <span className="pointer-events-none absolute -top-5 left-0 z-10 rounded bg-primary-600 px-1.5 py-0.5 text-[10px] text-white">
@@ -488,7 +488,7 @@ function LayerTree({ node, selectedId, onSelect, depth }: { node: BuilderNode; s
       <button
         type="button"
         onClick={() => onSelect(node.id)}
-        className={`block w-full truncate rounded px-1 py-0.5 text-left text-xs ${node.id === selectedId ? 'bg-primary-100 text-primary-800' : 'text-gray-600 hover:bg-gray-100'}`}
+        className={`block w-full truncate rounded px-1 py-0.5 text-left text-xs ${node.id === selectedId ? 'bg-[#E5E7EB] text-slate-800' : 'text-gray-600 hover:bg-gray-100'}`}
         style={{ paddingLeft: 4 + depth * 10 }}
       >
         {node.type}

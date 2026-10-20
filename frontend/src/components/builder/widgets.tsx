@@ -152,7 +152,7 @@ function MenuLink({ item, showIcons, heading = false }: { item: MenuNode; showIc
       className={heading ? 'text-sm font-semibold text-gray-900' : 'text-sm text-gray-700 hover:text-primary-700'}
     >
       {showIcons && item.props?.icon ? `${item.props.icon} ` : ''}{item.props?.label ?? 'Untitled'}
-      {item.props?.badge && <span className="ml-1 rounded bg-primary-100 px-1.5 text-xs text-primary-700">{item.props.badge}</span>}
+      {item.props?.badge && <span className="ml-1 rounded bg-[#E5E7EB] px-1.5 text-xs text-slate-700 ring-1 ring-slate-300">{item.props.badge}</span>}
     </Link>
   );
 }
@@ -401,7 +401,7 @@ export const WIDGET_RENDERERS: Record<string, Renderer> = {
   cart: () => <Link href="/cart" className="wb-btn inline-flex rounded-lg border border-gray-300 px-4 py-2 text-sm">View cart</Link>,
   mini_cart: () => <Link href="/cart" className="inline-flex items-center gap-1 text-sm text-gray-700">🛒 Cart</Link>,
   coupon: ({ node }) => (
-    <div className="rounded-lg border border-dashed border-primary-400 bg-primary-50 p-3 text-sm">
+    <div className="rounded-lg border border-dashed border-slate-400 bg-[#E5E7EB] p-3 text-sm">
       <p className="font-semibold text-primary-800">{prop(node, 'label', 'Use code')} {prop(node, 'code', '')}</p>
       {prop(node, 'description', '') && <p className="text-primary-700">{prop(node, 'description', '')}</p>}
     </div>
@@ -656,7 +656,7 @@ export const WIDGET_RENDERERS: Record<string, Renderer> = {
     <div>
       <Link href={prop(node, 'href', '#')} className="text-sm font-medium text-gray-800 hover:text-primary-700">
         {prop(node, 'icon', '')} {prop(node, 'label', '')}
-        {prop(node, 'badge', '') && <span className="ml-1 rounded bg-primary-100 px-1.5 text-xs text-primary-700">{prop(node, 'badge', '')}</span>}
+        {prop(node, 'badge', '') && <span className="ml-1 rounded bg-[#E5E7EB] px-1.5 text-xs text-slate-700 ring-1 ring-slate-300">{prop(node, 'badge', '')}</span>}
       </Link>
       {children && <div className="mt-2 space-y-1">{children}</div>}
     </div>

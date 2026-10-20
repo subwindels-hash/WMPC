@@ -111,7 +111,7 @@ export default function CourseDetailPage() {
                           {lesson.duration_min ? <span className="ml-2 text-[10px] text-slate-400">{lesson.duration_min} min</span> : null}
                         </span>
                         <span className="flex shrink-0 gap-1.5">
-                          {lesson.quiz && <span className="rounded bg-primary-50 px-1.5 py-0.5 text-[9px] font-bold text-primary-700">Quiz</span>}
+                          {lesson.quiz && <span className="rounded bg-[#E5E7EB] px-1.5 py-0.5 text-[9px] font-bold text-slate-700 ring-1 ring-slate-300">Quiz</span>}
                           {lesson.assignment && <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[9px] font-bold text-amber-700">Assignment</span>}
                           <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-semibold text-slate-500">
                             {lesson.video_url ? 'Video' : lesson.audio_url ? 'Audio' : 'Reading'}

@@ -104,7 +104,7 @@ export default function GovernanceRepository() {
             {schemas.length === 0 && <div className="text-gray-500">MetadataSchema entity_type/name/fields JSON/version + MetadataField schema_id/name/field_type/required/validation — validateMetadata enforces required fields. DDD domain map + bounded contexts + glossary live in the ArchitectureDecision repository (POST /intelligence/adr).</div>}
           </div>
         </div>
-        <div className="border rounded p-4 bg-primary-50 dark:bg-primary-900/10">
+        <div className="border rounded p-4 bg-[#E5E7EB] dark:bg-slate-800/60">
           <h3 className="font-semibold">Policies (Enterprise Audit & Compliance Center) — {policies.length}</h3>
           <form onSubmit={createPolicy} className="flex gap-2 mt-3 flex-wrap">
             <input className="border rounded p-2 flex-1" value={policyName} onChange={e => setPolicyName(e.target.value)} required />
@@ -142,7 +142,7 @@ export default function GovernanceRepository() {
             <div className="text-gray-500">Sop title/category/steps JSON; ComplianceChecklist regulation GDPR|CCPA|NDPR|LGPD|PCI-DSS|SOC2|ISO27001/items/status — complianceSummary aggregates; audit readiness via RegulatoryAuditTrail Step 166 + Step 147.</div>
           </div>
         </div>
-        <div className="border rounded p-4 bg-amber-50 dark:bg-amber-900/10">
+        <div className="border rounded p-4 bg-[#E5E7EB] dark:bg-slate-800/60">
           <h4 className="font-semibold text-sm">Technology Radar</h4>
           <form onSubmit={addRadar} className="flex gap-1 mt-2 flex-wrap text-xs">
             <input className="border rounded p-2 flex-1" value={radarName} onChange={e => setRadarName(e.target.value)} required />

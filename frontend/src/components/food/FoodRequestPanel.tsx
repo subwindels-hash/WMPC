@@ -117,10 +117,10 @@ export default function FoodRequestPanel({
   return (
     <section
       aria-labelledby="food-request-heading"
-      className="overflow-hidden rounded-2xl border border-amber-200 bg-white shadow-sm"
+      className="overflow-hidden rounded-2xl border border-[#A8B0BA] bg-white shadow-sm"
     >
-      <div className="border-b border-amber-100 bg-gradient-to-r from-amber-50 via-orange-50 to-white px-5 py-4">
-        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-amber-700">🍲 Custom food request</p>
+      <div className="border-b border-[#A8B0BA] bg-[linear-gradient(135deg,#F1F5F9_0%,#E5E7EB_55%,#C0C0C0_100%)] px-5 py-4">
+        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#374151]">🍲 Custom food request</p>
         <h2 id="food-request-heading" className="mt-1 text-lg font-extrabold text-slate-900">
           Not on the menu? Ask {vendorName} to cook it
         </h2>

@@ -127,7 +127,7 @@ export default function UnifiedCommerceEngine() {
           </div>
           <div className="text-xs text-gray-600 dark:text-gray-400 mt-2">Vendor • Catalog • Categories • Orders • Wallet • Ledger • Escrow • Payments • Taxes • Coupons • Affiliate • AI Search • Analytics • Notifications • Reviews • Permissions • Audit Logs — every Product Type adds only its specialized functionality.</div>
         </div>
-        <div className="border rounded p-4 bg-amber-50 dark:bg-amber-900/10">
+        <div className="border rounded p-4 bg-[#E5E7EB] dark:bg-slate-800/60">
           <h3 className="font-semibold">Product-Type Distribution + GMV</h3>
           <div className="mt-2 text-xs space-y-1 max-h-40 overflow-auto">
             {dist.map(d => <div key={d.product_type} className="flex justify-between"><span>{d.product_type}</span><span className="text-gray-500">{d.count} ({d.pct}%)</span></div>)}

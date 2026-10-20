@@ -43,6 +43,21 @@ const config: Config = {
           800: '#b44d12',
           900: '#8d2b0b',
         },
+        // Neutral metallic palette for page heroes and other large surfaces.
+        // Orange remains available for WMPC brand accents and actions; silver
+        // is the platform-wide treatment for former brownish-orange surfaces.
+        silver: {
+          50: '#F8FAFC',
+          100: '#F1F5F9',
+          200: '#E5E7EB',
+          300: '#D1D5DB',
+          400: '#C0C0C0',
+          500: '#A8B0BA',
+          600: '#6B7280',
+          700: '#4B5563',
+          800: '#374151',
+          900: '#1F2937',
+        },
         // Semantic status palettes (STEP 211/227 component library) —
         // mirrored into design tokens by scripts/generate-tokens.mjs.
         danger: {

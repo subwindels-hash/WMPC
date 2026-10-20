@@ -152,7 +152,7 @@ export default function ChatWindow({ recipientId }: { recipientId?: number | nul
             <button
               key={conv.id}
               onClick={() => openConversation(conv)}
-              className={`w-full text-left p-3 border-b border-gray-50 hover:bg-gray-50 ${active?.id === conv.id ? 'bg-primary-50' : ''}`}
+              className={`w-full text-left p-3 border-b border-gray-50 hover:bg-gray-50 ${active?.id === conv.id ? 'bg-[#E5E7EB]' : ''}`}
             >
               <div className="text-sm font-medium truncate">{otherParticipantName(conv)}</div>
               <div className="text-xs text-gray-500 truncate">{conv.messages?.[0]?.body || 'No messages yet'}</div>
@@ -166,7 +166,7 @@ export default function ChatWindow({ recipientId }: { recipientId?: number | nul
 
       {/* Messages */}
       <div className="min-w-0 flex-1 flex flex-col">
-        {recipient && <div className="border-b border-neutral-200 bg-orange-50 p-3"><p className="mb-2 text-xs">Start a direct inquiry with the selected supplier.</p><button disabled={starting} onClick={startInquiry} className="rounded bg-orange-800 px-3 py-2 text-xs font-semibold text-white">{starting ? 'Opening…' : 'Start supplier inquiry'}</button>{inquiryError && <p role="alert" className="mt-2 text-xs text-red-700">{inquiryError}</p>}</div>}
+        {recipient && <div className="border-b border-[#A8B0BA] bg-[#E5E7EB] p-3"><p className="mb-2 text-xs">Start a direct inquiry with the selected supplier.</p><button disabled={starting} onClick={startInquiry} className="rounded bg-orange-800 px-3 py-2 text-xs font-semibold text-white">{starting ? 'Opening…' : 'Start supplier inquiry'}</button>{inquiryError && <p role="alert" className="mt-2 text-xs text-red-700">{inquiryError}</p>}</div>}
         {!active ? (
           <div className="flex-1 flex items-center justify-center text-gray-400">
             Select a conversation to start chatting

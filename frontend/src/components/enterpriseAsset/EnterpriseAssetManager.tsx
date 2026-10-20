@@ -105,7 +105,7 @@ export default function EnterpriseAssetManager() {
             <div className="text-gray-500">assetUtilization(capacity, load) → utilizationPct/underutilized/overCapacity; AssetAssignment NEW|GOOD|FAIR|POOR|DAMAGED condition tracking.</div>
           </div>
         </div>
-        <div className="border rounded p-4 bg-amber-50 dark:bg-amber-900/10">
+        <div className="border rounded p-4 bg-[#E5E7EB] dark:bg-slate-800/60">
           <h4 className="font-semibold text-sm">Audits</h4>
           <div className="text-xs mt-2">conductAudit(assetId, findings) → AssetAudit PERIODIC|SURPRISE|DISPOSAL with findings JSON; auditScore: each critical -40, each high -15 — needsAction if critical {'>'} 0.</div>
         </div>

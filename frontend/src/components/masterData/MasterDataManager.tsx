@@ -100,7 +100,7 @@ export default function MasterDataManager() {
           <h4 className="font-semibold text-sm">Merge Workflow</h4>
           <div className="text-xs mt-2">MdmMergeRequest primary_id/secondary_id/merged_fields/status PENDING→APPROVED→COMPLETED; mergePlan keeps primary fields, flags conflicts; approveMerge promotes golden fields + marks secondary MERGED + closes duplicates — full audit trail.</div>
         </div>
-        <div className="border rounded p-4 bg-amber-50 dark:bg-amber-900/10">
+        <div className="border rounded p-4 bg-[#E5E7EB] dark:bg-slate-800/60">
           <h4 className="font-semibold text-sm">Lineage & Sync</h4>
           <div className="text-xs mt-2">external_refs tracks source systems (ERP/CRM via Step 144); data stewardship validation rules; ERP/CRM sync keeps golden records authoritative — no parallel customer/vendor tables.</div>
         </div>

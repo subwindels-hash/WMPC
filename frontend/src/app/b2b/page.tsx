@@ -29,8 +29,8 @@ export default function B2BPage() {
       path="/b2b"
       actions={
         <>
-          <Link href="/contact" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-primary-100">Request a quote</Link>
-          <Link href="/products?wholesale=1" className="rounded-lg bg-white/10 px-5 py-2.5 text-xs font-bold text-white ring-1 ring-white/20 transition hover:bg-white/20">Browse wholesale</Link>
+          <Link href="/contact" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-[#E5E7EB]">Request a quote</Link>
+          <Link href="/products?wholesale=1" className="rounded-lg bg-[#232F3E] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[#37475A]">Browse wholesale</Link>
         </>
       }
     >

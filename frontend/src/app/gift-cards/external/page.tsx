@@ -97,7 +97,7 @@ function ExternalGiftCardBrowser() {
       </div>
 
       {!isAuthenticated && (
-        <div className="rounded-xl border border-primary-200 bg-primary-50 p-4 text-sm text-primary-900">
+        <div className="rounded-xl border border-[#A8B0BA] bg-[#E5E7EB] p-4 text-sm text-[#1F2937]">
           <strong className="font-extrabold">Browse freely — sign in to buy.</strong>{' '}
           <a href="/login?redirect=%2Fgift-cards%2Fexternal" className="font-bold underline">Sign in</a> or{' '}
           <a href="/register" className="font-bold underline">create a free account</a> to purchase and store gift cards securely.
@@ -155,7 +155,7 @@ function ExternalGiftCardBrowser() {
                   key={d.id}
                   disabled={Boolean(buying[p.id])}
                   onClick={() => buy(p, Number(d.amount))}
-                  className="text-xs border border-primary-300 text-primary-700 rounded-lg px-2.5 py-1.5 hover:bg-primary-50 disabled:opacity-50"
+                  className="text-xs border border-primary-300 text-primary-700 rounded-lg px-2.5 py-1.5 hover:bg-[#E5E7EB] disabled:opacity-50"
                 >
                   {buying[p.id] ? '…' : fmt(d.customer_price, d.currency)}
                 </button>
