@@ -91,13 +91,18 @@ masked bids, `payment_deadline`, and (for the winner) `winner` with the order id
                       "is_winning_bid": true }],
     "winner": { "id": 1, "status": "PENDING_PAYMENT", "final_amount": 50000,
                 "payment_deadline": "2026-10-23T18:00:00.000Z",
-                "order_id": null, "is_mine": true }
+                "order_id": null, "is_mine": true, "fallback_accepted": false }
   }
 }
 ```
 
 `winner` never contains `bidder_id`. Identity is scoped to the caller as `is_mine`,
 so no account id ever leaves the server.
+
+`winner.fallback_accepted` is present **only when `is_mine` is true**, and reports
+whether the Scenario E consent step is already recorded. The pay page uses it so a
+reload does not re-ask for consent the server has already accepted; `/pay` enforces the
+same flag (`AUCTION_FALLBACK_NOT_ACCEPTED`).
 
 `bid_history[].status` is one of `ACTIVE | OUTBID | CANCELLED` — the schema enum has no
 `WON` (see `02-data-model-and-migrations.md` §1). "This bid won" is the derived

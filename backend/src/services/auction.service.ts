@@ -966,6 +966,8 @@ export function decorateAuctionView(
   // The winner row carries `bidder_id`, which is an account id. Nobody but
   // staff may receive one, so it is replaced by a scoped boolean.
   const currentWinner = pickCurrentWinner<any>(auction.winners);
+  const winnerIsMine =
+    viewerUserId != null && (currentWinner as { bidder_id?: number } | null)?.bidder_id === viewerUserId;
   const winner = currentWinner
     ? {
         id: currentWinner.id,
@@ -973,7 +975,13 @@ export function decorateAuctionView(
         status: currentWinner.status,
         payment_deadline: currentWinner.payment_deadline,
         order_id: currentWinner.order_id ?? null,
-        is_mine: viewerUserId != null && (currentWinner as { bidder_id?: number }).bidder_id === viewerUserId,
+        is_mine: winnerIsMine,
+        // Only the offer holder learns whether the consent step is already
+        // recorded — the pay page reads this after a reload instead of
+        // re-asking for consent that the server has already accepted.
+        ...(winnerIsMine
+          ? { fallback_accepted: (currentWinner as { fallback_offered?: boolean }).fallback_offered === true }
+          : {}),
       }
     : null;
 

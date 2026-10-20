@@ -111,6 +111,11 @@ until the offer has been accepted, so the panel is the UI for a server rule. Han
 that code by reopening the consent panel (and refetching) rather than showing a raw
 error.
 
+Consent is stored server-side, so the panel must not come back on reload. Seed the
+page's `offerAccepted` state from `winner.fallback_accepted` (present only when
+`winner.is_mine`) on every fetch, and keep the local flag for the optimistic update
+after `POST /accept-fallback`.
+
 ## 5. Realtime
 
 ```ts

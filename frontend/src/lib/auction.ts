@@ -86,6 +86,12 @@ export interface AuctionView {
     payment_deadline: string;
     order_id: number | null;
     is_mine: boolean;
+    /**
+     * Present only when `is_mine` is true: whether the fallback consent step
+     * (Scenario E) is already recorded server-side. The payment form must not
+     * reopen the consent panel after a reload when this is true.
+     */
+    fallback_accepted?: boolean;
   } | null;
   product: {
     id: number;

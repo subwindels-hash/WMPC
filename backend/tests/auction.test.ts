@@ -849,6 +849,18 @@ describe('public auction view (spec §3)', () => {
       NOW
     );
     expect(asWinner.winner.is_mine).toBe(true);
+
+    // Consent state (Scenario E) is the offer holder's business only, and it
+    // must reach the pay page so a reload does not re-ask an accepted offer.
+    expect(asStranger.winner).not.toHaveProperty('fallback_accepted');
+    expect(asWinner.winner.fallback_accepted).toBe(false); // not yet accepted
+    const accepted = { ...winnerRow, fallback_offered: true };
+    const asAccepted = decorateAuctionView(
+      { ...auction({ current_price: 52_000, current_bid_id: 5, status: 'ENDED_AWAITING_PAYMENT' }), product, bids: [], winners: [accepted], watchers: [] },
+      999,
+      NOW
+    );
+    expect(asAccepted.winner.fallback_accepted).toBe(true);
   });
 
   it('tells the viewer whether they are already watching', () => {

@@ -66,6 +66,11 @@ export default function AuctionDetailPage() {
     endsAtRef.current = new Date(next.ends_at).getTime();
     syncedAtRef.current = Date.now();
     setRemainingMs(next.time_remaining_ms);
+    // Consent is recorded server-side. After a reload the panel stays closed
+    // because the server — not this tab's state — remembers the acceptance.
+    if (next.winner?.is_mine && next.winner.fallback_accepted === true) {
+      setOfferAccepted(true);
+    }
   }, []);
 
   const load = useCallback(async () => {
