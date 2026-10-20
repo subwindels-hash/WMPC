@@ -219,15 +219,14 @@ export default function GlobalMenu() {
             </span>
           </button>
 
-          {/* The panel needs an opaque, Tailwind-generated dark background:
-              `bg-slate-950/98` is not on the default opacity scale, so it
-              emitted no CSS and the panel rendered transparent over the
-              light page (light text on light background). `calc()` also
-              needs whitespace around `+` — `_` lets Tailwind emit it. */}
+          {/* Keep the opaque panel absolutely anchored within the menu-button
+              wrapper at every breakpoint. `bg-slate-950/98` is not on
+              Tailwind's default opacity scale, so it emitted no CSS and the
+              panel rendered transparent over the light page. */}
           {open && (
             <nav
               id={panelId}
-              className="fixed inset-x-2 top-[calc(var(--wmpc-announcement-height,2.25rem)_+_5.2rem)] z-[90] max-h-[78vh] overflow-y-auto rounded-2xl border border-white/15 bg-slate-950 p-5 text-slate-100 shadow-2xl shadow-black/50 sm:inset-x-4 lg:absolute lg:inset-x-auto lg:left-0 lg:top-full lg:mt-2 lg:w-[min(1180px,calc(100vw-3rem))]"
+              className="absolute left-0 top-full z-[90] mt-2 max-h-[78vh] w-[calc(100vw_-_1.5rem)] max-w-[1180px] overflow-y-auto rounded-2xl border border-white/15 bg-slate-950 p-5 text-slate-100 shadow-2xl shadow-black/50 sm:w-[calc(100vw_-_2.5rem)] lg:w-[min(1180px,calc(100vw_-_4rem))]"
               aria-label="All marketplace pages"
             >
               <div className="mb-4 flex items-center justify-between">

@@ -36,6 +36,22 @@ describe('GlobalMenu three-line mega menu', () => {
     expect(screen.queryByRole('navigation', { name: 'All marketplace pages' })).toBeNull();
   });
 
+  it('pins the mega-menu panel to the hamburger trigger at every breakpoint', async () => {
+    render(<GlobalMenu />);
+    const button = screen.getByRole('button', { name: 'Open menu' });
+    fireEvent.click(button);
+
+    const panel = screen.getByRole('navigation', { name: 'All marketplace pages' });
+    expect(button.parentElement).toContainElement(panel);
+    expect(panel).toHaveClass('absolute', 'left-0', 'top-full');
+    expect(panel).not.toHaveClass('fixed');
+
+    // Let the lazy catalog request settle so React's async update stays inside
+    // Testing Library's act boundary.
+    fireEvent.click(screen.getByRole('button', { name: 'Show products for Shop all products' }));
+    expect(await screen.findByRole('link', { name: 'Ankara Bag' })).toBeTruthy();
+  });
+
   it('no longer renders an "All pages" button beside Join free', () => {
     render(<GlobalMenu />);
     expect(screen.queryByRole('button', { name: /All pages/ })).toBeNull();
