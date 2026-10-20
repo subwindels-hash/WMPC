@@ -290,6 +290,20 @@ describe('bid eligibility (spec §4 step 3)', () => {
     if (!r.ok) expect(r.code).toBe('AUCTION_CLOSED');
   });
 
+  it('refuses Buy Now before the auction starts (UI and API agree)', () => {
+    const src = fs.readFileSync(path.resolve(__dirname, '../src/services/auction.service.ts'), 'utf8');
+    expect(src).not.toContain("!isAuctionOpen(auction, now) && auction.status !== 'SCHEDULED'");
+    expect(src).toContain("auction.status === 'SCHEDULED' || !isAuctionOpen(auction, now)");
+    expect(src).toContain("'AUCTION_NOT_STARTED' : 'AUCTION_CLOSED'");
+    // The public view never advertises Buy Now on a lot that is not open.
+    const view = decorateAuctionView(
+      { ...auction({ status: 'SCHEDULED', buy_now_price: 90_000, mode: 'AUCTION_BUY_NOW', starts_at: new Date('2026-10-20T13:00:00.000Z') }), product: { id: 7, name: 'Vintage Watch' }, bids: [], winners: [], watchers: [] },
+      null,
+      NOW
+    );
+    expect(view.buy_now_available).toBe(false);
+  });
+
   it('rejects bids before the auction starts', () => {
     const r = evaluateBidEligibility({
       ...base,

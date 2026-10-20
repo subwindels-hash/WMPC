@@ -131,8 +131,15 @@ Body: `{ idempotencyKey? }`. Locked, single-winner, produces an
 `AuctionWinner(PENDING_PAYMENT)` with `final_amount = buy_now_price × quantity` and
 moves the auction to `ENDED_AWAITING_PAYMENT`.
 
+Buy Now follows the same window as bidding: it is available only while the auction is
+`ACTIVE`/`ENDING` inside `starts_at … ends_at`. A `SCHEDULED` lot answers
+`AUCTION_NOT_STARTED`, so a crafted request cannot buy stock the vendor has not
+released yet (the UI already hides the button, because `buy_now_available` is false
+unless the auction is open).
+
 Errors: `AUCTION_BUY_NOW_NOT_ALLOWED`, `AUCTION_BUY_NOW_UNAVAILABLE`,
-`AUCTION_SELF_PURCHASE_FORBIDDEN`, `AUCTION_CLOSED`, `AUCTION_INSUFFICIENT_STOCK`.
+`AUCTION_SELF_PURCHASE_FORBIDDEN`, `AUCTION_CLOSED`, `AUCTION_NOT_STARTED`,
+`AUCTION_INSUFFICIENT_STOCK`.
 
 ### `POST /auctions/:id/pay`
 

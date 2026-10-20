@@ -1316,8 +1316,16 @@ export async function buyNow(auctionId: number, buyerId: number, meta: PlaceBidM
     if (auction.mode !== 'AUCTION_BUY_NOW' || !auction.buy_now_price || !auction.buy_now_available) {
       throw createError(409, 'AUCTION_BUY_NOW_UNAVAILABLE', 'Buy Now is not available on this auction');
     }
-    if (!isAuctionOpen(auction, now) && auction.status !== 'SCHEDULED') {
-      throw createError(409, 'AUCTION_CLOSED', 'This auction has ended');
+    // Buy Now follows the same window as bidding: the lot is not for sale
+    // before its announced start. The UI already hides the button then
+    // (`buy_now_available` is false unless the auction is open), so allowing it
+    // here would let a crafted request buy stock the vendor had not released.
+    if (auction.status === 'SCHEDULED' || !isAuctionOpen(auction, now)) {
+      throw createError(
+        409,
+        auction.status === 'SCHEDULED' ? 'AUCTION_NOT_STARTED' : 'AUCTION_CLOSED',
+        auction.status === 'SCHEDULED' ? 'This auction has not started yet' : 'This auction has ended'
+      );
     }
     if (auction.vendor_id === buyerId) {
       throw createError(403, 'AUCTION_SELF_PURCHASE_FORBIDDEN', 'You cannot Buy Now your own auction listing');
