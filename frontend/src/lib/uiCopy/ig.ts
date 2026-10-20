@@ -579,4 +579,137 @@ Currency\tEgo
 Language and currency\tAsụsụ na ego
 Use device settings\tJiri ntọala ngwaọrụ
 Detected from your device\tAchọpụtara site na ngwaọrụ gị
+Back to top	Laghachi n’elu
+Get to Know Us	Mata banyere anyị
+Make Money with Us	Kpata ego n’aka anyị
+Let Us Help You	Ka anyị nyere gị aka
+Nigeria · Global	Naịjirịa · Ụwa niile
+Electronics	Ngwa eletrọnịkị
+Fashion	Ejiji
+Home & Kitchen	Ụlọ na kichin
+Beauty & Personal Care	Mma na nlekọta ahụ
+Sports & Outdoors	Egwuregwu
+Books & Media	Akwụkwọ na mgbasa ozi
+Automotive	Ụgbọala
+Baby & Kids	Ụmụaka
+Become a supplier	Bụrụ onye nkwọnye
+Product catalog	Ndepụta ngwaahịa
+Supplier stores	Ụlọ ahịa ndị nkwọnye
+Sourcing workspace	Ebe ịzụ ahịa nnukwu
+Shipping information	Ozi mbupu
+Returns & disputes	Nweghachi na esemokwu
+Contact support	Kpọtụrụ nkwado
+Payment information	Ozi ịkwụ ụgwọ
+Terms of use	Usoro ojiji
+All marketplace channels	Ụzọ ahịa niile
+Text, voice & photo search	Ọchịchọ ederede na olu
+Tailored product picks	Ngwaahịa ahọpụtara
+Farm & poultry marketplace	Ahịa anụ ụlọ na ọkụkọ
+Flexible payment plans	Atụmatụ ịkwụ ụgwọ dị mfe
+Book pros & appointments	Tinye oge maka ndị ọkachamara
+Regional & partner stores	Ụlọ ahịa mpaghara
+Multi-airline fare bookings	Ịzụ tiketi ụgbọelu
+In-app voice calling	Ọkpụkpọ olu n’ime ngwa
+Business purchasing & approvals	Ịzụ ahịa ụlọ ọrụ
+Delivery partners & fleet	Ndị mmekọ mbupu
+Track shipments & jobs	Ịchọpụta mbupu ngwongwo
+Courses & certifications	Ọmụmụ ihe na asambodo
+Ebooks, courses & downloads	Akwụkwọ dijitalụ na nbudata
+Managed social growth	Ọganihu mgbasa ozi mmekọrịta
+Shop inside Telegram	Zụọ ahịa na Telegram
+Global brand cards	Kaadị ụdị ụwa
+Instant digital gift codes	Koodu onyinye ngwa ngwa
+Connect business tools	Jikọọ ngwa ọrụ azụmahịa
+Verified AI commerce agents	Ndị nnọchiteanya AI
+Seller & business checks	Nyocha ndị na-ere ahịa
+Public-sector procurement	Ịzụ ahịa gọọmentị
+Teams & business accounts	Akaụntụ otu na ụlọ ọrụ
+UI components & standards	Ụkpụrụ nhazi ihuenyo
+Platform architecture	Nhazi teknụzụ
+Emerging commerce pilots	Nnwale teknụzụ ọhụrụ
+Marketplace governance rules	Ụkpụrụ ọchịchị ahịa
+Published policy records	Ndekọ iwu ebipụtara
+Smart shopping assistant	Onye enyemaka ịzụ ahịa AI
+Autonomous commerce OS	Usoro ọrụ AI
+Guided order & product help	Enyemaka ịzụ ahịa eduzi
+AI model governance	Njikwa ụdị AI
+Listing & policy standards	Ụkpụrụ ndepụta ngwaahịa
+API & developer guides	Ntuziaka API na mmepe
+Domain reference manuals	Akwụkwọ ntuziaka
+Merchant & buyer playbooks	Ntuziaka ndị ahịa
+Portable verified credentials	Njirimara dijitalụ akwadoro
+Analytics & data pipelines	Nyocha na usoro data
+Domain data products	Ngwaahịa data ngalaba
+Privacy & retention controls	Njikwa nzuzo na nchekwa
+Catalog & pricing engine	Igwe ọnụahịa na ngwaahịa
+Continuity & recovery	Ndabere na mweghachi
+Brand assets & standards	Akụkụ na ụkpụrụ akara
+Pricing & risk automation	Ọಟọmatịkị ọnụahịa na ihe ize ndụ
+Booking & schedule engine	Usoro ịhazi oge
+Campaign & page studio	Ụlọ ọrụ nhazi peeji
+Team workspaces & chat	Ebe ọrụ otu na nkata
+Live operations console	Ọdụ njikwa ọrụ
+Media moderation & tagging	Nyocha foto na vidiyo
+Partner & vendor contracts	Nkwekọrịta ndị mmekọ
+Customer 360 insights	Nghọta zuru oke nke ndị ahịa
+Automated decision tables	Usoro mkpebi akpaaka
+Fulfilment orchestration	Nhazi nnyefe ngwongwo
+Live operations modelling	Nlereanya ọrụ dị ndụ
+Marketplace simulation core	Ikpo okwu nlereanya
+Secure asset repository	Ebe nchekwa akwụkwọ
+Offline & edge commerce	Ịzụ ahịa na-enweghị ịntanetị
+Asset tracking & audits	Ịchọpụta na nyocha akụ
+Finance & inventory sync	Njikọ ego na ngwongwo
+Sustainability reporting	Akụkọ nchekwa gburugburu
+A/B testing & rollout	Nnwale A/B na mwepụta
+Feature flags & controls	Njikwa atụmatụ sistemụ
+Fraud & AML protection	Mgbochi wayo ego
+Payment & settlement stream	Usoro ịkwụ ụgwọ
+Cloud cost governance	Njikwa ego igwe ojii
+No-code approval forms	Ụdị nkwado na-enweghị koodu
+Multi-language commerce	Ịzụ ahịa n’ọtụtụ asụsụ
+Roles & access controls	Ọrụ na njikwa ohere
+Managed API connectivity	Ọnụ ụzọ njikọ API
+Product & seller graph	Njikọ ngwaahịa na ndị ahịa
+Regional pricing & locales	Ọnụahịa mpaghara
+Visual workflow builder	Onye nrụpụta usoro ọrụ
+Unified catalog records	Ndekọ isi jikọrọ ọnụ
+Capability benchmarks	Ntụle ntozu okè ikpo okwu
+Metrics, traces & alerts	Nlele usoro na ịdọ aka ná ntị
+Web, mobile & social sync	Njikọ weebụ na ekwentị
+Multi-gateway routing	Ụzọ ịkwụ ụgwọ dị iche iche
+SLOs & incident response	Ntụkwasị obi na nzaghachi
+Next-gen commerce specs	Ụkpụrụ azụmahịa ọdịnihu
+Revenue assurance controls	Nchekwa ego enwetara
+Relevance & ranking analytics	Nyocha ọchịchọ na nhazi
+Key & secret lifecycle	Njikwa igodo nzuzo
+Pricing & growth scenarios	Atụmatụ ọnụahịa na uto
+Inventory & supplier planning	Atụmatụ ngwongwo na nkwọnye
+Global tax compliance	Nrubeisi ụtụ isi ụwa
+Multi-tenant workspaces	Ebe ọrụ ọtụtụ ụlọ ọrụ
+Automated seller payouts	Ịkwụ ndị na-ere ahịa ụgwọ
+Seller commission reports	Akụkọ ọrụ ire ahịa
+Stock & warehouse dispatch	Nchekwa ụlọ nkwakọba
+Catalog listing manager	Njikwa ndepụta ngwaahịa
+Discounts & ad campaigns	Ego mbụdala na mgbasa ozi
+Recurring box programmes	Usoro ndebanye aha
+Seller growth insights	Ndụmọdụ uto ndị na-ere ahịa
+Traffic & sales metrics	Ọnụ ọgụgụ ire ahịa
+Storefront promo codes	Koodu ego mbụdala ụlọ ahịa
+Time-limited deal manager	Njikwa ire ere ọsọ ọsọ
+CSV catalog importer	Mbubata ọtụtụ ngwaahịa
+Live kitchen order queue	Ọụọgụgụ nri kichin
+Seller verification setup	Ndebanye na nyocha onye ahịa
+Support tickets & status	Arịrịọ nkwado na ọnọdụ
+Direct seller messaging	Ozi ozugbo nye ndị ahịa
+Order & deal alerts	Ọkwa ịzụ ahịa na ego mbụdala
+Telegram account sync	Njikọ akaụntụ Telegram
+Purchased brand cards	Kaadị onyinye azụrụ
+Windels Marketplace Community (WMPC)	Ọgbakọ Ahịa Windels (WMPC)
+WINDELS GROUP & COMPANY	ỌGBAKỌ NA ỤLỌ ỌRỤ WINDELS
+All categories	Ụdị niile
+WINDELS GROUP · Proudly Powered by WIL.®	ỌGBAKỌ WINDELS · Nke WIL.® kwadoro
+WMPC Global B2B Marketplace	Ahịa Nnukwu Azụmahịa Ụwa WMPC
+Recurring boxes & plans	Igbe na atụmatụ ndebanye
+Member groups & hubs	Otu na ọgbakọ ndị otu
 `;

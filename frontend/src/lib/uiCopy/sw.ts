@@ -579,4 +579,137 @@ Currency\tSarafu
 Language and currency\tLugha na sarafu
 Use device settings\tTumia mipangilio ya kifaa
 Detected from your device\tImegunduliwa kutoka kifaa chako
+Back to top	Rudi juu
+Get to Know Us	ifahamu Kampuni Yetu
+Make Money with Us	Tengeneza Pesa Nasi
+Let Us Help You	Tukusaidie
+Nigeria · Global	Nigeria · Kimataifa
+Electronics	vifaa vya kielektroniki
+Fashion	Mitindo
+Home & Kitchen	Nyumba na Jikoni
+Beauty & Personal Care	Urembo na Utunzaji
+Sports & Outdoors	Michezo na Nje
+Books & Media	Vitabu na Vyombo
+Automotive	Magari na Vipuri
+Baby & Kids	Watoto Wachanga
+Become a supplier	Kuwa Msambazaji
+Product catalog	Katalogi ya bidhaa
+Supplier stores	Maduka ya wasambazaji
+Sourcing workspace	Eneo la ununuzi
+Shipping information	Maelezo ya usafirishaji
+Returns & disputes	Marejesho na migogoro
+Contact support	Wasiliana na msaada
+Payment information	Maelezo ya malipo
+Terms of use	Masharti ya matumizi
+All marketplace channels	Njia zote za soko
+Text, voice & photo search	Utafutaji wa maandishi na picha
+Tailored product picks	Bidhaa zilizochaguliwa
+Farm & poultry marketplace	Soko la mifugo na kuku
+Flexible payment plans	Mipango rahisi ya malipo
+Book pros & appointments	Weka miadi na wataalamu
+Regional & partner stores	Maduka ya kikanda
+Multi-airline fare bookings	Uhifadhi wa tiketi za ndege
+In-app voice calling	Simu za sauti ndani ya app
+Business purchasing & approvals	Ununuzi wa biashara
+Delivery partners & fleet	Washirika wa usafirishaji
+Track shipments & jobs	Fuatilia mizigo
+Courses & certifications	Kozi na vyeti
+Ebooks, courses & downloads	Vitabu vya kidijitali
+Managed social growth	Ukuaji wa mitandao
+Shop inside Telegram	Nunua ndani ya Telegram
+Global brand cards	Kadi za chapa za kimataifa
+Instant digital gift codes	Nambari za zawadi papo hapo
+Connect business tools	Unganisha zana za biashara
+Verified AI commerce agents	Mawakala wa AI waliothibitishwa
+Seller & business checks	Uhakiki wa wauzaji
+Public-sector procurement	Ununuzi wa sekta ya umma
+Teams & business accounts	Akaunti za timu na biashara
+UI components & standards	Vipengele vya muundo
+Platform architecture	Muundo wa jukwaa
+Emerging commerce pilots	Majaribio ya biashara mpya
+Marketplace governance rules	Kanuni za utawala wa soko
+Published policy records	Kumbukumbu za sera
+Smart shopping assistant	Msaidizi mahiri wa ununuzi
+Autonomous commerce OS	Mfumo wa mawakala mahiri
+Guided order & product help	Msaada wa oda na bidhaa
+AI model governance	Usimamizi wa mifumo ya AI
+Listing & policy standards	Viwango vya uorodheshaji
+API & developer guides	Miongozo ya API na wasanidi
+Domain reference manuals	Vitabu vya marejeleo
+Merchant & buyer playbooks	Miongozo ya wanunuzi
+Portable verified credentials	Vitambulisho vya kidijitali
+Analytics & data pipelines	Uchanganuzi wa data
+Domain data products	Bidhaa za data za kikoa
+Privacy & retention controls	Udhibiti wa faragha
+Catalog & pricing engine	Mfumo wa katalogi na bei
+Continuity & recovery	Hifadhi na urejeshaji
+Brand assets & standards	Rasilimali za chapa
+Pricing & risk automation	Uendeshaji wa bei na hatari
+Booking & schedule engine	Mfumo wa ratiba
+Campaign & page studio	Studio ya kurasa na kampeni
+Team workspaces & chat	Maeneo ya kazi ya timu
+Live operations console	Dashibodi ya uendeshaji
+Media moderation & tagging	Ukaguzi wa picha na maudhui
+Partner & vendor contracts	Mikataba ya washirika
+Customer 360 insights	Taarifa kamili za wateja
+Automated decision tables	Majedwali ya maamuzi
+Fulfilment orchestration	Uratibu wa usafirishaji
+Live operations modelling	Uigaji wa uendeshaji
+Marketplace simulation core	Jukwaa la uigaji
+Secure asset repository	Hifadhi salama ya nyaraka
+Offline & edge commerce	Biashara bila mtandao
+Asset tracking & audits	Ufuatiliaji wa mali
+Finance & inventory sync	Uoanishaji wa fedha na stoo
+Sustainability reporting	Ripoti za uendelevu
+A/B testing & rollout	Majaribio ya A/B
+Feature flags & controls	Udhibiti wa vipengele
+Fraud & AML protection	Ulinzi dhidi ya ulaghai
+Payment & settlement stream	Mtiririko wa malipo
+Cloud cost governance	Usimamizi wa gharama za wingu
+No-code approval forms	Fomu za idhini rahisi
+Multi-language commerce	Biashara ya lugha nyingi
+Roles & access controls	Majukumu na ruhusa
+Managed API connectivity	Muunganisho wa API
+Product & seller graph	Mtandao wa bidhaa na wauzaji
+Regional pricing & locales	Bei za kikanda
+Visual workflow builder	Kijenzi cha mtiririko wa kazi
+Unified catalog records	Rekodi kuu za soko
+Capability benchmarks	Kipimo cha ukomavu
+Metrics, traces & alerts	Vipimo na tahadhari
+Web, mobile & social sync	Mtandao, simu na mitandao
+Multi-gateway routing	Uelekezaji wa malipo
+SLOs & incident response	Uthabiti wa huduma
+Next-gen commerce specs	Viwango vya baadaye
+Revenue assurance controls	Ulinzi wa mapato
+Relevance & ranking analytics	Uchanganuzi wa utafutaji
+Key & secret lifecycle	Usimamizi wa funguo za siri
+Pricing & growth scenarios	Matukio ya ukuaji
+Inventory & supplier planning	Upangaji wa stoo na wasambazaji
+Global tax compliance	Uzingatiaji wa kodi
+Multi-tenant workspaces	Maeneo ya wapangaji wengi
+Automated seller payouts	Malipo ya wauzaji
+Seller commission reports	Ripoti za kamisheni
+Stock & warehouse dispatch	Ghala na usafirishaji
+Catalog listing manager	Usimamizi wa orodha
+Discounts & ad campaigns	Punguzo na matangazo
+Recurring box programmes	Mipango ya usajili
+Seller growth insights	Mbinu za ukuaji wa muuzaji
+Traffic & sales metrics	Takwimu za mauzo
+Storefront promo codes	Misimbo ya punguzo
+Time-limited deal manager	Usimamizi wa ofa za haraka
+CSV catalog importer	Upakiaji wa bidhaa kwa wingi
+Live kitchen order queue	Foleni ya oda za jikoni
+Seller verification setup	Usajili wa muuzaji
+Support tickets & status	Tiketi za msaada
+Direct seller messaging	Ujumbe wa moja kwa moja
+Order & deal alerts	Arifa za oda na ofa
+Telegram account sync	Unganisha akaunti ya Telegram
+Purchased brand cards	Kadi za zawadi zilizonunuliwa
+Windels Marketplace Community (WMPC)	Jumuiya ya Soko la Windels (WMPC)
+WINDELS GROUP & COMPANY	KIKUNDI CHA MAKAMPUNI YA WINDELS
+All categories	Kategoria zote
+WINDELS GROUP · Proudly Powered by WIL.®	KIKUNDI CHA WINDELS · Inaendeshwa na WIL.®
+WMPC Global B2B Marketplace	Soko la Kimataifa la Jumla la WMPC
+Recurring boxes & plans	Vifurushi vya usajili
+Member groups & hubs	Vikundi vya wanachama
 `;

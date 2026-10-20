@@ -11,7 +11,7 @@ const nextConfig = {
   // Development only: the hosted preview serves the dev server from a
   // *.e2b.app origin, so allow its cross-origin /_next requests. Production
   // builds ignore this option.
-  allowedDevOrigins: ['*.e2b.app'],
+  allowedDevOrigins: ['*.e2b.app', '127.0.0.1'],
   // Session 6 Deep Batch 2 (Step 59) — CDN image optimization layer:
   // modern format negotiation (AVIF → WebP fallback), tuned breakpoints for
   // the 2-col mobile / 4+ col desktop grid, 24h optimizer cache for product

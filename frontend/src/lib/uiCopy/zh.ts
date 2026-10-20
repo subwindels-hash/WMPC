@@ -580,4 +580,137 @@ Currency\t货币
 Language and currency\t语言和货币
 Use device settings\t使用设备设置
 Detected from your device\t已根据你的设备检测
+Back to top	返回顶部
+Get to Know Us	了解我们
+Make Money with Us	合作赚钱
+Let Us Help You	帮助中心与服务
+Nigeria · Global	尼日利亚 · 全球
+Electronics	电子产品
+Fashion	服饰时尚
+Home & Kitchen	家居厨房
+Beauty & Personal Care	美妆个护
+Sports & Outdoors	运动户外
+Books & Media	图书音像
+Automotive	汽车用品
+Baby & Kids	母婴童装
+Become a supplier	成为供应商
+Product catalog	商品目录
+Supplier stores	供应商店铺
+Sourcing workspace	采购工作台
+Shipping information	配送说明
+Returns & disputes	退货与纠纷
+Contact support	联系客服
+Payment information	支付说明
+Terms of use	使用条款
+All marketplace channels	全部商城频道
+Text, voice & photo search	文字语音拍照搜索
+Tailored product picks	专属好物推荐
+Farm & poultry marketplace	农牧家禽市场
+Flexible payment plans	灵活分期付款
+Book pros & appointments	预约专家与服务
+Regional & partner stores	区域与合作商城
+Multi-airline fare bookings	多航司机票预订
+In-app voice calling	应用内语音通话
+Business purchasing & approvals	企业采购与审批
+Delivery partners & fleet	物流车队与伙伴
+Track shipments & jobs	运单与履约追踪
+Courses & certifications	课程与专业认证
+Ebooks, courses & downloads	电子书与数字内容
+Managed social growth	社媒增长服务
+Shop inside Telegram	Telegram 小程序购物
+Global brand cards	全球品牌礼品卡
+Instant digital gift codes	即时数字礼品码
+Connect business tools	连接企业应用
+Verified AI commerce agents	认证商业智能体
+Seller & business checks	商家与企业认证
+Public-sector procurement	政务公共采购
+Teams & business accounts	团队与企业账户
+UI components & standards	界面组件与规范
+Platform architecture	平台技术架构
+Emerging commerce pilots	前沿商业实验室
+Marketplace governance rules	商城治理章程
+Published policy records	公开政策档案库
+Smart shopping assistant	智能导购助手
+Autonomous commerce OS	智能体操作系统
+Guided order & product help	订单与商品导购
+AI model governance	大模型管理与治理
+Listing & policy standards	商品发布与规则
+API & developer guides	API 与开发指南
+Domain reference manuals	领域参考手册
+Merchant & buyer playbooks	买卖家实操手册
+Portable verified credentials	可信数字身份凭证
+Analytics & data pipelines	数据分析与管道
+Domain data products	领域数据资产
+Privacy & retention controls	隐私与合规留存
+Catalog & pricing engine	商品与定价引擎
+Continuity & recovery	容灾备份与恢复
+Brand assets & standards	品牌资产与规范
+Pricing & risk automation	定价与风控规则
+Booking & schedule engine	预约与排期引擎
+Campaign & page studio	页面与营销工坊
+Team workspaces & chat	团队协作与沟通
+Live operations console	实时运营指挥台
+Media moderation & tagging	内容审核与智能标签
+Partner & vendor contracts	商家与伙伴合同
+Customer 360 insights	客户全景洞察
+Automated decision tables	自动化决策引擎
+Fulfilment orchestration	履约调度中心
+Live operations modelling	实时数字孪生
+Marketplace simulation core	商业仿真底座
+Secure asset repository	安全文档与资产库
+Offline & edge commerce	边缘与离线商业
+Asset tracking & audits	企业资产与审计
+Finance & inventory sync	财务与库存协同
+Sustainability reporting	可持续发展报告
+A/B testing & rollout	实验与灰度发布
+Feature flags & controls	特性开关与配置
+Fraud & AML protection	反欺诈与反洗钱
+Payment & settlement stream	支付与清结算事件
+Cloud cost governance	云成本精细治理
+No-code approval forms	无代码审批表单
+Multi-language commerce	多语言全球化
+Roles & access controls	身份权限与访问
+Managed API connectivity	托管集成网关
+Product & seller graph	商品与商家知识图谱
+Regional pricing & locales	本地化定价与运营
+Visual workflow builder	可视化低代码引擎
+Unified catalog records	主数据统一管理
+Capability benchmarks	平台能力成熟度
+Metrics, traces & alerts	监控追踪与告警
+Web, mobile & social sync	全渠道一体化商业
+Multi-gateway routing	多通道智能支付路由
+SLOs & incident response	高可用与应急响应
+Next-gen commerce specs	下一代商业标准
+Revenue assurance controls	营收保障与稽核
+Relevance & ranking analytics	搜索相关性分析
+Key & secret lifecycle	密钥与凭据安全
+Pricing & growth scenarios	定价与增长推演
+Inventory & supplier planning	库存与供应链规划
+Global tax compliance	全球税务合规
+Multi-tenant workspaces	多租户隔离空间
+Automated seller payouts	商家自动结算打款
+Seller commission reports	佣金明细报表
+Stock & warehouse dispatch	仓储库存与发货
+Catalog listing manager	商品发布管理
+Discounts & ad campaigns	促销与广告投放
+Recurring box programmes	周期购与订阅盒
+Seller growth insights	商家成长指南
+Traffic & sales metrics	流量与销量分析
+Storefront promo codes	店铺优惠券管理
+Time-limited deal manager	限时秒杀管理
+CSV catalog importer	批量表格导入
+Live kitchen order queue	后厨实时接单
+Seller verification setup	商家入驻与认证
+Support tickets & status	客服工单与进度
+Direct seller messaging	买卖家即时私信
+Order & deal alerts	订单与优惠通知
+Telegram account sync	绑定 Telegram 账号
+Purchased brand cards	已购品牌礼品卡
+Windels Marketplace Community (WMPC)	温德尔斯商业社区 (WMPC)
+WINDELS GROUP & COMPANY	温德尔斯集团公司
+All categories	全部分类
+WINDELS GROUP · Proudly Powered by WIL.®	温德尔斯集团 · 由 WIL.® 提供技术驱动
+WMPC Global B2B Marketplace	WMPC 全球 B2B 批发市场
+Recurring boxes & plans	周期订阅礼盒与计划
+Member groups & hubs	会员社群与圈子
 `;

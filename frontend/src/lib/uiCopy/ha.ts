@@ -579,4 +579,137 @@ Currency\tKuɗi
 Language and currency\tHarshe da kuɗi
 Use device settings\tYi amfani da saitunan na'urar
 Detected from your device\tAn gano daga na'urarka
+Back to top	Koma sama
+Get to Know Us	San mu sosai
+Make Money with Us	Samu kuɗi tare da mu
+Let Us Help You	Bari mu taimake ku
+Nigeria · Global	Najeriya · Duniya
+Electronics	Kayayyakin lantarki
+Fashion	Tufafi da ado
+Home & Kitchen	Gida da girki
+Beauty & Personal Care	Kwalliya da gyaran jiki
+Sports & Outdoors	Wasanni da motsa jiki
+Books & Media	Littattafai da kafofin watsa
+Automotive	Kayayyakin mota
+Baby & Kids	Jarirai da yara
+Become a supplier	Zama mai samar da kaya
+Product catalog	Jerin kayayyaki
+Supplier stores	Shagunan masu kaya
+Sourcing workspace	Wurin sayen jumla
+Shipping information	Bayanan aikawa
+Returns & disputes	Mayar da kaya da ƙorafi
+Contact support	Tuntuɓi tallafi
+Payment information	Bayanan biyan kuɗi
+Terms of use	Sharuddan amfani
+All marketplace channels	Duk hanyoyin kasuwa
+Text, voice & photo search	Bincike ta rubutu da murya
+Tailored product picks	Zaɓaɓɓun kaya na musamman
+Farm & poultry marketplace	Kasuwar dabbobi da kaji
+Flexible payment plans	Tsarin biya guntu-guntu
+Book pros & appointments	kama lokaci da ƙwararru
+Regional & partner stores	Shagunan yankuna da abokai
+Multi-airline fare bookings	kama tikitin jirgin sama
+In-app voice calling	Kiran murya a manhaja
+Business purchasing & approvals	Sayen kasuwanci da amincewa
+Delivery partners & fleet	Abokan isar da kaya
+Track shipments & jobs	Bincika jigilar kaya
+Courses & certifications	Darussa da takardun shaida
+Ebooks, courses & downloads	Littattafan dijital da saukewa
+Managed social growth	bunkasa kafafen sada zumunta
+Shop inside Telegram	Sayayya a cikin Telegram
+Global brand cards	Katin manyan kamfanoni
+Instant digital gift codes	Lambobin kyauta nan take
+Connect business tools	Haɗa kayan aikin kasuwanci
+Verified AI commerce agents	Wakilan AI na kasuwanci
+Seller & business checks	Tantance dillalai da kamfani
+Public-sector procurement	Sayen hukumomin gwamnati
+Teams & business accounts	Asusun ƙungiya da kamfani
+UI components & standards	Tsarin zane da ƙa’idoji
+Platform architecture	Tsarin ginin manhaja
+Emerging commerce pilots	Sabbin gwaje-gwajen kasuwanci
+Marketplace governance rules	Dokokin gudanarwar kasuwa
+Published policy records	Rumbun dokokin da aka wallafa
+Smart shopping assistant	Mataimakin sayayya na AI
+Autonomous commerce OS	Tsarin wakilan kasuwanci
+Guided order & product help	Jagorar oda da kayayyaki
+AI model governance	Kulawar samfuran AI
+Listing & policy standards	Ƙa’idojin saka kaya
+API & developer guides	Jagorar API ga masu haɓakawa
+Domain reference manuals	Littattafan bayani na fannoni
+Merchant & buyer playbooks	Jagorar masu saye da sayarwa
+Portable verified credentials	Shaidar dijital tabbatacciya
+Analytics & data pipelines	Binciken ƙididdiga da bayanai
+Domain data products	Kayayyakin bayanai na sashe
+Privacy & retention controls	Tsare sirri da adana bayanai
+Catalog & pricing engine	Injin farashi da kayayyaki
+Continuity & recovery	Ajiyayyun bayanai da farfaɗowa
+Brand assets & standards	Tambarin kamfani da ƙa’idoji
+Pricing & risk automation	Dokokin farashi da haɗari
+Booking & schedule engine	Tsarin kama lokaci da kalanda
+Campaign & page studio	Wurin shirya shafuka da talla
+Team workspaces & chat	Wurin aikin haɗin gwiwa
+Live operations console	Cibiyar kula da ayyuka
+Media moderation & tagging	Tantance hotuna da bidiyo
+Partner & vendor contracts	Yarjejeniyar dillalai da abokai
+Customer 360 insights	Cikakken bayanin abokan ciniki
+Automated decision tables	Tsarin yanke shawara
+Fulfilment orchestration	Tsarin rarraba kayayyaki
+Live operations modelling	Kwaikwayon ayyukan kasuwa
+Marketplace simulation core	Dandalin gwajin kasuwa
+Secure asset repository	Taskar takardu amintacciya
+Offline & edge commerce	Kasuwanci ba tare da intanet ba
+Asset tracking & audits	Binciken kadarori da tantancewa
+Finance & inventory sync	Haɗa lissafin kuɗi da kaya
+Sustainability reporting	Rahotannin kiyaye muhalli
+A/B testing & rollout	Gwajin sabbin fasaloli
+Feature flags & controls	Kunna ko kashe fasaloli
+Fraud & AML protection	Kariyar zamba da haramtaccen kuɗi
+Payment & settlement stream	Jerin hada-hadar biyan kuɗi
+Cloud cost governance	Kulawar kasafin kuɗin girgije
+No-code approval forms	Fom ɗin amincewa cikin sauƙi
+Multi-language commerce	Kasuwanci a harsuna da dama
+Roles & access controls	Matsayi da izinin shiga
+Managed API connectivity	Kofar haɗa manhajoji
+Product & seller graph	Taswirar alaƙar kaya da dillalai
+Regional pricing & locales	Farashi da yanayin kowane yanki
+Visual workflow builder	Gina tsarin aiki cikin sauƙi
+Unified catalog records	Tushen bayanan kayayyaki
+Capability benchmarks	Auna nagartar manhaja
+Metrics, traces & alerts	Auna aiki da sanarwar gaggawa
+Web, mobile & social sync	Haɗin yanar gizo da waya
+Multi-gateway routing	Hanyoyin biyan kuɗi da dama
+SLOs & incident response	Ingancin aiki da magance matsala
+Next-gen commerce specs	Sabbin ƙa’idojin gaba
+Revenue assurance controls	Kariyar kudaden shiga
+Relevance & ranking analytics	Inganta sakamakon bincike
+Key & secret lifecycle	Tsare makullai da sirrika
+Pricing & growth scenarios	Gwajin haɓakar kasuwanci
+Inventory & supplier planning	Tsarin ajiyar kaya da dillalai
+Global tax compliance	bin dokokin haraji na duniya
+Multi-tenant workspaces	keɓaɓɓun wuraren kasuwanci
+Automated seller payouts	Biyan dillalai kai tsaye
+Seller commission reports	Rahoton kamashon dillalai
+Stock & warehouse dispatch	Ajiyar rumbun kaya da aikawa
+Catalog listing manager	Sarrafa jerin kayayyaki
+Discounts & ad campaigns	Rangwame da tallace-tallace
+Recurring box programmes	Tsarin biyan kuɗi na lokaci-lokaci
+Seller growth insights	Shawarwarin haɓaka kasuwanci
+Traffic & sales metrics	Ƙididdigar masu ziyara da ciniki
+Storefront promo codes	Lambobin rangwame na shago
+Time-limited deal manager	Gudanar da rangwamen gaggawa
+CSV catalog importer	Shigar da kaya da yawa
+Live kitchen order queue	Jerin odar abinci kai tsaye
+Seller verification setup	Rajista da tantance dillali
+Support tickets & status	Takardun nema da matsayi
+Direct seller messaging	Saƙo kai tsaye da dillalai
+Order & deal alerts	Sanarwar oda da rangwame
+Telegram account sync	Haɗa asusun Telegram
+Purchased brand cards	Katin kyaututtukan da aka saya
+Windels Marketplace Community (WMPC)	Al’ummar Kasuwar Windels (WMPC)
+WINDELS GROUP & COMPANY	RUKUNIN KAMFANONIN WINDELS
+All categories	Duk rukunoni
+WINDELS GROUP · Proudly Powered by WIL.®	RUKUNIN WINDELS · Da ƙarfin WIL.®
+WMPC Global B2B Marketplace	Kasuwar Jumla ta Duniya ta WMPC
+Recurring boxes & plans	Akwatunan biyan kuɗi
+Member groups & hubs	Ƙungiyoyin mambobi
 `;

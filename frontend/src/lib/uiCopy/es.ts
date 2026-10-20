@@ -579,4 +579,137 @@ Currency\tMoneda
 Language and currency\tIdioma y moneda
 Use device settings\tUsar la configuración del dispositivo
 Detected from your device\tDetectado desde tu dispositivo
+Back to top	Volver arriba
+Get to Know Us	Conócenos
+Make Money with Us	Gana dinero con nosotros
+Let Us Help You	Podemos ayudarte
+Nigeria · Global	Nigeria · Mundial
+Electronics	Electrónica
+Fashion	Moda
+Home & Kitchen	Hogar y cocina
+Beauty & Personal Care	Belleza y cuidado personal
+Sports & Outdoors	Deportes y aire libre
+Books & Media	Libros y medios
+Automotive	Automotriz
+Baby & Kids	Bebés y niños
+Become a supplier	Conviértete en proveedor
+Product catalog	Catálogo de productos
+Supplier stores	Tiendas de proveedores
+Sourcing workspace	Espacio de abastecimiento
+Shipping information	Información de envío
+Returns & disputes	Devoluciones y disputas
+Contact support	Contactar soporte
+Payment information	Información de pago
+Terms of use	Condiciones de uso
+All marketplace channels	Todos los canales del mercado
+Text, voice & photo search	Búsqueda por texto, voz y foto
+Tailored product picks	Selección personalizada
+Farm & poultry marketplace	Mercado agrícola y avícola
+Flexible payment plans	Planes de pago flexibles
+Book pros & appointments	Reserva citas y expertos
+Regional & partner stores	Tiendas regionales y aliadas
+Multi-airline fare bookings	Reserva de vuelos
+In-app voice calling	Llamadas de voz integradas
+Business purchasing & approvals	Compras empresariales
+Delivery partners & fleet	Socios logísticos y flota
+Track shipments & jobs	Seguimiento de envíos
+Courses & certifications	Cursos y certificaciones
+Ebooks, courses & downloads	Ebooks, cursos y descargas
+Managed social growth	Crecimiento en redes sociales
+Shop inside Telegram	Compra en Telegram
+Global brand cards	Tarjetas de marcas globales
+Instant digital gift codes	Códigos de regalo al instante
+Connect business tools	Conecta tus herramientas
+Verified AI commerce agents	Agentes de IA verificados
+Seller & business checks	Verificación de empresas
+Public-sector procurement	Contratación del sector público
+Teams & business accounts	Cuentas de equipos y empresas
+UI components & standards	Componentes y estándares UI
+Platform architecture	Arquitectura de la plataforma
+Emerging commerce pilots	Pilotos de comercio emergente
+Marketplace governance rules	Reglas de gobernanza
+Published policy records	Registro público de políticas
+Smart shopping assistant	Asistente inteligente de compras
+Autonomous commerce OS	Sistema operativo de agentes
+Guided order & product help	Ayuda guiada de pedidos
+AI model governance	Gobernanza de modelos IA
+Listing & policy standards	Estándares de publicación
+API & developer guides	Guías de API y desarrollo
+Domain reference manuals	Manuales de referencia
+Merchant & buyer playbooks	Guías para vendedores y clientes
+Portable verified credentials	Credenciales digitales verificadas
+Analytics & data pipelines	Analítica y flujos de datos
+Domain data products	Productos de datos por dominio
+Privacy & retention controls	Controles de privacidad y datos
+Catalog & pricing engine	Motor de catálogo y precios
+Continuity & recovery	Continuidad y recuperación
+Brand assets & standards	Recursos de marca y normas
+Pricing & risk automation	Automatización de reglas y riesgo
+Booking & schedule engine	Motor de citas y agenda
+Campaign & page studio	Estudio de páginas y campañas
+Team workspaces & chat	Espacios de trabajo en equipo
+Live operations console	Consola de operaciones en vivo
+Media moderation & tagging	Moderación inteligente de medios
+Partner & vendor contracts	Contratos de socios y vendedores
+Customer 360 insights	Visión integral del cliente
+Automated decision tables	Tablas de decisión automática
+Fulfilment orchestration	Orquestación de entregas
+Live operations modelling	Modelado operativo en vivo
+Marketplace simulation core	Núcleo de simulación
+Secure asset repository	Repositorio seguro de archivos
+Offline & edge commerce	Comercio offline y en el borde
+Asset tracking & audits	Seguimiento y auditoría de activos
+Finance & inventory sync	Sincronización ERP e inventario
+Sustainability reporting	Informes de sostenibilidad
+A/B testing & rollout	Pruebas A/B y lanzamientos
+Feature flags & controls	Control de funcionalidades
+Fraud & AML protection	Prevención de fraude y lavado
+Payment & settlement stream	Flujo de pagos y liquidaciones
+Cloud cost governance	Gobierno de costos en la nube
+No-code approval forms	Formularios sin código
+Multi-language commerce	Comercio multilingüe
+Roles & access controls	Roles y control de acceso
+Managed API connectivity	Conectividad API gestionada
+Product & seller graph	Grafo de productos y tiendas
+Regional pricing & locales	Precios y mercados locales
+Visual workflow builder	Constructor visual de flujos
+Unified catalog records	Datos maestros unificados
+Capability benchmarks	Evaluación de madurez
+Metrics, traces & alerts	Métricas, trazas y alertas
+Web, mobile & social sync	Web, móvil y redes sociales
+Multi-gateway routing	Enrutamiento multipasarela
+SLOs & incident response	Fiabilidad y respuesta a incidentes
+Next-gen commerce specs	Estándares de nueva generación
+Revenue assurance controls	Aseguramiento de ingresos
+Relevance & ranking analytics	Analítica de relevancia
+Key & secret lifecycle	Gestión de claves y secretos
+Pricing & growth scenarios	Escenarios de precios y crecimiento
+Inventory & supplier planning	Planificación de inventario
+Global tax compliance	Cumplimiento fiscal global
+Multi-tenant workspaces	Espacios multiinquilino
+Automated seller payouts	Liquidaciones automáticas
+Seller commission reports	Informes de comisiones
+Stock & warehouse dispatch	Despacho y almacén
+Catalog listing manager	Gestor de listado de productos
+Discounts & ad campaigns	Descuentos y campañas
+Recurring box programmes	Programas de suscripción
+Seller growth insights	Claves de crecimiento
+Traffic & sales metrics	Métricas de tráfico y ventas
+Storefront promo codes	Códigos promocionales
+Time-limited deal manager	Gestor de ofertas relámpago
+CSV catalog importer	Importación masiva CSV
+Live kitchen order queue	Cola de pedidos de cocina
+Seller verification setup	Configuración y alta de vendedor
+Support tickets & status	Solicitudes de soporte
+Direct seller messaging	Mensajería directa con tiendas
+Order & deal alerts	Alertas de pedidos y ofertas
+Telegram account sync	Vincular cuenta de Telegram
+Purchased brand cards	Tarjetas compradas
+Windels Marketplace Community (WMPC)	Comunidad de Mercado Windels (WMPC)
+WINDELS GROUP & COMPANY	GRUPO Y COMPAÑÍA WINDELS
+All categories	Todas las categorías
+WINDELS GROUP · Proudly Powered by WIL.®	GRUPO WINDELS · Impulsado con orgullo por WIL.®
+WMPC Global B2B Marketplace	Mercado Mayorista Global B2B de WMPC
+Recurring boxes & plans	Cajas y planes recurrentes
+Member groups & hubs	Grupos y espacios de miembros
 `;

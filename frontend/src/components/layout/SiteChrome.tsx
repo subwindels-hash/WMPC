@@ -79,7 +79,7 @@ export default function SiteChrome({ children }: { children: React.ReactNode }) 
       {showSiteChrome(pathname) ? <>
         {active ? <><B2BHeader onMenuOpen={() => setMenuOpen(true)} /><B2BNavigation categories={categories} /></> : <GlobalMenu />}
         {children}
-        {active ? <MarketplaceFooter /> : <GlobalFooter />}
+        {active ? <MarketplaceFooter categories={categories} /> : <GlobalFooter categories={categories} />}
         {active && <><MobileB2BNav categories={categories} menuOpen={menuOpen} onMenuClose={() => setMenuOpen(false)} /><CartDrawer /></>}
       </> : children}
     </div>

@@ -580,4 +580,137 @@ Currency\tCurrency
 Language and currency\tLanguage and currency
 Use device settings\tUse device settings
 Detected from your device\tDetected from your device
+Back to top	Go back top
+Get to Know Us	Sabi Us Well
+Make Money with Us	Make Money with Us
+Let Us Help You	Make We Help You
+Nigeria · Global	Naija · Worldwide
+Electronics	Electronics
+Fashion	Fashion
+Home & Kitchen	Home & Kitchen
+Beauty & Personal Care	Beauty & Body Care
+Sports & Outdoors	Sports & Outdoor
+Books & Media	Books & Media
+Automotive	Motor Parts
+Baby & Kids	Pikin Things
+Become a supplier	Become Supplier
+Product catalog	Product catalog
+Supplier stores	Supplier shops
+Sourcing workspace	Bulk sourcing space
+Shipping information	Delivery info
+Returns & disputes	Returns & wahala
+Contact support	Contact support
+Payment information	Payment info
+Terms of use	Terms of use
+All marketplace channels	All market channels
+Text, voice & photo search	Text, voice & photo search
+Tailored product picks	Special picks for you
+Farm & poultry marketplace	Farm & poultry market
+Flexible payment plans	Pay small-small plans
+Book pros & appointments	Book appointment & pros
+Regional & partner stores	Partner shops
+Multi-airline fare bookings	Book flight tickets
+In-app voice calling	Voice call inside app
+Business purchasing & approvals	Business buying & approval
+Delivery partners & fleet	Delivery riders & partners
+Track shipments & jobs	Track delivery jobs
+Courses & certifications	Courses & certificates
+Ebooks, courses & downloads	Ebooks & digital downloads
+Managed social growth	Boost your social media
+Shop inside Telegram	Buy inside Telegram
+Global brand cards	Foreign brand gift cards
+Instant digital gift codes	Sharp digital gift codes
+Connect business tools	Connect business tools
+Verified AI commerce agents	Verified AI helpers
+Seller & business checks	Seller & business check
+Public-sector procurement	Government buying
+Teams & business accounts	Team & company accounts
+UI components & standards	Design parts & standards
+Platform architecture	How platform take stand
+Emerging commerce pilots	New tech testing lab
+Marketplace governance rules	Market governance rules
+Published policy records	Published policy records
+Smart shopping assistant	Smart shopping helper
+Autonomous commerce OS	Smart agent system
+Guided order & product help	Order & product guide
+AI model governance	AI model control
+Listing & policy standards	Listing standards
+API & developer guides	API & developer guides
+Domain reference manuals	Complete reference books
+Merchant & buyer playbooks	Buyer & seller guides
+Portable verified credentials	Verified digital ID
+Analytics & data pipelines	Data & analytics
+Domain data products	Domain data products
+Privacy & retention controls	Privacy & data control
+Catalog & pricing engine	Price & catalog engine
+Continuity & recovery	Backup & recovery
+Brand assets & standards	Brand logos & rules
+Pricing & risk automation	Auto pricing & risk rules
+Booking & schedule engine	Booking & calendar system
+Campaign & page studio	Page & campaign builder
+Team workspaces & chat	Team work & chat
+Live operations console	Live operations center
+Media moderation & tagging	Smart media check
+Partner & vendor contracts	Partner & seller contracts
+Customer 360 insights	Full customer insights
+Automated decision tables	Auto decision tables
+Fulfilment orchestration	Delivery coordination
+Live operations modelling	Live market model
+Marketplace simulation core	Market simulation engine
+Secure asset repository	Safe document store
+Offline & edge commerce	Low-network shopping
+Asset tracking & audits	Company asset tracking
+Finance & inventory sync	Finance & stock sync
+Sustainability reporting	Green & environment report
+A/B testing & rollout	Feature testing & launch
+Feature flags & controls	Feature switch controls
+Fraud & AML protection	Anti-fraud protection
+Payment & settlement stream	Payment event records
+Cloud cost governance	Cloud cost control
+No-code approval forms	Easy form builder
+Multi-language commerce	Plenty language support
+Roles & access controls	Access & role control
+Managed API connectivity	Managed API connection
+Product & seller graph	Product & seller links
+Regional pricing & locales	Local price & market
+Visual workflow builder	Visual workflow builder
+Unified catalog records	Master catalog records
+Capability benchmarks	Platform quality score
+Metrics, traces & alerts	System health & alerts
+Web, mobile & social sync	Web, phone & social sync
+Multi-gateway routing	Multi-channel payment routing
+SLOs & incident response	Uptime & quick fix
+Next-gen commerce specs	Future market standards
+Revenue assurance controls	Revenue protection
+Relevance & ranking analytics	Search ranking analytics
+Key & secret lifecycle	Secret key protection
+Pricing & growth scenarios	Growth & price planning
+Inventory & supplier planning	Stock & supplier planning
+Global tax compliance	Global tax rules
+Multi-tenant workspaces	Separate tenant spaces
+Automated seller payouts	Auto seller payouts
+Seller commission reports	Seller commission report
+Stock & warehouse dispatch	Warehouse & stock dispatch
+Catalog listing manager	Manage your products
+Discounts & ad campaigns	Discounts & adverts
+Recurring box programmes	Subscription box plans
+Seller growth insights	Seller growth tips
+Traffic & sales metrics	Sales & visitor stats
+Storefront promo codes	Shop promo codes
+Time-limited deal manager	Flash sale manager
+CSV catalog importer	Bulk CSV upload
+Live kitchen order queue	Live kitchen orders
+Seller verification setup	Seller account setup
+Support tickets & status	Support tickets & status
+Direct seller messaging	Chat seller direct
+Order & deal alerts	Order & deal alerts
+Telegram account sync	Link Telegram account
+Purchased brand cards	Gift cards wey you buy
+Windels Marketplace Community (WMPC)	Windels Market Community (WMPC)
+WINDELS GROUP & COMPANY	WINDELS GROUP DEM
+All categories	All category dem
+WINDELS GROUP · Proudly Powered by WIL.®	WINDELS GROUP · Powered well-well by WIL.®
+WMPC Global B2B Marketplace	WMPC Global Wholesale Market
+Recurring boxes & plans	Steady subscription boxes
+Member groups & hubs	Member group & community
 `;
