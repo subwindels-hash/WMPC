@@ -39,12 +39,17 @@ interface VendorAuction {
   starts_at: string;
   ends_at: string;
   product: { id: number; name: string; slug?: string };
+  /**
+   * Winner facts as the vendor is allowed to see them: a masked display
+   * name, never the bidder's account id.
+   */
   winner?: {
     id: number;
-    status: 'PENDING_PAYMENT' | 'PAID' | 'EXPIRED' | 'CANCELLED';
+    status: string;
     final_amount: string | number;
     order_id: number | null;
     payment_deadline: string;
+    display_name?: string;
   } | null;
 }
 
@@ -349,7 +354,7 @@ function MyAuctions() {
                   {auction.winner ? (
                     <div className="mt-3 rounded-lg bg-neutral-50 p-3 text-sm">
                       <p className="font-medium text-neutral-800">
-                        Winner: {AUCTION_STATUS_LABEL[auction.status]} · {formatNaira(Number(auction.winner.final_amount))}
+                        Winner: {auction.winner.display_name ?? 'hidden bidder'} · {formatNaira(Number(auction.winner.final_amount))}
                       </p>
                       <p className="text-xs text-neutral-600">
                         Payment status: {auction.winner.status.replace(/_/g, ' ').toLowerCase()}

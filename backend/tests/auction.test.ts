@@ -16,6 +16,7 @@ import {
   maskDisplayName,
   maskUsername,
   decorateAuctionView,
+  decorateAuctionCard,
 } from '../src/services/auction.service.js';
 import {
   DEFAULT_AUCTION_CONFIG,
@@ -594,6 +595,49 @@ describe('public auction view (spec §3)', () => {
     expect(asOutsider.my_bid_status).toBeNull();
   });
 
+  it('never exposes the winner\'s account id, only a scoped is_mine flag', () => {
+    const winnerRow = { id: 1, bidder_id: 999, final_amount: '52000.00', status: 'PENDING_PAYMENT', payment_deadline: NOW, order_id: 12 };
+    const asStranger = decorateAuctionView(
+      { ...auction({ current_price: 52_000, current_bid_id: 5, status: 'ENDED_AWAITING_PAYMENT' }), product, bids: [], winner: winnerRow, watchers: [] },
+      42,
+      NOW
+    );
+    expect(asStranger.winner.is_mine).toBe(false);
+    expect(asStranger.winner.final_amount).toBe(52_000);
+    expect(JSON.stringify(asStranger.winner)).not.toContain('999');
+    expect(asStranger.winner).not.toHaveProperty('bidder_id');
+
+    const asWinner = decorateAuctionView(
+      { ...auction({ current_price: 52_000, current_bid_id: 5, status: 'ENDED_AWAITING_PAYMENT' }), product, bids: [], winner: winnerRow, watchers: [] },
+      999,
+      NOW
+    );
+    expect(asWinner.winner.is_mine).toBe(true);
+  });
+
+  it('tells the viewer whether they are already watching', () => {
+    const watching = decorateAuctionView(
+      { ...auction({ current_price: 52_000, current_bid_id: 5 }), product, bids: [], winner: null, watchers: [{ user_id: 42 }] },
+      42,
+      NOW
+    );
+    expect(watching.is_watching).toBe(true);
+
+    const notWatching = decorateAuctionView(
+      { ...auction({ current_price: 52_000, current_bid_id: 5 }), product, bids: [], winner: null, watchers: [{ user_id: 7 }] },
+      42,
+      NOW
+    );
+    expect(notWatching.is_watching).toBe(false);
+
+    const anonymous = decorateAuctionView(
+      { ...auction({ current_price: 52_000, current_bid_id: 5 }), product, bids: [], winner: null, watchers: [] },
+      null,
+      NOW
+    );
+    expect(anonymous.is_watching).toBe(false);
+  });
+
   it('never returns a negative countdown', () => {
     const v = view({ status: 'ENDED_AWAITING_PAYMENT', ends_at: new Date('2026-10-20T11:00:00Z') });
     expect(v.time_remaining_ms).toBe(0);
@@ -990,6 +1034,40 @@ describe('financial integrity (spec §8, §16.20)', () => {
     expect(orderSrc).toContain('shippingFee');
     expect(orderSrc).toContain('taxAmount');
   });
+
+  // ---- The winner must be able to actually pay ----------------------
+  // Regression guard: the first pass created a PENDING order and redirected
+  // to a checkout page that did not exist, so a won auction could never be
+  // paid and could never reach SOLD.
+
+  it('charges the wallet only on an explicit winner payment, via the order service', () => {
+    expect(src).toContain("const { payOrderWithWallet } = await import('./order.service.js');");
+    // The debit lives in the payment phase, not in placeBid/buyNow.
+    const placeBidBody = src.slice(src.indexOf('export async function placeBid('), src.indexOf('export async function buyNow('));
+    expect(placeBidBody).not.toContain('payOrderWithWallet');
+  });
+
+  it('initializes gateway payments server-side so the browser cannot set the amount', () => {
+    expect(src).toContain('const amount = Number(order.total_amount);');
+    expect(src).toContain('await initializePayment({');
+    // No client-supplied amount reaches the gateway call.
+    expect(src).not.toMatch(/initializePayment\(\{[^}]*amount:\s*input\./s);
+  });
+
+  it('never creates a second order for a winner that already has one', () => {
+    expect(src).toContain('if (winner.order_id) {');
+    expect(src).toContain('if (order.status === \'PAID\') {');
+  });
+
+  it('requires a delivery address for a physical lot', () => {
+    expect(src).toContain('AUCTION_SHIPPING_ADDRESS_REQUIRED');
+    expect(src).toContain("=== 'PHYSICAL'");
+  });
+
+  it('runs the standard post-payment hooks the checkout runs', () => {
+    expect(src).toContain('grantAccessForOrder');
+    expect(src).toContain('accrueForOrder');
+  });
 });
 
 // ------------------------------------------------------------------
@@ -1108,6 +1186,58 @@ describe('platform configuration (spec §12)', () => {
     expect(merged.anti_sniping.enabled).toBe(false);
     expect(merged.anti_sniping.window_minutes).toBe(2);
     expect(merged.anti_sniping.extension_minutes).toBe(2);
+  });
+});
+
+// ------------------------------------------------------------------
+// Catalogue cards — list endpoints must not force the client to
+// recompute a countdown from its own (possibly wrong) clock
+// ------------------------------------------------------------------
+describe('catalogue card projection (spec §3, §9)', () => {
+  it('carries the server-derived countdown and minimum next bid', () => {
+    const card = decorateAuctionCard(
+      { id: 3, status: 'ACTIVE', start_price: '10000.00', min_increment: '1000.00', current_price: '52000.00', reserve_price: null, buy_now_price: null, mode: 'AUCTION', ends_at: new Date('2026-10-20T14:00:00Z'), starts_at: new Date('2026-10-19T14:00:00Z') },
+      NOW
+    );
+    expect(card.current_price).toBe(52_000);
+    expect(card.minimum_next_bid).toBe(53_000);
+    expect(card.time_remaining_ms).toBe(2 * 60 * 60_000);
+    expect(card.is_open).toBe(true);
+  });
+
+  it('hides the reserve amount but still reports whether it is met', () => {
+    const card = decorateAuctionCard(
+      { id: 3, status: 'ACTIVE', start_price: '10000.00', min_increment: '1000.00', current_price: '52000.00', reserve_price: '60000.00', mode: 'AUCTION', ends_at: new Date('2026-10-20T14:00:00Z') },
+      NOW
+    );
+    expect(card.reserve_price).toBeUndefined();
+    expect(card.reserve_set).toBe(true);
+    expect(card.reserve_met).toBe(false);
+  });
+
+  it('reports Buy Now availability only while the auction is open', () => {
+    const open = decorateAuctionCard(
+      { id: 3, status: 'ACTIVE', start_price: '10000.00', min_increment: '1000.00', current_price: null, reserve_price: null, buy_now_price: '80000.00', mode: 'AUCTION_BUY_NOW', starts_at: new Date('2026-10-20T10:00:00Z'), ends_at: new Date('2026-10-20T14:00:00Z') },
+      NOW
+    );
+    expect(open.buy_now_available).toBe(true);
+
+    const closed = decorateAuctionCard(
+      { id: 3, status: 'SOLD', start_price: '10000.00', min_increment: '1000.00', current_price: '52000.00', reserve_price: null, buy_now_price: '80000.00', mode: 'AUCTION_BUY_NOW', ends_at: new Date('2026-10-20T11:00:00Z') },
+      NOW
+    );
+    expect(closed.buy_now_available).toBe(false);
+    expect(closed.time_remaining_ms).toBe(0);
+  });
+
+  it('never includes bidder or winner identity (no join, no PII)', () => {
+    const card = decorateAuctionCard(
+      { id: 3, status: 'ACTIVE', start_price: '10000.00', min_increment: '1000.00', current_price: '52000.00', reserve_price: null, buy_now_price: null, mode: 'AUCTION', ends_at: new Date('2026-10-20T14:00:00Z') },
+      NOW
+    );
+    expect(card).not.toHaveProperty('bid_history');
+    expect(card).not.toHaveProperty('winner');
+    expect(JSON.stringify(card)).not.toMatch(/bidder|email|phone/i);
   });
 });
 

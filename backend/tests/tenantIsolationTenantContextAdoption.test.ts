@@ -341,7 +341,7 @@ describe('module 8 phase 3 — catalog/vendor/logistics specifics', () => {
 });
 
 describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
-  it('total adoption census: 934 withTenantContext(getServiceContext) wrappers across src/services', () => {
+  it('total adoption census: 1048 withTenantContext(getServiceContext) wrappers across src/services', () => {
     // 870 as of phase 4; -2 since module 10 (2026-08-12): storefront
     // activateHomepage/updateHomepageConfig moved from the tenant-ambient
     // getServiceContext wrapper to the explicit homepagePlatformContext()
@@ -490,7 +490,11 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // Re-pinned 2026-10-20 (auction module): 1022 -> 1046 spans, 228 -> 230
     // files (auction.service's bid/winner/payment writers and the auction
     // fraud reporter all run under GUC-scoped transactions).
-    expect(spans).toBe(1046);
+    // Re-pinned 2026-10-20 (auction winner payment): 1046 -> 1048 spans, files
+    // unchanged. finalizeWinnerPurchase verifies the settled order and resolves
+    // the payer's email for the gateway initialization — both are scoped reads,
+    // added only after the order transaction had already committed.
+    expect(spans).toBe(1048);
     expect(files).toBe(230);
   });
 

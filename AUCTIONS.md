@@ -1,6 +1,6 @@
 # WMPC — Product Bidding & Highest-Bidder-Win Auctions (Session 37)
 
-**Status: implemented in code, exercised by 134 unit/contract tests. Not staging-certified.**
+**Status: implemented in code, exercised by 145 unit/contract tests. Not staging-certified.**
 See §12 *Limitations* before describing this as production-ready.
 
 The auction module lets a WMPC vendor list a product as an auction, lets customers
@@ -184,7 +184,8 @@ reject anyway).
 
 ## 6. Orders, payment and financial integrity
 
-1. Winner opens `/auctions/:id` and presses **Pay** → `POST /api/v1/auctions/:id/pay`.
+1. Winner opens `/auctions/:id`, enters a delivery address and presses **Pay** →
+   `POST /api/v1/auctions/:id/pay`.
 2. `finalizeWinnerPurchase` verifies the caller *is* the winner, the deadline has not
    passed, and no order exists yet; then calls `order.service.createOrder` with an
    `auction` linkage block.
@@ -193,7 +194,11 @@ reject anyway).
    with the database (`AUCTION_PRICE_MISMATCH`, `AUCTION_WINNER_MISMATCH`,
    `AUCTION_ITEM_MISMATCH`). The winning bid becomes the order subtotal; shipping and
    tax are then calculated by the existing engines and itemised on the order.
-4. The customer pays through the normal order flow (wallet or gateway).
+4. Money then moves through the normal rails, in a second phase that holds no open
+   database transaction: **wallet** → `payOrderWithWallet` (guarded debit + escrow);
+   **card/gateway** → `initializePayment` with the server-computed total, returning an
+   `authorizationUrl` the browser is redirected to. A physical lot requires a
+   delivery address (`AUCTION_SHIPPING_ADDRESS_REQUIRED`).
 5. On a **verified** `PENDING → PAID` transition, `reconcileAuctionOrderPayment`
    marks the winner `PAID` and the auction `SOLD` — called from both wallet payment
    and the gateway settle path, inside the same transaction.
@@ -230,7 +235,7 @@ Base path `/api/v1`. Responses use the standard WMPC envelope
 | GET | `/auctions/:id/bids` | Paginated, privacy-masked bid history. |
 | POST | `/auctions/:id/bids` | Place a bid. Accepts `Idempotency-Key`. |
 | POST | `/auctions/:id/buy-now` | Immediate purchase at the Buy Now price. |
-| POST | `/auctions/:id/pay` | Create the winner's WMPC order (then pay via the normal checkout). |
+| POST | `/auctions/:id/pay` | Create the winner's order **and** pay it: wallet debits inline, card returns a gateway redirect. |
 | POST | `/auctions/:id/accept-fallback` | Next bidder accepts a fallback offer. |
 | POST/DELETE | `/auctions/:id/watch` | Watchlist. |
 | GET | `/auctions/me/bids` | Customer dashboard feed (bucketed). |
@@ -312,7 +317,7 @@ existing `FraudAlert` queue. Nothing is auto-cancelled on a signal alone.
 
 ## 11. Tests
 
-`backend/tests/auction.test.ts` — **134 tests**, no database required (pure decision
+`backend/tests/auction.test.ts` — **145 tests**, no database required (pure decision
 contracts + schema/migration assertions). Coverage map to the spec's 22 requirements:
 
 | # | Requirement | Where |
@@ -348,7 +353,7 @@ npm --prefix backend test -- auction             # the auction suite
 npm --prefix backend test                        # full suite
 ```
 
-Current full-suite result: **2842 passed | 8 failed | 287 skipped** (6 failing files).
+Current full-suite result: **2853 passed | 8 failed | 287 skipped** (6 failing files).
 All 8 failures are pre-existing and unrelated to auctions — homepage visual assertions
 and one frontend wiring assertion — and they fail identically on the pre-auction tree
 (verified by stashing this work and re-running). Two baseline failures

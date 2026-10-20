@@ -56,18 +56,24 @@ export interface AuctionView {
   payment_deadline_minutes: number;
   time_remaining_ms: number;
   is_open: boolean;
+  /** True when the signed-in viewer is on this auction's watchlist. */
+  is_watching: boolean;
   watcher_count: number;
   bid_count: number;
   my_bid_status: 'HIGHEST' | 'OUTBID' | null;
   bid_history: AuctionBidView[];
   rules: Record<string, unknown> | null;
+  /**
+   * Sanitised winner facts. `bidder_id` is deliberately absent: the server
+   * scopes identity to the caller as `is_mine` and never ships an account id.
+   */
   winner?: {
     id: number;
-    bidder_id: number;
     final_amount: number | string;
-    status: 'PENDING_PAYMENT' | 'PAID' | 'EXPIRED' | 'CANCELLED';
+    status: 'PENDING_PAYMENT' | 'PAID' | 'PAYMENT_EXPIRED' | 'FORFEITED' | 'DISPUTED' | 'CANCELLED';
     payment_deadline: string;
     order_id: number | null;
+    is_mine: boolean;
   } | null;
   product: {
     id: number;
@@ -94,6 +100,13 @@ export interface MyBidRow {
     my_highest_bid: number;
     my_position: 'HIGHEST' | 'OUTBID';
     bucket: 'WINNING' | 'OUTBID' | 'WON' | 'LOST' | 'AWAITING_PAYMENT' | 'CANCELLED';
+    winner?: {
+      status: string;
+      final_amount: number;
+      order_id: number | null;
+      payment_deadline: string;
+      is_mine: boolean;
+    } | null;
   };
   bids: { id: number; amount: number; accepted_at: string; status: string }[];
 }

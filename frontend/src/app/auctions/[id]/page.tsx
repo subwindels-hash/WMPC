@@ -44,6 +44,15 @@ export default function AuctionDetailPage() {
   const [payOpen, setPayOpen] = useState(false);
   const [payMethod, setPayMethod] = useState('WALLET');
   const [payLoading, setPayLoading] = useState(false);
+  const [ship, setShip] = useState({
+    fullName: '',
+    line1: '',
+    city: '',
+    state: '',
+    country: 'Nigeria',
+    postalCode: '',
+    phone: '',
+  });
   const endsAtRef = useRef<number>(0);
   const syncedAtRef = useRef<number>(0);
 
@@ -108,8 +117,9 @@ export default function AuctionDetailPage() {
   const isVendor = Boolean(user && auction && user.id === auction.vendor_id);
   const canBid = Boolean(auction?.is_open) && Boolean(user) && !isVendor;
   const image = firstImage(auction?.product?.images);
-  const isWinner =
-    Boolean(user && auction?.winner && auction.winner.bidder_id === user.id);
+  // The server scopes this for the caller; the client never receives a
+  // bidder account id, so it cannot work it out for anyone else either.
+  const isWinner = Boolean(user && auction?.winner?.is_mine);
   const reserveLabel = useMemo(() => {
     if (!auction?.reserve_set) return 'No reserve price';
     if (auction.reserve_met === null) return 'Reserve price applies';
@@ -171,26 +181,65 @@ export default function AuctionDetailPage() {
 
   async function toggleWatch() {
     try {
-      if (auction?.my_bid_status === null && false) return;
-      await api.post(`/auctions/${auctionId}/watch`, {});
-      toast.success('You are watching this auction.');
+      if (auction?.is_watching) {
+        await api.delete(`/auctions/${auctionId}/watch`);
+        toast.success('You stopped watching this auction.');
+      } else {
+        await api.post(`/auctions/${auctionId}/watch`, {});
+        toast.success('You are watching this auction.');
+      }
       await load();
     } catch (e: any) {
-      toast.error(e?.response?.data?.error?.message || 'Could not watch this auction.');
+      toast.error(e?.response?.data?.error?.message || 'Could not update your watchlist.');
     }
   }
 
   async function finalizePurchase(event: React.FormEvent) {
     event.preventDefault();
+    if (!ship.line1.trim() || !ship.city.trim() || !ship.state.trim() || !ship.country.trim()) {
+      toast.error('Enter the delivery address for this item.');
+      return;
+    }
     setPayLoading(true);
     try {
-      const res = await api.post(`/auctions/${auctionId}/pay`, { paymentMethod: payMethod });
-      const order = res.data?.data?.order;
-      toast.success('Order created. Continue to payment.');
+      // The server creates the order from the committed winning bid and
+      // charges (wallet) or initialises the gateway (card) with the
+      // server-computed total. The browser sends no amount.
+      const res = await api.post(`/auctions/${auctionId}/pay`, {
+        paymentMethod: payMethod,
+        shippingAddress: {
+          fullName: ship.fullName.trim() || undefined,
+          line1: ship.line1.trim(),
+          street: ship.line1.trim(),
+          city: ship.city.trim(),
+          state: ship.state.trim(),
+          country: ship.country.trim(),
+          postalCode: ship.postalCode.trim() || undefined,
+          phone: ship.phone.trim() || undefined,
+        },
+      });
+      const data = res.data?.data ?? {};
+      const order = data.order;
+      if (data.paid) {
+        toast.success('Paid — your auction order is confirmed.');
+        setPayOpen(false);
+        window.location.href = '/orders';
+        return;
+      }
+      const authorizationUrl = data.payment?.authorizationUrl;
+      if (authorizationUrl) {
+        // Complete the payment on the gateway page; the webhook settles the
+        // order and moves the auction to SOLD.
+        window.location.href = authorizationUrl;
+        return;
+      }
+      toast.success('Order created — complete the payment from your orders page.');
       setPayOpen(false);
-      if (order?.id) window.location.href = `/checkout?orderId=${order.id}`;
+      window.location.href = '/orders';
     } catch (e: any) {
-      toast.error(e?.response?.data?.error?.message || 'Could not start payment.');
+      const err = e?.response?.data?.error;
+      toast.error(err?.message || 'Could not complete the payment.');
+      if (err?.code === 'AUCTION_PAYMENT_DEADLINE_PASSED') await load();
     } finally {
       setPayLoading(false);
     }
@@ -370,7 +419,7 @@ export default function AuctionDetailPage() {
 
               {user && !isVendor ? (
                 <button type="button" onClick={toggleWatch} className="mt-3 w-full rounded-md border border-neutral-300 px-5 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50">
-                  Watch this auction
+                  {auction.is_watching ? 'Stop watching' : 'Watch this auction'}
                 </button>
               ) : null}
             </div>
@@ -387,6 +436,67 @@ export default function AuctionDetailPage() {
               {auction.winner.status === 'PENDING_PAYMENT' ? (
                 payOpen ? (
                   <form onSubmit={finalizePurchase} className="mt-4 space-y-3">
+                    <fieldset className="space-y-2">
+                      <legend className="text-xs font-semibold uppercase tracking-wide text-emerald-900">Delivery address</legend>
+                      <input
+                        aria-label="Full name"
+                        placeholder="Full name"
+                        value={ship.fullName}
+                        onChange={(e) => setShip({ ...ship, fullName: e.target.value })}
+                        className="w-full rounded-md border border-emerald-300 bg-white px-3 py-2 text-sm"
+                      />
+                      <input
+                        aria-label="Street address"
+                        placeholder="Street address"
+                        value={ship.line1}
+                        onChange={(e) => setShip({ ...ship, line1: e.target.value })}
+                        required
+                        className="w-full rounded-md border border-emerald-300 bg-white px-3 py-2 text-sm"
+                      />
+                      <div className="grid grid-cols-2 gap-2">
+                        <input
+                          aria-label="City"
+                          placeholder="City"
+                          value={ship.city}
+                          onChange={(e) => setShip({ ...ship, city: e.target.value })}
+                          required
+                          className="w-full rounded-md border border-emerald-300 bg-white px-3 py-2 text-sm"
+                        />
+                        <input
+                          aria-label="State"
+                          placeholder="State"
+                          value={ship.state}
+                          onChange={(e) => setShip({ ...ship, state: e.target.value })}
+                          required
+                          className="w-full rounded-md border border-emerald-300 bg-white px-3 py-2 text-sm"
+                        />
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <input
+                          aria-label="Country"
+                          placeholder="Country"
+                          value={ship.country}
+                          onChange={(e) => setShip({ ...ship, country: e.target.value })}
+                          required
+                          className="w-full rounded-md border border-emerald-300 bg-white px-3 py-2 text-sm"
+                        />
+                        <input
+                          aria-label="Postal code"
+                          placeholder="Postal code (optional)"
+                          value={ship.postalCode}
+                          onChange={(e) => setShip({ ...ship, postalCode: e.target.value })}
+                          className="w-full rounded-md border border-emerald-300 bg-white px-3 py-2 text-sm"
+                        />
+                      </div>
+                      <input
+                        aria-label="Phone number"
+                        placeholder="Phone for delivery (optional)"
+                        value={ship.phone}
+                        onChange={(e) => setShip({ ...ship, phone: e.target.value })}
+                        className="w-full rounded-md border border-emerald-300 bg-white px-3 py-2 text-sm"
+                      />
+                    </fieldset>
+
                     <label className="block text-xs font-medium text-emerald-900" htmlFor="pay-method">Payment method</label>
                     <select
                       id="pay-method"
@@ -400,10 +510,15 @@ export default function AuctionDetailPage() {
                       <option value="STRIPE">Stripe</option>
                     </select>
                     <button type="submit" disabled={payLoading} className="w-full rounded-md bg-emerald-700 px-5 py-2.5 font-semibold text-white hover:bg-emerald-800 disabled:opacity-50">
-                      {payLoading ? 'Creating your order…' : 'Continue to payment'}
+                      {payLoading
+                        ? 'Processing…'
+                        : payMethod === 'WALLET'
+                          ? `Pay ${formatNaira(Number(auction.winner.final_amount))} from wallet`
+                          : 'Continue to secure payment'}
                     </button>
                     <p className="text-xs text-emerald-800">
-                      Shipping and taxes are calculated on the order before you pay. The winning bid is shown separately.
+                      Shipping and taxes are calculated on the order. Your wallet is only debited when you press pay
+                      &mdash; never for placing a bid.
                     </p>
                   </form>
                 ) : (

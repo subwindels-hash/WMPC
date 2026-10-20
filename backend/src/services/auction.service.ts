@@ -13,6 +13,7 @@ import {
   isCategoryAuctionEligible,
   type AuctionConfig,
 } from './auctionConfig.service.js';
+import { redactError } from '../utils/redact.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -759,7 +760,8 @@ export async function listAuctions(filter: AuctionListFilter = {}) {
       }),
       tx.auction.count({ where }),
     ]);
-    return { items, total, page, limit };
+    const now = new Date();
+    return { items: items.map((a) => decorateAuctionCard(a, now)), total, page, limit };
   });
 }
 
@@ -840,6 +842,24 @@ export function decorateAuctionView(
     }
   }
 
+  // The winner row carries `bidder_id`, which is an account id. Nobody but
+  // staff may receive one, so it is replaced by a scoped boolean.
+  const winner = auction.winner
+    ? {
+        id: auction.winner.id,
+        final_amount: auction.winner.final_amount == null ? null : n2(auction.winner.final_amount),
+        status: auction.winner.status,
+        payment_deadline: auction.winner.payment_deadline,
+        order_id: auction.winner.order_id ?? null,
+        is_mine: viewerUserId != null && auction.winner.bidder_id === viewerUserId,
+      }
+    : null;
+
+  const isWatching =
+    viewerUserId != null &&
+    Array.isArray(auction.watchers) &&
+    auction.watchers.some((w: any) => w.user_id === viewerUserId);
+
   return {
     ...auction,
     current_price: currentPrice,
@@ -850,10 +870,13 @@ export function decorateAuctionView(
     reserve_met: reserveMetFlag,
     reserve_set: reserve != null,
     buy_now_price: auction.buy_now_price == null ? null : n2(auction.buy_now_price),
+    buy_now_available: Boolean(auction.buy_now_price != null && (auction.mode === 'AUCTION_BUY_NOW' || auction.mode === 'BUY_NOW') && open),
     time_remaining_ms: msLeft,
     is_open: open,
+    is_watching: isWatching,
     watcher_count: auction.watchers?.length ?? 0,
     my_bid_status: myBidStatus,
+    winner,
     // Privacy-masked bid history: display names only, no PII.
     bid_history: (auction.bids ?? []).map((b: any) => ({
       id: b.id,
@@ -864,6 +887,33 @@ export function decorateAuctionView(
     })),
     bids: undefined,
     watchers: undefined,
+  };
+}
+
+/**
+ * Catalogue card projection — the same derived fields the detail view
+ * exposes, minus anything that needs a bidder join: no bid history, no
+ * winner, no PII. Used by `listAuctions` so list consumers never have to
+ * recompute a countdown from their own clock.
+ */
+export function decorateAuctionCard(auction: any, now: Date = new Date()): any {
+  const reserve = auction.reserve_price == null ? null : n2(auction.reserve_price);
+  const currentPrice = auction.current_price == null ? null : n2(auction.current_price);
+  const open = isAuctionOpen(auction, now);
+  return {
+    ...auction,
+    start_price: n2(auction.start_price),
+    min_increment: n2(auction.min_increment),
+    current_price: currentPrice,
+    buy_now_price: auction.buy_now_price == null ? null : n2(auction.buy_now_price),
+    final_price: auction.final_price == null ? null : n2(auction.final_price),
+    minimum_next_bid: minimumNextBid(auction),
+    reserve_price: undefined, // never disclosed while the auction is live
+    reserve_set: reserve != null,
+    reserve_met: reserve == null ? null : reserveMet(auction, currentPrice ?? n2(auction.start_price)),
+    buy_now_available: Boolean(auction.buy_now_price != null && (auction.mode === 'AUCTION_BUY_NOW' || auction.mode === 'BUY_NOW') && open),
+    time_remaining_ms: Math.max(0, new Date(auction.ends_at).getTime() - now.getTime()),
+    is_open: open,
   };
 }
 
@@ -1477,10 +1527,20 @@ export async function finalizeWinnerPurchase(
   winnerUserId: number,
   input: { shippingAddress?: any; paymentMethod?: string; idempotencyKey?: string }
 ) {
-  return withTenantContext(getServiceContext('auction.service'), async (tx) => {
+  // ------------------------------------------------------------------
+  // Phase 1 — order creation (own short transaction).
+  //
+  // Nothing here moves money. The order is created through the existing
+  // order service, which re-verifies the auction linkage against the
+  // committed winner row before it prices anything.
+  // ------------------------------------------------------------------
+  const prepared = await withTenantContext(getServiceContext('auction.service'), async (tx) => {
     const auction = await tx.auction.findUnique({
       where: { id: auctionId },
-      include: { winner: true, product: { select: { id: true, name: true, price: true, vendor_id: true } } },
+      include: {
+        winner: true,
+        product: { select: { id: true, name: true, price: true, vendor_id: true, product_type: true } },
+      },
     });
     if (!auction) throw createError(404, 'AUCTION_NOT_FOUND', 'Auction not found');
     if (auction.status !== 'ENDED_AWAITING_PAYMENT' && auction.status !== 'PAYMENT_PENDING') {
@@ -1498,10 +1558,30 @@ export async function finalizeWinnerPurchase(
       throw createError(410, 'AUCTION_PAYMENT_DEADLINE_PASSED', 'The payment deadline has passed — the winning offer expired');
     }
 
+    // A physical lot cannot be delivered without somewhere to deliver it.
+    // The order service only prices shipping when an address is present, so
+    // an address-less physical order would silently ship for free.
+    const requiresAddress = (auction.product?.product_type ?? 'PHYSICAL') === 'PHYSICAL';
+    if (requiresAddress) {
+      const addr = input.shippingAddress;
+      const filled = (value: unknown, min = 1) =>
+        typeof value === 'string' && value.trim().length >= min;
+      const complete =
+        addr && typeof addr === 'object' &&
+        ['country', 'state', 'city'].every((k) => filled((addr as Record<string, unknown>)[k], 2)) &&
+        [addr.street, addr.address, addr.line1].some((v) => filled(v, 3));
+      if (!complete) {
+        throw createError(400, 'AUCTION_SHIPPING_ADDRESS_REQUIRED',
+          'A delivery address (street, city, state, country) is required to buy this item');
+      }
+    }
+
     // Idempotent: a replay returns the existing linked order.
     if (winner.order_id) {
       const existing = await tx.order.findUnique({ where: { id: winner.order_id } });
-      if (existing) return { winner, order: existing, created: false };
+      if (existing) {
+        return { winner, auction, order: existing, createdOrder: false };
+      }
     }
 
     const { createOrder } = await import('./order.service.js');
@@ -1536,8 +1616,92 @@ export async function finalizeWinnerPurchase(
       metadata: { orderId: order.id, amount: Number(order.total_amount) },
     });
 
-    return { winner, order, created: true };
+    return { winner, auction, order, createdOrder: true };
   });
+
+  const { winner, auction, order } = prepared as { winner: any; auction: any; order: any; createdOrder: boolean };
+
+  // Already settled — a retried click or a refreshed page.
+  if (order.status === 'PAID') {
+    return { winner, order, paid: true, payment: null, createdOrder: false };
+  }
+
+  // ------------------------------------------------------------------
+  // Phase 2 — money. Runs OUTSIDE the order transaction: provider calls
+  // must never hold a Postgres transaction open.
+  //
+  // Only an explicit, user-initiated request reaches this point. Placing a
+  // bid never charges anything, and nothing here is triggered by the
+  // auction closing on its own.
+  // ------------------------------------------------------------------
+  const method = String(input.paymentMethod || 'WALLET').toUpperCase();
+  const amount = Number(order.total_amount);
+
+  if (method === 'WALLET' || method === 'GIFT_CARD') {
+    if (method === 'WALLET') {
+      const { payOrderWithWallet } = await import('./order.service.js');
+      // Guarded debit + order PAID + escrow hold + auction SOLD, all in the
+      // payment transaction. Throws before moving any money on replay.
+      await payOrderWithWallet({
+        customerId: winnerUserId,
+        vendorId: auction.vendor_id,
+        orderId: order.id,
+        amount,
+      });
+    } else {
+      const { payOrderWithGiftCard } = await import('./giftCardCheckout.service.js');
+      await payOrderWithGiftCard({
+        customerId: winnerUserId,
+        vendorId: auction.vendor_id,
+        orderId: order.id,
+      });
+    }
+
+    // Same post-payment hooks the standard checkout runs (best-effort).
+    try {
+      const { grantAccessForOrder } = await import('./digitalProduct.service.js');
+      await grantAccessForOrder(order.id);
+    } catch (e) { console.error('[auction] digital grant failed:', redactError(e)); }
+    try {
+      const loyalty = await import('./loyalty.service.js');
+      await loyalty.accrueForOrder(winnerUserId, order.id, amount);
+    } catch (e) { console.error('[auction] loyalty accrue failed:', redactError(e)); }
+
+    const settled = await withTenantContext(getServiceContext('auction.service'), (tx) =>
+      tx.order.findUnique({ where: { id: order.id } })
+    );
+    return { winner, order: settled ?? order, paid: true, payment: null, createdOrder: prepared.createdOrder };
+  }
+
+  // Gateway rail: initialize server-side with the SERVER-computed total, so
+  // the browser can never start a payment for a smaller amount than the order.
+  const gateway = method as 'PAYSTACK' | 'FLUTTERWAVE' | 'STRIPE' | 'PAYPAL' | 'BLOCKONOMICS';
+  const { initializePayment } = await import('./paymentGateway.service.js');
+  const txUser = await withTenantContext(getServiceContext('auction.service'), (db) =>
+    db.user.findUnique({ where: { id: winnerUserId }, select: { email: true } })
+  );
+  const init = await initializePayment({
+    userId: winnerUserId,
+    gateway,
+    amount,
+    currency: 'NGN',
+    email: txUser?.email ?? '',
+    orderId: order.id,
+    reference: `AUC-${auctionId}-${winner.id}-${Date.now().toString(36).toUpperCase()}`,
+    metadata: { auctionId, auctionWinnerId: winner.id },
+  });
+
+  return {
+    winner,
+    order,
+    paid: false,
+    payment: {
+      gateway,
+      reference: init.reference,
+      authorizationUrl: (init as { authorizationUrl?: string }).authorizationUrl ?? null,
+    },
+    createdOrder: prepared.createdOrder,
+  };
 }
 
 /**
@@ -1753,7 +1917,12 @@ export async function listMyBids(userId: number, filter?: { status?: string }) {
       where,
       include: {
         auction: {
-          include: { product: { select: { id: true, name: true, slug: true, images: true } } },
+          include: {
+            product: { select: { id: true, name: true, slug: true, images: true } },
+            // Required for the WIN/DID-NOT-WIN buckets. Without it every
+            // closed auction looked "lost", including ones the caller won.
+            winner: { select: { bidder_id: true, status: true, final_amount: true, order_id: true, payment_deadline: true } },
+          },
         },
       },
       orderBy: { accepted_at: 'desc' },
@@ -1790,6 +1959,15 @@ export async function listMyBids(userId: number, filter?: { status?: string }) {
           my_highest_bid: n2(myHighest.amount),
           my_position: isLeader ? 'HIGHEST' : 'OUTBID',
           bucket,
+          winner: auction.winner
+            ? {
+                status: auction.winner.status,
+                final_amount: n2(auction.winner.final_amount),
+                order_id: auction.winner.order_id ?? null,
+                payment_deadline: auction.winner.payment_deadline,
+                is_mine: auction.winner.bidder_id === userId,
+              }
+            : null,
         },
         bids: myBids.map((b: any) => ({ id: b.id, amount: n2(b.amount), accepted_at: b.accepted_at, status: b.status })),
       };
@@ -1801,15 +1979,42 @@ export async function listMyAuctions(vendorId: number, filter?: { status?: strin
   return withTenantContext(getServiceContext('auction.service', { userId: vendorId }), async (tx) => {
     const where: Record<string, unknown> = { vendor_id: vendorId };
     if (filter?.status) where.status = filter.status;
-    return tx.auction.findMany({
+    const items = await tx.auction.findMany({
       where,
       include: {
         product: { select: { id: true, name: true, slug: true, images: true } },
         current_bid: { select: { id: true, amount: true, accepted_at: true } },
-        winner: { select: { id: true, status: true, final_amount: true, bidder_id: true, order_id: true, payment_deadline: true } },
+        winner: {
+          select: {
+            id: true,
+            status: true,
+            final_amount: true,
+            order_id: true,
+            payment_deadline: true,
+            bidder: { select: { first_name: true, last_name: true } },
+          },
+        },
       },
       orderBy: { created_at: 'desc' },
       take: 200,
+    });
+    const now = new Date();
+    return items.map((a) => {
+      const card = decorateAuctionCard(a, now);
+      return {
+        ...card,
+        // The vendor sees a masked name, never the winner's account id.
+        winner: a.winner
+          ? {
+              id: a.winner.id,
+              status: a.winner.status,
+              final_amount: n2(a.winner.final_amount),
+              order_id: a.winner.order_id ?? null,
+              payment_deadline: a.winner.payment_deadline,
+              display_name: maskDisplayName(a.winner.bidder?.first_name, a.winner.bidder?.last_name),
+            }
+          : null,
+      };
     });
   });
 }

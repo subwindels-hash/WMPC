@@ -96,6 +96,8 @@ Plus four Sidebar entries, one per role.
    transaction; a mismatch aborts (`AUCTION_PRICE_MISMATCH`).
 4. **`SOLD` requires a verified payment.** `reconcileAuctionOrderPayment` is invoked
    from the wallet and gateway settle paths — never from a request handler directly.
+   The winner's `/pay` call reaches those paths (`payOrderWithWallet`, or
+   `initializePayment` → verify/webhook); it never writes `SOLD` itself.
 5. **PII never leaves the bid table join un-masked.** `maskDisplayName` /
    `maskUsername` apply to every public and vendor-facing payload and to every
    socket broadcast.

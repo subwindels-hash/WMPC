@@ -66,6 +66,29 @@ const res = await api.post(
   both are actionable.
 - The form is disabled unless status is `ACTIVE` or `ENDING`.
 
+## 4b. Paying after winning
+
+`POST /auctions/:id/pay` both creates the order **and** settles it, so the client must
+not create an order anywhere else:
+
+```ts
+const { order, paid, payment } = (await api.post(`/auctions/${id}/pay`, {
+  paymentMethod,                      // WALLET | PAYSTACK | FLUTTERWAVE | STRIPE
+  shippingAddress,                    // required for physical lots
+})).data.data;
+
+if (paid) { router.push('/orders'); return; }          // wallet: settled inline
+if (payment?.authorizationUrl) { window.location.href = payment.authorizationUrl; }
+```
+
+The browser never sends an amount, never calls the gateway directly, and never links
+to a generic checkout page: there is no "pay an existing order" screen in WMPC, so an
+auction order is paid through this endpoint or by completing the gateway redirect it
+returns.
+
+Winner visibility comes from `winner.is_mine` (server-scoped). `winner.bidder_id` does
+not exist in the payload, by design.
+
 ## 5. Realtime
 
 ```ts

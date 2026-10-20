@@ -184,7 +184,7 @@ export async function finalizeWinnerPurchase(req: Request, res: Response, next: 
       paymentMethod: body.paymentMethod,
       idempotencyKey: body.idempotencyKey ?? (req.headers['idempotency-key'] as string | undefined),
     });
-    successResponse(res, result, result.created ? 201 : 200);
+    successResponse(res, result, result.createdOrder ? 201 : 200);
   } catch (e) { next(e); }
 }
 

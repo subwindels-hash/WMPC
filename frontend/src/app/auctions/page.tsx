@@ -24,7 +24,11 @@ export default function AuctionsIndexPage() {
   const [items, setItems] = useState<AuctionView[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'ALL' | 'ACTIVE' | 'ENDING' | 'SCHEDULED'>('ALL');
-  const [now, setNow] = useState(Date.now());
+  // Server-anchored clock: every item carries `time_remaining_ms` computed
+  // by the backend. The browser only advances between polls, so a skewed
+  // local clock cannot make an auction look open after it has closed.
+  const [tickMs, setTickMs] = useState(0);
+  const [syncedAt, setSyncedAt] = useState(Date.now());
 
   const load = useCallback(async () => {
     try {
@@ -32,6 +36,8 @@ export default function AuctionsIndexPage() {
         params: filter === 'ALL' ? {} : { status: filter },
       });
       setItems((res.data.data ?? []) as AuctionView[]);
+      setSyncedAt(Date.now());
+      setTickMs(0);
     } catch {
       setItems([]);
     } finally {
@@ -47,9 +53,9 @@ export default function AuctionsIndexPage() {
   }, [load]);
 
   useEffect(() => {
-    const tick = setInterval(() => setNow(Date.now()), 1000);
+    const tick = setInterval(() => setTickMs(Date.now() - syncedAt), 1000);
     return () => clearInterval(tick);
-  }, []);
+  }, [syncedAt]);
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8">
@@ -86,9 +92,8 @@ export default function AuctionsIndexPage() {
         <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((item) => {
             const image = firstImage(item.product?.images);
-            const endsAt = new Date(item.ends_at).getTime();
-            const remaining = Math.max(0, endsAt - now);
-            const open = item.status === 'ACTIVE' || item.status === 'ENDING';
+            const remaining = Math.max(0, (item.time_remaining_ms ?? 0) - tickMs);
+            const open = item.is_open ?? (item.status === 'ACTIVE' || item.status === 'ENDING');
             return (
               <li key={item.id} className="overflow-hidden rounded-xl border border-neutral-200 bg-white transition hover:shadow-md">
                 <Link href={`/auctions/${item.id}`} className="block">

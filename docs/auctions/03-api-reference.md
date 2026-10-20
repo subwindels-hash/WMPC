@@ -54,6 +54,11 @@ Default status set is the buyer-relevant one (`SCHEDULED`, `ACTIVE`, `ENDING`).
 `reserve_met` is a boolean while live. **`reserve_price` is never included in a live
 response** — it appears only after the auction closes.
 
+Every list item is decorated server-side with `minimum_next_bid`, `time_remaining_ms`,
+`is_open`, `reserve_set`, `reserve_met` and `buy_now_available`, so no client has to
+recompute a countdown from its own clock. List items carry **no** bid history and no
+winner record.
+
 ### `GET /auctions/:id`
 
 Adds: full description, media, `my_bid`, `is_watching`, `watcher_count`, the last 50
@@ -63,12 +68,18 @@ masked bids, `payment_deadline`, and (for the winner) `winner` with the order id
 {
   "data": {
     "…": "as above",
-    "bids": [{ "id": 3, "amount": 50000, "bidder": "A*** B***", "created_at": "…", "status": "ACTIVE" }],
-    "winner": { "status": "PENDING_PAYMENT", "final_amount": 50000,
-                "payment_deadline": "2026-10-23T18:00:00.000Z", "order_id": null }
+    "is_watching": true,
+    "bid_history": [{ "id": 3, "amount": 50000, "display_name": "A*** B***",
+                      "accepted_at": "…", "status": "ACTIVE" }],
+    "winner": { "id": 1, "status": "PENDING_PAYMENT", "final_amount": 50000,
+                "payment_deadline": "2026-10-23T18:00:00.000Z",
+                "order_id": null, "is_mine": true }
   }
 }
 ```
+
+`winner` never contains `bidder_id`. Identity is scoped to the caller as `is_mine`,
+so no account id ever leaves the server.
 
 ### `GET /auctions/product/:productId`
 
@@ -119,15 +130,36 @@ Errors: `AUCTION_BUY_NOW_NOT_ALLOWED`, `AUCTION_BUY_NOW_UNAVAILABLE`,
 
 ### `POST /auctions/:id/pay`
 
-Body: `{ shippingAddress?, paymentMethod?, idempotencyKey? }`.
+Body:
 
-Creates the winner's **normal WMPC order** and returns it. The caller then completes
-payment through the standard checkout; `SOLD` follows automatically on a verified
-`PAID`. Re-calling returns the same order (key derived from the winner id).
+```json
+{
+  "paymentMethod": "WALLET",
+  "shippingAddress": { "fullName": "Ada Eze", "line1": "12 Marina Rd",
+                       "city": "Lagos", "state": "Lagos", "country": "Nigeria" }
+}
+```
+
+Creates the winner's **normal WMPC order** and settles the payment method:
+
+| `paymentMethod` | What happens | Response |
+|---|---|---|
+| `WALLET` | Debited inline through `payOrderWithWallet` (guarded debit + escrow hold). Auction becomes `SOLD` in the same payment transaction. | `{ order, paid: true, payment: null }` |
+| `GIFT_CARD` | Existing gift-card settlement. | `{ order, paid: true }` |
+| `PAYSTACK` / `FLUTTERWAVE` / `STRIPE` / `PAYPAL` / `BLOCKONOMICS` | `initializePayment` is called server-side with **`order.total_amount`** (never a client value). | `{ order, paid: false, payment: { gateway, reference, authorizationUrl } }` |
+
+A **physical** lot requires `shippingAddress` with `country`, `state`, `city` and a
+street line (`AUCTION_SHIPPING_ADDRESS_REQUIRED`) — without it the order engine would
+price the shipment at zero.
+
+Re-calling is idempotent: an existing order is reused (key derived from the winner id)
+and an already-`PAID` order returns `paid: true` without moving money again.
 
 Errors: `AUCTION_NOT_FOUND`, `AUCTION_NO_WINNER`,
 `AUCTION_NOT_AWAITING_PAYMENT`, `AUCTION_PAYMENT_DEADLINE_PASSED`,
-`AUCTION_FORBIDDEN` (caller is not the winner).
+`AUCTION_WINNER_RESOLVED`, `AUCTION_SHIPPING_ADDRESS_REQUIRED`,
+`AUCTION_FORBIDDEN` (caller is not the winner), plus the order/payment engine's own
+codes (`INSUFFICIENT_BALANCE`, `SHIPPING_ZONE_DENIED`, `GATEWAY_NOT_CONFIGURED`).
 
 ### `POST /auctions/:id/accept-fallback`
 

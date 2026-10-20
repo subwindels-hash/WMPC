@@ -7,7 +7,7 @@ npm --prefix backend run db:generate:offline
 npm --prefix backend test -- auction
 ```
 
-`backend/tests/auction.test.ts` — **134 tests**, all green, no database or Redis
+`backend/tests/auction.test.ts` — **145 tests**, all green, no database or Redis
 required. The suite is intentionally built on:
 
 - the **pure decision functions** exported from `auction.service.ts`, and
@@ -44,6 +44,8 @@ audit).
 | 20 | Orders reconcile with the ledger | `financial integrity` | No direct `WalletLedger`/`EscrowLedger`/`Wallet.balance` writes; price re-derived from `auction_winners` |
 | 21 | Time zones and DST | `server-side time authority` | Same UTC instant survives EU spring-forward and US fall-back; no client timestamps accepted |
 | 22 | Concurrency yields one winner | `winner selection` + `one-sale-per-auction guarantees` | Deterministic resolution + unique constraints on winner/order/bid keys |
+| — | The winner can actually pay | `financial integrity` (payment block) | Wallet debit only on explicit `/pay`, gateway amount server-computed, one order per win, address required for physical lots |
+| — | No account id leaves the API | `public auction view`, `catalogue card projection` | `winner.is_mine` replaces `bidder_id`; cards carry no identity at all |
 
 ## 3. Scenarios A–F
 
@@ -75,8 +77,8 @@ audit).
 npm --prefix backend run db:generate:offline
 npm --prefix backend exec tsc -- --noEmit            # exit 0
 npm --prefix backend exec eslint src --ext .ts       # clean
-npm --prefix backend test -- auction                 # 134/134
-npm --prefix backend test                            # 2842 passed, 8 failed (6 pre-existing files)
+npm --prefix backend test -- auction                 # 145/145
+npm --prefix backend test                            # 2853 passed, 8 failed (6 pre-existing files)
 npm --prefix frontend exec tsc -- --noEmit           # exit 0
 npm --prefix frontend run lint                       # clean
 npm --prefix frontend run build                      # exit 0, all auction routes emitted
@@ -85,7 +87,7 @@ node scripts/docs-reference-check.mjs                # PASS
 
 ### Pre-existing failures (not caused by this module)
 
-Current result: **2842 passed | 8 failed | 287 skipped**, 6 failing files.
+Current result: **2853 passed | 8 failed | 287 skipped**, 6 failing files.
 
 All 8 are pre-existing and fail identically on the pre-auction tree (verified by
 stashing this work, running the suite and popping the stash):

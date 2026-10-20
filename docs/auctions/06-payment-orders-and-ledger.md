@@ -11,17 +11,27 @@ Everything in this document follows from that sentence.
 ```
 Auction closes
   └─ AuctionWinner(PENDING_PAYMENT, final_amount, payment_deadline)
-     └─ winner clicks "Pay"  →  POST /auctions/:id/pay
+     └─ winner clicks "Pay"  →  POST /auctions/:id/pay  (+ delivery address)
         └─ finalizeWinnerPurchase
-           └─ createOrder(...)           ← the existing order service
-              └─ returns an Order in PENDING_PAYMENT
-                 └─ customer pays through the normal checkout
-                    ├─ wallet:  payOrderWithWallet
-                    └─ gateway: paymentGateway verify / webhook
-                       └─ reconcileAuctionOrderPayment(orderId)
-                          ├─ winner.status = PAID
-                          └─ auction.status = SOLD
+           ├─ PHASE 1 (own transaction)
+           │   └─ createOrder(...)        ← the existing order service
+           │      └─ returns an Order in PENDING
+           ├─ PHASE 2 (no open transaction — provider latency must not hold one)
+           │   ├─ WALLET     → payOrderWithWallet    (guarded debit + escrow)
+           │   └─ CARD/GATEWAY → initializePayment({ amount: order.total_amount })
+           │                     → returns authorizationUrl; the browser is redirected
+           └─ on a VERIFIED payment (wallet inline, or gateway verify/webhook)
+              └─ reconcileAuctionOrderPayment(orderId)
+                 ├─ winner.status = PAID
+                 └─ auction.status = SOLD
 ```
+
+The wallet debit happens **inside the same user-initiated request** as the order
+creation, exactly like the standard checkout (`POST /orders` with
+`paymentMethod: 'WALLET'`). That is explicit authorisation by the customer at the
+payment step; it is never triggered by closing an auction or by placing a bid.
+Card payments are initialised server-side with the server-computed order total, so a
+browser cannot start a payment for a smaller amount than the order.
 
 The status `SOLD` is written **only** by the last step, and only after the order is
 verifiably `PAID`.
@@ -85,7 +95,7 @@ always does:
 | Event | Record |
 |---|---|
 | Order created | `Order` + `OrderItem` rows (`Order.auction_id`, `auction_winner_id` populated) |
-| Wallet payment | `WalletLedger` debit + order `payment_status = PAID` |
+| Wallet payment (inline at `/auctions/:id/pay`) | `WalletLedger` debit + order `PAID` + escrow hold |
 | Gateway payment | gateway transaction row + order `PAID` |
 | Escrow hold | `EscrowLedger` debit/credit pair |
 | Release / settlement | existing settlement job + vendor ledger credit |
