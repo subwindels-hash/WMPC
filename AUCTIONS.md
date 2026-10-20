@@ -211,7 +211,10 @@ outcome instead of creating a second live winner (which the partial unique index
 - A bid is **not** revenue and never credits the vendor.
 - Placing a bid holds, freezes or authorises **no** customer funds.
 - An accepted bid is never treated as a completed payment; no fake confirmation.
-- A fallback bidder is never auto-charged — they must accept the offer, then pay.
+- A fallback bidder is never auto-charged — they must accept the offer, then pay, and
+  `/pay` refuses (`AUCTION_FALLBACK_NOT_ACCEPTED`) until they have accepted.
+- An idempotency replay only ever returns the caller's **own** order; a key owned by
+  another customer is a conflict, never a cross-customer read.
 
 Deployment note: deposits/card authorisations at bid time are **not implemented**. If
 introduced later, they must be documented against actual provider capabilities
@@ -304,7 +307,7 @@ is immutable; changing a winner requires the audited dispute process.
 | Shill bidding from the vendor's network | `VENDOR_NETWORK_BID` signal (severity 80) → `AUCTION_SHILL_BIDDING` alert for human review. |
 | Fake/new accounts inflating price | High-value-bid-from-new-or-unverified signal; optional platform-wide email-verification requirement. |
 | Automated bid spam | Per-user minute/hour limits + a dedicated route limiter. |
-| Duplicate / replayed requests | Unique `idempotency_key` + same-amount-within-a-minute duplicate guard. |
+| Duplicate / replayed requests | Unique `idempotency_key` + same-amount-within-a-minute duplicate guard. Order replays are scoped to the owning customer, so a guessed auction key cannot fetch or pay another customer's order. |
 | Last-second sniping patterns | `LAST_SECOND_BURST` signal + anti-sniping extension. |
 | Vendor cancelling to dodge a winner | Policy-gated cancellation, audit row, admin notification. |
 | Repeat non-payment | Expiry tracking + escalation alert at 2+ expired wins. |
@@ -353,7 +356,7 @@ npm --prefix backend test -- auction             # the auction suite
 npm --prefix backend test                        # full suite
 ```
 
-Current full-suite result: **2893 passed | 8 failed | 287 skipped** (6 pre-existing failing files).
+Current full-suite result: **2904 passed | 8 failed | 287 skipped** (6 pre-existing failing files).
 All 8 failures are pre-existing and unrelated to auctions — homepage visual assertions
 and one frontend wiring assertion — and they fail identically on the pre-auction tree
 (verified by stashing this work and re-running). Two baseline failures

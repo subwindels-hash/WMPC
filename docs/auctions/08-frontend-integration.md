@@ -106,6 +106,11 @@ price is **the bidder's own bid**, not the expired winner's higher bid. Acceptan
 idempotent and does not move money; the actual order + payment still go through
 `POST /auctions/:id/pay`.
 
+The step is not merely cosmetic: `/pay` returns `409 AUCTION_FALLBACK_NOT_ACCEPTED`
+until the offer has been accepted, so the panel is the UI for a server rule. Handle
+that code by reopening the consent panel (and refetching) rather than showing a raw
+error.
+
 ## 5. Realtime
 
 ```ts

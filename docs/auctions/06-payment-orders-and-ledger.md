@@ -80,6 +80,20 @@ The loser is not an error — it re-reads its own winning attempt, picks up the
 `createdOrder: false`. Only a failure that cannot be resolved that way (no order on
 the attempt) is rethrown. A customer who clicked twice sees one order either way.
 
+The replay lookup itself is **scoped to the caller**. `orders.idempotency_key` is
+globally unique, and auction keys are deterministic (`auction-winner-order:<winnerId>`),
+so an unscoped `findUnique` would answer any caller who could guess a key with somebody
+else's order — its items, its totals, its status history. `createOrder` therefore
+returns a replayed order only when `order.customer_id` is the requesting customer; a key
+owned by anyone else is `409 IDEMPOTENCY_KEY_CONFLICT` and the order body is never
+serialised back. The same check guards both the upstream replay read and the
+`P2002` recovery path.
+
+`payOrderWithWallet` re-derives the payer, the vendor and the amount **from the order
+row** before the guarded debit (`403 ORDER_FORBIDDEN`, `409 ORDER_VENDOR_MISMATCH`,
+`400 ORDER_AMOUNT_MISMATCH`, `404 ORDER_NOT_FOUND`). Callers already pass the order's own
+values; the checks make the money-moving function safe on its own.
+
 ## 4. What the customer is charged
 
 ```
@@ -146,14 +160,20 @@ Net effect: the tenth webhook retry produces zero extra state.
      attempt stays as `EXPIRED` history;
    - `auction:fallback_offered` event + a private notification. The public socket
      event carries only `{ auctionId }` — never the next bidder's account id;
-   - `POST /accept-fallback` records the bidder's consent and unlocks the pay form.
-     It moves no money and changes no auction status; the order is still created by
+   - `POST /accept-fallback` records the bidder's consent. It moves no money and
+     changes no auction status; the order is still created by
      `POST /auctions/:id/pay`;
+   - that consent is enforced server-side, not just in the UI: while a fallback offer
+     is unaccepted, `/pay` answers `409 AUCTION_FALLBACK_NOT_ACCEPTED`. The gate reads
+     `fallback_depth > 0 && winner.fallback_offered !== true`, so the original winner
+     of a clean close is never asked for it;
 4. otherwise `→ UNSOLD` and the vendor is notified.
 
 Guarantees:
 
-- a fallback bidder can never be charged without an explicit action;
+- a fallback bidder can never be charged without explicit consent **and** an explicit
+  payment action — accepting the offer is a prerequisite of `/pay`, and nothing is
+  debited until the bidder then chooses a payment method;
 - the offer is time-boxed by the same `payment_deadline_minutes` setting;
 - each hop increments `fallback_depth`, so a chain of non-payers terminates;
 - at depth ≥ 3 the auction goes `UNSOLD` rather than looping.

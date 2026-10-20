@@ -53,6 +53,8 @@ audit).
 | 22 | Concurrency yields one winner | `winner selection` + `one-sale-per-auction guarantees` | Deterministic resolution + unique constraints on winner/order/bid keys |
 | — | The winner can actually pay | `financial integrity` (payment block) | Wallet debit only on explicit `/pay`, gateway amount server-computed, one order per win, address required for physical lots |
 | — | A double-clicked "Pay" is a replay, not a 500 | `payment idempotency` | Two concurrent `/pay` calls both see `winner.order_id = null`; the loser hits `P2002` on the unique order key, re-reads its own winning attempt and returns the committed order with `createdOrder: false` |
+| — | A guessed idempotency key cannot fetch or pay another customer's order | `payment idempotency` | `createOrder` replays only when `order.customer_id` is the caller (`409 IDEMPOTENCY_KEY_CONFLICT` otherwise) on both the first read and the `P2002` recovery; `payOrderWithWallet` re-checks owner, vendor and amount against the order row |
+| — | A fallback offer is payable only after consent | `winner fallback policy` | While `fallback_depth > 0` and the live attempt has no `fallback_offered`, `/pay` answers `409 AUCTION_FALLBACK_NOT_ACCEPTED`; the original winner of a clean close is never asked |
 | — | No account id leaves the API | `public auction view`, `catalogue card projection` | `winner.is_mine` replaces `bidder_id`; cards carry no identity at all |
 | — | Kill switch stops new activity only | `financial integrity` (kill-switch block) | `enabled: false` blocks bids/Buy Now/creation; close, expiry, pay and reconcile are never gated |
 
@@ -87,7 +89,7 @@ npm --prefix backend run db:generate:offline
 npm --prefix backend exec tsc -- --noEmit            # exit 0
 npm --prefix backend exec eslint src --ext .ts       # clean
 npm --prefix backend test -- auction                 # 183/183
-npm --prefix backend test                            # 2893 passed, 8 failed (6 pre-existing files)
+npm --prefix backend test                            # 2904 passed, 8 failed (6 pre-existing files)
 npm --prefix frontend exec tsc -- --noEmit           # exit 0
 npm --prefix frontend run lint                       # clean
 npm --prefix frontend run build                      # exit 0, all auction routes emitted
@@ -96,7 +98,7 @@ node scripts/docs-reference-check.mjs                # PASS
 
 ### Pre-existing failures (not caused by this module)
 
-Current result: **2893 passed | 8 failed | 287 skipped**, 6 pre-existing failing files.
+Current result: **2904 passed | 8 failed | 287 skipped**, 6 pre-existing failing files.
 
 All 8 are pre-existing and fail identically on the pre-auction tree (verified by
 stashing this work, running the suite and popping the stash):

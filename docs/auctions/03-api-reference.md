@@ -187,14 +187,18 @@ and an already-`PAID` order returns `paid: true` without moving money again.
 Errors: `AUCTION_NOT_FOUND`, `AUCTION_NO_WINNER`,
 `AUCTION_NOT_AWAITING_PAYMENT`, `AUCTION_PAYMENT_DEADLINE_PASSED`,
 `AUCTION_WINNER_RESOLVED`, `AUCTION_SHIPPING_ADDRESS_REQUIRED`,
+`AUCTION_FALLBACK_NOT_ACCEPTED` (a fallback offer must be accepted first),
 `AUCTION_FORBIDDEN` (caller is not the winner), plus the order/payment engine's own
 codes (`INSUFFICIENT_BALANCE`, `SHIPPING_ZONE_DENIED`, `GATEWAY_NOT_CONFIGURED`).
 
 ### `POST /auctions/:id/accept-fallback`
 
 The next bidder accepts a time-boxed fallback offer at **their own** bid amount.
-Nothing is charged by this call; it creates the winner record and returns the auction
-so the client can proceed to `/pay`.
+Nothing is charged by this call and no auction status changes; it stamps
+`fallback_offered = true` on the live attempt and returns the auction so the client can
+proceed to `/pay`. Acceptance is enforced: `/pay` refuses with
+`AUCTION_FALLBACK_NOT_ACCEPTED` until it has happened, so a bidder cannot be bound to a
+fallback purchase they never agreed to.
 
 Errors: `AUCTION_NO_FALLBACK_OFFER`, `AUCTION_FORBIDDEN`.
 
@@ -369,6 +373,7 @@ Two preconditions keep a resolution from creating an unresolvable auction:
 | `AUCTION_PAYMENT_DEADLINE_PASSED` | 409 | no |
 | `AUCTION_NOT_AWAITING_PAYMENT` | 409 | no |
 | `AUCTION_NO_WINNER` / `AUCTION_NO_FALLBACK_OFFER` | 409 | no |
+| `AUCTION_FALLBACK_NOT_ACCEPTED` | 409 | no — accept the offer first |
 | `AUCTION_DISABLED` | 403 | no |
 | `AUCTION_CONFIG_REASON_REQUIRED` | 400 | no |
 | `AUCTION_CONFIG_INVALID` | 400 | no |

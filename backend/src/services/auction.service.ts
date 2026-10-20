@@ -1719,6 +1719,17 @@ export async function finalizeWinnerPurchase(
       throw createError(410, 'AUCTION_PAYMENT_DEADLINE_PASSED', 'The payment deadline has passed — the winning offer expired');
     }
 
+    // Scenario E — a fallback offer is an invitation, not a sale. The bid was
+    // placed to win the close, not to be handed the lot after someone else
+    // defaulted; accepting the offer is a separate, auditable consent step
+    // (POST /accept-fallback). Paying without it would bind a bidder to a
+    // purchase they never agreed to, at a moment chosen by the previous
+    // winner's failure.
+    if (auction.fallback_depth > 0 && (winner as { fallback_offered?: boolean }).fallback_offered !== true) {
+      throw createError(409, 'AUCTION_FALLBACK_NOT_ACCEPTED',
+        'This lot was offered to you as a fallback — accept the offer before paying');
+    }
+
     // A physical lot cannot be delivered without somewhere to deliver it.
     // The order service only prices shipping when an address is present, so
     // an address-less physical order would silently ship for free.

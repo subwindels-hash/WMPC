@@ -471,13 +471,23 @@ export async function createOrder(input: CreateOrderInput) {
   return withTenantContext(getServiceContext('order.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  // Idempotent replay: the same key returns the original order.
+  // Idempotent replay: the same key returns the original order — but only to
+  // the customer who placed it. `orders.idempotency_key` is globally unique, so
+  // an unscoped lookup would hand a caller any order whose key they can guess
+  // (auction keys are deterministic: `auction-winner-order:<winnerId>`). The
+  // key is a per-customer secret; a key owned by someone else is a conflict,
+  // not a replay, and its order is never serialized back to the caller.
   if (input.idempotencyKey) {
     const existing = await prisma.order.findUnique({
       where: { idempotency_key: input.idempotencyKey },
       include: { items: true, status_history: true },
     });
-    if (existing) return existing;
+    if (existing) {
+      if (existing.customer_id !== input.customerId) {
+        throw createError(409, 'IDEMPOTENCY_KEY_CONFLICT', 'This idempotency key belongs to another checkout');
+      }
+      return existing;
+    }
   }
   // Deep Batch 2 (Session 4) — calculate totals from the DATABASE, never
   // from client-quoted names/prices/discounts (price/discount tampering fix).
@@ -736,12 +746,19 @@ export async function createOrder(input: CreateOrderInput) {
     if (code === 'P2002') {
       const target = String((err as { meta?: { target?: unknown } }).meta?.target ?? '');
       if (target.includes('idempotency_key')) {
-        // Concurrent twin of this request won — return its order (true replay).
+        // Concurrent twin of this request won — return its order (true replay),
+        // again only when it is the CALLER's order. A collision with another
+        // customer's key is a conflict; returning their order would be an IDOR.
         const existing = await prisma.order.findUnique({
           where: { idempotency_key: input.idempotencyKey! },
           include: { items: true, status_history: true },
         });
-        if (existing) return existing;
+        if (existing) {
+          if (existing.customer_id !== input.customerId) {
+            throw createError(409, 'IDEMPOTENCY_KEY_CONFLICT', 'This idempotency key belongs to another checkout');
+          }
+          return existing;
+        }
       }
       if (target.includes('coupon_id') || target.includes('coupon_usages')) {
         throw createError(409, 'COUPON_ALREADY_USED', 'You have already claimed this coupon on another order');
@@ -851,6 +868,25 @@ export async function payOrderWithWallet(input: {
   const amount = input.amount;
   if (!Number.isFinite(amount) || amount <= 0) {
     throw createError(400, 'INVALID_AMOUNT', 'Amount must be positive');
+  }
+  // Ownership, vendor and amount are all re-derived from the ORDER row, not
+  // taken on trust from the caller. Every caller today computes them from the
+  // same row, but this function moves money: an attacker who can reach it with
+  // someone else's order id must not be able to pay that order (or route its
+  // settlement to a vendor of their choosing).
+  const payable = await prisma.order.findUnique({
+    where: { id: input.orderId },
+    select: { customer_id: true, vendor_id: true, total_amount: true },
+  });
+  if (!payable) throw createError(404, 'ORDER_NOT_FOUND', 'Order not found');
+  if (payable.customer_id !== input.customerId) {
+    throw createError(403, 'ORDER_FORBIDDEN', 'This order does not belong to you');
+  }
+  if (payable.vendor_id !== input.vendorId) {
+    throw createError(409, 'ORDER_VENDOR_MISMATCH', 'Order does not belong to this vendor');
+  }
+  if (Math.round(amount * 100) !== Math.round(Number(payable.total_amount) * 100)) {
+    throw createError(400, 'ORDER_AMOUNT_MISMATCH', 'Payment amount does not match the order total');
   }
   // Ensure the customer's wallet exists with their own tenant (a bare upsert here
   // ran without a tenant, so a customer with no wallet row could not pay by wallet).
