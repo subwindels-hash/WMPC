@@ -1,6 +1,7 @@
 import type { Product } from '@/types/product.types';
 import type { Homepage } from '@/types/store.types';
 import type { HomeAnnouncement, HomeCategory, HomeLiveStream, HomeVendor } from '@/components/marketplace-home/types';
+import type { CategoryShowcaseConfig } from '@/components/marketplace-home/ProductCategoriesShowcase';
 import type { EnterpriseBanner, EnterpriseCreator, EnterpriseService } from '@/components/enterprise-home/types';
 import type { GlobalMarket, Manufacturer, WholesaleOffer } from '@/components/sourcing-home/types';
 
@@ -59,5 +60,6 @@ export interface B2BHeroConfig {
 
 export interface B2BHomepageConfig {
   sections?: Array<{ key: string; enabled?: boolean; order?: number }>;
+  categoryShowcase?: CategoryShowcaseConfig;
   hero?: B2BHeroConfig;
 }

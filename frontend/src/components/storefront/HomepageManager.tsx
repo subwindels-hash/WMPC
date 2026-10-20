@@ -29,7 +29,7 @@ interface HeroSlide {
 const MARKETPLACE_SECTION_LABELS: Record<string, string> = {
   hero: 'Hero / Live / Subscriptions', nigeriaServices: 'Other services (airtime & bills)', trust: 'Trust bar', foodVendors: 'Food vendors (quick order)',
   popularCategories: 'Popular categories', discoverBestSellers: 'Discover best sellers', featuredProducts: 'Featured products',
-  productPickForYou: 'Product pick for you', moreProducts: 'More products to explore', promotions: 'Promotional cards',
+  productPickForYou: 'Product pick for you', categoryShowcase: 'Product categories showcase', moreProducts: 'More products to explore', promotions: 'Promotional cards',
   upcomingEvents: 'Upcoming events & tickets', rfqRequest: 'Request for quotation (RFQ)', professionalServices: 'Professional services',
   topVendors: 'Top vendors', announcements: 'Announcements',
 };
@@ -61,7 +61,8 @@ const SOURCING_SECTION_LABELS: Record<string, string> = {
 };
 
 const B2B_SECTION_LABELS: Record<string, string> = {
-  hero: 'Hero carousel', foodVendors: 'Food vendors (quick order)', quickLinks: 'Quick marketplace links', flashDeals: 'Flash deals',
+  hero: 'Hero carousel', foodVendors: 'Food vendors (quick order)', categoryShowcase: 'Product categories showcase',
+  quickLinks: 'Quick marketplace links', flashDeals: 'Flash deals',
   liveShopping: 'Live shopping', categoriesForYou: 'Categories for you', trending: 'Trending products',
   topDeals: 'Top deals', newArrivals: 'New arrivals', verifiedVendors: 'Verified WMPC vendors',
   manufacturers: 'Discover manufacturers', wholesale: 'Wholesale & bulk buying', events: 'Upcoming events & tickets (below bulk buying)', rfq: 'Request for quotation',

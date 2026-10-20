@@ -1,5 +1,6 @@
 import type { Product } from '@/types/product.types';
 import type { Homepage } from '@/types/store.types';
+import type { CategoryShowcaseConfig } from './ProductCategoriesShowcase';
 
 export interface HomeCategory {
   id: number;
@@ -56,6 +57,7 @@ export interface HomepageSectionConfig {
 
 export interface MarketplaceHomepageConfig {
   sections?: HomepageSectionConfig[];
+  categoryShowcase?: CategoryShowcaseConfig;
   hero?: {
     eyebrow?: string;
     heading?: string;
