@@ -579,4 +579,137 @@ Currency\tOwó
 Language and currency\tÈdè àti owó
 Use device settings\tLo àwọn ètò ẹ̀rọ
 Detected from your device\tA ṣàwárí láti ẹ̀rọ rẹ
+Back to top	Padà sí òkè
+Get to Know Us	Mọ̀ Nípa Wa
+Make Money with Us	Pa Owó Pẹ̀lú Wa
+Let Us Help You	Jẹ́ Ká Ràn Ọ́ Lọ́wọ́
+Nigeria · Global	Nàìjíríà · Àgbáyé
+Electronics	Ẹ̀rọ itanna
+Fashion	Àṣà ìwọṣọ
+Home & Kitchen	Ilé àti Ilé-ìdáná
+Beauty & Personal Care	Ẹwà àti Ìtọ́jú Ara
+Sports & Outdoors	Eré ìdárayá
+Books & Media	Ìwé àti Ìròyìn
+Automotive	Ọkọ̀ ayọ́kẹ́lẹ́
+Baby & Kids	Ọmọdé àti Ìkókó
+Become a supplier	Di Olùpèsè
+Product catalog	Àkójọ ọjà
+Supplier stores	Ṣọ́ọ̀bù olùpèsè
+Sourcing workspace	Ààyè ìràjà àpapọ̀
+Shipping information	Àlàyé ìfijiṣẹ́
+Returns & disputes	Ìpadàbọ̀ àti àríyànjiyàn
+Contact support	Kàn sí ìrànlọ́wọ́
+Payment information	Àlàyé ìsanwó
+Terms of use	Àwọn òfin lílò
+All marketplace channels	Gbogbo ọ̀nà ọjà
+Text, voice & photo search	Ìwádìí ọ̀rọ̀, ohùn àti fọ́tò
+Tailored product picks	Àwọn ọjà tí a yàn fún ọ
+Farm & poultry marketplace	Ọjà ohun ọ̀sìn àti adìẹ
+Flexible payment plans	Ètò ìsanwó díẹ̀díẹ̀
+Book pros & appointments	Ṣètò ìpàdé pẹ̀lú amòye
+Regional & partner stores	Ṣọ́ọ̀bù agbègbè àti alábàáṣiṣẹ́
+Multi-airline fare bookings	Ìកក់ tíkẹ́tì ọkọ̀ òfurufú
+In-app voice calling	Ìpè ohùn inú ètò
+Business purchasing & approvals	Ìràjà ilé-iṣẹ́ àti ìfọwọ́sí
+Delivery partners & fleet	Àwọn alábàáṣiṣẹ́ ìfijiṣẹ́
+Track shipments & jobs	Tọpinpin ìfijiṣẹ́
+Courses & certifications	Ẹ̀kọ́ àti ìwé-ẹ̀rí
+Ebooks, courses & downloads	Ìwé alámọ̀ọ́kà àti ìgbàsí
+Managed social growth	Ìdàgbàsókè ẹ̀rọ ìbánisọ̀rọ̀
+Shop inside Telegram	Rà ọjà nínú Telegram
+Global brand cards	Káàdì àmì ìṣòwò àgbáyé
+Instant digital gift codes	Kóòdù ẹ̀bùn lẹ́sẹ̀kẹsẹ̀
+Connect business tools	So irinṣẹ́ iṣẹ́ pọ̀
+Verified AI commerce agents	Àwọn aṣojú AI tí a fọwọ́sí
+Seller & business checks	Ìfìdí olùtà múlẹ̀
+Public-sector procurement	Ìràjà ìjọba
+Teams & business accounts	Àkọọ́lẹ̀ ẹgbẹ́ àti ilé-iṣẹ́
+UI components & standards	Ìlànà àwòrán ojúewé
+Platform architecture	Ìgbékalẹ̀ ẹ̀rọ
+Emerging commerce pilots	Ìdánwò ìmọ̀-ẹ̀rọ tuntun
+Marketplace governance rules	Òfin ìṣàkóso ọjà
+Published policy records	Àkọsílẹ̀ òfin tí a tẹ̀ jáde
+Smart shopping assistant	Olùrànlọ́wọ́ ìràjà ọlọ́gbọ́n
+Autonomous commerce OS	Ètò iṣẹ́ aládàáṣe
+Guided order & product help	Ìrànlọ́wọ́ àṣẹ àti ọjà
+AI model governance	Ìṣàkóso àwòṣe AI
+Listing & policy standards	Ìlànà ìpolówó ọjà
+API & developer guides	Ìtọ́sọ́nà API fún onímọ̀
+Domain reference manuals	Ìwé ìtọ́kasí ẹ̀ka
+Merchant & buyer playbooks	Ìtọ́sọ́nà olùrà àti olùtà
+Portable verified credentials	Ìdánimọ̀ alámọ̀ọ́kà
+Analytics & data pipelines	Ìtúpalẹ̀ àti ìṣàn dátà
+Domain data products	Àwọn ọjà dátà ẹ̀ka
+Privacy & retention controls	Ìṣàkóso àṣírí dátà
+Catalog & pricing engine	Ẹ̀rọ ìdíyelé àti ọjà
+Continuity & recovery	Àtìlẹ́yìn àti ìpadàbọ̀
+Brand assets & standards	Àmì àti ìlànà ìṣòwò
+Pricing & risk automation	Ìṣàkóso ìdíyelé àti ewu
+Booking & schedule engine	Ètò ìṣètò àkókò
+Campaign & page studio	Ààyè ìkọ ojúewé
+Team workspaces & chat	Ààyè iṣẹ́ àpapọ̀
+Live operations console	Ibùdó ìṣàkóso iṣẹ́
+Media moderation & tagging	Àyẹ̀wò àwòrán àti fídíò
+Partner & vendor contracts	Àdéhùn olùtà àti alábàáṣiṣẹ́
+Customer 360 insights	Ìmọ̀ kíkún nípa oníbàárà
+Automated decision tables	Àtẹ ìpinnu aládàáṣe
+Fulfilment orchestration	Ìṣètò ìfijiṣẹ́ ọjà
+Live operations modelling	Àwòṣe iṣẹ́ lọ́wọ́lọ́wọ́
+Marketplace simulation core	Ẹ̀rọ àfarawé ọjà
+Secure asset repository	Àpamọ́ ìwé àìléwu
+Offline & edge commerce	Ìràjà láìsí انٹرnẹ́ẹ̀tì
+Asset tracking & audits	Ìtọpinpin dúkìá ilé-iṣẹ́
+Finance & inventory sync	Ìsopọ̀ ìṣirò owó àti ọjà
+Sustainability reporting	Ìròyìn ààbò àyíká
+A/B testing & rollout	Ìdánwò àti ìfihàn tuntun
+Feature flags & controls	Ìṣàkóso ẹ̀yà ètò
+Fraud & AML protection	Ààbò lòdì sí gbájúẹ̀
+Payment & settlement stream	Ìṣàn ìsanwó àti ìষ্পত্তি
+Cloud cost governance	Ìṣàkóso owó íkọ̀kọ̀-ojú-òfurufú
+No-code approval forms	Fọ́ọ̀mù ìfọwọ́sí rọrùn
+Multi-language commerce	Ìṣòwò ní èdè púpọ̀
+Roles & access controls	Ipò àti àṣẹ ìwọlé
+Managed API connectivity	Ẹnu-ọ̀nà ìsopọ̀ API
+Product & seller graph	Ìsopọ̀ ọjà àti olùtà
+Regional pricing & locales	Ìdíyelé ojú-ìwọ̀n agbègbè
+Visual workflow builder	Ẹ̀rọ ìgbékalẹ̀ iṣẹ́
+Unified catalog records	Àkọsílẹ̀ àpapọ̀ ọjà
+Capability benchmarks	Ìdiwọ̀n ìdàgbàsókè
+Metrics, traces & alerts	Ìwọ̀n àti ìkìlọ̀ ètò
+Web, mobile & social sync	Ìsopọ̀ wẹ́ẹ̀bù àti fóònù
+Multi-gateway routing	Ọ̀nà ìsanwó onírúurú
+SLOs & incident response	Ìgbẹ́kẹ̀lé àti ìdáhùn kíákíá
+Next-gen commerce specs	Ìlànà ọjà ọjọ́-iwájú
+Revenue assurance controls	Ààbò owó-wiwọlé
+Relevance & ranking analytics	Ìtúpalẹ̀ ìwádìí ọjà
+Key & secret lifecycle	Ìṣàkóso kọ́kọ́rọ́ àṣírí
+Pricing & growth scenarios	Àgbéyẹ̀wò ìdàgbàsókè
+Inventory & supplier planning	Ìṣètò ọjà àti olùpèsè
+Global tax compliance	Ìbámu owó-orí àgbáyé
+Multi-tenant workspaces	Ààyè iṣẹ́ ọ̀tọ̀ọ̀tọ̀
+Automated seller payouts	Ìsanwó olùtà aládàáṣe
+Seller commission reports	Ìròyìn èrè ìtàjà
+Stock & warehouse dispatch	Ilé-ìkójọpọ̀ àti ìfijiṣẹ́
+Catalog listing manager	Ìṣàkóso àkójọ ọjà
+Discounts & ad campaigns	Àdínkù àti ìpolówó
+Recurring box programmes	Ètò ìforúkọsílẹ̀
+Seller growth insights	Ìmọ̀ràn ìdàgbàsókè olùtà
+Traffic & sales metrics	Ìṣirò olùbẹ̀wò àti títà
+Storefront promo codes	Kóòdù àdínkù ṣọ́ọ̀bù
+Time-limited deal manager	Ìṣàkóso títà kíákíá
+CSV catalog importer	Ìkó-ọjà-wọlé lọ́pọ̀lọpọ̀
+Live kitchen order queue	Àtòjọ àṣẹ ilé-ìdáná
+Seller verification setup	Ìforúkọsílẹ̀ olùtà
+Support tickets & status	Ìbéèrè ìrànlọ́wọ́
+Direct seller messaging	Ìfọ̀rọ̀wérọ̀ pẹ̀lú olùtà
+Order & deal alerts	Ìfitónilétí àṣẹ àti àdínkù
+Telegram account sync	Ìsopọ̀ àkọọ́lẹ̀ Telegram
+Purchased brand cards	Káàdì ẹ̀bùn tí o rà
+Windels Marketplace Community (WMPC)	Àwùjọ Ọjà Windels (WMPC)
+WINDELS GROUP & COMPANY	ẸGBẸ́ ÀTI ILÉ-IṢẸ́ WINDELS
+All categories	Gbogbo ẹ̀ka
+WINDELS GROUP · Proudly Powered by WIL.®	ẸGBẸ́ WINDELS · Agbára láti ọwọ́ WIL.®
+WMPC Global B2B Marketplace	Ọjà Àpapọ̀ Àgbáyé WMPC B2B
+Recurring boxes & plans	Àpótí àti ètò ìforúkọsílẹ̀
+Member groups & hubs	Ẹgbẹ́ àti ibùdó ọmọ-ẹgbẹ́
 `;

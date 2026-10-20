@@ -1,134 +1,173 @@
-import { render, screen } from '@testing-library/react';
+import React from 'react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { Provider } from 'react-redux';
-import type { AnchorHTMLAttributes, ReactNode } from 'react';
-import { describe, expect, it, vi } from 'vitest';
-import GlobalFooter from '@/components/layout/GlobalFooter';
-import { store } from '@/store';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { configureStore } from '@reduxjs/toolkit';
+import authReducer, { fetchProfile, sessionCleared } from '@/store/authSlice';
+import { GlobalFooter } from '@/components/layout/GlobalFooter';
+import { SITE_PAGES } from '@/lib/siteCatalog';
+import type { User } from '@/types/auth.types';
+import { EN_UI_COPY } from '@/lib/uiCopy/en';
+import { MarketplaceFooter } from '@/components/marketplace/MarketplaceFooter';
+import { loadCurrency, loadLanguage, saveLanguage, saveCurrency } from '@/components/sourcing-home/preferences';
+import { expectNoAxeViolations } from '../a11y/harness';
 
-vi.mock('next/link', () => ({
-  default: ({ href, children, ...props }: { href: string; children: ReactNode } & AnchorHTMLAttributes<HTMLAnchorElement>) => (
-    <a href={href} {...props}>{children}</a>
-  ),
-}));
-vi.mock('next/image', () => ({
-  default: ({ src, alt }: { src: string; alt: string }) => <img src={src} alt={alt} />,
-}));
+const demoUser: User = {
+  id: 41,
+  firstName: 'Ada',
+  lastName: 'Okafor',
+  email: 'ada@example.test',
+  roleName: 'CUSTOMER',
+  accountStatus: 'ACTIVE',
+};
 
-describe('global footer credit', () => {
-  it('shows the copyright line above the WINDELS GROUP credit', () => {
-    render(
-      <Provider store={store}>
-        <GlobalFooter />
-      </Provider>,
-    );
-
-    const copyright = screen.getByText(`© ${new Date().getFullYear()} Windels Marketplace Community (WMPC)`);
-    const credit = screen.getByText(/Proudly powered by/);
-
-    expect(copyright).toBeVisible();
-    expect(credit).toHaveTextContent('Proudly powered by WINDELS GROUP & COMPANY');
-    // The WINDELS GROUP credit sits below the copyright line.
-    expect(copyright.compareDocumentPosition(credit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+function renderFooter(signedIn = false, categories?: Array<{ id: number; name: string; slug: string }>) {
+  const store = configureStore({
+    reducer: { auth: authReducer },
   });
-});
+  if (signedIn) {
+    store.dispatch(fetchProfile.pending('req', undefined));
+    store.dispatch(fetchProfile.fulfilled(demoUser, 'req', undefined));
+  } else {
+    store.dispatch(sessionCleared());
+  }
+  return render(
+    <Provider store={store}>
+      <GlobalFooter categories={categories} />
+    </Provider>,
+  );
+}
 
-describe('footer brand row', () => {
-  it('places the marketplace description beside the footer logo on one line', () => {
-    render(
-      <Provider store={store}>
-        <GlobalFooter />
-      </Provider>,
-    );
-
-    const logo = screen.getByRole('link', { name: 'Windels Marketplace Community home' });
-    const description = screen.getByText(/WMPC is a global professional e-commerce marketplace/);
-
-    expect(description).toHaveTextContent(
-      'WMPC is a global professional e-commerce marketplace connecting vendors, creators and service providers with buyers. Compare published products, review supplier information and discuss your sourcing needs.',
-    );
-    // Same row: the description is a sibling of the logo link.
-    expect(logo.parentElement).toBe(description.parentElement);
+describe('GlobalFooter', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    saveLanguage('en');
+    saveCurrency('NGN');
   });
-});
 
-describe('footer newsletter row', () => {
-  it('places Sign in to choose email updates directly beside Get deals, drops & vendor offers first', () => {
-    render(
-      <Provider store={store}>
-        <GlobalFooter />
-      </Provider>,
-    );
+  it('renders the Amazon multi-band color palette (#37475A / #232F3E / #131A22) and scrolls smoothly to top', () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    const { container } = renderFooter();
 
-    const heading = screen.getByRole('heading', { name: 'Get deals, drops & vendor offers first' });
-    const subtitle = screen.getByText('Choose marketplace news and offers in your account. You can unsubscribe at any time.');
-    const cta = screen.getByRole('link', { name: 'Sign in to choose email updates' });
+    const footer = container.querySelector('footer[aria-label="WMPC footer"]');
+    expect(footer).not.toBeNull();
+    expect(footer?.className).toContain('bg-[#232F3E]');
 
-    expect(heading.parentElement).toBe(subtitle.parentElement);
-    expect(heading.parentElement?.parentElement).toBe(cta.parentElement);
-    expect(cta.parentElement).toHaveClass('flex');
-    expect(cta.parentElement).not.toHaveClass('justify-between');
+    const backToTop = screen.getByRole('button', { name: 'Back to top' });
+    expect(backToTop.className).toContain('bg-[#37475A]');
+    fireEvent.click(backToTop);
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
+
+    const deepBand = footer?.querySelector('.bg-\\[\\#131A22\\]');
+    expect(deepBand).not.toBeNull();
+    scrollTo.mockRestore();
   });
-});
 
-describe('footer trust row', () => {
-  it('stacks factual marketplace guidance below the logo with a white line under the return policy', () => {
-    render(
-      <Provider store={store}>
-        <GlobalFooter />
-      </Provider>,
-    );
+  it('organizes links into Amazon’s 4 primary columns, department strip, and deduplicated More on WMPC directory', () => {
+    const { container } = renderFooter(false);
 
-    const promises = screen.getByRole('list', { name: 'Marketplace guidance' });
-    expect(promises).toHaveClass('flex', 'flex-nowrap');
-    expect(promises).not.toHaveClass('flex-col');
-
-    const items = [
-      screen.getByText('🛡️ Review return and dispute policies'),
-      screen.getByText('🚚 Check delivery availability at checkout'),
-      screen.getByText('⭐ Check supplier verification and published reviews'),
-    ];
-
-    for (const item of items) {
-      expect(item.parentElement).toBe(promises);
+    const primaryNav = screen.getByRole('navigation', { name: 'Footer' });
+    for (const heading of [
+      'Get to Know Us',
+      'Make Money with Us',
+      'Shop by Category',
+      'Let Us Help You',
+    ]) {
+      expect(within(primaryNav).getByRole('heading', { name: heading })).toBeInTheDocument();
     }
 
-    // Sits directly below the logo row, outside the link columns.
-    const logo = screen.getByRole('link', { name: 'Windels Marketplace Community home' });
-    expect(logo.compareDocumentPosition(promises) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(promises.querySelector('a')).toBeNull();
+    const ecosystemNav = screen.getByRole('navigation', { name: 'More on WMPC' });
+    expect(ecosystemNav).toBeInTheDocument();
 
-    // A full-width white line closes the list, under all three points.
-    const whiteLine = screen.getByTestId('footer-guidance-line');
-    expect(whiteLine).toBe(promises);
-    expect(whiteLine).toHaveClass('border-b', 'border-white/25');
-    expect(promises.lastElementChild?.textContent).toBe('⭐ Check supplier verification and published reviews');
-
-    // A white hairline divides the logo row from the trust points.
-    const divider = screen.getByTestId('footer-brand-divider');
-    expect(divider).toHaveClass('bg-white/25');
-    expect(divider).toHaveAttribute('aria-hidden', 'true');
-    expect(divider.previousElementSibling?.contains(logo)).toBe(true);
-    expect(divider.nextElementSibling).toBe(promises);
-
-    // The second white line sits directly below the 🌍 / 🗣️ / ♿ / 🔐 chip row.
-    const secondLine = screen.getByTestId('footer-second-line');
-    expect(secondLine.previousElementSibling?.textContent).toContain('🔐 Account protection');
-    expect(secondLine).toHaveClass('h-px', 'bg-white/25');
-
-    expect(screen.queryByTestId('footer-grid-line')).toBeNull();
-    expect(screen.queryByTestId('footer-bottom-line')).toBeNull();
-
+    const allHrefs = Array.from(container.querySelectorAll('a[href]')).map((el) => el.getAttribute('href'));
+    const guestPages = SITE_PAGES.filter((page) => !page.authOnly);
+    for (const page of guestPages) {
+      expect(allHrefs.filter((href) => href === page.href)).toHaveLength(1);
+    }
+    expect(allHrefs.filter((href) => href === '/all-pages')).toHaveLength(1);
+    expect(allHrefs).not.toContain('/wallet');
+    expect(container.textContent?.toLowerCase() ?? '').not.toContain('wallet');
   });
-});
 
+  it('includes account and wallet destinations without duplicate routes when signed in', () => {
+    const { container } = renderFooter(true, [
+      { id: 0, name: 'Solar & Power', slug: 'solar-power' },
+      { id: 12, name: 'Smartphones', slug: 'smartphones' },
+    ]);
 
-describe('factual footer guidance', () => {
-  it('does not imply universal verification, protection or tracked delivery', () => {
-    render(<Provider store={store}><GlobalFooter /></Provider>);
-    expect(screen.queryByText(/Escrow-backed payments/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/Identity and quality checks before listing/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/Tracked local & international delivery/i)).not.toBeInTheDocument();
-    expect(screen.getByText('Availability depends on supplier and destination')).toBeInTheDocument();
-    expect(screen.getByText('Check published verification and reviews')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Solar & Power' })).toHaveAttribute(
+      'href',
+      '/products?categoryId=solar-power',
+    );
+    expect(screen.getByRole('link', { name: 'Smartphones' })).toHaveAttribute(
+      'href',
+      '/products?categoryId=12',
+    );
+
+    const allHrefs = Array.from(container.querySelectorAll('a[href]')).map((el) => el.getAttribute('href'));
+    for (const page of SITE_PAGES) {
+      expect(allHrefs.filter((href) => href === page.href), page.href).toHaveLength(1);
+    }
+  });
+
+  it('broadcasts wmpc:prefs-changed when footer language or currency selectors change', () => {
+    const listener = vi.fn();
+    window.addEventListener('wmpc:prefs-changed', listener);
+    renderFooter(false);
+
+    const languageSelect = screen.getByLabelText('Footer language');
+    const currencySelect = screen.getByLabelText('Footer currency');
+
+    fireEvent.change(languageSelect, { target: { value: 'fr' } });
+    expect(loadLanguage()).toBe('fr');
+
+    fireEvent.change(currencySelect, { target: { value: 'USD' } });
+    expect(loadCurrency()).toBe('USD');
+    expect(listener.mock.calls.length).toBeGreaterThanOrEqual(2);
+
+    window.removeEventListener('wmpc:prefs-changed', listener);
+  });
+
+  it('registers every visible footer label and subtitle in EN_UI_COPY for 33-language translation', () => {
+    const { container: globalContainer } = renderFooter(true);
+    const { container: wholesaleContainer } = render(<MarketplaceFooter />);
+    const copySet = new Set<string>(EN_UI_COPY);
+
+    const collectMissing = (root: HTMLElement): string[] => {
+      const missing: string[] = [];
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      let node = walker.nextNode();
+      while (node) {
+        const parentTag = node.parentElement?.tagName;
+        const text = (node.nodeValue ?? '').replace(/\s+/g, ' ').trim();
+        if (
+          text &&
+          /[A-Za-z]/.test(text) &&
+          parentTag !== 'OPTION' &&
+          parentTag !== 'STYLE' &&
+          parentTag !== 'SCRIPT' &&
+          !text.startsWith('©') &&
+          !copySet.has(text)
+        ) {
+          missing.push(text);
+        }
+        node = walker.nextNode();
+      }
+      return Array.from(new Set(missing));
+    };
+
+    expect(collectMissing(globalContainer)).toEqual([]);
+    expect(collectMissing(wholesaleContainer)).toEqual([]);
+  });
+
+  it('has zero WCAG 2.1 A/AA axe violations', async () => {
+    const store = configureStore({ reducer: { auth: authReducer } });
+    store.dispatch(fetchProfile.pending('req', undefined));
+    store.dispatch(fetchProfile.fulfilled(demoUser, 'req', undefined));
+    await expectNoAxeViolations(
+      <Provider store={store}>
+        <GlobalFooter />
+      </Provider>,
+    );
   });
 });

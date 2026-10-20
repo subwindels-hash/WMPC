@@ -222,9 +222,6 @@ export default function ClassicHomepage({ homepage }: { homepage: Homepage | nul
           )}
         </section>
       </main>
-      <footer className="border-t border-slate-200 bg-white py-6 text-center text-[10px] text-slate-400">
-        Windels Marketplace Community · Shop. Sell. Succeed. · {template.toLowerCase()} storefront
-      </footer>
     </div>
   );
 }

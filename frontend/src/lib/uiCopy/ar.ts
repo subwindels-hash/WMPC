@@ -579,4 +579,137 @@ Currency\tالعملة
 Language and currency\tاللغة والعملة
 Use device settings\tاستخدام إعدادات الجهاز
 Detected from your device\tتم اكتشافه من جهازك
+Back to top	العودة إلى الأعلى
+Get to Know Us	تعرّف علينا
+Make Money with Us	اربح معنا
+Let Us Help You	دعنا نساعدك
+Nigeria · Global	نيجيريا · عالمي
+Electronics	الإلكترونيات
+Fashion	الأزياء
+Home & Kitchen	المنزل والمطبخ
+Beauty & Personal Care	الجمال والعناية الشخصية
+Sports & Outdoors	الرياضة والأنشطة الخارجية
+Books & Media	الكتب والوسائط
+Automotive	السيارات ومستلزماتها
+Baby & Kids	الأطفال والرضع
+Become a supplier	كن مورّداً
+Product catalog	كتالوج المنتجات
+Supplier stores	متاجر الموردين
+Sourcing workspace	مساحة التوريد
+Shipping information	معلومات الشحن
+Returns & disputes	الإرجاع والنزاعات
+Contact support	التواصل مع الدعم
+Payment information	معلومات الدفع
+Terms of use	شروط الاستخدام
+All marketplace channels	جميع قنوات السوق
+Text, voice & photo search	بحث بالنص والصوت والصورة
+Tailored product picks	مختارات مخصصة لك
+Farm & poultry marketplace	سوق المزارع والدواجن
+Flexible payment plans	خطط دفع مرنة
+Book pros & appointments	حجز المختصين والمواعيد
+Regional & partner stores	المتاجر الإقليمية والشريكة
+Multi-airline fare bookings	حجوزات تذاكر الطيران
+In-app voice calling	مكالمات صوتية داخل التطبيق
+Business purchasing & approvals	مشتريات الأعمال والموافقات
+Delivery partners & fleet	شركاء التوصيل والأسطول
+Track shipments & jobs	تتبع الشحنات والتسليم
+Courses & certifications	الدورات والشهادات
+Ebooks, courses & downloads	كتب إلكترونية وتنزيلات
+Managed social growth	نمو منصات التواصل
+Shop inside Telegram	التسوق عبر تيليجرام
+Global brand cards	بطاقات العلامات العالمية
+Instant digital gift codes	رموز هدايا رقمية فورية
+Connect business tools	ربط أدوات الأعمال
+Verified AI commerce agents	وكلاء ذكاء اصطناعي للتجارة
+Seller & business checks	التحقق من البائعين والشركات
+Public-sector procurement	مشتريات القطاع الحكومي
+Teams & business accounts	حسابات الفرق والشركات
+UI components & standards	مكونات ومعايير التصميم
+Platform architecture	البنية الهندسية للمنصة
+Emerging commerce pilots	تجارب التجارة المستقبلية
+Marketplace governance rules	ميثاق حوكمة السوق
+Published policy records	سجل السياسات المنشورة
+Smart shopping assistant	مساعد التسوق الذكي
+Autonomous commerce OS	نظام تشغيل الوكلاء الأذكياء
+Guided order & product help	مساعدة موجهة للطلبات والمنتجات
+AI model governance	إدارة وحوكمة نماذج الذكاء
+Listing & policy standards	معايير الإدراج والسياسات
+API & developer guides	أدلة المطورين وواجهات البرمجة
+Domain reference manuals	الأدلة المرجعية للمنصة
+Merchant & buyer playbooks	أدلة التجار والمشترين
+Portable verified credentials	بيانات اعتماد رقمية موثقة
+Analytics & data pipelines	التحليلات وخطوط البيانات
+Domain data products	منتجات البيانات المؤسسية
+Privacy & retention controls	ضوابط الخصوصية وحفظ البيانات
+Catalog & pricing engine	محرك الكتالوج والتسعير
+Continuity & recovery	استمرارية الأعمال والاستعادة
+Brand assets & standards	أصول ومعايير العلامة التجارية
+Pricing & risk automation	أتمتة التسعير والمخاطر
+Booking & schedule engine	محرك الحجز والمواعيد
+Campaign & page studio	استوديو الصفحات والحملات
+Team workspaces & chat	مساحات عمل الفرق والمحادثات
+Live operations console	وحدة تحكم العمليات الحية
+Media moderation & tagging	مراجعة الوسائط وتصنيفها
+Partner & vendor contracts	عقود الشركاء والبائعين
+Customer 360 insights	رؤية شاملة للعملاء
+Automated decision tables	جداول القرارات الآلية
+Fulfilment orchestration	تنسيق عمليات التوصيل
+Live operations modelling	النمذجة الحية للعمليات
+Marketplace simulation core	نواة محاكاة السوق
+Secure asset repository	مستودع المستندات والأصول
+Offline & edge commerce	التجارة الطرفية ودون اتصال
+Asset tracking & audits	تتبع الأصول والتدقيق
+Finance & inventory sync	مزامنة المالية والمخزون
+Sustainability reporting	تقارير الاستدامة والبيئة
+A/B testing & rollout	الاختبارات التجريبية والإطلاق
+Feature flags & controls	إدارة الميزات والتبديل
+Fraud & AML protection	الحماية من الاحتيال المالي
+Payment & settlement stream	سجل أحداث الدفع والتسوية
+Cloud cost governance	حوكمة تكاليف السحابة
+No-code approval forms	نماذج موافقات بدون برمجة
+Multi-language commerce	تجارة متعددة اللغات
+Roles & access controls	الأدوار وصلاحيات الوصول
+Managed API connectivity	بوابة ربط البرمجيات المدارة
+Product & seller graph	الرسم البياني للمنتجات والبائعين
+Regional pricing & locales	التسعير والمحتوى المحلي
+Visual workflow builder	منشئ سير العمل المرئي
+Unified catalog records	السجلات المرجعية الموحدة
+Capability benchmarks	تقييم نضج المنصة
+Metrics, traces & alerts	المقاييس والتتبع والتنبيهات
+Web, mobile & social sync	تجارة موحدة عبر القنوات
+Multi-gateway routing	توجيه المدفوعات متعدد البوابات
+SLOs & incident response	موثوقية الخدمة والاستجابة
+Next-gen commerce specs	معايير التجارة المستقبلية
+Revenue assurance controls	ضمان الإيرادات ومنع التسرب
+Relevance & ranking analytics	تحليلات جودة البحث والترتيب
+Key & secret lifecycle	إدارة المفاتيح والأسرار
+Pricing & growth scenarios	نمذجة سيناريوهات النمو
+Inventory & supplier planning	تخطيط المخزون وسلاسل الإمداد
+Global tax compliance	الامتثال الضريبي العالمي
+Multi-tenant workspaces	مساحات عمل متعددة المستأجرين
+Automated seller payouts	مدفوعات البائعين التلقائية
+Seller commission reports	تقارير عمولات المبيعات
+Stock & warehouse dispatch	إدارة المستودع والشحن
+Catalog listing manager	إدارة قوائم المنتجات
+Discounts & ad campaigns	حملات الخصومات والإعلانات
+Recurring box programmes	برامج الاشتراكات المتكررة
+Seller growth insights	رؤى نمو البائعين
+Traffic & sales metrics	مؤشرات الزيارات والمبيعات
+Storefront promo codes	رموز خصم المتجر
+Time-limited deal manager	إدارة العروض الخاطفة
+CSV catalog importer	استيراد المنتجات بالجملة
+Live kitchen order queue	قائمة طلبات المطبخ الحية
+Seller verification setup	إعداد وتوثيق حساب البائع
+Support tickets & status	تذاكر الدعم وحالتها
+Direct seller messaging	مراسلة مباشرة مع البائعين
+Order & deal alerts	تنبيهات الطلبات والعروض
+Telegram account sync	ربط حساب تيليجرام
+Purchased brand cards	بطاقات الهدايا المشتراة
+Windels Marketplace Community (WMPC)	مجتمع سوق ويندلز (WMPC)
+WINDELS GROUP & COMPANY	مجموعة وشركة ويندلز
+All categories	كل الفئات
+WINDELS GROUP · Proudly Powered by WIL.®	مجموعة ويندلز · بدعم فخور من WIL.®
+WMPC Global B2B Marketplace	سوق الجملة العالمي للأعمال WMPC
+Recurring boxes & plans	صناديق واشتراكات متكررة
+Member groups & hubs	مجموعات ومراكز الأعضاء
 `;
