@@ -2020,7 +2020,7 @@ type Auction {
   current_bid: AuctionBid
   winner_bid: AuctionBid
   bids: [AuctionBid!]!
-  winner: AuctionWinner
+  winners: [AuctionWinner!]!
   events: [AuctionEvent!]!
   watchers: [AuctionWatcher!]!
   orders: [Order!]!

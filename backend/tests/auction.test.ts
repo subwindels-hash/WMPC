@@ -17,6 +17,7 @@ import {
   maskUsername,
   decorateAuctionView,
   decorateAuctionCard,
+  pickCurrentWinner,
 } from '../src/services/auction.service.js';
 import {
   DEFAULT_AUCTION_CONFIG,
@@ -598,7 +599,7 @@ describe('public auction view (spec §3)', () => {
   it('never exposes the winner\'s account id, only a scoped is_mine flag', () => {
     const winnerRow = { id: 1, bidder_id: 999, final_amount: '52000.00', status: 'PENDING_PAYMENT', payment_deadline: NOW, order_id: 12 };
     const asStranger = decorateAuctionView(
-      { ...auction({ current_price: 52_000, current_bid_id: 5, status: 'ENDED_AWAITING_PAYMENT' }), product, bids: [], winner: winnerRow, watchers: [] },
+      { ...auction({ current_price: 52_000, current_bid_id: 5, status: 'ENDED_AWAITING_PAYMENT' }), product, bids: [], winners: [winnerRow], watchers: [] },
       42,
       NOW
     );
@@ -608,7 +609,7 @@ describe('public auction view (spec §3)', () => {
     expect(asStranger.winner).not.toHaveProperty('bidder_id');
 
     const asWinner = decorateAuctionView(
-      { ...auction({ current_price: 52_000, current_bid_id: 5, status: 'ENDED_AWAITING_PAYMENT' }), product, bids: [], winner: winnerRow, watchers: [] },
+      { ...auction({ current_price: 52_000, current_bid_id: 5, status: 'ENDED_AWAITING_PAYMENT' }), product, bids: [], winners: [winnerRow], watchers: [] },
       999,
       NOW
     );
@@ -763,10 +764,22 @@ describe('one-sale-per-auction guarantees (spec §16.12)', () => {
   const backendRoot = path.resolve(__dirname, '..');
   const schema = fs.readFileSync(path.join(backendRoot, 'prisma/schema.prisma'), 'utf8');
 
-  it('auction_winners.auction_id is UNIQUE in the Prisma schema', () => {
+  it('auction_winners keeps one row per attempt (auction_id is NOT unique)', () => {
+    // Scenario E needs the expired attempt to survive: overwriting it would
+    // erase who won first and which order belonged to them.
     const model = schema.match(/model AuctionWinner \{([\s\S]*?)\n\}/);
     expect(model).toBeTruthy();
-    expect(model![1]).toMatch(/auction_id\s+Int\s+@unique/);
+    expect(model![1]).toMatch(/auction_id\s+Int\s+@map\("auction_id"\)/);
+    expect(model![1]).not.toMatch(/auction_id\s+Int\s+@unique/);
+  });
+
+  it('at most ONE live attempt per auction is enforced by a partial unique index', () => {
+    const sql = fs.readFileSync(
+      path.join(backendRoot, 'prisma/migrations/20261020000000_auction_system/migration.sql'),
+      'utf8'
+    );
+    expect(sql).toMatch(/CREATE UNIQUE INDEX IF NOT EXISTS "auction_winners_one_live"/);
+    expect(sql).toMatch(/WHERE "status" IN \('PENDING_PAYMENT', 'PAID'\)/);
   });
 
   it('auction_winners.winning_bid_id is UNIQUE', () => {
@@ -789,9 +802,11 @@ describe('one-sale-per-auction guarantees (spec §16.12)', () => {
       path.join(backendRoot, 'prisma/migrations/20261020000000_auction_system/migration.sql'),
       'utf8'
     );
-    expect(sql).toMatch(/"auction_id"\s+INTEGER\s+NOT NULL UNIQUE/);
+    // One order per winner ATTEMPT and one order per auction win.
     expect(sql).toMatch(/"auction_winner_id"\s+INTEGER UNIQUE/);
+    expect(sql).toMatch(/"order_id"\s+INTEGER UNIQUE/);
     expect(sql).toMatch(/"idempotency_key"\s+TEXT UNIQUE/);
+    expect(sql).toMatch(/"winning_bid_id"\s+INTEGER UNIQUE/);
   });
 });
 
@@ -825,6 +840,66 @@ describe('winner payment fallback policy (spec §5 scenario E)', () => {
     expect(src).toContain('rules.fallback_to_next_bidder !== false');
     // ...and the next bidder must agree; no silent charge.
     expect(src).toContain('You will NOT be charged automatically');
+  });
+
+  // ---- Regression guards for the fallback chain ---------------------
+  // The first implementation reused a single auction_winners row per auction
+  // (auction_id UNIQUE), so the fallback INSERT could never succeed: the chain
+  // threw a unique-constraint violation and every Scenario E auction ended
+  // UNSOLD. These lock the corrected shape.
+
+  it('gives each attempt its own row instead of overwriting the previous winner', () => {
+    const src = fs.readFileSync(path.resolve(__dirname, '../src/services/auction.service.ts'), 'utf8');
+    const schemaSrc = fs.readFileSync(path.resolve(__dirname, '../prisma/schema.prisma'), 'utf8');
+    const model = schemaSrc.match(/model AuctionWinner \{([\s\S]*?)\n\}/);
+    expect(model![1]).not.toMatch(/auction_id\s+Int\s+@unique/);
+    // The fallback path creates a NEW attempt...
+    expect(src).toContain('const newWinner = await tx.auctionWinner.create({');
+    // ...and reads the live one, never "the" one.
+    expect(src).toContain("where: { auction_id: auctionId, status: { in: ['PENDING_PAYMENT', 'PAID'] } }");
+  });
+
+  it('voids the abandoned order so a lapsed winner cannot pay it later', () => {
+    const src = fs.readFileSync(path.resolve(__dirname, '../src/services/auction.service.ts'), 'utf8');
+    expect(src).toContain('Auction winner did not pay before the deadline — order voided');
+    expect(src).toContain("where: { id: abandoned.id, status: 'PENDING' }");
+    expect(src).toContain('abandoned_order_cancelled');
+  });
+
+  it('never re-offers a lot to a bidder whose attempt already lapsed', () => {
+    const src = fs.readFileSync(path.resolve(__dirname, '../src/services/auction.service.ts'), 'utf8');
+    expect(src).toContain("status: { in: ['EXPIRED', 'CANCELLED'] }");
+    expect(src).toContain('notIn: expiredBidders');
+  });
+
+  it('never offers the lot below the vendor reserve during a fallback', () => {
+    expect(reserveMet({ reserve_price: '50000.00' } as never, 49_999)).toBe(false);
+    expect(reserveMet({ reserve_price: '50000.00' } as never, 50_000)).toBe(true);
+    expect(reserveMet({ reserve_price: null } as never, 1)).toBe(true);
+    const src = fs.readFileSync(path.resolve(__dirname, '../src/services/auction.service.ts'), 'utf8');
+    expect(src).toContain('reserveMet({ reserve_price: auction.reserve_price ?? null }, n2(c.amount))');
+  });
+
+  it('walks down the bid ladder instead of stranding the lot on one ineligible bidder', () => {
+    const src = fs.readFileSync(path.resolve(__dirname, '../src/services/auction.service.ts'), 'utf8');
+    // A single findFirst() would abandon the fallback when the top remaining
+    // bidder is suspended or unverified; we scan a bounded ladder instead.
+    expect(src).toContain('const candidates = await tx.auctionBid.findMany({');
+    expect(src).toContain('const nextBid = candidates.find(');
+    expect(src).toContain("c.bidder.account_status === 'ACTIVE'");
+  });
+
+  it('resolves the current attempt deterministically for display', () => {
+    const rows = [
+      { id: 1, status: 'EXPIRED' },
+      { id: 2, status: 'EXPIRED' },
+      { id: 3, status: 'PENDING_PAYMENT' },
+    ];
+    expect(pickCurrentWinner(rows)!.id).toBe(3);
+    expect(pickCurrentWinner([{ id: 1, status: 'EXPIRED' }, { id: 2, status: 'EXPIRED' }])!.id).toBe(2);
+    expect(pickCurrentWinner([{ id: 1, status: 'EXPIRED' }, { id: 2, status: 'PAID' }, { id: 3, status: 'PENDING_PAYMENT' }])!.id).toBe(2);
+    expect(pickCurrentWinner([])).toBeNull();
+    expect(pickCurrentWinner(null)).toBeNull();
   });
 });
 

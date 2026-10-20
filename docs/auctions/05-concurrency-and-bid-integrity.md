@@ -122,7 +122,7 @@ Four constraints plus one code path:
 
 | Guard | Effect |
 |---|---|
-| `auction_winners.auction_id @unique` | Second `closeAuction` cannot insert a second winner. |
+| `auction_winners_one_live` (partial unique on `auction_id` where status is `PENDING_PAYMENT`/`PAID`) | Second `closeAuction` cannot insert a second **live** winner; expired attempts remain as history. |
 | `auction_winners.winning_bid_id @unique` | A bid cannot be reused as a winner elsewhere. |
 | `auction_winners.order_id @unique` + `orders.auction_winner_id @unique` | One win → one order, from both sides. |
 | `buyNow` takes the same `FOR UPDATE` lock and re-checks status | Buy Now during the last second of a bid war cannot sell an already-won lot. |

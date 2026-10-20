@@ -320,6 +320,6 @@ way to name a winner.** See `04-state-machine.md` §5.
 | Endpoint | Key source | Uniqueness |
 |---|---|---|
 | `POST /bids` | `Idempotency-Key` header or `idempotencyKey` body | `auction_bids.idempotency_key` |
-| `POST /buy-now` | `idempotencyKey` body | `auction_winners.auction_id` |
+| `POST /buy-now` | `idempotencyKey` body | `auction_winners_one_live` partial index (one live winner) |
 | `POST /pay` | body, or derived `auction-winner-order:<winnerId>` | `auction_winners.order_id`, `orders.auction_winner_id` |
-| `POST /accept-fallback` | none | `auction_winners.auction_id` |
+| `POST /accept-fallback` | none | live attempt row (`PENDING_PAYMENT` for the caller) |

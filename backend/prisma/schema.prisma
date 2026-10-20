@@ -15594,7 +15594,11 @@ model Auction {
   current_bid       AuctionBid?    @relation("AuctionCurrentBid", fields: [current_bid_id], references: [id])
   winner_bid        AuctionBid?    @relation("AuctionWinnerBid", fields: [winner_bid_id], references: [id])
   bids              AuctionBid[]
-  winner            AuctionWinner?
+  // Winner ATTEMPTS, oldest first. A non-paying winner leaves an EXPIRED row
+  // and the fallback bidder gets a NEW row, so the history of who held the win
+  // (and which order belonged to them) is never overwritten. A partial unique
+  // index (see the migration) still guarantees at most one live attempt.
+  winners           AuctionWinner[]
   events            AuctionEvent[]
   watchers          AuctionWatcher[]
   orders            Order[]
@@ -15637,7 +15641,10 @@ model AuctionBid {
 model AuctionWinner {
   id                 Int                @id @default(autoincrement())
   tenant_id          Int?               @map("tenant_id")
-  auction_id         Int                @unique @map("auction_id")
+  // NOT unique: one auction has at most one LIVE attempt (enforced by the
+  // partial unique index auction_winners_one_live in the migration) but keeps
+  // one row per expired attempt for dispute resolution.
+  auction_id         Int                @map("auction_id")
   // Nullable: a Buy Now purchase wins without a bid row (there is no
   // competing bid to reference). Auction wins always carry the bid.
   winning_bid_id     Int?               @unique @map("winning_bid_id")
@@ -15657,6 +15664,7 @@ model AuctionWinner {
   bidder             User               @relation("AuctionWinner", fields: [bidder_id], references: [id])
   order              Order?             @relation("AuctionWinnerOrder", fields: [order_id], references: [id])
 
+  @@index([auction_id, status])
   @@index([bidder_id])
   @@index([status])
   @@index([payment_deadline])

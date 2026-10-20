@@ -118,7 +118,8 @@ CREATE INDEX IF NOT EXISTS "auction_bids_tenant_id_idx" ON "auction_bids"("tenan
 CREATE TABLE IF NOT EXISTS "auction_winners" (
   "id" SERIAL PRIMARY KEY,
   "tenant_id" INTEGER,
-  "auction_id" INTEGER NOT NULL UNIQUE,
+  "auction_id" INTEGER NOT NULL,   -- NOT unique: an auction keeps one row per
+                                   -- winner ATTEMPT (see auction_winners_one_live)
   "winning_bid_id" INTEGER UNIQUE, -- nullable: Buy Now wins without a bid row
   "bidder_id" INTEGER NOT NULL,
   "final_amount" DECIMAL(12,2) NOT NULL,
@@ -132,6 +133,14 @@ CREATE TABLE IF NOT EXISTS "auction_winners" (
   "updated_at" TIMESTAMP(3) NOT NULL
 );
 
+-- At most ONE live attempt per auction. Expired/forfeited attempts stay in the
+-- table as history, so a fallback winner does not overwrite the record of who
+-- won first or which order belonged to them.
+CREATE UNIQUE INDEX IF NOT EXISTS "auction_winners_one_live"
+  ON "auction_winners"("auction_id")
+  WHERE "status" IN ('PENDING_PAYMENT', 'PAID');
+
+CREATE INDEX IF NOT EXISTS "auction_winners_auction_id_status_idx" ON "auction_winners"("auction_id", "status");
 CREATE INDEX IF NOT EXISTS "auction_winners_bidder_id_idx" ON "auction_winners"("bidder_id");
 CREATE INDEX IF NOT EXISTS "auction_winners_status_idx" ON "auction_winners"("status");
 CREATE INDEX IF NOT EXISTS "auction_winners_payment_deadline_idx" ON "auction_winners"("payment_deadline");

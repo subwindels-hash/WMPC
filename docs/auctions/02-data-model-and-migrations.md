@@ -8,7 +8,7 @@ enum AuctionStatus     { DRAFT SCHEDULED ACTIVE ENDING ENDED_AWAITING_PAYMENT
                          PAYMENT_PENDING SOLD ENDED_NO_BIDS ENDED_RESERVE_NOT_MET
                          WINNER_PAYMENT_EXPIRED UNSOLD CANCELLED DISPUTED }
 enum AuctionBidStatus  { ACTIVE OUTBID WINNING WON LOST EXPIRED CANCELLED }
-enum AuctionWinnerStatus { PENDING_PAYMENT PAID PAYMENT_EXPIRED FORFEITED DISPUTED CANCELLED }
+enum AuctionWinnerStatus { PENDING_PAYMENT PAID EXPIRED CANCELLED }
 ```
 
 `AuctionBidStatus` records *that bidder's* position at a point in time. A bid is
@@ -59,15 +59,19 @@ model AuctionBid {
   @@index([bidder_id, status])
 }
 
-model AuctionWinner {
-  auction_id     BigInt @unique
-  winning_bid_id BigInt @unique
+model AuctionWinner {          // one row per W I N N E R   A T T E M P T
+  id             Int      @id @default(autoincrement())
+  auction_id     Int                     // NOT unique — see §3.1
+  winning_bid_id Int?     @unique        // null for a Buy Now win
   bidder_id      Int
-  final_amount   Decimal @db.Decimal(12, 2)
+  final_amount   Decimal  @db.Decimal(12, 2)
   status         AuctionWinnerStatus @default(PENDING_PAYMENT)
-  payment_deadline DateTime @db.Timestamp(3)
-  fallback_depth Int @default(0)
-  order_id       BigInt? @unique
+  payment_deadline DateTime
+  paid_at        DateTime?
+  expired_at     DateTime?
+  order_id       Int?     @unique
+  fallback_offered Boolean @default(false)
+  @@index([auction_id, status])        // serves the one-live-attempt lookup
   @@index([bidder_id, status])
 }
 
@@ -103,7 +107,7 @@ because one auction could, in principle, produce a replacement order after a ref
 | Constraint | Prevents |
 |---|---|
 | `auctions.product_id @unique` | Two live auctions on the same product. |
-| `auction_winners.auction_id @unique` | "Sold twice" — a second close writing a second winner. |
+| `auction_winners` partial unique index `auction_winners_one_live` on `auction_id` `WHERE status IN ('PENDING_PAYMENT','PAID')` | "Sold twice" — a second close writing a second *live* winner. Expired attempts stay behind as an audit trail. |
 | `auction_winners.winning_bid_id @unique` | One bid winning two auctions (data corruption). |
 | `auction_winners.order_id @unique` | Two orders for one win. |
 | `orders.auction_winner_id @unique` | Same, from the order side (defence in depth). |
@@ -111,6 +115,33 @@ because one auction could, in principle, produce a replacement order after a ref
 | `auctions.current_bid_id @unique` | A bid being "current" in two auctions. |
 | `auctions.winner_bid_id @unique` | A bid being the winner of two auctions. |
 | `auction_watchers (auction_id, user_id) @unique` | Duplicate watch rows. |
+
+### 3.1 One winner *row per attempt*, one live attempt per auction
+
+`auction_winners.auction_id` is **not** `@unique` on purpose. Scenario E
+(winner does not pay → offer the lot to the next bidder) needs the expired
+attempt to survive: it records who won first, when their deadline lapsed, and
+which order had to be voided. A single-row model could not express that without
+destroying history, and the fallback `INSERT` violated the unique constraint.
+
+The "sold twice" guarantee moved to a **partial** unique index, which Prisma's
+DSL cannot express and therefore lives only in the SQL migration:
+
+```sql
+CREATE UNIQUE INDEX "auction_winners_one_live"
+  ON "auction_winners"("auction_id")
+  WHERE "status" IN ('PENDING_PAYMENT', 'PAID');
+```
+
+Consequences:
+
+- A second live winner for the same auction is still a database error.
+- `pickCurrentWinner()` resolves "the" winner deterministically:
+  `PAID` → newest `PENDING_PAYMENT` → newest row.
+- Every read path must use `winners` (a list, newest first) and never assume
+  a single `winner` relation.
+- `@@index([auction_id, status])` backs both the partial index lookup and the
+  `WHERE auction_id = ? AND status = 'PENDING_PAYMENT'` reads.
 
 Every one of these is asserted by name in `backend/tests/auction.test.ts`
 (section `one-sale-per-auction guarantees`) — a schema edit that drops one fails the

@@ -14680,11 +14680,11 @@ CREATE INDEX "auction_bids_accepted_at_idx" ON "auction_bids" ("accepted_at");
 
 CREATE INDEX "auction_bids_tenant_id_idx" ON "auction_bids" ("tenant_id");
 
-CREATE UNIQUE INDEX "auction_winners_auction_id_key" ON "auction_winners" ("auction_id");
-
 CREATE UNIQUE INDEX "auction_winners_winning_bid_id_key" ON "auction_winners" ("winning_bid_id");
 
 CREATE UNIQUE INDEX "auction_winners_order_id_key" ON "auction_winners" ("order_id");
+
+CREATE INDEX "auction_winners_auction_id_status_idx" ON "auction_winners" ("auction_id", "status");
 
 CREATE INDEX "auction_winners_bidder_id_idx" ON "auction_winners" ("bidder_id");
 

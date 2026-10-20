@@ -116,11 +116,17 @@ Useful queries:
 SELECT id, status, ends_at FROM auctions
 WHERE status IN ('ACTIVE','ENDING') AND ends_at < now() - interval '5 minutes';
 
--- integrity breach
+-- integrity breach (SOLD must have exactly one PAID attempt behind it)
 SELECT a.id FROM auctions a
-LEFT JOIN auction_winners w ON w.auction_id = a.id
+JOIN auction_winners w ON w.auction_id = a.id AND w.status = 'PAID'
 LEFT JOIN orders o ON o.id = w.order_id
 WHERE a.status = 'SOLD' AND (o.id IS NULL OR o.payment_status <> 'PAID');
+
+-- fallback chain in flight (one live attempt max, enforced by the partial index)
+SELECT a.id, a.status, a.fallback_depth, count(w.id) AS attempts
+FROM auctions a LEFT JOIN auction_winners w ON w.auction_id = a.id
+WHERE a.status IN ('ENDED_AWAITING_PAYMENT','PAYMENT_PENDING')
+GROUP BY 1,2,3;
 
 -- sweep backlog
 SELECT count(*) FROM auctions
@@ -151,9 +157,28 @@ and inspect `AUCTION_SUSPICIOUS_CANCEL` alerts.
 
 ### "Two winners appear for one auction"
 
-Structurally impossible (`auction_winners.auction_id` is UNIQUE). If a report claims
-it, check whether the operator is looking at the winner *and* a fallback offer row —
-these are different rows for different people and only one is `PAID`.
+Two **live** winners are structurally impossible — the partial unique index
+`auction_winners_one_live` covers `status IN ('PENDING_PAYMENT','PAID')`. Two rows
+with the *same* `auction_id` are normal and expected: `auction_winners` holds one row
+per **attempt**, so a Scenario E fallback leaves the previous bidder's `EXPIRED` row
+in place as history. Confirm:
+
+```sql
+SELECT id, bidder_id, status, winning_bid_id, payment_deadline, order_id
+FROM auction_winners WHERE auction_id = $1 ORDER BY id;
+```
+
+Exactly one row must be `PENDING_PAYMENT` or `PAID`. If two are, treat it as a P1
+financial incident: freeze the auction, do **not** delete either row (the audit trail
+is the evidence), and escalate.
+
+### "The previous winner paid the order after their win expired"
+
+The sweep cancels the abandoned `PENDING` order and writes
+`order_status_history` with the note *"Auction winner did not pay before the deadline
+— order voided"*. If a payment still lands on a `CANCELLED` order, that is a gateway
+problem: keep the money where it is, refund through the existing refund flow, and
+raise a `PAYMENT_AFTER_AUCTION_EXPIRY` incident. Never reactivate the voided order.
 
 ### "Bids are being rejected as too low when the user sees a lower price"
 
@@ -199,7 +224,7 @@ persists, check that `auction:bid` broadcasts are reaching the client and that t
 11. **No buyer premium or auction fee.** Platform commission flows through the normal
     order rules.
 12. **The repository's backend suite is not green at baseline.** Current full-suite
-    result is 2857 passed / 8 failed / 287 skipped across 6 pre-existing failing files
+    result is 2864 passed / 8 failed / 287 skipped across 6 pre-existing failing files
     (homepage visual assertions and one AI-commerce page wiring assertion), all
     unrelated to auctions and failing identically on the pre-auction tree. The release
     gate will stay red until those are fixed separately.

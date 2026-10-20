@@ -7,7 +7,7 @@ npm --prefix backend run db:generate:offline
 npm --prefix backend test -- auction
 ```
 
-`backend/tests/auction.test.ts` — **149 tests**, all green, no database or Redis
+`backend/tests/auction.test.ts` — **156 tests**, all green, no database or Redis
 required. The suite is intentionally built on:
 
 - the **pure decision functions** exported from `auction.service.ts`, and
@@ -36,6 +36,9 @@ audit).
 | 12 | Buy Now cannot double-sell | `one-sale-per-auction guarantees` | Unique constraints present and enforced; Buy Now takes the same lock |
 | 13 | Payment deadline enforced | `winner fallback policy` | Bid before deadline accepted; after deadline rejected |
 | 14 | Expired winner falls back | `winner fallback policy` | Next bidder offered their own amount; depth capped at 3; `UNSOLD` at the end |
+| 14a | Fallback writes a **new attempt row** | `winner fallback policy` | `auction_id` is not unique in schema or SQL; the `auction_winners_one_live` partial index is the real guard; `pickCurrentWinner` resolves PAID → newest PENDING_PAYMENT → newest |
+| 14b | Lapsed winner cannot resurrect their order | `winner fallback policy` | Expiry cancels the abandoned `PENDING` order, writes `order_status_history`, emits `admin_action` + `payment_expired` events |
+| 14c | A lapsed bidder is never re-offered the lot | `winner fallback policy` | Fallback query excludes bidders/bids whose earlier attempts are `EXPIRED`/`CANCELLED`, and never drops below the reserve |
 | 15 | Webhook retries don't duplicate | `payment idempotency` | `reconcileAuctionOrderPayment` early-returns unless `PAID`; order key derived from winner id |
 | 16 | Vendor cannot bid on own listing | `self-bid prevention` | `AUCTION_SELF_BID_FORBIDDEN`; Buy Now equivalent; self-purchase blocked |
 | 17 | Unauthorized users cannot modify | `authorization surface` | No status/bid/winner-writing route exists; admin routes role-guarded; vendor ownership re-checked in service |
@@ -56,7 +59,7 @@ audit).
 | B — no bids | `resolveWinningBid([])`, close outcome `ENDED_NO_BIDS` | unit |
 | C — reserve not met | `reserveMet` false → no winner | unit |
 | D — tie | permutation test on `resolveWinningBid` | unit |
-| E — winner non-payment | fallback depth, self-amount offer, explicit acceptance, `UNSOLD` terminal | unit |
+| E — winner non-payment | fallback depth, self-amount offer, explicit acceptance, `UNSOLD` terminal, attempt-per-winner rows, abandoned-order void, reserve floor | unit |
 | F — policy-gated cancellation | cancellation policy matrix + audit assertions | unit |
 
 ## 4. What the suite does **not** prove
@@ -78,8 +81,8 @@ audit).
 npm --prefix backend run db:generate:offline
 npm --prefix backend exec tsc -- --noEmit            # exit 0
 npm --prefix backend exec eslint src --ext .ts       # clean
-npm --prefix backend test -- auction                 # 149/149
-npm --prefix backend test                            # 2857 passed, 8 failed (6 pre-existing files)
+npm --prefix backend test -- auction                 # 156/156
+npm --prefix backend test                            # 2864 passed, 8 failed (6 pre-existing files)
 npm --prefix frontend exec tsc -- --noEmit           # exit 0
 npm --prefix frontend run lint                       # clean
 npm --prefix frontend run build                      # exit 0, all auction routes emitted
@@ -88,7 +91,7 @@ node scripts/docs-reference-check.mjs                # PASS
 
 ### Pre-existing failures (not caused by this module)
 
-Current result: **2857 passed | 8 failed | 287 skipped**, 6 failing files.
+Current result: **2864 passed | 8 failed | 287 skipped**, 6 failing files.
 
 All 8 are pre-existing and fail identically on the pre-auction tree (verified by
 stashing this work, running the suite and popping the stash):

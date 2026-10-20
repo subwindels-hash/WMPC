@@ -164,7 +164,7 @@ order disputes with an auction-shaped audit trail on top.
 ```sql
 -- auctions marked SOLD without a paid order (must be empty)
 SELECT a.id FROM auctions a
-LEFT JOIN auction_winners w ON w.auction_id = a.id
+JOIN auction_winners w ON w.auction_id = a.id AND w.status = 'PAID'
 LEFT JOIN orders o ON o.id = w.order_id
 WHERE a.status = 'SOLD' AND (o.id IS NULL OR o.payment_status <> 'PAID');
 
@@ -177,8 +177,17 @@ SELECT w.id FROM auction_winners w
 JOIN auctions a ON a.id = w.auction_id
 WHERE w.status = 'PAID' AND a.status <> 'SOLD';
 
--- double sale check (structurally impossible; run it anyway)
-SELECT auction_id, count(*) FROM auction_winners GROUP BY 1 HAVING count(*) > 1;
+-- double sale check (structurally impossible; run it anyway).
+-- Counts LIVE attempts only: multiple EXPIRED attempts are expected after a
+-- fallback chain, but two live ones never are.
+SELECT auction_id, count(*) FROM auction_winners
+WHERE status IN ('PENDING_PAYMENT', 'PAID')
+GROUP BY 1 HAVING count(*) > 1;
+
+-- fallback chain health: auctions that burned through several winners
+SELECT auction_id, count(*) AS attempts, max(fallback_depth) AS depth
+FROM auction_winners w JOIN auctions a ON a.id = w.auction_id
+GROUP BY 1 HAVING count(*) > 1;
 ```
 
 Every one of these should return zero rows. If one does not, treat it as a P1

@@ -1,6 +1,6 @@
 # WMPC — Product Bidding & Highest-Bidder-Win Auctions (Session 37)
 
-**Status: implemented in code, exercised by 149 unit/contract tests. Not staging-certified.**
+**Status: implemented in code, exercised by 156 unit/contract tests. Not staging-certified.**
 See §12 *Limitations* before describing this as production-ready.
 
 The auction module lets a WMPC vendor list a product as an auction, lets customers
@@ -80,7 +80,7 @@ Money columns are `DECIMAL(12,2)` throughout (`start_price`, `min_increment`,
 | Constraint | Why |
 |---|---|
 | `auctions.product_id` UNIQUE | One live auction record per product. |
-| `auction_winners.auction_id` UNIQUE | At most one winner per auction, ever. |
+| `auction_winners` partial UNIQUE on `auction_id` **where status is live** | At most one *live* winner per auction — while still keeping expired attempts as history for Scenario E. |
 | `auction_winners.winning_bid_id` UNIQUE | One bid cannot win two auctions. |
 | `auction_winners.order_id` UNIQUE | One winner → at most one order. |
 | `orders.auction_winner_id` UNIQUE | One auction win → at most one order (defence in depth). |
@@ -173,12 +173,12 @@ Run by `closeAuction` (and by the lifecycle sweep) once `ends_at` has passed.
 | B — no bids | No winner, no order, vendor notified | `ENDED_NO_BIDS` |
 | C — reserve not met | No winner unless the vendor's published rules say otherwise | `ENDED_RESERVE_NOT_MET` |
 | D — equal amounts | First server-accepted bid wins | `ENDED_AWAITING_PAYMENT` |
-| E — winner doesn't pay | Winning attempt `EXPIRED`; next eligible bidder is **offered** their own bid and must explicitly accept | `ENDED_AWAITING_PAYMENT` (fallback) or `UNSOLD` |
+| E — winner doesn't pay | Winning attempt `EXPIRED` **as its own row** (history is kept, the abandoned PENDING order is voided); the next eligible bidder that still clears the reserve is **offered** their own bid and must explicitly accept | `ENDED_AWAITING_PAYMENT` (fallback) or `UNSOLD` |
 | F — vendor cancels | Blocked once bids exist unless the published policy permits; reason + audit + admin flag | `CANCELLED` |
 
 `closeAuction` is idempotent: re-running on a closed auction returns the recorded
-outcome instead of creating a second winner (which the unique constraints would
-reject anyway).
+outcome instead of creating a second live winner (which the partial unique index
+`auction_winners_one_live` would reject anyway).
 
 ---
 
@@ -317,7 +317,7 @@ existing `FraudAlert` queue. Nothing is auto-cancelled on a signal alone.
 
 ## 11. Tests
 
-`backend/tests/auction.test.ts` — **149 tests**, no database required (pure decision
+`backend/tests/auction.test.ts` — **156 tests**, no database required (pure decision
 contracts + schema/migration assertions). Coverage map to the spec's 22 requirements:
 
 | # | Requirement | Where |
@@ -353,7 +353,7 @@ npm --prefix backend test -- auction             # the auction suite
 npm --prefix backend test                        # full suite
 ```
 
-Current full-suite result: **2857 passed | 8 failed | 287 skipped** (6 failing files).
+Current full-suite result: **2864 passed | 8 failed | 287 skipped** (6 failing files).
 All 8 failures are pre-existing and unrelated to auctions — homepage visual assertions
 and one frontend wiring assertion — and they fail identically on the pre-auction tree
 (verified by stashing this work and re-running). Two baseline failures

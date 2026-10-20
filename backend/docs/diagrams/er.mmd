@@ -629,7 +629,7 @@ erDiagram
     AUCTION ||--o| AUCTIONBID : "current_bid"
     AUCTION ||--o| AUCTIONBID : "winner_bid"
     AUCTION ||--o{ AUCTIONBID : "bids"
-    AUCTION ||--o| AUCTIONWINNER : "winner"
+    AUCTION ||--o{ AUCTIONWINNER : "winners"
     AUCTION ||--o{ AUCTIONEVENT : "events"
     AUCTION ||--o{ AUCTIONWATCHER : "watchers"
     AUCTION ||--o{ ORDER : "orders"

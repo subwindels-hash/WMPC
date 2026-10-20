@@ -353,6 +353,23 @@ export async function recordAuctionEvent(
   });
 }
 
+/**
+ * The attempt that currently holds the win.
+ *
+ * `auction_winners` keeps one row per attempt: a winner who never paid leaves
+ * an EXPIRED row behind, and the fallback bidder gets a new one. "Current" is
+ * therefore the PAID attempt if the sale completed, else the newest
+ * PENDING_PAYMENT attempt, else the newest row (for history views).
+ */
+export function pickCurrentWinner<T extends { status: string; id: number }>(winners: T[] | null | undefined): T | null {
+  if (!winners || winners.length === 0) return null;
+  const paid = winners.find((w) => w.status === 'PAID');
+  if (paid) return paid;
+  const pending = winners.filter((w) => w.status === 'PENDING_PAYMENT').sort((a, b) => b.id - a.id);
+  if (pending.length) return pending[0];
+  return [...winners].sort((a, b) => b.id - a.id)[0];
+}
+
 // ------------------------------------------------------------------
 // Post-commit side effects (notifications + realtime). Registered
 // via onPostCommit so a rolled-back bid never notifies anyone.
@@ -782,7 +799,7 @@ export async function getAuctionPublicView(auctionId: number, viewerUserId?: num
           take: 50,
           include: { bidder: { select: { first_name: true, last_name: true } } },
         },
-        winner: true,
+        winners: { orderBy: { id: 'asc' } },
         watchers: { select: { user_id: true } },
       },
     });
@@ -807,7 +824,7 @@ export async function getAuctionByProductId(productId: number, viewerUserId?: nu
           take: 50,
           include: { bidder: { select: { first_name: true, last_name: true } } },
         },
-        winner: true,
+        winners: { orderBy: { id: 'asc' } },
         watchers: { select: { user_id: true } },
       },
     });
@@ -847,14 +864,15 @@ export function decorateAuctionView(
 
   // The winner row carries `bidder_id`, which is an account id. Nobody but
   // staff may receive one, so it is replaced by a scoped boolean.
-  const winner = auction.winner
+  const currentWinner = pickCurrentWinner<any>(auction.winners);
+  const winner = currentWinner
     ? {
-        id: auction.winner.id,
-        final_amount: auction.winner.final_amount == null ? null : n2(auction.winner.final_amount),
-        status: auction.winner.status,
-        payment_deadline: auction.winner.payment_deadline,
-        order_id: auction.winner.order_id ?? null,
-        is_mine: viewerUserId != null && auction.winner.bidder_id === viewerUserId,
+        id: currentWinner.id,
+        final_amount: currentWinner.final_amount == null ? null : n2(currentWinner.final_amount),
+        status: currentWinner.status,
+        payment_deadline: currentWinner.payment_deadline,
+        order_id: currentWinner.order_id ?? null,
+        is_mine: viewerUserId != null && (currentWinner as { bidder_id?: number }).bidder_id === viewerUserId,
       }
     : null;
 
@@ -891,6 +909,7 @@ export function decorateAuctionView(
     })),
     bids: undefined,
     watchers: undefined,
+    winners: undefined,
   };
 }
 
@@ -1312,10 +1331,14 @@ export async function buyNow(auctionId: number, buyerId: number, meta: PlaceBidM
     }
 
     const unitPrice = n2(auction.buy_now_price);
-    // ONE winner per auction — the unique constraint on
-    // auction_winners.auction_id plus this guarded update makes
-    // "bid and buy-now selling twice" impossible (spec §16.12).
-    const alreadyWon = await tx.auctionWinner.findUnique({ where: { auction_id: auctionId } });
+    // ONE live winner per auction — the partial unique index
+    // auction_winners_one_live plus this guarded check make "bid and buy-now
+    // selling twice" impossible (spec §16.12). Expired attempts from an
+    // earlier cycle are history, not a current sale.
+    const alreadyWon = await tx.auctionWinner.findFirst({
+      where: { auction_id: auctionId, status: { in: ['PENDING_PAYMENT', 'PAID'] } },
+      select: { id: true },
+    });
     if (alreadyWon) throw createError(409, 'AUCTION_ALREADY_SOLD', 'This auction already has a winner');
 
     const winner = await tx.auctionWinner.create({
@@ -1415,7 +1438,11 @@ export async function closeAuction(auctionId: number): Promise<CloseAuctionResul
     if (!['ACTIVE', 'ENDING'].includes(auction.status)) {
       // Already closed — return the recorded outcome (idempotent).
       if (auction.status === 'SOLD' || auction.status === 'ENDED_AWAITING_PAYMENT' || auction.status === 'PAYMENT_PENDING') {
-        const recorded = await tx.auctionWinner.findUnique({ where: { auction_id: auctionId }, select: { id: true } });
+        const recorded = await tx.auctionWinner.findFirst({
+          where: { auction_id: auctionId },
+          orderBy: { id: 'desc' },
+          select: { id: true },
+        });
         return { auctionId, outcome: 'SOLD', winnerId: recorded?.id ?? null, finalAmount: auction.final_price == null ? null : n2(auction.final_price) };
       }
       if (auction.status === 'ENDED_NO_BIDS') return { auctionId, outcome: 'NO_BIDS', winnerId: null, finalAmount: null };
@@ -1554,7 +1581,7 @@ export async function finalizeWinnerPurchase(
     const auction = await tx.auction.findUnique({
       where: { id: auctionId },
       include: {
-        winner: true,
+        winners: { orderBy: { id: 'desc' } },
         product: { select: { id: true, name: true, price: true, vendor_id: true, product_type: true } },
       },
     });
@@ -1562,7 +1589,7 @@ export async function finalizeWinnerPurchase(
     if (auction.status !== 'ENDED_AWAITING_PAYMENT' && auction.status !== 'PAYMENT_PENDING') {
       throw createError(409, 'AUCTION_NOT_AWAITING_PAYMENT', 'This auction is not awaiting a winner payment');
     }
-    const winner = auction.winner;
+    const winner = auction.winners.find((w) => w.status === 'PENDING_PAYMENT') ?? pickCurrentWinner(auction.winners);
     if (!winner) throw createError(409, 'AUCTION_NO_WINNER', 'No winner recorded for this auction');
     if (winner.bidder_id !== winnerUserId) {
       throw createError(403, 'AUCTION_FORBIDDEN', 'Only the winning bidder can complete this purchase');
@@ -1788,7 +1815,11 @@ export async function expireWinnerPayment(auctionId: number): Promise<ExpireWinn
     if (!['ENDED_AWAITING_PAYMENT', 'PAYMENT_PENDING'].includes(auction.status)) {
       throw createError(409, 'AUCTION_NOT_AWAITING_PAYMENT', `Auction is ${auction.status}`);
     }
-    const winner = await tx.auctionWinner.findUnique({ where: { auction_id: auctionId } });
+    // The LIVE attempt for this auction (expired attempts are history).
+    const winner = await tx.auctionWinner.findFirst({
+      where: { auction_id: auctionId, status: { in: ['PENDING_PAYMENT', 'PAID'] } },
+      orderBy: { id: 'desc' },
+    });
     if (!winner) throw createError(409, 'AUCTION_NO_WINNER', 'No winner to expire');
     if (new Date(winner.payment_deadline).getTime() > Date.now()) {
       throw createError(409, 'AUCTION_DEADLINE_NOT_PASSED', 'The payment deadline has not passed yet');
@@ -1801,6 +1832,39 @@ export async function expireWinnerPayment(auctionId: number): Promise<ExpireWinn
       where: { id: winner.id },
       data: withTenantId({ status: 'EXPIRED', expired_at: new Date() }),
     });
+
+    // Void any order this attempt created. Without this, the expired winner
+    // could still pay their abandoned PENDING order later and take the item
+    // that has since been offered to someone else.
+    if (winner.order_id) {
+      const abandoned = await tx.order.findUnique({
+        where: { id: winner.order_id },
+        select: { id: true, status: true },
+      });
+      if (abandoned && abandoned.status === 'PENDING') {
+        const voided = await tx.order.updateMany({
+          where: { id: abandoned.id, status: 'PENDING' },
+          data: { status: 'CANCELLED', cancelled_at: new Date() },
+        });
+        if (voided.count > 0) {
+          await tx.orderStatusHistory.create({
+            data: withTenantId({
+              order_id: abandoned.id,
+              status: 'CANCELLED',
+              // The winner's own account is the actor of record: their
+              // non-payment caused the cancellation.
+              changed_by: winner.bidder_id,
+              note: 'Auction winner did not pay before the deadline — order voided',
+            }),
+          });
+          await recordAuctionEvent(tx, {
+            auctionId, tenantId: auction.tenant_id ?? null, eventType: 'admin_action',
+            actorId: null, actorRole: 'SYSTEM',
+            metadata: { action: 'abandoned_order_cancelled', orderId: abandoned.id, winnerId: winner.id },
+          });
+        }
+      }
+    }
     await recordAuctionEvent(tx, {
       auctionId, tenantId: auction.tenant_id ?? null, eventType: 'payment_expired',
       actorId: null, actorRole: 'SYSTEM',
@@ -1818,31 +1882,46 @@ export async function expireWinnerPayment(auctionId: number): Promise<ExpireWinn
       (rules.fallback_to_next_bidder !== false);
 
     if (fallbackAllowed && auction.fallback_depth < (config.max_fallback_depth ?? 3)) {
-      // Next eligible bidder: highest remaining bid that is not the
-      // expired winner, not the vendor, from an active verified account.
-      const nextBid = await tx.auctionBid.findFirst({
+      // Bidders who already held the win and let it lapse are not offered it
+      // again — otherwise a chain could loop between the same two accounts.
+      const alreadyExpired = await tx.auctionWinner.findMany({
+        where: { auction_id: auctionId, status: { in: ['EXPIRED', 'CANCELLED'] } },
+        select: { bidder_id: true, winning_bid_id: true },
+      });
+      const expiredBidders = alreadyExpired.map((w) => w.bidder_id);
+      const expiredBids = alreadyExpired.map((w) => w.winning_bid_id).filter((id): id is number => id != null);
+
+      // Next eligible bidder: highest remaining bid that is not a lapsed
+      // attempt, not the vendor, from an active verified account, and that
+      // still clears the reserve. We walk down the ladder rather than taking
+      // the top row, so one suspended bidder cannot strand the lot.
+      const candidates = await tx.auctionBid.findMany({
         where: {
           auction_id: auctionId,
           status: { not: 'CANCELLED' as never },
-          id: { not: winner.winning_bid_id ?? -1 },
-          bidder_id: { not: auction.vendor_id },
+          id: { notIn: [winner.winning_bid_id ?? -1, ...expiredBids] },
+          bidder_id: { not: auction.vendor_id, notIn: expiredBidders },
         },
         include: { bidder: { select: { id: true, account_status: true, email_verified: true } } },
         orderBy: [{ amount: 'desc' }, { accepted_at: 'asc' }],
+        take: 25,
       });
-      const eligible =
-        nextBid &&
-        nextBid.bidder &&
-        nextBid.bidder.account_status === 'ACTIVE' &&
-        (!config.bidder_verification_required || nextBid.bidder.email_verified);
+      const nextBid = candidates.find(
+        (c) =>
+          c.bidder &&
+          c.bidder.account_status === 'ACTIVE' &&
+          (!config.bidder_verification_required || c.bidder.email_verified) &&
+          // A fallback may never undercut the vendor's reserve floor.
+          reserveMet({ reserve_price: auction.reserve_price ?? null }, n2(c.amount))
+      );
 
-      if (eligible) {
+      if (nextBid) {
         await tx.auction.update({
           where: { id: auctionId },
           data: withTenantId({
             status: 'ENDED_AWAITING_PAYMENT',
-            winner_bid_id: nextBid!.id,
-            final_price: n2(nextBid!.amount),
+            winner_bid_id: nextBid.id,
+            final_price: n2(nextBid.amount),
             fallback_depth: auction.fallback_depth + 1,
           }),
         });
@@ -1897,13 +1976,13 @@ export async function acceptFallbackOffer(auctionId: number, userId: number) {
   return withTenantContext(getServiceContext('auction.service'), async (tx) => {
     const auction = await tx.auction.findUnique({
       where: { id: auctionId },
-      include: { winner: true },
+      include: { winners: { orderBy: { id: 'desc' } } },
     });
     if (!auction) throw createError(404, 'AUCTION_NOT_FOUND', 'Auction not found');
     if (auction.status !== 'ENDED_AWAITING_PAYMENT') {
       throw createError(409, 'AUCTION_NO_FALLBACK_OFFER', 'There is no active fallback offer on this auction');
     }
-    const winner = auction.winner;
+    const winner = auction.winners.find((w: any) => w.status === 'PENDING_PAYMENT') ?? null;
     if (!winner || winner.bidder_id !== userId) {
       throw createError(403, 'AUCTION_FORBIDDEN', 'This fallback offer was not made to you');
     }
@@ -1937,7 +2016,7 @@ export async function listMyBids(userId: number, filter?: { status?: string }) {
             product: { select: { id: true, name: true, slug: true, images: true } },
             // Required for the WIN/DID-NOT-WIN buckets. Without it every
             // closed auction looked "lost", including ones the caller won.
-            winner: { select: { bidder_id: true, status: true, final_amount: true, order_id: true, payment_deadline: true } },
+            winners: { select: { id: true, bidder_id: true, status: true, final_amount: true, order_id: true, payment_deadline: true } },
           },
         },
       },
@@ -1954,12 +2033,13 @@ export async function listMyBids(userId: number, filter?: { status?: string }) {
     return [...byAuction.values()].map(({ auction, myBids }) => {
       const myHighest = myBids.reduce((m: any, b: any) => (n2(b.amount) > n2(m.amount) ? b : m));
       const isLeader = auction.current_bid_id === myHighest.id;
+      const attempt = pickCurrentWinner<any>(auction.winners);
       let bucket = 'LOST';
       if (['ACTIVE', 'ENDING'].includes(auction.status)) bucket = isLeader ? 'WINNING' : 'OUTBID';
       else if (auction.status === 'ENDED_AWAITING_PAYMENT' || auction.status === 'PAYMENT_PENDING') {
-        bucket = auction.winner?.bidder_id === userId ? 'AWAITING_PAYMENT' : 'LOST';
+        bucket = attempt?.status === 'PENDING_PAYMENT' && attempt?.bidder_id === userId ? 'AWAITING_PAYMENT' : 'LOST';
       } else if (auction.status === 'SOLD') {
-        bucket = auction.winner?.bidder_id === userId ? 'WON' : 'LOST';
+        bucket = attempt?.status === 'PAID' && attempt?.bidder_id === userId ? 'WON' : 'LOST';
       } else if (['ENDED_NO_BIDS', 'ENDED_RESERVE_NOT_MET', 'UNSOLD', 'WINNER_PAYMENT_EXPIRED'].includes(auction.status)) {
         bucket = 'LOST';
       } else if (auction.status === 'CANCELLED') {
@@ -1975,13 +2055,13 @@ export async function listMyBids(userId: number, filter?: { status?: string }) {
           my_highest_bid: n2(myHighest.amount),
           my_position: isLeader ? 'HIGHEST' : 'OUTBID',
           bucket,
-          winner: auction.winner
+          winner: attempt
             ? {
-                status: auction.winner.status,
-                final_amount: n2(auction.winner.final_amount),
-                order_id: auction.winner.order_id ?? null,
-                payment_deadline: auction.winner.payment_deadline,
-                is_mine: auction.winner.bidder_id === userId,
+                status: attempt.status,
+                final_amount: n2(attempt.final_amount),
+                order_id: attempt.order_id ?? null,
+                payment_deadline: attempt.payment_deadline,
+                is_mine: attempt.bidder_id === userId,
               }
             : null,
         },
@@ -2000,7 +2080,8 @@ export async function listMyAuctions(vendorId: number, filter?: { status?: strin
       include: {
         product: { select: { id: true, name: true, slug: true, images: true } },
         current_bid: { select: { id: true, amount: true, accepted_at: true } },
-        winner: {
+        winners: {
+          orderBy: { id: 'desc' },
           select: {
             id: true,
             status: true,
@@ -2017,17 +2098,19 @@ export async function listMyAuctions(vendorId: number, filter?: { status?: strin
     const now = new Date();
     return items.map((a) => {
       const card = decorateAuctionCard(a, now);
+      const attempt = pickCurrentWinner<any>(a.winners);
       return {
         ...card,
+        winners: undefined,
         // The vendor sees a masked name, never the winner's account id.
-        winner: a.winner
+        winner: attempt
           ? {
-              id: a.winner.id,
-              status: a.winner.status,
-              final_amount: n2(a.winner.final_amount),
-              order_id: a.winner.order_id ?? null,
-              payment_deadline: a.winner.payment_deadline,
-              display_name: maskDisplayName(a.winner.bidder?.first_name, a.winner.bidder?.last_name),
+              id: attempt.id,
+              status: attempt.status,
+              final_amount: n2(attempt.final_amount),
+              order_id: attempt.order_id ?? null,
+              payment_deadline: attempt.payment_deadline,
+              display_name: maskDisplayName(attempt.bidder?.first_name, attempt.bidder?.last_name),
             }
           : null,
       };
