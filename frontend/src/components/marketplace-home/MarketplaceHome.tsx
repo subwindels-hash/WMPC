@@ -40,7 +40,7 @@ export default function MarketplaceHome() {
     <MarketplaceHeader categories={data.categories} walletBalance={data.walletBalance}/>
     <MobileCategoryScroller categories={data.categories}/>
     <main className="mx-auto flex max-w-[1540px] flex-col gap-3 px-3 pb-24 pt-3 sm:px-5 xl:pb-10 xl:px-8">
-      {enabled('hero') && <div style={{ order: order('hero', 10) }}><MarketplaceHero categories={data.categories} streams={data.streams} vendors={data.vendors} config={config.hero} loading={loading} between={enabled('nigeriaServices') ? <NigeriaServices/> : null}/><div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-1"><MobileSubscriptionPromo/>{enabled('announcements') && <AnnouncementsPanel announcements={data.announcements} loading={loading}/>}</div></div>}
+      {enabled('hero') && <div style={{ order: order('hero', 10) }}><MarketplaceHero categories={data.categories} streams={data.streams} vendors={data.vendors} config={config.hero} loading={loading} between={enabled('nigeriaServices') ? <NigeriaServices/> : null}/>{/* 13/40 is 65% of the former half-width; xl restores a full-width stack. */}<div className="mt-3 grid gap-3 md:grid-cols-[minmax(0,27fr)_minmax(0,13fr)] xl:grid-cols-1"><MobileSubscriptionPromo/>{enabled('announcements') && <AnnouncementsPanel announcements={data.announcements} loading={loading}/>}</div></div>}
       {/* Food vendors sit above the product grid: quick food ordering is a
           top-of-page job on mobile, not a discovery section further down. */}
       {enabled('foodVendors') && <div style={{ order: order('foodVendors', 25) }}><FoodQuickOrder limit={4}/></div>}
