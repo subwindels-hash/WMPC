@@ -1,6 +1,6 @@
 # WMPC — Product Bidding & Highest-Bidder-Win Auctions (Session 37)
 
-**Status: implemented in code, exercised by 145 unit/contract tests. Not staging-certified.**
+**Status: implemented in code, exercised by 149 unit/contract tests. Not staging-certified.**
 See §12 *Limitations* before describing this as production-ready.
 
 The auction module lets a WMPC vendor list a product as an auction, lets customers
@@ -317,7 +317,7 @@ existing `FraudAlert` queue. Nothing is auto-cancelled on a signal alone.
 
 ## 11. Tests
 
-`backend/tests/auction.test.ts` — **145 tests**, no database required (pure decision
+`backend/tests/auction.test.ts` — **149 tests**, no database required (pure decision
 contracts + schema/migration assertions). Coverage map to the spec's 22 requirements:
 
 | # | Requirement | Where |
@@ -353,7 +353,7 @@ npm --prefix backend test -- auction             # the auction suite
 npm --prefix backend test                        # full suite
 ```
 
-Current full-suite result: **2853 passed | 8 failed | 287 skipped** (6 failing files).
+Current full-suite result: **2857 passed | 8 failed | 287 skipped** (6 failing files).
 All 8 failures are pre-existing and unrelated to auctions — homepage visual assertions
 and one frontend wiring assertion — and they fail identically on the pre-auction tree
 (verified by stashing this work and re-running). Two baseline failures
@@ -379,9 +379,11 @@ the documentation portal and SDK/docs artifacts.
    `/dashboard/admin/auctions` (Super Admin) before opening to vendors — especially
    `max_duration_minutes`, `payment_deadline_minutes`, `max_active_auctions_per_vendor`
    and `bidder_verification_required`.
-6. **Feature control**: `auctions` in the Platform Feature Control registry is the
-   kill switch; disabling it cascades to all children and stops *new* auction
-   activity without mutating existing records.
+6. **Kill switch**: `enabled: false` in the auction config stops new auctions, bids
+   and Buy Now purchases. It deliberately does not gate closing, payment expiry,
+   reconciliation or refunds, so auctions already in flight still settle. The
+   `auctions.*` Platform Feature Control entries are the governance catalogue, not
+   an inline gate (same as every other module).
 7. **Rollback**: `backend/scripts/auction-rollback.sql` drops the auction tables and
    the additive columns. Run it only after archiving auction data; it does not
    refund or cancel live auctions — do that from the admin screen first.

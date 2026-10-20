@@ -638,6 +638,23 @@ describe('public auction view (spec §3)', () => {
     expect(anonymous.is_watching).toBe(false);
   });
 
+  it('reports time until start for a scheduled listing (not the end time)', () => {
+    const v = decorateAuctionView(
+      {
+        ...auction({ status: 'SCHEDULED', starts_at: new Date('2026-10-20T13:00:00Z'), ends_at: new Date('2026-10-22T13:00:00Z') }),
+        product,
+        bids: [],
+        winner: null,
+        watchers: [],
+      },
+      null,
+      NOW
+    );
+    expect(v.is_open).toBe(false);
+    expect(v.starts_in_ms).toBe(60 * 60_000);                 // 12:00 → 13:00
+    expect(v.time_remaining_ms).toBe(49 * 60 * 60_000);        // 12:00 → +49 h
+  });
+
   it('never returns a negative countdown', () => {
     const v = view({ status: 'ENDED_AWAITING_PAYMENT', ends_at: new Date('2026-10-20T11:00:00Z') });
     expect(v.time_remaining_ms).toBe(0);
@@ -929,6 +946,15 @@ describe('lifecycle job recovery (spec §16.18)', () => {
     expect(job).toContain('if (await markAuctionEnding(');
   });
 
+  it('bounds each phase so a long outage drains over successive ticks', () => {
+    expect(job).toContain('discoverAuctionsForLifecycle(now)');
+    const svc = fs.readFileSync(path.resolve(__dirname, '../src/services/auction.service.ts'), 'utf8');
+    expect(svc).toContain('export const AUCTION_LIFECYCLE_BATCH_LIMIT = 200;');
+    expect(svc).toContain('discoverAuctionsForLifecycle(now: Date, limit = AUCTION_LIFECYCLE_BATCH_LIMIT)');
+    // Oldest-first so a backlog is drained in deadline order, not random order.
+    expect(svc).toContain("orderBy: { ends_at: 'asc' }");
+  });
+
   it('processes each auction in its own short transaction (never one giant tx)', () => {
     expect(job).not.toContain('$transaction');
     expect(job).toContain('for (const auction of discovered.toActivate)');
@@ -1067,6 +1093,29 @@ describe('financial integrity (spec §8, §16.20)', () => {
   it('runs the standard post-payment hooks the checkout runs', () => {
     expect(src).toContain('grantAccessForOrder');
     expect(src).toContain('accrueForOrder');
+  });
+
+  // ---- Platform kill switch -----------------------------------------
+  // `auction_config.enabled` must stop NEW activity while leaving the
+  // money paths alone: an auction that is already in flight still has to
+  // close, its winner still has to be able to pay, and refunds must still
+  // work.
+
+  it('refuses new bids and Buy Now when the module is disabled', () => {
+    const placeBidBody = src.slice(src.indexOf('export async function placeBid('), src.indexOf('export async function buyNow('));
+    const buyNowBody = src.slice(src.indexOf('export async function buyNow('), src.indexOf('export async function watchAuction('));
+    expect(placeBidBody).toContain("if (!config.enabled)");
+    expect(buyNowBody).toContain('AUCTION_DISABLED');
+  });
+
+  it('does NOT gate closing, expiry, payment or reconciliation on the switch', () => {
+    for (const fn of ['closeAuction', 'expireWinnerPayment', 'finalizeWinnerPurchase', 'reconcileAuctionOrderPayment']) {
+      const start = src.indexOf(`export async function ${fn}(`);
+      expect(start).toBeGreaterThan(-1);
+      const next = src.indexOf('export async function ', start + 10);
+      const body = src.slice(start, next === -1 ? undefined : next);
+      expect(body).not.toContain('AUCTION_DISABLED');
+    }
   });
 });
 

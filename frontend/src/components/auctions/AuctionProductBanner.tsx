@@ -20,8 +20,10 @@ interface AuctionSummary {
   buy_now_price: number | null;
   buy_now_available: boolean;
   bid_count: number;
+  starts_at: string;
   ends_at: string;
   time_remaining_ms: number;
+  starts_in_ms: number;
   is_open: boolean;
 }
 
@@ -39,7 +41,10 @@ export default function AuctionProductBanner({ productId }: { productId: number 
 
   useEffect(() => {
     let cancelled = false;
-    let endsAt = 0;
+    // Countdown is anchored to the SERVER's remaining milliseconds; the local
+    // clock only advances it between polls, so a skewed browser cannot show a
+    // closed auction as still open.
+    let baseMs = 0;
     let syncedAt = 0;
 
     async function load() {
@@ -53,9 +58,9 @@ export default function AuctionProductBanner({ productId }: { productId: number 
           return;
         }
         setAuction(data);
-        endsAt = new Date(data.ends_at).getTime();
+        baseMs = data.time_remaining_ms ?? 0;
         syncedAt = Date.now();
-        setRemaining(data.time_remaining_ms);
+        setRemaining(baseMs);
       } catch {
         if (!cancelled) setAuction(null);
       }
@@ -63,7 +68,8 @@ export default function AuctionProductBanner({ productId }: { productId: number 
 
     void load();
     const tick = setInterval(() => {
-      if (endsAt) setRemaining(Math.max(0, endsAt - (syncedAt + (Date.now() - syncedAt))));
+      if (!syncedAt) return;
+      setRemaining(Math.max(0, baseMs - (Date.now() - syncedAt)));
     }, 1000);
     const poll = setInterval(() => void load(), 30_000);
     return () => {
@@ -75,6 +81,12 @@ export default function AuctionProductBanner({ productId }: { productId: number 
 
   if (!auction) return null;
   const scheduled = auction.status === 'SCHEDULED';
+  // `remaining` is the server's time_remaining_ms minus the local time elapsed
+  // since the last poll. A scheduled listing counts down to its START instead.
+  const elapsedMs = Math.max(0, (auction.time_remaining_ms ?? 0) - remaining);
+  const countdownMs = scheduled
+    ? Math.max(0, (auction.starts_in_ms ?? 0) - elapsedMs)
+    : remaining;
 
   return (
     <div className="mt-3 rounded-lg border border-[#F7CA00] bg-[#FFF8E1] p-3">
@@ -90,7 +102,9 @@ export default function AuctionProductBanner({ productId }: { productId: number 
             {' · '}
             {auction.bid_count} bid{auction.bid_count === 1 ? '' : 's'}
             {' · '}
-            {scheduled ? `starts ${formatLocalDateTime(auction.ends_at)}` : `${formatCountdown(remaining)} left`}
+            {scheduled
+              ? `bidding opens in ${formatCountdown(countdownMs)} · ${formatLocalDateTime(auction.starts_at)}`
+              : `${formatCountdown(countdownMs)} left`}
           </p>
           {auction.buy_now_available && auction.buy_now_price != null && auction.is_open ? (
             <p className="mt-0.5 text-xs text-[#067D62]">Buy now available at {formatNaira(auction.buy_now_price)}</p>

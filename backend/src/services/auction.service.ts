@@ -832,6 +832,9 @@ export function decorateAuctionView(
   const reserveMetFlag = reserve == null ? null : reserveMet(auction, currentPrice ?? startPrice);
   const open = isAuctionOpen(auction, now);
   const msLeft = Math.max(0, auction.ends_at.getTime() - now.getTime());
+  // For a SCHEDULED listing the meaningful countdown is the time until bidding
+  // opens, not the remaining lot time. Both are server-computed.
+  const startsInMs = Math.max(0, new Date(auction.starts_at).getTime() - now.getTime());
 
   let myBidStatus: 'HIGHEST' | 'OUTBID' | null = null;
   if (viewerUserId != null && auction.bids?.length) {
@@ -872,6 +875,7 @@ export function decorateAuctionView(
     buy_now_price: auction.buy_now_price == null ? null : n2(auction.buy_now_price),
     buy_now_available: Boolean(auction.buy_now_price != null && (auction.mode === 'AUCTION_BUY_NOW' || auction.mode === 'BUY_NOW') && open),
     time_remaining_ms: msLeft,
+    starts_in_ms: startsInMs,
     is_open: open,
     is_watching: isWatching,
     watcher_count: auction.watchers?.length ?? 0,
@@ -1030,6 +1034,13 @@ export async function placeBid(
     if (!bidder) throw createError(404, 'USER_NOT_FOUND', 'Bidder account not found');
 
     const config = await getAuctionConfig();
+
+    // Platform-wide kill switch. It stops NEW activity only: in-flight
+    // auctions still close, winners can still pay, and refunds still work,
+    // because those paths never read this flag.
+    if (!config.enabled) {
+      throw createError(403, 'AUCTION_DISABLED', 'The auction module is currently disabled platform-wide');
+    }
 
     // Step 3 — full server-side validation before any write.
     const eligibility = evaluateBidEligibility({
@@ -1275,6 +1286,11 @@ export async function buyNow(auctionId: number, buyerId: number, meta: PlaceBidM
     );
     const auction: AuctionLike & { tenant_id: number | null; product_id: number; vendor_id: number } | undefined = rows[0];
     if (!auction) throw createError(404, 'AUCTION_NOT_FOUND', 'Auction not found');
+
+    const buyNowConfig = await getAuctionConfig();
+    if (!buyNowConfig.enabled) {
+      throw createError(403, 'AUCTION_DISABLED', 'The auction module is currently disabled platform-wide');
+    }
 
     const now = new Date();
     if (auction.mode !== 'AUCTION_BUY_NOW' || !auction.buy_now_price || !auction.buy_now_available) {
@@ -2095,15 +2111,31 @@ export async function adminFlagDispute(auctionId: number, adminId: number, note:
 }
 
 /** Cross-tenant discovery for the lifecycle job (platform context). */
-export async function discoverAuctionsForLifecycle(now: Date) {
+/** Max auctions handled per lifecycle phase per tick. */
+export const AUCTION_LIFECYCLE_BATCH_LIMIT = 200;
+
+/**
+ * Find the auctions a lifecycle tick has to act on.
+ *
+ * Each phase is capped at `limit` and ordered oldest-first, so a long outage
+ * (worker down for hours) drains over successive ticks instead of loading the
+ * entire backlog into one pass and holding the tick open. The scheduler also
+ * refuses to overlap ticks, so an unbounded read here would stall recovery.
+ */
+export async function discoverAuctionsForLifecycle(now: Date, limit = AUCTION_LIFECYCLE_BATCH_LIMIT) {
+  const take = Math.max(1, Math.min(1000, limit));
   return withTenantContext(auctionPlatformContext(), async (tx) => {
     const toActivate = await tx.auction.findMany({
       where: { status: 'SCHEDULED', starts_at: { lte: now } },
       select: { id: true, tenant_id: true },
+      orderBy: { starts_at: 'asc' },
+      take,
     });
     const toClose = await tx.auction.findMany({
       where: { status: { in: ['ACTIVE', 'ENDING'] }, ends_at: { lte: now } },
       select: { id: true, tenant_id: true },
+      orderBy: { ends_at: 'asc' },
+      take,
     });
     const endingSoon = await tx.auction.findMany({
       where: {
@@ -2111,6 +2143,8 @@ export async function discoverAuctionsForLifecycle(now: Date) {
         ends_at: { gt: now, lte: new Date(now.getTime() + AUCTION_ENDING_WINDOW_MINUTES * 60_000) },
       },
       select: { id: true, tenant_id: true },
+      orderBy: { ends_at: 'asc' },
+      take,
     });
     const expiredPayments = await tx.auctionWinner.findMany({
       where: {
@@ -2119,6 +2153,8 @@ export async function discoverAuctionsForLifecycle(now: Date) {
         auction: { status: { in: ['ENDED_AWAITING_PAYMENT', 'PAYMENT_PENDING'] } },
       },
       select: { id: true, auction_id: true, tenant_id: true },
+      orderBy: { payment_deadline: 'asc' },
+      take,
     });
     return { toActivate, toClose, endingSoon, expiredPayments };
   });

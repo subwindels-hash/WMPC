@@ -45,6 +45,7 @@ Default status set is the buyer-relevant one (`SCHEDULED`, `ACTIVE`, `ENDING`).
     "reserve_met": true,
     "ends_at": "2026-10-22T18:00:00.000Z",
     "time_remaining_ms": 184320000,
+    "starts_in_ms": 0,
     "vendor": { "id": 12, "store_name": "Lagos Camera Hub" }
   }],
   "meta": { "page": 1, "limit": 20, "total": 4, "totalPages": 1 }

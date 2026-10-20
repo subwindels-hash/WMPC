@@ -81,8 +81,10 @@ Properties:
   batch proceeds.
 - **Self-healing**: a worker restart simply picks up the backlog on the next tick —
   no in-memory state is required.
-- **Bounded**: `discoverAuctionsForLifecycle` limits the batch size, so a long outage
-  drains over successive ticks rather than in one spike.
+- **Bounded**: each phase reads at most `AUCTION_LIFECYCLE_BATCH_LIMIT` (200) rows,
+  oldest deadline first. A long outage (worker down for hours) therefore drains over
+  successive ticks instead of loading the whole backlog into one pass — important
+  because the overlap guard refuses to start a second tick while one is running.
 
 Manual trigger (also useful in staging):
 
@@ -161,8 +163,9 @@ persists, check that `auction:bid` broadcasts are reaching the client and that t
 
 ### Rolling back the feature
 
-1. `PATCH /admin/auctions/config { "enabled": false }` — stops new auctions and bids
-   immediately without touching existing rows.
+1. `PATCH /admin/auctions/config { "enabled": false }` — stops new auctions, bids and
+   Buy Now purchases immediately without touching existing rows. Closing, winner
+   payment and refunds keep working.
 2. Cancel or resolve live auctions through the admin screen.
 3. Remove the Sidebar entries / routes from the frontend release if the UI must go.
 4. Only then run `backend/scripts/auction-rollback.sql` (destructive; archive
@@ -196,7 +199,7 @@ persists, check that `auction:bid` broadcasts are reaching the client and that t
 11. **No buyer premium or auction fee.** Platform commission flows through the normal
     order rules.
 12. **The repository's backend suite is not green at baseline.** Current full-suite
-    result is 2853 passed / 8 failed / 287 skipped across 6 pre-existing failing files
+    result is 2857 passed / 8 failed / 287 skipped across 6 pre-existing failing files
     (homepage visual assertions and one AI-commerce page wiring assertion), all
     unrelated to auctions and failing identically on the pre-auction tree. The release
     gate will stay red until those are fixed separately.
