@@ -75,6 +75,26 @@ describe('integrated server-filtered catalog', () => {
       expect(container.querySelector('details')).not.toHaveAttribute('open');
     } finally { Object.defineProperty(window, 'innerWidth', { value: width, configurable: true }); }
   });
+  it('renders the product filters as a straight bar directly below the catalog search form', async () => {
+    const { container } = render(<ProductCatalog />);
+    await screen.findByText('Catalog test record');
+    const searchForm = screen.getByRole('search');
+    const filterBar = screen.getByText('Product filters').closest('details')!.parentElement!;
+    expect(container.querySelector('aside')).not.toBeInTheDocument();
+    expect(searchForm.compareDocumentPosition(filterBar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole('combobox', { name: 'Category' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Minimum unit price').closest('form')).toBe(screen.getByRole('button', { name: 'Apply filters' }).closest('form'));
+  });
+  it('shows an open arrow on the filter bar and a close X that collapses it', async () => {
+    render(<ProductCatalog />);
+    await screen.findByText('Catalog test record');
+    const details = screen.getByText('Product filters').closest('details')!;
+    await waitFor(() => expect(details).toHaveAttribute('open'));
+    expect(details.querySelector('summary svg')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Close product filters' }));
+    await waitFor(() => expect(details).not.toHaveAttribute('open'));
+    expect(screen.queryByRole('button', { name: 'Close product filters' })).not.toBeInTheDocument();
+  });
   it('aborts in-flight search on unmount', () => {
     mocks.get.mockImplementation(() => new Promise(() => undefined));
     const { unmount } = render(<ProductCatalog />);

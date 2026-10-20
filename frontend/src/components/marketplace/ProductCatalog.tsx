@@ -50,10 +50,16 @@ export default function ProductCatalog({ vendorId }: { vendorId?: number }) {
   const [pagination, setPagination] = useState({ total: 0, totalPages: 1 });
   const [token, setToken] = useState<string | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const filtersRef = useRef<HTMLDetailsElement>(null);
   const inFlightMoreRef = useRef(false);
   const moreControllerRef = useRef<AbortController | null>(null);
 
   useEffect(() => { setFiltersOpen(window.innerWidth >= 768); }, []);
+  function closeFilters() {
+    // Collapse the bar and return focus to the filter toggle so keyboard users are not stranded.
+    setFiltersOpen(false);
+    filtersRef.current?.querySelector('summary')?.focus();
+  }
   const [text, setText] = useState(query.q);
   const imageMode = !vendorId && params.get('image') === '1';
   useEffect(() => { setText(new URLSearchParams(queryKey).get('q') || ''); }, [queryKey]);
@@ -208,16 +214,17 @@ export default function ProductCatalog({ vendorId }: { vendorId?: number }) {
   return <section aria-label={vendorId ? 'Supplier product catalog' : 'Product catalog'}>
     <form role="search" onSubmit={event => { event.preventDefault(); update({ q: text.trim() }); }} className="mb-5 flex gap-2"><label htmlFor="catalog-query" className="sr-only">Search products</label><input id="catalog-query" className={styles.searchInput} value={text} maxLength={200} onChange={event => setText(event.target.value)} placeholder={vendorId ? 'Search this supplier’s products' : 'Search products, brands and suppliers'} /><button className={styles.button}>Search</button></form>
     <div className={styles.catalog}>
-      {!imageMode && <aside className={`${styles.panel} ${styles.filters}`}><details open={filtersOpen} onToggle={event => setFiltersOpen(event.currentTarget.open)}><summary className="cursor-pointer text-sm font-bold">Product filters</summary><form onSubmit={event => { event.preventDefault(); applyFilters(event.currentTarget); }} key={`${query.categoryId}-${query.minPrice}-${query.maxPrice}`}>
-        <label htmlFor="catalog-category">Category</label><select id="catalog-category" name="categoryId" value={categoryDraft} onChange={event => setCategoryDraft(event.target.value)} disabled={categoriesLoading || categoriesError} aria-describedby="catalog-category-state"><option value="">All categories</option>{categoryDraft && !categoryOptions.some(item => String(item.id) === categoryDraft) && <option value={categoryDraft}>Current category filter (#{categoryDraft})</option>}{categoryOptions.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select>
+      {!imageMode && <div className={styles.filterBar}><details ref={filtersRef} className={styles.filterDetails} open={filtersOpen} onToggle={event => setFiltersOpen(event.currentTarget.open)}><summary className={styles.filterSummary}><span>Product filters</span><svg className={styles.filterChevron} viewBox="0 0 20 20" width="14" height="14" aria-hidden="true" focusable="false"><path d="M5 7.5 10 12.5 15 7.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg></summary><form className={styles.filterRow} onSubmit={event => { event.preventDefault(); applyFilters(event.currentTarget); }} key={`${query.categoryId}-${query.minPrice}-${query.maxPrice}`}>
+        <div className={`${styles.filterField} ${styles.filterFieldWide}`}><label htmlFor="catalog-category">Category</label><select id="catalog-category" name="categoryId" value={categoryDraft} onChange={event => setCategoryDraft(event.target.value)} disabled={categoriesLoading || categoriesError} aria-describedby="catalog-category-state"><option value="">All categories</option>{categoryDraft && !categoryOptions.some(item => String(item.id) === categoryDraft) && <option value={categoryDraft}>Current category filter (#{categoryDraft})</option>}{categoryOptions.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></div>
+        <div className={styles.filterField}><label htmlFor="catalog-min">Minimum unit price</label><input id="catalog-min" name="minPrice" type="number" min="0" step="0.01" defaultValue={query.minPrice ?? ''} aria-invalid={Boolean(filterError)} aria-describedby={filterError ? 'catalog-price-error' : undefined} onChange={() => setFilterError('')} /></div>
+        <div className={styles.filterField}><label htmlFor="catalog-max">Maximum unit price</label><input id="catalog-max" name="maxPrice" type="number" min="0" step="0.01" defaultValue={query.maxPrice ?? ''} aria-invalid={Boolean(filterError)} aria-describedby={filterError ? 'catalog-price-error' : undefined} onChange={() => setFilterError('')} /></div>
+        <div className={styles.filterActions}><button className={styles.button}>Apply filters</button><Link href={pathname} className="text-xs text-neutral-500 hover:underline">Clear filters</Link></div>
+      </form>
         <div id="catalog-category-state" className="mt-2 text-xs leading-5">{categoriesLoading ? <p role="status">Loading categories…</p> : categoriesError ? <div role="alert"><p>Category options could not be loaded. Your current category filter is unchanged.</p><button type="button" className="mt-1 underline" onClick={() => setCategoryRevision(value => value + 1)}>Retry categories</button></div> : !categoryOptions.length ? <p>No published categories are available.</p> : null}</div>
-        <label htmlFor="catalog-min">Minimum unit price</label><input id="catalog-min" name="minPrice" type="number" min="0" step="0.01" defaultValue={query.minPrice ?? ''} aria-invalid={Boolean(filterError)} aria-describedby={filterError ? 'catalog-price-error' : undefined} onChange={() => setFilterError('')} />
-        <label htmlFor="catalog-max">Maximum unit price</label><input id="catalog-max" name="maxPrice" type="number" min="0" step="0.01" defaultValue={query.maxPrice ?? ''} aria-invalid={Boolean(filterError)} aria-describedby={filterError ? 'catalog-price-error' : undefined} onChange={() => setFilterError('')} />
         {filterError && <p id="catalog-price-error" role="alert" className="mt-2 text-xs text-red-800">{filterError}</p>}
-        <p className="my-3 text-[11px] leading-5 text-neutral-500">Price filters use the catalog’s base unit prices. Check each listing’s currency and final offer.</p>
-        <button className={`${styles.button} w-full`}>Apply filters</button><Link href={pathname} className="mt-3 block text-center text-xs text-neutral-500 hover:underline">Clear filters</Link>
-      </form></details></aside>}
-      <div className={`min-w-0 ${imageMode ? 'md:col-span-2' : ''}`}>
+        <p className="mt-2 text-[11px] leading-5 text-neutral-500">Price filters use the catalog’s base unit prices. Check each listing’s currency and final offer.</p>
+      </details>{filtersOpen && <button type="button" className={styles.filterClose} aria-label="Close product filters" title="Close product filters" onClick={closeFilters}><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" focusable="false"><path d="M5 5l10 10M15 5 5 15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg></button>}</div>}
+      <div className="min-w-0">
         <div className={styles.toolbar}><div><h2 className="text-base font-bold">{imageMode ? 'Visual matches' : query.q ? `Results for “${query.q}”` : category?.name || 'Published products'}</h2><p className={styles.muted} aria-live="polite">{loading ? 'Searching the catalog…' : error ? 'Catalog unavailable' : `${pagination.total.toLocaleString()} results`}</p></div>
           {!imageMode && <label className="flex items-center gap-2 text-xs">Sort<select aria-label="Sort products" value={query.sort} onChange={event => update({ sort: event.target.value })} className="min-h-10 rounded-md border border-neutral-200 bg-white px-3">{Object.entries(SORTS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>}
         </div>

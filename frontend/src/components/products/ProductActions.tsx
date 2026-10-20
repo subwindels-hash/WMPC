@@ -54,7 +54,7 @@ export interface PurchasableProduct {
   vendor?: { vendor_profile?: { business_name?: string | null; is_verified?: boolean } | null } | null;
 }
 
-export type ProductActionsLayout = 'card' | 'inline' | 'detail';
+export type ProductActionsLayout = 'card' | 'inline' | 'detail' | 'buybox';
 
 type CartPayload = Parameters<typeof addToCart>[0];
 
@@ -103,7 +103,8 @@ interface ProductActionsProps {
   /** Quantity to add. Buy now totals use this too. Defaults to 1. */
   quantity?: number;
   /** `card` = stacked compact buttons (grids), `inline` = side-by-side row,
-   *  `detail` = the full-size product page pair. */
+   *  `detail` = the full-size product page pair, `buybox` = the stacked
+   *  full-width pair used by the product page buy box. */
   layout?: ProductActionsLayout;
   showAddToCart?: boolean;
   showBuyNow?: boolean;
@@ -132,11 +133,22 @@ const layoutClasses: Record<ProductActionsLayout, { wrapper: string; button: str
     wrapper: 'flex flex-wrap items-center gap-3',
     button: `${buttonBase} px-5 py-2.5 text-sm`,
   },
+  buybox: {
+    wrapper: 'grid w-full gap-2.5',
+    button: `${buttonBase} w-full rounded-full border px-4 py-2.5 text-sm shadow-sm`,
+  },
 };
 
-const variantClasses = {
-  add: styles.secondary,
-  buy: styles.button,
+// `buybox` mirrors the familiar marketplace buy-box pair: yellow Add to cart,
+// orange Buy now. Every other surface keeps the shared brand buttons.
+const variantClasses: Record<ProductActionsLayout, { add: string; buy: string }> = {
+  card: { add: styles.secondary, buy: styles.button },
+  inline: { add: styles.secondary, buy: styles.button },
+  detail: { add: styles.secondary, buy: styles.button },
+  buybox: {
+    add: 'border-[#FCD200] bg-[#FFD814] text-[#0F1111] hover:bg-[#F7CA00]',
+    buy: 'border-[#FF8F00] bg-[#FFA41C] text-[#0F1111] hover:bg-[#FF8F00]',
+  },
 };
 
 export default function ProductActions({
@@ -187,11 +199,13 @@ export default function ProductActions({
   if (!showAddToCart && !showBuyNow) return null;
 
   const { wrapper, button } = layoutClasses[layout];
+  const tones = variantClasses[layout];
   const buyLabel = `${buyNowLabel ?? 'Buy now'}${layout === 'card' ? '' : ` · ${formatMoney(total, product.currency)}`}`;
   // Grids repeat these controls once per card, so their accessible names carry
-  // the product name. The product page keeps plain labels: there is exactly
-  // one buy box there, and the visible copy is the label.
-  const scoped = layout !== 'detail';
+  // the product name. The product page (both its detail row and its buy box)
+  // keeps plain labels: there is exactly one buy box there, and the visible
+  // copy is the label.
+  const scoped = layout === 'card' || layout === 'inline';
   const addAria = scoped
     ? outOfStock
       ? `Out of stock — ${product.name}`
@@ -208,7 +222,7 @@ export default function ProductActions({
           onClick={() => add(false)}
           disabled={outOfStock}
           aria-label={addAria}
-          className={`${button} ${variantClasses.add}`}
+          className={`${button} ${tones.add}`}
         >
           {outOfStock ? 'Out of stock' : 'Add to cart'}
         </button>
@@ -219,7 +233,7 @@ export default function ProductActions({
           onClick={() => add(true)}
           disabled={outOfStock}
           aria-label={buyAria}
-          className={`${button} ${variantClasses.buy}`}
+          className={`${button} ${tones.buy}`}
         >
           {buyLabel}
         </button>
