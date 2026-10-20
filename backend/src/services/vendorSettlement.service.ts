@@ -218,8 +218,12 @@ export async function createVendorSettlement(input: { vendorId: number; tenantId
   return withTenantContext(getServiceContext('vendorSettlement.service', { tenantId: input.tenantId ?? null }), async (dbtx) => {
   const prisma = dbtx;
 
+  // A platform-admin settlement request may omit tenantId. Resolve it from the
+  // vendor's persisted user record rather than creating an unowned settlement.
+  const vendor = await prisma.user.findUnique({ where: { id: input.vendorId }, select: { tenant_id: true } });
+  const tenantId = input.tenantId ?? vendor?.tenant_id;
   const calc = netSettlementFromLedger({ gross: input.grossAmount, wmpcFeePct: input.wmpcFeePct ?? 5, processingFeePct: input.processingFeePct ?? 1.5, affiliateCommissionPct: input.affiliateCommissionPct ?? 0, taxPct: input.taxPct ?? 7.5, refundAdjustment: input.refundAdjustment, otherFees: input.otherFees });
-  const rule = await prisma.vendorSettlementRule.findUnique({ where: { tenant_id_vendor_category_product_type: { tenant_id: input.tenantId ?? 0, vendor_category: input.vendorCategory, product_type: input.productType ?? 'ALL' } } });
+  const rule = await prisma.vendorSettlementRule.findUnique({ where: { tenant_id_vendor_category_product_type: { tenant_id: tenantId ?? 0, vendor_category: input.vendorCategory, product_type: input.productType ?? 'ALL' } } });
   const delay = rule?.settlement_delay_days ?? settlementDelayFor(input.vendorCategory, input.productType);
   const due = settlementDueDate(input.paymentDate ?? new Date(), delay);
   // Session 31 DB2 — multi-currency is real, not decorative: when a settlement
@@ -236,16 +240,16 @@ export async function createVendorSettlement(input: { vendorId: number; tenantId
   }
   const ref = `VS-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
   const s = await prisma.vendorSettlement.create({
-    data: withTenantId({ settlement_ref: ref, vendor_id: input.vendorId, tenant_id: input.tenantId, order_id: input.orderId, intent_id: input.intentId, vendor_category: input.vendorCategory, product_type: input.productType, gross_amount: input.grossAmount, wmpc_fee: calc.wmpcFee, processing_fee: calc.processingFee, affiliate_commission: calc.affiliateCommission, tax: calc.tax, refund_adjustment: calc.refundAdjustment, other_fees: calc.otherFees, net_amount: netAmount, currency: 'NGN', settlement_currency: settlementCurrency, exchange_rate: exchangeRate, settlement_date: due, status: 'PENDING' }),
+    data: withTenantId({ settlement_ref: ref, vendor_id: input.vendorId, tenant_id: tenantId, order_id: input.orderId, intent_id: input.intentId, vendor_category: input.vendorCategory, product_type: input.productType, gross_amount: input.grossAmount, wmpc_fee: calc.wmpcFee, processing_fee: calc.processingFee, affiliate_commission: calc.affiliateCommission, tax: calc.tax, refund_adjustment: calc.refundAdjustment, other_fees: calc.otherFees, net_amount: netAmount, currency: 'NGN', settlement_currency: settlementCurrency, exchange_rate: exchangeRate, settlement_date: due, status: 'PENDING' }),
   });
   const fxNote = input.settlementCurrency && input.settlementCurrency !== 'NGN' ? ` — ${netAmount} ${input.settlementCurrency} @ ${exchangeRate}` : '';
-  await prisma.settlementAuditEntry.create({ data: withTenantId({ settlement_id: s.id, tenant_id: input.tenantId, actor_type: 'SYSTEM', action: 'SETTLEMENT_CREATED', detail: `${input.vendorCategory} delay ${delay}d — net ₦${calc.net}${fxNote}` }) });
+  await prisma.settlementAuditEntry.create({ data: withTenantId({ settlement_id: s.id, tenant_id: tenantId, actor_type: 'SYSTEM', action: 'SETTLEMENT_CREATED', detail: `${input.vendorCategory} delay ${delay}d — net ₦${calc.net}${fxNote}` }) });
   await emitSettlementEvent({
     eventKey: `stl:${ref}:created`,
     eventType: 'settlement.created',
     aggregateId: s.id,
-    tenantId: input.tenantId,
-    payload: { vendor_id: input.vendorId, settlement_ref: ref, gross_amount: input.grossAmount, net_amount: netAmount, amount: netAmount, settlement_date: due.toISOString(), vendor_category: input.vendorCategory, product_type: input.productType, order_id: input.orderId, intent_id: input.intentId, tenant_id: input.tenantId, settlement_currency: settlementCurrency, exchange_rate: exchangeRate },
+    tenantId,
+    payload: { vendor_id: input.vendorId, settlement_ref: ref, gross_amount: input.grossAmount, net_amount: netAmount, amount: netAmount, settlement_date: due.toISOString(), vendor_category: input.vendorCategory, product_type: input.productType, order_id: input.orderId, intent_id: input.intentId, tenant_id: tenantId, settlement_currency: settlementCurrency, exchange_rate: exchangeRate },
   });
   return s;
   });}
@@ -485,7 +489,8 @@ export async function submitTransfer(transferId: number, providerTransferId: str
     eventType: 'transfer.submitted',
     aggregateType: 'bank_transfer_instruction',
     aggregateId: t.id,
-    payload: { vendor_id: t.vendor_id, transfer_ref: t.transfer_ref, amount: Number(t.amount), provider: t.provider, provider_transfer_id: providerTransferId, settlement_id: t.settlement_id },
+    tenantId: t.tenant_id,
+    payload: { vendor_id: t.vendor_id, transfer_ref: t.transfer_ref, amount: Number(t.amount), provider: t.provider, provider_transfer_id: providerTransferId, settlement_id: t.settlement_id, tenant_id: t.tenant_id },
   });
   return u;
   });}

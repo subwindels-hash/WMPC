@@ -1,4 +1,5 @@
-import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantId, withTenantContext, withFreshTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { authIdentityContext } from './auth.service.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
@@ -85,28 +86,50 @@ export function buildStoreSettings(
   return merged;
 }
 
-/** Ensure the caller is a vendor and return their user id (ownership scope). */
-async function assertVendor(userId: number): Promise<void> {
+// ------------------------------------------------------------------
+// Vendor store settings are the vendor's OWN rows served to header-less
+// clients. They previously ran under the ambient service context (NULL
+// tenant GUC when no X-Tenant-ID header is sent): the nested identity
+// read reused that transaction, RLS hid the vendor's own user row, and
+// every real vendor was rejected NOT_VENDOR (verified on a live
+// embedded-PG staging stack). Follow the record-derived posture used by
+// wallet/orders: resolve the vendor's tenant from the user row first,
+// then read/write under it.
+// ------------------------------------------------------------------
+export function vendorStoreUserContext(tenantId: number | null): RequestContext {
+  return {
+    tenantId,
+    userId: null,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'vendorStore.user',
+    requestId: undefined,
+  };
+}
+
+/** Ensure the caller is a vendor; return their tenant id (ownership scope). */
+async function resolveVendorTenant(userId: number): Promise<number | null> {
   // Module 15 — identity read is platform-level (module 12 doctrine).
-  const user = await withTenantContext(authIdentityContext(), async (dbtx) =>
+  // Fresh context: this must resolve even when called inside another
+  // tenant-scoped transaction.
+  const user = await withFreshTenantContext(authIdentityContext(), async (dbtx) =>
     dbtx.user.findUnique({
       where: { id: userId },
-      select: { role: { select: { name: true } } },
+      select: { tenant_id: true, role: { select: { name: true } } },
     }),
   );
   if (!user || user.role.name !== 'VENDOR') {
     throw createError(403, 'NOT_VENDOR', 'Only vendor accounts can manage store settings');
   }
+  return user.tenant_id;
 }
 
 /** Get (or lazily create with defaults) a vendor's store settings. */
 export async function getStoreSettings(vendorId: number) {
-  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('vendorStore.service'), async (dbtx) => {
+  const tenantId = await resolveVendorTenant(vendorId);
+  return withTenantContext(vendorStoreUserContext(tenantId), async (dbtx) => {
   const prisma = dbtx;
 
-  await assertVendor(vendorId);
   let row = await prisma.vendorStoreSetting.findUnique({ where: { vendor_id: vendorId } });
   if (!row) {
     row = await prisma.vendorStoreSetting.create({
@@ -130,12 +153,9 @@ export async function updateStoreSettings(
   changedBy: number,
   input: { categories?: Record<string, unknown>; category?: string; value?: Record<string, unknown> }
 ) {
-  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('vendorStore.service'), async (dbtx) => {
+  const tenantId = await resolveVendorTenant(vendorId);
+  return withTenantContext(vendorStoreUserContext(tenantId), async (dbtx) => {
   const prisma = dbtx;
-
-  await assertVendor(vendorId);
 
   let patch: Record<string, unknown> = {};
   if (input.category) {
@@ -167,7 +187,7 @@ export async function updateStoreSettings(
   const row = await prisma.vendorStoreSetting.upsert({
     where: { vendor_id: vendorId },
     update: { settings: merged as unknown as Prisma.InputJsonValue },
-    create: { vendor_id: vendorId, settings: merged as unknown as Prisma.InputJsonValue },
+    create: withTenantId({ vendor_id: vendorId, settings: merged as unknown as Prisma.InputJsonValue }),
   });
 
   await prisma.auditLog.create({

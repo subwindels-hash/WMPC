@@ -53,10 +53,29 @@ export async function getMyDefaults(req: Request, res: Response, next: NextFunct
     successResponse(res, await location.getVendorDefaults(req.user.userId));
   } catch (e) { next(e); }
 }
+const vendorDefaultsSchema = z.object({
+  display_countries: z.array(z.number().int()).optional(),
+  display_states: z.array(z.number().int()).optional(),
+  display_cities: z.array(z.number().int()).optional(),
+  shipping_countries: z.array(z.number().int()).optional(),
+  shipping_states: z.array(z.number().int()).optional(),
+  shipping_cities: z.array(z.number().int()).optional(),
+  display_worldwide: z.boolean().optional(),
+  shipping_worldwide: z.boolean().optional(),
+  display_rule_type: z.enum(['INCLUDE', 'EXCLUDE']).optional(),
+  shipping_rule_type: z.enum(['INCLUDE', 'EXCLUDE']).optional(),
+  apply_to_all_products: z.boolean().optional(),
+});
+
 export async function updateMyDefaults(req: Request, res: Response, next: NextFunction) {
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
-    successResponse(res, await location.updateVendorDefaults(req.user.userId, req.body));
+    // The raw body used to flow straight into the Prisma upsert: unknown
+    // fields crashed with a 500 (the vendor location page's old payload did
+    // exactly that) and known-but-privileged fields (vendor_id, tenant_id)
+    // could be mass-assigned. Whitelist-validate instead.
+    const data = vendorDefaultsSchema.parse(req.body);
+    successResponse(res, await location.updateVendorDefaults(req.user.userId, data));
   } catch (e) { next(e); }
 }
 

@@ -72,6 +72,37 @@ export function orderTransitionAllowed(from: string, to: string): boolean {
   return (ORDER_TRANSITIONS[from] ?? []).includes(to);
 }
 
+// ---- Order read scoping — pure, unit-tested ----
+// Platform staff (incl. read-only CONTROL_ADMIN) see every order; customers
+// and vendors see only their own; any other role sees none. DELIVERY users
+// work from /shipments/driver/jobs, never the order list.
+export const ORDER_PLATFORM_VIEWER_ROLES = ['ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'] as const;
+
+export function isOrderPlatformViewer(userRole: string): boolean {
+  return (ORDER_PLATFORM_VIEWER_ROLES as readonly string[]).includes(userRole);
+}
+
+export function buildOrderListWhere(userRole: string, userId: number): Record<string, unknown> {
+  if (userRole === 'CUSTOMER') return { customer_id: userId };
+  if (userRole === 'VENDOR') return { vendor_id: userId };
+  if (isOrderPlatformViewer(userRole)) return {};
+  return { id: -1 };
+}
+
+export function canReadOrder(input: {
+  userRole: string;
+  userId: number;
+  customerId: number;
+  vendorId: number;
+  isAssignedDriver: boolean;
+}): boolean {
+  if (isOrderPlatformViewer(input.userRole)) return true;
+  if (input.userRole === 'CUSTOMER') return input.customerId === input.userId;
+  if (input.userRole === 'VENDOR') return input.vendorId === input.userId;
+  if (input.userRole === 'DELIVERY') return input.isAssignedDriver;
+  return false;
+}
+
 /** High-entropy order number suffix (16.7M/day space) — replaces 4-digit random. Pure shape. */
 export function newOrderNumber(date = new Date()): string {
   const dateStr = date.toISOString().slice(0, 10).replace(/-/g, '');
@@ -909,11 +940,16 @@ export async function getOrder(orderId: number, userId: number, userRole: string
       throw createError(404, 'ORDER_NOT_FOUND', 'Order not found');
     }
 
-    // RBAC: customers see own orders, vendors see own orders, admins see all
-    if (userRole === 'CUSTOMER' && order.customer_id !== userId) {
-      throw createError(403, 'FORBIDDEN', 'Not your order');
-    }
-    if (userRole === 'VENDOR' && order.vendor_id !== userId) {
+    // RBAC: customers see own orders, vendors see own orders, platform
+    // staff (ADMIN/SUPER_ADMIN and the read-only CONTROL_ADMIN) see all.
+    // Every other role must prove a relationship to the order: previously
+    // any unlisted role (e.g. DELIVERY) fell through both checks and could
+    // read ANY order by id, including customer/vendor contact details.
+    // A delivery user may view an order only while assigned to its shipment.
+    const isAssignedDriver = userRole === 'DELIVERY'
+      ? Boolean(await prisma.shipment.findFirst({ where: { order_id: orderId, delivery_user_id: userId }, select: { id: true } }))
+      : false;
+    if (!canReadOrder({ userRole, userId, customerId: order.customer_id, vendorId: order.vendor_id, isAssignedDriver })) {
       throw createError(403, 'FORBIDDEN', 'Not your order');
     }
 
@@ -934,7 +970,9 @@ interface ListOrdersInput {
 export async function listOrders(input: ListOrdersInput) {
   // Module 26 — ADMIN/SUPER_ADMIN lists are platform-wide; CUSTOMER/VENDOR
   // lists are the caller's OWN orders under the record-derived tenant.
-  const admin = input.userRole === 'ADMIN' || input.userRole === 'SUPER_ADMIN';
+  // CONTROL_ADMIN (read-only operational role) shares the platform view;
+  // order mutations stay blocked by the route-level role check.
+  const admin = isOrderPlatformViewer(input.userRole);
   const ctx = admin
     ? orderPlatformContext()
     : orderUserContext(await resolveOrderUserTenant(input.userId));
@@ -944,13 +982,10 @@ export async function listOrders(input: ListOrdersInput) {
     const limit = Math.min(input.limit || 20, 100);
     const skip = (page - 1) * limit;
 
-    const where: any = {};
-    if (input.userRole === 'CUSTOMER') {
-      where.customer_id = input.userId;
-    } else if (input.userRole === 'VENDOR') {
-      where.vendor_id = input.userId;
-    }
-    // ADMIN/SUPER_ADMIN see all
+    // Roles other than CUSTOMER/VENDOR/platform viewers previously got an
+    // empty filter and could list every order in their tenant; they now
+    // match no orders (see buildOrderListWhere).
+    const where: any = { ...buildOrderListWhere(input.userRole, input.userId) };
 
     if (input.status) {
       where.status = input.status;

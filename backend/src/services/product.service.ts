@@ -1,6 +1,7 @@
 import { PrismaClient, ProductStatus, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
-import { withTenantId, withTenantContext, withFreshTenantContext, getServiceContext, onPostCommit } from '../config/database.js';
+import { withTenantId, withTenantContext, withFreshTenantContext, onPostCommit } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { authIdentityContext } from './auth.service.js';
 import { createError } from '../middleware/errorHandler.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
@@ -71,14 +72,47 @@ function slugify(name: string): string {
     .slice(0, 80);
 }
 
-async function uniqueSlug(name: string): Promise<string> {
+async function uniqueSlug(name: string, entity: 'product' | 'category' = 'product'): Promise<string> {
   const base = slugify(name) || 'product';
   let slug = base;
   let i = 1;
-  while (await prisma.product.findUnique({ where: { slug } })) {
+  while (await withFreshTenantContext(catalogPlatformContext(), async (dbtx) =>
+    entity === 'product'
+      ? dbtx.product.findUnique({ where: { slug }, select: { id: true } })
+      : dbtx.productCategory.findUnique({ where: { slug }, select: { id: true } }),
+  )) {
     slug = `${base}-${i++}`;
   }
   return slug;
+}
+
+export function productVendorContext(tenantId: number | null, vendorId: number): RequestContext {
+  if (!Number.isInteger(vendorId) || vendorId <= 0) {
+    throw createError(403, 'NOT_VENDOR', 'Only vendors can manage products');
+  }
+  if (!Number.isInteger(tenantId) || tenantId === null || tenantId <= 0) {
+    // A null tenant must never be converted into SUPER_ADMIN context. Vendors
+    // need a real tenant GUC so FORCE RLS can enforce their own-row boundary.
+    throw createError(403, 'VENDOR_TENANT_REQUIRED', 'Vendor account is not associated with a tenant');
+  }
+  return {
+    tenantId,
+    userId: vendorId,
+    platformRole: null,
+    tenantRole: null,
+    serviceIdentity: 'product.vendor',
+    requestId: undefined,
+  };
+}
+
+export async function resolveProductVendor(vendorId: number) {
+  const vendor = await withFreshTenantContext(authIdentityContext(), async (idtx) =>
+    idtx.user.findUnique({ where: { id: vendorId }, select: { tenant_id: true, role: { select: { name: true } } } }),
+  );
+  if (!vendor || vendor.role.name !== 'VENDOR') {
+    throw createError(403, 'NOT_VENDOR', 'Only vendors can manage products');
+  }
+  return vendor;
 }
 
 export interface CreateProductInput {
@@ -97,18 +131,12 @@ export interface CreateProductInput {
 }
 
 export async function createProduct(input: CreateProductInput) {
-  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('product.service'), async (dbtx) => {
+  // Vendor product writes must use the tenant recorded on the vendor account,
+  // not the optional X-Tenant-ID header. Real vendor forms do not send that
+  // header, and NULL-GUC inserts are rejected by FORCE RLS.
+  const vendor = await resolveProductVendor(input.vendorId);
+  return withTenantContext(productVendorContext(vendor.tenant_id, input.vendorId), async (dbtx) => {
   const prisma = dbtx;
-
-  // Module 12 doctrine — identity resolution is a PLATFORM read: under a
-  // service context there is no tenant GUC, so RLS hides the caller's own
-  // user row and a valid user is rejected as though unauthorised.
-  const vendor = await withFreshTenantContext(authIdentityContext(), async (idtx) =>
-    idtx.user.findFirst({ where: { id: input.vendorId, role: { name: 'VENDOR' } } }),
-  );
-  if (!vendor) throw createError(403, 'NOT_VENDOR', 'Only vendors can create products');
 
   if (input.categoryId) {
     // Product categories are PLATFORM-GLOBAL (tenant_id NULL). Reading them
@@ -147,9 +175,8 @@ export async function createProduct(input: CreateProductInput) {
   });}
 
 export async function updateProduct(productId: number, vendorId: number, data: Partial<CreateProductInput>) {
-  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('product.service'), async (dbtx) => {
+  const vendor = await resolveProductVendor(vendorId);
+  return withTenantContext(productVendorContext(vendor.tenant_id, vendorId), async (dbtx) => {
   const prisma = dbtx;
 
   const product = await prisma.product.findUnique({ where: { id: productId } });
@@ -186,20 +213,18 @@ export async function updateProduct(productId: number, vendorId: number, data: P
   });}
 
 export async function deleteProduct(productId: number, vendorId: number) {
-  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('product.service'), async (dbtx) => {
-  const prisma = dbtx;
-
-  const product = await prisma.product.findUnique({ where: { id: productId } });
-  if (!product) throw createError(404, 'NOT_FOUND', 'Product not found');
-  if (product.vendor_id !== vendorId) {
-    throw createError(403, 'FORBIDDEN', 'You can only manage your own products');
-  }
-  await prisma.product.update({ where: { id: productId }, data: { status: 'INACTIVE' } });
-  scheduleSearchIndex(() => unindexProduct(productId));
-  return { deleted: true };
-  });}
+  const vendor = await resolveProductVendor(vendorId);
+  return withTenantContext(productVendorContext(vendor.tenant_id, vendorId), async (dbtx) => {
+    const product = await dbtx.product.findUnique({ where: { id: productId } });
+    if (!product) throw createError(404, 'NOT_FOUND', 'Product not found');
+    if (product.vendor_id !== vendorId) {
+      throw createError(403, 'FORBIDDEN', 'You can only manage your own products');
+    }
+    await dbtx.product.update({ where: { id: productId }, data: { status: 'INACTIVE' } });
+    scheduleSearchIndex(() => unindexProduct(productId));
+    return { deleted: true };
+  });
+}
 
 export async function getProduct(productId: number, includeInactive = false, customerLocation?: { countryId?: number | null; stateId?: number | null; cityId?: number | null } | null) {
   // Module 16 — cross-tenant mall read (public product page + WINDELS
@@ -309,16 +334,16 @@ export async function listCategories() {
 }
 
 export async function createCategory(name: string, parentId?: number) {
-  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('product.service'), async (dbtx) => {
-  const prisma = dbtx;
-
-  const slug = await uniqueSlug(name);
-  return prisma.productCategory.create({
-    data: withTenantId({ name, slug, parent_id: parentId }),
+  // Categories are platform-global reference data, not tenant-owned product
+  // data. A fresh platform transaction avoids inheriting a vendor GUC if this
+  // helper is ever called from inside a tenant-owned workflow.
+  return withFreshTenantContext(catalogPlatformContext(), async (dbtx) => {
+    const slug = await uniqueSlug(name, 'category');
+    return dbtx.productCategory.create({
+      data: withTenantId({ name, slug, parent_id: parentId }),
+    });
   });
-  });}
+}
 
 // ============================================================
 // Session 6 follow-up — Bulk CSV product upload (Step 52)
@@ -448,18 +473,10 @@ export async function bulkCreateProducts(
   vendorId: number,
   rows: ParsedProductRow[]
 ): Promise<{ created: number; failed: Array<{ row: ParsedProductRow; error: string }> }> {
-  // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('product.service'), async (dbtx) => {
-  const prisma = dbtx;
-
-  // Module 12 doctrine — identity resolution is a PLATFORM read: under a
-  // service context there is no tenant GUC, so RLS hides the caller's own
-  // user row and a valid user is rejected as though unauthorised.
-  const vendor = await withFreshTenantContext(authIdentityContext(), async (idtx) =>
-    idtx.user.findFirst({ where: { id: vendorId, role: { name: 'VENDOR' } } }),
-  );
-  if (!vendor) throw createError(403, 'NOT_VENDOR', 'Only vendors can upload products');
+  // Validate identity up front, but keep each row in its own transaction so a
+  // bad CSV row cannot poison the transaction for all subsequent rows.
+  const vendor = await resolveProductVendor(vendorId);
+  productVendorContext(vendor.tenant_id, vendorId); // fail closed on null tenant
 
   let created = 0;
   const failed: Array<{ row: ParsedProductRow; error: string }> = [];
@@ -469,12 +486,12 @@ export async function bulkCreateProducts(
       let categoryId: number | undefined;
       if (row.categorySlug) {
         const slug = row.categorySlug.toLowerCase();
-        const existing = await prisma.productCategory.findUnique({ where: { slug } });
-        if (existing) categoryId = existing.id;
-        else {
-          const made = await prisma.productCategory.create({ data: withTenantId({ name: row.categorySlug, slug }) });
-          categoryId = made.id;
-        }
+        const category = await withFreshTenantContext(catalogPlatformContext(), async (dbtx) => {
+          const existing = await dbtx.productCategory.findUnique({ where: { slug } });
+          if (existing) return existing;
+          return dbtx.productCategory.create({ data: withTenantId({ name: row.categorySlug!, slug }) });
+        });
+        categoryId = category.id;
       }
       await createProduct({
         vendorId,
@@ -494,4 +511,4 @@ export async function bulkCreateProducts(
   }
 
   return { created, failed };
-  });}
+}

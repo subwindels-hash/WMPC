@@ -28,6 +28,13 @@ export async function listPromotions(req: Request, res: Response, next: NextFunc
   try { successResponse(res, await svc.listPromotions(req.query.activeOnly === 'true')); } catch (e) { next(e); }
 }
 
+export async function listMyPromotions(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Auth required');
+    successResponse(res, await svc.listMyPromotions(req.user.userId));
+  } catch (e) { next(e); }
+}
+
 export async function validateAndApply(req: Request, res: Response, next: NextFunction) {
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Auth required');

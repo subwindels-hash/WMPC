@@ -15,6 +15,13 @@ export function toWindelsError(err: unknown): { statusCode: number; code: string
   const originalCode = e?.code ?? '';
   const message = e?.message ?? 'An internal error occurred';
 
+  // This gateway has its own error middleware and does not pass through the
+  // global Express handler. Redact by status before translating known codes so
+  // a mismatched code can never turn an internal 5xx into a detailed 4xx.
+  if (statusCode >= 500) {
+    return { statusCode, code: WINDELS_ERROR_CODES.WMPC_INTERNAL_ERROR, message: 'WMPC internal error' };
+  }
+
   // Translate known WMPC errors to the WINDELS contract.
   switch (originalCode) {
     case 'UNAUTHORIZED':
@@ -52,7 +59,6 @@ export function toWindelsError(err: unknown): { statusCode: number; code: string
       return { statusCode: 409, code: WINDELS_ERROR_CODES.IDEMPOTENCY_CONFLICT, message };
     default:
       if (statusCode === 429) return { statusCode: 429, code: WINDELS_ERROR_CODES.RATE_LIMITED, message };
-      if (statusCode >= 500) return { statusCode, code: WINDELS_ERROR_CODES.WMPC_INTERNAL_ERROR, message: 'WMPC internal error' };
       return { statusCode, code: originalCode || WINDELS_ERROR_CODES.INVALID_REQUEST, message };
   }
 }

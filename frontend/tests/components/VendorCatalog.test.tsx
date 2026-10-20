@@ -5,9 +5,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import VendorProductsPage from '@/app/vendor/products/page';
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn() }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn(), push: vi.fn() }), usePathname: () => '/vendor/products', useParams: () => ({ id: '8' }) }));
 vi.mock('@/lib/api', () => ({ default: mocks }));
 function renderCatalog() {
-  const store = configureStore({ reducer: { auth: () => ({ user: { id: 7 } }) } });
+  const store = configureStore({ reducer: { auth: () => ({ user: { id: 7, roleName: 'VENDOR' }, isAuthenticated: true, isLoading: false, hasInitialized: true }) } });
   return render(<Provider store={store}><VendorProductsPage /></Provider>);
 }
 beforeEach(() => {

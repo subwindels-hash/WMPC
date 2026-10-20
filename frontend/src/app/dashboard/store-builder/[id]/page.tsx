@@ -46,16 +46,29 @@ function EditorScreen() {
   const [showExperiments, setShowExperiments] = useState(false);
   const [seo, setSeo] = useState<{ seoTitle?: string; metaDescription?: string; canonicalUrl?: string; ogImage?: string }>({});
   const loaded = useRef(false);
+  const [loadError, setLoadError] = useState('');
 
   const canWriteCode = ['DEVELOPER', 'SUPER_ADMIN'].includes(String((user as { role?: string } | null)?.role ?? '').toUpperCase());
 
   const load = useCallback(async () => {
-    const [d, w, v, e] = await Promise.all([
-      api.get(`/builder/documents/${documentId}`).catch(() => null),
+    const [dResult, w, v, e] = await Promise.all([
+      api.get(`/builder/documents/${documentId}`).then(
+        (res) => ({ ok: true as const, res }),
+        (err) => ({ ok: false as const, err }),
+      ),
       api.get('/builder/widgets').catch(() => null),
       api.get(`/builder/documents/${documentId}/versions`).catch(() => null),
       api.get(`/builder/experiments?documentId=${documentId}`).catch(() => null),
     ]);
+    const d = dResult.ok ? dResult.res : null;
+    if (!dResult.ok) {
+      // Without this the page sat on "Loading the builder…" forever when the
+      // document was missing, forbidden, or the API was unreachable.
+      const message = (dResult.err as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message;
+      setLoadError(message || 'This document could not be loaded. It may have been deleted or belong to another store.');
+    } else {
+      setLoadError('');
+    }
     if (d?.data?.data) {
       const detail = d.data.data as DocumentDetail;
       setDocument(detail);
@@ -157,7 +170,21 @@ function EditorScreen() {
   }
 
   if (!document) {
-    return <DashboardLayout><p className="p-8 text-gray-500">Loading the builder…</p></DashboardLayout>;
+    return (
+      <DashboardLayout>
+        {loadError ? (
+          <div className="mx-auto max-w-lg p-8 text-center">
+            <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{loadError}</p>
+            <div className="mt-4 flex items-center justify-center gap-3">
+              <Button size="sm" variant="secondary" onClick={() => void load()}>Retry</Button>
+              <Link href="/dashboard/store-builder" className="text-sm font-medium text-primary-700 hover:underline">← Back to Store Builder</Link>
+            </div>
+          </div>
+        ) : (
+          <p className="p-8 text-gray-500">Loading the builder…</p>
+        )}
+      </DashboardLayout>
+    );
   }
 
   const storefrontPath = `/s/${document.vendorId ?? 'marketplace'}/${document.slug}`;

@@ -5,6 +5,7 @@ import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import Card from '@/components/ui/Card';
 import api from '@/lib/api';
+import toast from 'react-hot-toast';
 
 interface RolePerm {
   role: string;
@@ -21,17 +22,24 @@ function Access() {
   const [roleFilter, setRoleFilter] = useState('');
   const [elevationRole, setElevationRole] = useState('SUPER_ADMIN');
   const [elevationReason, setElevationReason] = useState('');
+  const [loadError, setLoadError] = useState('');
+  const [elevating, setElevating] = useState(false);
 
   const load = useCallback(() => {
-    Promise.all([
-      api.get('/admin/permissions').catch(() => null),
-      api.get('/admin/api-usage').catch(() => null),
+    Promise.allSettled([
+      api.get('/admin/permissions'),
+      api.get('/admin/api-usage'),
     ]).then(([p, u]) => {
-      if (p?.data?.data) setRoles(p.data.data);
-      if (u?.data?.data) {
-        setUsage(u.data.data.rollup);
-        setTopRoutes(u.data.data.topRoutes ?? []);
+      if (p.status === 'fulfilled' && p.value?.data?.data) setRoles(p.value.data.data);
+      if (u.status === 'fulfilled' && u.value?.data?.data) {
+        setUsage(u.value.data.data.rollup);
+        setTopRoutes(u.value.data.data.topRoutes ?? []);
       }
+      setLoadError(
+        p.status === 'rejected' || u.status === 'rejected'
+          ? 'Some access data could not be loaded. Figures below may be incomplete.'
+          : '',
+      );
     });
   }, []);
 
@@ -41,14 +49,28 @@ function Access() {
 
   const requestJitElevation = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!elevationReason.trim()) return;
-    await api.post('/enterprise/elevations', {
-      requestedRole: elevationRole,
-      reason: elevationReason.trim(),
-      durationMinutes: 60,
-    }).catch(() => null);
-    setElevationReason('');
-    load();
+    if (!elevationReason.trim()) {
+      toast.error('An audit justification is required');
+      return;
+    }
+    setElevating(true);
+    try {
+      // Previously failures were swallowed and the form cleared exactly as
+      // on success, so admins believed an elevation had been requested when
+      // the request never reached the server.
+      await api.post('/enterprise/elevations', {
+        requestedRole: elevationRole,
+        reason: elevationReason.trim(),
+        durationMinutes: 60,
+      });
+      toast.success(`Elevation to ${elevationRole} requested for review`);
+      setElevationReason('');
+      load();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error?.message || 'Elevation request failed');
+    } finally {
+      setElevating(false);
+    }
   };
 
   const filteredRoles = roles.filter(
@@ -70,6 +92,13 @@ function Access() {
         </button>
       </div>
 
+      {loadError && (
+        <div role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+          {loadError}{' '}
+          <button type="button" onClick={load} className="font-semibold underline">Retry</button>
+        </div>
+      )}
+
       {usage && (
         <div className="grid grid-cols-3 gap-3">
           <Card title="Requests (1m window)"><p className="text-2xl font-bold text-gray-900">{usage.totalRequests}</p></Card>
@@ -86,8 +115,8 @@ function Access() {
             <option value="SECURITY_AUDITOR">SECURITY_AUDITOR (60m)</option>
           </select>
           <input value={elevationReason} onChange={(e) => setElevationReason(e.target.value)} placeholder="Audit justification for temporary elevation" className="rounded border px-3 py-1.5 text-xs" />
-          <button type="submit" className="rounded bg-slate-900 px-3 py-1.5 text-xs font-medium text-white">
-            Submit Elevation Request
+          <button type="submit" disabled={elevating} className="rounded bg-slate-900 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50">
+            {elevating ? 'Submitting…' : 'Submit Elevation Request'}
           </button>
         </form>
       </Card>

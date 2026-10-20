@@ -55,29 +55,45 @@ export function requireRoles(...allowedRoles: RoleName[]) {
         throw createError(403, 'TENANT_MISMATCH', 'The requested tenant does not match your account');
       }
       if (!allowedRoles.includes(userRole)) {
-        // Log unauthorized attempt (tenant-attributed from the request ALS
-        // context; platform-only contexts remain NULL by design).
-        // FORCE-RLS phase 5a: write executes under the request's tenant GUC
-        // (ambient ALS context wins; getServiceContext falls back to a
-        // platform context for out-of-request use).
+        // Log the unauthorized attempt. The write is attributed to the
+        // CALLER's own tenant (record-derived, like authUserWriteContext):
+        // a tenant-bound user calling without an X-Tenant-ID header has a
+        // NULL ambient GUC, so the previous service-context write stamped a
+        // NULL tenant_id, violated the audit_logs RLS WITH CHECK, and the
+        // resulting 500 masked the 403 entirely (verified against a live
+        // embedded-PG staging stack: every role denial returned 500).
+        // The audit write is best-effort — it must never replace the denial.
         const auditUserId = req.user.userId;
-        await withTenantContext(getServiceContext('middleware.rbac'), async (dbtx) => {
-          const prisma = dbtx;
-          await prisma.auditLog.create({
-            data: withTenantId({
-              user_id: auditUserId,
-              role: userRole,
-              action_type: 'unauthorized_access',
-              entity_type: 'route',
-              metadata: {
-                path: req.path,
-                method: req.method,
-                requiredRoles: allowedRoles,
-              },
-              ip_address: req.ip,
-            }),
-          });
-        });
+        try {
+          await withTenantContext(
+            {
+              tenantId: user.tenant_id,
+              userId: auditUserId,
+              platformRole: user.tenant_id === null ? 'SUPER_ADMIN' : null,
+              tenantRole: null,
+              serviceIdentity: 'middleware.rbac',
+              requestId: undefined,
+            },
+            async (dbtx) => {
+              await dbtx.auditLog.create({
+                data: withTenantId({
+                  user_id: auditUserId,
+                  role: userRole,
+                  action_type: 'unauthorized_access',
+                  entity_type: 'route',
+                  metadata: {
+                    path: req.path,
+                    method: req.method,
+                    requiredRoles: allowedRoles,
+                  },
+                  ip_address: req.ip,
+                }),
+              });
+            },
+          );
+        } catch (auditError) {
+          console.error('[rbac] failed to audit unauthorized access attempt', auditError);
+        }
         throw createError(403, 'FORBIDDEN', 'Insufficient permissions');
       }
 

@@ -4,6 +4,8 @@ import * as svc from '../services/announcement.service.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
 
+const announcementIdParam = (value: string) => z.coerce.number().int().positive().parse(value);
+
 const announcementSchema = z.object({
   title: z.string().min(1).max(200),
   message: z.string().min(1).max(5000),
@@ -44,7 +46,7 @@ export async function update(req: Request, res: Response, next: NextFunction) {
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
     const data = announcementSchema.partial().parse(req.body);
-    successResponse(res, await svc.updateAnnouncement(req.user.userId, Number(req.params.id), data as never));
+    successResponse(res, await svc.updateAnnouncement(req.user.userId, announcementIdParam(req.params.id), data as never));
   } catch (error) { next(error); }
 }
 
@@ -52,7 +54,7 @@ export async function setStatus(req: Request, res: Response, next: NextFunction)
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
     const { status } = z.object({ status: z.enum(svc.ANNOUNCEMENT_STATUSES) }).parse(req.body);
-    successResponse(res, await svc.setAnnouncementStatus(req.user.userId, Number(req.params.id), status));
+    successResponse(res, await svc.setAnnouncementStatus(req.user.userId, announcementIdParam(req.params.id), status));
   } catch (error) { next(error); }
 }
 
@@ -73,7 +75,7 @@ export async function bar(req: Request, res: Response, next: NextFunction) {
 export async function impression(req: Request, res: Response, next: NextFunction) {
   try {
     const { location, anonymousId } = z.object({ location: z.string().optional(), anonymousId: z.string().optional() }).parse(req.body);
-    await svc.recordImpression(Number(req.params.id), req.user?.userId, location, anonymousId);
+    await svc.recordImpression(announcementIdParam(req.params.id), req.user?.userId, location, anonymousId);
     successResponse(res, { recorded: true }, 202);
   } catch (error) { next(error); }
 }
@@ -101,28 +103,28 @@ export async function campaignAnalytics(req: Request, res: Response, next: NextF
 export async function click(req: Request, res: Response, next: NextFunction) {
   try {
     const { destination } = z.object({ destination: z.string().optional() }).parse(req.body);
-    successResponse(res, await svc.recordClick(Number(req.params.id), req.user?.userId, destination), 202);
+    successResponse(res, await svc.recordClick(announcementIdParam(req.params.id), req.user?.userId, destination), 202);
   } catch (error) { next(error); }
 }
 
 export async function dismiss(req: Request, res: Response, next: NextFunction) {
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
-    successResponse(res, await svc.dismissAnnouncement(Number(req.params.id), req.user.userId));
+    successResponse(res, await svc.dismissAnnouncement(announcementIdParam(req.params.id), req.user.userId));
   } catch (error) { next(error); }
 }
 
 export async function dispatch(req: Request, res: Response, next: NextFunction) {
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
-    successResponse(res, await svc.dispatchAnnouncement(Number(req.params.id), req.user.userId), 202);
+    successResponse(res, await svc.dispatchAnnouncement(announcementIdParam(req.params.id), req.user.userId), 202);
   } catch (error) { next(error); }
 }
 
 export async function analytics(req: Request, res: Response, next: NextFunction) {
-  try { successResponse(res, await svc.analytics(Number(req.params.id))); } catch (error) { next(error); }
+  try { successResponse(res, await svc.analytics(announcementIdParam(req.params.id))); } catch (error) { next(error); }
 }
 
 export async function preview(req: Request, res: Response, next: NextFunction) {
-  try { successResponse(res, await svc.listAnnouncements({ limit: 1 }).then((rows) => rows.find((r) => r.id === Number(req.params.id)) ?? null)); } catch (error) { next(error); }
+  try { successResponse(res, await svc.listAnnouncements({ limit: 1 }).then((rows) => rows.find((r) => r.id === announcementIdParam(req.params.id)) ?? null)); } catch (error) { next(error); }
 }

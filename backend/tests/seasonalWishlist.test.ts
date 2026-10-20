@@ -95,6 +95,15 @@ describe('seasonal wishlists — service', () => {
     expect(service).toContain('share_token: isPublic ? shareToken() : null');
   });
 
+  it('writes price-drop markers under the owner’s record-derived tenant context', () => {
+    const start = service.indexOf('export async function checkPriceDrops');
+    const end = service.indexOf('\n}', start) + 2;
+    const checkPriceDrops = service.slice(start, end);
+
+    expect(checkPriceDrops.match(/withTenantContext\(wishlistUserContext\(tenantId\)/g)).toHaveLength(2);
+    expect(checkPriceDrops).not.toContain("getServiceContext('wishlist.service')");
+  });
+
   it('notifies once per new low on price drops, reusing the notification system', () => {
     expect(service).toContain('notified_price');
     expect(service).toContain('const isNewLow = current < saved && (alreadyNotified === null || current < alreadyNotified)');

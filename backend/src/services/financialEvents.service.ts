@@ -1,13 +1,10 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
-import { PrismaClient, Prisma, FinancialDomainEvent } from '@prisma/client';
-import { prismaClientOptions } from '../config/prismaAdapter.js';
+import { Prisma, FinancialDomainEvent } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
 import { getFinancialEventQueue, FinancialEventJobPayload } from '../queue/queue.js';
 import { env } from '../config/env.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
-
-const prisma = new PrismaClient(prismaClientOptions());
 
 // ------------------------------------------------------------------
 // Module 50 (2026-08-12) — Tax / AML / Financial Crime read posture.
@@ -261,58 +258,73 @@ export async function emitFinancialEvent(input: EmitFinancialEventInput): Promis
   return { event: delivered, deduped: false };
   });}
 
+function financialEventTenantContext(tenantId: number | null): RequestContext {
+  return {
+    tenantId,
+    userId: null,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'financialEvents.dispatcher',
+    requestId: undefined,
+  };
+}
+
 /** Dispatch one stored event to its routed consumers; records every delivery for audit. */
 export async function dispatchFinancialEvent(eventId: number): Promise<FinancialDomainEvent> {
-  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('financialEvents.service'), async (dbtx) => {
-  const prisma = dbtx;
+  // Inline emission may already be in the event's creating transaction, in
+  // which case withTenantContext reuses that tenant-scoped transaction. The
+  // async worker/replay path has no active transaction: resolve this one
+  // verified internal event id under the platform context, then run all
+  // delivery reads/writes and consumer side effects under the stored tenant.
+  const eventScope = await withTenantContext(financialEventsPlatformContext(), async (dbtx) =>
+    dbtx.financialDomainEvent.findUnique({ where: { id: eventId }, select: { tenant_id: true } }),
+  );
+  if (!eventScope) throw createError(404, 'NOT_FOUND', 'Financial event not found');
 
-  const event = await prisma.financialDomainEvent.findUnique({ where: { id: eventId } });
-  if (!event) throw createError(404, 'NOT_FOUND', 'Financial event not found');
+  return withTenantContext(financialEventTenantContext(eventScope.tenant_id), async (dbtx) => {
+    const event = await dbtx.financialDomainEvent.findUnique({ where: { id: eventId } });
+    if (!event) throw createError(404, 'NOT_FOUND', 'Financial event not found');
 
-  const consumerNames = routeEvent(event.event_type);
-  const deliveries = Array.isArray(event.deliveries) ? [...(event.deliveries as Array<Record<string, unknown>>)] : [];
-  const results: Array<{ ok: boolean; detail?: string }> = [];
+    const consumerNames = routeEvent(event.event_type);
+    const deliveries = Array.isArray(event.deliveries) ? [...(event.deliveries as Array<Record<string, unknown>>)] : [];
+    const results: Array<{ ok: boolean; detail?: string }> = [];
 
-  for (const name of consumerNames) {
-    const handler = handlers.get(name);
-    if (!handler) {
-      deliveries.push({ consumer: name, ok: false, detail: 'consumer not registered in this process', at: new Date().toISOString() });
-      results.push({ ok: false, detail: 'unregistered' });
-      continue;
+    for (const name of consumerNames) {
+      const handler = handlers.get(name);
+      if (!handler) {
+        deliveries.push({ consumer: name, ok: false, detail: 'consumer not registered in this process', at: new Date().toISOString() });
+        results.push({ ok: false, detail: 'unregistered' });
+        continue;
+      }
+      try {
+        const detail = await handler(event);
+        deliveries.push({ consumer: name, ok: true, detail: detail ?? 'ok', at: new Date().toISOString() });
+        results.push({ ok: true });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        deliveries.push({ consumer: name, ok: false, detail: message, at: new Date().toISOString() });
+        results.push({ ok: false, detail: message });
+      }
     }
-    try {
-      const detail = await handler(event);
-      deliveries.push({ consumer: name, ok: true, detail: detail ?? 'ok', at: new Date().toISOString() });
-      results.push({ ok: true });
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      deliveries.push({ consumer: name, ok: false, detail: message, at: new Date().toISOString() });
-      results.push({ ok: false, detail: message });
-    }
-  }
 
-  const agg = deliveryStatus(results);
-  return prisma.financialDomainEvent.update({
-    where: { id: eventId },
-    data: {
-      status: agg.status,
-      deliveries: deliveries as Prisma.InputJsonValue,
-      attempts: { increment: 1 },
-      last_error: results.find((r) => !r.ok)?.detail ?? null,
-      delivered_at: agg.status === 'DELIVERED' ? new Date() : event.delivered_at,
-    },
+    const agg = deliveryStatus(results);
+    return dbtx.financialDomainEvent.update({
+      where: { id: eventId },
+      data: {
+        status: agg.status,
+        deliveries: deliveries as Prisma.InputJsonValue,
+        attempts: { increment: 1 },
+        last_error: results.find((r) => !r.ok)?.detail ?? null,
+        delivered_at: agg.status === 'DELIVERED' ? new Date() : event.delivered_at,
+      },
+    });
   });
-  });}
+}
 
 /** Replay a stored event (ADMIN) — consumers are idempotent by event_key side effects. */
 export async function replayFinancialEvent(eventId: number): Promise<FinancialDomainEvent> {
-  // Intentionally NOT wrapped in withTenantContext: writer that delegates
-  // to dispatchFinancialEvent (already ambient-wrapped). The existence
-  // check uses the base client; dispatch re-reads inside its own tx.
-  const event = await prisma.financialDomainEvent.findUnique({ where: { id: eventId } });
-  if (!event) throw createError(404, 'NOT_FOUND', 'Financial event not found');
+  // The dispatcher checks existence under the platform context and then
+  // replays under the event's stored tenant; no base-client read bypasses RLS.
   return dispatchFinancialEvent(eventId);
 }
 

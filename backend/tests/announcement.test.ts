@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { deriveStatus, isCritical, normalizeChannels, normalizeLocations, PRIORITY_RANK } from '../src/services/announcement.service.js';
+import { announcementTenantContext, deriveStatus, isCritical, normalizeChannels, normalizeLocations, PRIORITY_RANK } from '../src/services/announcement.service.js';
 
 describe('Announcement Bar system', () => {
   it('derives lifecycle from schedule', () => {
@@ -16,6 +16,11 @@ describe('Announcement Bar system', () => {
     expect(isCritical('INFORMATIONAL', 'SECURITY')).toBe(true);
     expect(isCritical('PROMOTIONAL', 'VENDOR_PROMOTION')).toBe(false);
     expect(PRIORITY_RANK.CRITICAL_SYSTEM).toBeGreaterThan(PRIORITY_RANK.PROMOTIONAL);
+  });
+
+  it('attributes interaction writes to the owning/user tenant context', () => {
+    expect(announcementTenantContext(72, 18)).toMatchObject({ tenantId: 72, userId: 18, platformRole: null });
+    expect(announcementTenantContext(null, null)).toMatchObject({ tenantId: null, userId: null, platformRole: 'SUPER_ADMIN' });
   });
 
   it('normalizes locations and channels without duplicates', () => {

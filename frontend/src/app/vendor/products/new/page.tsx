@@ -3,6 +3,7 @@ import { useState } from 'react';
 import ProductTypeSelector from '@/components/products/ProductTypeSelector';
 import TypedProductBuilder from '@/components/products/TypedProductBuilder';
 import type { ProductType } from '@/lib/commerceTypes';
+import ProtectedRoute from '@/components/auth/ProtectedRoute';
 
 /**
  * Spec §1 — Vendor Dashboard → Products → Create Product:
@@ -11,7 +12,7 @@ import type { ProductType } from '@/lib/commerceTypes';
  * STEP 2: the type-specific creation workflow, driven by the backend
  * `/product-types/:type` schema (never forced through irrelevant fields).
  */
-export default function NewProductPage() {
+function NewProductPageInner() {
   const [step, setStep] = useState<'select' | 'build'>('select');
   const [type, setType] = useState<ProductType | null>(null);
 
@@ -48,5 +49,13 @@ export default function NewProductPage() {
         />
       )}
     </div>
+  );
+}
+
+export default function NewProductPage() {
+  return (
+    <ProtectedRoute allowedRoles={['VENDOR', 'SUPER_ADMIN']}>
+      <NewProductPageInner />
+    </ProtectedRoute>
   );
 }

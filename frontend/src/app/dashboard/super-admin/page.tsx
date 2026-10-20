@@ -136,6 +136,7 @@ export default function SuperAdminDashboard() {
     roleName: 'ADMIN' as 'ADMIN' | 'SUPER_ADMIN' | 'CONTROL_ADMIN',
   });
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [creating, setCreating] = useState(false);
 
   useEffect(() => {
     fetchAdmins();
@@ -145,9 +146,10 @@ export default function SuperAdminDashboard() {
     setIsLoading(true);
     try {
       const res = await api.get('/admin/accounts');
-      setAdmins(res.data.data);
-    } catch (err) {
-      console.error('Failed to fetch admins:', err);
+      setAdmins(Array.isArray(res.data.data) ? res.data.data : []);
+    } catch (err: any) {
+      // Console-only logging left an empty table that looked like "no admins".
+      setMessage({ type: 'error', text: err?.response?.data?.error?.message || 'Admin accounts could not be loaded.' });
     } finally {
       setIsLoading(false);
     }
@@ -155,7 +157,9 @@ export default function SuperAdminDashboard() {
 
   async function handleCreateAdmin(e: FormEvent) {
     e.preventDefault();
+    if (creating) return;
     setMessage(null);
+    setCreating(true);
     try {
       await api.post('/admin/accounts', createForm);
       setMessage({ type: 'success', text: 'Admin account created successfully!' });
@@ -164,6 +168,8 @@ export default function SuperAdminDashboard() {
       fetchAdmins();
     } catch (err: any) {
       setMessage({ type: 'error', text: err.response?.data?.error?.message || 'Failed to create admin' });
+    } finally {
+      setCreating(false);
     }
   }
 
@@ -239,12 +245,13 @@ export default function SuperAdminDashboard() {
                     <option value="CONTROL_ADMIN">Control Admin</option>
                   </select>
                 </div>
-                <Button type="submit" className="w-full">Create Account</Button>
+                <Button type="submit" className="w-full" disabled={creating} isLoading={creating}>Create Account</Button>
               </form>
             </Card>
           )}
 
           {/* Admin Accounts Table */}
+          <div id="admins" className="scroll-mt-24">
           <Card title="Admin Accounts" subtitle="Manage platform administrators">
             {isLoading ? (
               <Loading text="Loading..." />
@@ -280,9 +287,11 @@ export default function SuperAdminDashboard() {
                     ))}
                   </tbody>
                 </table>
+                {admins.length === 0 && <p className="py-6 text-center text-sm text-gray-500">No admin accounts found.</p>}
               </div>
             )}
           </Card>
+          </div>
 
           {/* Session 4 — Financial overview (Steps 34–35) */}
           <FinancialOverview />

@@ -82,7 +82,7 @@ export function nextRunAt(schedule: string, lastRun?: Date): Date {
 export async function createBiReport(name: string, type: string, data: Record<string, unknown>, createdBy?: number) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('biReporting.service'), async (dbtx) => {
+  return withTenantContext(biReportingPlatformContext(), async (dbtx) => {
   const prisma = dbtx;
 
   const report = await prisma.biReport.create({ data: withTenantId({ name, type, data: data as any, created_by: createdBy }) });
@@ -104,7 +104,7 @@ export async function listBiReports(type?: string) {
 export async function generateRevenueForecast(period: string, predictedRevenue: number, confidence: number, factors?: Record<string, unknown>) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('biReporting.service'), async (dbtx) => {
+  return withTenantContext(biReportingPlatformContext(), async (dbtx) => {
   const prisma = dbtx;
 
   return prisma.revenueForecast.upsert({
@@ -117,7 +117,7 @@ export async function generateRevenueForecast(period: string, predictedRevenue: 
 export async function recordMarketplaceHealth(date: Date, input: { overallScore: number; vendorHealthAvg: number; inventoryHealth: number; orderFulfillmentRate: number; fraudRate: number; operationalKpi?: Record<string, unknown> }) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('biReporting.service'), async (dbtx) => {
+  return withTenantContext(biReportingPlatformContext(), async (dbtx) => {
   const prisma = dbtx;
 
   const dateOnly = new Date(date.toISOString().slice(0, 10));
@@ -146,7 +146,7 @@ export async function recordMarketplaceHealth(date: Date, input: { overallScore:
 export async function createScheduledReport(input: { name: string; reportType: string; schedule: string; recipients: string[] }) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('biReporting.service'), async (dbtx) => {
+  return withTenantContext(biReportingPlatformContext(), async (dbtx) => {
   const prisma = dbtx;
 
   const next = nextRunAt(input.schedule);
@@ -182,7 +182,7 @@ export async function listScheduledReports() {
 export async function dispatchDueReports(now = new Date()) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('biReporting.service'), async (dbtx) => {
+  return withTenantContext(biReportingPlatformContext(), async (dbtx) => {
   const prisma = dbtx;
 
   const due = await prisma.scheduledReport.findMany({

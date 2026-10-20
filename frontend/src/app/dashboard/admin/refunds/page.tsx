@@ -20,20 +20,36 @@ interface Refund {
 
 function Refunds() {
   const [items, setItems] = useState<Refund[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [busyId, setBusyId] = useState<number | null>(null);
 
   async function load() {
-    const res = await api.get('/refunds').catch(() => null);
-    if (res?.data?.data) setItems(res.data.data);
+    setLoading(true);
+    setLoadError('');
+    try {
+      const res = await api.get('/refunds');
+      setItems(Array.isArray(res.data?.data) ? res.data.data : []);
+    } catch (e: any) {
+      // A failed load must not look like "no refund requests".
+      setLoadError(e?.response?.data?.error?.message || 'Refund requests could not be loaded.');
+    } finally {
+      setLoading(false);
+    }
   }
   useEffect(() => { load(); }, []);
 
   async function approve(id: number) {
-    try { await api.put(`/refunds/${id}/approve`); toast.success('Refund approved'); load(); }
+    setBusyId(id);
+    try { await api.put(`/refunds/${id}/approve`); toast.success('Refund approved'); await load(); }
     catch (e: any) { toast.error(e?.response?.data?.error?.message || 'Failed'); }
+    finally { setBusyId(null); }
   }
   async function reject(id: number) {
-    try { await api.put(`/refunds/${id}/reject`); toast.success('Refund rejected'); load(); }
+    setBusyId(id);
+    try { await api.put(`/refunds/${id}/reject`); toast.success('Refund rejected'); await load(); }
     catch (e: any) { toast.error(e?.response?.data?.error?.message || 'Failed'); }
+    finally { setBusyId(null); }
   }
 
   return (
@@ -43,7 +59,14 @@ function Refunds() {
         <p className="text-sm text-gray-500">Approve or reject customer refund requests (escrow-sourced).</p>
       </div>
       <Card title="Refund requests">
-        {items.length === 0 ? (
+        {loadError ? (
+          <p role="alert" className="text-sm text-red-700">
+            {loadError}{' '}
+            <button type="button" onClick={() => void load()} className="font-semibold underline">Retry</button>
+          </p>
+        ) : loading ? (
+          <div className="h-20 rounded-lg bg-gray-100 animate-pulse" aria-busy="true" />
+        ) : items.length === 0 ? (
           <p className="text-sm text-gray-500">No refund requests.</p>
         ) : (
           <div className="space-y-2">
@@ -56,8 +79,8 @@ function Refunds() {
                 </div>
                 {r.status === 'PENDING' && (
                   <div className="flex gap-2">
-                    <Button size="sm" onClick={() => approve(r.id)}>Approve</Button>
-                    <Button size="sm" variant="danger" onClick={() => reject(r.id)}>Reject</Button>
+                    <Button size="sm" disabled={busyId !== null} isLoading={busyId === r.id} onClick={() => approve(r.id)}>Approve</Button>
+                    <Button size="sm" variant="danger" disabled={busyId !== null} onClick={() => reject(r.id)}>Reject</Button>
                   </div>
                 )}
               </div>

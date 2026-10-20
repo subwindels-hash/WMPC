@@ -1654,6 +1654,10 @@ public sealed class WmpcOperations
     public Task<object?> BiReportingCreateScheduled(object? body) =>
         _client.Request("POST", "/api/v1/bi/scheduled", body: body);
 
+    /// <summary>GET /api/v1/blog/admin/posts · operationId: blog_adminListPosts · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BlogAdminListPosts() =>
+        _client.Request("GET", "/api/v1/blog/admin/posts");
+
     /// <summary>GET /api/v1/blog/categories · operationId: blog_listCategories · public endpoint (no bearer token required)</summary>
     public Task<object?> BlogListCategories() =>
         _client.Request("GET", "/api/v1/blog/categories");
@@ -5481,6 +5485,10 @@ public sealed class WmpcOperations
     /// <summary>GET /api/v1/promotions/{id}/validate · operationId: promotion_validateAndApply · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> PromotionValidateAndApply(string id) =>
         _client.Request("GET", "/api/v1/promotions/{id}/validate", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/promotions/mine · operationId: promotion_listMyPromotions · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PromotionListMyPromotions() =>
+        _client.Request("GET", "/api/v1/promotions/mine");
 
     /// <summary>POST /api/v1/recommendations/assistant · operationId: aiRecommendation_assistant · public endpoint (no bearer token required)</summary>
     public Task<object?> AiRecommendationAssistant(object? body) =>

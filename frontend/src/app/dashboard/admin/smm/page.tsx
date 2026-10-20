@@ -122,17 +122,22 @@ function SmmServiceManagement() {
   const [deleteReason, setDeleteReason] = useState('');
   const [deleteAcknowledged, setDeleteAcknowledged] = useState(false);
 
+  const [loadError, setLoadError] = useState('');
+
   const load = useCallback(async () => {
-    const [p, s, o, st] = await Promise.all([
-      api.get('/smm/admin/providers').catch(() => null),
-      api.get('/smm/admin/services').catch(() => null),
-      api.get('/smm/admin/orders').catch(() => null),
-      api.get('/smm/admin/stats').catch(() => null),
+    setLoadError('');
+    const [p, s, o, st] = await Promise.allSettled([
+      api.get('/smm/admin/providers'),
+      api.get('/smm/admin/services'),
+      api.get('/smm/admin/orders'),
+      api.get('/smm/admin/stats'),
     ]);
-    if (p?.data?.data) setProviders(p.data.data);
-    if (s?.data?.data) setServices(s.data.data);
-    if (o?.data?.data) setOrders(o.data.data);
-    if (st?.data?.data) setStats(st.data.data);
+    if (p.status === 'fulfilled' && p.value?.data?.data) setProviders(p.value.data.data);
+    if (s.status === 'fulfilled' && s.value?.data?.data) setServices(s.value.data.data);
+    if (o.status === 'fulfilled' && o.value?.data?.data) setOrders(o.value.data.data);
+    if (st.status === 'fulfilled' && st.value?.data?.data) setStats(st.value.data.data);
+    const failed = [p, s, o, st].filter((r) => r.status === 'rejected').length;
+    if (failed) setLoadError(`${failed} of 4 SMM data feeds could not be loaded. Lists below may be incomplete.`);
   }, []);
 
   useEffect(() => { load(); }, [load]);
@@ -284,6 +289,12 @@ function SmmServiceManagement() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold text-gray-900">SMM Service Management</h1>
+                {loadError && (
+                  <div role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+                    {loadError}{' '}
+                    <button type="button" onClick={() => void load()} className="font-semibold underline">Retry</button>
+                  </div>
+                )}
             <p className="text-sm text-gray-600">
               External SMM providers, the synced service catalog (priced per 1,000 units) and wallet-funded orders.
             </p>

@@ -359,13 +359,24 @@ export async function getPaymentStatus(userId: number, input: { orderId?: number
   }
   if (!intent) throw createError(404, WINDELS_ERROR_CODES.PAYMENT_NOT_VERIFIED, 'Payment intent not found');
 
-  const order = input.orderId
-    ? await prisma.order.findUnique({ where: { id: input.orderId }, select: { id: true, customer_id: true, status: true, paid_at: true } })
-    : intent.order_id
-      ? await prisma.order.findUnique({ where: { id: intent.order_id }, select: { id: true, customer_id: true, status: true, paid_at: true } })
-      : null;
+  // Bind all caller-supplied selectors to the same intent. Without this check,
+  // a caller could combine another user's intent key with an order they own.
+  if (input.orderId !== undefined && intent.order_id !== input.orderId) {
+    throw createError(403, 'FORBIDDEN', 'Not your payment');
+  }
+  // Intent keys identify records; they are not authorization credentials. Check
+  // the persisted customer association even for standalone intents with no
+  // linked order, and also reject inconsistent customer/order associations.
+  if (intent.customer_id != null && intent.customer_id !== userId) {
+    throw createError(403, 'FORBIDDEN', 'Not your payment');
+  }
+
+  const order = intent.order_id
+    ? await prisma.order.findUnique({ where: { id: intent.order_id }, select: { id: true, customer_id: true, status: true, paid_at: true } })
+    : null;
 
   if (order && order.customer_id !== userId) throw createError(403, 'FORBIDDEN', 'Not your payment');
+  if (!order && intent.customer_id !== userId) throw createError(403, 'FORBIDDEN', 'Not your payment');
 
   const intentStatus = intent.status ?? 'CREATED';
   const verified = intentStatus === 'SUCCEEDED' || order?.status === 'PAID';
@@ -419,13 +430,18 @@ export async function applyGiftCard(userId: number, code: string, orderId: numbe
 }
 
 export async function getGiftCardTransactionStatus(code: string, userId: number) {
-  // Module 16 — cross-tenant gift-card read (platform context).
+  // Module 16 — cross-tenant gift-card lookup (platform context), with the
+  // same assigned-card ownership rule as redeemCard. Unassigned bearer cards
+  // retain code-based access; an assigned card's code alone is not authority.
   return withTenantContext(gatewayPlatformContext(), async (dbtx) => {
     const prisma = dbtx;
-    const card = await prisma.giftCard.findFirst({ where: { code } });
-  if (!card) throw createError(400, WINDELS_ERROR_CODES.GIFT_CARD_INVALID, 'Invalid gift card');
-  const redemptions = await prisma.giftCardRedemption.findMany({ where: { card_id: card.id }, orderBy: { created_at: 'desc' }, take: 10 });
-  return { giftCardId: card.id, redemptions: redemptions.map((r) => ({ id: r.id, amount: Number(r.amount), status: r.status })) };
+    const card = await prisma.giftCard.findFirst({ where: { code }, select: { id: true, owner_id: true } });
+    if (!card) throw createError(400, WINDELS_ERROR_CODES.GIFT_CARD_INVALID, 'Invalid gift card');
+    if (card.owner_id != null && card.owner_id !== userId) {
+      throw createError(403, 'FORBIDDEN', 'This gift card belongs to another account');
+    }
+    const redemptions = await prisma.giftCardRedemption.findMany({ where: { card_id: card.id }, orderBy: { created_at: 'desc' }, take: 10 });
+    return { giftCardId: card.id, redemptions: redemptions.map((r) => ({ id: r.id, amount: Number(r.amount), status: r.status })) };
   });
 }
 

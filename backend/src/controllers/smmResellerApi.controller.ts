@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import { z } from 'zod';
+import { z, ZodError } from 'zod';
 import { createError } from '../middleware/errorHandler.js';
 import * as smm from '../services/smmPanel.service.js';
 import { isResellerAction, parseOrderIdList, toResellerStatus } from '../services/smm/smmPanelRules.js';
@@ -34,6 +34,18 @@ const addSchema = z.object({
 function body(req: Request): Record<string, unknown> {
   // The contract allows form-encoded or query params as well as JSON.
   return { ...(req.query as Record<string, unknown>), ...(req.body as Record<string, unknown> ?? {}) };
+}
+
+function resellerErrorMessage(error: unknown, maxLength: number): string {
+  if (error instanceof ZodError) return 'Invalid request';
+  if (!error || typeof error !== 'object') return 'Request failed';
+  const appError = error as { statusCode?: unknown; message?: unknown };
+  if (typeof appError.statusCode === 'number' && appError.statusCode >= 400 && appError.statusCode < 500 && typeof appError.message === 'string') {
+    return appError.message.slice(0, maxLength);
+  }
+  // Database, provider and unexpected errors are deliberately opaque in the
+  // SMM compatibility envelope too; they bypass the global error handler.
+  return 'Request failed';
 }
 
 export async function resellerApi(req: Request, res: Response, next: NextFunction) {
@@ -109,7 +121,7 @@ export async function resellerApi(req: Request, res: Response, next: NextFunctio
             const canceled = await smm.requestCancel(userId, id);
             results.push({ order: id, cancel: toResellerStatus(canceled.status) });
           } catch (error) {
-            results.push({ order: id, cancel: { error: (error as Error).message.slice(0, 200) } });
+            results.push({ order: id, cancel: { error: resellerErrorMessage(error, 200) } });
           }
         }
         res.json(results);
@@ -124,7 +136,7 @@ export async function resellerApi(req: Request, res: Response, next: NextFunctio
     if (status === 401) { next(error); return; }
     // Every other failure is reported in the ecosystem's error shape so a
     // reseller's client can read it without knowing WMPC conventions.
-    res.json({ error: (error as Error).message?.slice(0, 300) ?? 'Request failed' });
+    res.json({ error: resellerErrorMessage(error, 300) });
   }
 }
 

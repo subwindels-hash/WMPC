@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useDispatch, useSelector } from 'react-redux';
@@ -17,6 +17,8 @@ import { formatNaira } from '@/lib/constants';
 import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 
 export function LocationControl() {
+  const locationLabelId = useId();
+  const locationValueId = useId();
   const [location, setLocation] = useState('Choose location');
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
@@ -39,8 +41,8 @@ export function LocationControl() {
   }
 
   return <div className="relative">
-    <button onClick={() => setEditing(value => !value)} className="flex items-center gap-2 text-left" aria-expanded={editing} aria-label={`Delivery location: ${location}`}>
-      <MarketplaceIcon name="pin" className="h-5 w-5 text-slate-800" /><span><span className="block text-[10px] leading-none text-slate-500">Deliver to</span><strong className="block max-w-36 truncate text-xs text-slate-900">{location}</strong></span>
+    <button onClick={() => setEditing(value => !value)} className="flex items-center gap-2 text-left" aria-expanded={editing} aria-labelledby={`${locationLabelId} ${locationValueId}`}>
+      <MarketplaceIcon name="pin" className="h-5 w-5 text-slate-800" /><span><span id={locationLabelId} className="sr-only">Delivery location:</span><span aria-hidden="true" className="block text-[10px] leading-none text-slate-500">Deliver to</span><strong id={locationValueId} className="block max-w-36 truncate text-xs text-slate-900">{location}</strong></span>
     </button>
     {editing && (
       <form onSubmit={event => { event.preventDefault(); save(); }} className="absolute left-0 top-full z-[70] mt-2 w-64 rounded-xl border border-slate-200 bg-white p-3 shadow-xl">

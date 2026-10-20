@@ -10,6 +10,9 @@ router.get('/categories', blogController.listCategories);
 router.get('/posts', blogController.listPosts);
 router.get('/posts/:slug', blogController.getPost);
 
+// Admin management list (includes drafts the public list hides)
+router.get('/admin/posts', authenticate, requireRoles('ADMIN', 'SUPER_ADMIN'), blogController.adminListPosts);
+
 // Admin/author writes
 router.post('/categories', authenticate, requireRoles('ADMIN', 'SUPER_ADMIN'), blogController.createCategory);
 router.post('/posts', authenticate, requireRoles('ADMIN', 'SUPER_ADMIN'), blogController.createPost);

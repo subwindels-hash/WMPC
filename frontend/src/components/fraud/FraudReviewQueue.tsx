@@ -6,36 +6,46 @@ import Card from '@/components/ui/Card';
 import Badge from '@/components/ui/Badge';
 import Button from '@/components/ui/Button';
 import Loading from '@/components/ui/Loading';
+import toast from 'react-hot-toast';
 
 export default function FraudReviewQueue() {
   const [alerts, setAlerts] = useState<any[]>([]);
   const [stats, setStats] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    async function load() {
-      try {
-        const [alertRes, statRes] = await Promise.all([
-          api.get('/fraud?status=PENDING_REVIEW&limit=20'),
-          api.get('/fraud/stats'),
-        ]);
-        setAlerts(alertRes.data.data);
-        setStats(statRes.data.data);
-      } catch (err) {
-        console.error('Failed to load fraud alerts:', err);
-      } finally {
-        setIsLoading(false);
-      }
+  const [loadError, setLoadError] = useState('');
+  const [resolvingId, setResolvingId] = useState<number | null>(null);
+
+  async function load() {
+    setIsLoading(true);
+    setLoadError('');
+    const [alertRes, statRes] = await Promise.allSettled([
+      api.get('/fraud?status=PENDING_REVIEW&limit=20'),
+      api.get('/fraud/stats'),
+    ]);
+    if (alertRes.status === 'fulfilled') setAlerts(Array.isArray(alertRes.value.data.data) ? alertRes.value.data.data : []);
+    if (statRes.status === 'fulfilled') setStats(statRes.value.data.data);
+    if (alertRes.status === 'rejected' || statRes.status === 'rejected') {
+      setLoadError('Fraud alerts could not be loaded. An empty queue here does not mean there are no alerts.');
     }
-    load();
+    setIsLoading(false);
+  }
+
+  useEffect(() => {
+    void load();
   }, []);
 
   const handleResolve = async (alertId: number, status: string) => {
+    setResolvingId(alertId);
     try {
       await api.post(`/fraud/${alertId}/resolve`, { status, note: `Marked as ${status}` });
       setAlerts((prev) => prev.filter((a) => a.id !== alertId));
-    } catch (err) {
-      console.error('Failed to resolve alert:', err);
+      toast.success(`Alert marked ${status.replace(/_/g, ' ')}`);
+    } catch (err: any) {
+      // Keep the alert in the queue and say why it could not be resolved.
+      toast.error(err?.response?.data?.error?.message || 'Alert could not be resolved');
+    } finally {
+      setResolvingId(null);
     }
   };
 
@@ -43,6 +53,12 @@ export default function FraudReviewQueue() {
 
   return (
     <div className="space-y-6">
+      {loadError && (
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          {loadError}{' '}
+          <button type="button" onClick={() => void load()} className="font-semibold underline">Retry</button>
+        </div>
+      )}
       {/* Stats */}
       {stats && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
@@ -98,13 +114,13 @@ export default function FraudReviewQueue() {
                     <td className="py-2 px-2 text-gray-500">{new Date(a.created_at).toLocaleDateString()}</td>
                     <td className="py-2 px-2">
                       <div className="flex gap-1">
-                        <Button size="sm" variant="danger" onClick={() => handleResolve(a.id, 'APPROVED')}>
+                        <Button size="sm" variant="danger" disabled={resolvingId !== null} onClick={() => handleResolve(a.id, 'APPROVED')}>
                           Confirm
                         </Button>
-                        <Button size="sm" variant="secondary" onClick={() => handleResolve(a.id, 'REJECTED')}>
+                        <Button size="sm" variant="secondary" disabled={resolvingId !== null} onClick={() => handleResolve(a.id, 'REJECTED')}>
                           Dismiss
                         </Button>
-                        <Button size="sm" variant="ghost" onClick={() => handleResolve(a.id, 'ESCALATED')}>
+                        <Button size="sm" variant="ghost" disabled={resolvingId !== null} onClick={() => handleResolve(a.id, 'ESCALATED')}>
                           Escalate
                         </Button>
                       </div>

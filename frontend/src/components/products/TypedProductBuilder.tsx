@@ -1,6 +1,7 @@
 'use client';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import VariantOptionsEditor, { draftToOptions, emptyVariantDraft, type VariantDraft } from '@/components/products/VariantOptionsEditor';
+import AnimalSellerEligibilityPanel from '@/components/products/AnimalSellerEligibilityPanel';
 import ProductMediaInput, { type ProductMediaDraft } from '@/components/products/ProductMediaInput';
 import api from '@/lib/api';
 
@@ -30,8 +31,6 @@ interface Props {
   onCreated?: (result: { product: { id: number; name: string; status: string } }) => void;
 }
 
-const API = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '');
-
 function parseJson(text: string): { ok: boolean; value?: unknown; error?: string } {
   try {
     return { ok: true, value: JSON.parse(text) };
@@ -49,7 +48,11 @@ function parseJson(text: string): { ok: boolean; value?: unknown; error?: string
  */
 export default function TypedProductBuilder({ type, onBack, onCreated }: Props) {
   const [schema, setSchema] = useState<TypeSchema | null>(null);
+  const [schemaLoading, setSchemaLoading] = useState(true);
+  const [schemaError, setSchemaError] = useState('');
+  const [schemaRetry, setSchemaRetry] = useState(0);
   const [values, setValues] = useState<Record<string, any>>({});
+  const [animalSellerApproved, setAnimalSellerApproved] = useState(false);
   const [busy, setBusy] = useState(false);
   const [variantDraft, setVariantDraft] = useState<VariantDraft>(emptyVariantDraft);
   const [mediaDraft, setMediaDraft] = useState<ProductMediaDraft>({ images: [], videos: [] });
@@ -57,18 +60,36 @@ export default function TypedProductBuilder({ type, onBack, onCreated }: Props) 
   const [result, setResult] = useState<{ product: { id: number; name: string; status: string } } | null>(null);
 
   useEffect(() => {
+    let active = true;
+    setSchema(null);
+    setSchemaLoading(true);
+    setSchemaError('');
     setValues({});
+    setAnimalSellerApproved(false);
     setVariantDraft(emptyVariantDraft);
     setMediaDraft({ images: [], videos: [] });
     setResult(null);
     setMsg('');
-    fetch(`${API}/api/v1/product-types/${type}`, {
-      headers: { Authorization: `Bearer ${localStorage.getItem('wmpc_access_token')}` },
-    })
-      .then((r) => r.json())
-      .then((d) => setSchema(d.data ?? null))
-      .catch(() => setMsg('Could not load the type workflow schema'));
-  }, [type]);
+    api.get(`/product-types/${encodeURIComponent(type)}`)
+      .then(({ data }) => {
+        if (!active) return;
+        if (data?.data && Array.isArray(data.data.fields)) setSchema(data.data as TypeSchema);
+        else setSchemaError('The product workflow returned an unexpected response.');
+      })
+      .catch((error) => {
+        if (!active) return;
+        const message = (error as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message;
+        setSchemaError(message || 'Could not load the type workflow schema.');
+      })
+      .finally(() => {
+        if (active) setSchemaLoading(false);
+      });
+    return () => { active = false; };
+  }, [type, schemaRetry]);
+
+  const handleAnimalApprovalChange = useCallback((approved: boolean) => {
+    setAnimalSellerApproved(approved);
+  }, []);
 
   const fields = useMemo(() => schema?.fields ?? [], [schema]);
   const core = useMemo(() => fields.filter((f) => f.group === 'core'), [fields]);
@@ -110,6 +131,11 @@ export default function TypedProductBuilder({ type, onBack, onCreated }: Props) 
   const submit = async (publish: boolean) => {
     setBusy(true);
     setMsg('');
+    if (type === 'ANIMAL' && !animalSellerApproved) {
+      setMsg('Your animal seller application must be approved before you can create an animal listing.');
+      setBusy(false);
+      return;
+    }
     const { ok, payload, missing } = collect();
     if (!ok) {
       setMsg(`Please fix: ${missing.join(', ')}`);
@@ -155,9 +181,18 @@ export default function TypedProductBuilder({ type, onBack, onCreated }: Props) 
 
   if (!schema) {
     return (
-      <div className="border rounded-xl p-6">
-        <button onClick={onBack} className="text-xs text-blue-600 mb-4">← Choose a different type</button>
-        <div className="text-sm text-gray-500">{msg || 'Loading workflow…'}</div>
+      <div className="space-y-4 rounded-xl border p-6">
+        <button type="button" onClick={onBack} className="text-xs text-blue-600">← Choose a different type</button>
+        {schemaLoading ? (
+          <div role="status" className="text-sm text-gray-500">Loading workflow…</div>
+        ) : (
+          <div className="space-y-3">
+            <div role="alert" className="text-sm text-red-700">{schemaError || 'The product workflow is unavailable.'}</div>
+            <button type="button" onClick={() => setSchemaRetry((attempt) => attempt + 1)} className="rounded border px-3 py-1.5 text-sm font-medium">
+              Retry loading workflow
+            </button>
+          </div>
+        )}
       </div>
     );
   }
@@ -214,6 +249,14 @@ export default function TypedProductBuilder({ type, onBack, onCreated }: Props) 
 
       {type === 'PHYSICAL' && <VariantOptionsEditor value={variantDraft} onChange={setVariantDraft} disabled={busy} />}
 
+      {type === 'ANIMAL' && (
+        <AnimalSellerEligibilityPanel
+          category={values.animalCategory}
+          species={values.species}
+          onApprovalChange={handleAnimalApprovalChange}
+        />
+      )}
+
       {typeFields.length > 0 && (
         <div className="border-t pt-4">
           <div className="text-xs font-bold uppercase tracking-wide text-gray-400 mb-3">Type-specific configuration</div>
@@ -240,10 +283,10 @@ export default function TypedProductBuilder({ type, onBack, onCreated }: Props) 
       )}
 
       <div className="flex gap-3">
-        <button disabled={busy} onClick={() => submit(false)} className="px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 text-sm font-semibold disabled:opacity-50">
+        <button disabled={busy || (type === 'ANIMAL' && !animalSellerApproved)} onClick={() => submit(false)} className="px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 text-sm font-semibold disabled:opacity-50">
           Save draft
         </button>
-        <button disabled={busy} onClick={() => submit(true)} className="px-4 py-2 rounded-lg bg-black text-white text-sm font-semibold disabled:opacity-50">
+        <button disabled={busy || (type === 'ANIMAL' && !animalSellerApproved)} onClick={() => submit(true)} className="px-4 py-2 rounded-lg bg-black text-white text-sm font-semibold disabled:opacity-50">
           Publish product
         </button>
       </div>

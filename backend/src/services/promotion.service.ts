@@ -1,7 +1,8 @@
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
-import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantId, withTenantContext, withFreshTenantContext, getServiceContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
+import { authIdentityContext } from './auth.service.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
@@ -23,6 +24,70 @@ export function promotionPlatformContext(): RequestContext {
     serviceIdentity: 'promotion.public',
     requestId: undefined,
   };
+}
+
+async function resolvePromotionCreator(actorId: number, requestedScope?: string, requestedScopeId?: number) {
+  const actor = await withFreshTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({ where: { id: actorId }, select: { tenant_id: true, role: { select: { name: true } } } }),
+  );
+  if (!actor) throw createError(403, 'PROMOTION_CREATOR_NOT_FOUND', 'Promotion creator was not found');
+
+  const role = actor.role.name;
+  if (role === 'VENDOR') {
+    if (actor.tenant_id == null) {
+      throw createError(403, 'VENDOR_TENANT_REQUIRED', 'Vendor account is not associated with a tenant');
+    }
+    if (requestedScope && requestedScope !== 'VENDOR') {
+      throw createError(403, 'PROMOTION_SCOPE_FORBIDDEN', 'Vendors can only create promotions for their own vendor catalog');
+    }
+    if (requestedScopeId !== undefined && requestedScopeId !== actorId) {
+      throw createError(403, 'PROMOTION_SCOPE_FORBIDDEN', 'Vendors can only target their own vendor catalog');
+    }
+    return {
+      context: {
+        tenantId: actor.tenant_id,
+        userId: actorId,
+        platformRole: null,
+        tenantRole: 'VENDOR',
+        serviceIdentity: 'promotion.vendor',
+        requestId: undefined,
+      } satisfies RequestContext,
+      scope: 'VENDOR',
+      scopeId: actorId,
+    };
+  }
+
+  if (role === 'SUPER_ADMIN') {
+    return {
+      context: {
+        ...promotionPlatformContext(),
+        userId: actorId,
+        serviceIdentity: 'promotion.admin',
+      },
+      scope: requestedScope ?? 'GLOBAL',
+      scopeId: requestedScopeId,
+    };
+  }
+
+  if (role === 'ADMIN') {
+    if (actor.tenant_id == null) {
+      throw createError(403, 'ADMIN_TENANT_REQUIRED', 'Tenant administrator is not associated with a tenant');
+    }
+    return {
+      context: {
+        tenantId: actor.tenant_id,
+        userId: actorId,
+        platformRole: null,
+        tenantRole: 'ADMIN',
+        serviceIdentity: 'promotion.admin',
+        requestId: undefined,
+      } satisfies RequestContext,
+      scope: requestedScope ?? 'GLOBAL',
+      scopeId: requestedScopeId,
+    };
+  }
+
+  throw createError(403, 'PROMOTION_CREATOR_FORBIDDEN', 'This role cannot create promotions');
 }
 
 // ============================================================
@@ -151,48 +216,61 @@ export function calculateROI(revenue: number, discountCost: number, marketingCos
 }
 
 export async function createPromotion(input: { name: string; type?: string; discountType?: string; discountValue: number; scope?: string; scopeId?: number; conditions?: Record<string, unknown>; startsAt?: string; endsAt?: string; usageLimit?: number; createdBy?: number }) {
-  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('promotion.service'), async (dbtx) => {
-  const prisma = dbtx;
-
-  const slugBase = slugifyPromo(input.name);
-  let slug = slugBase;
-  let i = 1;
-  // Module 33 — slug uniqueness spans the mall. Nested call reuses
-  // the outer tenant tx (no new GUC).
-  await withTenantContext(promotionPlatformContext(), async (dbtx) => {
-    while (await dbtx.promotion.findUnique({ where: { slug } })) {
+  if (!Number.isInteger(input.createdBy) || !input.createdBy || input.createdBy <= 0) {
+    throw createError(401, 'UNAUTHORIZED', 'Authenticated promotion creator is required');
+  }
+  const creator = await resolvePromotionCreator(input.createdBy, input.scope, input.scopeId);
+  return withTenantContext(creator.context, async (dbtx) => {
+    const slugBase = slugifyPromo(input.name) || 'promotion';
+    let slug = slugBase;
+    let i = 1;
+    // Slugs are globally unique across the marketplace. A fresh platform
+    // transaction is required; a nested withTenantContext would reuse the
+    // creator's tenant GUC and miss rows from other tenants.
+    while (await withFreshTenantContext(promotionPlatformContext(), async (platformTx) =>
+      platformTx.promotion.findUnique({ where: { slug }, select: { id: true } }),
+    )) {
       slug = `${slugBase}-${i++}`;
     }
-  });
-  const perf = predictPerformance({ type: input.type ?? 'PERCENTAGE', discount_value: input.discountValue, scope: input.scope ?? 'GLOBAL' });
-  return prisma.promotion.create({
-    data: withTenantId({
-      name: input.name,
-      slug,
+
+    const perf = predictPerformance({
       type: input.type ?? 'PERCENTAGE',
-      discount_type: input.discountType ?? 'PERCENTAGE',
       discount_value: input.discountValue,
-      scope: input.scope ?? 'GLOBAL',
-      scope_id: input.scopeId,
-      conditions: (input.conditions ?? {}) as any,
-      starts_at: input.startsAt ? new Date(input.startsAt) : undefined,
-      ends_at: input.endsAt ? new Date(input.endsAt) : undefined,
-      usage_limit: input.usageLimit,
-      created_by: input.createdBy,
-      predicted_performance: perf.predicted_performance,
-      roi: 0,
-    }),
+      scope: creator.scope,
+    });
+    return dbtx.promotion.create({
+      data: withTenantId({
+        name: input.name,
+        slug,
+        type: input.type ?? 'PERCENTAGE',
+        discount_type: input.discountType ?? 'PERCENTAGE',
+        discount_value: input.discountValue,
+        scope: creator.scope,
+        scope_id: creator.scopeId,
+        conditions: (input.conditions ?? {}) as any,
+        starts_at: input.startsAt ? new Date(input.startsAt) : undefined,
+        ends_at: input.endsAt ? new Date(input.endsAt) : undefined,
+        usage_limit: input.usageLimit,
+        created_by: input.createdBy,
+        predicted_performance: perf.predicted_performance,
+        roi: 0,
+      }),
+    });
   });
-  });}
+}
 
 export async function listPromotions(activeOnly = false) {
   // Module 33 — public promotion listing spans the mall.
   return withTenantContext(promotionPlatformContext(), async (dbtx) => {
-    const prisma = dbtx;
-    return prisma.promotion.findMany({ where: activeOnly ? { is_active: true } : {}, orderBy: { created_at: 'desc' }, take: 100 });
+    return dbtx.promotion.findMany({ where: activeOnly ? { is_active: true } : {}, orderBy: { created_at: 'desc' }, take: 100 });
   });
+}
+
+export async function listMyPromotions(actorId: number) {
+  const creator = await resolvePromotionCreator(actorId);
+  return withTenantContext(creator.context, async (dbtx) =>
+    dbtx.promotion.findMany({ where: { created_by: actorId }, orderBy: { created_at: 'desc' }, take: 100 }),
+  );
 }
 
 /**

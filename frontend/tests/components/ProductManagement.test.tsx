@@ -8,13 +8,13 @@ import InventoryPanel from '@/components/products/InventoryPanel';
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), post: vi.fn(), id: '9' }));
 vi.mock('@/lib/api', () => ({ default: mocks }));
-vi.mock('next/navigation', () => ({ useParams: () => ({ id: mocks.id }) }));
+vi.mock('next/navigation', () => ({ useParams: () => ({ id: mocks.id }), useRouter: () => ({ replace: vi.fn(), push: vi.fn() }), usePathname: () => '/vendor/products/9/edit' }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 vi.mock('@/components/location/AdvancedLocationSelector', () => ({ default: () => <p>Location control tested separately</p> }));
 const product = { id: 9, vendor_id: 7, name: 'Owned test product', price: '25', currency: 'USD', description: 'Existing description', stock: 4, status: 'DRAFT', product_type: 'PHYSICAL', tags: ['keep-this-tag'], variations: [] };
 const inventory = { quantity: 12, reserved: 2, available: 10, incoming: 3, damaged: 0, low_stock_threshold: 2, restock_threshold: 4 };
 function editor() {
-  const store = configureStore({ reducer: { auth: () => ({ user: { id: 7 } }) } });
+  const store = configureStore({ reducer: { auth: () => ({ user: { id: 7, roleName: 'VENDOR' }, isAuthenticated: true, isLoading: false, hasInitialized: true }) } });
   return render(<Provider store={store}><EditProductPage /></Provider>);
 }
 beforeEach(() => {

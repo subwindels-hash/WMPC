@@ -5,14 +5,13 @@ import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import Card from '@/components/ui/Card';
 import Badge from '@/components/ui/Badge';
-import Button from '@/components/ui/Button';
 import Loading from '@/components/ui/Loading';
 import api from '@/lib/api';
 import { ROLE_LABELS } from '@/lib/constants';
 import EscrowLedger from '@/components/escrow/EscrowLedger';
 import FraudReviewQueue from '@/components/fraud/FraudReviewQueue';
 import FraudDashboard from '@/components/fraud/FraudDashboard';
-import CommissionReport from '@/components/commission/CommissionReport';
+import AdminCommissionReport from '@/components/commission/AdminCommissionReport';
 import FinancialOverview from '@/components/storefront/FinancialOverview';
 import LocationSystemControls from '@/components/storefront/LocationSystemControls';
 
@@ -47,23 +46,53 @@ export default function AdminDashboard() {
   const [stats, setStats] = useState<PlatformStats | null>(null);
   const [users, setUsers] = useState<UserRow[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [statsError, setStatsError] = useState('');
+  const [usersError, setUsersError] = useState('');
+
+  // Sidebar entries link to /dashboard/admin#escrow|#fraud|#commissions|#overview.
+  // The initial hash is read above; this keeps the tab in sync when a link is
+  // clicked while already on the page (previously nothing happened).
+  useEffect(() => {
+    const onHash = () => {
+      const hash = window.location.hash.replace('#', '') as Tab;
+      if (['overview', 'financials', 'escrow', 'fraud', 'commissions'].includes(hash)) setActiveTab(hash);
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  const selectTab = (tab: Tab) => {
+    setActiveTab(tab);
+    window.history.replaceState(null, '', `#${tab}`);
+  };
+
+  async function fetchData() {
+    setIsLoading(true);
+    setStatsError('');
+    setUsersError('');
+    // Settled independently: one failing request must not blank the other
+    // panel or present fabricated zeroes as real platform totals.
+    const [statsRes, usersRes] = await Promise.allSettled([
+      api.get('/admin/stats'),
+      api.get('/users?limit=10'),
+    ]);
+    if (statsRes.status === 'fulfilled') {
+      setStats(statsRes.value.data.data);
+    } else {
+      setStats(null);
+      setStatsError('Platform statistics could not be loaded.');
+    }
+    if (usersRes.status === 'fulfilled') {
+      setUsers(Array.isArray(usersRes.value.data.data) ? usersRes.value.data.data : []);
+    } else {
+      setUsers([]);
+      setUsersError('The recent user list could not be loaded.');
+    }
+    setIsLoading(false);
+  }
 
   useEffect(() => {
-    async function fetchData() {
-      try {
-        const [statsRes, usersRes] = await Promise.all([
-          api.get('/admin/stats'),
-          api.get('/users?limit=10'),
-        ]);
-        setStats(statsRes.data.data);
-        setUsers(usersRes.data.data);
-      } catch (err) {
-        console.error('Failed to fetch admin data:', err);
-      } finally {
-        setIsLoading(false);
-      }
-    }
-    fetchData();
+    void fetchData();
   }, []);
 
   const tabs: { key: Tab; label: string; icon: string }[] = [
@@ -84,12 +113,14 @@ export default function AdminDashboard() {
           </div>
 
           {/* Tabs */}
-          <div className="flex gap-2 border-b border-gray-200 pb-0">
+          <div className="flex gap-2 border-b border-gray-200 pb-0 overflow-x-auto" role="tablist" aria-label="Admin dashboard sections">
             {tabs.map((tab) => (
               <button
                 key={tab.key}
-                onClick={() => setActiveTab(tab.key)}
-                className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
+                role="tab"
+                aria-selected={activeTab === tab.key}
+                onClick={() => selectTab(tab.key)}
+                className={`px-4 py-2 text-sm font-medium border-b-2 whitespace-nowrap transition-colors ${
                   activeTab === tab.key
                     ? 'border-primary-600 text-primary-600'
                     : 'border-transparent text-gray-500 hover:text-gray-700'
@@ -105,13 +136,19 @@ export default function AdminDashboard() {
             isLoading ? <Loading text="Loading dashboard..." /> : (
               <>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {statsError && (
+                    <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 sm:col-span-2 lg:col-span-3">
+                      {statsError}{' '}
+                      <button type="button" onClick={() => void fetchData()} className="font-semibold underline">Retry</button>
+                    </div>
+                  )}
                   {[
-                    { label: 'Total Users', value: stats?.totalUsers || 0, icon: '👥', color: 'bg-blue-50' },
-                    { label: 'Customers', value: stats?.totalCustomers || 0, icon: '🛒', color: 'bg-green-50' },
-                    { label: 'Vendors', value: stats?.totalVendors || 0, icon: '🏪', color: 'bg-primary-50' },
-                    { label: 'Admins', value: stats?.totalAdmins || 0, icon: '👤', color: 'bg-yellow-50' },
-                    { label: 'Active', value: stats?.activeUsers || 0, icon: '✅', color: 'bg-emerald-50' },
-                    { label: 'Suspended', value: stats?.suspendedUsers || 0, icon: '⚠️', color: 'bg-red-50' },
+                    { label: 'Total Users', value: stats ? stats.totalUsers : '—', icon: '👥', color: 'bg-blue-50' },
+                    { label: 'Customers', value: stats ? stats.totalCustomers : '—', icon: '🛒', color: 'bg-green-50' },
+                    { label: 'Vendors', value: stats ? stats.totalVendors : '—', icon: '🏪', color: 'bg-primary-50' },
+                    { label: 'Admins', value: stats ? stats.totalAdmins : '—', icon: '👤', color: 'bg-yellow-50' },
+                    { label: 'Active', value: stats ? stats.activeUsers : '—', icon: '✅', color: 'bg-emerald-50' },
+                    { label: 'Suspended', value: stats ? stats.suspendedUsers : '—', icon: '⚠️', color: 'bg-red-50' },
                   ].map((stat) => (
                     <div key={stat.label} className={`${stat.color} rounded-xl p-4`}>
                       <span className="text-2xl">{stat.icon}</span>
@@ -122,6 +159,14 @@ export default function AdminDashboard() {
                 </div>
 
                 <Card title="Recent Users" subtitle="Latest user registrations">
+                  {usersError ? (
+                    <p role="alert" className="text-sm text-red-700">
+                      {usersError}{' '}
+                      <button type="button" onClick={() => void fetchData()} className="font-semibold underline">Retry</button>
+                    </p>
+                  ) : users.length === 0 ? (
+                    <p className="text-sm text-gray-500">No users registered yet.</p>
+                  ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead>
@@ -148,13 +193,20 @@ export default function AdminDashboard() {
                       </tbody>
                     </table>
                   </div>
+                  )}
                 </Card>
               </>
             )
           )}
 
           {activeTab === 'escrow' && <EscrowLedger />}
-          {activeTab === 'fraud' && <FraudReviewQueue />}
+          {activeTab === 'fraud' && (
+            <div className="space-y-6">
+              <FraudDashboard />
+              <FraudReviewQueue />
+            </div>
+          )}
+          {activeTab === 'commissions' && <AdminCommissionReport />}
 
           {activeTab === 'financials' && (
             <div className="space-y-6">

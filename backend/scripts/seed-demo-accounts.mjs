@@ -64,6 +64,13 @@ const DEMO_ACCOUNTS = [
     roleName: 'SUPER_ADMIN',
     phone: '+2348000000005',
   },
+  {
+    email: 'controladmin@windels.test',
+    firstName: 'Control',
+    lastName: 'Admin',
+    roleName: 'CONTROL_ADMIN',
+    phone: '+2348000000006',
+  },
 ];
 
 async function findTenantId() {

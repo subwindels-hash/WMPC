@@ -9,6 +9,7 @@ import Link from 'next/link';
 import { useEffect } from 'react';
 import { vendorSellingPrompt, hasSellingAnswer, VendorType } from '@/lib/vendorSellingPrompt';
 import { REGISTRATION_COUNTRIES, DEFAULT_REGISTRATION_COUNTRY, dialCodeFor, swapPhoneDialCode } from '@/lib/countries';
+import api from '@/lib/api';
 
 export default function VendorRegisterPage() {
   const [form, setForm] = useState({ firstName: '', lastName: '', email: '', password: '', businessName: '', whatAreYouSelling: '', vendorType: 'GENERAL', countryCode: DEFAULT_REGISTRATION_COUNTRY, phone: '' });
@@ -34,30 +35,21 @@ export default function VendorRegisterPage() {
     setIsLoading(true);
     setError(null);
     try {
-      const res = await fetch('/api/v1/auth/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: form.email,
-          password: form.password,
-          firstName: form.firstName,
-          lastName: form.lastName,
-          countryCode: form.countryCode,
-          phone: form.phone.trim(),
-          roleName: 'VENDOR',
-          businessName: form.businessName,
-          whatAreYouSelling: form.whatAreYouSelling,
-          vendorType: form.vendorType,
-        }),
+      await api.post('/auth/register', {
+        email: form.email.trim(),
+        password: form.password,
+        firstName: form.firstName.trim(),
+        lastName: form.lastName.trim(),
+        countryCode: form.countryCode,
+        phone: form.phone.trim(),
+        roleName: 'VENDOR',
+        businessName: form.businessName.trim(),
+        whatAreYouSelling: form.whatAreYouSelling.trim(),
+        vendorType: form.vendorType,
       });
-      const data = await res.json();
-      if (data.success) {
-        router.push('/vendor/login');
-      } else {
-        setError(data.error?.message || 'Registration failed');
-      }
+      router.push('/vendor/login');
     } catch (err: any) {
-      setError('An unexpected error occurred');
+      setError(err?.response?.data?.error?.message || 'Registration failed. Please review your details and try again.');
     } finally {
       setIsLoading(false);
     }

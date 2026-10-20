@@ -111,6 +111,15 @@ IDEMPOTENCY_CONFLICT · WMPC_INTERNAL_ERROR · INVALID_REQUEST
   successful only through the provider webhook → signature verification →
   intent verification → WMPC ledger → order paid state. `GET /payment/status`
   only reads authoritative state; a fake success is reported `verified: false`.
+  A supplied `intentKey` is not an authorization credential: the intent's
+  persisted customer and linked order must belong to the verified acting user,
+  and when both `intentKey` and `orderId` are sent they must identify the same
+  intent/order pair.
+- **Gift-card transaction history respects assigned ownership.**
+  `GET /gift-cards/transactions` requires the verified acting user to match an
+  assigned card's `owner_id`; an unassigned bearer card retains code-based
+  access. Knowing the code alone does not authorize reading an assigned card's
+  transaction history.
 - **No ledger/wallet/settlement writes.** WINDELS cannot create financial
   records or trigger settlements. Refund *requests* are allowed; refund
   *execution* stays WMPC-controlled.

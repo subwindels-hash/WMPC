@@ -179,10 +179,15 @@ describe('P2 workflow/search/governance - service withTenantId stamping', () => 
     expect(src).toMatch(/prisma\.evidenceItem\.create\(\{\s*data:\s*withTenantId\(/);
   });
 
-  it('adminAudit.service stamps tenant_id on centralized auditLog writer (other direct auditLog callers inherit null-tenant visible-only behavior until migrated)', () => {
+  it('adminAudit.service stamps tenant_id on centralized auditLog writer (record-derived actor tenant)', () => {
     const src = fs.readFileSync(path.join(__dirname, '../src/services/adminAudit.service.ts'), 'utf8');
     expect(src).toMatch(/import \{[^}]*withTenantId[^}]*\} from '\.\.\/config\/database\.js';/);
-    expect(src).toMatch(/prisma\.auditLog\.create\([\s\S]*?data:\s*withTenantId\(/);
+    expect(src).toMatch(/auditLog\.create\([\s\S]*?data:\s*withTenantId\(/);
+    // Dashboard audit (2026-10-19): the writer resolves the actor's own
+    // tenant in a fresh transaction — under the ambient context the
+    // insert stamped NULL and RLS silently dropped admin audit rows.
+    expect(src).toContain('withFreshTenantContext(authIdentityContext()');
+    expect(src).toContain('adminAuditContext(tenantId');
   });
 });
 

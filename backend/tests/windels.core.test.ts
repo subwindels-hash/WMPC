@@ -86,10 +86,19 @@ describe('windels — standardized error contract', () => {
     expect(toWindelsError({ statusCode: 409, code: 'INVALID_STATUS_TRANSITION', message: 'x' }).code).toBe('INVALID_REQUEST');
   });
 
-  it('never leaks internal errors to WINDELS', () => {
-    const e = toWindelsError({ statusCode: 500, code: 'DB_ERR', message: 'select * from users' });
-    expect(e.code).toBe('WMPC_INTERNAL_ERROR');
-    expect(e.message).toBe('WMPC internal error');
+  it('redacts every WINDELS 5xx before translating any application code', () => {
+    for (const error of [
+      { statusCode: 500, code: 'DB_ERR', message: 'select * from users', details: { query: 'private SQL' } },
+      // Even a code normally mapped to a safe 4xx must not override the 5xx
+      // status or carry its internal message through this custom handler.
+      { statusCode: 502, code: 'FORBIDDEN', message: 'database password leaked' },
+    ]) {
+      expect(toWindelsError(error)).toEqual({
+        statusCode: error.statusCode,
+        code: 'WMPC_INTERNAL_ERROR',
+        message: 'WMPC internal error',
+      });
+    }
   });
 });
 

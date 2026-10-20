@@ -2,6 +2,7 @@ import { PrismaClient, GatewayName, PaymentIntent, PaymentAttempt } from '@prism
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import crypto from 'crypto';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { gateways, settleGatewayPaymentSuccess } from './paymentGateway.service.js';
 import {
@@ -507,99 +508,124 @@ export async function confirmPaymentIntent(intentId: number, opts: { sandboxForc
  * Requires real provider secrets (GATEWAY_NOT_CONFIGURED otherwise — sandbox
  * flows finalize via /confirm, never via unsigned webhooks).
  */
-export async function processEngineWebhook(provider: string, headers: Record<string, string | undefined>, rawBody: string) {
-  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('paymentExecution.service'), async (dbtx) => {
-  const prisma = dbtx;
+function paymentWebhookContext(tenantId: number | null): RequestContext {
+  return {
+    tenantId,
+    userId: null,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'paymentExecution.webhook',
+    requestId: undefined,
+  };
+}
 
+export async function processEngineWebhook(provider: string, headers: Record<string, string | undefined>, rawBody: string) {
   const adapter = adapterForProvider(provider);
   if (!adapter) throw createError(400, 'UNSUPPORTED_PROVIDER', `no adapter for ${provider}`);
   if (!adapter.isConfigured()) {
     throw createError(503, 'GATEWAY_NOT_CONFIGURED', `${provider} webhooks require provider secrets — unsigned webhooks are never accepted (sandbox isolation)`);
   }
 
-  // Signature verification happens inside the adapter (throws 401/400 on failure)
+  // Verify the provider signature before trusting its reference or doing a
+  // privileged lookup. A public webhook's X-Tenant-ID is not an authority;
+  // derive the write scope from the matched, persisted intent instead.
   const result = await adapter.verifyWebhook(headers, rawBody);
 
   let parsed: Record<string, unknown> | null = null;
   try { parsed = JSON.parse(rawBody) as Record<string, unknown>; } catch { parsed = null; }
   const eventId = webhookEventIdFor(rawBody, parsed);
   const normalized = webhookEventNormalize(provider, parsed ?? {});
+  const reference = result ? result.reference ?? webhookReferenceFor(provider, parsed ?? {}) : null;
 
-  let inbound;
-  try {
-    inbound = await ingestWebhook({
-      provider,
-      eventId,
-      eventType: normalized.eventType,
-      signatureValid: true,
-      payload: (parsed ?? { raw: rawBody }) as Record<string, unknown>,
-    });
-  } catch (err) {
-    if ((err as { code?: string }).code === 'DUPLICATE_WEBHOOK') {
-      return { handled: false, duplicate: true, eventId }; // 200 → provider stops retrying; idempotent
+  // The signature-verified provider reference is the credential for this
+  // narrow platform lookup. Once resolved, all event, intent and settlement
+  // writes run under that intent's stored tenant (never the caller's header).
+  const matchedIntent = reference
+    ? await withTenantContext(paymentWebhookContext(null), async (dbtx) =>
+        dbtx.paymentIntent.findUnique({
+          where: { intent_key: reference },
+          select: { tenant_id: true },
+        }),
+      )
+    : null;
+  const writeContext = matchedIntent
+    ? paymentWebhookContext(matchedIntent.tenant_id)
+    : paymentWebhookContext(null);
+
+  return withTenantContext(writeContext, async (dbtx) => {
+    const prisma = dbtx;
+    let inbound;
+    try {
+      inbound = await ingestWebhook({
+        provider,
+        eventId,
+        eventType: normalized.eventType,
+        signatureValid: true,
+        payload: (parsed ?? { raw: rawBody }) as Record<string, unknown>,
+      });
+    } catch (err) {
+      if ((err as { code?: string }).code === 'DUPLICATE_WEBHOOK') {
+        return { handled: false, duplicate: true, eventId }; // 200 → provider stops retrying; idempotent
+      }
+      throw err;
     }
-    throw err;
-  }
 
-  const finishProcessed = async (extra: Record<string, unknown>) => {
-    await markWebhookProcessed(inbound.id);
-    return { handled: true, duplicate: false, eventId, ...extra };
-  };
+    const finishProcessed = async (extra: Record<string, unknown>) => {
+      await markWebhookProcessed(inbound.id);
+      return { handled: true, duplicate: false, eventId, ...extra };
+    };
 
-  if (!result) return finishProcessed({ stateChange: false, reason: 'non-payment provider event' });
+    if (!result) return finishProcessed({ stateChange: false, reason: 'non-payment provider event' });
+    if (!reference) return finishProcessed({ stateChange: false, reason: 'no intent reference in event' });
 
-  const reference = result.reference ?? webhookReferenceFor(provider, parsed ?? {});
-  if (!reference) return finishProcessed({ stateChange: false, reason: 'no intent reference in event' });
+    const intent = await prisma.paymentIntent.findUnique({ where: { intent_key: reference } });
+    if (!intent) return finishProcessed({ stateChange: false, reason: 'unknown intent reference — recorded for reconciliation' });
 
-  const intent = await prisma.paymentIntent.findUnique({ where: { intent_key: reference } });
-  if (!intent) return finishProcessed({ stateChange: false, reason: 'unknown intent reference — recorded for reconciliation' });
-
-  try {
-    if (result.status === 'SUCCESS') {
-      if (intent.status !== 'SUCCEEDED') {
-        const attempt = await latestAttempt(intent.id);
-        if (intent.status === 'REQUIRES_ACTION' || intent.status === 'PENDING') await updateIntentStatus(intent.id, 'PROCESSING');
-        if (attempt && attempt.status !== 'SUCCEEDED') {
-          await prisma.paymentAttempt.update({ where: { id: attempt.id }, data: { status: 'SUCCEEDED', provider_transaction_id: result.reference ?? attempt.provider_transaction_id } });
+    try {
+      if (result.status === 'SUCCESS') {
+        if (intent.status !== 'SUCCEEDED') {
+          const attempt = await latestAttempt(intent.id);
+          if (intent.status === 'REQUIRES_ACTION' || intent.status === 'PENDING') await updateIntentStatus(intent.id, 'PROCESSING');
+          if (attempt && attempt.status !== 'SUCCEEDED') {
+            await prisma.paymentAttempt.update({ where: { id: attempt.id }, data: { status: 'SUCCEEDED', provider_transaction_id: result.reference ?? attempt.provider_transaction_id } });
+          }
+          await updateIntentStatus(intent.id, 'SUCCEEDED');
         }
-        await updateIntentStatus(intent.id, 'SUCCEEDED');
+        // LIVE webhook = real captured funds — land them through the canonical
+        // settle chain (idempotent by (gateway, intent_key)); sandbox webhooks
+        // never fire (they require provider secrets) and this is a LIVE no-op
+        // guard anyway.
+        await settleIntentMoney(intent, provider);
+        return finishProcessed({ stateChange: true, intentStatus: 'SUCCEEDED' });
       }
-      // LIVE webhook = real captured funds — land them through the canonical
-      // settle chain (idempotent by (gateway, intent_key)); sandbox webhooks
-      // never fire (they require provider secrets) and this is a LIVE no-op
-      // guard anyway.
-      await settleIntentMoney(intent, provider);
-      return finishProcessed({ stateChange: true, intentStatus: 'SUCCEEDED' });
+      if (result.status === 'FAILED') {
+        if (!['FAILED', 'SUCCEEDED'].includes(intent.status)) {
+          const attempt = await latestAttempt(intent.id);
+          if (intent.status === 'REQUIRES_ACTION' || intent.status === 'PENDING') await updateIntentStatus(intent.id, 'PROCESSING');
+          if (attempt) await prisma.paymentAttempt.update({ where: { id: attempt.id }, data: { status: 'FAILED', error: 'provider reported failure via webhook' } });
+          const failedCount = await prisma.paymentAttempt.count({ where: { intent_id: intent.id, status: 'FAILED' } });
+          await updateIntentStatus(intent.id, 'FAILED', { recentFailureCount: failedCount });
+        }
+        if (intent.product_type === 'NIGERIAN_SERVICE') {
+          const { markGatewayServicePaymentFailed } = await import('./nigerianService.service.js');
+          await markGatewayServicePaymentFailed(intent.id, 'Gateway provider reported payment failure');
+        }
+        return finishProcessed({ stateChange: true, intentStatus: 'FAILED' });
+      }
+      return finishProcessed({ stateChange: false, reason: 'provider reports PENDING — awaiting final state' });
+    } catch (err) {
+      await prisma.webhookInboundEvent.update({ where: { id: inbound.id }, data: { status: 'FAILED' } }).catch(() => undefined);
+      const message = err instanceof Error ? err.message : String(err);
+      await emitFinancialEvent({
+        eventKey: `wh:${eventId}:failed`,
+        eventType: 'payment.webhook_failure',
+        aggregateType: 'webhook_inbound_event',
+        aggregateId: inbound.id,
+        tenantId: intent.tenant_id,
+        payload: { reference, provider, error: message, intent_id: intent.id, customer_id: intent.customer_id, amount: Number(intent.amount) },
+        emittedBy: 'WEBHOOK_GATEWAY',
+      }).catch(() => undefined);
+      throw err;
     }
-    if (result.status === 'FAILED') {
-      if (!['FAILED', 'SUCCEEDED'].includes(intent.status)) {
-        const attempt = await latestAttempt(intent.id);
-        if (intent.status === 'REQUIRES_ACTION' || intent.status === 'PENDING') await updateIntentStatus(intent.id, 'PROCESSING');
-        if (attempt) await prisma.paymentAttempt.update({ where: { id: attempt.id }, data: { status: 'FAILED', error: 'provider reported failure via webhook' } });
-        const failedCount = await prisma.paymentAttempt.count({ where: { intent_id: intent.id, status: 'FAILED' } });
-        await updateIntentStatus(intent.id, 'FAILED', { recentFailureCount: failedCount });
-      }
-      if (intent.product_type === 'NIGERIAN_SERVICE') {
-        const { markGatewayServicePaymentFailed } = await import('./nigerianService.service.js');
-        await markGatewayServicePaymentFailed(intent.id, 'Gateway provider reported payment failure');
-      }
-      return finishProcessed({ stateChange: true, intentStatus: 'FAILED' });
-    }
-    return finishProcessed({ stateChange: false, reason: 'provider reports PENDING — awaiting final state' });
-  } catch (err) {
-    await prisma.webhookInboundEvent.update({ where: { id: inbound.id }, data: { status: 'FAILED' } }).catch(() => undefined);
-    const message = err instanceof Error ? err.message : String(err);
-    await emitFinancialEvent({
-      eventKey: `wh:${eventId}:failed`,
-      eventType: 'payment.webhook_failure',
-      aggregateType: 'webhook_inbound_event',
-      aggregateId: inbound.id,
-      tenantId: intent.tenant_id,
-      payload: { reference, provider, error: message, intent_id: intent.id, customer_id: intent.customer_id, amount: Number(intent.amount) },
-      emittedBy: 'WEBHOOK_GATEWAY',
-    }).catch(() => undefined);
-    throw err;
-  }
-  });}
+  });
+}

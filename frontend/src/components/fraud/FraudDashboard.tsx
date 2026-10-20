@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import api from '@/lib/api';
 import { formatDate } from '@/lib/constants';
+import toast from 'react-hot-toast';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, LineChart, Line } from 'recharts';
 
 export default function FraudDashboard() {
@@ -23,13 +24,22 @@ export default function FraudDashboard() {
     load();
   }, [load]);
 
-  const resolveAlert = async (id: number, status: 'CONFIRMED_FRAUD' | 'FALSE_POSITIVE' | 'RESOLVED') => {
+  // The resolve endpoint only accepts APPROVED / REJECTED / ESCALATED /
+  // RESOLVED with a `note` field. This component used to send
+  // CONFIRMED_FRAUD / FALSE_POSITIVE with `resolutionNotes`, so every
+  // action was rejected (400) and the error was silently ignored.
+  const resolveAlert = async (id: number, action: 'confirm' | 'dismiss') => {
+    const status = action === 'confirm' ? 'APPROVED' : 'REJECTED';
     setResolvingId(id);
     try {
-      await api.post(`/fraud/${id}/resolve`, { status, resolutionNotes: `Reviewed via FraudDashboard (${status})` });
+      await api.post(`/fraud/${id}/resolve`, {
+        status,
+        note: `Reviewed via FraudDashboard (${action === 'confirm' ? 'confirmed fraud' : 'false positive'})`,
+      });
+      toast.success(action === 'confirm' ? 'Alert confirmed as fraud' : 'Alert dismissed as false positive');
       load();
-    } catch {
-      // ignore error
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error?.message || 'Alert could not be resolved');
     } finally {
       setResolvingId(null);
     }
@@ -130,7 +140,7 @@ export default function FraudDashboard() {
                       <button
                         type="button"
                         disabled={resolvingId === a.id}
-                        onClick={() => void resolveAlert(a.id, 'FALSE_POSITIVE')}
+                        onClick={() => void resolveAlert(a.id, 'dismiss')}
                         className="rounded border px-2 py-0.5 text-xs text-emerald-700 hover:bg-emerald-50"
                       >
                         Dismiss
@@ -138,7 +148,7 @@ export default function FraudDashboard() {
                       <button
                         type="button"
                         disabled={resolvingId === a.id}
-                        onClick={() => void resolveAlert(a.id, 'CONFIRMED_FRAUD')}
+                        onClick={() => void resolveAlert(a.id, 'confirm')}
                         className="rounded border border-rose-200 px-2 py-0.5 text-xs text-rose-700 hover:bg-rose-50"
                       >
                         Confirm Fraud

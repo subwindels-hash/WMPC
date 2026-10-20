@@ -18,14 +18,22 @@ interface DataRequest { id: number; type: string; status: string; created_at: st
 function Legal() {
   const [status, setStatus] = useState<AcceptanceStatus | null>(null);
   const [requests, setRequests] = useState<DataRequest[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
   async function load() {
-    const [s, r] = await Promise.all([
-      api.get('/legal/acceptance').catch(() => null),
-      api.get('/legal/data-requests').catch(() => null),
+    setLoading(true);
+    setLoadError('');
+    const [s, r] = await Promise.allSettled([
+      api.get('/legal/acceptance'),
+      api.get('/legal/data-requests'),
     ]);
-    if (s?.data?.data) setStatus(s.data.data);
-    if (r?.data?.data) setRequests(r.data.data);
+    if (s.status === 'fulfilled') setStatus(s.value.data?.data ?? null);
+    if (r.status === 'fulfilled') setRequests(Array.isArray(r.value.data?.data) ? r.value.data.data : []);
+    if (s.status === 'rejected' || r.status === 'rejected') {
+      setLoadError('Your privacy information could not be loaded. Please retry — nothing has been changed.');
+    }
+    setLoading(false);
   }
   useEffect(() => { load(); }, []);
 
@@ -58,8 +66,20 @@ function Legal() {
         <p className="text-sm text-gray-500">Accept policies, request your data, or download a copy (GDPR).</p>
       </div>
 
+      {loadError && (
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          {loadError}{' '}
+          <button type="button" onClick={() => void load()} className="font-semibold underline">Retry</button>
+        </div>
+      )}
+
       <Card title="Policy acceptance">
-        {(status?.pending.length ?? 0) === 0 ? (
+        {loading ? (
+          <div className="h-16 rounded-lg bg-gray-100 animate-pulse" aria-busy="true" />
+        ) : loadError || !status ? (
+          // Never claim "all accepted" unless the server actually confirmed it.
+          <p className="text-sm text-gray-500">Policy acceptance status is unavailable right now.</p>
+        ) : status.pending.length === 0 ? (
           <p className="text-sm text-emerald-600">✅ You&apos;ve accepted all current policies.</p>
         ) : (
           <div className="space-y-2">

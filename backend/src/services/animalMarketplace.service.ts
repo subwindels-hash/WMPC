@@ -1,7 +1,8 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
-import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantId, withTenantContext, withFreshTenantContext, getServiceContext, onPostCommit } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
+import { authIdentityContext } from './auth.service.js';
 import { createError } from '../middleware/errorHandler.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 import { trackEvent } from './analytics.service.js';
@@ -16,9 +17,10 @@ const prisma = new PrismaClient(prismaClientOptions());
 // Public listings / by-id detail / active policy / checkout seam
 // are CROSS-TENANT mall surfaces (any tenant's published animal
 // listing must show). animalAnalytics is a platform-wide admin
-// console. Nested getActiveAnimalPolicy from create/ensure/upsert
-// writers reuses the outer tenant tx (no new SET LOCAL).
-// searchAnimalAssistant only delegates to listAnimalListings.
+// console. Vendor eligibility/listing writers use the persisted vendor
+// tenant; the platform-global policy read opens a fresh platform transaction
+// so it cannot inherit a vendor GUC. searchAnimalAssistant only delegates
+// to listAnimalListings.
 // ------------------------------------------------------------------
 export function animalPlatformContext(): RequestContext {
   return {
@@ -242,24 +244,62 @@ export function evaluateAnimalPolicy(input: {
 }
 
 export async function getActiveAnimalPolicy() {
-  // Module 38 — public policy + nested writer reuse of the outer tenant tx.
-  return withTenantContext(animalPlatformContext(), async (dbtx) => {
-    const prisma = dbtx;
-    return prisma.animalPolicy.findFirst({ where: { is_active: true }, orderBy: { updated_at: 'desc' } });
+  // The active policy is platform-global. Always open a fresh platform
+  // transaction: nested use from a vendor/customer transaction must not reuse
+  // that tenant's GUC and silently hide the policy under FORCE RLS.
+  return withFreshTenantContext(animalPlatformContext(), async (dbtx) => {
+    return dbtx.animalPolicy.findFirst({ where: { is_active: true }, orderBy: { updated_at: 'desc' } });
   });
 }
 
+export function animalVendorContext(tenantId: number | null, userId: number): RequestContext {
+  if (!Number.isInteger(userId) || userId <= 0) {
+    throw createError(403, 'NOT_VENDOR', 'Only vendor accounts can manage animal listings');
+  }
+  if (!Number.isInteger(tenantId) || tenantId === null || tenantId <= 0) {
+    throw createError(403, 'VENDOR_TENANT_REQUIRED', 'Vendor account is not associated with a tenant');
+  }
+  return {
+    tenantId,
+    userId,
+    platformRole: null,
+    tenantRole: null,
+    serviceIdentity: 'animalMarketplace.vendor',
+    requestId: undefined,
+  };
+}
+
+async function resolveAnimalVendorTenant(vendorId: number): Promise<number | null> {
+  const vendor = await withFreshTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({ where: { id: vendorId }, select: { tenant_id: true, role: { select: { name: true } } } }),
+  );
+  if (!vendor || vendor.role.name !== 'VENDOR') {
+    throw createError(403, 'NOT_VENDOR', 'Only vendor accounts can manage animal listings');
+  }
+  return vendor.tenant_id;
+}
+
+export async function getAnimalSellerEligibility(vendorId: number) {
+  const tenantId = await resolveAnimalVendorTenant(vendorId);
+  return withTenantContext(animalVendorContext(tenantId, vendorId), async (dbtx) =>
+    dbtx.animalSellerEligibility.upsert({
+      where: { vendor_id: vendorId },
+      update: {},
+      create: withTenantId({ vendor_id: vendorId, status: 'NOT_APPLIED', requested_categories: [] }),
+    }),
+  );
+}
+
 export async function ensureSellerEligibility(vendorId: number, category: string) {
-  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('animalMarketplace.service'), async (dbtx) => {
+  const tenantId = await resolveAnimalVendorTenant(vendorId);
+  return withTenantContext(animalVendorContext(tenantId, vendorId), async (dbtx) => {
   const prisma = dbtx;
 
   const [eligibility, policy] = await Promise.all([
     prisma.animalSellerEligibility.upsert({
       where: { vendor_id: vendorId },
       update: {},
-      create: { vendor_id: vendorId, status: 'NOT_APPLIED', requested_categories: [normalizeAnimalCategory(category)] },
+      create: withTenantId({ vendor_id: vendorId, status: 'NOT_APPLIED', requested_categories: [normalizeAnimalCategory(category)] }),
     }),
     getActiveAnimalPolicy(),
   ]);
@@ -312,9 +352,8 @@ export async function createAnimalListing(input: {
   metadata?: Record<string, unknown>;
   publish?: boolean;
 }) {
-  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('animalMarketplace.service'), async (dbtx) => {
+  const tenantId = await resolveAnimalVendorTenant(input.vendorId);
+  return withTenantContext(animalVendorContext(tenantId, input.vendorId), async (dbtx) => {
   const prisma = dbtx;
 
   assertAnimalData(input as unknown as Record<string, unknown>);
@@ -393,14 +432,14 @@ export async function createAnimalListing(input: {
     return { product: updatedProduct, animal: created, decision };
   })(dbtx);
 
-  trackEvent({
+  onPostCommit(() => trackEvent({
     userId: input.vendorId,
     vendorId: input.vendorId,
     eventType: 'VIEW',
     entityType: 'animal_listing',
     entityId: input.productId,
     metadata: { action: 'create_animal_listing', category, status: productStatus },
-  }).catch(() => undefined);
+  }).then(() => undefined).catch(() => undefined));
 
   try {
     await prisma.notification.create({ data: withTenantId({ user_id: input.vendorId, type: 'SYSTEM', channel: 'IN_APP', title: 'Animal listing received', body: `Listing status: ${productStatus}. Vendor-provided documents remain unverified until WMPC/admin verification is recorded.`, data: { productId: input.productId, category, documentStatus } }) });
@@ -546,23 +585,35 @@ export async function searchAnimalAssistant(input: {
 }
 
 export async function applyForAnimalSelling(vendorId: number, input: { categories?: string[]; applicationData?: Record<string, unknown> }) {
-  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('animalMarketplace.service'), async (dbtx) => {
-  const prisma = dbtx;
+  const tenantId = await resolveAnimalVendorTenant(vendorId);
+  return withTenantContext(animalVendorContext(tenantId, vendorId), async (dbtx) => {
+    const current = await dbtx.animalSellerEligibility.findUnique({ where: { vendor_id: vendorId } });
+    if (current?.status === 'APPROVED') {
+      throw createError(409, 'ANIMAL_SELLER_ALREADY_APPROVED', 'Your animal seller application is already approved');
+    }
+    if (current?.status === 'PENDING' || current?.status === 'UNDER_REVIEW') {
+      throw createError(409, 'ANIMAL_SELLER_APPLICATION_PENDING', 'Your animal seller application is already under review');
+    }
+    if (current?.status === 'SUSPENDED' || current?.status === 'RESTRICTED') {
+      throw createError(403, 'ANIMAL_SELLER_REAPPLICATION_BLOCKED', 'This animal seller account cannot reapply; contact platform support');
+    }
+    if (current && current.status !== 'NOT_APPLIED' && current.status !== 'REJECTED') {
+      throw createError(409, 'ANIMAL_SELLER_APPLICATION_STATE_INVALID', 'This animal seller application cannot be resubmitted in its current state');
+    }
 
-  const requested = (input.categories ?? ['OTHER']).map(normalizeAnimalCategory);
-  return prisma.animalSellerEligibility.upsert({
-    where: { vendor_id: vendorId },
-    update: { requested_categories: requested, application_data: asJson(input.applicationData), status: 'PENDING' },
-    create: { vendor_id: vendorId, requested_categories: requested, application_data: asJson(input.applicationData), status: 'PENDING' },
+    const requested = (input.categories ?? ['OTHER']).map(normalizeAnimalCategory);
+    return dbtx.animalSellerEligibility.upsert({
+      where: { vendor_id: vendorId },
+      update: { requested_categories: requested, application_data: asJson(input.applicationData), status: 'PENDING' },
+      create: withTenantId({ vendor_id: vendorId, requested_categories: requested, application_data: asJson(input.applicationData), status: 'PENDING' }),
+    });
   });
-  });}
+}
 
 export async function reviewAnimalSeller(actorId: number, vendorId: number, status: string, note?: string, allowedCategories?: string[]) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('animalMarketplace.service'), async (dbtx) => {
+  return withTenantContext(animalPlatformContext(), async (dbtx) => {
   const prisma = dbtx;
 
   if (!ANIMAL_SELLER_STATUSES.includes(status as typeof ANIMAL_SELLER_STATUSES[number])) throw createError(400, 'INVALID_STATUS', 'Invalid animal seller status');
@@ -583,7 +634,7 @@ export async function reviewAnimalSeller(actorId: number, vendorId: number, stat
 export async function reviewAnimalListing(actorId: number, productId: number, status: 'APPROVED' | 'PUBLISHED' | 'SUSPENDED' | 'REJECTED' | 'DRAFT' | 'SOLD' | 'EXPIRED', note?: string) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('animalMarketplace.service'), async (dbtx) => {
+  return withTenantContext(animalPlatformContext(), async (dbtx) => {
   const prisma = dbtx;
 
   const product = await prisma.product.findUnique({ where: { id: productId } });
@@ -599,7 +650,7 @@ export async function reviewAnimalListing(actorId: number, productId: number, st
 export async function upsertAnimalPolicy(actorId: number, data: Record<string, unknown>) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('animalMarketplace.service'), async (dbtx) => {
+  return withTenantContext(animalPlatformContext(), async (dbtx) => {
   const prisma = dbtx;
 
   const before = await getActiveAnimalPolicy();

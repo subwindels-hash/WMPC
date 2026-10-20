@@ -1,7 +1,7 @@
 import { PrismaClient, GatewayName } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import crypto from 'crypto';
-import { withTenantId, withTenantContext, getServiceContext, onPostCommit } from '../config/database.js';
+import { withTenantId, withTenantContext, withFreshTenantContext, getServiceContext, onPostCommit } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { authIdentityContext } from './auth.service.js';
 import { paystackGateway } from './gateways/paystack.gateway.js';
@@ -175,18 +175,41 @@ export async function verifyPayment(userId: number, gateway: GatewayName, refere
 
 // ---- Webhook entry ----
 
+function paymentGatewayWebhookContext(tenantId: number | null): RequestContext {
+  return {
+    tenantId,
+    userId: null,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'paymentGateway.webhook',
+    requestId: undefined,
+  };
+}
+
 export async function handleWebhook(gateway: GatewayName, headers: Record<string, string | undefined>, rawBody: string) {
   const adapter = gateways[gateway];
   if (!adapter) throw createError(400, 'UNSUPPORTED_GATEWAY', 'Unsupported gateway');
 
-  // Module 8: provider webhook verification (may perform provider I/O) is
-  // hoisted outside the tenant-scoped transaction; settlement opens its own
-  // withTenantContext internally.
+  // Provider signature verification is deliberately hoisted outside the tenant-scoped transaction
+  // and before trusting the reference for a privileged lookup. The public
+  // request's X-Tenant-ID is not authoritative.
   const result: VerifyResult | null = await adapter.verifyWebhook(headers, rawBody);
   if (!result) return { handled: false }; // non-payment event
 
   if (result.status === 'SUCCESS' && result.reference) {
-    await settleSuccessfulPayment(0, gateway, result.reference);
+    // The signed provider reference is the credential for this narrow lookup.
+    // Resolve its stored tenant, then force a fresh tenant-scoped settlement
+    // transaction so even a forged ambient request context cannot select scope.
+    const matchedTransaction = await withFreshTenantContext(paymentGatewayWebhookContext(null), (dbtx) =>
+      dbtx.paymentTransaction.findUnique({
+        where: { gateway_gateway_reference: { gateway, gateway_reference: result.reference! } },
+        select: { tenant_id: true },
+      }),
+    );
+    await withFreshTenantContext(
+      paymentGatewayWebhookContext(matchedTransaction?.tenant_id ?? null),
+      () => settleSuccessfulPayment(0, gateway, result.reference!),
+    );
     return { handled: true };
   }
   return { handled: false };

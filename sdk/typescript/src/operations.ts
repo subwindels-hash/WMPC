@@ -2052,6 +2052,11 @@ export class WmpcOperations {
     return this.client.request('/api/v1/bi/scheduled', { method: 'POST', body });
   }
 
+  /** GET /api/v1/blog/admin/posts · operationId: blog_adminListPosts · requires bearer JWT (tenant scoping server-side via RLS) */
+  async blog_adminListPosts(): Promise<unknown> {
+    return this.client.request('/api/v1/blog/admin/posts', { method: 'GET' });
+  }
+
   /** GET /api/v1/blog/categories · operationId: blog_listCategories · public endpoint (no bearer token required) */
   async blog_listCategories(): Promise<unknown> {
     return this.client.request('/api/v1/blog/categories', { method: 'GET' });
@@ -6835,6 +6840,11 @@ export class WmpcOperations {
   /** GET /api/v1/promotions/{id}/validate · operationId: promotion_validateAndApply · requires bearer JWT (tenant scoping server-side via RLS) */
   async promotion_validateAndApply(id: string): Promise<unknown> {
     return this.client.request('/api/v1/promotions/{id}/validate', { method: 'GET', pathParams: { id } });
+  }
+
+  /** GET /api/v1/promotions/mine · operationId: promotion_listMyPromotions · requires bearer JWT (tenant scoping server-side via RLS) */
+  async promotion_listMyPromotions(): Promise<unknown> {
+    return this.client.request('/api/v1/promotions/mine', { method: 'GET' });
   }
 
   /** POST /api/v1/recommendations/assistant · operationId: aiRecommendation_assistant · public endpoint (no bearer token required) */

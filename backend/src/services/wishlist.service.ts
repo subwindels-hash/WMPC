@@ -339,7 +339,7 @@ export async function checkPriceDrops(userId: number) {
   });
 
   if (drops.length) {
-    await withTenantContext(getServiceContext('wishlist.service'), async (dbtx) => {
+    await withTenantContext(wishlistUserContext(tenantId), async (dbtx) => {
       for (const drop of drops) {
         await dbtx.wishlistItem.update({ where: { id: drop.itemId }, data: { notified_price: drop.currentPrice } });
       }

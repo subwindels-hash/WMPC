@@ -1649,6 +1649,10 @@ class WmpcOperations:
         """POST /api/v1/bi/scheduled · operationId: biReporting_createScheduled · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/bi/scheduled", body=body)
 
+    def blog_adminListPosts(self) -> object:
+        """GET /api/v1/blog/admin/posts · operationId: blog_adminListPosts · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/blog/admin/posts")
+
     def blog_listCategories(self) -> object:
         """GET /api/v1/blog/categories · operationId: blog_listCategories · public endpoint (no bearer token required)"""
         return self._client.request("GET", "/api/v1/blog/categories")
@@ -5476,6 +5480,10 @@ class WmpcOperations:
     def promotion_validateAndApply(self, id: str) -> object:
         """GET /api/v1/promotions/{id}/validate · operationId: promotion_validateAndApply · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/promotions/{id}/validate", path_params={"id": id})
+
+    def promotion_listMyPromotions(self) -> object:
+        """GET /api/v1/promotions/mine · operationId: promotion_listMyPromotions · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/promotions/mine")
 
     def aiRecommendation_assistant(self, body: object) -> object:
         """POST /api/v1/recommendations/assistant · operationId: aiRecommendation_assistant · public endpoint (no bearer token required)"""

@@ -26,9 +26,16 @@ function Campaigns() {
   const [items, setItems] = useState<Campaign[]>([]);
   const [draft, setDraft] = useState({ name: '', segment: 'ALL_CUSTOMERS', channel: 'IN_APP', subject: '', body: '' });
 
+  const [loadError, setLoadError] = useState('');
+
   async function load() {
-    const res = await api.get('/campaigns').catch(() => null);
-    if (res?.data?.data) setItems(res.data.data);
+    setLoadError('');
+    try {
+      const res = await api.get('/campaigns');
+      setItems(Array.isArray(res.data?.data) ? res.data.data : []);
+    } catch (e: any) {
+      setLoadError(e?.response?.data?.error?.message || 'Campaigns could not be loaded.');
+    }
   }
   useEffect(() => { load(); }, []);
 
@@ -92,7 +99,12 @@ function Campaigns() {
       </Card>
 
       <Card title="Campaigns">
-        {items.length === 0 ? (
+        {loadError ? (
+          <p role="alert" className="text-sm text-red-700">
+            {loadError}{' '}
+            <button type="button" onClick={() => void load()} className="font-semibold underline">Retry</button>
+          </p>
+        ) : items.length === 0 ? (
           <p className="text-sm text-gray-500">No campaigns yet.</p>
         ) : (
           <div className="space-y-2">

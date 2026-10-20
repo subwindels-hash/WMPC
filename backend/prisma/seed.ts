@@ -61,6 +61,23 @@ async function main() {
     },
   });
 
+  // CONTROL_ADMIN exists in the RoleName enum (migration
+  // 20260816150000_add_control_admin_role) and Super Admin can create such
+  // accounts, but the seed never created the role row or granted it any
+  // permission — on a seed-bootstrapped database `createAdminAccount` then
+  // failed with "Role CONTROL_ADMIN does not exist", and on migrated
+  // databases the account could sign in to a dashboard with zero usable
+  // permissions. Seed it as the read-only operational role its portal copy
+  // describes ("Permission-limited administrative access").
+  const controlAdminRole = await prisma.role.upsert({
+    where: { name: 'CONTROL_ADMIN' },
+    update: {},
+    create: {
+      name: 'CONTROL_ADMIN',
+      description: 'Permission-limited administrative access',
+    },
+  });
+
   const vendorRole = await prisma.role.upsert({
     where: { name: 'VENDOR' },
     update: {},
@@ -196,6 +213,22 @@ async function main() {
     { resource: 'locations', action: 'read' },
   ];
 
+  // CONTROL_ADMIN: read-only operational oversight. No create/update/delete/
+  // manage grants — every mutation route either requires ADMIN/SUPER_ADMIN
+  // roles or a write permission this role does not hold.
+  const controlAdminPermissions = [
+    { resource: 'users', action: 'read' },
+    { resource: 'vendors', action: 'read' },
+    { resource: 'orders', action: 'read' },
+    { resource: 'products', action: 'read' },
+    { resource: 'analytics', action: 'read' },
+    { resource: 'fraud', action: 'read' },
+    { resource: 'admin', action: 'read' },
+    { resource: 'locations', action: 'read' },
+    { resource: 'profile', action: 'read' },
+    { resource: 'profile', action: 'update' },
+  ];
+
   const deliveryPermissions = [
     // Delivery orders
     { resource: 'orders', action: 'read' },
@@ -276,6 +309,24 @@ async function main() {
       update: {},
       create: {
         role_id: deliveryRole.id,
+        resource: perm.resource,
+        action: perm.action,
+      },
+    });
+  }
+
+  for (const perm of controlAdminPermissions) {
+    await prisma.permission.upsert({
+      where: {
+        role_id_resource_action: {
+          role_id: controlAdminRole.id,
+          resource: perm.resource,
+          action: perm.action,
+        },
+      },
+      update: {},
+      create: {
+        role_id: controlAdminRole.id,
         resource: perm.resource,
         action: perm.action,
       },

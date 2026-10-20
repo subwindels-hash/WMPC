@@ -36,7 +36,7 @@ export interface User {
   vendorProfile?: VendorProfile | null;
 }
 
-export type RoleName = 'SUPER_ADMIN' | 'ADMIN' | 'VENDOR' | 'CUSTOMER' | 'DELIVERY';
+export type RoleName = 'SUPER_ADMIN' | 'ADMIN' | 'CONTROL_ADMIN' | 'VENDOR' | 'CUSTOMER' | 'DELIVERY';
 
 export interface VendorProfile {
   id: number;

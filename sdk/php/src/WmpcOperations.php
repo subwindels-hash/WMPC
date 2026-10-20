@@ -2461,6 +2461,12 @@ final class WmpcOperations
         return $this->client->request('POST', '/api/v1/bi/scheduled', body: $body);
     }
 
+    /** GET /api/v1/blog/admin/posts · operationId: blog_adminListPosts · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function blog_adminListPosts(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/blog/admin/posts');
+    }
+
     /** GET /api/v1/blog/categories · operationId: blog_listCategories · public endpoint (no bearer token required) */
     public function blog_listCategories(): mixed
     {
@@ -8201,6 +8207,12 @@ final class WmpcOperations
     public function promotion_validateAndApply(string $id): mixed
     {
         return $this->client->request('GET', '/api/v1/promotions/{id}/validate', ['id' => $id]);
+    }
+
+    /** GET /api/v1/promotions/mine · operationId: promotion_listMyPromotions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function promotion_listMyPromotions(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/promotions/mine');
     }
 
     /** POST /api/v1/recommendations/assistant · operationId: aiRecommendation_assistant · public endpoint (no bearer token required) */
