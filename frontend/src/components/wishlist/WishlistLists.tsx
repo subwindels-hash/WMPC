@@ -164,7 +164,7 @@ export default function WishlistLists() {
                     View
                   </Link>
                 )}
-                <button onClick={() => toggleShare(list)} className="rounded-lg border border-primary-200 px-2.5 py-1.5 text-[11px] font-semibold text-primary-700 hover:bg-primary-50">
+                <button onClick={() => toggleShare(list)} className="rounded-lg border border-primary-200 px-2.5 py-1.5 text-[11px] font-semibold text-primary-700 hover:bg-[#E5E7EB]">
                   {list.is_public ? 'Stop sharing' : 'Share'}
                 </button>
                 <button onClick={() => remove(list)} className="rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-rose-600 hover:bg-rose-50">

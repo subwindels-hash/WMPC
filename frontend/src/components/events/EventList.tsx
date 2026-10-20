@@ -14,7 +14,7 @@ export default function EventList({ events }: { events: EventItem[] }) {
         const soldOut = event.capacity != null && (event.tickets ?? []).reduce((s, t) => s + t.quantity_sold, 0) >= event.capacity;
         return (
           <Link key={event.id} href={`/events/${event.id}`} className="bg-white rounded-2xl border border-gray-200 overflow-hidden hover:shadow-lg transition-shadow">
-            <div className="h-40 bg-gradient-to-br from-primary-500 to-primary-800 relative">
+            <div className="relative h-40 border-b border-[#9CA3AF] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_52%,#A8B0BA_100%)]">
               {event.cover_image_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={event.cover_image_url} alt={event.title} className="w-full h-full object-cover" />

@@ -124,7 +124,7 @@ export default function ExternalGiftCardPayments() {
             <div className="text-gray-500">Hold reasons @ risk {riskScore} + open chargeback: <b>{holds.join(', ') || 'none'}</b> (holdReasons → settlement ON_HOLD)</div>
           </div>
         </div>
-        <div className="border rounded p-4 bg-amber-50 dark:bg-amber-900/10">
+        <div className="border rounded p-4 bg-[#E5E7EB] dark:bg-slate-800/60">
           <h3 className="font-semibold">Webhooks &amp; Ledger</h3>
           <div className="text-xs mt-2 space-y-1">
             <div>Events: payment.created • authorized • captured • failed • refunded • partially_refunded • chargeback.opened • settlement.scheduled/completed/failed — HMAC-signed (signWebhook/verifyWebhook), retry logic, event_id + timestamps.</div>

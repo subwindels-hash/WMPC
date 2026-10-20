@@ -124,7 +124,7 @@ export default function LearningPlatformManager() {
           </div>
           <div className="text-xs mt-2"><b>{ce} CE credits</b> — CeCredit user_id/program_id/credits/hours/expires_at.</div>
         </div>
-        <div className="border rounded p-4 bg-primary-50 dark:bg-primary-900/10">
+        <div className="border rounded p-4 bg-[#E5E7EB] dark:bg-slate-800/60">
           <h4 className="font-semibold text-sm">Certification Eligibility</h4>
           <div className="text-xs mt-2"><b>{eligible ? '✓ ELIGIBLE' : '✗ NOT ELIGIBLE'}</b> — needs ≥80% progress + passed assessment. AiLearningAssistant (AI tutor) reuses AI Copilot Step 137 + Agent OS intent; LearningAnalytics period/enrollments/completion_rate/avg_score.</div>
         </div>

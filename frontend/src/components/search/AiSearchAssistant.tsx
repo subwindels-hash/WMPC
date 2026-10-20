@@ -107,7 +107,7 @@ export default function AiSearchAssistant({ initialQuery = '', autoRun = false }
       <div className="flex items-center gap-2 mb-2">
         <span className="text-xl">✨</span>
         <h2 className="text-sm font-bold text-gray-900">AI Product Assistant</h2>
-        <span className="text-[10px] uppercase tracking-wide text-primary-600 bg-primary-50 px-2 py-0.5 rounded-full">
+        <span className="text-[10px] uppercase tracking-wide text-slate-700 bg-[#E5E7EB] ring-1 ring-slate-300 px-2 py-0.5 rounded-full">
           products &amp; vendors
         </span>
       </div>

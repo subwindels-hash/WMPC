@@ -95,12 +95,12 @@ export default function FoodQuickOrder({ limit = 4 }: { limit?: number }) {
             return (
               <div key={vendor.id} className="flex min-w-[270px] items-center gap-2 md:min-w-0">
                 <Link href={menuHref(vendor)} className="group flex min-w-0 flex-1 items-center gap-2">
-                  <div className="relative h-[73px] w-28 shrink-0 overflow-hidden rounded-lg bg-gradient-to-br from-amber-100 via-orange-50 to-rose-50">
+                  <div className="relative h-[73px] w-28 shrink-0 overflow-hidden rounded-lg border border-[#A8B0BA] bg-[linear-gradient(135deg,#F1F5F9_0%,#E5E7EB_55%,#C0C0C0_100%)]">
                     {vendor.logo ? (
                       <Image src={vendor.logo} alt="" width={112} height={73} className="h-full w-full object-cover" />
                     ) : (
                       <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center text-3xl drop-shadow-sm">
-                        <MarketplaceIcon name="shop" className="h-6 w-6 text-amber-800" />
+                        <MarketplaceIcon name="shop" className="h-6 w-6 text-[#374151]" />
                       </span>
                     )}
                     <span

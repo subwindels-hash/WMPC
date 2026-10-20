@@ -279,7 +279,7 @@ export default function HomepageManager() {
             <div
               key={hp.id}
               className={`rounded-lg border p-4 ${
-                hp.is_active ? 'border-primary-500 bg-primary-50' : 'border-gray-200'
+                hp.is_active ? 'border-slate-500 bg-[#E5E7EB]' : 'border-gray-200'
               }`}
             >
               <div className="flex items-center justify-between gap-2">

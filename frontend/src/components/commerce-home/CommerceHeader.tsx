@@ -137,15 +137,15 @@ export function MobileSearchOverlay({ categories, onClose }: { categories: HomeC
       </div>
       <div className="grid grid-cols-3 gap-2 p-4">
         <button onClick={voice} className={`flex flex-col items-center gap-2 rounded-2xl border border-slate-200 py-4 text-[11px] font-bold ${listening ? 'animate-pulse border-rose-300 bg-rose-50 text-rose-600' : 'text-slate-700'}`}>
-          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-primary-50 text-primary-700"><MarketplaceIcon name="mic" className="h-5 w-5" /></span>
+          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#E5E7EB] text-slate-700 ring-1 ring-slate-300"><MarketplaceIcon name="mic" className="h-5 w-5" /></span>
           {listening ? 'Listening…' : 'Speak'}
         </button>
         <button onClick={() => fileRef.current?.click()} className="flex flex-col items-center gap-2 rounded-2xl border border-slate-200 py-4 text-[11px] font-bold text-slate-700">
-          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-primary-50 text-primary-700"><MarketplaceIcon name="camera" className="h-5 w-5" /></span>
+          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#E5E7EB] text-slate-700 ring-1 ring-slate-300"><MarketplaceIcon name="camera" className="h-5 w-5" /></span>
           Search by image
         </button>
         <button onClick={() => go(new URLSearchParams('ai=1&q=' + encodeURIComponent(query || 'what should I buy today?')))} className="flex flex-col items-center gap-2 rounded-2xl border border-slate-200 py-4 text-[11px] font-bold text-slate-700">
-          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-primary-50 text-primary-700">✨</span>
+          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#E5E7EB] text-slate-700 ring-1 ring-slate-300">✨</span>
           Ask Windels AI
         </button>
       </div>
@@ -153,7 +153,7 @@ export function MobileSearchOverlay({ categories, onClose }: { categories: HomeC
         <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Popular searches</p>
         <div className="mt-2 flex flex-wrap gap-1.5">
           {['phones under ₦300,000', 'office chair', 'solar inverter', 'sneakers', 'wedding photographer'].map(search => (
-            <button key={search} onClick={() => { setQuery(search); }} className="rounded-full bg-slate-100 px-3 py-1.5 text-[11px] font-semibold text-slate-600 hover:bg-primary-100 hover:text-primary-800">{search}</button>
+            <button key={search} onClick={() => { setQuery(search); }} className="rounded-full bg-slate-100 px-3 py-1.5 text-[11px] font-semibold text-slate-600 hover:bg-[#E5E7EB] hover:text-primary-800">{search}</button>
           ))}
         </div>
       </div>
@@ -310,13 +310,13 @@ export default function CommerceHeader({ data, onMenuOpen }: { data: { categorie
               <div className="absolute right-0 top-full z-[85] mt-2 w-60 rounded-xl border border-slate-200 bg-white p-2 shadow-2xl" role="menu">
                 {isAuthenticated ? (
                   <>
-                    {accountLinks.map(([label, href]) => <Link key={label} href={href} role="menuitem" className="block rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-primary-50 hover:text-primary-700">{label}</Link>)}
+                    {accountLinks.map(([label, href]) => <Link key={label} href={href} role="menuitem" className="block rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-[#E5E7EB] hover:text-primary-700">{label}</Link>)}
                     <button onClick={() => { void signOut(); }} className="mt-1 block w-full rounded-lg border-t border-slate-100 px-3 py-2 text-left text-xs font-bold text-rose-600 hover:bg-rose-50">Sign Out</button>
                   </>
                 ) : (
                   <>
-                    <Link href="/login" role="menuitem" className="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-primary-50">Sign in</Link>
-                    <Link href="/register" role="menuitem" className="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-primary-50">Create account</Link>
+                    <Link href="/login" role="menuitem" className="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-[#E5E7EB]">Sign in</Link>
+                    <Link href="/register" role="menuitem" className="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-[#E5E7EB]">Create account</Link>
                   </>
                 )}
               </div>

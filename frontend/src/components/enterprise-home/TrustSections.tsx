@@ -21,7 +21,7 @@ export function ShopWithConfidence() {
       <p className="mx-auto mt-1 max-w-md text-center text-[11px] text-slate-500">Everything you need, from people and businesses you can trust.</p>
       <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {CONFIDENCE.map(item => (
-          <Link key={item.title} href={item.href} className="group rounded-xl border border-slate-100 bg-slate-50/50 p-4 text-center transition hover:-translate-y-0.5 hover:border-primary-300 hover:bg-primary-50/60">
+          <Link key={item.title} href={item.href} className="group rounded-xl border border-slate-100 bg-slate-50/50 p-4 text-center transition hover:-translate-y-0.5 hover:border-slate-400 hover:bg-[#E5E7EB]/70">
             <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-white text-primary-700 shadow-sm ring-1 ring-slate-100 transition group-hover:scale-110"><MarketplaceIcon name={item.icon} className="h-5 w-5" /></span>
             <strong className="mt-2.5 block text-[11px] text-slate-900">{item.title}</strong>
             <span className="mt-0.5 block text-[9px] leading-4 text-slate-500">{item.text}</span>
@@ -50,7 +50,7 @@ export function ShopSafely() {
               <span key={item[1]} className="flex items-center gap-2 rounded-lg bg-white/8 px-3 py-2 text-[10px] font-semibold text-slate-200 ring-1 ring-white/10"><span className="text-emerald-400">{item[0]}</span>{item[1]}</span>
             ))}
           </div>
-          <Link href="/trust-reputation" className="mt-5 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-[11px] font-extrabold text-slate-900 transition hover:bg-primary-50">Learn about buyer protection<MarketplaceIcon name="arrowRight" className="h-4 w-4" /></Link>
+          <Link href="/trust-reputation" className="mt-5 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-[11px] font-extrabold text-slate-900 transition hover:bg-[#E5E7EB]">Learn about buyer protection<MarketplaceIcon name="arrowRight" className="h-4 w-4" /></Link>
         </div>
         <div className="hidden flex-col items-center gap-3 rounded-2xl bg-white/5 p-6 ring-1 ring-white/10 lg:flex">
           <span className="text-4xl">🛡️</span>
@@ -107,7 +107,7 @@ export function ReviewsSection({ reviews, loading }: { reviews: EnterpriseReview
       ) : reviews.length ? (
         <div ref={railRef} className="flex snap-x gap-3 overflow-x-auto pb-1 scroll-smooth">
           {reviews.map(review => (
-            <figure key={review.id} className="min-w-[300px] snap-start rounded-2xl border border-slate-100 bg-gradient-to-b from-white to-primary-50/40 p-4">
+            <figure key={review.id} className="min-w-[300px] snap-start rounded-2xl border border-slate-100 bg-gradient-to-b from-white to-[#E5E7EB]/80 p-4">
               <div className="flex items-center gap-2.5">
                 <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-primary-600 to-primary-700 text-xs font-black text-white">{review.initials}</span>
                 <span className="min-w-0">
@@ -134,7 +134,7 @@ export function DiscoverSection({ items, loading }: { items: EnterpriseDiscoverI
           <h2 className="text-sm font-extrabold text-slate-900">Discover</h2>
           <p className="mt-0.5 text-[10px] text-slate-500">Buying guides, seller stories and marketplace news.</p>
         </div>
-        <Link href="/blog" className="shrink-0 rounded-full border border-primary-200 px-3 py-1.5 text-[10px] font-bold text-primary-700 transition hover:bg-primary-50">Visit the Blog</Link>
+        <Link href="/blog" className="shrink-0 rounded-full border border-primary-200 px-3 py-1.5 text-[10px] font-bold text-primary-700 transition hover:bg-[#E5E7EB]">Visit the Blog</Link>
       </div>
       {loading ? (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{Array.from({ length: 4 }).map((_, index) => <div key={index} className="h-32 animate-pulse rounded-xl bg-slate-100" />)}</div>

@@ -36,10 +36,10 @@ function CountdownDigits({ left }: { left: number }) {
     <span className="flex items-center gap-1" role="timer" aria-label="Flash sale ends in">
       {[[hours, 'H'], [minutes, 'M'], [seconds, 'S']].map(([value, unit], index) => (
         <span key={unit as string} className="flex items-center gap-1">
-          {index > 0 && <span className="font-black text-white">:</span>}
-          <span className="flex min-w-9 flex-col items-center rounded-lg bg-white/15 px-1.5 py-1 backdrop-blur">
-            <b className="text-sm font-black text-white tabular-nums">{pad(value as number)}</b>
-            <span className="text-[7px] font-bold uppercase tracking-wider text-primary-200">{unit}</span>
+          {index > 0 && <span className="font-black text-[#374151]">:</span>}
+          <span className="flex min-w-9 flex-col items-center rounded-lg bg-white/75 px-1.5 py-1 ring-1 ring-slate-400/60 backdrop-blur">
+            <b className="text-sm font-black text-[#1F2937] tabular-nums">{pad(value as number)}</b>
+            <span className="text-[7px] font-bold uppercase tracking-wider text-[#4B5563]">{unit}</span>
           </span>
         </span>
       ))}
@@ -52,24 +52,24 @@ export function FlashSale({ products, loading }: { products: Product[]; loading:
   const endsAt = dealEndsAt(products);
   const left = useCountdown(endsAt);
   return (
-    <section aria-label="Flash sale" className="overflow-hidden rounded-2xl bg-gradient-to-r from-primary-900 via-primary-800 to-primary-900 p-4 text-white shadow-lg sm:p-5">
+    <section aria-label="Flash sale" className="overflow-hidden rounded-2xl border border-[#9CA3AF] bg-[#C0C0C0] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_52%,#A8B0BA_100%)] p-4 text-[#1F2937] shadow-lg sm:p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/15 text-xl backdrop-blur">⚡</span>
+          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/75 text-xl ring-1 ring-slate-400/60 backdrop-blur">⚡</span>
           <div>
             <h2 className="text-lg font-black tracking-tight">FLASH SALE</h2>
-            <p className="text-[10px] text-primary-200">Limited-time prices from flash-sale campaigns</p>
+            <p className="text-[10px] text-[#4B5563]">Limited-time prices from flash-sale campaigns</p>
           </div>
         </div>
         <div className="flex items-center gap-3">
           {left !== null && left > 0 && <CountdownDigits left={left} />}
-          <Link href="/products?deals=1" className="rounded-xl bg-white px-4 py-2.5 text-[11px] font-extrabold text-primary-800 transition hover:bg-primary-50">View All Deals</Link>
+          <Link href="/products?deals=1" className="rounded-xl bg-[#232F3E] px-4 py-2.5 text-[11px] font-extrabold text-white transition hover:bg-[#37475A]">View All Deals</Link>
         </div>
       </div>
       {loading ? <ProductSkeletons count={5} /> : deals.length ? (
         <div className="flex snap-x gap-3 overflow-x-auto pb-1">{deals.map(product => <EnterpriseProductCard key={product.id} product={product} badge={product.flash_sale && Number(product.price) > productPrice(product) ? `SAVE ${Math.round(((Number(product.price) - productPrice(product)) / Number(product.price)) * 100)}%` : 'DEAL'} />)}</div>
       ) : (
-        <div className="rounded-xl bg-white/10 py-12 text-center"><span className="text-3xl">⚡</span><p className="mt-2 text-xs font-bold">No active flash sales right now</p><p className="text-[10px] text-primary-200">Vendors can launch flash-sale campaigns from their dashboard.</p></div>
+        <div className="rounded-xl bg-white/75 py-12 text-center ring-1 ring-slate-400/60"><span className="text-3xl">⚡</span><p className="mt-2 text-xs font-bold">No active flash sales right now</p><p className="text-[10px] text-[#4B5563]">Vendors can launch flash-sale campaigns from their dashboard.</p></div>
       )}
     </section>
   );
@@ -94,7 +94,7 @@ function DealCard({ product }: { product: Product }) {
         <p className="mt-1 text-[9px] font-bold text-slate-500">{remaining != null ? `Only ${remaining} left` : 'In stock'} · {product.vendor?.vendor_profile?.business_name || 'WMPC Vendor'}</p>
         <div className="mt-2 flex gap-2">
           <Link href={`/products/${product.id}`} className="flex-1 rounded-lg bg-primary-700 py-1.5 text-center text-[9px] font-extrabold text-white hover:bg-primary-900" onClick={event => event.stopPropagation()}>Add to Cart</Link>
-          <Link href={`/products/${product.id}`} className="flex-1 rounded-lg border border-primary-200 py-1.5 text-center text-[9px] font-extrabold text-primary-700 hover:bg-primary-50" onClick={event => event.stopPropagation()}>Buy Now</Link>
+          <Link href={`/products/${product.id}`} className="flex-1 rounded-lg border border-primary-200 py-1.5 text-center text-[9px] font-extrabold text-primary-700 hover:bg-[#E5E7EB]" onClick={event => event.stopPropagation()}>Buy Now</Link>
         </div>
       </div>
     </Link>
@@ -127,13 +127,13 @@ export function TrendingNow({ products, searches, loading }: { products: Product
           <h2 className="flex items-center gap-2 text-sm font-extrabold text-slate-900"><span aria-hidden="true">🔥</span>Trending Now</h2>
           <p className="mt-0.5 text-[10px] text-slate-500">Ranked by views, purchases, wishlists and livestream activity.</p>
         </div>
-        <Link href="/products?sort=trending" className="shrink-0 rounded-full border border-primary-200 px-3 py-1.5 text-[10px] font-bold text-primary-700 transition hover:bg-primary-50">See More</Link>
+        <Link href="/products?sort=trending" className="shrink-0 rounded-full border border-primary-200 px-3 py-1.5 text-[10px] font-bold text-primary-700 transition hover:bg-[#E5E7EB]">See More</Link>
       </div>
       {searches.length > 0 && (
         <div className="mb-3 flex flex-wrap items-center gap-1.5">
           <span className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Trending searches</span>
           {searches.slice(0, 6).map(search => (
-            <Link key={search} href={`/search?q=${encodeURIComponent(search)}`} className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-600 transition hover:bg-primary-100 hover:text-primary-800">{search}</Link>
+            <Link key={search} href={`/search?q=${encodeURIComponent(search)}`} className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-600 transition hover:bg-[#E5E7EB] hover:text-primary-800">{search}</Link>
           ))}
         </div>
       )}

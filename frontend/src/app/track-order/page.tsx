@@ -31,11 +31,11 @@ export default function TrackOrderPage() {
 
   return (
     <main className="bg-slate-50 text-slate-900">
-      <section className="bg-gradient-to-br from-primary-950 via-primary-950 to-slate-950 text-white">
+      <section className="border-b border-[#9CA3AF] bg-[#C0C0C0] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_52%,#A8B0BA_100%)] text-[#1F2937]">
         <div className="mx-auto max-w-3xl px-4 py-14 sm:px-6">
-          <p className="text-[11px] font-black uppercase tracking-[0.22em] text-primary-300">Orders</p>
+          <p className="text-[11px] font-black uppercase tracking-[0.22em] text-[#374151]">Orders</p>
           <h1 className="mt-3 text-3xl font-black sm:text-4xl">Track your order</h1>
-          <p className="mt-3 max-w-xl text-sm leading-6 text-slate-300">Enter the order reference from your confirmation email. Signed-in customers get live, item-level tracking for every order.</p>
+          <p className="mt-3 max-w-xl text-sm leading-6 text-[#4B5563]">Enter the order reference from your confirmation email. Signed-in customers get live, item-level tracking for every order.</p>
         </div>
       </section>
       <div className="mx-auto max-w-3xl space-y-6 px-4 py-10 sm:px-6">
@@ -52,7 +52,7 @@ export default function TrackOrderPage() {
             </div>
           )}
           {submitted && !shipment && (
-            <div className="mt-4 rounded-lg bg-primary-50 p-4 text-sm text-primary-900 ring-1 ring-primary-200">
+            <div className="mt-4 rounded-lg border border-[#A8B0BA] bg-[#E5E7EB] p-4 text-sm text-[#1F2937]">
               {isAuthenticated ? (
                 <>We&apos;re locating <strong>{ref}</strong>. View live status in <Link href="/orders" className="font-bold underline">My Orders</Link>.</>
               ) : (

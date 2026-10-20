@@ -36,8 +36,8 @@ const ADMIN_PORTALS = [
 export default function AdminPortalPage() {
   return (
     <main className="relative min-h-screen overflow-hidden bg-slate-950 px-4 py-12 text-white">
-      <div className="pointer-events-none absolute -left-32 top-0 h-80 w-80 rounded-full bg-primary-600/20 blur-3xl" aria-hidden="true" />
-      <div className="pointer-events-none absolute -right-24 bottom-0 h-72 w-72 rounded-full bg-primary-500/10 blur-3xl" aria-hidden="true" />
+      <div className="pointer-events-none absolute -left-32 top-0 h-80 w-80 rounded-full bg-[#C0C0C0]/15 blur-3xl" aria-hidden="true" />
+      <div className="pointer-events-none absolute -right-24 bottom-0 h-72 w-72 rounded-full bg-white/10 blur-3xl" aria-hidden="true" />
 
       <div className="relative mx-auto max-w-5xl">
         <header className="text-center">

@@ -30,10 +30,10 @@ export default function GiftCardsPage() {
       path="/gift-cards"
       actions={
         <>
-          <Link href="/gift-cards/external" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-primary-100">
+          <Link href="/gift-cards/external" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-[#E5E7EB]">
             Browse gift card brands
           </Link>
-          <Link href="/help" className="rounded-lg bg-white/10 px-5 py-2.5 text-xs font-bold text-white ring-1 ring-white/20 transition hover:bg-white/20">
+          <Link href="/help" className="rounded-lg bg-[#232F3E] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[#37475A]">
             Gift card FAQs
           </Link>
         </>
@@ -74,14 +74,14 @@ export default function GiftCardsPage() {
       <CapabilityWorkspaceGate workspace={<GiftCardPlatformManager />} />
 
       <section className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-2xl bg-gradient-to-br from-primary-700 to-primary-900 p-6 text-white">
-          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary-200">Global brands</p>
+        <div className="rounded-2xl border border-[#9CA3AF] bg-[#C0C0C0] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_52%,#A8B0BA_100%)] p-6 text-[#1F2937]">
+          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#374151]">Global brands</p>
           <h2 className="mt-2 text-xl font-extrabold">Gift cards from around the world</h2>
-          <p className="mt-2 max-w-md text-xs leading-5 text-primary-100">
+          <p className="mt-2 max-w-md text-xs leading-5 text-[#4B5563]">
             Browse denominations from connected international brands, delivered digitally and protected by WMPC
             buyer protection.
           </p>
-          <Link href="/gift-cards/external" className="mt-5 inline-flex rounded-lg bg-white px-4 py-2 text-xs font-bold text-primary-800">
+          <Link href="/gift-cards/external" className="mt-5 inline-flex rounded-lg bg-[#232F3E] px-4 py-2 text-xs font-bold text-white">
             Open the gift card marketplace
           </Link>
         </div>

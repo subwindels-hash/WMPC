@@ -26,8 +26,8 @@ export function PopularCategories({ categories, loading = false, dense = false }
     ? 'grid grid-cols-4 gap-x-2 gap-y-4'
     : 'grid grid-cols-4 gap-x-3 gap-y-5 min-[380px]:grid-cols-5 sm:grid-cols-8';
   const circleClass = dense
-    ? 'mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-slate-50 to-primary-50 text-xl ring-1 ring-slate-100 transition group-hover:-translate-y-1 group-hover:ring-primary-300'
-    : 'mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-slate-50 to-primary-50 text-2xl ring-1 ring-slate-100 transition group-hover:-translate-y-1 group-hover:ring-primary-300 sm:h-14 sm:w-14';
+    ? 'mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-slate-50 to-[#E5E7EB] text-xl ring-1 ring-slate-200 transition group-hover:-translate-y-1 group-hover:ring-slate-400'
+    : 'mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-slate-50 to-[#E5E7EB] text-2xl ring-1 ring-slate-200 transition group-hover:-translate-y-1 group-hover:ring-slate-400 sm:h-14 sm:w-14';
   const labelClass = dense
     ? 'mt-1.5 block truncate text-[8px] font-semibold text-slate-700 group-hover:text-primary-700'
     : 'mt-2 block truncate text-[9px] font-semibold text-slate-700 group-hover:text-primary-700';

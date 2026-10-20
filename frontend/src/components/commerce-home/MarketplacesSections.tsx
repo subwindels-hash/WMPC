@@ -16,14 +16,14 @@ export function CommerceServices({ services, loading }: { services: EnterpriseSe
           <h2 className="flex items-center gap-2 text-sm font-extrabold text-slate-900">🛠️ Services You Can Book</h2>
           <p className="mt-0.5 text-[10px] text-slate-500">Cleaning, plumbing, repairs, photography and more from trusted providers.</p>
         </div>
-        <Link href="/services" className="shrink-0 rounded-full border border-primary-200 px-3 py-1.5 text-[10px] font-bold text-primary-700 transition hover:bg-primary-50">Explore Services</Link>
+        <Link href="/services" className="shrink-0 rounded-full border border-primary-200 px-3 py-1.5 text-[10px] font-bold text-primary-700 transition hover:bg-[#E5E7EB]">Explore Services</Link>
       </div>
       {loading ? (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">{Array.from({ length: 6 }).map((_, index) => <div key={index} className="h-32 animate-pulse rounded-xl bg-slate-100" />)}</div>
       ) : services.length ? (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {services.slice(0, 6).map(service => (
-            <Link key={service.id} href={service.id > 0 ? `/products/${service.id}` : '/services'} className="group rounded-xl border border-slate-100 bg-slate-50/60 p-3.5 transition hover:-translate-y-0.5 hover:border-primary-300 hover:bg-primary-50/50">
+            <Link key={service.id} href={service.id > 0 ? `/products/${service.id}` : '/services'} className="group rounded-xl border border-slate-100 bg-slate-50/60 p-3.5 transition hover:-translate-y-0.5 hover:border-slate-400 hover:bg-[#E5E7EB]/70">
               <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-xl shadow-sm ring-1 ring-slate-100">{service.icon}</span>
               <strong className="mt-2 block truncate text-[11px] text-slate-900">{service.name}</strong>
               <span className="mt-0.5 block truncate text-[9px] text-slate-500">{service.provider}{service.location ? ` · ${service.location}` : ''}</span>
@@ -50,14 +50,14 @@ export function CommerceDigital({ loading }: { loading: boolean }) {
           <h2 className="flex items-center gap-2 text-sm font-extrabold text-slate-900">💿 Digital Products</h2>
           <p className="mt-0.5 text-[10px] text-slate-500">Software, courses, templates and AI tools — delivered instantly.</p>
         </div>
-        <Link href="/products?productType=DIGITAL" className="shrink-0 rounded-full border border-primary-200 px-3 py-1.5 text-[10px] font-bold text-primary-700 transition hover:bg-primary-50">Explore Digital</Link>
+        <Link href="/products?productType=DIGITAL" className="shrink-0 rounded-full border border-primary-200 px-3 py-1.5 text-[10px] font-bold text-primary-700 transition hover:bg-[#E5E7EB]">Explore Digital</Link>
       </div>
       {loading ? (
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-8">{Array.from({ length: 8 }).map((_, index) => <div key={index} className="h-20 animate-pulse rounded-xl bg-slate-100" />)}</div>
       ) : (
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-8">
           {items.map(item => (
-            <Link key={item[1]} href={item[2]} className="group flex flex-col items-center gap-1.5 rounded-xl bg-slate-50 px-2 py-3 text-center ring-1 ring-slate-100 transition hover:-translate-y-0.5 hover:bg-primary-50 hover:ring-primary-200">
+            <Link key={item[1]} href={item[2]} className="group flex flex-col items-center gap-1.5 rounded-xl bg-slate-50 px-2 py-3 text-center ring-1 ring-slate-100 transition hover:-translate-y-0.5 hover:bg-[#E5E7EB] hover:ring-slate-300">
               <span className="text-xl">{item[0]}</span>
               <span className="w-full truncate text-[9px] font-bold text-slate-700 group-hover:text-primary-700">{item[1]}</span>
             </Link>
@@ -87,7 +87,7 @@ export function CommerceAgriculture({ products, loading }: { products: Product[]
           <h2 className="flex items-center gap-2 text-sm font-extrabold text-slate-900">🐄 Agriculture &amp; Livestock</h2>
           <p className="mt-0.5 text-[10px] text-slate-500">Farm products from verified sellers, with moderation and compliance checks.</p>
         </div>
-        <Link href="/animal-livestock" className="shrink-0 rounded-full border border-primary-200 px-3 py-1.5 text-[10px] font-bold text-primary-700 transition hover:bg-primary-50">Visit Marketplace</Link>
+        <Link href="/animal-livestock" className="shrink-0 rounded-full border border-primary-200 px-3 py-1.5 text-[10px] font-bold text-primary-700 transition hover:bg-[#E5E7EB]">Visit Marketplace</Link>
       </div>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
         {AGRICULTURE.map(item => (

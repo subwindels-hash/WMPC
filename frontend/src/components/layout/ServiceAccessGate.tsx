@@ -39,10 +39,10 @@ export default function ServiceAccessGate({
       description={description}
       actions={
         <>
-          <Link href={`/login?redirect=${encodeURIComponent(path)}`} className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-primary-100">
+          <Link href={`/login?redirect=${encodeURIComponent(path)}`} className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-[#E5E7EB]">
             Sign in to continue
           </Link>
-          <Link href="/register" className="rounded-lg bg-white/10 px-5 py-2.5 text-xs font-bold text-white ring-1 ring-white/20 transition hover:bg-white/20">
+          <Link href="/register" className="rounded-lg bg-[#232F3E] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[#37475A]">
             Create a free account
           </Link>
         </>

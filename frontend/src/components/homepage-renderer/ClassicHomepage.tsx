@@ -60,10 +60,10 @@ function TemplateHero({ template, config }: { template: HomepageTemplate; config
     return (
       <section className="bg-slate-950 px-4 py-10 sm:px-6" aria-label="Featured promotions">
         <div className="mx-auto grid max-w-7xl gap-4 sm:grid-cols-2">
-          <Link href="/products?deals=1" className="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary-700 to-primary-600 p-8 text-white transition hover:scale-[1.01]">
-            <span className="text-[10px] font-black uppercase tracking-widest text-primary-200">Mega deals</span>
+          <Link href="/products?deals=1" className="group relative overflow-hidden rounded-2xl border border-[#9CA3AF] bg-[#C0C0C0] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_52%,#A8B0BA_100%)] p-8 text-[#1F2937] transition hover:scale-[1.01]">
+            <span className="text-[10px] font-black uppercase tracking-widest text-[#374151]">Mega deals</span>
             <h2 className="mt-2 max-w-xs text-2xl font-black leading-tight sm:text-3xl">Up to 70% off on best deals</h2>
-            <span className="mt-5 inline-flex rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-primary-800">Shop Now <MarketplaceIcon name="arrowRight" className="ml-1 inline h-3.5 w-3.5" /></span>
+            <span className="mt-5 inline-flex rounded-lg bg-[#232F3E] px-5 py-2.5 text-xs font-bold text-white">Shop Now <MarketplaceIcon name="arrowRight" className="ml-1 inline h-3.5 w-3.5" /></span>
             <span className="absolute -bottom-8 -right-8 text-9xl text-white/10 transition group-hover:scale-110">%</span>
           </Link>
           <Link href="/live" className="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-800 to-slate-950 p-8 text-white transition hover:scale-[1.01]">
@@ -93,13 +93,13 @@ function TemplateHero({ template, config }: { template: HomepageTemplate; config
   if (template === 'DEALS') {
     return (
       <section className="px-4 py-8 sm:px-6" aria-label="Flash deals">
-        <div className="mx-auto max-w-7xl overflow-hidden rounded-2xl bg-gradient-to-r from-rose-600 via-rose-500 to-orange-500 p-8 text-white">
+        <div className="mx-auto max-w-7xl overflow-hidden rounded-2xl border border-[#9CA3AF] bg-[#C0C0C0] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_52%,#A8B0BA_100%)] p-8 text-[#1F2937]">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <span className="inline-flex items-center gap-2 rounded-full bg-white/20 px-3 py-1 text-[10px] font-black uppercase tracking-widest"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" /> Flash deals · Ends soon</span>
+              <span className="inline-flex items-center gap-2 rounded-full bg-white/75 px-3 py-1 text-[10px] font-black uppercase tracking-widest ring-1 ring-slate-400/60"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#232F3E]" /> Flash deals · Ends soon</span>
               <h2 className="mt-3 max-w-md text-2xl font-black leading-tight sm:text-3xl">Deals too good to wait for</h2>
             </div>
-            <Link href="/products?deals=1" className="rounded-xl bg-white px-6 py-3 text-xs font-black uppercase tracking-wide text-rose-600 shadow-lg transition hover:-translate-y-0.5">Shop the sale</Link>
+            <Link href="/products?deals=1" className="rounded-xl bg-[#232F3E] px-6 py-3 text-xs font-black uppercase tracking-wide text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-[#37475A]">Shop the sale</Link>
           </div>
         </div>
       </section>
@@ -108,11 +108,11 @@ function TemplateHero({ template, config }: { template: HomepageTemplate; config
   // CLASSIC
   return (
     <section className="px-4 py-8 sm:px-6" aria-label="Welcome">
-      <div className="relative mx-auto max-w-7xl overflow-hidden rounded-2xl bg-gradient-to-r from-primary-800 via-primary-700 to-primary-600 p-8 text-white shadow-lg sm:p-12">
-        <p className="text-[10px] font-black uppercase tracking-[0.25em] text-primary-200">Shop. Sell. Succeed.</p>
+      <div className="relative mx-auto max-w-7xl overflow-hidden rounded-2xl border border-[#9CA3AF] bg-[#C0C0C0] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_52%,#A8B0BA_100%)] p-8 text-[#1F2937] shadow-lg sm:p-12">
+        <p className="text-[10px] font-black uppercase tracking-[0.25em] text-[#374151]">Shop. Sell. Succeed.</p>
         <h1 className="mt-3 max-w-2xl text-3xl font-black leading-tight sm:text-4xl">{heading}</h1>
-        <p className="mt-3 max-w-lg text-sm text-primary-100">{sub}</p>
-        <Link href="/products" className="mt-6 inline-flex rounded-lg bg-white px-6 py-3 text-xs font-bold text-primary-800 shadow transition hover:-translate-y-0.5">Shop Now</Link>
+        <p className="mt-3 max-w-lg text-sm text-[#4B5563]">{sub}</p>
+        <Link href="/products" className="mt-6 inline-flex rounded-lg bg-[#232F3E] px-6 py-3 text-xs font-bold text-white shadow transition hover:-translate-y-0.5 hover:bg-[#37475A]">Shop Now</Link>
         <span className="pointer-events-none absolute -bottom-16 -right-10 text-[11rem] text-white/10">W</span>
       </div>
     </section>

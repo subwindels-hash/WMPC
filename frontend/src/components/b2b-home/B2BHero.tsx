@@ -73,14 +73,14 @@ export function B2BHero({ config, loading = false }: { config?: B2BHeroConfig; l
   }
 
   return (
-    <section className="relative flex flex-col overflow-hidden rounded-xl bg-[#ffe9d7]" aria-roledescription="carousel" aria-label="Marketplace campaigns" onMouseEnter={() => setPaused(true)} onFocusCapture={() => setPaused(true)} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+    <section className="relative flex flex-col overflow-hidden rounded-xl border border-[#9CA3AF] bg-[#C0C0C0] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_52%,#A8B0BA_100%)]" aria-roledescription="carousel" aria-label="Marketplace campaigns" onMouseEnter={() => setPaused(true)} onFocusCapture={() => setPaused(true)} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       <Image src={slide.image} alt={`${slide.heading} — WMPC marketplace promotion`} fill priority sizes="(max-width: 1024px) 100vw, 760px" className="object-cover object-center opacity-60 sm:opacity-100" />
-      <div className="absolute inset-0 bg-gradient-to-r from-[#fff0df] via-[#fff0df]/85 to-transparent sm:via-[#fff0df]/40" />
+      <div className="absolute inset-0 bg-gradient-to-r from-[#E5E7EB]/95 via-[#C0C0C0]/85 to-transparent sm:via-[#C0C0C0]/45" />
       <div className="relative z-10 flex min-h-[240px] flex-1 flex-col justify-center px-6 pb-9 pr-14 pt-8 sm:px-8 sm:py-7">
         <div className="min-w-0 max-w-full sm:max-w-[320px]">
-          <p className="break-words text-[10px] font-black uppercase tracking-[0.16em] text-orange-800">{slide.eyebrow}</p>
-          <h1 className="mt-2 break-words text-lg font-extrabold leading-[1.2] tracking-tight text-[#51250d] sm:text-2xl">{slide.heading}</h1>
-          <p className="mt-3 max-w-full break-words text-xs leading-5 text-[#70432a] sm:max-w-[250px]">{slide.description}</p>
+          <p className="break-words text-[10px] font-black uppercase tracking-[0.16em] text-[#374151]">{slide.eyebrow}</p>
+          <h1 className="mt-2 break-words text-lg font-extrabold leading-[1.2] tracking-tight text-[#1F2937] sm:text-2xl">{slide.heading}</h1>
+          <p className="mt-3 max-w-full break-words text-xs leading-5 text-[#4B5563] sm:max-w-[250px]">{slide.description}</p>
           <Link href={slide.ctaUrl} className="mt-5 inline-flex max-w-full items-center gap-2 rounded-full bg-[#c54300] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[#d94300]">{slide.ctaText}<MarketplaceIcon name="arrowRight" className="h-4 w-4" /></Link>
         </div>
       </div>
@@ -106,7 +106,7 @@ const QUICK_LINKS = [
 export function QuickLinks() {
   return (
     <section aria-label="Quick marketplace links" className="grid grid-cols-2 gap-3 rounded-xl border border-neutral-200 bg-white p-3 sm:grid-cols-3 lg:grid-cols-5">
-      {QUICK_LINKS.map(({ icon, title, text, href }) => <Link key={title} href={href} className="group flex items-center gap-3 rounded-lg p-2 transition hover:bg-orange-50"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-orange-700"><MarketplaceIcon name={icon} className="h-5 w-5" /></span><div><h2 className="text-xs font-bold group-hover:text-orange-700">{title}</h2><p className="mt-1 text-[10px] text-neutral-500">{text}</p></div></Link>)}
+      {QUICK_LINKS.map(({ icon, title, text, href }) => <Link key={title} href={href} className="group flex items-center gap-3 rounded-lg p-2 transition hover:bg-[#E5E7EB]"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#A8B0BA] bg-[#E5E7EB] text-[#374151]"><MarketplaceIcon name={icon} className="h-5 w-5" /></span><div><h2 className="text-xs font-bold group-hover:text-[#232F3E]">{title}</h2><p className="mt-1 text-[10px] text-neutral-500">{text}</p></div></Link>)}
     </section>
   );
 }
@@ -119,14 +119,14 @@ export function CategoriesForYou({ categories, loading }: { categories: HomeCate
           <h2 className="text-sm font-extrabold text-slate-900">Categories for You</h2>
           <p className="mt-0.5 text-[10px] text-slate-500">Browse published marketplace departments.</p>
         </div>
-        <Link href="/products" className="shrink-0 rounded-full border border-primary-200 px-3 py-1.5 text-[10px] font-bold text-primary-700 transition hover:bg-primary-50">All Categories</Link>
+        <Link href="/products" className="shrink-0 rounded-full border border-primary-200 px-3 py-1.5 text-[10px] font-bold text-primary-700 transition hover:bg-[#E5E7EB]">All Categories</Link>
       </div>
       {loading ? (
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-8">{Array.from({ length: 16 }).map((_, index) => <div key={index} className="h-20 animate-pulse rounded-xl bg-slate-100" />)}</div>
       ) : categories.length ? (
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-8">
           {categories.slice(0, 16).map((category, index) => (
-            <Link key={category.id} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} className={`group rounded-xl p-3 text-center ring-1 ring-slate-100 transition hover:-translate-y-0.5 hover:shadow-md ${index % 2 ? 'bg-gradient-to-b from-slate-50 to-primary-50/60' : 'bg-gradient-to-b from-primary-50/60 to-slate-50'}`}>
+            <Link key={category.id} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} className={`group rounded-xl p-3 text-center ring-1 ring-slate-100 transition hover:-translate-y-0.5 hover:shadow-md ${index % 2 ? 'bg-gradient-to-b from-slate-50 to-[#E5E7EB]/80' : 'bg-gradient-to-b from-[#E5E7EB]/80 to-slate-50'}`}>
               <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-white text-xl shadow-sm ring-1 ring-slate-100 transition group-hover:scale-110">{category.icon || '◈'}</span>
               <strong className="mt-1.5 block truncate text-[9px] font-bold text-slate-800 group-hover:text-primary-700">{category.name}</strong>
               <span className="text-[8px] text-slate-400">Explore category</span>

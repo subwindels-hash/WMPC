@@ -395,7 +395,7 @@ function SmmPanel() {
             )}
 
             {tab === 'single' && quote && (
-              <div className="mt-4 rounded-lg bg-primary-50 p-4 text-sm">
+              <div className="mt-4 rounded-lg border border-[#A8B0BA] bg-[#E5E7EB] p-4 text-sm text-[#1F2937]">
                 <p className="font-medium text-gray-900">{quote.serviceName}</p>
                 <p className="text-gray-700">
                   {quote.quantity.toLocaleString()} units × {formatNaira(quote.rate)}/1,000

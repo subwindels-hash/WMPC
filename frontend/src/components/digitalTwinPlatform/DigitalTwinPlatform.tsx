@@ -62,7 +62,7 @@ export default function DigitalTwinPlatform() {
           <div className="text-gray-500 text-xs mt-1">Replays: {replays.length} — replayWindow validates ≤90-day windows; failureProbability thresholds; historical replay + operational dashboards feed Step 190 Command Center.</div>
         </div>
       </div>
-      <div className="border rounded p-4 bg-primary-50 dark:bg-primary-900/10">
+      <div className="border rounded p-4 bg-[#E5E7EB] dark:bg-slate-800/60">
         <h4 className="font-semibold text-sm">Batch 2 — Node Status Grid &amp; Failure Probability</h4>
         <div className="mt-2 grid grid-cols-3 gap-1 text-xs">
           {[{ n: 'orders', s: 'HEALTHY' }, { n: 'payments', s: 'HEALTHY' }, { n: 'logistics', s: 'DEGRADED' }].map(x => (

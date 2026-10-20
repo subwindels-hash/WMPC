@@ -105,7 +105,7 @@ export default function EdgeOfflineManager() {
         </div>
       </div>
       <div className="grid md:grid-cols-3 gap-4">
-        <div className="border rounded p-4 bg-amber-50 dark:bg-amber-900/10">
+        <div className="border rounded p-4 bg-[#E5E7EB] dark:bg-slate-800/60">
           <h4 className="font-semibold text-sm">Conflict Resolution (policy: {conflictPolicy})</h4>
           <select className="border rounded p-2 mt-2 text-xs" value={conflictPolicy} onChange={e => setConflictPolicy(e.target.value)}>{['LOCAL_WINS','REMOTE_WINS','MERGE','MANUAL'].map(t => <option key={t} value={t}>{t}</option>)}</select>
           <div className="text-xs mt-2">local {JSON.stringify({ quantity: 10, price: 500 })} vs remote {JSON.stringify({ quantity: 7, price: 550 })} → <b>{cr.resolution}</b>{cr.needsManual ? ' ⚠ manual review' : ` → ${JSON.stringify(cr.payload)}`}</div>

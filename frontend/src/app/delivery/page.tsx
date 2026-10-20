@@ -20,8 +20,8 @@ export default function DeliveryPage() {
       path="/delivery"
       actions={
         <>
-          <Link href="/track-order" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-primary-100">Track an order</Link>
-          <Link href="/delivery/login" className="rounded-lg bg-white/10 px-5 py-2.5 text-xs font-bold text-white ring-1 ring-white/20 transition hover:bg-white/20">Courier sign in</Link>
+          <Link href="/track-order" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-[#E5E7EB]">Track an order</Link>
+          <Link href="/delivery/login" className="rounded-lg bg-[#232F3E] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[#37475A]">Courier sign in</Link>
         </>
       }
     >
@@ -77,7 +77,7 @@ export default function DeliveryPage() {
           </p>
         </div>
         <div className="mt-4 flex flex-wrap gap-2 sm:mt-0">
-          <Link href="/contact" className="rounded-lg bg-white px-4 py-2 text-xs font-bold text-slate-950 hover:bg-primary-100">Talk to logistics</Link>
+          <Link href="/contact" className="rounded-lg bg-white px-4 py-2 text-xs font-bold text-slate-950 hover:bg-[#E5E7EB]">Talk to logistics</Link>
           <Link href="/services" className="rounded-lg bg-primary-600 px-4 py-2 text-xs font-bold text-white hover:bg-primary-700">Browse services</Link>
         </div>
       </section>

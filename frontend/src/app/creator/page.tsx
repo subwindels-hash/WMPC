@@ -140,15 +140,15 @@ export default function CreatorPage() {
       eyebrow="Sell & Grow · Creator economy"
       actions={
         isCreator ? (
-          <Link href="/vendor/products/new" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-primary-100">
+          <Link href="/vendor/products/new" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-[#E5E7EB]">
             Publish a digital product
           </Link>
         ) : (
           <>
-            <Link href={isAuthenticated ? '/sell' : '/register'} className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-primary-100">
+            <Link href={isAuthenticated ? '/sell' : '/register'} className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-[#E5E7EB]">
               {isAuthenticated ? 'Open a creator store' : 'Become a creator'}
             </Link>
-            <Link href="/learning" className="rounded-lg bg-white/10 px-5 py-2.5 text-xs font-bold text-white ring-1 ring-white/20 transition hover:bg-white/20">
+            <Link href="/learning" className="rounded-lg bg-[#232F3E] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[#37475A]">
               Explore learning
             </Link>
           </>
@@ -168,9 +168,9 @@ export default function CreatorPage() {
               get paid on every sale, and let WMPC handle delivery, licensing and buyer protection.
             </p>
             {isAuthenticated && (
-              <div className="mt-4 rounded-xl border border-primary-200 bg-primary-50/70 px-4 py-3">
-                <p className="text-xs font-extrabold text-primary-900">A creator store is required</p>
-                <p className="mt-1 text-[11px] leading-5 text-primary-800">
+              <div className="mt-4 rounded-xl border border-[#A8B0BA] bg-[#E5E7EB] px-4 py-3">
+                <p className="text-xs font-extrabold text-[#1F2937]">A creator store is required</p>
+                <p className="mt-1 text-[11px] leading-5 text-[#374151]">
                   Review the seller requirements and complete store onboarding to access the publishing workspace.
                 </p>
                 <Link href="/sell" className="mt-3 inline-flex rounded-lg bg-primary-700 px-4 py-2 text-xs font-bold text-white hover:bg-primary-700">
@@ -204,7 +204,7 @@ export default function CreatorPage() {
                 <p className="text-xs font-extrabold">Creator payouts</p>
                 <p className="mt-0.5 text-[11px] text-slate-300">Sales settle to your seller balance after delivery, with a full statement per product.</p>
               </div>
-              <Link href="/sell" className="rounded-lg bg-white px-4 py-2 text-xs font-bold text-slate-950 hover:bg-primary-100">Start selling</Link>
+              <Link href="/sell" className="rounded-lg bg-white px-4 py-2 text-xs font-bold text-slate-950 hover:bg-[#E5E7EB]">Start selling</Link>
             </div>
           </section>
         </>

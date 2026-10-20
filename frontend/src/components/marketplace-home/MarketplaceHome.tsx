@@ -24,7 +24,7 @@ import { useMarketplaceHome } from './useMarketplaceHome';
 import type { MarketplaceHomepageConfig } from './types';
 
 function MobileSubscriptionPromo() {
-  return <section className="relative overflow-hidden rounded-xl bg-gradient-to-br from-primary-700 to-primary-950 p-5 text-white xl:hidden"><p className="text-[9px] font-bold uppercase tracking-widest text-primary-200">Vendor subscriptions</p><h2 className="mt-2 text-2xl font-black leading-tight">Support. Save. Succeed.</h2><p className="mt-2 max-w-xs text-xs leading-5 text-primary-100">Subscribe to your favorite vendors and unlock exclusive products, discounts and community perks.</p><Link href="/subscriptions" className="mt-4 inline-flex rounded-lg bg-white px-4 py-2 text-[10px] font-bold text-primary-800">Explore Subscriptions</Link><span className="absolute -bottom-4 right-4 text-8xl text-primary-300/60">♛</span></section>;
+  return <section className="relative overflow-hidden rounded-xl border border-[#9CA3AF] bg-[#C0C0C0] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_52%,#A8B0BA_100%)] p-5 text-[#1F2937] xl:hidden"><p className="text-[9px] font-bold uppercase tracking-widest text-[#374151]">Vendor subscriptions</p><h2 className="mt-2 text-2xl font-black leading-tight">Support. Save. Succeed.</h2><p className="mt-2 max-w-xs text-xs leading-5 text-[#4B5563]">Subscribe to your favorite vendors and unlock exclusive products, discounts and community perks.</p><Link href="/subscriptions" className="mt-4 inline-flex rounded-lg bg-[#232F3E] px-4 py-2 text-[10px] font-bold text-white hover:bg-[#37475A]">Explore Subscriptions</Link><span className="absolute -bottom-4 right-4 text-8xl text-white/35">♛</span></section>;
 }
 
 export default function MarketplaceHome() {

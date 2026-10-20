@@ -136,7 +136,7 @@ export function MarketplaceSearch({ categories, compact = false }: { categories:
                 key={vendor.id}
                 href={vendor.store_url || `/stores/${vendor.id}`}
                 onClick={() => setFocused(false)}
-                className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-800 hover:bg-primary-50 hover:text-primary-800"
+                className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-800 hover:bg-[#E5E7EB] hover:text-primary-800"
               >
                 <span className="truncate">🏪 {vendor.label}{vendor.is_verified ? ' · ✓ Verified' : ''}</span>
                 <span className="shrink-0 text-[10px] font-bold text-primary-700">Visit store →</span>

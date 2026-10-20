@@ -152,7 +152,7 @@ export default function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
               flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium
               transition-colors duration-200
               ${isActive(item.href)
-                ? 'bg-primary-50 text-primary-700'
+                ? 'bg-[#E5E7EB] text-slate-800 ring-1 ring-slate-300'
                 : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
               }
             `}

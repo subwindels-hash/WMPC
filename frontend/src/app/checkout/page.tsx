@@ -208,7 +208,7 @@ function Checkout() {
                   key={pm.value}
                   onClick={() => setPaymentMethod(pm.value)}
                   className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition ${
-                    paymentMethod === pm.value ? 'border-primary-500 bg-primary-50 ring-1 ring-primary-300' : 'border-slate-200 hover:border-primary-300'
+                    paymentMethod === pm.value ? 'border-slate-500 bg-[#E5E7EB] ring-1 ring-slate-400' : 'border-slate-200 hover:border-primary-300'
                   }`}
                 >
                   <span className="text-xl" aria-hidden="true">{pm.icon}</span>

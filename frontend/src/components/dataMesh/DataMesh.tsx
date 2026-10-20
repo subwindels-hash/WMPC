@@ -50,7 +50,7 @@ export default function DataMesh() {
           </div>
         </div>
       </div>
-      <div className="border rounded p-4 bg-primary-50 dark:bg-primary-900/10">
+      <div className="border rounded p-4 bg-[#E5E7EB] dark:bg-slate-800/60">
         <h4 className="font-semibold text-sm">Batch 2 — Data Product Catalog &amp; Contract Compliance</h4>
         <div className="text-xs mt-2 space-y-1">
           <div>Catalog: {products.length} data product(s) — schema JSON + quality + owner per product (domain-owned, data mesh)</div>

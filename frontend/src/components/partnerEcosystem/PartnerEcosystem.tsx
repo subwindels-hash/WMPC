@@ -45,7 +45,7 @@ export default function PartnerEcosystem() {
           {partners.length === 0 && <div className="text-gray-500">PartnerAccount (10 types) + PartnerCertification BRONZE→PLATINUM. partnerTier(share, certified, months) → {tier}. Revenue share: ₦100k gross at {share}% → partner <b>₦{rs.due}</b>, platform <b>₦{rs.netToPlatform}</b> (revenueShareDue). certificationStatus VALID/EXPIRING/EXPIRED; partnerHealth HEALTHY/DEGRADED/INACTIVE.</div>}
         </div>
       </div>
-      <div className="border rounded p-4 bg-primary-50 dark:bg-primary-900/10">
+      <div className="border rounded p-4 bg-[#E5E7EB] dark:bg-slate-800/60">
         <h4 className="font-semibold text-sm">Batch 2 — Certification Expiry &amp; Tier Badges</h4>
         <div className="text-xs mt-2 space-y-1">
           <div>Tier for {share}% share / certified / 8 months → <b>{tier}</b> (partnerTier: BRONZE→SILVER→GOLD→PLATINUM)</div>

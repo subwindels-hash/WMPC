@@ -167,14 +167,14 @@ export function ShopWithPhoto() {
           <p className="mt-2 max-w-md text-xs leading-5 text-slate-500">See something you like? Upload a photo and find similar products instantly — exact matches, similar styles and cheaper alternatives from local and international sellers.</p>
           <div className="mt-4 flex flex-wrap gap-2">
             <button onClick={() => fileRef.current?.click()} disabled={busy} className="rounded-xl bg-primary-700 px-5 py-2.5 text-xs font-extrabold text-white transition hover:bg-primary-900 disabled:opacity-60">{busy ? 'Analyzing…' : 'Upload Image'}</button>
-            <Link href="/search?image=1" className="rounded-xl border-2 border-primary-200 px-5 py-2.5 text-xs font-extrabold text-primary-700 transition hover:bg-primary-50">Try Image Search</Link>
+            <Link href="/search?image=1" className="rounded-xl border-2 border-primary-200 px-5 py-2.5 text-xs font-extrabold text-primary-700 transition hover:bg-[#E5E7EB]">Try Image Search</Link>
           </div>
           <p className="mt-2.5 text-[9px] text-slate-600">Drag &amp; drop, paste, or capture with your camera — AI visual matching finds the listing.</p>
         </div>
         <div className="flex items-center justify-center gap-3">
-          <span className="flex h-20 w-20 rotate-6 items-center justify-center rounded-2xl bg-gradient-to-br from-primary-100 to-primary-100 text-4xl shadow-sm">👟</span>
-          <span className="flex h-24 w-24 -rotate-3 items-center justify-center rounded-2xl bg-gradient-to-br from-primary-100 to-primary-100 text-5xl shadow-sm">📷</span>
-          <span className="flex h-20 w-20 rotate-3 items-center justify-center rounded-2xl bg-gradient-to-br from-slate-100 to-primary-100 text-4xl shadow-sm">🛍️</span>
+          <span className="flex h-20 w-20 rotate-6 items-center justify-center rounded-2xl bg-gradient-to-br from-[#F1F5F9] to-[#C0C0C0] text-4xl shadow-sm">👟</span>
+          <span className="flex h-24 w-24 -rotate-3 items-center justify-center rounded-2xl bg-gradient-to-br from-[#F1F5F9] to-[#C0C0C0] text-5xl shadow-sm">📷</span>
+          <span className="flex h-20 w-20 rotate-3 items-center justify-center rounded-2xl bg-gradient-to-br from-slate-100 to-[#E5E7EB] text-4xl shadow-sm">🛍️</span>
         </div>
       </div>
       <input ref={fileRef} type="file" accept="image/*" capture="environment" onChange={image} className="hidden" />
@@ -233,7 +233,7 @@ export function Inspiration({ items, loading }: { items: InspirationCard[]; load
           <h2 className="text-sm font-extrabold text-slate-900">Explore Product Inspiration</h2>
           <p className="mt-0.5 text-[10px] text-slate-500">Curated ideas for your home, business and next purchase.</p>
         </div>
-        <Link href="/blog" className="shrink-0 rounded-full border border-primary-200 px-3 py-1.5 text-[10px] font-bold text-primary-700 transition hover:bg-primary-50">More Inspiration</Link>
+        <Link href="/blog" className="shrink-0 rounded-full border border-primary-200 px-3 py-1.5 text-[10px] font-bold text-primary-700 transition hover:bg-[#E5E7EB]">More Inspiration</Link>
       </div>
       {loading ? (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">{Array.from({ length: 6 }).map((_, index) => <div key={index} className="h-28 animate-pulse rounded-xl bg-slate-100" />)}</div>
@@ -270,7 +270,7 @@ export function FrequentlySearched({ searches, loading }: { searches: string[]; 
       ) : searches.length ? (
         <div className="flex flex-wrap gap-2">
           {searches.slice(0, 12).map(search => (
-            <Link key={search} href={`/search?q=${encodeURIComponent(search)}`} className="rounded-full bg-slate-100 px-3.5 py-2 text-[11px] font-semibold text-slate-600 transition hover:bg-primary-100 hover:text-primary-800">{search}</Link>
+            <Link key={search} href={`/search?q=${encodeURIComponent(search)}`} className="rounded-full bg-slate-100 px-3.5 py-2 text-[11px] font-semibold text-slate-600 transition hover:bg-[#E5E7EB] hover:text-primary-800">{search}</Link>
           ))}
         </div>
       ) : <div className="rounded-xl bg-slate-50 py-10 text-center text-xs text-slate-500">Search terms will appear as marketplace analytics collect.</div>}
@@ -321,7 +321,7 @@ export function AppPromo() {
           <h2 className="mt-2 text-2xl font-black tracking-tight">Take the Marketplace With You</h2>
           <p className="mt-2 max-w-md text-xs leading-5 text-slate-300">Live shopping alerts, order tracking, image &amp; voice search and secure mobile payments — all on your phone.</p>
           <div className="mt-5 flex flex-wrap gap-3">
-            <span className="rounded-xl bg-white px-5 py-3 text-xs font-extrabold text-slate-900 shadow-lg transition hover:bg-primary-50">Download for Android</span>
+            <span className="rounded-xl bg-white px-5 py-3 text-xs font-extrabold text-slate-900 shadow-lg transition hover:bg-[#E5E7EB]">Download for Android</span>
             <span className="rounded-xl border-2 border-white/40 px-5 py-3 text-xs font-extrabold text-white backdrop-blur transition hover:bg-white/10">Download for iOS</span>
           </div>
         </div>

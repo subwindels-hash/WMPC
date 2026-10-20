@@ -82,7 +82,7 @@ export default function AffiliateDashboard() {
       <div className="bg-white rounded-xl border border-gray-200 p-5">
         <div className="mb-4 flex items-start justify-between gap-3">
           <div><h3 className="font-semibold text-gray-900">Affiliate marketplace</h3><p className="mt-1 text-xs text-gray-500">Only active products approved for affiliate promotion are listed.</p></div>
-          <span className="rounded-full bg-orange-50 px-2.5 py-1 text-xs font-semibold text-orange-800">{products.length} products</span>
+          <span className="rounded-full border border-[#A8B0BA] bg-[#E5E7EB] px-2.5 py-1 text-xs font-semibold text-slate-700">{products.length} products</span>
         </div>
         {products.length === 0 ? <p className="text-sm text-gray-500">There are no approved products available right now.</p> : <div className="grid gap-3 md:grid-cols-2">
           {products.map(product => {

@@ -44,7 +44,7 @@ function CurrencySelector() {
       {open && (
         <div className="absolute right-0 top-full z-[80] mt-1 max-h-72 w-36 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xl">
           {CURRENCIES.map(currency => (
-            <button key={currency.code} onClick={() => { saveCurrency(currency.code); setOpen(false); }} className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-xs font-semibold ${currency.code === code ? 'bg-primary-50 text-primary-700' : 'text-slate-700 hover:bg-slate-50'}`}>
+            <button key={currency.code} onClick={() => { saveCurrency(currency.code); setOpen(false); }} className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-xs font-semibold ${currency.code === code ? 'bg-[#E5E7EB] text-slate-800 ring-1 ring-slate-300' : 'text-slate-700 hover:bg-slate-50'}`}>
               <span>{currency.symbol}</span>
               <span>{currency.code}</span>
             </button>
@@ -77,7 +77,7 @@ function LanguageSelector() {
       {open && (
         <div className="absolute right-0 top-full z-[80] mt-1 w-44 rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xl">
           {LANGUAGES.map(language => (
-            <button key={language.code} onClick={() => { saveLanguage(language.code); setOpen(false); }} className={`block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold ${language.code === code ? 'bg-primary-50 text-primary-700' : 'text-slate-700 hover:bg-slate-50'}`}>{language.label}</button>
+            <button key={language.code} onClick={() => { saveLanguage(language.code); setOpen(false); }} className={`block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold ${language.code === code ? 'bg-[#E5E7EB] text-slate-800 ring-1 ring-slate-300' : 'text-slate-700 hover:bg-slate-50'}`}>{language.label}</button>
           ))}
         </div>
       )}
@@ -146,7 +146,7 @@ export function SourcingSearch({ compact = false }: { compact?: boolean }) {
         <button type="button" onClick={() => fileRef.current?.click()} disabled={imageBusy} title="Search by image" aria-label="Search by image" className={`flex ${compact ? 'w-10' : 'w-12'} items-center justify-center text-slate-500 transition hover:text-primary-700`}>{imageBusy ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-primary-200 border-t-primary-700" /> : <MarketplaceIcon name="camera" className="h-5 w-5" />}</button>
         <button type="button" onClick={voice} title="Search by voice" aria-label="Search by voice" className={`flex ${compact ? 'w-10' : 'w-12'} items-center justify-center transition ${listening ? 'animate-pulse text-rose-600' : 'text-slate-500 hover:text-primary-700'}`}><MarketplaceIcon name="mic" className="h-5 w-5" /></button>
         {!compact && (
-          <button type="button" onClick={() => router.push('/search?ai=1')} title="Ask Windels AI" aria-label="Ask Windels AI" className="flex items-center gap-1.5 border-l border-slate-100 bg-primary-50/60 px-3.5 text-xs font-bold text-primary-700 transition hover:bg-primary-100"><span aria-hidden="true">✨</span><span className="hidden xl:inline">Ask Windels AI</span></button>
+          <button type="button" onClick={() => router.push('/search?ai=1')} title="Ask Windels AI" aria-label="Ask Windels AI" className="flex items-center gap-1.5 border-l border-slate-100 bg-[#E5E7EB] px-3.5 text-xs font-bold text-primary-700 transition hover:bg-[#E5E7EB]"><span aria-hidden="true">✨</span><span className="hidden xl:inline">Ask Windels AI</span></button>
         )}
         <button type="submit" aria-label="Search" className={`flex ${compact ? 'w-12' : 'w-14'} items-center justify-center bg-primary-700 text-white transition hover:bg-primary-900`}><MarketplaceIcon name="search" /></button>
       </form>
@@ -185,7 +185,7 @@ export default function SourcingHeader({ onMenuOpen }: { onMenuOpen?: () => void
           <span className="hidden xl:block"><LanguageSelector /></span>
           <span className="hidden xl:block"><CurrencySelector /></span>
           <Link href="/customer-care" className="hidden rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 lg:block">Help</Link>
-          <Link href="/vendor" className="hidden rounded-lg px-2 py-1.5 text-xs font-bold text-primary-700 hover:bg-primary-50 lg:block">Become a Seller</Link>
+          <Link href="/vendor" className="hidden rounded-lg px-2 py-1.5 text-xs font-bold text-primary-700 hover:bg-[#E5E7EB] lg:block">Become a Seller</Link>
           <div className="hidden sm:block"><NotificationBell /></div>
           <Link href="/messages" aria-label="Messages" className="hidden rounded-lg p-2 hover:bg-slate-100 lg:block"><MarketplaceIcon name="messages" className="h-5 w-5 text-slate-700" /></Link>
           <Link href="/wishlist" aria-label="Wishlist" className="hidden rounded-lg p-2 hover:bg-slate-100 lg:block"><MarketplaceIcon name="heart" className="h-5 w-5 text-slate-700" /></Link>
@@ -204,15 +204,15 @@ export default function SourcingHeader({ onMenuOpen }: { onMenuOpen?: () => void
                 {isAuthenticated ? (
                   <>
                     {[['My Orders', '/orders'], ['Wishlist', '/wishlist'], ['Messages', '/messages'], ['Coupons', '/vendor/coupons'], ['Wallet', '/wallet'], ['Followed Sellers', '/store'], ['Recently Viewed', '/products'], ['Settings', '/profile']].map(([label, href]) => (
-                      <Link key={label} href={href} role="menuitem" className="block rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-primary-50 hover:text-primary-700">{label}</Link>
+                      <Link key={label} href={href} role="menuitem" className="block rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-[#E5E7EB] hover:text-primary-700">{label}</Link>
                     ))}
                     <button onClick={() => { void signOut(); }} className="mt-1 block w-full rounded-lg border-t border-slate-100 px-3 py-2 text-left text-xs font-bold text-rose-600 hover:bg-rose-50">Sign Out</button>
                   </>
                 ) : (
                   <>
-                    <Link href="/login" role="menuitem" className="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-primary-50">Sign In</Link>
-                    <Link href="/register" role="menuitem" className="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-primary-50">Create Account</Link>
-                    <Link href="/vendor" role="menuitem" className="block rounded-lg px-3 py-2 text-xs font-semibold text-primary-700 hover:bg-primary-50">Become a Seller</Link>
+                    <Link href="/login" role="menuitem" className="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-[#E5E7EB]">Sign In</Link>
+                    <Link href="/register" role="menuitem" className="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-[#E5E7EB]">Create Account</Link>
+                    <Link href="/vendor" role="menuitem" className="block rounded-lg px-3 py-2 text-xs font-semibold text-primary-700 hover:bg-[#E5E7EB]">Become a Seller</Link>
                   </>
                 )}
               </div>

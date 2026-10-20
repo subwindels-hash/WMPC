@@ -113,7 +113,7 @@ export default function CalendarPlatform() {
           <h4 className="font-semibold text-sm">AI Scheduling Assistant</h4>
           <div className="text-xs mt-2">Next free {duration}-min slot from availability: <b>{slot ? slot.toLocaleString() : 'none'}</b> — finds first gap ≥ duration across sorted windows (findFirstFreeSlot). Vendor availability + delivery scheduling reuse the same engine.</div>
         </div>
-        <div className="border rounded p-4 bg-amber-50 dark:bg-amber-900/10">
+        <div className="border rounded p-4 bg-[#E5E7EB] dark:bg-slate-800/60">
           <h4 className="font-semibold text-sm">Capacity Planning (capacityUtilization)</h4>
           <div className="text-xs mt-2">capacity {capacity}, 5 booked → <b>{util.utilizationPct}%</b> ({util.available} free) — {util.isFull ? 'FULL' : 'seats open'}. Syncs: {syncs.length} (e.g. {syncs[0]?.provider ?? '—'})</div>
         </div>

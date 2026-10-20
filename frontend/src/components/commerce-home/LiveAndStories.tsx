@@ -40,7 +40,7 @@ export function LiveTabsSection({ streams, loading }: { streams: HomeLiveStream[
       </div>
       <div className="mb-3 flex gap-1.5 overflow-x-auto pb-0.5" role="tablist" aria-label="Live shopping tabs">
         {TABS.map(item => (
-          <button key={item} role="tab" aria-selected={tab === item} onClick={() => setTab(item)} className={`shrink-0 rounded-full px-3.5 py-1.5 text-[10px] font-bold transition ${tab === item ? 'bg-primary-700 text-white' : 'bg-slate-100 text-slate-600 hover:bg-primary-100 hover:text-primary-800'}`}>
+          <button key={item} role="tab" aria-selected={tab === item} onClick={() => setTab(item)} className={`shrink-0 rounded-full px-3.5 py-1.5 text-[10px] font-bold transition ${tab === item ? 'bg-primary-700 text-white' : 'bg-slate-100 text-slate-600 hover:bg-[#E5E7EB] hover:text-primary-800'}`}>
             {item}{item === 'Live Now' && lists.live.length > 0 && <span className="ml-1 rounded-full bg-rose-600 px-1.5 text-[8px] text-white">{lists.live.length}</span>}
           </button>
         ))}

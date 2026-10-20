@@ -126,7 +126,7 @@ export default function PaymentIntentEngine() {
             <div className="text-gray-500">Provider decision is auditable (RoutingDecision reasons); GeoBillingRule priority overrides; sandbox never moves real funds.</div>
           </div>
         </div>
-        <div className="border rounded p-4 bg-amber-50 dark:bg-amber-900/10">
+        <div className="border rounded p-4 bg-[#E5E7EB] dark:bg-slate-800/60">
           <h3 className="font-semibold">Split Payments (marketplace allocation)</h3>
           <div className="mt-2 text-xs space-y-0.5">
             {splits.map(s => <div key={s.label} className="flex justify-between"><span>{s.label}</span><b>₦{s.amount.toLocaleString()}</b></div>)}

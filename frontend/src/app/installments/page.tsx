@@ -76,8 +76,8 @@ export default function InstallmentsPage() {
       path="/installments"
       actions={
         <>
-          <Link href="/products" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-primary-100">Shop eligible products</Link>
-          <Link href="/help" className="rounded-lg bg-white/10 px-5 py-2.5 text-xs font-bold text-white ring-1 ring-white/20 transition hover:bg-white/20">How it works</Link>
+          <Link href="/products" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-[#E5E7EB]">Shop eligible products</Link>
+          <Link href="/help" className="rounded-lg bg-[#232F3E] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[#37475A]">How it works</Link>
         </>
       }
     >
@@ -118,7 +118,7 @@ export default function InstallmentsPage() {
         </div>
 
         {!isAuthenticated ? (
-          <div className="mt-4 rounded-xl border border-primary-200 bg-primary-50 p-4 text-sm text-primary-900">
+          <div className="mt-4 rounded-xl border border-[#A8B0BA] bg-[#E5E7EB] p-4 text-slate-800">
             <strong className="font-extrabold">Sign in to manage installment plans.</strong>{' '}
             <Link href="/login?redirect=/installments" className="font-bold underline">Sign in</Link> or{' '}
             <Link href="/register" className="font-bold underline">create a free account</Link>. Your plans are private to your account.

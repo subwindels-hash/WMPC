@@ -188,7 +188,7 @@ export function GlobalSearch({ categories, streams, vendors, services, compact =
   const { query, setQuery, open, setOpen, results, submit, voice, image, listening, imageBusy, boxRef, fileRef } = useGlobalSearchData(categories, streams, vendors, services);
   const hasResults = Boolean(results.products.length || results.categories.length || results.stores.length || results.services.length || results.live.length);
   const suggestPrice = (label: string) => (
-    <button key={`s-${label}`} onClick={() => { setQuery(label); }} className="flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs text-slate-600 hover:bg-primary-50">
+    <button key={`s-${label}`} onClick={() => { setQuery(label); }} className="flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs text-slate-600 hover:bg-[#E5E7EB]">
       <span className="text-primary-700">↗</span>“{label}”
     </button>
   );
@@ -214,7 +214,7 @@ export function GlobalSearch({ categories, streams, vendors, services, compact =
             <section>
               <p className="px-3 pb-1 text-[9px] font-black uppercase tracking-widest text-slate-400">Products</p>
               {results.products.map(item => (
-                <button key={item.id} onClick={() => { setOpen(false); setQuery(''); }} className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-primary-50">
+                <button key={item.id} onClick={() => { setOpen(false); setQuery(''); }} className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-[#E5E7EB]">
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-100 text-sm">{item.image ? <img src={item.image} alt="" className="h-full w-full object-cover" /> : '🛍️'}</span>
                   <span className="min-w-0 flex-1 truncate text-xs font-semibold text-slate-800">{item.name}</span>
                   <span className="text-[10px] font-bold text-primary-700">{formatNaira(Number(item.price))}</span>
@@ -227,7 +227,7 @@ export function GlobalSearch({ categories, streams, vendors, services, compact =
             <section className="mt-1 border-t border-slate-100 pt-1">
               <p className="px-3 pb-1 text-[9px] font-black uppercase tracking-widest text-slate-400">Categories</p>
               {results.categories.map(category => (
-                <Link key={category.id} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} onClick={() => setOpen(false)} className="flex items-center gap-2 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-primary-50"><span>{category.icon || '◈'}</span>{category.name}</Link>
+                <Link key={category.id} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} onClick={() => setOpen(false)} className="flex items-center gap-2 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-[#E5E7EB]"><span>{category.icon || '◈'}</span>{category.name}</Link>
               ))}
             </section>
           )}
@@ -235,7 +235,7 @@ export function GlobalSearch({ categories, streams, vendors, services, compact =
             <section className="mt-1 border-t border-slate-100 pt-1">
               <p className="px-3 pb-1 text-[9px] font-black uppercase tracking-widest text-slate-400">Stores</p>
               {results.stores.map(name => (
-                <Link key={name} href={`/search?q=${encodeURIComponent(name)}`} onClick={() => setOpen(false)} className="flex items-center gap-2 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-primary-50"><MarketplaceIcon name="shop" className="h-4 w-4 text-primary-700" />{name}</Link>
+                <Link key={name} href={`/search?q=${encodeURIComponent(name)}`} onClick={() => setOpen(false)} className="flex items-center gap-2 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-[#E5E7EB]"><MarketplaceIcon name="shop" className="h-4 w-4 text-primary-700" />{name}</Link>
               ))}
             </section>
           )}
@@ -243,7 +243,7 @@ export function GlobalSearch({ categories, streams, vendors, services, compact =
             <section className="mt-1 border-t border-slate-100 pt-1">
               <p className="px-3 pb-1 text-[9px] font-black uppercase tracking-widest text-slate-400">Services</p>
               {results.services.map(name => (
-                <Link key={name} href={`/search?q=${encodeURIComponent(name)}`} onClick={() => setOpen(false)} className="flex items-center gap-2 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-primary-50">🔧{name}</Link>
+                <Link key={name} href={`/search?q=${encodeURIComponent(name)}`} onClick={() => setOpen(false)} className="flex items-center gap-2 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-[#E5E7EB]">🔧{name}</Link>
               ))}
             </section>
           )}
@@ -251,7 +251,7 @@ export function GlobalSearch({ categories, streams, vendors, services, compact =
             <section className="mt-1 border-t border-slate-100 pt-1">
               <p className="px-3 pb-1 text-[9px] font-black uppercase tracking-widest text-rose-500">🔴 Live now</p>
               {results.live.map(stream => (
-                <Link key={stream.id} href={stream.id > 0 ? `/stream/${stream.id}` : '/live'} onClick={() => setOpen(false)} className="flex items-center gap-2 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-primary-50"><span className="rounded bg-rose-600 px-1.5 py-0.5 text-[8px] font-black text-white">LIVE</span>{stream.title}</Link>
+                <Link key={stream.id} href={stream.id > 0 ? `/stream/${stream.id}` : '/live'} onClick={() => setOpen(false)} className="flex items-center gap-2 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-[#E5E7EB]"><span className="rounded bg-rose-600 px-1.5 py-0.5 text-[8px] font-black text-white">LIVE</span>{stream.title}</Link>
               ))}
             </section>
           )}
@@ -317,13 +317,13 @@ export default function EnterpriseHeader({ data, onMenuOpen }: { data: { categor
               <div className="absolute right-0 top-full z-[85] mt-2 w-56 rounded-xl border border-slate-200 bg-white p-2 shadow-2xl" role="menu">
                 {isAuthenticated ? (
                   <>
-                    {accountLinks.map(([label, href]) => <Link key={label} href={href} role="menuitem" className="block rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-primary-50 hover:text-primary-700">{label}</Link>)}
+                    {accountLinks.map(([label, href]) => <Link key={label} href={href} role="menuitem" className="block rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-[#E5E7EB] hover:text-primary-700">{label}</Link>)}
                     <button onClick={() => { void signOut(); }} className="mt-1 block w-full rounded-lg border-t border-slate-100 px-3 py-2 text-left text-xs font-bold text-rose-600 hover:bg-rose-50">Sign Out</button>
                   </>
                 ) : (
                   <>
-                    <Link href="/login" role="menuitem" className="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-primary-50">Sign in</Link>
-                    <Link href="/register" role="menuitem" className="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-primary-50">Create account</Link>
+                    <Link href="/login" role="menuitem" className="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-[#E5E7EB]">Sign in</Link>
+                    <Link href="/register" role="menuitem" className="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-[#E5E7EB]">Create account</Link>
                   </>
                 )}
               </div>

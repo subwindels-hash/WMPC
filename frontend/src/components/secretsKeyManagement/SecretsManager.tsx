@@ -84,7 +84,7 @@ export default function SecretsManager() {
             {secrets.length === 0 && <div className="text-gray-500">SecretEntry key unique/encrypted_value AES-256-GCM/category/rotation_days/last_rotated. encryptSecret/decryptSecret roundtrip verified in tests; storeSecret upserts by key. In prod values live in KMS/HSM — Session 3 HMAC signing + Step 170 FutureCryptography reuse the same key discipline.</div>}
           </div>
         </div>
-        <div className="border rounded p-4 bg-primary-50 dark:bg-primary-900/10">
+        <div className="border rounded p-4 bg-[#E5E7EB] dark:bg-slate-800/60">
           <h3 className="font-semibold">Encryption Keys — {keys.length}</h3>
           <form onSubmit={createKey} className="flex gap-2 mt-3 flex-wrap">
             <input className="border rounded p-2 flex-1" value={keyName} onChange={e => setKeyName(e.target.value)} required />

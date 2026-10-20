@@ -33,11 +33,11 @@ export default function SampleFoodVendorPage() {
 
       <header className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-          <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-amber-100 via-orange-50 to-rose-50">
-            <MarketplaceIcon name="shop" className="h-8 w-8 text-amber-800" />
+          <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl border border-[#A8B0BA] bg-[linear-gradient(135deg,#F1F5F9_0%,#E5E7EB_55%,#C0C0C0_100%)]">
+            <MarketplaceIcon name="shop" className="h-8 w-8 text-[#374151]" />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-amber-800">Sample kitchen</p>
+            <p className="text-[10px] font-bold uppercase tracking-widest text-[#374151]">Sample kitchen</p>
             <h1 className="mt-1 text-2xl font-extrabold text-gray-900">{vendor.name}</h1>
             {vendor.description && <p className="mt-1 text-sm text-gray-600">{vendor.description}</p>}
             <p className="mt-2 text-xs text-gray-500">

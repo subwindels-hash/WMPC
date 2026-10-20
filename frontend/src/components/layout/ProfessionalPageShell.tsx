@@ -32,22 +32,22 @@ export default function ProfessionalPageShell({
 
   return (
     <main className="bg-slate-50 text-slate-900">
-      <section className="relative overflow-hidden bg-gradient-to-br from-slate-950 via-primary-950 to-primary-950 text-white">
-        <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-primary-500/20 blur-3xl" aria-hidden="true" />
+      <section className="relative overflow-hidden border-b border-[#9CA3AF] bg-[#C0C0C0] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_52%,#A8B0BA_100%)] text-[#1F2937]">
+        <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-white/60 blur-3xl" aria-hidden="true" />
         <div className="relative mx-auto max-w-5xl px-4 py-14 sm:px-6 lg:px-8">
-          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-primary-300">
-            <Link href="/" className="transition hover:text-white">Home</Link>
-            <span aria-hidden="true" className="text-white/30">/</span>
-            {page?.group && (<><span>{page.group}</span><span aria-hidden="true" className="text-white/30">/</span></>)}
-            <span className="text-slate-300">{title}</span>
+          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#232F3E]">
+            <Link href="/" className="transition hover:text-black hover:underline">Home</Link>
+            <span aria-hidden="true" className="text-slate-600">/</span>
+            {page?.group && (<><span>{page.group}</span><span aria-hidden="true" className="text-slate-600">/</span></>)}
+            <span className="text-[#131A22]">{title}</span>
           </nav>
-          <p className="mt-5 text-[11px] font-black uppercase tracking-[0.22em] text-primary-300">{eyebrow}</p>
+          <p className="mt-5 text-[11px] font-black uppercase tracking-[0.22em] text-[#232F3E]">{eyebrow}</p>
           <h1 className="mt-3 max-w-3xl text-3xl font-black tracking-tight sm:text-4xl">{title}</h1>
-          <p className="mt-4 max-w-2xl text-sm leading-6 text-slate-300">{intro}</p>
-          <div className="mt-6 flex flex-wrap gap-2 text-[10px] font-bold text-slate-200">
-            <span className="rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/15">🌍 Global marketplace</span>
-            <span className="rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/15">🛡️ Order support</span>
-            <span className="rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/15">🔒 Secure payments</span>
+          <p className="mt-4 max-w-2xl text-sm leading-6 text-[#374151]">{intro}</p>
+          <div className="mt-6 flex flex-wrap gap-2 text-[10px] font-bold text-[#1F2937]">
+            <span className="rounded-full bg-white/75 px-3 py-1.5 ring-1 ring-slate-400/60">🌍 Global marketplace</span>
+            <span className="rounded-full bg-white/75 px-3 py-1.5 ring-1 ring-slate-400/60">🛡️ Order support</span>
+            <span className="rounded-full bg-white/75 px-3 py-1.5 ring-1 ring-slate-400/60">🔒 Secure payments</span>
           </div>
         </div>
       </section>
@@ -69,7 +69,7 @@ export default function ProfessionalPageShell({
             </div>
             <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
               {related.map((item) => (
-                <Link key={item.href} href={item.href} className="rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-xs font-semibold text-slate-700 transition hover:border-primary-300 hover:bg-primary-50 hover:text-primary-800">
+                <Link key={item.href} href={item.href} className="rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-xs font-semibold text-slate-700 transition hover:border-slate-400 hover:bg-[#E5E7EB] hover:text-slate-800">
                   {item.label}
                 </Link>
               ))}
@@ -84,7 +84,7 @@ export default function ProfessionalPageShell({
           </div>
           <div className="mt-4 flex gap-2 sm:mt-0">
             <Link href="/help" className="rounded-lg bg-white px-4 py-2 text-sm font-bold text-primary-800">Help centre</Link>
-            <Link href="/contact" className="rounded-lg bg-primary-900 px-4 py-2 text-sm font-bold text-white ring-1 ring-white/30">Contact us</Link>
+            <Link href="/contact" className="rounded-lg bg-[#232F3E] px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-[#37475A]">Contact us</Link>
           </div>
         </section>
       </div>

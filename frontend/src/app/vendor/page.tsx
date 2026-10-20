@@ -97,7 +97,7 @@ function VendorDashboard() {
         <p className="mb-3 text-sm text-gray-600">{vendorLayout(user?.vendorProfile?.vendorType).tagline}</p>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {vendorLayout(user?.vendorProfile?.vendorType).tools.map((tool) => (
-            <Link key={tool.label} href={tool.href} className="rounded-lg border border-gray-200 p-3 hover:border-primary-400 hover:bg-primary-50">
+            <Link key={tool.label} href={tool.href} className="rounded-lg border border-gray-200 p-3 hover:border-slate-400 hover:bg-[#E5E7EB]">
               <span className="block text-sm font-semibold text-gray-900">{tool.label}</span>
               <span className="mt-1 block text-xs text-gray-500">{tool.hint}</span>
             </Link>
@@ -122,7 +122,7 @@ function VendorDashboard() {
                   key={c.key}
                   onClick={() => setActive(c.key)}
                   className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-left transition-colors ${
-                    active === c.key ? 'bg-primary-50 text-primary-700 font-medium' : 'text-gray-600 hover:bg-gray-50'
+                    active === c.key ? 'bg-[#E5E7EB] text-slate-800 font-medium' : 'text-gray-600 hover:bg-gray-50'
                   }`}
                 >
                   <span>{c.icon}</span>

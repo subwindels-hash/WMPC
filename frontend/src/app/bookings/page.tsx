@@ -37,8 +37,8 @@ export default function BookingsPage() {
       path="/bookings"
       actions={
         <>
-          <Link href="/services" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-primary-100">Browse services</Link>
-          <Link href="/help" className="rounded-lg bg-white/10 px-5 py-2.5 text-xs font-bold text-white ring-1 ring-white/20 transition hover:bg-white/20">Booking help</Link>
+          <Link href="/services" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-[#E5E7EB]">Browse services</Link>
+          <Link href="/help" className="rounded-lg bg-[#232F3E] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[#37475A]">Booking help</Link>
         </>
       }
     >
@@ -62,7 +62,7 @@ export default function BookingsPage() {
           {isAuthenticated && <Link href="/orders" className="text-[11px] font-bold text-primary-700 hover:underline">Order history →</Link>}
         </div>
         {!isAuthenticated ? (
-          <div className="mt-4 rounded-xl border border-primary-200 bg-primary-50 p-4 text-sm text-primary-900">
+          <div className="mt-4 rounded-xl border border-[#A8B0BA] bg-[#E5E7EB] p-4 text-sm text-[#1F2937]">
             <strong className="font-extrabold">Sign in to see your bookings.</strong>{' '}
             <Link href="/login?redirect=/bookings" className="font-bold underline">Sign in</Link> or{' '}
             <Link href="/register" className="font-bold underline">create a free account</Link>.

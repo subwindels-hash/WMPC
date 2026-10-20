@@ -24,27 +24,27 @@ export default function SubscriptionPlans() {
     <div className="space-y-8">
       {/* Active subscription */}
       {mine && (
-        <div className="bg-gradient-to-r from-primary-600 to-primary-800 text-white rounded-2xl p-6">
+        <div className="rounded-2xl border border-[#9CA3AF] bg-[#C0C0C0] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_52%,#A8B0BA_100%)] p-6 text-[#1F2937]">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <h2 className="text-xl font-bold">{mine.plan?.name}</h2>
-              <p className="text-sm opacity-90">
+              <p className="text-sm text-[#4B5563]">
                 {mine.status} · renews {mine.cancel_at_period_end ? 'never (ends ' : 'on '}
                 {formatDate(mine.current_period_end)})
               </p>
             </div>
             <div className="flex gap-2">
-              <Button variant="secondary" className="bg-white/10 border-white/30 text-white hover:bg-white/20" onClick={() => dispatch(cancelSubscription() as never)}>
+              <Button variant="secondary" className="border-[#232F3E]/30 bg-white/75 text-[#232F3E] hover:bg-white" onClick={() => dispatch(cancelSubscription() as never)}>
                 Cancel
               </Button>
             </div>
           </div>
           {mine.invoices && mine.invoices.length > 0 && (
-            <div className="mt-4 bg-white/10 rounded-xl p-4">
-              <h4 className="text-sm font-semibold mb-2">Recent invoices</h4>
-              <div className="space-y-1 text-sm">
+            <div className="mt-4 rounded-xl bg-white/60 p-4 ring-1 ring-slate-400/60">
+              <h4 className="mb-2 text-sm font-semibold">Recent invoices</h4>
+              <div className="space-y-1 text-sm text-[#374151]">
                 {mine.invoices.slice(0, 5).map((inv) => (
-                  <div key={inv.id} className="flex justify-between opacity-90">
+                  <div key={inv.id} className="flex justify-between">
                     <span>{formatDate(inv.period_start)} → {formatDate(inv.period_end)}</span>
                     <span>{formatNaira(Number(inv.amount))} · {inv.status}</span>
                   </div>
