@@ -75,7 +75,7 @@ automatic transitions" but the graph still allows an explicit dispute.
 
 | Actor | Requests | Enforced in |
 |---|---|---|
-| Vendor (owner) | `DRAFT → SCHEDULED` via `publish` | `publishAuction` re-reads `vendor_id` |
+| Vendor (owner) | `DRAFT → SCHEDULED` via `publish` | `publishAuction` re-reads `vendor_id`, re-validates product/stock/config/cap and honours the kill switch |
 | Vendor | `cancel` while `DRAFT`/`SCHEDULED`/`ACTIVE`/… | `cancelAuction` + published `rules.cancellation_policy`; also closes any live winner attempt and voids its unpaid order |
 | Winner | `ENDED_AWAITING_PAYMENT → PAYMENT_PENDING/SOLD` via `pay` | `finalizeWinnerPurchase` checks `bidder_id` |
 | Next bidder | `WINNER_PAYMENT_EXPIRED → ENDED_AWAITING_PAYMENT` when the sweep creates the fallback attempt; `accept-fallback` records consent and does **not** move the auction | `acceptFallbackOffer` checks the offer target; paying still goes through `finalizeWinnerPurchase` |

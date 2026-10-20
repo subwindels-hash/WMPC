@@ -649,7 +649,10 @@ export async function updateAuction(vendorId: number, auctionId: number, input: 
         buy_now_available: merged.buyNowPrice != null,
         starts_at: merged.startsAt,
         ends_at: merged.endsAt,
-        original_ends_at: auction.original_ends_at,
+        // Nothing has extended this lot yet (it is DRAFT/SCHEDULED), so the
+        // "original" end is whatever the vendor just chose. Keeping the old
+        // value made the field describe an auction that no longer exists.
+        original_ends_at: merged.endsAt,
         anti_sniping_enabled: merged.antiSnipingEnabled,
         payment_deadline_minutes: merged.paymentDeadlineMinutes,
         rules: jsonOrNull(merged.rules),
@@ -664,6 +667,7 @@ export async function updateAuction(vendorId: number, auctionId: number, input: 
 }
 
 export async function publishAuction(vendorId: number, auctionId: number) {
+  const config = await getAuctionConfig();
   return withTenantContext(getServiceContext('auction.service'), async (tx) => {
     const auction = await tx.auction.findUnique({ where: { id: auctionId } });
     if (!auction) throw createError(404, 'AUCTION_NOT_FOUND', 'Auction not found');
@@ -676,8 +680,64 @@ export async function publishAuction(vendorId: number, auctionId: number) {
     if (!auctionTransitionAllowed(auction.status, next)) {
       throw createError(409, 'AUCTION_INVALID_TRANSITION', `Invalid transition ${auction.status} → ${next}`);
     }
-    const updated = await tx.auction.update({ where: { id: auctionId }, data: { status: next } });
-    await recordAuctionEvent(tx, { auctionId, tenantId: auction.tenant_id ?? null, eventType: 'published', actorId: vendorId, actorRole: 'VENDOR', metadata: { nextStatus: next } });
+
+    // ------------------------------------------------------------------
+    // Creation-time validation is not enough. A draft can sit for days,
+    // during which the product is delisted, stock is sold elsewhere, the
+    // platform rules change, or an incident closes the module. Publishing
+    // re-checks every precondition, because publishing is the moment the
+    // lot becomes buyable.
+    // ------------------------------------------------------------------
+    if (!config.enabled) {
+      throw createError(403, 'AUCTION_DISABLED', 'The auction module is currently disabled platform-wide');
+    }
+    const product = await tx.product.findUnique({
+      where: { id: auction.product_id },
+      select: { id: true, status: true, stock: true, category_id: true },
+    });
+    if (!product) throw createError(404, 'PRODUCT_NOT_FOUND', 'Auctioned product no longer exists');
+    if (product.status === 'DRAFT' || product.status === 'REJECTED') {
+      throw createError(400, 'AUCTION_PRODUCT_NOT_LISTABLE', 'The product is no longer published, so it cannot be auctioned');
+    }
+    if (product.stock < auction.quantity) {
+      throw createError(400, 'AUCTION_INSUFFICIENT_STOCK', 'Insufficient stock for the auction quantity');
+    }
+    const validation = validateAuctionConfig(
+      {
+        productId: auction.product_id,
+        startPrice: Number(auction.start_price),
+        minIncrement: Number(auction.min_increment),
+        reservePrice: auction.reserve_price == null ? null : Number(auction.reserve_price),
+        buyNowPrice: auction.buy_now_price == null ? null : Number(auction.buy_now_price),
+        startsAt: auction.starts_at,
+        endsAt: auction.ends_at,
+        quantity: auction.quantity,
+        antiSnipingEnabled: auction.anti_sniping_enabled,
+        paymentDeadlineMinutes: auction.payment_deadline_minutes,
+        rules: auction.rules as any,
+      },
+      config,
+      product.category_id
+    );
+    if (!validation.ok) throw createError(400, validation.code, validation.message);
+
+    // The vendor cap excludes this auction (it is still DRAFT/SCHEDULED-owned
+    // by the same vendor, and counting it would block a legitimate re-publish).
+    const activeCount = await tx.auction.count({
+      // Same definition as createAuction, so publishing cannot push a vendor
+      // past a cap they were already at.
+      where: { vendor_id: vendorId, status: { in: ['SCHEDULED', 'ACTIVE', 'ENDING'] }, id: { not: auctionId } },
+    });
+    if (activeCount >= config.max_active_auctions_per_vendor) {
+      throw createError(429, 'AUCTION_VENDOR_LIMIT', `You cannot run more than ${config.max_active_auctions_per_vendor} active auctions`);
+    }
+
+    const updated = await tx.auction.update({ where: { id: auctionId }, data: withTenantId({ status: next }) });
+    await recordAuctionEvent(tx, {
+      auctionId, tenantId: auction.tenant_id ?? null, eventType: 'published',
+      actorId: vendorId, actorRole: 'VENDOR',
+      metadata: { nextStatus: next, productStatus: product.status, stock: product.stock },
+    });
     return updated;
   });
 }

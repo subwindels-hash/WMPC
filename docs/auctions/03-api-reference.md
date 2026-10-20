@@ -258,7 +258,23 @@ Partial of the create body (no `productId`). Only `DRAFT` / `SCHEDULED`
 
 ### `POST /auctions/:id/publish`
 
-`DRAFT → SCHEDULED`. Fails with `AUCTION_INVALID_TRANSITION` if already published.
+`DRAFT → SCHEDULED` (or straight to `ACTIVE` when `starts_at` has already passed).
+Fails with `AUCTION_INVALID_TRANSITION` if already published.
+
+Publishing **re-validates every precondition**, because a draft can sit for days while
+the world moves:
+
+| Check | Code |
+|---|---|
+| Platform kill switch still on | `403 AUCTION_DISABLED` |
+| Product still exists | `404 PRODUCT_NOT_FOUND` |
+| Product still published (not `DRAFT`/`REJECTED`) | `400 AUCTION_PRODUCT_NOT_LISTABLE` |
+| Stock still covers the auction quantity | `400 AUCTION_INSUFFICIENT_STOCK` |
+| Duration / increment / reserve / Buy Now still legal under current config | `400 AUCTION_*` (as at creation) |
+| Vendor still under `max_active_auctions_per_vendor` (`SCHEDULED`+`ACTIVE`+`ENDING`, excluding this lot) | `429 AUCTION_VENDOR_LIMIT` |
+
+None of this is a substitute for creation-time validation — both run. Creation stops a
+bad lot from existing; publishing stops a stale one from going live.
 
 ### `POST /auctions/:id/cancel`
 

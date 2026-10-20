@@ -7,7 +7,7 @@ npm --prefix backend run db:generate:offline
 npm --prefix backend test -- auction
 ```
 
-`backend/tests/auction.test.ts` — **173 tests**, all green, no database or Redis
+`backend/tests/auction.test.ts` — **175 tests**, all green, no database or Redis
 required. The suite is intentionally built on:
 
 - the **pure decision functions** exported from `auction.service.ts`, and
@@ -85,8 +85,8 @@ audit).
 npm --prefix backend run db:generate:offline
 npm --prefix backend exec tsc -- --noEmit            # exit 0
 npm --prefix backend exec eslint src --ext .ts       # clean
-npm --prefix backend test -- auction                 # 173/173
-npm --prefix backend test                            # 2883 passed, 8 failed (6 pre-existing files)
+npm --prefix backend test -- auction                 # 175/175
+npm --prefix backend test                            # 2885 passed, 8 failed (6 pre-existing files)
 npm --prefix frontend exec tsc -- --noEmit           # exit 0
 npm --prefix frontend run lint                       # clean
 npm --prefix frontend run build                      # exit 0, all auction routes emitted
@@ -95,7 +95,7 @@ node scripts/docs-reference-check.mjs                # PASS
 
 ### Pre-existing failures (not caused by this module)
 
-Current result: **2883 passed | 8 failed | 287 skipped**, 6 failing files.
+Current result: **2885 passed | 8 failed | 287 skipped**, 6 failing files.
 
 All 8 are pre-existing and fail identically on the pre-auction tree (verified by
 stashing this work, running the suite and popping the stash):

@@ -669,6 +669,30 @@ describe('public auction view (spec §3)', () => {
     expect(values).toEqual(['ACTIVE', 'OUTBID', 'CANCELLED']);
   });
 
+  it('re-validates everything at publish time, not only at creation', () => {
+    // A draft can sit for days: the product may be delisted, stock sold, the
+    // platform rules changed, or the module disabled by an incident.
+    const src = fs.readFileSync(path.resolve(__dirname, '../src/services/auction.service.ts'), 'utf8');
+    const publish = src.slice(src.indexOf('export async function publishAuction'), src.indexOf('export async function cancelAuction'));
+    expect(publish).toContain('const config = await getAuctionConfig();');
+    expect(publish).toContain("throw createError(403, 'AUCTION_DISABLED'");
+    expect(publish).toContain('validateAuctionConfig(');
+    expect(publish).toContain("throw createError(400, 'AUCTION_PRODUCT_NOT_LISTABLE'");
+    expect(publish).toContain("throw createError(400, 'AUCTION_INSUFFICIENT_STOCK'");
+    expect(publish).toContain("throw createError(429, 'AUCTION_VENDOR_LIMIT'");
+    // The kill switch must be checked before the status write.
+    expect(publish.indexOf('AUCTION_DISABLED')).toBeLessThan(publish.indexOf('tx.auction.update'));
+  });
+
+  it('keeps original_ends_at truthful when a scheduled lot is edited', () => {
+    const src = fs.readFileSync(path.resolve(__dirname, '../src/services/auction.service.ts'), 'utf8');
+    const update = src.slice(src.indexOf('export async function updateAuction'), src.indexOf('export async function publishAuction'));
+    expect(update).toContain('original_ends_at: merged.endsAt');
+    expect(update).not.toContain('original_ends_at: auction.original_ends_at');
+    // Editing stays limited to lots nobody has bid on.
+    expect(update).toContain("!['DRAFT', 'SCHEDULED'].includes(auction.status)");
+  });
+
   it('keeps a DRAFT auction invisible to the marketplace', () => {
     const src = fs.readFileSync(path.resolve(__dirname, '../src/services/auction.service.ts'), 'utf8');
 
