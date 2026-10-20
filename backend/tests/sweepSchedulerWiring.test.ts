@@ -81,9 +81,10 @@ describe('sweep schedulers are wired to the entry point, not to module import', 
 
     // 6 were reachable before the fix; the 5 orphaned ones brought it to 11,
     // the SMM panel status sweep (2026-08-19) made 12, SMM phase 2 added the
-    // subscription + average-completion-time sweeps (14), and the Nigerian
-    // provider-health rollup makes 15.
-    expect(count).toBe(15);
+    // subscription + average-completion-time sweeps (14), the Nigerian
+    // provider-health rollup makes 15, and Session 38 gift-card trade/payout
+    // reconciliation makes 16.
+    expect(count).toBe(16);
   });
 
   it('keeps the previously orphaned sweeps inside the function body', () => {

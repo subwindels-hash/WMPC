@@ -198,6 +198,12 @@ ledger, wallet, payment-provider, gift-card or settlement access. Under `/api/v1
   contract, OpenAPI spec (`backend/docs/windels.openapi.yaml`). Verified: build + lint + 1083
   backend tests (28 WINDELS tests). Docs: `backend/docs/WINDELS_INTEGRATION.md`.
 
+## 13c. Third-Party Gift Card Trading — Session 38
+
+The separate card buyback/redemption module lives under `giftCardTrading.*`; it does not alter WMPC-native gift cards or the third-party gift-card sales marketplace. Its sole financial authority remains the existing `Wallet`/`WalletLedger` implementation (`creditWalletExactInTx` for settlement and immutable withdrawal/reversal entries). Customer beneficiary verification and payouts use Paystack/Flutterwave transfer adapters, while provider credentials use the existing encrypted `SecretEntry` vault. New trade, quote, status, webhook, reconciliation, verified-bank-account and withdrawal tables are additive and FORCE-RLS protected.
+
+The provider boundary fails closed: issuance-only Reloadly cannot buy back or settle customer-submitted cards; generic REST capability flags default false; no brand/rate is seeded; quotes require the provider's exact current product code and a fresh rate; and the only wallet-credit trigger is a matched, final provider settlement reference/amount. No approved buyback contract, provider sandbox evidence, production credential or settlement approval was available at implementation time; all trade products/providers therefore remain disabled. Full mapping, migration/rollback, security, operational runbook and release limitations are in `GIFT_CARD_TRADING.md`.
+
 ## 13. File Map — Tenant Foundation (this session)
 
 ```

@@ -328,6 +328,12 @@ model User {
   auction_wins      AuctionWinner[]  @relation("AuctionWinner")
   auction_watches   AuctionWatcher[] @relation("AuctionWatcher")
 
+  // Session 38 — Gift Card Trading, Redemption & Payout Module relations
+  gift_card_trade_quotes      GiftCardTradeQuote[]
+  gift_card_trade_redemptions GiftCardTradeRedemption[]
+  customer_bank_accounts      CustomerBankAccount[]
+  wallet_withdrawals          WalletWithdrawal[]
+
   @@index([email])
   @@index([role_id])
   @@index([account_status])
@@ -634,6 +640,7 @@ model Wallet {
 
   user            User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
   transactions    WalletLedger[]
+  withdrawals     WalletWithdrawal[]
 
   @@index([user_id])
   @@index([tenant_id])
@@ -15705,4 +15712,434 @@ model AuctionWatcher {
   @@index([user_id])
   @@index([tenant_id])
   @@map("auction_watchers")
+}
+
+// ============================================================
+// Session 38 — Gift Card Trading, Redemption & Payout System
+// Authoritative financial invariants:
+//   • All monetary values use fixed-point Decimal (zero Float columns).
+//   • Reuses WMPC's single Wallet + WalletLedger authority.
+//   • Card submission, verification, and confirmed financial settlement are
+//     distinct states; wallet credit occurs ONLY upon confirmed settlement.
+//   • Sensitive gift-card credentials and bank account numbers are AES-256-GCM
+//     encrypted at rest and fingerprinted with keyed HMAC-SHA256.
+// ============================================================
+
+enum GiftCardTradeStatus {
+  PENDING_SUBMISSION
+  SUBMITTED
+  UNDER_REVIEW
+  VERIFICATION_PENDING
+  VERIFIED
+  REJECTED
+  PROCESSING
+  SETTLEMENT_PENDING
+  SETTLED
+  FAILED
+  DISPUTED
+  CANCELLED
+}
+
+enum GiftCardTradeQuoteStatus {
+  ACTIVE
+  ACCEPTED
+  CONSUMED
+  EXPIRED
+  SUPERSEDED
+}
+
+enum GiftCardTradeReconciliationStatus {
+  MATCHED
+  MISSING_LEDGER
+  DUPLICATE_LEDGER
+  AMOUNT_MISMATCH
+  UNSETTLED_CREDIT
+  STUCK_TRANSACTION
+  RESOLVED
+}
+
+enum BankAccountVerificationStatus {
+  PENDING
+  VERIFIED
+  FAILED
+  REVOKED
+}
+
+enum WalletWithdrawalStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  REVERSED
+}
+
+model GiftCardTradeProvider {
+  id                   Int       @id @default(autoincrement())
+  tenant_id            Int?      @map("tenant_id")
+  code                 String    @unique @map("code")
+  name                 String    @map("name")
+  provider_type        String    @default("BUYBACK_API") @map("provider_type") // BUYBACK_API | CONTROLLED_DESK | RATE_DISCOVERY
+  environment          String    @default("SANDBOX") @map("environment")       // SANDBOX | PRODUCTION
+  base_url             String?   @map("base_url")
+  is_enabled           Boolean   @default(false) @map("is_enabled")
+  health_status        String    @default("UNCONFIGURED") @map("health_status") // UNCONFIGURED | HEALTHY | DEGRADED | OUTAGE
+  consecutive_failures Int       @default(0) @map("consecutive_failures")
+  circuit_open_until   DateTime? @map("circuit_open_until")
+  capabilities         Json?     @map("capabilities")
+  secret_key_prefix    String    @map("secret_key_prefix")
+  timeout_ms           Int       @default(10000) @map("timeout_ms")
+  daily_limit_ngn      Decimal?  @db.Decimal(18, 2) @map("daily_limit_ngn")
+  per_tx_limit_ngn     Decimal?  @db.Decimal(18, 2) @map("per_tx_limit_ngn")
+  last_health_check_at DateTime? @map("last_health_check_at")
+  last_sync_at         DateTime? @map("last_sync_at")
+  last_error           String?   @map("last_error")
+  created_at           DateTime  @default(now()) @map("created_at")
+  updated_at           DateTime  @updatedAt @map("updated_at")
+
+  products             GiftCardTradeProduct[]
+  quotes               GiftCardTradeQuote[]
+  redemptions          GiftCardTradeRedemption[]
+  webhook_events       GiftCardTradeWebhookEvent[]
+
+  @@index([is_enabled, health_status])
+  @@index([tenant_id])
+  @@map("gift_card_trade_providers")
+}
+
+model GiftCardTradeProduct {
+  id                          Int       @id @default(autoincrement())
+  tenant_id                   Int?      @map("tenant_id")
+  provider_id                 Int       @map("provider_id")
+  external_product_code       String?   @map("external_product_code")
+  brand                       String    @map("brand")
+  name                        String    @map("name")
+  category                    String    @default("gift_card") @map("category")
+  country                     String    @map("country")
+  currency                    String    @map("currency")
+  card_type                   String    @map("card_type")   // DIGITAL_CODE | PHYSICAL_CARD | E_CODE | RECEIPT_REQUIRED
+  card_format                 String    @default("DIGITAL") @map("card_format") // DIGITAL | PHYSICAL | BOTH
+  min_value                   Decimal   @db.Decimal(18, 2) @map("min_value")
+  max_value                   Decimal   @db.Decimal(18, 2) @map("max_value")
+  fixed_denominations         Json?     @map("fixed_denominations")
+  allow_variable_denomination Boolean   @default(true) @map("allow_variable_denomination")
+  rate_source                 String    @default("PROVIDER") @map("rate_source") // PROVIDER | ADMIN_TABLE
+  exchange_rate               Decimal?  @db.Decimal(18, 4) @map("exchange_rate")
+  rate_updated_at             DateTime? @map("rate_updated_at")
+  rate_max_age_seconds        Int       @default(3600) @map("rate_max_age_seconds")
+  quote_ttl_seconds           Int       @default(300) @map("quote_ttl_seconds")
+  service_fee_type            String    @default("PERCENT") @map("service_fee_type") // PERCENT | FLAT | HYBRID
+  service_fee_percent         Decimal   @default("0.0000") @db.Decimal(8, 4) @map("service_fee_percent")
+  service_fee_flat_ngn        Decimal   @default("0.00") @db.Decimal(18, 2) @map("service_fee_flat_ngn")
+  min_fee_ngn                 Decimal   @default("0.00") @db.Decimal(18, 2) @map("min_fee_ngn")
+  max_fee_ngn                 Decimal?  @db.Decimal(18, 2) @map("max_fee_ngn")
+  requires_code               Boolean   @default(true) @map("requires_code")
+  requires_pin                Boolean   @default(false) @map("requires_pin")
+  requires_image              Boolean   @default(false) @map("requires_image")
+  requires_receipt            Boolean   @default(false) @map("requires_receipt")
+  manual_review_only          Boolean   @default(false) @map("manual_review_only")
+  issuer_terms_summary        String?   @map("issuer_terms_summary")
+  submission_instructions     String?   @map("submission_instructions")
+  availability_status         String    @default("DISABLED") @map("availability_status") // AVAILABLE | PAUSED | OUTAGE | DISABLED
+  is_enabled                  Boolean   @default(false) @map("is_enabled")
+  created_at                  DateTime  @default(now()) @map("created_at")
+  updated_at                  DateTime  @updatedAt @map("updated_at")
+
+  provider                    GiftCardTradeProvider        @relation(fields: [provider_id], references: [id], onDelete: Restrict)
+  rate_history                GiftCardTradeRateHistory[]
+  quotes                      GiftCardTradeQuote[]
+  redemptions                 GiftCardTradeRedemption[]
+
+  @@unique([provider_id, brand, country, currency, card_type])
+  @@index([is_enabled, availability_status])
+  @@index([brand, country, currency])
+  @@index([tenant_id])
+  @@map("gift_card_trade_products")
+}
+
+model GiftCardTradeRateHistory {
+  id                   Int      @id @default(autoincrement())
+  tenant_id            Int?     @map("tenant_id")
+  product_id           Int      @map("product_id")
+  previous_rate        Decimal? @db.Decimal(18, 4) @map("previous_rate")
+  new_rate             Decimal? @db.Decimal(18, 4) @map("new_rate")
+  previous_fee_percent Decimal? @db.Decimal(8, 4) @map("previous_fee_percent")
+  new_fee_percent      Decimal  @db.Decimal(8, 4) @map("new_fee_percent")
+  previous_fee_flat    Decimal? @db.Decimal(18, 2) @map("previous_fee_flat")
+  new_fee_flat         Decimal  @db.Decimal(18, 2) @map("new_fee_flat")
+  source               String   @map("source") // PROVIDER_SYNC | ADMIN_UPDATE
+  changed_by           Int?     @map("changed_by")
+  reason               String?  @map("reason")
+  created_at           DateTime @default(now()) @map("created_at")
+
+  product              GiftCardTradeProduct @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@index([product_id, created_at])
+  @@index([tenant_id])
+  @@map("gift_card_trade_rate_history")
+}
+
+model GiftCardTradeQuote {
+  id                 Int                      @id @default(autoincrement())
+  tenant_id          Int?                     @map("tenant_id")
+  quote_uid          String                   @unique @map("quote_uid")
+  user_id            Int                      @map("user_id")
+  product_id         Int                      @map("product_id")
+  provider_id        Int                      @map("provider_id")
+  provider_quote_ref String?                  @map("provider_quote_ref")
+  card_amount        Decimal                  @db.Decimal(18, 2) @map("card_amount")
+  card_currency      String                   @map("card_currency")
+  payout_currency    String                   @default("NGN") @map("payout_currency")
+  quoted_rate        Decimal                  @db.Decimal(18, 4) @map("quoted_rate")
+  gross_amount_ngn   Decimal                  @db.Decimal(18, 2) @map("gross_amount_ngn")
+  fee_amount_ngn     Decimal                  @db.Decimal(18, 2) @map("fee_amount_ngn")
+  net_payout_ngn     Decimal                  @db.Decimal(18, 2) @map("net_payout_ngn")
+  status             GiftCardTradeQuoteStatus @default(ACTIVE) @map("status")
+  expires_at         DateTime                 @map("expires_at")
+  accepted_at        DateTime?                @map("accepted_at")
+  snapshot           Json                     @map("snapshot")
+  created_at         DateTime                 @default(now()) @map("created_at")
+  updated_at         DateTime                 @updatedAt @map("updated_at")
+
+  user               User                     @relation(fields: [user_id], references: [id], onDelete: Restrict)
+  product            GiftCardTradeProduct     @relation(fields: [product_id], references: [id], onDelete: Restrict)
+  provider           GiftCardTradeProvider    @relation(fields: [provider_id], references: [id], onDelete: Restrict)
+  redemption         GiftCardTradeRedemption?
+
+  @@index([user_id, created_at])
+  @@index([status, expires_at])
+  @@index([tenant_id])
+  @@map("gift_card_trade_quotes")
+}
+
+model GiftCardTradeRedemption {
+  id                        Int                  @id @default(autoincrement())
+  tenant_id                 Int?                 @map("tenant_id")
+  redemption_uid            String               @unique @map("redemption_uid")
+  user_id                   Int                  @map("user_id")
+  product_id                Int                  @map("product_id")
+  provider_id               Int                  @map("provider_id")
+  quote_id                  Int                  @unique @map("quote_id")
+  idempotency_key           String               @unique @map("idempotency_key")
+  code_fingerprint          String?              @map("code_fingerprint")
+  active_code_fingerprint   String?              @unique @map("active_code_fingerprint")
+  encrypted_credentials     String?              @map("encrypted_credentials")
+  credentials_purged_at     DateTime?            @map("credentials_purged_at")
+  masked_code               String?              @map("masked_code")
+  evidence_metadata         Json?                @map("evidence_metadata")
+  purchase_reference        String?              @map("purchase_reference")
+  country                   String               @map("country")
+  card_type                 String               @map("card_type")
+  card_currency             String               @map("card_currency")
+  authorized_confirmed      Boolean              @map("authorized_confirmed")
+  authorized_confirmed_at   DateTime             @map("authorized_confirmed_at")
+  requested_card_amount     Decimal              @db.Decimal(18, 2) @map("requested_card_amount")
+  approved_card_amount      Decimal?             @db.Decimal(18, 2) @map("approved_card_amount")
+  quoted_rate               Decimal              @db.Decimal(18, 4) @map("quoted_rate")
+  applied_rate              Decimal              @db.Decimal(18, 4) @map("applied_rate")
+  gross_amount_ngn          Decimal              @db.Decimal(18, 2) @map("gross_amount_ngn")
+  fee_amount_ngn            Decimal              @db.Decimal(18, 2) @map("fee_amount_ngn")
+  net_payout_ngn            Decimal              @db.Decimal(18, 2) @map("net_payout_ngn")
+  settlement_amount_ngn     Decimal?             @db.Decimal(18, 2) @map("settlement_amount_ngn")
+  status                    GiftCardTradeStatus  @default(PENDING_SUBMISSION) @map("status")
+  provider_status           String?              @map("provider_status")
+  provider_reference        String?              @unique @map("provider_reference")
+  settlement_reference      String?              @unique @map("settlement_reference")
+  clearing_ledger_id        Int?                 @unique @map("clearing_ledger_id")
+  wallet_ledger_id          Int?                 @unique @map("wallet_ledger_id")
+  dispute_id                Int?                 @map("dispute_id")
+  rejection_reason          String?              @map("rejection_reason")
+  resubmission_allowed      Boolean              @default(false) @map("resubmission_allowed")
+  resubmission_instructions String?              @map("resubmission_instructions")
+  risk_score                Int                  @default(0) @map("risk_score")
+  risk_flags                Json?                @map("risk_flags")
+  flagged_for_review        Boolean              @default(false) @map("flagged_for_review")
+  quote_snapshot            Json                 @map("quote_snapshot")
+  ip_address                String?              @map("ip_address")
+  submitted_at              DateTime?            @map("submitted_at")
+  verified_at               DateTime?            @map("verified_at")
+  settled_at                DateTime?            @map("settled_at")
+  wallet_credited_at        DateTime?            @map("wallet_credited_at")
+  completed_at              DateTime?            @map("completed_at")
+  cancelled_at              DateTime?            @map("cancelled_at")
+  last_polled_at            DateTime?            @map("last_polled_at")
+  retry_count               Int                  @default(0) @map("retry_count")
+  created_at                DateTime             @default(now()) @map("created_at")
+  updated_at                DateTime             @updatedAt @map("updated_at")
+
+  user                      User                         @relation(fields: [user_id], references: [id], onDelete: Restrict)
+  product                   GiftCardTradeProduct         @relation(fields: [product_id], references: [id], onDelete: Restrict)
+  provider                  GiftCardTradeProvider        @relation(fields: [provider_id], references: [id], onDelete: Restrict)
+  quote                     GiftCardTradeQuote           @relation(fields: [quote_id], references: [id], onDelete: Restrict)
+  status_events             GiftCardTradeStatusEvent[]
+  reconciliations           GiftCardTradeReconciliation[]
+
+  @@index([user_id, created_at])
+  @@index([status, updated_at])
+  @@index([code_fingerprint])
+  @@index([provider_id, created_at])
+  @@index([tenant_id])
+  @@map("gift_card_trade_redemptions")
+}
+
+model GiftCardTradeStatusEvent {
+  id                Int                     @id @default(autoincrement())
+  tenant_id         Int?                    @map("tenant_id")
+  redemption_id     Int                     @map("redemption_id")
+  previous_status   String?                 @map("previous_status")
+  new_status        String                  @map("new_status")
+  provider_status   String?                 @map("provider_status")
+  source            String                  @map("source") // CUSTOMER | PROVIDER_API | PROVIDER_WEBHOOK | RECONCILIATION_JOB | ADMIN | SYSTEM
+  actor_id          Int?                    @map("actor_id")
+  correlation_id    String?                 @map("correlation_id")
+  reason            String?                 @map("reason")
+  sanitized_payload Json?                   @map("sanitized_payload")
+  created_at        DateTime                @default(now()) @map("created_at")
+
+  redemption        GiftCardTradeRedemption @relation(fields: [redemption_id], references: [id], onDelete: Cascade)
+
+  @@index([redemption_id, created_at])
+  @@index([tenant_id])
+  @@map("gift_card_trade_status_events")
+}
+
+model GiftCardTradeWebhookEvent {
+  id                Int                    @id @default(autoincrement())
+  tenant_id         Int?                   @map("tenant_id")
+  provider_id       Int?                   @map("provider_id")
+  provider_code     String                 @map("provider_code")
+  event_id          String                 @map("event_id")
+  event_type        String                 @map("event_type")
+  signature_valid   Boolean                @map("signature_valid")
+  replay_window_ok  Boolean                @default(true) @map("replay_window_ok")
+  processing_status String                 @default("RECEIVED") @map("processing_status") // RECEIVED | PROCESSED | DUPLICATE | REJECTED | FAILED
+  redemption_id     Int?                   @map("redemption_id")
+  sanitized_payload Json?                  @map("sanitized_payload")
+  error_message     String?                @map("error_message")
+  event_timestamp   DateTime?              @map("event_timestamp")
+  processed_at      DateTime?              @map("processed_at")
+  created_at        DateTime               @default(now()) @map("created_at")
+
+  provider          GiftCardTradeProvider? @relation(fields: [provider_id], references: [id], onDelete: SetNull)
+
+  @@unique([provider_code, event_id])
+  @@index([processing_status, created_at])
+  @@index([tenant_id])
+  @@map("gift_card_trade_webhook_events")
+}
+
+model GiftCardTradeReconciliation {
+  id                     Int                               @id @default(autoincrement())
+  tenant_id              Int?                              @map("tenant_id")
+  reconciliation_uid     String                            @unique @map("reconciliation_uid")
+  redemption_id          Int?                              @map("redemption_id")
+  provider_reference     String?                           @map("provider_reference")
+  settlement_reference   String?                           @map("settlement_reference")
+  expected_amount_ngn    Decimal                           @db.Decimal(18, 2) @map("expected_amount_ngn")
+  reported_amount_ngn    Decimal?                          @db.Decimal(18, 2) @map("reported_amount_ngn")
+  ledger_amount_ngn      Decimal?                          @db.Decimal(18, 2) @map("ledger_amount_ngn")
+  wallet_ledger_id       Int?                              @map("wallet_ledger_id")
+  status                 GiftCardTradeReconciliationStatus @default(MATCHED) @map("status")
+  discrepancy_type       String?                           @map("discrepancy_type")
+  discrepancy_amount_ngn Decimal                           @default("0.00") @db.Decimal(18, 2) @map("discrepancy_amount_ngn")
+  notes                  String?                           @map("notes")
+  resolution_history     Json?                             @map("resolution_history")
+  resolved_by            Int?                              @map("resolved_by")
+  resolved_at            DateTime?                         @map("resolved_at")
+  created_at             DateTime                          @default(now()) @map("created_at")
+  updated_at             DateTime                          @updatedAt @map("updated_at")
+
+  redemption             GiftCardTradeRedemption?          @relation(fields: [redemption_id], references: [id], onDelete: SetNull)
+
+  @@index([status, created_at])
+  @@index([redemption_id])
+  @@index([tenant_id])
+  @@map("gift_card_trade_reconciliations")
+}
+
+model CustomerBankAccount {
+  id                       Int                           @id @default(autoincrement())
+  tenant_id                Int?                          @map("tenant_id")
+  user_id                  Int                           @map("user_id")
+  bank_code                String                        @map("bank_code")
+  bank_name                String                        @map("bank_name")
+  account_number_hash      String?                       @map("account_number_hash")
+  encrypted_account_number String?                       @map("encrypted_account_number")
+  masked_account_number    String?                       @map("masked_account_number")
+  account_name             String?                       @map("account_name")
+  currency                 String                        @default("NGN") @map("currency")
+  country                  String                        @default("NG") @map("country")
+  verification_provider    String                        @map("verification_provider")
+  verification_status      BankAccountVerificationStatus @default(PENDING) @map("verification_status")
+  recipient_code           String?                       @map("recipient_code")
+  is_default               Boolean                       @default(false) @map("is_default")
+  verified_at              DateTime?                     @map("verified_at")
+  created_at               DateTime                      @default(now()) @map("created_at")
+  updated_at               DateTime                      @updatedAt @map("updated_at")
+
+  user                     User                          @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  withdrawals              WalletWithdrawal[]
+
+  @@unique([user_id, bank_code, account_number_hash])
+  @@index([user_id, verification_status])
+  @@index([tenant_id])
+  @@map("customer_bank_accounts")
+}
+
+model WalletWithdrawal {
+  id                     Int                    @id @default(autoincrement())
+  tenant_id              Int?                   @map("tenant_id")
+  withdrawal_uid         String                 @unique @map("withdrawal_uid")
+  user_id                Int                    @map("user_id")
+  wallet_id              Int                    @map("wallet_id")
+  bank_account_id        Int                    @map("bank_account_id")
+  idempotency_key        String                 @unique @map("idempotency_key")
+  reference              String                 @unique @map("reference")
+  amount_ngn             Decimal                @db.Decimal(18, 2) @map("amount_ngn")
+  fee_amount_ngn         Decimal                @default("0.00") @db.Decimal(18, 2) @map("fee_amount_ngn")
+  total_debit_ngn        Decimal                @db.Decimal(18, 2) @map("total_debit_ngn")
+  currency               String                 @default("NGN") @map("currency")
+  payout_provider        String                 @map("payout_provider")
+  provider_transfer_code String?                @unique @map("provider_transfer_code")
+  provider_status        String?                @map("provider_status")
+  status                 WalletWithdrawalStatus @default(PENDING) @map("status")
+  debit_ledger_id        Int?                   @unique @map("debit_ledger_id")
+  reversal_ledger_id     Int?                   @unique @map("reversal_ledger_id")
+  failure_reason         String?                @map("failure_reason")
+  metadata               Json?                  @map("metadata")
+  initiated_at           DateTime               @default(now()) @map("initiated_at")
+  completed_at           DateTime?              @map("completed_at")
+  failed_at              DateTime?              @map("failed_at")
+  reversed_at            DateTime?              @map("reversed_at")
+  last_synced_at         DateTime?              @map("last_synced_at")
+  created_at             DateTime               @default(now()) @map("created_at")
+  updated_at             DateTime               @updatedAt @map("updated_at")
+
+  user                   User                   @relation(fields: [user_id], references: [id], onDelete: Restrict)
+  wallet                 Wallet                 @relation(fields: [wallet_id], references: [id], onDelete: Restrict)
+  bank_account           CustomerBankAccount    @relation(fields: [bank_account_id], references: [id], onDelete: Restrict)
+
+  @@index([user_id, created_at])
+  @@index([status, created_at])
+  @@index([tenant_id])
+  @@map("wallet_withdrawals")
+}
+
+model WalletWithdrawalWebhookEvent {
+  id                Int      @id @default(autoincrement())
+  tenant_id         Int?     @map("tenant_id")
+  gateway           String   @map("gateway")
+  event_id          String   @map("event_id")
+  event_type        String   @map("event_type")
+  reference         String?  @map("reference")
+  signature_valid   Boolean  @map("signature_valid")
+  processing_status String   @default("PROCESSED") @map("processing_status") // PROCESSED | DUPLICATE | REJECTED | IGNORED | FAILED
+  withdrawal_id     Int?     @map("withdrawal_id")
+  sanitized_payload Json?    @map("sanitized_payload")
+  error_message     String?  @map("error_message")
+  created_at        DateTime @default(now()) @map("created_at")
+
+  @@unique([gateway, event_id])
+  @@index([processing_status, created_at])
+  @@index([tenant_id])
+  @@map("wallet_withdrawal_webhook_events")
 }

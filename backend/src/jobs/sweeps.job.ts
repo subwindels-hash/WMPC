@@ -195,4 +195,28 @@ export function startSweepSchedulers(): void {
       )
       .catch(() => undefined);
   }, 5 * 60 * 1000).unref();
+
+  // Session 38 — third-party gift-card/provider payout reconciliation. Every
+  // durable status and hold lives in PostgreSQL, so this guarded sweep resumes
+  // safely after worker restarts and never credits from verification alone.
+  let tradingSweepRunning = false;
+  setInterval(() => {
+    if (tradingSweepRunning) return;
+    tradingSweepRunning = true;
+    import('../services/giftCardTrading/reconciliation.service.js')
+      .then(({ runGiftCardTradingReconciliationSweep }) =>
+        runGiftCardTradingReconciliationSweep(100)
+          .then((result) => {
+            if (result.candidates > 0 || result.expiredQuotes > 0 || result.payoutReconciliation.checked > 0) {
+              console.log(`[sweep] gift-card trading: candidates=${result.candidates} polled=${result.polled} quote-expiry=${result.expiredQuotes} failed=${result.failed}`);
+            }
+          })
+          .catch((err: Error) => console.error('[sweep] gift-card trading reconciliation failed:', err.message))
+          .finally(() => { tradingSweepRunning = false; })
+      )
+      .catch((err: Error) => {
+        tradingSweepRunning = false;
+        console.error('[sweep] gift-card trading reconciliation unavailable:', err.message);
+      });
+  }, 60 * 1000).unref();
 }

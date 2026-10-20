@@ -13,6 +13,8 @@ import {
   linkColumn,
   manualReviewTables,
   DENORMALISED_PERSONAL_COLUMNS,
+  redactSensitiveExportRow,
+  SENSITIVE_EXPORT_COLUMNS,
 } from '../src/services/dataSubjectRights.service.js';
 
 const repoRoot = path.resolve(__dirname, '..');
@@ -181,6 +183,27 @@ describe('data subject rights: execution order and identity', () => {
       expect(columns.length).toBeGreaterThan(0);
     }
     expect(DENORMALISED_PERSONAL_COLUMNS.users).toContain('email');
+  });
+
+  it('redacts gift-card credentials and bank account identifiers from subject exports', () => {
+    const trade = redactSensitiveExportRow('gift_card_trade_redemptions', {
+      redemption_uid: 'WMPC-GCR-1',
+      encrypted_credentials: 'ciphertext',
+      code_fingerprint: 'keyed-hash',
+      active_code_fingerprint: 'active-hash',
+      ip_address: '203.0.113.10',
+      status: 'SETTLED',
+    }) as Record<string, unknown>;
+    expect(trade).toEqual({ redemption_uid: 'WMPC-GCR-1', status: 'SETTLED' });
+    const bank = redactSensitiveExportRow('customer_bank_accounts', {
+      bank_name: 'Example Bank',
+      encrypted_account_number: 'ciphertext',
+      account_number_hash: 'keyed-hash',
+      recipient_code: 'provider-token',
+      masked_account_number: '••••6789',
+    }) as Record<string, unknown>;
+    expect(bank).toEqual({ bank_name: 'Example Bank' });
+    expect(SENSITIVE_EXPORT_COLUMNS.customer_bank_accounts).toContain('encrypted_account_number');
   });
 });
 

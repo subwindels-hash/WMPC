@@ -42,6 +42,8 @@ const NAMED_AUDIT_FILES = [
   'tenant-rls-marketplace-applause-backfill-audit.sql',
   // Session 37 — Product Bidding & Highest-Bidder-Win Auctions
   'tenant-rls-auction-backfill-audit.sql',
+  // Session 38 — third-party gift-card trading, bank beneficiaries and withdrawals
+  'tenant-rls-gift-card-trading-backfill-audit.sql',
 ];
 const BATCH_AUDIT_FILE = 'tenant-rls-batch-backfill-audit.sql';
 

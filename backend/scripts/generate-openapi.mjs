@@ -59,48 +59,61 @@ const VERBS = ['get', 'post', 'put', 'patch', 'delete'];
 
 function parseRouteFile(file) {
   const src = readFileSync(file, 'utf8');
-  // Router-level middleware applied to every route in the file.
-  const fileLevelAuth = /router\.use\(\s*authenticate\s*\)/.test(src);
-
-  const ops = [];
   const verbAlt = VERBS.join('|');
-  // Match the verb + opening paren, then brace-match to the closing paren so
-  // multi-line definitions are captured whole.
-  const re = new RegExp(`router\\.(${verbAlt})\\s*\\(`, 'g');
-  let m;
-  while ((m = re.exec(src))) {
-    const verb = m[1];
-    let i = re.lastIndex;
-    let depth = 1;
-    while (i < src.length && depth > 0) {
-      const ch = src[i];
-      if (ch === '(') depth++;
-      else if (ch === ')') depth--;
-      i++;
+  const parseRouter = (source, variable, inherited = {}) => {
+    const ops = [];
+    const re = new RegExp(`${variable}\\.(${verbAlt})\\s*\\(`, 'g');
+    let m;
+    while ((m = re.exec(source))) {
+      const verb = m[1];
+      let i = re.lastIndex;
+      let depth = 1;
+      while (i < source.length && depth > 0) {
+        const ch = source[i];
+        if (ch === '(') depth++;
+        else if (ch === ')') depth--;
+        i++;
+      }
+      const body = source.slice(re.lastIndex, i - 1);
+      const pathMatch = body.match(/^\s*'([^']*)'/);
+      if (!pathMatch) continue;
+      const routePath = pathMatch[1];
+      const rest = body.slice(pathMatch[0].length);
+      const roleMatch = rest.match(/requireRoles\(([^)]*)\)/);
+      const roles = roleMatch
+        ? roleMatch[1].split(',').map((r) => r.trim().replace(/['"]/g, '')).filter(Boolean)
+        : inherited.roles ?? null;
+      const platformRoleMatch = rest.match(/requirePlatformRole\(([^)]*)\)/);
+      const platformRoles = platformRoleMatch
+        ? platformRoleMatch[1].split(',').map((r) => r.trim().replace(/['"]/g, '')).filter(Boolean)
+        : null;
+      const handlerMatch = rest.match(/([\w]+)\.([\w]+)\s*$/m) || rest.match(/([\w]+)\.([\w]+)\s*\)?\s*$/);
+      const handler = handlerMatch ? handlerMatch[2] : null;
+      ops.push({
+        verb, routePath, roles, platformRoles, handler,
+        auth: inherited.auth || /\bauthenticate\b/.test(rest),
+        mountPrefix: inherited.mountPrefix ?? '',
+      });
     }
-    const body = src.slice(re.lastIndex, i - 1);
+    return ops;
+  };
 
-    const pathMatch = body.match(/^\s*'([^']*)'/);
-    if (!pathMatch) continue;
-    const routePath = pathMatch[1];
-
-    const rest = body.slice(pathMatch[0].length);
-    const roleMatch = rest.match(/requireRoles\(([^)]*)\)/);
+  // Middleware attached directly to the exported router applies to all its
+  // top-level routes. Nested routers inherit their own `.use(...)` chain.
+  const fileLevelAuth = /router\.use\(\s*authenticate\s*\)/.test(src);
+  const ops = parseRouter(src, 'router', { auth: fileLevelAuth });
+  const nestedMounts = [...src.matchAll(/router\.use\(\s*'([^']+)'\s*,\s*(\w+)\s*\)/g)];
+  for (const [, mountPrefix, variable] of nestedMounts) {
+    if (!new RegExp(`const\\s+${variable}\\s*=\\s*Router\\s*\\(`).test(src)) continue;
+    const middlewareMatch = src.match(new RegExp(`${variable}\\.use\\(([^;]+)\\)`));
+    const middleware = middlewareMatch?.[1] ?? '';
+    const roleMatch = middleware.match(/requireRoles\(([^)]*)\)/);
     const roles = roleMatch
       ? roleMatch[1].split(',').map((r) => r.trim().replace(/['"]/g, '')).filter(Boolean)
       : null;
-
-    const platformRoleMatch = rest.match(/requirePlatformRole\(([^)]*)\)/);
-    const platformRoles = platformRoleMatch
-      ? platformRoleMatch[1].split(',').map((r) => r.trim().replace(/['"]/g, '')).filter(Boolean)
-      : null;
-
-    const handlerMatch = rest.match(/([\w]+)\.([\w]+)\s*$/m) || rest.match(/([\w]+)\.([\w]+)\s*\)?\s*$/);
-    const handler = handlerMatch ? handlerMatch[2] : null;
-
-    const routeAuth = fileLevelAuth || /\bauthenticate\b/.test(rest);
-
-    ops.push({ verb, routePath, roles, platformRoles, handler, auth: routeAuth });
+    ops.push(...parseRouter(src, variable, {
+      auth: /\bauthenticate\b/.test(middleware), roles, mountPrefix,
+    }));
   }
   return ops;
 }
@@ -324,7 +337,7 @@ function main() {
     }
 
     for (const op of parseRouteFile(file)) {
-      const full = toOpenApiPath(joinPath(prefix, op.routePath));
+      const full = toOpenApiPath(joinPath(`${prefix}${op.mountPrefix ?? ''}`, op.routePath));
       paths[full] ??= {};
       if (paths[full][op.verb]) continue; // first definition wins
       const roles = op.platformRoles ?? op.roles;

@@ -256,6 +256,21 @@ CREATE TYPE "RfqStatus" AS ENUM ('OPEN', 'MATCHED', 'CLOSED', 'EXPIRED');
 -- Enum: RfqQuoteStatus
 CREATE TYPE "RfqQuoteStatus" AS ENUM ('PENDING', 'ACCEPTED', 'DECLINED');
 
+-- Enum: GiftCardTradeStatus
+CREATE TYPE "GiftCardTradeStatus" AS ENUM ('PENDING_SUBMISSION', 'SUBMITTED', 'UNDER_REVIEW', 'VERIFICATION_PENDING', 'VERIFIED', 'REJECTED', 'PROCESSING', 'SETTLEMENT_PENDING', 'SETTLED', 'FAILED', 'DISPUTED', 'CANCELLED');
+
+-- Enum: GiftCardTradeQuoteStatus
+CREATE TYPE "GiftCardTradeQuoteStatus" AS ENUM ('ACTIVE', 'ACCEPTED', 'CONSUMED', 'EXPIRED', 'SUPERSEDED');
+
+-- Enum: GiftCardTradeReconciliationStatus
+CREATE TYPE "GiftCardTradeReconciliationStatus" AS ENUM ('MATCHED', 'MISSING_LEDGER', 'DUPLICATE_LEDGER', 'AMOUNT_MISMATCH', 'UNSETTLED_CREDIT', 'STUCK_TRANSACTION', 'RESOLVED');
+
+-- Enum: BankAccountVerificationStatus
+CREATE TYPE "BankAccountVerificationStatus" AS ENUM ('PENDING', 'VERIFIED', 'FAILED', 'REVOKED');
+
+-- Enum: WalletWithdrawalStatus
+CREATE TYPE "WalletWithdrawalStatus" AS ENUM ('PENDING', 'PROCESSING', 'COMPLETED', 'FAILED', 'REVERSED');
+
 -- Table: Role
 CREATE TABLE "roles" (
   "id" SERIAL NOT NULL,
@@ -11028,6 +11043,307 @@ CREATE TABLE "auction_watchers" (
   CONSTRAINT "auction_watchers_pkey" PRIMARY KEY ("id")
 );
 
+-- Table: GiftCardTradeProvider
+CREATE TABLE "gift_card_trade_providers" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "code" TEXT NOT NULL,
+  "name" TEXT NOT NULL,
+  "provider_type" TEXT NOT NULL DEFAULT 'BUYBACK_API',
+  "environment" TEXT NOT NULL DEFAULT 'SANDBOX',
+  "base_url" TEXT,
+  "is_enabled" BOOLEAN NOT NULL DEFAULT false,
+  "health_status" TEXT NOT NULL DEFAULT 'UNCONFIGURED',
+  "consecutive_failures" INTEGER NOT NULL DEFAULT 0,
+  "circuit_open_until" TIMESTAMP(3),
+  "capabilities" JSONB,
+  "secret_key_prefix" TEXT NOT NULL,
+  "timeout_ms" INTEGER NOT NULL DEFAULT 10000,
+  "daily_limit_ngn" DECIMAL(18, 2),
+  "per_tx_limit_ngn" DECIMAL(18, 2),
+  "last_health_check_at" TIMESTAMP(3),
+  "last_sync_at" TIMESTAMP(3),
+  "last_error" TEXT,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "gift_card_trade_providers_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: GiftCardTradeProduct
+CREATE TABLE "gift_card_trade_products" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "provider_id" INTEGER NOT NULL,
+  "external_product_code" TEXT,
+  "brand" TEXT NOT NULL,
+  "name" TEXT NOT NULL,
+  "category" TEXT NOT NULL DEFAULT 'gift_card',
+  "country" TEXT NOT NULL,
+  "currency" TEXT NOT NULL,
+  "card_type" TEXT NOT NULL,
+  "card_format" TEXT NOT NULL DEFAULT 'DIGITAL',
+  "min_value" DECIMAL(18, 2) NOT NULL,
+  "max_value" DECIMAL(18, 2) NOT NULL,
+  "fixed_denominations" JSONB,
+  "allow_variable_denomination" BOOLEAN NOT NULL DEFAULT true,
+  "rate_source" TEXT NOT NULL DEFAULT 'PROVIDER',
+  "exchange_rate" DECIMAL(18, 4),
+  "rate_updated_at" TIMESTAMP(3),
+  "rate_max_age_seconds" INTEGER NOT NULL DEFAULT 3600,
+  "quote_ttl_seconds" INTEGER NOT NULL DEFAULT 300,
+  "service_fee_type" TEXT NOT NULL DEFAULT 'PERCENT',
+  "service_fee_percent" DECIMAL(8, 4) NOT NULL DEFAULT 0,
+  "service_fee_flat_ngn" DECIMAL(18, 2) NOT NULL DEFAULT 0,
+  "min_fee_ngn" DECIMAL(18, 2) NOT NULL DEFAULT 0,
+  "max_fee_ngn" DECIMAL(18, 2),
+  "requires_code" BOOLEAN NOT NULL DEFAULT true,
+  "requires_pin" BOOLEAN NOT NULL DEFAULT false,
+  "requires_image" BOOLEAN NOT NULL DEFAULT false,
+  "requires_receipt" BOOLEAN NOT NULL DEFAULT false,
+  "manual_review_only" BOOLEAN NOT NULL DEFAULT false,
+  "issuer_terms_summary" TEXT,
+  "submission_instructions" TEXT,
+  "availability_status" TEXT NOT NULL DEFAULT 'DISABLED',
+  "is_enabled" BOOLEAN NOT NULL DEFAULT false,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "gift_card_trade_products_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: GiftCardTradeRateHistory
+CREATE TABLE "gift_card_trade_rate_history" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "product_id" INTEGER NOT NULL,
+  "previous_rate" DECIMAL(18, 4),
+  "new_rate" DECIMAL(18, 4),
+  "previous_fee_percent" DECIMAL(8, 4),
+  "new_fee_percent" DECIMAL(8, 4) NOT NULL,
+  "previous_fee_flat" DECIMAL(18, 2),
+  "new_fee_flat" DECIMAL(18, 2) NOT NULL,
+  "source" TEXT NOT NULL,
+  "changed_by" INTEGER,
+  "reason" TEXT,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "gift_card_trade_rate_history_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: GiftCardTradeQuote
+CREATE TABLE "gift_card_trade_quotes" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "quote_uid" TEXT NOT NULL,
+  "user_id" INTEGER NOT NULL,
+  "product_id" INTEGER NOT NULL,
+  "provider_id" INTEGER NOT NULL,
+  "provider_quote_ref" TEXT,
+  "card_amount" DECIMAL(18, 2) NOT NULL,
+  "card_currency" TEXT NOT NULL,
+  "payout_currency" TEXT NOT NULL DEFAULT 'NGN',
+  "quoted_rate" DECIMAL(18, 4) NOT NULL,
+  "gross_amount_ngn" DECIMAL(18, 2) NOT NULL,
+  "fee_amount_ngn" DECIMAL(18, 2) NOT NULL,
+  "net_payout_ngn" DECIMAL(18, 2) NOT NULL,
+  "status" "GiftCardTradeQuoteStatus" NOT NULL DEFAULT 'ACTIVE',
+  "expires_at" TIMESTAMP(3) NOT NULL,
+  "accepted_at" TIMESTAMP(3),
+  "snapshot" JSONB NOT NULL,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "gift_card_trade_quotes_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: GiftCardTradeRedemption
+CREATE TABLE "gift_card_trade_redemptions" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "redemption_uid" TEXT NOT NULL,
+  "user_id" INTEGER NOT NULL,
+  "product_id" INTEGER NOT NULL,
+  "provider_id" INTEGER NOT NULL,
+  "quote_id" INTEGER NOT NULL,
+  "idempotency_key" TEXT NOT NULL,
+  "code_fingerprint" TEXT,
+  "active_code_fingerprint" TEXT,
+  "encrypted_credentials" TEXT,
+  "credentials_purged_at" TIMESTAMP(3),
+  "masked_code" TEXT,
+  "evidence_metadata" JSONB,
+  "purchase_reference" TEXT,
+  "country" TEXT NOT NULL,
+  "card_type" TEXT NOT NULL,
+  "card_currency" TEXT NOT NULL,
+  "authorized_confirmed" BOOLEAN NOT NULL,
+  "authorized_confirmed_at" TIMESTAMP(3) NOT NULL,
+  "requested_card_amount" DECIMAL(18, 2) NOT NULL,
+  "approved_card_amount" DECIMAL(18, 2),
+  "quoted_rate" DECIMAL(18, 4) NOT NULL,
+  "applied_rate" DECIMAL(18, 4) NOT NULL,
+  "gross_amount_ngn" DECIMAL(18, 2) NOT NULL,
+  "fee_amount_ngn" DECIMAL(18, 2) NOT NULL,
+  "net_payout_ngn" DECIMAL(18, 2) NOT NULL,
+  "settlement_amount_ngn" DECIMAL(18, 2),
+  "status" "GiftCardTradeStatus" NOT NULL DEFAULT 'PENDING_SUBMISSION',
+  "provider_status" TEXT,
+  "provider_reference" TEXT,
+  "settlement_reference" TEXT,
+  "clearing_ledger_id" INTEGER,
+  "wallet_ledger_id" INTEGER,
+  "dispute_id" INTEGER,
+  "rejection_reason" TEXT,
+  "resubmission_allowed" BOOLEAN NOT NULL DEFAULT false,
+  "resubmission_instructions" TEXT,
+  "risk_score" INTEGER NOT NULL DEFAULT 0,
+  "risk_flags" JSONB,
+  "flagged_for_review" BOOLEAN NOT NULL DEFAULT false,
+  "quote_snapshot" JSONB NOT NULL,
+  "ip_address" TEXT,
+  "submitted_at" TIMESTAMP(3),
+  "verified_at" TIMESTAMP(3),
+  "settled_at" TIMESTAMP(3),
+  "wallet_credited_at" TIMESTAMP(3),
+  "completed_at" TIMESTAMP(3),
+  "cancelled_at" TIMESTAMP(3),
+  "last_polled_at" TIMESTAMP(3),
+  "retry_count" INTEGER NOT NULL DEFAULT 0,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "gift_card_trade_redemptions_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: GiftCardTradeStatusEvent
+CREATE TABLE "gift_card_trade_status_events" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "redemption_id" INTEGER NOT NULL,
+  "previous_status" TEXT,
+  "new_status" TEXT NOT NULL,
+  "provider_status" TEXT,
+  "source" TEXT NOT NULL,
+  "actor_id" INTEGER,
+  "correlation_id" TEXT,
+  "reason" TEXT,
+  "sanitized_payload" JSONB,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "gift_card_trade_status_events_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: GiftCardTradeWebhookEvent
+CREATE TABLE "gift_card_trade_webhook_events" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "provider_id" INTEGER,
+  "provider_code" TEXT NOT NULL,
+  "event_id" TEXT NOT NULL,
+  "event_type" TEXT NOT NULL,
+  "signature_valid" BOOLEAN NOT NULL,
+  "replay_window_ok" BOOLEAN NOT NULL DEFAULT true,
+  "processing_status" TEXT NOT NULL DEFAULT 'RECEIVED',
+  "redemption_id" INTEGER,
+  "sanitized_payload" JSONB,
+  "error_message" TEXT,
+  "event_timestamp" TIMESTAMP(3),
+  "processed_at" TIMESTAMP(3),
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "gift_card_trade_webhook_events_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: GiftCardTradeReconciliation
+CREATE TABLE "gift_card_trade_reconciliations" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "reconciliation_uid" TEXT NOT NULL,
+  "redemption_id" INTEGER,
+  "provider_reference" TEXT,
+  "settlement_reference" TEXT,
+  "expected_amount_ngn" DECIMAL(18, 2) NOT NULL,
+  "reported_amount_ngn" DECIMAL(18, 2),
+  "ledger_amount_ngn" DECIMAL(18, 2),
+  "wallet_ledger_id" INTEGER,
+  "status" "GiftCardTradeReconciliationStatus" NOT NULL DEFAULT 'MATCHED',
+  "discrepancy_type" TEXT,
+  "discrepancy_amount_ngn" DECIMAL(18, 2) NOT NULL DEFAULT 0,
+  "notes" TEXT,
+  "resolution_history" JSONB,
+  "resolved_by" INTEGER,
+  "resolved_at" TIMESTAMP(3),
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "gift_card_trade_reconciliations_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: CustomerBankAccount
+CREATE TABLE "customer_bank_accounts" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "user_id" INTEGER NOT NULL,
+  "bank_code" TEXT NOT NULL,
+  "bank_name" TEXT NOT NULL,
+  "account_number_hash" TEXT,
+  "encrypted_account_number" TEXT,
+  "masked_account_number" TEXT,
+  "account_name" TEXT,
+  "currency" TEXT NOT NULL DEFAULT 'NGN',
+  "country" TEXT NOT NULL DEFAULT 'NG',
+  "verification_provider" TEXT NOT NULL,
+  "verification_status" "BankAccountVerificationStatus" NOT NULL DEFAULT 'PENDING',
+  "recipient_code" TEXT,
+  "is_default" BOOLEAN NOT NULL DEFAULT false,
+  "verified_at" TIMESTAMP(3),
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "customer_bank_accounts_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: WalletWithdrawal
+CREATE TABLE "wallet_withdrawals" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "withdrawal_uid" TEXT NOT NULL,
+  "user_id" INTEGER NOT NULL,
+  "wallet_id" INTEGER NOT NULL,
+  "bank_account_id" INTEGER NOT NULL,
+  "idempotency_key" TEXT NOT NULL,
+  "reference" TEXT NOT NULL,
+  "amount_ngn" DECIMAL(18, 2) NOT NULL,
+  "fee_amount_ngn" DECIMAL(18, 2) NOT NULL DEFAULT 0,
+  "total_debit_ngn" DECIMAL(18, 2) NOT NULL,
+  "currency" TEXT NOT NULL DEFAULT 'NGN',
+  "payout_provider" TEXT NOT NULL,
+  "provider_transfer_code" TEXT,
+  "provider_status" TEXT,
+  "status" "WalletWithdrawalStatus" NOT NULL DEFAULT 'PENDING',
+  "debit_ledger_id" INTEGER,
+  "reversal_ledger_id" INTEGER,
+  "failure_reason" TEXT,
+  "metadata" JSONB,
+  "initiated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "completed_at" TIMESTAMP(3),
+  "failed_at" TIMESTAMP(3),
+  "reversed_at" TIMESTAMP(3),
+  "last_synced_at" TIMESTAMP(3),
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "wallet_withdrawals_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: WalletWithdrawalWebhookEvent
+CREATE TABLE "wallet_withdrawal_webhook_events" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "gateway" TEXT NOT NULL,
+  "event_id" TEXT NOT NULL,
+  "event_type" TEXT NOT NULL,
+  "reference" TEXT,
+  "signature_valid" BOOLEAN NOT NULL,
+  "processing_status" TEXT NOT NULL DEFAULT 'PROCESSED',
+  "withdrawal_id" INTEGER,
+  "sanitized_payload" JSONB,
+  "error_message" TEXT,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "wallet_withdrawal_webhook_events_pkey" PRIMARY KEY ("id")
+);
+
 CREATE UNIQUE INDEX "roles_name_key" ON "roles" ("name");
 
 CREATE UNIQUE INDEX "permissions_role_id_resource_action_key" ON "permissions" ("role_id", "resource", "action");
@@ -14708,6 +15024,106 @@ CREATE INDEX "auction_watchers_user_id_idx" ON "auction_watchers" ("user_id");
 
 CREATE INDEX "auction_watchers_tenant_id_idx" ON "auction_watchers" ("tenant_id");
 
+CREATE UNIQUE INDEX "gift_card_trade_providers_code_key" ON "gift_card_trade_providers" ("code");
+
+CREATE INDEX "gift_card_trade_providers_is_enabled_health_status_idx" ON "gift_card_trade_providers" ("is_enabled", "health_status");
+
+CREATE INDEX "gift_card_trade_providers_tenant_id_idx" ON "gift_card_trade_providers" ("tenant_id");
+
+CREATE UNIQUE INDEX "gift_card_trade_products_provider_id_brand_country_currency_card_type_key" ON "gift_card_trade_products" ("provider_id", "brand", "country", "currency", "card_type");
+
+CREATE INDEX "gift_card_trade_products_is_enabled_availability_status_idx" ON "gift_card_trade_products" ("is_enabled", "availability_status");
+
+CREATE INDEX "gift_card_trade_products_brand_country_currency_idx" ON "gift_card_trade_products" ("brand", "country", "currency");
+
+CREATE INDEX "gift_card_trade_products_tenant_id_idx" ON "gift_card_trade_products" ("tenant_id");
+
+CREATE INDEX "gift_card_trade_rate_history_product_id_created_at_idx" ON "gift_card_trade_rate_history" ("product_id", "created_at");
+
+CREATE INDEX "gift_card_trade_rate_history_tenant_id_idx" ON "gift_card_trade_rate_history" ("tenant_id");
+
+CREATE UNIQUE INDEX "gift_card_trade_quotes_quote_uid_key" ON "gift_card_trade_quotes" ("quote_uid");
+
+CREATE INDEX "gift_card_trade_quotes_user_id_created_at_idx" ON "gift_card_trade_quotes" ("user_id", "created_at");
+
+CREATE INDEX "gift_card_trade_quotes_status_expires_at_idx" ON "gift_card_trade_quotes" ("status", "expires_at");
+
+CREATE INDEX "gift_card_trade_quotes_tenant_id_idx" ON "gift_card_trade_quotes" ("tenant_id");
+
+CREATE UNIQUE INDEX "gift_card_trade_redemptions_redemption_uid_key" ON "gift_card_trade_redemptions" ("redemption_uid");
+
+CREATE UNIQUE INDEX "gift_card_trade_redemptions_quote_id_key" ON "gift_card_trade_redemptions" ("quote_id");
+
+CREATE UNIQUE INDEX "gift_card_trade_redemptions_idempotency_key_key" ON "gift_card_trade_redemptions" ("idempotency_key");
+
+CREATE UNIQUE INDEX "gift_card_trade_redemptions_active_code_fingerprint_key" ON "gift_card_trade_redemptions" ("active_code_fingerprint");
+
+CREATE UNIQUE INDEX "gift_card_trade_redemptions_provider_reference_key" ON "gift_card_trade_redemptions" ("provider_reference");
+
+CREATE UNIQUE INDEX "gift_card_trade_redemptions_settlement_reference_key" ON "gift_card_trade_redemptions" ("settlement_reference");
+
+CREATE UNIQUE INDEX "gift_card_trade_redemptions_clearing_ledger_id_key" ON "gift_card_trade_redemptions" ("clearing_ledger_id");
+
+CREATE UNIQUE INDEX "gift_card_trade_redemptions_wallet_ledger_id_key" ON "gift_card_trade_redemptions" ("wallet_ledger_id");
+
+CREATE INDEX "gift_card_trade_redemptions_user_id_created_at_idx" ON "gift_card_trade_redemptions" ("user_id", "created_at");
+
+CREATE INDEX "gift_card_trade_redemptions_status_updated_at_idx" ON "gift_card_trade_redemptions" ("status", "updated_at");
+
+CREATE INDEX "gift_card_trade_redemptions_code_fingerprint_idx" ON "gift_card_trade_redemptions" ("code_fingerprint");
+
+CREATE INDEX "gift_card_trade_redemptions_provider_id_created_at_idx" ON "gift_card_trade_redemptions" ("provider_id", "created_at");
+
+CREATE INDEX "gift_card_trade_redemptions_tenant_id_idx" ON "gift_card_trade_redemptions" ("tenant_id");
+
+CREATE INDEX "gift_card_trade_status_events_redemption_id_created_at_idx" ON "gift_card_trade_status_events" ("redemption_id", "created_at");
+
+CREATE INDEX "gift_card_trade_status_events_tenant_id_idx" ON "gift_card_trade_status_events" ("tenant_id");
+
+CREATE UNIQUE INDEX "gift_card_trade_webhook_events_provider_code_event_id_key" ON "gift_card_trade_webhook_events" ("provider_code", "event_id");
+
+CREATE INDEX "gift_card_trade_webhook_events_processing_status_created_at_idx" ON "gift_card_trade_webhook_events" ("processing_status", "created_at");
+
+CREATE INDEX "gift_card_trade_webhook_events_tenant_id_idx" ON "gift_card_trade_webhook_events" ("tenant_id");
+
+CREATE UNIQUE INDEX "gift_card_trade_reconciliations_reconciliation_uid_key" ON "gift_card_trade_reconciliations" ("reconciliation_uid");
+
+CREATE INDEX "gift_card_trade_reconciliations_status_created_at_idx" ON "gift_card_trade_reconciliations" ("status", "created_at");
+
+CREATE INDEX "gift_card_trade_reconciliations_redemption_id_idx" ON "gift_card_trade_reconciliations" ("redemption_id");
+
+CREATE INDEX "gift_card_trade_reconciliations_tenant_id_idx" ON "gift_card_trade_reconciliations" ("tenant_id");
+
+CREATE UNIQUE INDEX "customer_bank_accounts_user_id_bank_code_account_number_hash_key" ON "customer_bank_accounts" ("user_id", "bank_code", "account_number_hash");
+
+CREATE INDEX "customer_bank_accounts_user_id_verification_status_idx" ON "customer_bank_accounts" ("user_id", "verification_status");
+
+CREATE INDEX "customer_bank_accounts_tenant_id_idx" ON "customer_bank_accounts" ("tenant_id");
+
+CREATE UNIQUE INDEX "wallet_withdrawals_withdrawal_uid_key" ON "wallet_withdrawals" ("withdrawal_uid");
+
+CREATE UNIQUE INDEX "wallet_withdrawals_idempotency_key_key" ON "wallet_withdrawals" ("idempotency_key");
+
+CREATE UNIQUE INDEX "wallet_withdrawals_reference_key" ON "wallet_withdrawals" ("reference");
+
+CREATE UNIQUE INDEX "wallet_withdrawals_provider_transfer_code_key" ON "wallet_withdrawals" ("provider_transfer_code");
+
+CREATE UNIQUE INDEX "wallet_withdrawals_debit_ledger_id_key" ON "wallet_withdrawals" ("debit_ledger_id");
+
+CREATE UNIQUE INDEX "wallet_withdrawals_reversal_ledger_id_key" ON "wallet_withdrawals" ("reversal_ledger_id");
+
+CREATE INDEX "wallet_withdrawals_user_id_created_at_idx" ON "wallet_withdrawals" ("user_id", "created_at");
+
+CREATE INDEX "wallet_withdrawals_status_created_at_idx" ON "wallet_withdrawals" ("status", "created_at");
+
+CREATE INDEX "wallet_withdrawals_tenant_id_idx" ON "wallet_withdrawals" ("tenant_id");
+
+CREATE UNIQUE INDEX "wallet_withdrawal_webhook_events_gateway_event_id_key" ON "wallet_withdrawal_webhook_events" ("gateway", "event_id");
+
+CREATE INDEX "wallet_withdrawal_webhook_events_processing_status_created_at_idx" ON "wallet_withdrawal_webhook_events" ("processing_status", "created_at");
+
+CREATE INDEX "wallet_withdrawal_webhook_events_tenant_id_idx" ON "wallet_withdrawal_webhook_events" ("tenant_id");
+
 ALTER TABLE "permissions" ADD CONSTRAINT "permissions_role_id_fkey" FOREIGN KEY ("role_id") REFERENCES "roles" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "users" ADD CONSTRAINT "users_role_id_fkey" FOREIGN KEY ("role_id") REFERENCES "roles" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -15353,6 +15769,38 @@ ALTER TABLE "auction_events" ADD CONSTRAINT "auction_events_auction_id_fkey" FOR
 ALTER TABLE "auction_watchers" ADD CONSTRAINT "auction_watchers_auction_id_fkey" FOREIGN KEY ("auction_id") REFERENCES "auctions" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "auction_watchers" ADD CONSTRAINT "auction_watchers_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "gift_card_trade_products" ADD CONSTRAINT "gift_card_trade_products_provider_id_fkey" FOREIGN KEY ("provider_id") REFERENCES "gift_card_trade_providers" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE "gift_card_trade_rate_history" ADD CONSTRAINT "gift_card_trade_rate_history_product_id_fkey" FOREIGN KEY ("product_id") REFERENCES "gift_card_trade_products" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "gift_card_trade_quotes" ADD CONSTRAINT "gift_card_trade_quotes_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE "gift_card_trade_quotes" ADD CONSTRAINT "gift_card_trade_quotes_product_id_fkey" FOREIGN KEY ("product_id") REFERENCES "gift_card_trade_products" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE "gift_card_trade_quotes" ADD CONSTRAINT "gift_card_trade_quotes_provider_id_fkey" FOREIGN KEY ("provider_id") REFERENCES "gift_card_trade_providers" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE "gift_card_trade_redemptions" ADD CONSTRAINT "gift_card_trade_redemptions_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE "gift_card_trade_redemptions" ADD CONSTRAINT "gift_card_trade_redemptions_product_id_fkey" FOREIGN KEY ("product_id") REFERENCES "gift_card_trade_products" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE "gift_card_trade_redemptions" ADD CONSTRAINT "gift_card_trade_redemptions_provider_id_fkey" FOREIGN KEY ("provider_id") REFERENCES "gift_card_trade_providers" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE "gift_card_trade_redemptions" ADD CONSTRAINT "gift_card_trade_redemptions_quote_id_fkey" FOREIGN KEY ("quote_id") REFERENCES "gift_card_trade_quotes" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE "gift_card_trade_status_events" ADD CONSTRAINT "gift_card_trade_status_events_redemption_id_fkey" FOREIGN KEY ("redemption_id") REFERENCES "gift_card_trade_redemptions" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "gift_card_trade_webhook_events" ADD CONSTRAINT "gift_card_trade_webhook_events_provider_id_fkey" FOREIGN KEY ("provider_id") REFERENCES "gift_card_trade_providers" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+ALTER TABLE "gift_card_trade_reconciliations" ADD CONSTRAINT "gift_card_trade_reconciliations_redemption_id_fkey" FOREIGN KEY ("redemption_id") REFERENCES "gift_card_trade_redemptions" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+ALTER TABLE "customer_bank_accounts" ADD CONSTRAINT "customer_bank_accounts_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "wallet_withdrawals" ADD CONSTRAINT "wallet_withdrawals_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE "wallet_withdrawals" ADD CONSTRAINT "wallet_withdrawals_wallet_id_fkey" FOREIGN KEY ("wallet_id") REFERENCES "wallets" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE "wallet_withdrawals" ADD CONSTRAINT "wallet_withdrawals_bank_account_id_fkey" FOREIGN KEY ("bank_account_id") REFERENCES "customer_bank_accounts" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- ------------------------------------------------------------
 -- Objects the Prisma DSL cannot express (declared in

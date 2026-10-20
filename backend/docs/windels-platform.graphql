@@ -135,6 +135,13 @@ enum AuctionWinnerStatus {
   CANCELLED
 }
 
+enum BankAccountVerificationStatus {
+  PENDING
+  VERIFIED
+  FAILED
+  REVOKED
+}
+
 enum BillingCycle {
   MONTHLY
   QUARTERLY
@@ -300,6 +307,39 @@ enum GatewayName {
   STRIPE
   PAYPAL
   BLOCKONOMICS
+}
+
+enum GiftCardTradeQuoteStatus {
+  ACTIVE
+  ACCEPTED
+  CONSUMED
+  EXPIRED
+  SUPERSEDED
+}
+
+enum GiftCardTradeReconciliationStatus {
+  MATCHED
+  MISSING_LEDGER
+  DUPLICATE_LEDGER
+  AMOUNT_MISMATCH
+  UNSETTLED_CREDIT
+  STUCK_TRANSACTION
+  RESOLVED
+}
+
+enum GiftCardTradeStatus {
+  PENDING_SUBMISSION
+  SUBMITTED
+  UNDER_REVIEW
+  VERIFICATION_PENDING
+  VERIFIED
+  REJECTED
+  PROCESSING
+  SETTLEMENT_PENDING
+  SETTLED
+  FAILED
+  DISPUTED
+  CANCELLED
 }
 
 enum HomepageTemplate {
@@ -794,6 +834,14 @@ enum WalletTransactionStatus {
 enum WalletTransactionType {
   CREDIT
   DEBIT
+}
+
+enum WalletWithdrawalStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  REVERSED
 }
 
 enum WorkflowTrigger {
@@ -3824,6 +3872,31 @@ type Customer360Profile {
   ai_customer_score: Int!
   updated_at: DateTime!
 }
+"""Prisma model `CustomerBankAccount` — see prisma/schema.prisma for constraints.
+Maps to table `customer_bank_accounts`.
+"""
+type CustomerBankAccount {
+  id: Int!
+  tenant_id: Int
+  user_id: Int!
+  bank_code: String!
+  bank_name: String!
+  account_number_hash: String
+  encrypted_account_number: String
+  masked_account_number: String
+  account_name: String
+  currency: String!
+  country: String!
+  verification_provider: String!
+  verification_status: BankAccountVerificationStatus!
+  recipient_code: String
+  is_default: Boolean!
+  verified_at: DateTime
+  created_at: DateTime!
+  updated_at: DateTime!
+  user: User!
+  withdrawals: [WalletWithdrawal!]!
+}
 """Prisma model `CustomerCareAnalytics` — see prisma/schema.prisma for constraints.
 Maps to table `customer_care_analytics`.
 """
@@ -6271,6 +6344,257 @@ type GiftCardTemplate {
   is_active: Boolean!
   created_at: DateTime!
   tenant_id: Int
+}
+"""Prisma model `GiftCardTradeProduct` — see prisma/schema.prisma for constraints.
+Maps to table `gift_card_trade_products`.
+"""
+type GiftCardTradeProduct {
+  id: Int!
+  tenant_id: Int
+  provider_id: Int!
+  external_product_code: String
+  brand: String!
+  name: String!
+  category: String!
+  country: String!
+  currency: String!
+  card_type: String!
+  card_format: String!
+  min_value: Decimal!
+  max_value: Decimal!
+  fixed_denominations: JSON
+  allow_variable_denomination: Boolean!
+  rate_source: String!
+  exchange_rate: Decimal
+  rate_updated_at: DateTime
+  rate_max_age_seconds: Int!
+  quote_ttl_seconds: Int!
+  service_fee_type: String!
+  service_fee_percent: Decimal!
+  service_fee_flat_ngn: Decimal!
+  min_fee_ngn: Decimal!
+  max_fee_ngn: Decimal
+  requires_code: Boolean!
+  requires_pin: Boolean!
+  requires_image: Boolean!
+  requires_receipt: Boolean!
+  manual_review_only: Boolean!
+  issuer_terms_summary: String
+  submission_instructions: String
+  availability_status: String!
+  is_enabled: Boolean!
+  created_at: DateTime!
+  updated_at: DateTime!
+  provider: GiftCardTradeProvider!
+  rate_history: [GiftCardTradeRateHistory!]!
+  quotes: [GiftCardTradeQuote!]!
+  redemptions: [GiftCardTradeRedemption!]!
+}
+"""Prisma model `GiftCardTradeProvider` — see prisma/schema.prisma for constraints.
+Maps to table `gift_card_trade_providers`.
+"""
+type GiftCardTradeProvider {
+  id: Int!
+  tenant_id: Int
+  code: String!
+  name: String!
+  provider_type: String!
+  environment: String!
+  base_url: String
+  is_enabled: Boolean!
+  health_status: String!
+  consecutive_failures: Int!
+  circuit_open_until: DateTime
+  capabilities: JSON
+  secret_key_prefix: String!
+  timeout_ms: Int!
+  daily_limit_ngn: Decimal
+  per_tx_limit_ngn: Decimal
+  last_health_check_at: DateTime
+  last_sync_at: DateTime
+  last_error: String
+  created_at: DateTime!
+  updated_at: DateTime!
+  products: [GiftCardTradeProduct!]!
+  quotes: [GiftCardTradeQuote!]!
+  redemptions: [GiftCardTradeRedemption!]!
+  webhook_events: [GiftCardTradeWebhookEvent!]!
+}
+"""Prisma model `GiftCardTradeQuote` — see prisma/schema.prisma for constraints.
+Maps to table `gift_card_trade_quotes`.
+"""
+type GiftCardTradeQuote {
+  id: Int!
+  tenant_id: Int
+  quote_uid: String!
+  user_id: Int!
+  product_id: Int!
+  provider_id: Int!
+  provider_quote_ref: String
+  card_amount: Decimal!
+  card_currency: String!
+  payout_currency: String!
+  quoted_rate: Decimal!
+  gross_amount_ngn: Decimal!
+  fee_amount_ngn: Decimal!
+  net_payout_ngn: Decimal!
+  status: GiftCardTradeQuoteStatus!
+  expires_at: DateTime!
+  accepted_at: DateTime
+  snapshot: JSON!
+  created_at: DateTime!
+  updated_at: DateTime!
+  user: User!
+  product: GiftCardTradeProduct!
+  provider: GiftCardTradeProvider!
+  redemption: GiftCardTradeRedemption
+}
+"""Prisma model `GiftCardTradeRateHistory` — see prisma/schema.prisma for constraints.
+Maps to table `gift_card_trade_rate_history`.
+"""
+type GiftCardTradeRateHistory {
+  id: Int!
+  tenant_id: Int
+  product_id: Int!
+  previous_rate: Decimal
+  new_rate: Decimal
+  previous_fee_percent: Decimal
+  new_fee_percent: Decimal!
+  previous_fee_flat: Decimal
+  new_fee_flat: Decimal!
+  source: String!
+  changed_by: Int
+  reason: String
+  created_at: DateTime!
+  product: GiftCardTradeProduct!
+}
+"""Prisma model `GiftCardTradeReconciliation` — see prisma/schema.prisma for constraints.
+Maps to table `gift_card_trade_reconciliations`.
+"""
+type GiftCardTradeReconciliation {
+  id: Int!
+  tenant_id: Int
+  reconciliation_uid: String!
+  redemption_id: Int
+  provider_reference: String
+  settlement_reference: String
+  expected_amount_ngn: Decimal!
+  reported_amount_ngn: Decimal
+  ledger_amount_ngn: Decimal
+  wallet_ledger_id: Int
+  status: GiftCardTradeReconciliationStatus!
+  discrepancy_type: String
+  discrepancy_amount_ngn: Decimal!
+  notes: String
+  resolution_history: JSON
+  resolved_by: Int
+  resolved_at: DateTime
+  created_at: DateTime!
+  updated_at: DateTime!
+  redemption: GiftCardTradeRedemption
+}
+"""Prisma model `GiftCardTradeRedemption` — see prisma/schema.prisma for constraints.
+Maps to table `gift_card_trade_redemptions`.
+"""
+type GiftCardTradeRedemption {
+  id: Int!
+  tenant_id: Int
+  redemption_uid: String!
+  user_id: Int!
+  product_id: Int!
+  provider_id: Int!
+  quote_id: Int!
+  idempotency_key: String!
+  code_fingerprint: String
+  active_code_fingerprint: String
+  encrypted_credentials: String
+  credentials_purged_at: DateTime
+  masked_code: String
+  evidence_metadata: JSON
+  purchase_reference: String
+  country: String!
+  card_type: String!
+  card_currency: String!
+  authorized_confirmed: Boolean!
+  authorized_confirmed_at: DateTime!
+  requested_card_amount: Decimal!
+  approved_card_amount: Decimal
+  quoted_rate: Decimal!
+  applied_rate: Decimal!
+  gross_amount_ngn: Decimal!
+  fee_amount_ngn: Decimal!
+  net_payout_ngn: Decimal!
+  settlement_amount_ngn: Decimal
+  status: GiftCardTradeStatus!
+  provider_status: String
+  provider_reference: String
+  settlement_reference: String
+  clearing_ledger_id: Int
+  wallet_ledger_id: Int
+  dispute_id: Int
+  rejection_reason: String
+  resubmission_allowed: Boolean!
+  resubmission_instructions: String
+  risk_score: Int!
+  risk_flags: JSON
+  flagged_for_review: Boolean!
+  quote_snapshot: JSON!
+  ip_address: String
+  submitted_at: DateTime
+  verified_at: DateTime
+  settled_at: DateTime
+  wallet_credited_at: DateTime
+  completed_at: DateTime
+  cancelled_at: DateTime
+  last_polled_at: DateTime
+  retry_count: Int!
+  created_at: DateTime!
+  updated_at: DateTime!
+  user: User!
+  product: GiftCardTradeProduct!
+  provider: GiftCardTradeProvider!
+  quote: GiftCardTradeQuote!
+  status_events: [GiftCardTradeStatusEvent!]!
+  reconciliations: [GiftCardTradeReconciliation!]!
+}
+"""Prisma model `GiftCardTradeStatusEvent` — see prisma/schema.prisma for constraints.
+Maps to table `gift_card_trade_status_events`.
+"""
+type GiftCardTradeStatusEvent {
+  id: Int!
+  tenant_id: Int
+  redemption_id: Int!
+  previous_status: String
+  new_status: String!
+  provider_status: String
+  source: String!
+  actor_id: Int
+  correlation_id: String
+  reason: String
+  sanitized_payload: JSON
+  created_at: DateTime!
+  redemption: GiftCardTradeRedemption!
+}
+"""Prisma model `GiftCardTradeWebhookEvent` — see prisma/schema.prisma for constraints.
+Maps to table `gift_card_trade_webhook_events`.
+"""
+type GiftCardTradeWebhookEvent {
+  id: Int!
+  tenant_id: Int
+  provider_id: Int
+  provider_code: String!
+  event_id: String!
+  event_type: String!
+  signature_valid: Boolean!
+  replay_window_ok: Boolean!
+  processing_status: String!
+  redemption_id: Int
+  sanitized_payload: JSON
+  error_message: String
+  event_timestamp: DateTime
+  processed_at: DateTime
+  created_at: DateTime!
+  provider: GiftCardTradeProvider
 }
 """Prisma model `GiftCardTransfer` — see prisma/schema.prisma for constraints.
 Maps to table `gift_card_transfers`.
@@ -11575,6 +11899,10 @@ type User {
   auction_bids: [AuctionBid!]!
   auction_wins: [AuctionWinner!]!
   auction_watches: [AuctionWatcher!]!
+  gift_card_trade_quotes: [GiftCardTradeQuote!]!
+  gift_card_trade_redemptions: [GiftCardTradeRedemption!]!
+  customer_bank_accounts: [CustomerBankAccount!]!
+  wallet_withdrawals: [WalletWithdrawal!]!
 }
 """Prisma model `UserBadge` — see prisma/schema.prisma for constraints.
 Maps to table `user_badges`.
@@ -11949,6 +12277,7 @@ type Wallet {
   updated_at: DateTime!
   user: User!
   transactions: [WalletLedger!]!
+  withdrawals: [WalletWithdrawal!]!
 }
 """Prisma model `WalletLedger` — see prisma/schema.prisma for constraints.
 Maps to table `wallet_ledger`.
@@ -11972,6 +12301,58 @@ type WalletLedger {
   reversed_by: Int
   created_at: DateTime!
   wallet: Wallet!
+}
+"""Prisma model `WalletWithdrawal` — see prisma/schema.prisma for constraints.
+Maps to table `wallet_withdrawals`.
+"""
+type WalletWithdrawal {
+  id: Int!
+  tenant_id: Int
+  withdrawal_uid: String!
+  user_id: Int!
+  wallet_id: Int!
+  bank_account_id: Int!
+  idempotency_key: String!
+  reference: String!
+  amount_ngn: Decimal!
+  fee_amount_ngn: Decimal!
+  total_debit_ngn: Decimal!
+  currency: String!
+  payout_provider: String!
+  provider_transfer_code: String
+  provider_status: String
+  status: WalletWithdrawalStatus!
+  debit_ledger_id: Int
+  reversal_ledger_id: Int
+  failure_reason: String
+  metadata: JSON
+  initiated_at: DateTime!
+  completed_at: DateTime
+  failed_at: DateTime
+  reversed_at: DateTime
+  last_synced_at: DateTime
+  created_at: DateTime!
+  updated_at: DateTime!
+  user: User!
+  wallet: Wallet!
+  bank_account: CustomerBankAccount!
+}
+"""Prisma model `WalletWithdrawalWebhookEvent` — see prisma/schema.prisma for constraints.
+Maps to table `wallet_withdrawal_webhook_events`.
+"""
+type WalletWithdrawalWebhookEvent {
+  id: Int!
+  tenant_id: Int
+  gateway: String!
+  event_id: String!
+  event_type: String!
+  reference: String
+  signature_valid: Boolean!
+  processing_status: String!
+  withdrawal_id: Int
+  sanitized_payload: JSON
+  error_message: String
+  created_at: DateTime!
 }
 """Prisma model `Warehouse` — see prisma/schema.prisma for constraints.
 Maps to table `warehouses`.
@@ -13030,6 +13411,28 @@ type Query {
   warehouse_listStock: JSON
   """GET /api/v1/fulfillment/warehouses · operationId `warehouse_listWH` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   warehouse_listWH: JSON
+  """GET /api/v1/gift-card-trading/admin/payouts/withdrawals · operationId `giftCardTrading_adminWithdrawals` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardTrading_adminWithdrawals: JSON
+  """GET /api/v1/gift-card-trading/admin/products · operationId `giftCardTrading_adminProducts` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardTrading_adminProducts: JSON
+  """GET /api/v1/gift-card-trading/admin/providers · operationId `giftCardTrading_adminProviders` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardTrading_adminProviders: JSON
+  """GET /api/v1/gift-card-trading/admin/reconciliation · operationId `giftCardTrading_adminReconciliation` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardTrading_adminReconciliation: JSON
+  """GET /api/v1/gift-card-trading/admin/redemptions · operationId `giftCardTrading_adminRedemptions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardTrading_adminRedemptions: JSON
+  """GET /api/v1/gift-card-trading/payouts/bank-accounts · operationId `giftCardTrading_myBankAccounts` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardTrading_myBankAccounts: JSON
+  """GET /api/v1/gift-card-trading/payouts/banks · operationId `giftCardTrading_banks` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardTrading_banks: JSON
+  """GET /api/v1/gift-card-trading/payouts/withdrawals · operationId `giftCardTrading_myWithdrawals` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardTrading_myWithdrawals: JSON
+  """GET /api/v1/gift-card-trading/products · operationId `giftCardTrading_products` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardTrading_products: JSON
+  """GET /api/v1/gift-card-trading/redemptions · operationId `giftCardTrading_myRedemptions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardTrading_myRedemptions: JSON
+  """GET /api/v1/gift-card-trading/redemptions/{id} · operationId `giftCardTrading_myRedemption` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardTrading_myRedemption(id: String!): JSON
   """GET /api/v1/gift-cards/admin/attempts · operationId `giftCardAdmin_listAttemptsAdmin` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   giftCardAdmin_listAttemptsAdmin: JSON
   """GET /api/v1/gift-cards/admin/batches · operationId `giftCardAdmin_listBatches` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
@@ -14739,6 +15142,40 @@ type Mutation {
   warehouse_upsertStock(input: JSON!): JSON
   """POST /api/v1/fulfillment/warehouses · operationId `warehouse_createWH` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   warehouse_createWH(input: JSON!): JSON
+  """POST /api/v1/gift-card-trading/admin/payouts/reconciliation/run · operationId `giftCardTrading_adminReconcileWithdrawals` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardTrading_adminReconcileWithdrawals(input: JSON!): JSON
+  """POST /api/v1/gift-card-trading/admin/products · operationId `giftCardTrading_adminUpsertProduct` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardTrading_adminUpsertProduct(input: JSON!): JSON
+  """PATCH /api/v1/gift-card-trading/admin/products/{id} · operationId `giftCardTrading_adminUpsertProduct_2` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardTrading_adminUpsertProduct_2(id: String!, input: JSON!): JSON
+  """POST /api/v1/gift-card-trading/admin/providers · operationId `giftCardTrading_adminSaveProvider` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardTrading_adminSaveProvider(input: JSON!): JSON
+  """PATCH /api/v1/gift-card-trading/admin/providers/{id} · operationId `giftCardTrading_adminSaveProvider_2` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardTrading_adminSaveProvider_2(id: String!, input: JSON!): JSON
+  """PUT /api/v1/gift-card-trading/admin/providers/{id}/secrets · operationId `giftCardTrading_adminProviderSecrets` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardTrading_adminProviderSecrets(id: String!, input: JSON!): JSON
+  """POST /api/v1/gift-card-trading/admin/providers/{id}/sync · operationId `giftCardTrading_adminSyncProvider` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardTrading_adminSyncProvider(id: String!, input: JSON!): JSON
+  """POST /api/v1/gift-card-trading/admin/providers/{id}/test · operationId `giftCardTrading_adminTestProvider` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardTrading_adminTestProvider(id: String!, input: JSON!): JSON
+  """POST /api/v1/gift-card-trading/admin/reconciliation/run · operationId `giftCardTrading_adminReconciliation_2` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardTrading_adminReconciliation_2(input: JSON!): JSON
+  """POST /api/v1/gift-card-trading/admin/redemptions/{id}/transition · operationId `giftCardTrading_adminTransition` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardTrading_adminTransition(id: String!, input: JSON!): JSON
+  """POST /api/v1/gift-card-trading/payouts/bank-accounts · operationId `giftCardTrading_addBankAccount` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardTrading_addBankAccount(input: JSON!): JSON
+  """POST /api/v1/gift-card-trading/payouts/withdrawals · operationId `giftCardTrading_initiateWithdrawal` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardTrading_initiateWithdrawal(input: JSON!): JSON
+  """POST /api/v1/gift-card-trading/payouts/withdrawals/{id}/verify · operationId `giftCardTrading_verifyWithdrawal` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardTrading_verifyWithdrawal(id: String!, input: JSON!): JSON
+  """POST /api/v1/gift-card-trading/quotes · operationId `giftCardTrading_createQuote` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardTrading_createQuote(input: JSON!): JSON
+  """POST /api/v1/gift-card-trading/redemptions · operationId `giftCardTrading_submitRedemption` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardTrading_submitRedemption(input: JSON!): JSON
+  """POST /api/v1/gift-card-trading/webhooks/payouts/{gateway} · operationId `giftCardTrading_payoutWebhook` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardTrading_payoutWebhook(gateway: String!, input: JSON!): JSON
+  """POST /api/v1/gift-card-trading/webhooks/providers/{provider} · operationId `giftCardTrading_providerWebhook` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardTrading_providerWebhook(provider: String!, input: JSON!): JSON
   """POST /api/v1/gift-cards/admin/batches · operationId `giftCardAdmin_createBatch` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   giftCardAdmin_createBatch(input: JSON!): JSON
   """POST /api/v1/gift-cards/admin/breakage/forecast · operationId `giftCardAdmin_forecastBreakage` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""

@@ -223,6 +223,10 @@ Neither blocks release: the underlying systems are verified present in code.
 They are documentation debt, tracked here so a future reader is not misled by a
 dangling reference.
 
+### 7c. Third-party gift-card buyback release blocker (Session 38)
+
+Code scaffolding now exists in `GIFT_CARD_TRADING.md`, but the customer-card buyback acceptance criteria remain **OPEN / BLOCKED**. No selected contract-approved redemption provider, official provider documentation, credentials, sandbox settlement evidence, settlement-account approval, or legal/compliance sign-off was available. Reloadly is issuance-only, not a customer-card buyback/settlement provider. Generic REST adapter capability declarations are disabled by default and are not proof of provider authorization. Keep products/providers disabled until a real provider verifies and financially settles a supported card type. No wallet credit is permitted before a matched final settlement confirmation.
+
 ## 8. Certification Stance
 
 **NOT PRODUCTION CERTIFIED** — the isolation gap is closed at the policy layer AND at the verification layer: **654/654 tenant-bound tables under FORCE RLS** (session 35 applied `force-rls-cutover.sql` on real PostgreSQL 17.10 and the **entire 2,537-test backend suite passes under FORCE** — previously only the 43 read-posture probes had exercised FORCE). The 19 uncovered tables are intentionally platform-global. All P3 modules are code-complete with backfill audits, rollbacks, verify SQL, and contract tests. (Audit-log attribution completed 2026-08-12: 31/31 sites stamped.) Remaining before production is operational only: provisioned-staging re-run with the real Prisma CLI, hosted CI activation (`docs/ops/ci-workflow.yml` ready; needs `workflows: write`), provider credentials, independent accessibility audit. Certification stays blocked until the staging evidence lands. Full account: `SESSION_35_AUDIT.md`.

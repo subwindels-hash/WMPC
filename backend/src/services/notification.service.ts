@@ -65,6 +65,7 @@ export async function notify(
     input.data?.eventKey ??
     input.data?.idempotencyKey ??
     input.data?.dedupeKey;
+  let enqueuedToBull = false;
   try {
     const queue = getNotificationQueue();
     const enqueuePromise =
@@ -73,11 +74,45 @@ export async function notify(
             jobId: `notify-${userId}-${String(rawEventKey).replace(/:/g, '_')}`,
           })
         : queue.add(`notify-${userId}-${Date.now()}`, payload);
-    await enqueuePromise.catch((e) =>
-      console.error('[notify] queue enqueue failed (non-fatal):', (e as Error).message),
-    );
+    let timeoutHandle: NodeJS.Timeout | undefined;
+    const timeoutGuard = new Promise<'TIMEOUT'>((resolve) => {
+      timeoutHandle = setTimeout(() => resolve('TIMEOUT'), 400);
+      timeoutHandle.unref?.();
+    });
+    const outcome = await Promise.race([
+      enqueuePromise.then(() => 'ENQUEUED' as const).catch((e) => {
+        console.error('[notify] queue enqueue failed (non-fatal):', (e as Error).message);
+        return 'FAILED' as const;
+      }),
+      timeoutGuard,
+    ]);
+    if (timeoutHandle) clearTimeout(timeoutHandle);
+    enqueuedToBull = outcome === 'ENQUEUED';
   } catch (e) {
     console.error('[notify] queue unavailable (non-fatal):', (e as Error).message);
+  }
+
+  // Fallback when Redis/BullMQ is offline: persist the in-app notification row
+  // directly in PostgreSQL so customer notifications are never lost or hung.
+  if (!enqueuedToBull && (!input.channels || input.channels.includes('IN_APP'))) {
+    try {
+      const tenantId = await resolveNotificationUserTenant(userId);
+      await withTenantContext(notificationUserContext(tenantId), async (dbtx) => {
+        await dbtx.notification.create({
+          data: {
+            tenant_id: tenantId,
+            user_id: userId,
+            type: input.type,
+            channel: 'IN_APP',
+            title: input.title,
+            body: input.body ?? '',
+            data: (input.data ?? {}) as never,
+          },
+        });
+      });
+    } catch {
+      /* best-effort fallback */
+    }
   }
 
   // Session 16 Deep Batch 2 (Step 152 v4.7): every notification is attached to
