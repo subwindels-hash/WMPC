@@ -40,6 +40,8 @@ const NAMED_AUDIT_FILES = [
   'tenant-rls-smm-phase2-backfill-audit.sql',
   'tenant-rls-visual-builder-phase2-backfill-audit.sql',
   'tenant-rls-marketplace-applause-backfill-audit.sql',
+  // Session 37 — Product Bidding & Highest-Bidder-Win Auctions
+  'tenant-rls-auction-backfill-audit.sql',
 ];
 const BATCH_AUDIT_FILE = 'tenant-rls-batch-backfill-audit.sql';
 

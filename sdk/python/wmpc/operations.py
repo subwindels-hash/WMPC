@@ -77,6 +77,34 @@ class WmpcOperations:
         """GET /api/v1/admin/api-usage · operationId: admin_getApiUsage · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/admin/api-usage")
 
+    def auctionAdmin_adminListAuctions(self) -> object:
+        """GET /api/v1/admin/auctions · operationId: auctionAdmin_adminListAuctions · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/admin/auctions")
+
+    def auctionAdmin_adminCancelAuction(self, id: str, body: object) -> object:
+        """POST /api/v1/admin/auctions/{id}/cancel · operationId: auctionAdmin_adminCancelAuction · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/admin/auctions/{id}/cancel", path_params={"id": id}, body=body)
+
+    def auctionAdmin_adminFlagDispute(self, id: str, body: object) -> object:
+        """POST /api/v1/admin/auctions/{id}/dispute · operationId: auctionAdmin_adminFlagDispute · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/admin/auctions/{id}/dispute", path_params={"id": id}, body=body)
+
+    def auctionAdmin_adminResolveDispute(self, id: str, body: object) -> object:
+        """POST /api/v1/admin/auctions/{id}/resolve · operationId: auctionAdmin_adminResolveDispute · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/admin/auctions/{id}/resolve", path_params={"id": id}, body=body)
+
+    def auctionAdmin_adminGetConfig(self) -> object:
+        """GET /api/v1/admin/auctions/config · operationId: auctionAdmin_adminGetConfig · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/admin/auctions/config")
+
+    def auctionAdmin_adminUpdateConfig(self, body: object) -> object:
+        """PATCH /api/v1/admin/auctions/config · operationId: auctionAdmin_adminUpdateConfig · public endpoint (no bearer token required)"""
+        return self._client.request("PATCH", "/api/v1/admin/auctions/config", body=body)
+
+    def auctionAdmin_adminRunLifecycle(self, body: object) -> object:
+        """POST /api/v1/admin/auctions/lifecycle/run · operationId: auctionAdmin_adminRunLifecycle · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/admin/auctions/lifecycle/run", body=body)
+
     def admin_getAuditLog(self) -> object:
         """GET /api/v1/admin/audit-log · operationId: admin_getAuditLog · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/admin/audit-log")
@@ -1444,6 +1472,74 @@ class WmpcOperations:
     def attackPrediction_get_target_targetEntityType_targetEntityId(self, targetEntityType: str, targetEntityId: str) -> object:
         """GET /api/v1/attack-predictions/target/{targetEntityType}/{targetEntityId} · operationId: attackPrediction_get_target_targetEntityType_targetEntityId · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/attack-predictions/target/{targetEntityType}/{targetEntityId}", path_params={"targetEntityType": targetEntityType, "targetEntityId": targetEntityId})
+
+    def auction_listAuctions(self) -> object:
+        """GET /api/v1/auctions · operationId: auction_listAuctions · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/auctions")
+
+    def auction_createAuction(self, body: object) -> object:
+        """POST /api/v1/auctions · operationId: auction_createAuction · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/auctions", body=body)
+
+    def auction_getAuction(self, id: str) -> object:
+        """GET /api/v1/auctions/{id} · operationId: auction_getAuction · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/auctions/{id}", path_params={"id": id})
+
+    def auction_updateAuction(self, id: str, body: object) -> object:
+        """PATCH /api/v1/auctions/{id} · operationId: auction_updateAuction · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PATCH", "/api/v1/auctions/{id}", path_params={"id": id}, body=body)
+
+    def auction_acceptFallbackOffer(self, id: str, body: object) -> object:
+        """POST /api/v1/auctions/{id}/accept-fallback · operationId: auction_acceptFallbackOffer · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/auctions/{id}/accept-fallback", path_params={"id": id}, body=body)
+
+    def auction_listAuctionBids(self, id: str) -> object:
+        """GET /api/v1/auctions/{id}/bids · operationId: auction_listAuctionBids · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/auctions/{id}/bids", path_params={"id": id})
+
+    def auction_placeBid(self, id: str, body: object) -> object:
+        """POST /api/v1/auctions/{id}/bids · operationId: auction_placeBid · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/auctions/{id}/bids", path_params={"id": id}, body=body)
+
+    def auction_buyNow(self, id: str, body: object) -> object:
+        """POST /api/v1/auctions/{id}/buy-now · operationId: auction_buyNow · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/auctions/{id}/buy-now", path_params={"id": id}, body=body)
+
+    def auction_cancelAuction(self, id: str, body: object) -> object:
+        """POST /api/v1/auctions/{id}/cancel · operationId: auction_cancelAuction · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/auctions/{id}/cancel", path_params={"id": id}, body=body)
+
+    def auction_finalizeWinnerPurchase(self, id: str, body: object) -> object:
+        """POST /api/v1/auctions/{id}/pay · operationId: auction_finalizeWinnerPurchase · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/auctions/{id}/pay", path_params={"id": id}, body=body)
+
+    def auction_publishAuction(self, id: str, body: object) -> object:
+        """POST /api/v1/auctions/{id}/publish · operationId: auction_publishAuction · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/auctions/{id}/publish", path_params={"id": id}, body=body)
+
+    def auction_vendorBidHistory(self, id: str) -> object:
+        """GET /api/v1/auctions/{id}/vendor-bids · operationId: auction_vendorBidHistory · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/auctions/{id}/vendor-bids", path_params={"id": id})
+
+    def auction_watchAuction(self, id: str, body: object) -> object:
+        """POST /api/v1/auctions/{id}/watch · operationId: auction_watchAuction · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/auctions/{id}/watch", path_params={"id": id}, body=body)
+
+    def auction_unwatchAuction(self, id: str) -> object:
+        """DELETE /api/v1/auctions/{id}/watch · operationId: auction_unwatchAuction · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("DELETE", "/api/v1/auctions/{id}/watch", path_params={"id": id})
+
+    def auction_listMyAuctions(self) -> object:
+        """GET /api/v1/auctions/me/auctions · operationId: auction_listMyAuctions · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/auctions/me/auctions")
+
+    def auction_listMyBids(self) -> object:
+        """GET /api/v1/auctions/me/bids · operationId: auction_listMyBids · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/auctions/me/bids")
+
+    def auction_getAuctionForProduct(self, productId: str) -> object:
+        """GET /api/v1/auctions/product/{productId} · operationId: auction_getAuctionForProduct · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/auctions/product/{productId}", path_params={"productId": productId})
 
     def auditLog_get_(self) -> object:
         """GET /api/v1/audit-logs · operationId: auditLog_get_ · requires bearer JWT (tenant scoping server-side via RLS)"""

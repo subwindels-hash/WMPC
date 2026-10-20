@@ -25,6 +25,7 @@ import JsonLd from '@/components/seo/JsonLd';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
 import SupplierCard from '@/components/marketplace/SupplierCard';
+import AuctionProductBanner from '@/components/auctions/AuctionProductBanner';
 import ShareProduct from '@/components/marketplace/ShareProduct';
 import { formatMoney } from '@/components/marketplace/formatMoney';
 import styles from '@/components/marketplace/marketplace.module.css';
@@ -388,6 +389,8 @@ export default function ProductDetailPage() {
               Visit the {vendorName} store
             </Link>
             <h1 className="mt-1 text-xl font-medium leading-snug text-[#0F1111] sm:text-2xl">{product.name}</h1>
+            {/* Session 37 — auction callout when this product is also auctioned */}
+            <AuctionProductBanner productId={Number(product.id)} />
             <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
               <RatingStars rating={ratingValue} />
               <Link href="#reviews" className="font-semibold text-[#007185] hover:text-[#C7511F] hover:underline">

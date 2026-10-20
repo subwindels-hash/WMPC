@@ -73,6 +73,10 @@ erDiagram
     USER ||--o{ DIGITALCOURSEPROGRESS : "course_progress"
     USER ||--o{ LICENSEKEY : "license_keys"
     USER ||--o| VENDORDEFAULTLOCATION : "vendor_default_location"
+    USER ||--o{ AUCTION : "auctions_vendor"
+    USER ||--o{ AUCTIONBID : "auction_bids"
+    USER ||--o{ AUCTIONWINNER : "auction_wins"
+    USER ||--o{ AUCTIONWATCHER : "auction_watches"
     VENDORPROFILE ||--|| USER : "user"
     REFRESHTOKEN ||--|| USER : "user"
     PASSWORDRESETTOKEN ||--|| USER : "user"
@@ -90,6 +94,8 @@ erDiagram
     ORDER ||--o| KITCHENORDER : "kitchen_order"
     ORDER ||--o| DISPUTE : "dispute"
     ORDER ||--o{ REFUND : "refunds"
+    ORDER ||--o| AUCTION : "auction"
+    ORDER ||--o| AUCTIONWINNER : "auction_winner_record"
     ORDERITEM ||--|| ORDER : "order"
     ORDERITEM ||--|| PRODUCT : "product"
     ORDERSTATUSHISTORY ||--|| ORDER : "order"
@@ -170,6 +176,7 @@ erDiagram
     PRODUCT ||--o{ COMMUNITYPOST : "community_posts"
     PRODUCT ||--o{ INSTALLMENTPLAN : "installment_plans"
     PRODUCT ||--o| INSTALLMENTCONFIG : "installment_config"
+    PRODUCT ||--o| AUCTION : "auction"
     PRODUCTVISUALINDEX ||--|| PRODUCT : "product"
     SUBSCRIPTIONPLAN ||--o{ USERSUBSCRIPTION : "subscriptions"
     USERSUBSCRIPTION ||--|| USER : "user"
@@ -617,6 +624,27 @@ erDiagram
     EXTERNALGIFTCARDCATALOGSYNC ||--|| EXTERNALGIFTCARDPROVIDER : "provider"
     COMMERCEASSISTANTSESSION ||--o{ COMMERCEASSISTANTMESSAGE : "messages"
     COMMERCEASSISTANTMESSAGE ||--|| COMMERCEASSISTANTSESSION : "session"
+    AUCTION ||--|| PRODUCT : "product"
+    AUCTION ||--|| USER : "vendor"
+    AUCTION ||--o| AUCTIONBID : "current_bid"
+    AUCTION ||--o| AUCTIONBID : "winner_bid"
+    AUCTION ||--o{ AUCTIONBID : "bids"
+    AUCTION ||--o{ AUCTIONWINNER : "winners"
+    AUCTION ||--o{ AUCTIONEVENT : "events"
+    AUCTION ||--o{ AUCTIONWATCHER : "watchers"
+    AUCTION ||--o{ ORDER : "orders"
+    AUCTIONBID ||--|| AUCTION : "auction"
+    AUCTIONBID ||--|| USER : "bidder"
+    AUCTIONBID ||--o| AUCTION : "auction_current"
+    AUCTIONBID ||--o| AUCTION : "auction_winner"
+    AUCTIONBID ||--o{ AUCTIONWINNER : "winner_record"
+    AUCTIONWINNER ||--|| AUCTION : "auction"
+    AUCTIONWINNER ||--o| AUCTIONBID : "winning_bid"
+    AUCTIONWINNER ||--|| USER : "bidder"
+    AUCTIONWINNER ||--o| ORDER : "order"
+    AUCTIONEVENT ||--|| AUCTION : "auction"
+    AUCTIONWATCHER ||--|| AUCTION : "auction"
+    AUCTIONWATCHER ||--|| USER : "user"
     ROLE {
         Int id
         RoleName name
@@ -738,6 +766,8 @@ erDiagram
         String entitlement_status
         DateTime entitlement_dispatched_at
         String entitlement_error
+        Int auction_id
+        Int auction_winner_id
     }
     ORDERITEM {
         Int id
@@ -907,6 +937,7 @@ erDiagram
         Int event_id
         Int ticket_type_id
         Int subscription_plan_id
+        String sale_mode
     }
     PRODUCTVISUALINDEX {
         Int id
@@ -9126,5 +9157,88 @@ erDiagram
         Int product_id
         Int paired_product_id
         Int frequency
+        DateTime created_at
+    }
+    AUCTION {
+        Int id
+        Int tenant_id
+        Int product_id
+        Int vendor_id
+        AuctionMode mode
+        AuctionStatus status
+        Int quantity
+        Decimal start_price
+        Decimal min_increment
+        Decimal reserve_price
+        Decimal buy_now_price
+        Boolean buy_now_available
+        DateTime starts_at
+        DateTime ends_at
+        DateTime original_ends_at
+        Boolean anti_sniping_enabled
+        Int anti_sniping_window_minutes
+        Int anti_sniping_extension_minutes
+        Int max_extensions
+        Int extension_count
+        Int payment_deadline_minutes
+        Json rules
+        Int current_bid_id
+        Decimal current_price
+        Int bid_count
+        Int winner_bid_id
+        Int fallback_depth
+        DateTime ended_at
+        DateTime cancelled_at
+        Int cancelled_by
+        String cancel_reason
+        Decimal final_price
+        DateTime created_at
+        DateTime updated_at
+    }
+    AUCTIONBID {
+        Int id
+        Int tenant_id
+        Int auction_id
+        Int bidder_id
+        Decimal amount
+        AuctionBidStatus status
+        String idempotency_key
+        DateTime accepted_at
+        String ip_address
+        String device_fingerprint
+        Json metadata
+        DateTime created_at
+    }
+    AUCTIONWINNER {
+        Int id
+        Int tenant_id
+        Int auction_id
+        Int winning_bid_id
+        Int bidder_id
+        Decimal final_amount
+        AuctionWinnerStatus status
+        DateTime payment_deadline
+        DateTime paid_at
+        DateTime expired_at
+        Int order_id
+        Boolean fallback_offered
+        DateTime created_at
+        DateTime updated_at
+    }
+    AUCTIONEVENT {
+        Int id
+        Int tenant_id
+        Int auction_id
+        String event_type
+        Int actor_id
+        String actor_role
+        Json metadata
+        DateTime created_at
+    }
+    AUCTIONWATCHER {
+        Int id
+        Int tenant_id
+        Int auction_id
+        Int user_id
         DateTime created_at
     }

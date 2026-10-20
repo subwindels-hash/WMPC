@@ -360,16 +360,18 @@ describe('financial integrity invariants (toggle never corrupts)', () => {
 
 describe('feature registry census (keeps FEATURE_CONTROL_SYSTEM.md honest)', () => {
   it('pins the controllable-capability count', () => {
-    expect(FEATURE_CATALOG.length).toBe(169);
+    // 169 + 10 auction-module capabilities (Session 37)
+    expect(FEATURE_CATALOG.length).toBe(179);
   });
 
   it('pins the top-level module count', () => {
     const modules = new Set(FEATURE_CATALOG.map((e) => e.key.split('.')[0]));
-    expect(modules.size).toBe(33);
+    expect(modules.size).toBe(34); // + 'auctions' module
   });
 
   it('pins the financial-safeguard tier', () => {
-    expect(FEATURE_CATALOG.filter((e) => e.financial).length).toBe(38);
+    // 38 + 2 auction financial-tier nodes (auto_finalization, winner_fallback)
+    expect(FEATURE_CATALOG.filter((e) => e.financial).length).toBe(40);
   });
 
   it('every key is unique (no shadowed capability)', () => {

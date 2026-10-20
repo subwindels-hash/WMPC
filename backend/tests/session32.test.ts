@@ -21,7 +21,7 @@ import {
   settlementReaction,
   deliveryStatus,
 } from '../src/services/financialEvents.service.js';
-import { parseRawBlocks, scalarTypeSql, defaultSql, buildBaselineSql, baselineStatsLabel, NATIVE_TYPE_SQL } from '../src/utils/baselineDdl.js';
+import { parseRawBlocks, scalarTypeSql, defaultSql, buildBaselineSql, baselineStatsLabel, NATIVE_TYPE_SQL, BASELINE_EXTRA_DDL } from '../src/utils/baselineDdl.js';
 
 // Session 32 — Production Hardening Pack (pure helpers, no DB)
 
@@ -242,6 +242,40 @@ describe('baseline DDL builder — full schema generation', () => {
     expect(built.sql).toMatch(/"amount" DECIMAL\(12,2\) NOT NULL/); // native types preserved
     expect(built.sql).toContain('ON DELETE CASCADE'); // project FK discipline preserved
     expect(baselineStatsLabel(built.stats)).toMatch(/tables/);
+  }, 30000);
+
+  it('emits the objects Prisma cannot express (partial indexes) into the baseline', async () => {
+    const dmmf = (await pkg.getDMMF({ datamodel })) as unknown as Parameters<typeof buildBaselineSql>[0]['dmmf'];
+    const fresh = buildBaselineSql({ datamodel, dmmf });
+    // Prisma's DSL has no syntax for a partial index, so it can only live in
+    // BASELINE_EXTRA_DDL. If this list is not emitted, a database bootstrapped
+    // from the baseline alone silently loses the invariant.
+    expect(BASELINE_EXTRA_DDL.length).toBeGreaterThan(0);
+    for (const extra of BASELINE_EXTRA_DDL) {
+      expect(fresh.sql).toContain(extra.sql);
+    }
+    expect(fresh.stats.partialIndexes).toBe(
+      BASELINE_EXTRA_DDL.filter((e) => new RegExp(`model ${e.model} \\{`).test(datamodel)).length
+    );
+    expect(baselineStatsLabel(fresh.stats)).toMatch(/partial unique indexes/);
+  }, 30000);
+
+  it('skips extra DDL whose model is absent (a stripped schema stays valid)', () => {
+    const tiny = [
+      'model Widget {',
+      '  id   Int    @id @default(autoincrement())',
+      '  name String',
+      '}',
+    ].join('\n');
+    const fakeDmmf = {
+      datamodel: {
+        models: [{ name: 'Widget', fields: [{ name: 'id', isId: true, kind: 'scalar', type: 'Int' }, { name: 'name', kind: 'scalar', type: 'String' }], primaryKey: null, uniqueFields: [], uniqueIndexes: [] }],
+        enums: [],
+      },
+    };
+    const built = buildBaselineSql({ datamodel: tiny, dmmf: fakeDmmf as never });
+    expect(built.stats.partialIndexes).toBe(0);
+    expect(built.sql).not.toContain('auction_winners_one_live');
   }, 30000);
 
   it('checked-in baseline migration matches the schema (no drift)', async () => {

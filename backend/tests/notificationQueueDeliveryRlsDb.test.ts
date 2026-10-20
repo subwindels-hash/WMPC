@@ -286,7 +286,7 @@ describeDb('Notification queue delivery, retries, duplicate-event handling & sid
     try {
       if (!patched) {
         // Fallback: if ESM namespace is non-configurable, force transient error via prisma / getter on data
-        let readCount = 0;
+        const readCount = 0;
         const job = await queue.add(
           `notify-retry-${uniq()}`,
           {

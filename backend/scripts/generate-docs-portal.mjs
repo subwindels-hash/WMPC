@@ -45,6 +45,10 @@ const MD_DIRS = [
   { dir: path.join(REPO, 'docs', 'part-xvi'), glob: (d) => d.filter((f) => f.endsWith('.md')), base: 'docs/part-xvi' },
   { dir: path.join(REPO, 'docs', 'part-xxi'), glob: (d) => d.filter((f) => f.endsWith('.md')), base: 'docs/part-xxi' },
   { dir: path.join(REPO, 'docs', 'security'), glob: (d) => d.filter((f) => f.endsWith('.md')), base: 'docs/security' },
+  // Module documentation lives in subdirectories. It was invisible in the
+  // portal (the scanner only walked specific folders), so ten auction
+  // deliverables could exist and never be discoverable from /docs.
+  { dir: path.join(REPO, 'docs', 'auctions'), glob: (d) => d.filter((f) => f.endsWith('.md')), base: 'docs/auctions' },
   // Added phase 9: compliance documentation lived outside the portal's scan
   // list, so a runbook could be written and never appear in the index.
   { dir: path.join(REPO, 'docs', 'legal'), glob: (d) => d.filter((f) => f.endsWith('.md')), base: 'docs/legal' },

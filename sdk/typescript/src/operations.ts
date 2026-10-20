@@ -87,6 +87,41 @@ export class WmpcOperations {
     return this.client.request('/api/v1/admin/api-usage', { method: 'GET' });
   }
 
+  /** GET /api/v1/admin/auctions · operationId: auctionAdmin_adminListAuctions · public endpoint (no bearer token required) */
+  async auctionAdmin_adminListAuctions(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/auctions', { method: 'GET' });
+  }
+
+  /** POST /api/v1/admin/auctions/{id}/cancel · operationId: auctionAdmin_adminCancelAuction · public endpoint (no bearer token required) */
+  async auctionAdmin_adminCancelAuction(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/auctions/{id}/cancel', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/admin/auctions/{id}/dispute · operationId: auctionAdmin_adminFlagDispute · public endpoint (no bearer token required) */
+  async auctionAdmin_adminFlagDispute(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/auctions/{id}/dispute', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/admin/auctions/{id}/resolve · operationId: auctionAdmin_adminResolveDispute · public endpoint (no bearer token required) */
+  async auctionAdmin_adminResolveDispute(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/auctions/{id}/resolve', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** GET /api/v1/admin/auctions/config · operationId: auctionAdmin_adminGetConfig · public endpoint (no bearer token required) */
+  async auctionAdmin_adminGetConfig(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/auctions/config', { method: 'GET' });
+  }
+
+  /** PATCH /api/v1/admin/auctions/config · operationId: auctionAdmin_adminUpdateConfig · public endpoint (no bearer token required) */
+  async auctionAdmin_adminUpdateConfig(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/auctions/config', { method: 'PATCH', body });
+  }
+
+  /** POST /api/v1/admin/auctions/lifecycle/run · operationId: auctionAdmin_adminRunLifecycle · public endpoint (no bearer token required) */
+  async auctionAdmin_adminRunLifecycle(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/auctions/lifecycle/run', { method: 'POST', body });
+  }
+
   /** GET /api/v1/admin/audit-log · operationId: admin_getAuditLog · requires bearer JWT (tenant scoping server-side via RLS) */
   async admin_getAuditLog(): Promise<unknown> {
     return this.client.request('/api/v1/admin/audit-log', { method: 'GET' });
@@ -1795,6 +1830,91 @@ export class WmpcOperations {
   /** GET /api/v1/attack-predictions/target/{targetEntityType}/{targetEntityId} · operationId: attackPrediction_get_target_targetEntityType_targetEntityId · requires bearer JWT (tenant scoping server-side via RLS) */
   async attackPrediction_get_target_targetEntityType_targetEntityId(targetEntityType: string, targetEntityId: string): Promise<unknown> {
     return this.client.request('/api/v1/attack-predictions/target/{targetEntityType}/{targetEntityId}', { method: 'GET', pathParams: { targetEntityType, targetEntityId } });
+  }
+
+  /** GET /api/v1/auctions · operationId: auction_listAuctions · public endpoint (no bearer token required) */
+  async auction_listAuctions(): Promise<unknown> {
+    return this.client.request('/api/v1/auctions', { method: 'GET' });
+  }
+
+  /** POST /api/v1/auctions · operationId: auction_createAuction · requires bearer JWT (tenant scoping server-side via RLS) */
+  async auction_createAuction(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/auctions', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/auctions/{id} · operationId: auction_getAuction · public endpoint (no bearer token required) */
+  async auction_getAuction(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/auctions/{id}', { method: 'GET', pathParams: { id } });
+  }
+
+  /** PATCH /api/v1/auctions/{id} · operationId: auction_updateAuction · requires bearer JWT (tenant scoping server-side via RLS) */
+  async auction_updateAuction(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/auctions/{id}', { method: 'PATCH', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/auctions/{id}/accept-fallback · operationId: auction_acceptFallbackOffer · requires bearer JWT (tenant scoping server-side via RLS) */
+  async auction_acceptFallbackOffer(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/auctions/{id}/accept-fallback', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** GET /api/v1/auctions/{id}/bids · operationId: auction_listAuctionBids · public endpoint (no bearer token required) */
+  async auction_listAuctionBids(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/auctions/{id}/bids', { method: 'GET', pathParams: { id } });
+  }
+
+  /** POST /api/v1/auctions/{id}/bids · operationId: auction_placeBid · requires bearer JWT (tenant scoping server-side via RLS) */
+  async auction_placeBid(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/auctions/{id}/bids', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/auctions/{id}/buy-now · operationId: auction_buyNow · requires bearer JWT (tenant scoping server-side via RLS) */
+  async auction_buyNow(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/auctions/{id}/buy-now', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/auctions/{id}/cancel · operationId: auction_cancelAuction · requires bearer JWT (tenant scoping server-side via RLS) */
+  async auction_cancelAuction(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/auctions/{id}/cancel', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/auctions/{id}/pay · operationId: auction_finalizeWinnerPurchase · requires bearer JWT (tenant scoping server-side via RLS) */
+  async auction_finalizeWinnerPurchase(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/auctions/{id}/pay', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/auctions/{id}/publish · operationId: auction_publishAuction · requires bearer JWT (tenant scoping server-side via RLS) */
+  async auction_publishAuction(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/auctions/{id}/publish', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** GET /api/v1/auctions/{id}/vendor-bids · operationId: auction_vendorBidHistory · requires bearer JWT (tenant scoping server-side via RLS) */
+  async auction_vendorBidHistory(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/auctions/{id}/vendor-bids', { method: 'GET', pathParams: { id } });
+  }
+
+  /** POST /api/v1/auctions/{id}/watch · operationId: auction_watchAuction · requires bearer JWT (tenant scoping server-side via RLS) */
+  async auction_watchAuction(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/auctions/{id}/watch', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** DELETE /api/v1/auctions/{id}/watch · operationId: auction_unwatchAuction · requires bearer JWT (tenant scoping server-side via RLS) */
+  async auction_unwatchAuction(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/auctions/{id}/watch', { method: 'DELETE', pathParams: { id } });
+  }
+
+  /** GET /api/v1/auctions/me/auctions · operationId: auction_listMyAuctions · requires bearer JWT (tenant scoping server-side via RLS) */
+  async auction_listMyAuctions(): Promise<unknown> {
+    return this.client.request('/api/v1/auctions/me/auctions', { method: 'GET' });
+  }
+
+  /** GET /api/v1/auctions/me/bids · operationId: auction_listMyBids · requires bearer JWT (tenant scoping server-side via RLS) */
+  async auction_listMyBids(): Promise<unknown> {
+    return this.client.request('/api/v1/auctions/me/bids', { method: 'GET' });
+  }
+
+  /** GET /api/v1/auctions/product/{productId} · operationId: auction_getAuctionForProduct · public endpoint (no bearer token required) */
+  async auction_getAuctionForProduct(productId: string): Promise<unknown> {
+    return this.client.request('/api/v1/auctions/product/{productId}', { method: 'GET', pathParams: { productId } });
   }
 
   /** GET /api/v1/audit-logs · operationId: auditLog_get_ · requires bearer JWT (tenant scoping server-side via RLS) */

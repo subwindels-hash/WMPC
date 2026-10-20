@@ -52,6 +52,9 @@ import { featureFlagRoutes } from './featureFlag.routes.js';
 import { platformFeatureControlRoutes } from './platformFeatureControl.routes.js';
 import { couponRoutes } from './coupon.routes.js';
 import { flashSaleRoutes } from './flashSale.routes.js';
+// Session 37 — Product Bidding & Highest-Bidder-Win Auctions
+import { auctionRoutes } from './auction.routes.js';
+import { auctionAdminRoutes } from './auctionAdmin.routes.js';
 import { monetizationRoutes } from './monetization.routes.js';
 import { loyaltyRoutes } from './loyalty.routes.js';
 import { legalRoutes } from './legal.routes.js';
@@ -284,6 +287,9 @@ router.use('/feature-flags', featureFlagRoutes);
 router.use('/admin/features', platformFeatureControlRoutes);
 router.use('/coupons', couponRoutes);
 router.use('/flash-sales', flashSaleRoutes);
+// Session 37 — Auction Module (bidding, winners, buyer/vendor dashboards)
+router.use('/auctions', auctionRoutes);
+router.use('/admin/auctions', auctionAdminRoutes);
 router.use('/monetization', monetizationRoutes);
 router.use('/loyalty', loyaltyRoutes);
 // Session 7 routes — governance, content, compliance

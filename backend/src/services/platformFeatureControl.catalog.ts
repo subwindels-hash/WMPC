@@ -75,6 +75,18 @@ export const FEATURE_KEYS = {
   COMMUNICATION_HUB_TELEGRAM_PROMOTIONS: 'communication_hub.telegram.promotions',
   COMMUNICATION_HUB_TELEGRAM_AI_CARE: 'communication_hub.telegram.ai_customer_care',
   COMMUNICATION_HUB_TELEGRAM_VENDOR_TOOLS: 'communication_hub.telegram.vendor_tools',
+  // Session 37 — Product Bidding & Highest-Bidder-Win Auctions.
+  // Parent chain is implicit: disabling `auctions` cascades to every child.
+  AUCTIONS: 'auctions',
+  AUCTIONS_BIDDING: 'auctions.bidding',
+  AUCTIONS_BUY_NOW: 'auctions.buy_now',
+  AUCTIONS_RESERVE_PRICE: 'auctions.reserve_price',
+  AUCTIONS_ANTI_SNIPING: 'auctions.anti_sniping',
+  AUCTIONS_WATCHERS: 'auctions.watchers',
+  AUCTIONS_AUTO_FINALIZATION: 'auctions.auto_finalization',
+  AUCTIONS_WINNER_FALLBACK: 'auctions.winner_fallback',
+  AUCTIONS_VENDOR_DASHBOARD: 'auctions.vendor_dashboard',
+  AUCTIONS_ADMIN_CONTROLS: 'auctions.admin_controls',
   STREAMING: 'streaming',
   STREAMING_APPLAUSE: 'streaming.applause',
   STREAMING_APPLAUSE_REALTIME: 'streaming.applause.realtime',
@@ -208,6 +220,21 @@ export const FEATURE_CATALOG: CatalogEntry[] = [
   { key: 'commerce.memberships', name: 'Memberships' },
   { key: 'commerce.masterclasses', name: 'Masterclasses' },
   { key: 'commerce.flexible_subscriptions', name: 'Flexible Subscriptions', deps: ['subscriptions'] },
+  // ---- Session 37 — Auctions ----
+  // Financial tier on the two nodes that move real money (the winner's
+  // order/payment hand-off and the automated finalization sweep), because
+  // toggling those must require a reason + explicit confirmation and is
+  // audited like every other financial control.
+  { key: 'auctions', name: 'Product Auctions', description: 'Highest-bidder-wins auctions integrated into the existing marketplace (bids only, or bids + Buy Now). Child features cascade from this switch.' },
+  { key: 'auctions.bidding', name: 'Bid Placement', deps: ['products'] },
+  { key: 'auctions.buy_now', name: 'Auction Buy Now', deps: ['auctions.bidding', 'payments.engine.checkout'] },
+  { key: 'auctions.reserve_price', name: 'Reserve Price', deps: ['auctions.bidding'] },
+  { key: 'auctions.anti_sniping', name: 'Anti-Sniping Extensions', deps: ['auctions.bidding'] },
+  { key: 'auctions.watchers', name: 'Auction Watchlist', deps: ['notifications'] },
+  { key: 'auctions.auto_finalization', name: 'Automatic Auction Finalization', financial: true, deps: ['auctions.bidding', 'payments.engine.checkout'] },
+  { key: 'auctions.winner_fallback', name: 'Next-Bidder Fallback Offer', financial: true, deps: ['auctions.auto_finalization'] },
+  { key: 'auctions.vendor_dashboard', name: 'Vendor Auction Dashboard', deps: ['vendors'] },
+  { key: 'auctions.admin_controls', name: 'Admin Auction Controls', deps: ['auctions'] },
   { key: 'commerce.animal_livestock', name: 'Animal & Livestock Commerce' },
   { key: 'commerce.animal_livestock.livestock', name: 'Livestock Sales' },
   { key: 'commerce.animal_livestock.poultry', name: 'Poultry Sales' },

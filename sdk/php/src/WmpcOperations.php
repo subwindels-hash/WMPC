@@ -103,6 +103,48 @@ final class WmpcOperations
         return $this->client->request('GET', '/api/v1/admin/api-usage');
     }
 
+    /** GET /api/v1/admin/auctions · operationId: auctionAdmin_adminListAuctions · public endpoint (no bearer token required) */
+    public function auctionAdmin_adminListAuctions(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/auctions');
+    }
+
+    /** POST /api/v1/admin/auctions/{id}/cancel · operationId: auctionAdmin_adminCancelAuction · public endpoint (no bearer token required) */
+    public function auctionAdmin_adminCancelAuction(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/admin/auctions/{id}/cancel', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/admin/auctions/{id}/dispute · operationId: auctionAdmin_adminFlagDispute · public endpoint (no bearer token required) */
+    public function auctionAdmin_adminFlagDispute(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/admin/auctions/{id}/dispute', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/admin/auctions/{id}/resolve · operationId: auctionAdmin_adminResolveDispute · public endpoint (no bearer token required) */
+    public function auctionAdmin_adminResolveDispute(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/admin/auctions/{id}/resolve', ['id' => $id], body: $body);
+    }
+
+    /** GET /api/v1/admin/auctions/config · operationId: auctionAdmin_adminGetConfig · public endpoint (no bearer token required) */
+    public function auctionAdmin_adminGetConfig(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/auctions/config');
+    }
+
+    /** PATCH /api/v1/admin/auctions/config · operationId: auctionAdmin_adminUpdateConfig · public endpoint (no bearer token required) */
+    public function auctionAdmin_adminUpdateConfig(array $body): mixed
+    {
+        return $this->client->request('PATCH', '/api/v1/admin/auctions/config', body: $body);
+    }
+
+    /** POST /api/v1/admin/auctions/lifecycle/run · operationId: auctionAdmin_adminRunLifecycle · public endpoint (no bearer token required) */
+    public function auctionAdmin_adminRunLifecycle(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/admin/auctions/lifecycle/run', body: $body);
+    }
+
     /** GET /api/v1/admin/audit-log · operationId: admin_getAuditLog · requires bearer JWT (tenant scoping server-side via RLS) */
     public function admin_getAuditLog(): mixed
     {
@@ -2153,6 +2195,108 @@ final class WmpcOperations
     public function attackPrediction_get_target_targetEntityType_targetEntityId(string $targetEntityType, string $targetEntityId): mixed
     {
         return $this->client->request('GET', '/api/v1/attack-predictions/target/{targetEntityType}/{targetEntityId}', ['targetEntityType' => $targetEntityType, 'targetEntityId' => $targetEntityId]);
+    }
+
+    /** GET /api/v1/auctions · operationId: auction_listAuctions · public endpoint (no bearer token required) */
+    public function auction_listAuctions(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/auctions');
+    }
+
+    /** POST /api/v1/auctions · operationId: auction_createAuction · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function auction_createAuction(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/auctions', body: $body);
+    }
+
+    /** GET /api/v1/auctions/{id} · operationId: auction_getAuction · public endpoint (no bearer token required) */
+    public function auction_getAuction(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/auctions/{id}', ['id' => $id]);
+    }
+
+    /** PATCH /api/v1/auctions/{id} · operationId: auction_updateAuction · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function auction_updateAuction(string $id, array $body): mixed
+    {
+        return $this->client->request('PATCH', '/api/v1/auctions/{id}', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/auctions/{id}/accept-fallback · operationId: auction_acceptFallbackOffer · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function auction_acceptFallbackOffer(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/auctions/{id}/accept-fallback', ['id' => $id], body: $body);
+    }
+
+    /** GET /api/v1/auctions/{id}/bids · operationId: auction_listAuctionBids · public endpoint (no bearer token required) */
+    public function auction_listAuctionBids(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/auctions/{id}/bids', ['id' => $id]);
+    }
+
+    /** POST /api/v1/auctions/{id}/bids · operationId: auction_placeBid · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function auction_placeBid(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/auctions/{id}/bids', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/auctions/{id}/buy-now · operationId: auction_buyNow · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function auction_buyNow(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/auctions/{id}/buy-now', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/auctions/{id}/cancel · operationId: auction_cancelAuction · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function auction_cancelAuction(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/auctions/{id}/cancel', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/auctions/{id}/pay · operationId: auction_finalizeWinnerPurchase · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function auction_finalizeWinnerPurchase(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/auctions/{id}/pay', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/auctions/{id}/publish · operationId: auction_publishAuction · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function auction_publishAuction(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/auctions/{id}/publish', ['id' => $id], body: $body);
+    }
+
+    /** GET /api/v1/auctions/{id}/vendor-bids · operationId: auction_vendorBidHistory · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function auction_vendorBidHistory(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/auctions/{id}/vendor-bids', ['id' => $id]);
+    }
+
+    /** POST /api/v1/auctions/{id}/watch · operationId: auction_watchAuction · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function auction_watchAuction(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/auctions/{id}/watch', ['id' => $id], body: $body);
+    }
+
+    /** DELETE /api/v1/auctions/{id}/watch · operationId: auction_unwatchAuction · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function auction_unwatchAuction(string $id): mixed
+    {
+        return $this->client->request('DELETE', '/api/v1/auctions/{id}/watch', ['id' => $id]);
+    }
+
+    /** GET /api/v1/auctions/me/auctions · operationId: auction_listMyAuctions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function auction_listMyAuctions(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/auctions/me/auctions');
+    }
+
+    /** GET /api/v1/auctions/me/bids · operationId: auction_listMyBids · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function auction_listMyBids(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/auctions/me/bids');
+    }
+
+    /** GET /api/v1/auctions/product/{productId} · operationId: auction_getAuctionForProduct · public endpoint (no bearer token required) */
+    public function auction_getAuctionForProduct(string $productId): mixed
+    {
+        return $this->client->request('GET', '/api/v1/auctions/product/{productId}', ['productId' => $productId]);
     }
 
     /** GET /api/v1/audit-logs · operationId: auditLog_get_ · requires bearer JWT (tenant scoping server-side via RLS) */

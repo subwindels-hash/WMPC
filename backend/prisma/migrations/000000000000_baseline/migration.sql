@@ -38,7 +38,19 @@ CREATE TYPE "WalletTransactionCategory" AS ENUM ('DEPOSIT', 'WITHDRAWAL', 'PURCH
 CREATE TYPE "FraudAlertStatus" AS ENUM ('PENDING_REVIEW', 'APPROVED', 'REJECTED', 'INVESTIGATING', 'ESCALATED', 'RESOLVED');
 
 -- Enum: FraudAlertType
-CREATE TYPE "FraudAlertType" AS ENUM ('MULTI_ACCOUNT', 'SUSPICIOUS_TRANSACTION', 'FAKE_VENDOR', 'GIFT_CARD_ABUSE', 'VELOCITY_ATTACK', 'UNUSUAL_PATTERN', 'HIGH_RISK_IP', 'CHARGEBACK_FRAUD');
+CREATE TYPE "FraudAlertType" AS ENUM ('MULTI_ACCOUNT', 'SUSPICIOUS_TRANSACTION', 'FAKE_VENDOR', 'GIFT_CARD_ABUSE', 'VELOCITY_ATTACK', 'UNUSUAL_PATTERN', 'HIGH_RISK_IP', 'CHARGEBACK_FRAUD', 'AUCTION_SELF_BID', 'AUCTION_SHILL_BIDDING', 'AUCTION_SUSPICIOUS_PATTERN');
+
+-- Enum: AuctionMode
+CREATE TYPE "AuctionMode" AS ENUM ('AUCTION', 'AUCTION_BUY_NOW');
+
+-- Enum: AuctionStatus
+CREATE TYPE "AuctionStatus" AS ENUM ('DRAFT', 'SCHEDULED', 'ACTIVE', 'ENDING', 'ENDED_AWAITING_PAYMENT', 'PAYMENT_PENDING', 'SOLD', 'ENDED_NO_BIDS', 'ENDED_RESERVE_NOT_MET', 'WINNER_PAYMENT_EXPIRED', 'UNSOLD', 'CANCELLED', 'DISPUTED');
+
+-- Enum: AuctionBidStatus
+CREATE TYPE "AuctionBidStatus" AS ENUM ('ACTIVE', 'OUTBID', 'CANCELLED');
+
+-- Enum: AuctionWinnerStatus
+CREATE TYPE "AuctionWinnerStatus" AS ENUM ('PENDING_PAYMENT', 'PAID', 'EXPIRED', 'CANCELLED');
 
 -- Enum: ProductType
 CREATE TYPE "ProductType" AS ENUM ('PHYSICAL', 'DIGITAL', 'EVENT_TICKET', 'SUBSCRIPTION', 'SERVICE', 'COURSE', 'BOOKING', 'BUNDLE', 'MEMBERSHIP', 'STREAM', 'INSTALLMENT', 'COMMUNITY', 'ANIMAL', 'GIFT_CARD');
@@ -390,6 +402,8 @@ CREATE TABLE "orders" (
   "entitlement_status" TEXT NOT NULL DEFAULT 'PENDING',
   "entitlement_dispatched_at" TIMESTAMP(3),
   "entitlement_error" TEXT,
+  "auction_id" INTEGER,
+  "auction_winner_id" INTEGER,
   CONSTRAINT "orders_pkey" PRIMARY KEY ("id")
 );
 
@@ -592,6 +606,7 @@ CREATE TABLE "products" (
   "event_id" INTEGER,
   "ticket_type_id" INTEGER,
   "subscription_plan_id" INTEGER,
+  "sale_mode" TEXT NOT NULL DEFAULT 'BUY_NOW',
   CONSTRAINT "products_pkey" PRIMARY KEY ("id")
 );
 
@@ -10915,6 +10930,104 @@ CREATE TABLE "frequently_purchased_withs" (
   CONSTRAINT "frequently_purchased_withs_pkey" PRIMARY KEY ("id")
 );
 
+-- Table: Auction
+CREATE TABLE "auctions" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "product_id" INTEGER NOT NULL,
+  "vendor_id" INTEGER NOT NULL,
+  "mode" "AuctionMode" NOT NULL DEFAULT 'AUCTION',
+  "status" "AuctionStatus" NOT NULL DEFAULT 'DRAFT',
+  "quantity" INTEGER NOT NULL DEFAULT 1,
+  "start_price" DECIMAL(12, 2) NOT NULL,
+  "min_increment" DECIMAL(12, 2) NOT NULL,
+  "reserve_price" DECIMAL(12, 2),
+  "buy_now_price" DECIMAL(12, 2),
+  "buy_now_available" BOOLEAN NOT NULL DEFAULT true,
+  "starts_at" TIMESTAMP(3) NOT NULL,
+  "ends_at" TIMESTAMP(3) NOT NULL,
+  "original_ends_at" TIMESTAMP(3) NOT NULL,
+  "anti_sniping_enabled" BOOLEAN NOT NULL DEFAULT false,
+  "anti_sniping_window_minutes" INTEGER NOT NULL DEFAULT 2,
+  "anti_sniping_extension_minutes" INTEGER NOT NULL DEFAULT 2,
+  "max_extensions" INTEGER,
+  "extension_count" INTEGER NOT NULL DEFAULT 0,
+  "payment_deadline_minutes" INTEGER NOT NULL DEFAULT 1440,
+  "rules" JSONB,
+  "current_bid_id" INTEGER,
+  "current_price" DECIMAL(12, 2),
+  "bid_count" INTEGER NOT NULL DEFAULT 0,
+  "winner_bid_id" INTEGER,
+  "fallback_depth" INTEGER NOT NULL DEFAULT 0,
+  "ended_at" TIMESTAMP(3),
+  "cancelled_at" TIMESTAMP(3),
+  "cancelled_by" INTEGER,
+  "cancel_reason" TEXT,
+  "final_price" DECIMAL(12, 2),
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "auctions_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: AuctionBid
+CREATE TABLE "auction_bids" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "auction_id" INTEGER NOT NULL,
+  "bidder_id" INTEGER NOT NULL,
+  "amount" DECIMAL(12, 2) NOT NULL,
+  "status" "AuctionBidStatus" NOT NULL DEFAULT 'ACTIVE',
+  "idempotency_key" TEXT,
+  "accepted_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "ip_address" TEXT,
+  "device_fingerprint" TEXT,
+  "metadata" JSONB,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "auction_bids_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: AuctionWinner
+CREATE TABLE "auction_winners" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "auction_id" INTEGER NOT NULL,
+  "winning_bid_id" INTEGER,
+  "bidder_id" INTEGER NOT NULL,
+  "final_amount" DECIMAL(12, 2) NOT NULL,
+  "status" "AuctionWinnerStatus" NOT NULL DEFAULT 'PENDING_PAYMENT',
+  "payment_deadline" TIMESTAMP(3) NOT NULL,
+  "paid_at" TIMESTAMP(3),
+  "expired_at" TIMESTAMP(3),
+  "order_id" INTEGER,
+  "fallback_offered" BOOLEAN NOT NULL DEFAULT false,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "auction_winners_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: AuctionEvent
+CREATE TABLE "auction_events" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "auction_id" INTEGER NOT NULL,
+  "event_type" TEXT NOT NULL,
+  "actor_id" INTEGER,
+  "actor_role" TEXT,
+  "metadata" JSONB,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "auction_events_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: AuctionWatcher
+CREATE TABLE "auction_watchers" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "auction_id" INTEGER NOT NULL,
+  "user_id" INTEGER NOT NULL,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "auction_watchers_pkey" PRIMARY KEY ("id")
+);
+
 CREATE UNIQUE INDEX "roles_name_key" ON "roles" ("name");
 
 CREATE UNIQUE INDEX "permissions_role_id_resource_action_key" ON "permissions" ("role_id", "resource", "action");
@@ -10962,6 +11075,10 @@ CREATE INDEX "audit_logs_tenant_id_idx" ON "audit_logs" ("tenant_id");
 CREATE UNIQUE INDEX "orders_order_number_key" ON "orders" ("order_number");
 
 CREATE UNIQUE INDEX "orders_idempotency_key_key" ON "orders" ("idempotency_key");
+
+CREATE UNIQUE INDEX "orders_auction_winner_id_key" ON "orders" ("auction_winner_id");
+
+CREATE INDEX "orders_auction_id_idx" ON "orders" ("auction_id");
 
 CREATE INDEX "orders_customer_id_idx" ON "orders" ("customer_id");
 
@@ -14537,6 +14654,60 @@ CREATE INDEX "frequently_purchased_withs_paired_product_id_idx" ON "frequently_p
 
 CREATE INDEX "frequently_purchased_withs_tenant_id_idx" ON "frequently_purchased_withs" ("tenant_id");
 
+CREATE UNIQUE INDEX "auctions_product_id_key" ON "auctions" ("product_id");
+
+CREATE UNIQUE INDEX "auctions_current_bid_id_key" ON "auctions" ("current_bid_id");
+
+CREATE UNIQUE INDEX "auctions_winner_bid_id_key" ON "auctions" ("winner_bid_id");
+
+CREATE INDEX "auctions_vendor_id_idx" ON "auctions" ("vendor_id");
+
+CREATE INDEX "auctions_status_idx" ON "auctions" ("status");
+
+CREATE INDEX "auctions_starts_at_idx" ON "auctions" ("starts_at");
+
+CREATE INDEX "auctions_ends_at_idx" ON "auctions" ("ends_at");
+
+CREATE INDEX "auctions_tenant_id_idx" ON "auctions" ("tenant_id");
+
+CREATE UNIQUE INDEX "auction_bids_idempotency_key_key" ON "auction_bids" ("idempotency_key");
+
+CREATE INDEX "auction_bids_auction_id_amount_accepted_at_idx" ON "auction_bids" ("auction_id", "amount", "accepted_at");
+
+CREATE INDEX "auction_bids_bidder_id_idx" ON "auction_bids" ("bidder_id");
+
+CREATE INDEX "auction_bids_accepted_at_idx" ON "auction_bids" ("accepted_at");
+
+CREATE INDEX "auction_bids_tenant_id_idx" ON "auction_bids" ("tenant_id");
+
+CREATE UNIQUE INDEX "auction_winners_winning_bid_id_key" ON "auction_winners" ("winning_bid_id");
+
+CREATE UNIQUE INDEX "auction_winners_order_id_key" ON "auction_winners" ("order_id");
+
+CREATE INDEX "auction_winners_auction_id_status_idx" ON "auction_winners" ("auction_id", "status");
+
+CREATE INDEX "auction_winners_bidder_id_idx" ON "auction_winners" ("bidder_id");
+
+CREATE INDEX "auction_winners_status_idx" ON "auction_winners" ("status");
+
+CREATE INDEX "auction_winners_payment_deadline_idx" ON "auction_winners" ("payment_deadline");
+
+CREATE INDEX "auction_winners_tenant_id_idx" ON "auction_winners" ("tenant_id");
+
+CREATE INDEX "auction_events_auction_id_idx" ON "auction_events" ("auction_id");
+
+CREATE INDEX "auction_events_event_type_idx" ON "auction_events" ("event_type");
+
+CREATE INDEX "auction_events_created_at_idx" ON "auction_events" ("created_at");
+
+CREATE INDEX "auction_events_tenant_id_idx" ON "auction_events" ("tenant_id");
+
+CREATE UNIQUE INDEX "auction_watchers_auction_id_user_id_key" ON "auction_watchers" ("auction_id", "user_id");
+
+CREATE INDEX "auction_watchers_user_id_idx" ON "auction_watchers" ("user_id");
+
+CREATE INDEX "auction_watchers_tenant_id_idx" ON "auction_watchers" ("tenant_id");
+
 ALTER TABLE "permissions" ADD CONSTRAINT "permissions_role_id_fkey" FOREIGN KEY ("role_id") REFERENCES "roles" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "users" ADD CONSTRAINT "users_role_id_fkey" FOREIGN KEY ("role_id") REFERENCES "roles" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -14552,6 +14723,8 @@ ALTER TABLE "login_activity" ADD CONSTRAINT "login_activity_user_id_fkey" FOREIG
 ALTER TABLE "orders" ADD CONSTRAINT "orders_customer_id_fkey" FOREIGN KEY ("customer_id") REFERENCES "users" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 ALTER TABLE "orders" ADD CONSTRAINT "orders_vendor_id_fkey" FOREIGN KEY ("vendor_id") REFERENCES "users" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE "orders" ADD CONSTRAINT "orders_auction_id_fkey" FOREIGN KEY ("auction_id") REFERENCES "auctions" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 ALTER TABLE "order_items" ADD CONSTRAINT "order_items_order_id_fkey" FOREIGN KEY ("order_id") REFERENCES "orders" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
@@ -15154,3 +15327,40 @@ ALTER TABLE "external_gift_card_webhook_events" ADD CONSTRAINT "external_gift_ca
 ALTER TABLE "external_gift_card_catalog_syncs" ADD CONSTRAINT "external_gift_card_catalog_syncs_provider_id_fkey" FOREIGN KEY ("provider_id") REFERENCES "external_gift_card_providers" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 ALTER TABLE "commerce_assistant_messages" ADD CONSTRAINT "commerce_assistant_messages_session_id_fkey" FOREIGN KEY ("session_id") REFERENCES "commerce_assistant_sessions" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "auctions" ADD CONSTRAINT "auctions_product_id_fkey" FOREIGN KEY ("product_id") REFERENCES "products" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE "auctions" ADD CONSTRAINT "auctions_vendor_id_fkey" FOREIGN KEY ("vendor_id") REFERENCES "users" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE "auctions" ADD CONSTRAINT "auctions_current_bid_id_fkey" FOREIGN KEY ("current_bid_id") REFERENCES "auction_bids" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+ALTER TABLE "auctions" ADD CONSTRAINT "auctions_winner_bid_id_fkey" FOREIGN KEY ("winner_bid_id") REFERENCES "auction_bids" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+ALTER TABLE "auction_bids" ADD CONSTRAINT "auction_bids_auction_id_fkey" FOREIGN KEY ("auction_id") REFERENCES "auctions" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "auction_bids" ADD CONSTRAINT "auction_bids_bidder_id_fkey" FOREIGN KEY ("bidder_id") REFERENCES "users" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE "auction_winners" ADD CONSTRAINT "auction_winners_auction_id_fkey" FOREIGN KEY ("auction_id") REFERENCES "auctions" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "auction_winners" ADD CONSTRAINT "auction_winners_winning_bid_id_fkey" FOREIGN KEY ("winning_bid_id") REFERENCES "auction_bids" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+ALTER TABLE "auction_winners" ADD CONSTRAINT "auction_winners_bidder_id_fkey" FOREIGN KEY ("bidder_id") REFERENCES "users" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE "auction_winners" ADD CONSTRAINT "auction_winners_order_id_fkey" FOREIGN KEY ("order_id") REFERENCES "orders" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+ALTER TABLE "auction_events" ADD CONSTRAINT "auction_events_auction_id_fkey" FOREIGN KEY ("auction_id") REFERENCES "auctions" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "auction_watchers" ADD CONSTRAINT "auction_watchers_auction_id_fkey" FOREIGN KEY ("auction_id") REFERENCES "auctions" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "auction_watchers" ADD CONSTRAINT "auction_watchers_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- ------------------------------------------------------------
+-- Objects the Prisma DSL cannot express (declared in
+-- src/utils/baselineDdl.ts BASELINE_EXTRA_DDL). Without these the
+-- baseline alone would be missing real database invariants.
+-- ------------------------------------------------------------
+
+-- AuctionWinner: auction_winners_one_live
+CREATE UNIQUE INDEX IF NOT EXISTS "auction_winners_one_live"
+  ON "auction_winners"("auction_id")
+  WHERE "status" IN ('PENDING_PAYMENT', 'PAID');

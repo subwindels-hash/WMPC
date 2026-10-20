@@ -135,6 +135,51 @@ enum FraudAlertType {
   UNUSUAL_PATTERN
   HIGH_RISK_IP
   CHARGEBACK_FRAUD
+  // Auction module (Session 37) — self-bidding, shill bidding and
+  // suspicious last-second bidding patterns surface here so fraud
+  // analysts get auction signals in the SAME queue they already work.
+  AUCTION_SELF_BID
+  AUCTION_SHILL_BIDDING
+  AUCTION_SUSPICIOUS_PATTERN
+}
+
+// ---- Auction Module (Session 37) ----
+// Highest-bidder-wins auction system integrated into the existing
+// marketplace. Monetary values stay Decimal(12,2) like every other
+// WMPC financial surface (orders, escrow, wallet, settlements).
+
+enum AuctionMode {
+  AUCTION          // bids only
+  AUCTION_BUY_NOW  // bids + an optional immediate-purchase price
+}
+
+enum AuctionStatus {
+  DRAFT
+  SCHEDULED
+  ACTIVE
+  ENDING
+  ENDED_AWAITING_PAYMENT
+  PAYMENT_PENDING
+  SOLD
+  ENDED_NO_BIDS
+  ENDED_RESERVE_NOT_MET
+  WINNER_PAYMENT_EXPIRED
+  UNSOLD
+  CANCELLED
+  DISPUTED
+}
+
+enum AuctionBidStatus {
+  ACTIVE      // still eligible to win (leader, or in the running)
+  OUTBID      // superseded by a higher valid bid
+  CANCELLED   // removed by an audited admin dispute process
+}
+
+enum AuctionWinnerStatus {
+  PENDING_PAYMENT
+  PAID
+  EXPIRED
+  CANCELLED
 }
 
 // ---- Roles & Permissions ----
@@ -276,6 +321,12 @@ model User {
 
   // Session 10 — Location Control Module
   vendor_default_location VendorDefaultLocation?
+
+  // Session 37 — Auction Module relations
+  auctions_vendor   Auction[]        @relation("AuctionVendor")
+  auction_bids      AuctionBid[]     @relation("AuctionBidder")
+  auction_wins      AuctionWinner[]  @relation("AuctionWinner")
+  auction_watches   AuctionWatcher[] @relation("AuctionWatcher")
 
   @@index([email])
   @@index([role_id])
@@ -448,7 +499,17 @@ model Order {
   kitchen_order   KitchenOrder?
   dispute         Dispute?
   refunds         Refund[]
+  // Session 37 — Auction Module: orders created from a won auction
+  // link back to the auction and winner record (reconciliation +
+  // duplicate-order prevention via unique auction_winner_id).
+  auction_id      Int?          @map("auction_id")
+  // 1:1 with the winner record. Unique so a duplicate order for one auction
+  // win is impossible at the storage layer, not just in application code.
+  auction_winner_id Int?        @unique @map("auction_winner_id")
+  auction         Auction?      @relation(fields: [auction_id], references: [id])
+  auction_winner_record AuctionWinner? @relation("AuctionWinnerOrder")
 
+  @@index([auction_id])
   @@index([customer_id])
   @@index([vendor_id])
   @@index([status])
@@ -1035,6 +1096,12 @@ model Product {
   ticket_type_id       Int?                 @map("ticket_type_id")
   subscription_plan_id Int?                 @map("subscription_plan_id")
   installment_config   InstallmentConfig?
+
+  // Session 37 — Auction Module: catalog-level sale mode. BUY_NOW is
+  // the fixed-price default; AUCTION / AUCTION_BUY_NOW require an
+  // Auction row (the authoritative runtime state).
+  sale_mode            String               @default("BUY_NOW") @map("sale_mode")
+  auction              Auction?
 
   @@index([event_id])
   @@index([ticket_type_id])
@@ -15472,4 +15539,170 @@ model FrequentlyPurchasedWith {
   @@index([tenant_id])
   @@map("frequently_purchased_withs")
 
+}
+
+// ============================================================
+// Session 37 — Product Bidding & Highest-Bidder-Win Auctions
+// Auction records attach 1:1 to a Product; the product's
+// sale_mode declares the catalog intent while the Auction row
+// is the authoritative runtime state machine. Bids are
+// immutable once committed (OUTBID is a status flip on the
+// superseded row, never a delete/rewrite). Winner selection
+// reads server-accepted timestamps only.
+// ============================================================
+
+model Auction {
+  id                         Int            @id @default(autoincrement())
+  tenant_id                  Int?           @map("tenant_id")
+  product_id                 Int            @unique @map("product_id")
+  vendor_id                  Int            @map("vendor_id")
+  mode                       AuctionMode    @default(AUCTION) @map("mode")
+  status                     AuctionStatus  @default(DRAFT) @map("status")
+  quantity                   Int            @default(1)
+  start_price                Decimal        @db.Decimal(12, 2) @map("start_price")
+  min_increment              Decimal        @db.Decimal(12, 2) @map("min_increment")
+  reserve_price              Decimal?       @db.Decimal(12, 2) @map("reserve_price")
+  buy_now_price              Decimal?       @db.Decimal(12, 2) @map("buy_now_price")
+  buy_now_available          Boolean        @default(true) @map("buy_now_available")
+  starts_at                  DateTime       @map("starts_at")
+  ends_at                    DateTime       @map("ends_at")
+  original_ends_at           DateTime       @map("original_ends_at")
+  anti_sniping_enabled       Boolean        @default(false) @map("anti_sniping_enabled")
+  anti_sniping_window_minutes Int           @default(2) @map("anti_sniping_window_minutes")
+  anti_sniping_extension_minutes Int        @default(2) @map("anti_sniping_extension_minutes")
+  max_extensions             Int?           @map("max_extensions")
+  extension_count            Int            @default(0) @map("extension_count")
+  payment_deadline_minutes   Int            @default(1440) @map("payment_deadline_minutes")
+  rules                      Json?                              // published rules + cancellation policy (vendor-authored, disclosure surface)
+  // Unique on the defining side: one bid can be "current" for exactly one
+  // auction, which also gives the DB the 1:1 uniqueness Prisma requires.
+  current_bid_id             Int?           @unique @map("current_bid_id")
+  current_price              Decimal?       @db.Decimal(12, 2) @map("current_price")
+  bid_count                  Int            @default(0) @map("bid_count")
+  winner_bid_id              Int?           @unique @map("winner_bid_id")
+  fallback_depth             Int            @default(0) @map("fallback_depth")
+  ended_at                   DateTime?      @map("ended_at")
+  cancelled_at               DateTime?      @map("cancelled_at")
+  cancelled_by               Int?           @map("cancelled_by")
+  cancel_reason              String?        @map("cancel_reason")
+  final_price                Decimal?       @db.Decimal(12, 2) @map("final_price")
+  created_at                 DateTime       @default(now()) @map("created_at")
+  updated_at                 DateTime       @updatedAt @map("updated_at")
+
+  product           Product        @relation(fields: [product_id], references: [id])
+  vendor            User           @relation("AuctionVendor", fields: [vendor_id], references: [id])
+  current_bid       AuctionBid?    @relation("AuctionCurrentBid", fields: [current_bid_id], references: [id])
+  winner_bid        AuctionBid?    @relation("AuctionWinnerBid", fields: [winner_bid_id], references: [id])
+  bids              AuctionBid[]
+  // Winner ATTEMPTS, oldest first. A non-paying winner leaves an EXPIRED row
+  // and the fallback bidder gets a NEW row, so the history of who held the win
+  // (and which order belonged to them) is never overwritten. A partial unique
+  // index (see the migration) still guarantees at most one live attempt.
+  winners           AuctionWinner[]
+  events            AuctionEvent[]
+  watchers          AuctionWatcher[]
+  orders            Order[]
+
+  @@index([vendor_id])
+  @@index([status])
+  @@index([starts_at])
+  @@index([ends_at])
+  @@index([tenant_id])
+  @@map("auctions")
+}
+
+model AuctionBid {
+  id                 Int              @id @default(autoincrement())
+  tenant_id          Int?             @map("tenant_id")
+  auction_id         Int              @map("auction_id")
+  bidder_id          Int              @map("bidder_id")
+  amount             Decimal          @db.Decimal(12, 2)
+  status             AuctionBidStatus @default(ACTIVE) @map("status")
+  idempotency_key    String?          @unique @map("idempotency_key")
+  accepted_at        DateTime         @default(now()) @map("accepted_at") // server-controlled ordering authority
+  ip_address         String?          @map("ip_address")
+  device_fingerprint String?          @map("device_fingerprint")
+  metadata           Json?                              // risk evidence (proportionate, privacy-preserving)
+  created_at         DateTime         @default(now()) @map("created_at")
+
+  auction            Auction          @relation(fields: [auction_id], references: [id], onDelete: Cascade)
+  bidder             User             @relation("AuctionBidder", fields: [bidder_id], references: [id])
+  auction_current    Auction?         @relation("AuctionCurrentBid")
+  auction_winner     Auction?         @relation("AuctionWinnerBid")
+  winner_record      AuctionWinner[]
+
+  @@index([auction_id, amount, accepted_at])
+  @@index([bidder_id])
+  @@index([accepted_at])
+  @@index([tenant_id])
+  @@map("auction_bids")
+}
+
+model AuctionWinner {
+  id                 Int                @id @default(autoincrement())
+  tenant_id          Int?               @map("tenant_id")
+  // NOT unique: one auction has at most one LIVE attempt (enforced by the
+  // partial unique index auction_winners_one_live in the migration) but keeps
+  // one row per expired attempt for dispute resolution.
+  auction_id         Int                @map("auction_id")
+  // Nullable: a Buy Now purchase wins without a bid row (there is no
+  // competing bid to reference). Auction wins always carry the bid.
+  winning_bid_id     Int?               @unique @map("winning_bid_id")
+  bidder_id          Int                @map("bidder_id")
+  final_amount       Decimal            @db.Decimal(12, 2) @map("final_amount")
+  status             AuctionWinnerStatus @default(PENDING_PAYMENT) @map("status")
+  payment_deadline   DateTime           @map("payment_deadline")
+  paid_at            DateTime?          @map("paid_at")
+  expired_at         DateTime?          @map("expired_at")
+  order_id           Int?               @unique @map("order_id")
+  fallback_offered   Boolean            @default(false) @map("fallback_offered")
+  created_at         DateTime           @default(now()) @map("created_at")
+  updated_at         DateTime           @updatedAt @map("updated_at")
+
+  auction            Auction            @relation(fields: [auction_id], references: [id], onDelete: Cascade)
+  winning_bid        AuctionBid?        @relation(fields: [winning_bid_id], references: [id])
+  bidder             User               @relation("AuctionWinner", fields: [bidder_id], references: [id])
+  order              Order?             @relation("AuctionWinnerOrder", fields: [order_id], references: [id])
+
+  @@index([auction_id, status])
+  @@index([bidder_id])
+  @@index([status])
+  @@index([payment_deadline])
+  @@index([tenant_id])
+  @@map("auction_winners")
+}
+
+model AuctionEvent {
+  id          Int      @id @default(autoincrement())
+  tenant_id   Int?     @map("tenant_id")
+  auction_id  Int      @map("auction_id")
+  event_type  String   @map("event_type") // created | published | bid_accepted | outbid | extended | ended | winner_determined | payment_deadline_set | payment_confirmed | payment_expired | fallback_offered | fallback_accepted | cancelled | disputed | admin_action | relisted
+  actor_id    Int?     @map("actor_id")
+  actor_role  String?  @map("actor_role")
+  metadata    Json?
+  created_at  DateTime @default(now()) @map("created_at")
+
+  auction     Auction  @relation(fields: [auction_id], references: [id], onDelete: Cascade)
+
+  @@index([auction_id])
+  @@index([event_type])
+  @@index([created_at])
+  @@index([tenant_id])
+  @@map("auction_events")
+}
+
+model AuctionWatcher {
+  id          Int      @id @default(autoincrement())
+  tenant_id   Int?     @map("tenant_id")
+  auction_id  Int      @map("auction_id")
+  user_id     Int      @map("user_id")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  auction     Auction  @relation(fields: [auction_id], references: [id], onDelete: Cascade)
+  user        User     @relation("AuctionWatcher", fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([auction_id, user_id])
+  @@index([user_id])
+  @@index([tenant_id])
+  @@map("auction_watchers")
 }

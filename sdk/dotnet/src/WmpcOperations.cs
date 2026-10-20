@@ -82,6 +82,34 @@ public sealed class WmpcOperations
     public Task<object?> AdminGetApiUsage() =>
         _client.Request("GET", "/api/v1/admin/api-usage");
 
+    /// <summary>GET /api/v1/admin/auctions · operationId: auctionAdmin_adminListAuctions · public endpoint (no bearer token required)</summary>
+    public Task<object?> AuctionAdminAdminListAuctions() =>
+        _client.Request("GET", "/api/v1/admin/auctions");
+
+    /// <summary>POST /api/v1/admin/auctions/{id}/cancel · operationId: auctionAdmin_adminCancelAuction · public endpoint (no bearer token required)</summary>
+    public Task<object?> AuctionAdminAdminCancelAuction(string id, object? body) =>
+        _client.Request("POST", "/api/v1/admin/auctions/{id}/cancel", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/admin/auctions/{id}/dispute · operationId: auctionAdmin_adminFlagDispute · public endpoint (no bearer token required)</summary>
+    public Task<object?> AuctionAdminAdminFlagDispute(string id, object? body) =>
+        _client.Request("POST", "/api/v1/admin/auctions/{id}/dispute", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/admin/auctions/{id}/resolve · operationId: auctionAdmin_adminResolveDispute · public endpoint (no bearer token required)</summary>
+    public Task<object?> AuctionAdminAdminResolveDispute(string id, object? body) =>
+        _client.Request("POST", "/api/v1/admin/auctions/{id}/resolve", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/admin/auctions/config · operationId: auctionAdmin_adminGetConfig · public endpoint (no bearer token required)</summary>
+    public Task<object?> AuctionAdminAdminGetConfig() =>
+        _client.Request("GET", "/api/v1/admin/auctions/config");
+
+    /// <summary>PATCH /api/v1/admin/auctions/config · operationId: auctionAdmin_adminUpdateConfig · public endpoint (no bearer token required)</summary>
+    public Task<object?> AuctionAdminAdminUpdateConfig(object? body) =>
+        _client.Request("PATCH", "/api/v1/admin/auctions/config", body: body);
+
+    /// <summary>POST /api/v1/admin/auctions/lifecycle/run · operationId: auctionAdmin_adminRunLifecycle · public endpoint (no bearer token required)</summary>
+    public Task<object?> AuctionAdminAdminRunLifecycle(object? body) =>
+        _client.Request("POST", "/api/v1/admin/auctions/lifecycle/run", body: body);
+
     /// <summary>GET /api/v1/admin/audit-log · operationId: admin_getAuditLog · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> AdminGetAuditLog() =>
         _client.Request("GET", "/api/v1/admin/audit-log");
@@ -1449,6 +1477,74 @@ public sealed class WmpcOperations
     /// <summary>GET /api/v1/attack-predictions/target/{targetEntityType}/{targetEntityId} · operationId: attackPrediction_get_target_targetEntityType_targetEntityId · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> AttackPredictionGetTargetTargetEntityTypeTargetEntityId(string targetEntityType, string targetEntityId) =>
         _client.Request("GET", "/api/v1/attack-predictions/target/{targetEntityType}/{targetEntityId}", new Dictionary<string, object?> { ["targetEntityType"] = targetEntityType, ["targetEntityId"] = targetEntityId });
+
+    /// <summary>GET /api/v1/auctions · operationId: auction_listAuctions · public endpoint (no bearer token required)</summary>
+    public Task<object?> AuctionListAuctions() =>
+        _client.Request("GET", "/api/v1/auctions");
+
+    /// <summary>POST /api/v1/auctions · operationId: auction_createAuction · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AuctionCreateAuction(object? body) =>
+        _client.Request("POST", "/api/v1/auctions", body: body);
+
+    /// <summary>GET /api/v1/auctions/{id} · operationId: auction_getAuction · public endpoint (no bearer token required)</summary>
+    public Task<object?> AuctionGetAuction(string id) =>
+        _client.Request("GET", "/api/v1/auctions/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>PATCH /api/v1/auctions/{id} · operationId: auction_updateAuction · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AuctionUpdateAuction(string id, object? body) =>
+        _client.Request("PATCH", "/api/v1/auctions/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/auctions/{id}/accept-fallback · operationId: auction_acceptFallbackOffer · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AuctionAcceptFallbackOffer(string id, object? body) =>
+        _client.Request("POST", "/api/v1/auctions/{id}/accept-fallback", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/auctions/{id}/bids · operationId: auction_listAuctionBids · public endpoint (no bearer token required)</summary>
+    public Task<object?> AuctionListAuctionBids(string id) =>
+        _client.Request("GET", "/api/v1/auctions/{id}/bids", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/auctions/{id}/bids · operationId: auction_placeBid · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AuctionPlaceBid(string id, object? body) =>
+        _client.Request("POST", "/api/v1/auctions/{id}/bids", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/auctions/{id}/buy-now · operationId: auction_buyNow · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AuctionBuyNow(string id, object? body) =>
+        _client.Request("POST", "/api/v1/auctions/{id}/buy-now", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/auctions/{id}/cancel · operationId: auction_cancelAuction · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AuctionCancelAuction(string id, object? body) =>
+        _client.Request("POST", "/api/v1/auctions/{id}/cancel", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/auctions/{id}/pay · operationId: auction_finalizeWinnerPurchase · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AuctionFinalizeWinnerPurchase(string id, object? body) =>
+        _client.Request("POST", "/api/v1/auctions/{id}/pay", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/auctions/{id}/publish · operationId: auction_publishAuction · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AuctionPublishAuction(string id, object? body) =>
+        _client.Request("POST", "/api/v1/auctions/{id}/publish", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/auctions/{id}/vendor-bids · operationId: auction_vendorBidHistory · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AuctionVendorBidHistory(string id) =>
+        _client.Request("GET", "/api/v1/auctions/{id}/vendor-bids", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/auctions/{id}/watch · operationId: auction_watchAuction · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AuctionWatchAuction(string id, object? body) =>
+        _client.Request("POST", "/api/v1/auctions/{id}/watch", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>DELETE /api/v1/auctions/{id}/watch · operationId: auction_unwatchAuction · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AuctionUnwatchAuction(string id) =>
+        _client.Request("DELETE", "/api/v1/auctions/{id}/watch", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/auctions/me/auctions · operationId: auction_listMyAuctions · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AuctionListMyAuctions() =>
+        _client.Request("GET", "/api/v1/auctions/me/auctions");
+
+    /// <summary>GET /api/v1/auctions/me/bids · operationId: auction_listMyBids · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AuctionListMyBids() =>
+        _client.Request("GET", "/api/v1/auctions/me/bids");
+
+    /// <summary>GET /api/v1/auctions/product/{productId} · operationId: auction_getAuctionForProduct · public endpoint (no bearer token required)</summary>
+    public Task<object?> AuctionGetAuctionForProduct(string productId) =>
+        _client.Request("GET", "/api/v1/auctions/product/{productId}", new Dictionary<string, object?> { ["productId"] = productId });
 
     /// <summary>GET /api/v1/audit-logs · operationId: auditLog_get_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> AuditLogGet() =>

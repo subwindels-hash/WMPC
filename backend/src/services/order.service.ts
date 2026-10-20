@@ -275,7 +275,16 @@ export function resolveOrderPricing(
   products: OrderPricingProduct[],
   vendorId: number,
   flashSales?: Map<number, OrderPricingFlashSale> | null,
-  now: Date = new Date()
+  now: Date = new Date(),
+  /**
+   * Session 37 — server-authorized price overrides, keyed by product id.
+   * ONLY populated by auction.service from the COMMITTED auction_winner row
+   * inside the order transaction. It is never reachable from an HTTP body:
+   * the controller never forwards a price map, and createOrder rebuilds it
+   * from the database. This is how a winning bid becomes the order subtotal
+   * without ever trusting a client-quoted amount.
+   */
+  priceOverrides?: Map<number, number> | null
 ): { lines: PricedOrderLine[]; subtotal: number; flashClaims: { productId: number; quantity: number }[] } {
   const byId = new Map(products.map((p) => [p.id, p]));
   const lines: PricedOrderLine[] = [];
@@ -365,6 +374,17 @@ export function resolveOrderPricing(
 
     unitPrice = Math.round((unitPrice + chosen.priceAdjustment) * 100) / 100;
 
+    // Auction win: the committed winning bid is the authoritative price.
+    // Applied last so neither a flash sale nor an installment slice can
+    // undercut a bid the customer already won.
+    const override = priceOverrides?.get(product.id);
+    if (override !== undefined) {
+      if (!(override > 0)) {
+        throw createError(400, 'INVALID_PRICE', `“${product.name}” has no valid auction price`);
+      }
+      unitPrice = Math.round(override * 100) / 100;
+    }
+
     lines.push({
       productId: product.id,
       productName: product.name,
@@ -430,6 +450,19 @@ interface CreateOrderInput {
   // (retry after a timeout returns the original order instead of duplicating).
   idempotencyKey?: string;
   affiliateCode?: string;
+  /**
+   * Session 37 — auction purchase linkage. Supplied ONLY by
+   * auction.service.finalizeWinnerPurchase. createOrder re-reads the auction
+   * and winner rows in the same transaction and refuses to create an order
+   * whose price disagrees with the committed winning bid.
+   */
+  auction?: {
+    auctionId: number;
+    auctionWinnerId: number;
+    /** Winning bid per unit, as recorded by the auction service. */
+    unitPrice: number;
+    quantity: number;
+  } | null;
 }
 
 export async function createOrder(input: CreateOrderInput) {
@@ -438,13 +471,23 @@ export async function createOrder(input: CreateOrderInput) {
   return withTenantContext(getServiceContext('order.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  // Idempotent replay: the same key returns the original order.
+  // Idempotent replay: the same key returns the original order — but only to
+  // the customer who placed it. `orders.idempotency_key` is globally unique, so
+  // an unscoped lookup would hand a caller any order whose key they can guess
+  // (auction keys are deterministic: `auction-winner-order:<winnerId>`). The
+  // key is a per-customer secret; a key owned by someone else is a conflict,
+  // not a replay, and its order is never serialized back to the caller.
   if (input.idempotencyKey) {
     const existing = await prisma.order.findUnique({
       where: { idempotency_key: input.idempotencyKey },
       include: { items: true, status_history: true },
     });
-    if (existing) return existing;
+    if (existing) {
+      if (existing.customer_id !== input.customerId) {
+        throw createError(409, 'IDEMPOTENCY_KEY_CONFLICT', 'This idempotency key belongs to another checkout');
+      }
+      return existing;
+    }
   }
   // Deep Batch 2 (Session 4) — calculate totals from the DATABASE, never
   // from client-quoted names/prices/discounts (price/discount tampering fix).
@@ -462,11 +505,49 @@ export async function createOrder(input: CreateOrderInput) {
     where: { product_id: { in: productIds }, is_active: true },
   });
   const flashMap = new Map(flashSales.map((s) => [s.product_id, s]));
+
+  // Session 37 — auction purchase integrity. The auction linkage is only
+  // ever set by auction.service from a COMMITTED winner row; we re-read that
+  // row here (same transaction) and refuse to proceed if the stated per-unit
+  // price disagrees with the database. A tampered or stale linkage fails
+  // closed instead of charging a wrong amount.
+  let auctionPriceOverrides: Map<number, number> | null = null;
+  let auctionLink: { auctionId: number; auctionWinnerId: number } | null = null;
+  if (input.auction) {
+    const winner = await prisma.auctionWinner.findUnique({
+      where: { id: input.auction.auctionWinnerId },
+      include: { auction: true },
+    });
+    if (!winner) throw createError(404, 'AUCTION_WINNER_NOT_FOUND', 'Auction winner record not found');
+    if (winner.auction_id !== input.auction.auctionId) {
+      throw createError(409, 'AUCTION_LINK_MISMATCH', 'Auction winner does not belong to this auction');
+    }
+    if (winner.bidder_id !== input.customerId) {
+      throw createError(403, 'AUCTION_WINNER_MISMATCH', 'Only the winning bidder can purchase this auction lot');
+    }
+    if (winner.order_id != null) {
+      const linked = await prisma.order.findUnique({ where: { id: winner.order_id }, include: { items: true, status_history: true } });
+      if (linked) return linked; // idempotent replay: one order per auction win
+    }
+    const authoritative = Math.round((Number(winner.final_amount) / Math.max(1, winner.auction.quantity)) * 100) / 100;
+    const stated = Math.round(input.auction.unitPrice * 100) / 100;
+    if (authoritative !== stated) {
+      throw createError(409, 'AUCTION_PRICE_MISMATCH', 'Auction price does not match the recorded winning bid');
+    }
+    if (input.items.length !== 1 || input.items[0].productId !== winner.auction.product_id) {
+      throw createError(409, 'AUCTION_ITEM_MISMATCH', 'An auction order must contain exactly the auctioned product');
+    }
+    auctionPriceOverrides = new Map([[winner.auction.product_id, authoritative]]);
+    auctionLink = { auctionId: winner.auction_id, auctionWinnerId: winner.id };
+  }
+
   const priced = resolveOrderPricing(
     input.items,
     products as unknown as OrderPricingProduct[],
     input.vendorId,
-    flashMap as unknown as Map<number, OrderPricingFlashSale>
+    flashMap as unknown as Map<number, OrderPricingFlashSale>,
+    new Date(),
+    auctionPriceOverrides
   );
 
   const subtotal = priced.subtotal;
@@ -596,6 +677,9 @@ export async function createOrder(input: CreateOrderInput) {
           promotion_discount: promotionDiscount,
           promotion_id: promotion.promotionId,
           notes: composeOrderNotes(input.notes, input.giftCardCode, input.customerLocation),
+          ...(auctionLink
+            ? { auction_id: auctionLink.auctionId, auction_winner_id: auctionLink.auctionWinnerId }
+            : {}),
           items: {
             create: priced.lines.map((line) =>
               withTenantId({
@@ -662,12 +746,19 @@ export async function createOrder(input: CreateOrderInput) {
     if (code === 'P2002') {
       const target = String((err as { meta?: { target?: unknown } }).meta?.target ?? '');
       if (target.includes('idempotency_key')) {
-        // Concurrent twin of this request won — return its order (true replay).
+        // Concurrent twin of this request won — return its order (true replay),
+        // again only when it is the CALLER's order. A collision with another
+        // customer's key is a conflict; returning their order would be an IDOR.
         const existing = await prisma.order.findUnique({
           where: { idempotency_key: input.idempotencyKey! },
           include: { items: true, status_history: true },
         });
-        if (existing) return existing;
+        if (existing) {
+          if (existing.customer_id !== input.customerId) {
+            throw createError(409, 'IDEMPOTENCY_KEY_CONFLICT', 'This idempotency key belongs to another checkout');
+          }
+          return existing;
+        }
       }
       if (target.includes('coupon_id') || target.includes('coupon_usages')) {
         throw createError(409, 'COUPON_ALREADY_USED', 'You have already claimed this coupon on another order');
@@ -778,6 +869,25 @@ export async function payOrderWithWallet(input: {
   if (!Number.isFinite(amount) || amount <= 0) {
     throw createError(400, 'INVALID_AMOUNT', 'Amount must be positive');
   }
+  // Ownership, vendor and amount are all re-derived from the ORDER row, not
+  // taken on trust from the caller. Every caller today computes them from the
+  // same row, but this function moves money: an attacker who can reach it with
+  // someone else's order id must not be able to pay that order (or route its
+  // settlement to a vendor of their choosing).
+  const payable = await prisma.order.findUnique({
+    where: { id: input.orderId },
+    select: { customer_id: true, vendor_id: true, total_amount: true },
+  });
+  if (!payable) throw createError(404, 'ORDER_NOT_FOUND', 'Order not found');
+  if (payable.customer_id !== input.customerId) {
+    throw createError(403, 'ORDER_FORBIDDEN', 'This order does not belong to you');
+  }
+  if (payable.vendor_id !== input.vendorId) {
+    throw createError(409, 'ORDER_VENDOR_MISMATCH', 'Order does not belong to this vendor');
+  }
+  if (Math.round(amount * 100) !== Math.round(Number(payable.total_amount) * 100)) {
+    throw createError(400, 'ORDER_AMOUNT_MISMATCH', 'Payment amount does not match the order total');
+  }
   // Ensure the customer's wallet exists with their own tenant (a bare upsert here
   // ran without a tenant, so a customer with no wallet row could not pay by wallet).
   const wallet = await ensureWallet(input.customerId);
@@ -818,6 +928,14 @@ export async function payOrderWithWallet(input: {
     await tx.orderStatusHistory.create({
       data: withTenantId({ order_id: input.orderId, status: 'PAID', changed_by: input.customerId, note: 'Wallet payment confirmed' }),
     });
+
+    // Session 37 — an auction order becoming PAID moves the auction to SOLD.
+    // Runs in THIS transaction (the tenant context is reused), so the order
+    // and the auction can never disagree about whether the sale completed.
+    {
+      const { reconcileAuctionOrderPayment } = await import('./auction.service.js');
+      await reconcileAuctionOrderPayment(input.orderId);
+    }
 
     // Redeem the validated gift card inside the same payment transaction.
     const orderForGift = await tx.order.findUnique({ where: { id: input.orderId }, select: { gift_card_id: true, gift_card_amount: true } });
