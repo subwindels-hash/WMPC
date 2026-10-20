@@ -45,13 +45,31 @@ export default function MarketplaceHome() {
       {/* Food vendors sit above the product grid: quick food ordering is a
           top-of-page job on mobile, not a discovery section further down. */}
       {enabled('foodVendors') && <div style={{ order: order('foodVendors', 25) }}><FoodQuickOrder limit={4}/></div>}
-      <div className="grid gap-3 xl:grid-cols-[300px_minmax(0,1fr)]" style={{ order: commerceOrder }}>
-        {enabled('popularCategories') && <div style={{ order: order('popularCategories', 30) }}><div className="hidden xl:block"><PopularCategories categories={data.categories} loading={loading} dense/></div><div className="xl:hidden"><PopularCategories categories={data.categories} loading={loading}/></div></div>}
-        {(enabled('discoverBestSellers') || enabled('featuredProducts')) && <div className="min-w-0 space-y-3" style={{ order: order('featuredProducts', 40) }}>
-          {enabled('discoverBestSellers') && <DiscoverBestSellers products={data.products} loading={loading}/>}
-          {enabled('featuredProducts') && <FeaturedProducts products={data.products} loading={loading}/>}
-        </div>}
-      </div>
+      {(enabled('popularCategories') || enabled('discoverBestSellers')) && (
+        <div
+          className={`grid gap-3 ${enabled('popularCategories') && enabled('discoverBestSellers') ? 'xl:grid-cols-[300px_minmax(0,1fr)]' : ''}`}
+          style={{ order: commerceOrder }}
+        >
+          {enabled('popularCategories') && (
+            <div style={{ order: order('popularCategories', 30) }}>
+              {enabled('discoverBestSellers') ? (
+                <>
+                  <div className="hidden h-full xl:block"><PopularCategories categories={data.categories} loading={loading} dense/></div>
+                  <div className="xl:hidden"><PopularCategories categories={data.categories} loading={loading}/></div>
+                </>
+              ) : (
+                <PopularCategories categories={data.categories} loading={loading}/>
+              )}
+            </div>
+          )}
+          {enabled('discoverBestSellers') && (
+            <div className="min-w-0" style={{ order: order('discoverBestSellers', 35) }}>
+              <DiscoverBestSellers products={data.products} loading={loading}/>
+            </div>
+          )}
+        </div>
+      )}
+      {enabled('featuredProducts') && <div className="min-w-0" style={{ order: order('featuredProducts', 40) }}><FeaturedProducts products={data.products} loading={loading}/></div>}
       {enabled('productPickForYou') && <div style={{ order: order('productPickForYou', order('moreProducts', 45) - 1) }}><ProductPickForYou products={data.products} loading={loading}/></div>}
       {enabled('categoryShowcase') && <div style={{ order: order('categoryShowcase', order('productPickForYou', order('moreProducts', 45) - 1)) }}><ProductCategoriesShowcase categories={data.categories} products={data.products} config={config.categoryShowcase} loading={loading}/></div>}
       {enabled('moreProducts') && <div style={{ order: order('moreProducts', 45) }}><MoreProducts products={data.products} loading={loading}/></div>}
