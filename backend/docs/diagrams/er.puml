@@ -1,6 +1,6 @@
 @startuml er
 ' WMPC — Entity-Relationship diagram
-' Machine-derived from prisma/schema.prisma (720 models).
+' Machine-derived from prisma/schema.prisma (725 models).
 ' Regenerate: node scripts/generate-diagrams.mjs
 hide circle
 skinparam classAttributeIconSize 0
@@ -125,6 +125,8 @@ entity "orders" as Order {
   * entitlement_status : String
   * entitlement_dispatched_at : DateTime
   * entitlement_error : String
+  * auction_id : Int
+  * auction_winner_id : Int
 }
 entity "order_items" as OrderItem {
   * id : Int
@@ -294,6 +296,7 @@ entity "products" as Product {
   * event_id : Int
   * ticket_type_id : Int
   * subscription_plan_id : Int
+  * sale_mode : String
 }
 entity "product_visual_index" as ProductVisualIndex {
   * id : Int
@@ -8515,6 +8518,89 @@ entity "frequently_purchased_withs" as FrequentlyPurchasedWith {
   * frequency : Int
   * created_at : DateTime
 }
+entity "auctions" as Auction {
+  * id : Int
+  * tenant_id : Int
+  * product_id : Int
+  * vendor_id : Int
+  * mode : AuctionMode
+  * status : AuctionStatus
+  * quantity : Int
+  * start_price : Decimal
+  * min_increment : Decimal
+  * reserve_price : Decimal
+  * buy_now_price : Decimal
+  * buy_now_available : Boolean
+  * starts_at : DateTime
+  * ends_at : DateTime
+  * original_ends_at : DateTime
+  * anti_sniping_enabled : Boolean
+  * anti_sniping_window_minutes : Int
+  * anti_sniping_extension_minutes : Int
+  * max_extensions : Int
+  * extension_count : Int
+  * payment_deadline_minutes : Int
+  * rules : Json
+  * current_bid_id : Int
+  * current_price : Decimal
+  * bid_count : Int
+  * winner_bid_id : Int
+  * fallback_depth : Int
+  * ended_at : DateTime
+  * cancelled_at : DateTime
+  * cancelled_by : Int
+  * cancel_reason : String
+  * final_price : Decimal
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "auction_bids" as AuctionBid {
+  * id : Int
+  * tenant_id : Int
+  * auction_id : Int
+  * bidder_id : Int
+  * amount : Decimal
+  * status : AuctionBidStatus
+  * idempotency_key : String
+  * accepted_at : DateTime
+  * ip_address : String
+  * device_fingerprint : String
+  * metadata : Json
+  * created_at : DateTime
+}
+entity "auction_winners" as AuctionWinner {
+  * id : Int
+  * tenant_id : Int
+  * auction_id : Int
+  * winning_bid_id : Int
+  * bidder_id : Int
+  * final_amount : Decimal
+  * status : AuctionWinnerStatus
+  * payment_deadline : DateTime
+  * paid_at : DateTime
+  * expired_at : DateTime
+  * order_id : Int
+  * fallback_offered : Boolean
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "auction_events" as AuctionEvent {
+  * id : Int
+  * tenant_id : Int
+  * auction_id : Int
+  * event_type : String
+  * actor_id : Int
+  * actor_role : String
+  * metadata : Json
+  * created_at : DateTime
+}
+entity "auction_watchers" as AuctionWatcher {
+  * id : Int
+  * tenant_id : Int
+  * auction_id : Int
+  * user_id : Int
+  * created_at : DateTime
+}
 Role ||--o{ Permission : "permissions"
 Role ||--o{ User : "users"
 Permission ||--|| Role : "role"
@@ -8589,6 +8675,10 @@ User ||--o| CreatorOnboarding : "creator_onboarding"
 User ||--o{ DigitalCourseProgress : "course_progress"
 User ||--o{ LicenseKey : "license_keys"
 User ||--o| VendorDefaultLocation : "vendor_default_location"
+User ||--o{ Auction : "auctions_vendor"
+User ||--o{ AuctionBid : "auction_bids"
+User ||--o{ AuctionWinner : "auction_wins"
+User ||--o{ AuctionWatcher : "auction_watches"
 VendorProfile ||--|| User : "user"
 RefreshToken ||--|| User : "user"
 PasswordResetToken ||--|| User : "user"
@@ -8606,6 +8696,8 @@ Order ||--o{ CommissionRecord : "commission_records"
 Order ||--o| KitchenOrder : "kitchen_order"
 Order ||--o| Dispute : "dispute"
 Order ||--o{ Refund : "refunds"
+Order ||--o| Auction : "auction"
+Order ||--o| AuctionWinner : "auction_winner_record"
 OrderItem ||--|| Order : "order"
 OrderItem ||--|| Product : "product"
 OrderStatusHistory ||--|| Order : "order"
@@ -8686,6 +8778,7 @@ Product ||--o{ CommunityMember : "community_members"
 Product ||--o{ CommunityPost : "community_posts"
 Product ||--o{ InstallmentPlan : "installment_plans"
 Product ||--o| InstallmentConfig : "installment_config"
+Product ||--o| Auction : "auction"
 ProductVisualIndex ||--|| Product : "product"
 SubscriptionPlan ||--o{ UserSubscription : "subscriptions"
 UserSubscription ||--|| User : "user"
@@ -9133,4 +9226,25 @@ ExternalGiftCardWebhookEvent ||--|| ExternalGiftCardProvider : "provider"
 ExternalGiftCardCatalogSync ||--|| ExternalGiftCardProvider : "provider"
 CommerceAssistantSession ||--o{ CommerceAssistantMessage : "messages"
 CommerceAssistantMessage ||--|| CommerceAssistantSession : "session"
+Auction ||--|| Product : "product"
+Auction ||--|| User : "vendor"
+Auction ||--o| AuctionBid : "current_bid"
+Auction ||--o| AuctionBid : "winner_bid"
+Auction ||--o{ AuctionBid : "bids"
+Auction ||--o| AuctionWinner : "winner"
+Auction ||--o{ AuctionEvent : "events"
+Auction ||--o{ AuctionWatcher : "watchers"
+Auction ||--o{ Order : "orders"
+AuctionBid ||--|| Auction : "auction"
+AuctionBid ||--|| User : "bidder"
+AuctionBid ||--o| Auction : "auction_current"
+AuctionBid ||--o| Auction : "auction_winner"
+AuctionBid ||--o{ AuctionWinner : "winner_record"
+AuctionWinner ||--|| Auction : "auction"
+AuctionWinner ||--o| AuctionBid : "winning_bid"
+AuctionWinner ||--|| User : "bidder"
+AuctionWinner ||--o| Order : "order"
+AuctionEvent ||--|| Auction : "auction"
+AuctionWatcher ||--|| Auction : "auction"
+AuctionWatcher ||--|| User : "user"
 @enduml

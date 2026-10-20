@@ -1,0 +1,292 @@
+# 03 — API reference
+
+Base path `/api/v1`. All responses use the standard envelope:
+
+```json
+{ "success": true, "data": { }, "meta": { } }
+{ "success": false, "error": { "code": "AUCTION_BID_TOO_LOW", "message": "…" } }
+```
+
+Money values are JSON numbers with two decimals in the wire format; the database and
+the order service hold `Decimal`.
+
+## 1. Authentication
+
+| Route group | Guard |
+|---|---|
+| `GET /auctions*` | optional auth — anonymous gets a public view, signed-in users additionally get `is_watching`, `my_bid`, `can_bid` |
+| bid / buy-now / pay / watch / me | `authenticate` |
+| vendor `/auctions` writes | `authenticate` + `requireRoles('VENDOR','SUPER_ADMIN')` |
+| `/admin/auctions*` | `authenticate` + `requireRoles('ADMIN','SUPER_ADMIN','CONTROL_ADMIN')`; config is SUPER_ADMIN only |
+
+## 2. Catalogue
+
+### `GET /auctions`
+
+Query: `status`, `categoryId`, `vendorId`, `search`, `page` (default 1), `limit`
+(default 20, max 100).
+
+Default status set is the buyer-relevant one (`SCHEDULED`, `ACTIVE`, `ENDING`).
+
+```json
+{
+  "success": true,
+  "data": [{
+    "id": 42,
+    "product_id": 908,
+    "title": "Canon EOS R6 Mark II",
+    "image": "https://…",
+    "mode": "AUCTION_WITH_BUY_NOW",
+    "status": "ACTIVE",
+    "current_price": 50000,
+    "minimum_next_bid": 51000,
+    "start_price": 10000,
+    "bid_count": 7,
+    "reserve_met": true,
+    "ends_at": "2026-10-22T18:00:00.000Z",
+    "time_remaining_ms": 184320000,
+    "vendor": { "id": 12, "store_name": "Lagos Camera Hub" }
+  }],
+  "meta": { "page": 1, "limit": 20, "total": 4, "totalPages": 1 }
+}
+```
+
+`reserve_met` is a boolean while live. **`reserve_price` is never included in a live
+response** — it appears only after the auction closes.
+
+### `GET /auctions/:id`
+
+Adds: full description, media, `my_bid`, `is_watching`, `watcher_count`, the last 50
+masked bids, `payment_deadline`, and (for the winner) `winner` with the order id.
+
+```json
+{
+  "data": {
+    "…": "as above",
+    "bids": [{ "id": 3, "amount": 50000, "bidder": "A*** B***", "created_at": "…", "status": "ACTIVE" }],
+    "winner": { "status": "PENDING_PAYMENT", "final_amount": 50000,
+                "payment_deadline": "2026-10-23T18:00:00.000Z", "order_id": null }
+  }
+}
+```
+
+### `GET /auctions/product/:productId`
+
+Returns the auction attached to a catalogue product, or 404. Used by
+`AuctionProductBanner`; the banner renders nothing on 404.
+
+### `GET /auctions/:id/bids?page=&limit=`
+
+Paginated masked history, ordered by amount desc then `accepted_at` asc.
+
+## 3. Bidding
+
+### `POST /auctions/:id/bids`
+
+Headers: `Idempotency-Key: <uuid>` (also accepted as `idempotencyKey` in the body).
+
+```json
+{ "amount": 51000 }
+```
+
+Responses:
+
+| Status | Code | Meaning |
+|---|---|---|
+| 201 | — | Bid accepted; returns `{ bid, auction }` |
+| 200 | `AUCTION_BID_REPLAY` | This idempotency key already produced this bid |
+| 409 | `AUCTION_BID_TOO_LOW` | Below `minimum_next_bid` |
+| 409 | `AUCTION_CLOSED` | Not `ACTIVE`/`ENDING`, or `now >= ends_at` |
+| 409 | `AUCTION_NOT_STARTED` | Before `starts_at` |
+| 409 | `AUCTION_SELF_BID_FORBIDDEN` | Vendor bidding on their own lot |
+| 409 | `AUCTION_BIDDER_UNVERIFIED` | Verification required by config |
+| 409 | `AUCTION_BIDDER_INELIGIBLE` | Account not active / blocked |
+| 409 | `AUCTION_BID_EXCESSIVE` | Above the sanity ceiling |
+| 429 | `AUCTION_BID_RATE_LIMITED` | Per-user minute/hour limit or route limiter |
+| 409 | `AUCTION_DISABLED` | Feature control off |
+
+The success payload's `auction.ends_at` reflects any anti-sniping extension written in
+the same transaction — clients should adopt it rather than computing their own.
+
+### `POST /auctions/:id/buy-now`
+
+Body: `{ idempotencyKey? }`. Locked, single-winner, produces an
+`AuctionWinner(PENDING_PAYMENT)` with `final_amount = buy_now_price × quantity` and
+moves the auction to `ENDED_AWAITING_PAYMENT`.
+
+Errors: `AUCTION_BUY_NOW_NOT_ALLOWED`, `AUCTION_BUY_NOW_UNAVAILABLE`,
+`AUCTION_SELF_PURCHASE_FORBIDDEN`, `AUCTION_CLOSED`, `AUCTION_INSUFFICIENT_STOCK`.
+
+### `POST /auctions/:id/pay`
+
+Body: `{ shippingAddress?, paymentMethod?, idempotencyKey? }`.
+
+Creates the winner's **normal WMPC order** and returns it. The caller then completes
+payment through the standard checkout; `SOLD` follows automatically on a verified
+`PAID`. Re-calling returns the same order (key derived from the winner id).
+
+Errors: `AUCTION_NOT_FOUND`, `AUCTION_NO_WINNER`,
+`AUCTION_NOT_AWAITING_PAYMENT`, `AUCTION_PAYMENT_DEADLINE_PASSED`,
+`AUCTION_FORBIDDEN` (caller is not the winner).
+
+### `POST /auctions/:id/accept-fallback`
+
+The next bidder accepts a time-boxed fallback offer at **their own** bid amount.
+Nothing is charged by this call; it creates the winner record and returns the auction
+so the client can proceed to `/pay`.
+
+Errors: `AUCTION_NO_FALLBACK_OFFER`, `AUCTION_FORBIDDEN`.
+
+### Watchlist
+
+`POST /auctions/:id/watch` / `DELETE /auctions/:id/watch` — idempotent;
+`AUCTION_WATCH_SELF` when the vendor watches their own auction.
+
+### `GET /auctions/me/bids?status=`
+
+Bucketed customer feed. Buckets in `MY_BID_BUCKETS`: winning, outbid, won, awaiting
+payment, lost, expired.
+
+### `GET /auctions/me/auctions?status=`
+
+Vendor's auctions with bid counts, current price, winner summary.
+
+### `GET /auctions/:id/vendor-bids`
+
+Anonymised bid history for the owning vendor (masked names, amounts, timestamps). Not
+available to other vendors.
+
+## 4. Vendor management
+
+### `POST /auctions`
+
+```json
+{
+  "productId": 908,
+  "startPrice": 10000,
+  "minIncrement": 1000,
+  "reservePrice": 45000,
+  "buyNowPrice": 80000,
+  "startsAt": "2026-10-21T09:00:00.000Z",
+  "endsAt": "2026-10-28T09:00:00.000Z",
+  "quantity": 1,
+  "antiSnipingEnabled": true,
+  "paymentDeadlineMinutes": 1440,
+  "rules": { "cancellation_policy": "NO_BIDS", "description": "…" }
+}
+```
+
+`rules` keys are **snake_case** (`cancellation_policy`, `buy_now_rules`,
+`fallback_to_next_bidder`) because the stored JSON is the durable contract; unknown keys
+pass through.
+
+Validation errors: `AUCTION_DURATION_TOO_SHORT`, `AUCTION_DURATION_TOO_LONG`,
+`AUCTION_START_PRICE_TOO_LOW`, `AUCTION_START_PRICE_TOO_HIGH`,
+`AUCTION_INCREMENT_TOO_LOW`, `AUCTION_INCREMENT_TOO_HIGH`, `AUCTION_RESERVE_BELOW_START`,
+`AUCTION_BUY_NOW_BELOW_START`, `AUCTION_START_IN_PAST`, `AUCTION_INVALID_WINDOW`,
+`AUCTION_CATEGORY_INELIGIBLE`, `AUCTION_PRODUCT_NOT_LISTABLE`,
+`AUCTION_ALREADY_EXISTS`, `AUCTION_VENDOR_LIMIT`.
+
+Creates in `DRAFT`. `mode` is derived: no Buy Now → `AUCTION`; Buy Now and
+`startPrice === buyNowPrice` → `BUY_NOW`; otherwise `AUCTION_WITH_BUY_NOW`.
+
+### `PATCH /auctions/:id`
+
+Partial of the create body (no `productId`). Only `DRAFT` / `SCHEDULED`
+(`AUCTION_NOT_EDITABLE` otherwise).
+
+### `POST /auctions/:id/publish`
+
+`DRAFT → SCHEDULED`. Fails with `AUCTION_INVALID_TRANSITION` if already published.
+
+### `POST /auctions/:id/cancel`
+
+Body: `{ reason }` (5–1000 chars, required).
+
+Policy matrix and audit behaviour: see `04-state-machine.md` §4. Codes:
+`AUCTION_CANCEL_NOT_ALLOWED`, `AUCTION_CANCEL_POLICY_BLOCKED`, `AUCTION_ALREADY_SOLD`.
+
+## 5. Admin
+
+Mounted from `backend/src/routes/auctionAdmin.routes.ts` at `/api/v1/admin/auctions`.
+Every route runs `authenticate` plus the staff role set; configuration adds a
+SUPER_ADMIN check.
+
+### `GET /admin/auctions`
+
+Filters: `status`, `vendorId`, `q`, `page`, `limit`. Includes vendor, product and
+winner summary.
+
+### `GET|PATCH /admin/auctions/config` (SUPER_ADMIN)
+
+`GET` returns the merged effective config. `PATCH` accepts any subset plus an optional
+`reason` string (≥ 5 chars) that is recorded in the audit row and **stripped before
+persistence** — it is operator context, not configuration.
+
+Every key is validated by `validateAuctionConfigPatch` and the patch is **whitelisted**:
+unknown keys are dropped rather than merged, so a client that echoes the whole config
+back cannot pollute the stored value. Booleans are type-checked (no string coercion),
+category lists must be integers, and `anti_sniping` / `rate_limits` keep only their
+documented sub-keys. The change is audited as `AUCTION_CONFIG_UPDATED` with the reason,
+the patch and the admin ip.
+
+```json
+{ "anti_sniping": { "enabled": true, "window_minutes": 2,
+                    "extension_minutes": 2, "max_extensions": 12 },
+  "payment_deadline_minutes": 1440,
+  "max_active_auctions_per_vendor": 20 }
+```
+
+### `POST /admin/auctions/lifecycle/run`
+
+Manually runs the sweep (`activate → ending → close → expire`) and returns counts.
+Idempotent; safe to run twice.
+
+### `POST /admin/auctions/:id/cancel`
+
+Body: `{ reason }`. Bypasses vendor policy, always audited.
+
+### `POST /admin/auctions/:id/dispute`
+
+Body: `{ note }`. Moves the auction to `DISPUTED`, freezing automatic transitions.
+
+### `POST /admin/auctions/:id/resolve`
+
+```json
+{ "status": "SOLD", "note": "Case AU-2026-1042: …" }
+```
+
+Allowed `status`: `SOLD`, `UNSOLD`, `CANCELLED`, `ENDED_AWAITING_PAYMENT`. **There is no
+way to name a winner.** See `04-state-machine.md` §5.
+
+## 6. Error code index
+
+| Code | HTTP | Retryable |
+|---|---|---|
+| `AUCTION_NOT_FOUND` | 404 | no |
+| `AUCTION_FORBIDDEN` | 403 | no |
+| `AUCTION_INVALID_STATE` / `AUCTION_INVALID_TRANSITION` | 409 | no |
+| `AUCTION_BID_TOO_LOW` | 409 | yes, with a higher amount |
+| `AUCTION_BID_REPLAY` | 200/409 | no |
+| `AUCTION_BID_RATE_LIMITED` | 429 | yes, after the window |
+| `AUCTION_CLOSED` / `AUCTION_NOT_STARTED` | 409 | no |
+| `AUCTION_SELF_BID_FORBIDDEN` / `AUCTION_SELF_PURCHASE_FORBIDDEN` | 409 | no |
+| `AUCTION_BIDDER_INELIGIBLE` / `AUCTION_BIDDER_UNVERIFIED` | 409 | no |
+| `AUCTION_BUY_NOW_UNAVAILABLE` / `AUCTION_BUY_NOW_NOT_ALLOWED` | 409 | no |
+| `AUCTION_ALREADY_SOLD` | 409 | no |
+| `AUCTION_PAYMENT_DEADLINE_PASSED` | 409 | no |
+| `AUCTION_NOT_AWAITING_PAYMENT` | 409 | no |
+| `AUCTION_NO_WINNER` / `AUCTION_NO_FALLBACK_OFFER` | 409 | no |
+| `AUCTION_DISABLED` | 403 | no |
+| `AUCTION_CONFIG_REASON_REQUIRED` | 400 | no |
+| `AUCTION_CONFIG_INVALID` | 400 | no |
+| everything else | 400 | no |
+
+## 7. Idempotency summary
+
+| Endpoint | Key source | Uniqueness |
+|---|---|---|
+| `POST /bids` | `Idempotency-Key` header or `idempotencyKey` body | `auction_bids.idempotency_key` |
+| `POST /buy-now` | `idempotencyKey` body | `auction_winners.auction_id` |
+| `POST /pay` | body, or derived `auction-winner-order:<winnerId>` | `auction_winners.order_id`, `orders.auction_winner_id` |
+| `POST /accept-fallback` | none | `auction_winners.auction_id` |

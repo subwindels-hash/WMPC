@@ -22,6 +22,11 @@ export function streamRoom(streamId: number): string {
   return `stream:${streamId}`;
 }
 
+/** Room name for everyone watching one auction (Session 37 — live bidding). */
+export function auctionRoom(auctionId: number): string {
+  return `auction:${auctionId}`;
+}
+
 export function initSocketServer(httpServer: HttpServer): Server {
   const io = new Server(httpServer, {
     cors: { origin: true, credentials: true },
@@ -210,6 +215,32 @@ export function initSocketServer(httpServer: HttpServer): Server {
       ack?.({ ok: true });
     });
 
+    // ---- Auction Module (Session 37) — live bidding rooms ----
+    // The room is a BROADCAST address only. Joining grants no data
+    // access; every payload emitted into an auction room is composed
+    // server-side from committed database rows and contains masked
+    // bidder labels — never PII, and never an authoritative price a
+    // client could act on without re-reading the API.
+    socket.on('auction:join', (auctionId: number, ack?: (res: { ok: boolean; error?: string }) => void) => {
+      const id = Number(auctionId);
+      if (!Number.isInteger(id) || id <= 0) {
+        ack?.({ ok: false, error: 'Invalid auction id' });
+        return;
+      }
+      void socket.join(auctionRoom(id));
+      ack?.({ ok: true });
+    });
+
+    socket.on('auction:leave', (auctionId: number, ack?: (res: { ok: boolean; error?: string }) => void) => {
+      const id = Number(auctionId);
+      if (!Number.isInteger(id) || id <= 0) {
+        ack?.({ ok: false, error: 'Invalid auction id' });
+        return;
+      }
+      void socket.leave(auctionRoom(id));
+      ack?.({ ok: true });
+    });
+
     socket.on('disconnect', () => {
       const sockets = userSockets.get(userId);
       if (sockets) {
@@ -245,5 +276,17 @@ export function emitToUser(userId: number, event: string, payload: unknown) {
 export function emitToRoom(room: string, event: string, payload: unknown): boolean {
   if (!ioInstance) return false;
   ioInstance.to(room).emit(event, payload);
+  return true;
+}
+
+/**
+ * Broadcast a committed auction state change to everyone in the
+ * auction's room. Called ONLY from auction.service post-commit hooks,
+ * so a rolled-back bid can never be broadcast. Payloads are
+ * server-composed and privacy-masked.
+ */
+export function broadcastAuctionEvent(auctionId: number, event: string, payload: unknown): boolean {
+  if (!ioInstance) return false;
+  ioInstance.to(auctionRoom(auctionId)).emit(event, payload);
   return true;
 }

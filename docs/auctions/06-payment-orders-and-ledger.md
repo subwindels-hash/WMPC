@@ -1,0 +1,175 @@
+# 06 — Payment, orders and ledger
+
+## 1. The rule
+
+> An accepted bid is **not** a payment, and a won auction is **not** revenue.
+
+Everything in this document follows from that sentence.
+
+## 2. The two-step handshake
+
+```
+Auction closes
+  └─ AuctionWinner(PENDING_PAYMENT, final_amount, payment_deadline)
+     └─ winner clicks "Pay"  →  POST /auctions/:id/pay
+        └─ finalizeWinnerPurchase
+           └─ createOrder(...)           ← the existing order service
+              └─ returns an Order in PENDING_PAYMENT
+                 └─ customer pays through the normal checkout
+                    ├─ wallet:  payOrderWithWallet
+                    └─ gateway: paymentGateway verify / webhook
+                       └─ reconcileAuctionOrderPayment(orderId)
+                          ├─ winner.status = PAID
+                          └─ auction.status = SOLD
+```
+
+The status `SOLD` is written **only** by the last step, and only after the order is
+verifiably `PAID`.
+
+## 3. Order creation contract
+
+`finalizeWinnerPurchase` calls `orderService.createOrder` with an auction linkage:
+
+```ts
+{
+  userId: winner.bidder_id,
+  items: [{ productId, quantity, price: winner.final_amount / quantity }],
+  shippingAddress,
+  paymentMethod,
+  auction: {
+    auctionId,
+    winnerId: winner.id,
+    winningBidId: winner.winning_bid_id,
+    unitPrice: <Decimal from auction_winners>,
+  },
+  idempotencyKey: `auction-winner-order:${winner.id}`,
+}
+```
+
+Inside `createOrder`, before any insert:
+
+```ts
+const authoritative = await tx.auctionWinner.findUnique({ where: { id: auction.winnerId } });
+if (authoritative.bidder_id  !== userId)        throw 'AUCTION_WINNER_MISMATCH';
+if (authoritative.auction_id !== auctionId)     throw 'AUCTION_ITEM_MISMATCH';
+if (!moneyEqual(authoritative.final_amount, expected)) throw 'AUCTION_PRICE_MISMATCH';
+```
+
+The price used in `resolveOrderPricing` is **rebuilt from that row**, never trusted
+from the request. The client cannot buy a ₦500,000 lot for ₦1 by editing a payload.
+
+`idempotencyKey` is derived from the winner id, so a double-click or a retried
+request returns the same order instead of creating a second one. `order_id @unique`
+on `auction_winners` and `auction_winner_id @unique` on `orders` back that up at the
+schema level.
+
+## 4. What the customer is charged
+
+```
+unit price      = winning bid (final_amount / quantity)
+subtotal        = unit price × quantity
+shipping        = existing shipping engine
+tax             = existing tax engine
+platform fee    = existing commission rules (charged to the vendor, as usual)
+total           = subtotal + shipping + tax
+```
+
+Both shipping and tax are itemised on the order exactly like any other purchase. There
+is no auction surcharge, no buyer premium, and no hidden fee.
+
+## 5. Ledger entries
+
+No new ledger table and no new entry type. The order produces the same records it
+always does:
+
+| Event | Record |
+|---|---|
+| Order created | `Order` + `OrderItem` rows (`Order.auction_id`, `auction_winner_id` populated) |
+| Wallet payment | `WalletLedger` debit + order `payment_status = PAID` |
+| Gateway payment | gateway transaction row + order `PAID` |
+| Escrow hold | `EscrowLedger` debit/credit pair |
+| Release / settlement | existing settlement job + vendor ledger credit |
+| Refund | existing refund path, ledger reversal |
+
+Because auction orders are ordinary orders, every existing financial invariant —
+balance checks, double-entry balance of the wallet ledger, escrow reconciliation,
+settlement windows — applies unchanged. `backend/tests/auction.test.ts`
+(`financial integrity`) asserts that the auction code never inserts into
+`WalletLedger`/`EscrowLedger` directly and never mutates `Wallet.balance`.
+
+## 6. Webhook and callback idempotency
+
+Gateway retries are normal. The settle path is safe because:
+
+1. `reconcileAuctionOrderPayment` is keyed on `orderId`, reads the order, and
+   early-returns `false` if it is not `PAID`;
+2. the winner row moves `PENDING_PAYMENT → PAID` once;
+3. `auction.status = SOLD` is written only inside that same transaction and only
+   from `ENDED_AWAITING_PAYMENT` / `PAYMENT_PENDING`;
+4. the order's own payment handler already deduplicates webhook events by provider
+   reference.
+
+Net effect: the tenth webhook retry produces zero extra state.
+
+## 7. Expiry and the fallback chain (Scenario E)
+
+`expireWinnerPayment(auctionId)` runs from the lifecycle sweep when
+`payment_deadline < now`:
+
+1. winner `PENDING_PAYMENT → PAYMENT_EXPIRED`;
+2. auction `→ WINNER_PAYMENT_EXPIRED`;
+3. if `config.fallback_to_next_bidder` **and** `auction.rules.fallback_to_next_bidder`
+   is not `false` **and** `fallback_depth < config.max_fallback_depth` (3):
+   - the next eligible bidder (highest remaining, not already expired) is offered
+     **their own bid amount**, never the higher failing price;
+   - `auction:fallback_offered` event + notification;
+   - auction moves to `ENDED_AWAITING_PAYMENT` only when they **accept**
+     (`POST /accept-fallback`) — nothing is auto-charged;
+4. otherwise `→ UNSOLD` and the vendor is notified.
+
+Guarantees:
+
+- a fallback bidder can never be charged without an explicit action;
+- the offer is time-boxed by the same `payment_deadline_minutes` setting;
+- each hop increments `fallback_depth`, so a chain of non-payers terminates;
+- at depth ≥ 3 the auction goes `UNSOLD` rather than looping.
+
+Repeat non-payment triggers `flagRepeatNonPayingBidder` at 2+ expired wins, which
+creates a `FraudAlert` for review — never an automatic ban.
+
+## 8. Refunds, cancellations and disputes after payment
+
+| Situation | Path |
+|---|---|
+| Buyer cancels before shipping | Existing order cancellation + refund. Auction stays `SOLD`; the dispute flow can re-open if the vendor disputes. |
+| Vendor cannot fulfil | Existing refund path; admin may `dispute` the auction and `resolve` to `UNSOLD`/`CANCELLED` with a note. |
+| Confirmed fraud | `FraudAlert` → freeze → existing refund; auction → `DISPUTED` → `resolve`. |
+| Chargeback | Existing chargeback handling on the order; the auction row keeps its history. |
+
+Money never moves outside the order/escrow/refund machinery, so disputes are ordinary
+order disputes with an auction-shaped audit trail on top.
+
+## 9. Reconciliation queries an operator should have
+
+```sql
+-- auctions marked SOLD without a paid order (must be empty)
+SELECT a.id FROM auctions a
+LEFT JOIN auction_winners w ON w.auction_id = a.id
+LEFT JOIN orders o ON o.id = w.order_id
+WHERE a.status = 'SOLD' AND (o.id IS NULL OR o.payment_status <> 'PAID');
+
+-- winners past deadline with no order (should be swept)
+SELECT w.id FROM auction_winners w
+WHERE w.status = 'PENDING_PAYMENT' AND w.payment_deadline < now() AND w.order_id IS NULL;
+
+-- paid winners whose auction is not SOLD (must be empty)
+SELECT w.id FROM auction_winners w
+JOIN auctions a ON a.id = w.auction_id
+WHERE w.status = 'PAID' AND a.status <> 'SOLD';
+
+-- double sale check (structurally impossible; run it anyway)
+SELECT auction_id, count(*) FROM auction_winners GROUP BY 1 HAVING count(*) > 1;
+```
+
+Every one of these should return zero rows. If one does not, treat it as a P1
+financial incident and freeze the affected auctions.

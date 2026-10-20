@@ -110,6 +110,48 @@ public final class WmpcOperations
         return client.request("GET", "/api/v1/admin/api-usage", Map.of(), Map.of(), null);
     }
 
+    /** GET /api/v1/admin/auctions · operationId: auctionAdmin_adminListAuctions · public endpoint (no bearer token required) */
+    public Object auctionAdmin_adminListAuctions()
+    {
+        return client.request("GET", "/api/v1/admin/auctions", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/admin/auctions/{id}/cancel · operationId: auctionAdmin_adminCancelAuction · public endpoint (no bearer token required) */
+    public Object auctionAdmin_adminCancelAuction(String id, String body)
+    {
+        return client.request("POST", "/api/v1/admin/auctions/{id}/cancel", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** POST /api/v1/admin/auctions/{id}/dispute · operationId: auctionAdmin_adminFlagDispute · public endpoint (no bearer token required) */
+    public Object auctionAdmin_adminFlagDispute(String id, String body)
+    {
+        return client.request("POST", "/api/v1/admin/auctions/{id}/dispute", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** POST /api/v1/admin/auctions/{id}/resolve · operationId: auctionAdmin_adminResolveDispute · public endpoint (no bearer token required) */
+    public Object auctionAdmin_adminResolveDispute(String id, String body)
+    {
+        return client.request("POST", "/api/v1/admin/auctions/{id}/resolve", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** GET /api/v1/admin/auctions/config · operationId: auctionAdmin_adminGetConfig · public endpoint (no bearer token required) */
+    public Object auctionAdmin_adminGetConfig()
+    {
+        return client.request("GET", "/api/v1/admin/auctions/config", Map.of(), Map.of(), null);
+    }
+
+    /** PATCH /api/v1/admin/auctions/config · operationId: auctionAdmin_adminUpdateConfig · public endpoint (no bearer token required) */
+    public Object auctionAdmin_adminUpdateConfig(String body)
+    {
+        return client.request("PATCH", "/api/v1/admin/auctions/config", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/admin/auctions/lifecycle/run · operationId: auctionAdmin_adminRunLifecycle · public endpoint (no bearer token required) */
+    public Object auctionAdmin_adminRunLifecycle(String body)
+    {
+        return client.request("POST", "/api/v1/admin/auctions/lifecycle/run", Map.of(), Map.of(), body);
+    }
+
     /** GET /api/v1/admin/audit-log · operationId: admin_getAuditLog · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object admin_getAuditLog()
     {
@@ -2160,6 +2202,108 @@ public final class WmpcOperations
     public Object attackPrediction_get_target_targetEntityType_targetEntityId(String targetEntityType, String targetEntityId)
     {
         return client.request("GET", "/api/v1/attack-predictions/target/{targetEntityType}/{targetEntityId}", WmpcClient.of("targetEntityType", "targetEntityId", targetEntityType, targetEntityId), Map.of(), null);
+    }
+
+    /** GET /api/v1/auctions · operationId: auction_listAuctions · public endpoint (no bearer token required) */
+    public Object auction_listAuctions()
+    {
+        return client.request("GET", "/api/v1/auctions", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/auctions · operationId: auction_createAuction · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object auction_createAuction(String body)
+    {
+        return client.request("POST", "/api/v1/auctions", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/auctions/{id} · operationId: auction_getAuction · public endpoint (no bearer token required) */
+    public Object auction_getAuction(String id)
+    {
+        return client.request("GET", "/api/v1/auctions/{id}", WmpcClient.of("id", id), Map.of(), null);
+    }
+
+    /** PATCH /api/v1/auctions/{id} · operationId: auction_updateAuction · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object auction_updateAuction(String id, String body)
+    {
+        return client.request("PATCH", "/api/v1/auctions/{id}", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** POST /api/v1/auctions/{id}/accept-fallback · operationId: auction_acceptFallbackOffer · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object auction_acceptFallbackOffer(String id, String body)
+    {
+        return client.request("POST", "/api/v1/auctions/{id}/accept-fallback", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** GET /api/v1/auctions/{id}/bids · operationId: auction_listAuctionBids · public endpoint (no bearer token required) */
+    public Object auction_listAuctionBids(String id)
+    {
+        return client.request("GET", "/api/v1/auctions/{id}/bids", WmpcClient.of("id", id), Map.of(), null);
+    }
+
+    /** POST /api/v1/auctions/{id}/bids · operationId: auction_placeBid · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object auction_placeBid(String id, String body)
+    {
+        return client.request("POST", "/api/v1/auctions/{id}/bids", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** POST /api/v1/auctions/{id}/buy-now · operationId: auction_buyNow · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object auction_buyNow(String id, String body)
+    {
+        return client.request("POST", "/api/v1/auctions/{id}/buy-now", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** POST /api/v1/auctions/{id}/cancel · operationId: auction_cancelAuction · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object auction_cancelAuction(String id, String body)
+    {
+        return client.request("POST", "/api/v1/auctions/{id}/cancel", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** POST /api/v1/auctions/{id}/pay · operationId: auction_finalizeWinnerPurchase · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object auction_finalizeWinnerPurchase(String id, String body)
+    {
+        return client.request("POST", "/api/v1/auctions/{id}/pay", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** POST /api/v1/auctions/{id}/publish · operationId: auction_publishAuction · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object auction_publishAuction(String id, String body)
+    {
+        return client.request("POST", "/api/v1/auctions/{id}/publish", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** GET /api/v1/auctions/{id}/vendor-bids · operationId: auction_vendorBidHistory · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object auction_vendorBidHistory(String id)
+    {
+        return client.request("GET", "/api/v1/auctions/{id}/vendor-bids", WmpcClient.of("id", id), Map.of(), null);
+    }
+
+    /** POST /api/v1/auctions/{id}/watch · operationId: auction_watchAuction · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object auction_watchAuction(String id, String body)
+    {
+        return client.request("POST", "/api/v1/auctions/{id}/watch", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** DELETE /api/v1/auctions/{id}/watch · operationId: auction_unwatchAuction · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object auction_unwatchAuction(String id)
+    {
+        return client.request("DELETE", "/api/v1/auctions/{id}/watch", WmpcClient.of("id", id), Map.of(), null);
+    }
+
+    /** GET /api/v1/auctions/me/auctions · operationId: auction_listMyAuctions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object auction_listMyAuctions()
+    {
+        return client.request("GET", "/api/v1/auctions/me/auctions", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/auctions/me/bids · operationId: auction_listMyBids · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object auction_listMyBids()
+    {
+        return client.request("GET", "/api/v1/auctions/me/bids", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/auctions/product/{productId} · operationId: auction_getAuctionForProduct · public endpoint (no bearer token required) */
+    public Object auction_getAuctionForProduct(String productId)
+    {
+        return client.request("GET", "/api/v1/auctions/product/{productId}", WmpcClient.of("productId", productId), Map.of(), null);
     }
 
     /** GET /api/v1/audit-logs · operationId: auditLog_get_ · requires bearer JWT (tenant scoping server-side via RLS) */

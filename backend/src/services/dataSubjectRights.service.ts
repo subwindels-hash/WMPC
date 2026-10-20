@@ -60,6 +60,11 @@ const GROUPS: GroupSpec[] = [
     basis:
       'Retention required by Nigerian tax law and CAMA record-keeping duties; GDPR Art. 17(3)(b) exempts erasure where processing is necessary for a legal obligation. The transaction survives, the person is severed from it.',
     tables: [
+      // Session 37 — a bid is a contractual offer that decides who bought a
+      // lot, so the amount, timestamp and ordering must survive for dispute
+      // resolution; the bidder identity is severed on erasure. Raw IP and
+      // device evidence on the row is not exported.
+      'auction_bids',
       'ce_credits', 'certificates', 'coupon_usages', 'course_enrollments', 'digital_access',
       'digital_certificates', 'flight_bookings', 'gift_card_authorizations',
       'gift_card_redemptions', 'gift_card_wallet_redemptions', 'loyalty_accounts',
@@ -141,7 +146,11 @@ const GROUPS: GroupSpec[] = [
       'agent_installations', 'ai_copilot_sessions', 'ai_gift_card_recommendations',
       'ai_learning_assistants', 'ai_recommendations', 'analytics_events', 'announcement_clicks',
       'announcement_dismissals', 'announcement_frequency_states', 'announcement_impressions',
-      'announcement_notifications', 'app_installations', 'assessment_results', 'cart_sessions',
+      'announcement_notifications', 'app_installations', 'assessment_results',
+      // Session 37 — following an auction is a browsing preference with no
+      // retention duty.
+      'auction_watchers',
+      'cart_sessions',
       'charter_members', 'commerce_assistant_sessions', 'conversation_participants',
       'content_applause', 'customer_360_profiles', 'customer_interactions', 'device_profiles',
       'digital_course_progress', 'event_waitlists', 'learning_progresses', 'marketplace_rfqs',

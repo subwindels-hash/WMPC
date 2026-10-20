@@ -487,8 +487,11 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // the event's stored tenant. These are intentional non-ambient scopes.
     // Re-pinned 2026-10-19 (vendor affiliate controls): 1016 -> 1022 spans,
     // files unchanged at 228 (affiliate.service gained 6 vendor-control writers).
-    expect(spans).toBe(1022);
-    expect(files).toBe(228);
+    // Re-pinned 2026-10-20 (auction module): 1022 -> 1046 spans, 228 -> 230
+    // files (auction.service's bid/winner/payment writers and the auction
+    // fraud reporter all run under GUC-scoped transactions).
+    expect(spans).toBe(1046);
+    expect(files).toBe(230);
   });
 
   it('no writer function escapes adoption (documented exclusions only)', () => {
@@ -526,6 +529,9 @@ const PHASE5A_FILES: { file: string; wrappers: number }[] = [
   { file: 'src/queue/notification.worker.ts', wrappers: 5 },
   { file: 'src/controllers/security.controller.ts', wrappers: 1 },
   { file: 'src/controllers/storefront.controller.ts', wrappers: 2 },
+  // Session 37 — the auction lifecycle sweep records each failure under the
+  // auction row's OWN tenant GUC (never a NULL platform context).
+  { file: 'src/jobs/auctionLifecycle.job.ts', wrappers: 1 },
 ];
 
 const WRAP_RE = /withTenantContext\s*\(\s*getServiceContext/g;
@@ -538,7 +544,7 @@ describe('module 8 phase 5a — jobs/queue/middleware/controllers adoption', () 
     });
   }
 
-  it('census: exactly 25 wrappers across 7 non-service files (no strays)', () => {
+  it('census: exactly 26 wrappers across 8 non-service files (no strays)', () => {
     let spans = 0;
     let files = 0;
     for (const dir of ['jobs', 'queue', 'middleware', 'controllers']) {
@@ -558,8 +564,11 @@ describe('module 8 phase 5a — jobs/queue/middleware/controllers adoption', () 
       };
       walk(path.join(backendRoot, 'src', dir));
     }
-    expect(spans).toBe(25); // jobs 17 (4 + 3 + 5 + 5) + queue 5 + remaining controller wrappers 3; animal eligibility now delegates to its record-derived service helper.
-    expect(files).toBe(7);
+    // jobs 18 (4 + 3 + 5 + 5 + 1 auction lifecycle failure recorder)
+    // + queue 5 + remaining controller wrappers 3; animal eligibility now
+    // delegates to its record-derived service helper.
+    expect(spans).toBe(26);
+    expect(files).toBe(8);
   });
 
   it('jobs/workers hand DB access fully to scoped txs (no stray PrismaClient)', () => {

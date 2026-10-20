@@ -101,6 +101,40 @@ enum ApplauseTargetType {
   PRODUCT
 }
 
+enum AuctionBidStatus {
+  ACTIVE
+  OUTBID
+  CANCELLED
+}
+
+enum AuctionMode {
+  AUCTION
+  AUCTION_BUY_NOW
+}
+
+enum AuctionStatus {
+  DRAFT
+  SCHEDULED
+  ACTIVE
+  ENDING
+  ENDED_AWAITING_PAYMENT
+  PAYMENT_PENDING
+  SOLD
+  ENDED_NO_BIDS
+  ENDED_RESERVE_NOT_MET
+  WINNER_PAYMENT_EXPIRED
+  UNSOLD
+  CANCELLED
+  DISPUTED
+}
+
+enum AuctionWinnerStatus {
+  PENDING_PAYMENT
+  PAID
+  EXPIRED
+  CANCELLED
+}
+
 enum BillingCycle {
   MONTHLY
   QUARTERLY
@@ -255,6 +289,9 @@ enum FraudAlertType {
   UNUSUAL_PATTERN
   HIGH_RISK_IP
   CHARGEBACK_FRAUD
+  AUCTION_SELF_BID
+  AUCTION_SHILL_BIDDING
+  AUCTION_SUSPICIOUS_PATTERN
 }
 
 enum GatewayName {
@@ -1939,6 +1976,125 @@ type AttackPrediction {
   expected_timeline: String
   status: String!
   created_at: DateTime!
+}
+"""Prisma model `Auction` — see prisma/schema.prisma for constraints.
+Maps to table `auctions`.
+"""
+type Auction {
+  id: Int!
+  tenant_id: Int
+  product_id: Int!
+  vendor_id: Int!
+  mode: AuctionMode!
+  status: AuctionStatus!
+  quantity: Int!
+  start_price: Decimal!
+  min_increment: Decimal!
+  reserve_price: Decimal
+  buy_now_price: Decimal
+  buy_now_available: Boolean!
+  starts_at: DateTime!
+  ends_at: DateTime!
+  original_ends_at: DateTime!
+  anti_sniping_enabled: Boolean!
+  anti_sniping_window_minutes: Int!
+  anti_sniping_extension_minutes: Int!
+  max_extensions: Int
+  extension_count: Int!
+  payment_deadline_minutes: Int!
+  rules: JSON
+  current_bid_id: Int
+  current_price: Decimal
+  bid_count: Int!
+  winner_bid_id: Int
+  fallback_depth: Int!
+  ended_at: DateTime
+  cancelled_at: DateTime
+  cancelled_by: Int
+  cancel_reason: String
+  final_price: Decimal
+  created_at: DateTime!
+  updated_at: DateTime!
+  product: Product!
+  vendor: User!
+  current_bid: AuctionBid
+  winner_bid: AuctionBid
+  bids: [AuctionBid!]!
+  winner: AuctionWinner
+  events: [AuctionEvent!]!
+  watchers: [AuctionWatcher!]!
+  orders: [Order!]!
+}
+"""Prisma model `AuctionBid` — see prisma/schema.prisma for constraints.
+Maps to table `auction_bids`.
+"""
+type AuctionBid {
+  id: Int!
+  tenant_id: Int
+  auction_id: Int!
+  bidder_id: Int!
+  amount: Decimal!
+  status: AuctionBidStatus!
+  idempotency_key: String
+  accepted_at: DateTime!
+  ip_address: String
+  device_fingerprint: String
+  metadata: JSON
+  created_at: DateTime!
+  auction: Auction!
+  bidder: User!
+  auction_current: Auction
+  auction_winner: Auction
+  winner_record: [AuctionWinner!]!
+}
+"""Prisma model `AuctionEvent` — see prisma/schema.prisma for constraints.
+Maps to table `auction_events`.
+"""
+type AuctionEvent {
+  id: Int!
+  tenant_id: Int
+  auction_id: Int!
+  event_type: String!
+  actor_id: Int
+  actor_role: String
+  metadata: JSON
+  created_at: DateTime!
+  auction: Auction!
+}
+"""Prisma model `AuctionWatcher` — see prisma/schema.prisma for constraints.
+Maps to table `auction_watchers`.
+"""
+type AuctionWatcher {
+  id: Int!
+  tenant_id: Int
+  auction_id: Int!
+  user_id: Int!
+  created_at: DateTime!
+  auction: Auction!
+  user: User!
+}
+"""Prisma model `AuctionWinner` — see prisma/schema.prisma for constraints.
+Maps to table `auction_winners`.
+"""
+type AuctionWinner {
+  id: Int!
+  tenant_id: Int
+  auction_id: Int!
+  winning_bid_id: Int
+  bidder_id: Int!
+  final_amount: Decimal!
+  status: AuctionWinnerStatus!
+  payment_deadline: DateTime!
+  paid_at: DateTime
+  expired_at: DateTime
+  order_id: Int
+  fallback_offered: Boolean!
+  created_at: DateTime!
+  updated_at: DateTime!
+  auction: Auction!
+  winning_bid: AuctionBid
+  bidder: User!
+  order: Order
 }
 """Prisma model `AuditLog` — see prisma/schema.prisma for constraints.
 Maps to table `audit_logs`.
@@ -7645,6 +7801,10 @@ type Order {
   kitchen_order: KitchenOrder
   dispute: Dispute
   refunds: [Refund!]!
+  auction_id: Int
+  auction_winner_id: Int
+  auction: Auction
+  auction_winner_record: AuctionWinner
 }
 """Prisma model `OrderItem` — see prisma/schema.prisma for constraints.
 Maps to table `order_items`.
@@ -8317,6 +8477,8 @@ type Product {
   ticket_type_id: Int
   subscription_plan_id: Int
   installment_config: InstallmentConfig
+  sale_mode: String!
+  auction: Auction
 }
 """Prisma model `Product360CaptureSession` — see prisma/schema.prisma for constraints.
 Maps to table `product_360_capture_sessions`.
@@ -11409,6 +11571,10 @@ type User {
   course_progress: [DigitalCourseProgress!]!
   license_keys: [LicenseKey!]!
   vendor_default_location: VendorDefaultLocation
+  auctions_vendor: [Auction!]!
+  auction_bids: [AuctionBid!]!
+  auction_wins: [AuctionWinner!]!
+  auction_watches: [AuctionWatcher!]!
 }
 """Prisma model `UserBadge` — see prisma/schema.prisma for constraints.
 Maps to table `user_badges`.
@@ -12086,6 +12252,10 @@ type Query {
   admin_listAdmins: JSON
   """GET /api/v1/admin/api-usage · operationId `admin_getApiUsage` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   admin_getApiUsage: JSON
+  """GET /api/v1/admin/auctions · operationId `auctionAdmin_adminListAuctions` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  auctionAdmin_adminListAuctions: JSON
+  """GET /api/v1/admin/auctions/config · operationId `auctionAdmin_adminGetConfig` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  auctionAdmin_adminGetConfig: JSON
   """GET /api/v1/admin/audit-log · operationId `admin_getAuditLog` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   admin_getAuditLog: JSON
   """GET /api/v1/admin/audit-log/export.csv · operationId `admin_exportAuditLogCsv` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -12404,6 +12574,20 @@ type Query {
   attackPrediction_get_high_risk: JSON
   """GET /api/v1/attack-predictions/target/{targetEntityType}/{targetEntityId} · operationId `attackPrediction_get_target_targetEntityType_targetEntityId` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   attackPrediction_get_target_targetEntityType_targetEntityId(targetEntityType: String!, targetEntityId: String!): JSON
+  """GET /api/v1/auctions · operationId `auction_listAuctions` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  auction_listAuctions: JSON
+  """GET /api/v1/auctions/{id} · operationId `auction_getAuction` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  auction_getAuction(id: String!): JSON
+  """GET /api/v1/auctions/{id}/bids · operationId `auction_listAuctionBids` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  auction_listAuctionBids(id: String!): JSON
+  """GET /api/v1/auctions/{id}/vendor-bids · operationId `auction_vendorBidHistory` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  auction_vendorBidHistory(id: String!): JSON
+  """GET /api/v1/auctions/me/auctions · operationId `auction_listMyAuctions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  auction_listMyAuctions: JSON
+  """GET /api/v1/auctions/me/bids · operationId `auction_listMyBids` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  auction_listMyBids: JSON
+  """GET /api/v1/auctions/product/{productId} · operationId `auction_getAuctionForProduct` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  auction_getAuctionForProduct(productId: String!): JSON
   """GET /api/v1/audit-logs · operationId `auditLog_get_` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   auditLog_get_: JSON
   """GET /api/v1/audit-logs/{id} · operationId `auditLog_get_id` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -13567,6 +13751,16 @@ type Mutation {
   accessibilityFramework_createAudit(input: JSON!): JSON
   """POST /api/v1/admin/accounts · operationId `admin_createAdmin` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   admin_createAdmin(input: JSON!): JSON
+  """POST /api/v1/admin/auctions/{id}/cancel · operationId `auctionAdmin_adminCancelAuction` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  auctionAdmin_adminCancelAuction(id: String!, input: JSON!): JSON
+  """POST /api/v1/admin/auctions/{id}/dispute · operationId `auctionAdmin_adminFlagDispute` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  auctionAdmin_adminFlagDispute(id: String!, input: JSON!): JSON
+  """POST /api/v1/admin/auctions/{id}/resolve · operationId `auctionAdmin_adminResolveDispute` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  auctionAdmin_adminResolveDispute(id: String!, input: JSON!): JSON
+  """PATCH /api/v1/admin/auctions/config · operationId `auctionAdmin_adminUpdateConfig` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  auctionAdmin_adminUpdateConfig(input: JSON!): JSON
+  """POST /api/v1/admin/auctions/lifecycle/run · operationId `auctionAdmin_adminRunLifecycle` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  auctionAdmin_adminRunLifecycle(input: JSON!): JSON
   """PUT /api/v1/admin/auto-delete · operationId `admin_setAutoDeleteSetting` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   admin_setAutoDeleteSetting(input: JSON!): JSON
   """PUT /api/v1/admin/email-templates/{name} · operationId `admin_upsertEmailTemplate` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -13933,6 +14127,26 @@ type Mutation {
   attackPrediction_post_id_dismiss(id: String!, input: JSON!): JSON
   """POST /api/v1/attack-predictions/{id}/mitigate · operationId `attackPrediction_post_id_mitigate` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   attackPrediction_post_id_mitigate(id: String!, input: JSON!): JSON
+  """POST /api/v1/auctions · operationId `auction_createAuction` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  auction_createAuction(input: JSON!): JSON
+  """PATCH /api/v1/auctions/{id} · operationId `auction_updateAuction` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  auction_updateAuction(id: String!, input: JSON!): JSON
+  """POST /api/v1/auctions/{id}/accept-fallback · operationId `auction_acceptFallbackOffer` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  auction_acceptFallbackOffer(id: String!, input: JSON!): JSON
+  """POST /api/v1/auctions/{id}/bids · operationId `auction_placeBid` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  auction_placeBid(id: String!, input: JSON!): JSON
+  """POST /api/v1/auctions/{id}/buy-now · operationId `auction_buyNow` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  auction_buyNow(id: String!, input: JSON!): JSON
+  """POST /api/v1/auctions/{id}/cancel · operationId `auction_cancelAuction` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  auction_cancelAuction(id: String!, input: JSON!): JSON
+  """POST /api/v1/auctions/{id}/pay · operationId `auction_finalizeWinnerPurchase` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  auction_finalizeWinnerPurchase(id: String!, input: JSON!): JSON
+  """POST /api/v1/auctions/{id}/publish · operationId `auction_publishAuction` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  auction_publishAuction(id: String!, input: JSON!): JSON
+  """POST /api/v1/auctions/{id}/watch · operationId `auction_watchAuction` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  auction_watchAuction(id: String!, input: JSON!): JSON
+  """DELETE /api/v1/auctions/{id}/watch · operationId `auction_unwatchAuction` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  auction_unwatchAuction(id: String!): JSON
   """POST /api/v1/audit-logs · operationId `auditLog_post_` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   auditLog_post_(input: JSON!): JSON
   """DELETE /api/v1/audit-logs/{id} · operationId `auditLog_delete_id` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""

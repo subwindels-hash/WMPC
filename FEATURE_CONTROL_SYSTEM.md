@@ -24,19 +24,20 @@ across 33 modules"**. Re-counting the catalog directly:
 
 ```
 $ node -e "…count key: '…' literals in FEATURE_CATALOG…"
-entries 169 · unique 169 · modules 33 · financial 38 · explicit deps 55
+entries 179 · unique 179 · modules 34 · financial 40 · explicit deps 64
 ```
 
 | Figure | Published claim | Verified in code (2026-08-14) |
 |---|---|---|
-| Controllable capabilities | 132 | **169** |
-| Top-level modules | 33 | **33** ✅ |
+| Controllable capabilities | 132 | **179** |
+| Top-level modules | 33 | **34** ✅ |
 | Duplicate keys | — | **0** (uniqueness enforced by `validateCatalog`) |
 
 The module count is correct. The capability count is **understated by 35** — the
 catalog grew past the figure recorded in the docs. This is documentation drift in
 the *safe* direction (more coverage than claimed, not less), but it is corrected
-here rather than carried forward. **169** is the number to cite.
+here rather than carried forward. **179** is the number to cite
+(169 before the Session 37 auction module added 10 capabilities).
 
 ---
 
@@ -44,14 +45,14 @@ here rather than carried forward. **169** is the number to cite.
 
 | Property | Value |
 |---|---|
-| Catalog entries | **169** |
-| Unique keys | **169** (no duplicates) |
-| Top-level modules | **33** |
-| Financial-tier capabilities | **38** |
-| Entries with explicit cross-branch deps | **55** |
+| Catalog entries | **179** |
+| Unique keys | **179** (no duplicates) |
+| Top-level modules | **34** |
+| Financial-tier capabilities | **40** |
+| Entries with explicit cross-branch deps | **64** |
 | `INTEGRATION`-level overrides | **23** |
 | Typed `FEATURE_KEYS` handles | **41** |
-| Depth 1 / 2 / 3 keys | **33 / 86 / 48** |
+| Depth 1 / 2 / 3 keys | **34 / 96 / 49** |
 
 ### Per-module capability counts
 

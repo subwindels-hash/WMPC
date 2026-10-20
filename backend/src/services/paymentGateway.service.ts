@@ -293,6 +293,16 @@ async function settleSuccessfulPayment(userId: number, gateway: GatewayName, ref
           body: `Your payment of ₦${tx.amount} for order #${order.order_number} was confirmed via ${gateway}.`,
           data: { orderId: order.id },
         });
+        // Session 37 — verified gateway payment for an auction order marks
+        // the auction SOLD (idempotent; replays are no-ops). Only reached
+        // inside the PENDING→PAID claim above, so a webhook retry cannot
+        // move an auction twice.
+        try {
+          const { reconcileAuctionOrderPayment } = await import('./auction.service.js');
+          await reconcileAuctionOrderPayment(order.id);
+        } catch (auctionErr) {
+          console.error(`[auction] reconcile failed for order ${order.id}:`, (auctionErr as Error).message);
+        }
         // Stock decrement (Session 8 Deep Batch 2 — Step 91): PHYSICAL lines
         // decrement once (guarded by the PENDING→PAID claim above). A lost
         // guard race cannot roll back an external payment, so it is surfaced

@@ -120,6 +120,10 @@ tags:
     description: Operations mounted at /api/v1/asset-maintenance
   - name: Attack Prediction
     description: Operations mounted at /api/v1/attack-predictions
+  - name: Auction
+    description: Operations mounted at /api/v1/auctions
+  - name: Auction Admin
+    description: Operations mounted at /api/v1/admin/auctions
   - name: Audit Log
     description: Operations mounted at /api/v1/audit-logs
   - name: Auth
@@ -701,6 +705,165 @@ paths:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/auctions:
+    get:
+      operationId: auctionAdmin_adminListAuctions
+      summary: Admin list auctions
+      tags: [Auction Admin]
+      description: Handled by auctionAdmin.controller.adminListAuctions
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/auctions/config:
+    get:
+      operationId: auctionAdmin_adminGetConfig
+      summary: Admin get config
+      tags: [Auction Admin]
+      description: Handled by auctionAdmin.controller.adminGetConfig
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    patch:
+      operationId: auctionAdmin_adminUpdateConfig
+      summary: Admin update config
+      tags: [Auction Admin]
+      description: Handled by auctionAdmin.controller.adminUpdateConfig
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/auctions/lifecycle/run:
+    post:
+      operationId: auctionAdmin_adminRunLifecycle
+      summary: Admin run lifecycle
+      tags: [Auction Admin]
+      description: Handled by auctionAdmin.controller.adminRunLifecycle
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/auctions/{id}/cancel:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: auctionAdmin_adminCancelAuction
+      summary: Admin cancel auction
+      tags: [Auction Admin]
+      description: Handled by auctionAdmin.controller.adminCancelAuction
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/auctions/{id}/dispute:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: auctionAdmin_adminFlagDispute
+      summary: Admin flag dispute
+      tags: [Auction Admin]
+      description: Handled by auctionAdmin.controller.adminFlagDispute
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/auctions/{id}/resolve:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: auctionAdmin_adminResolveDispute
+      summary: Admin resolve dispute
+      tags: [Auction Admin]
+      description: Handled by auctionAdmin.controller.adminResolveDispute
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/admin/audit-log:
     get:
@@ -7280,6 +7443,377 @@ paths:
             schema: { type: object, additionalProperties: true }
       responses:
         '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/auctions:
+    get:
+      operationId: auction_listAuctions
+      summary: List auctions
+      tags: [Auction]
+      description: Handled by auction.controller.listAuctions
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: auction_createAuction
+      summary: Create auction
+      tags: [Auction]
+      description: Handled by auction.controller.createAuction
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/auctions/me/auctions:
+    get:
+      operationId: auction_listMyAuctions
+      summary: List my auctions
+      tags: [Auction]
+      description: Handled by auction.controller.listMyAuctions
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/auctions/me/bids:
+    get:
+      operationId: auction_listMyBids
+      summary: List my bids
+      tags: [Auction]
+      description: Handled by auction.controller.listMyBids
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/auctions/product/{productId}:
+    parameters:
+      - name: productId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: auction_getAuctionForProduct
+      summary: Get auction for product
+      tags: [Auction]
+      description: Handled by auction.controller.getAuctionForProduct
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/auctions/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    patch:
+      operationId: auction_updateAuction
+      summary: Update auction
+      tags: [Auction]
+      description: Handled by auction.controller.updateAuction
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    get:
+      operationId: auction_getAuction
+      summary: Get auction
+      tags: [Auction]
+      description: Handled by auction.controller.getAuction
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/auctions/{id}/accept-fallback:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: auction_acceptFallbackOffer
+      summary: Accept fallback offer
+      tags: [Auction]
+      description: Handled by auction.controller.acceptFallbackOffer
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/auctions/{id}/bids:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: auction_listAuctionBids
+      summary: List auction bids
+      tags: [Auction]
+      description: Handled by auction.controller.listAuctionBids
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: auction_placeBid
+      summary: Place bid
+      tags: [Auction]
+      description: Handled by auction.controller.placeBid
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/auctions/{id}/buy-now:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: auction_buyNow
+      summary: Buy now
+      tags: [Auction]
+      description: Handled by auction.controller.buyNow
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/auctions/{id}/cancel:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: auction_cancelAuction
+      summary: Cancel auction
+      tags: [Auction]
+      description: Handled by auction.controller.cancelAuction
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/auctions/{id}/pay:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: auction_finalizeWinnerPurchase
+      summary: Finalize winner purchase
+      tags: [Auction]
+      description: Handled by auction.controller.finalizeWinnerPurchase
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/auctions/{id}/publish:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: auction_publishAuction
+      summary: Publish auction
+      tags: [Auction]
+      description: Handled by auction.controller.publishAuction
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/auctions/{id}/vendor-bids:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: auction_vendorBidHistory
+      summary: Vendor bid history
+      tags: [Auction]
+      description: Handled by auction.controller.vendorBidHistory
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/auctions/{id}/watch:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: auction_watchAuction
+      summary: Watch auction
+      tags: [Auction]
+      description: Handled by auction.controller.watchAuction
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    delete:
+      operationId: auction_unwatchAuction
+      summary: Unwatch auction
+      tags: [Auction]
+      description: Handled by auction.controller.unwatchAuction
+      x-schema-derived: false
+      responses:
+        '200':
           description: Successful response
           content:
             application/json:

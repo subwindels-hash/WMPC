@@ -1,0 +1,1963 @@
+import {
+  withTenantContext,
+  withTenantId,
+  getServiceContext,
+  onPostCommit,
+} from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
+import { PrismaClient, Prisma } from '@prisma/client';
+import { prismaClientOptions } from '../config/prismaAdapter.js';
+import { createError } from '../middleware/errorHandler.js';
+import {
+  getAuctionConfig,
+  isCategoryAuctionEligible,
+  type AuctionConfig,
+} from './auctionConfig.service.js';
+
+const prisma = new PrismaClient(prismaClientOptions());
+
+// ============================================================
+// Session 37 — Product Bidding & Highest-Bidder-Win Auctions
+//
+// Design doctrines (binding on every function below):
+//  • The DATABASE is the only source of truth. Bids become the
+//    highest bid only when COMMITTED; everything the socket
+//    broadcasts is a cached reflection, never an authority.
+//  • Concurrency is decided by row locks + server timestamps:
+//    every mutating bid path locks the auction row FOR UPDATE
+//    inside a tenant transaction, so simultaneous bids are
+//    serialised and the loser gets an explicit OUTBID_RACE
+//    outcome, never a silently overwritten bid.
+//  • Money is Decimal-safe end-to-end (NUMERIC(12,2)); amounts
+//    are rounded to kobo (2dp) exactly once, at the boundary.
+//  • Bids are immutable once committed. OUTBID flips the status
+//    of a superseded bid row; it never rewrites amount or bidder.
+//  • No bid is ever revenue, and no customer funds are held,
+//    frozen or authorised at bid time. Money moves ONLY through
+//    the existing order → payment → escrow pipeline.
+// ============================================================
+
+// ------------------------------------------------------------------
+// Status machine — explicit, server-enforced transitions. Frontend
+// requests can never set status directly (routes only expose
+// actions; the service decides the resulting state).
+// ------------------------------------------------------------------
+
+export const AUCTION_TRANSITIONS: Record<string, string[]> = {
+  DRAFT: ['SCHEDULED', 'CANCELLED'],
+  SCHEDULED: ['ACTIVE', 'DRAFT', 'CANCELLED'],
+  ACTIVE: ['ENDING', 'CANCELLED', 'DISPUTED'],
+  ENDING: ['ENDED_AWAITING_PAYMENT', 'ENDED_NO_BIDS', 'ENDED_RESERVE_NOT_MET', 'CANCELLED', 'DISPUTED'],
+  ENDED_AWAITING_PAYMENT: ['PAYMENT_PENDING', 'SOLD', 'WINNER_PAYMENT_EXPIRED', 'DISPUTED', 'CANCELLED'],
+  PAYMENT_PENDING: ['SOLD', 'WINNER_PAYMENT_EXPIRED', 'DISPUTED'],
+  SOLD: ['DISPUTED'],
+  ENDED_NO_BIDS: ['SCHEDULED'],
+  ENDED_RESERVE_NOT_MET: ['SCHEDULED'],
+  WINNER_PAYMENT_EXPIRED: ['ENDED_AWAITING_PAYMENT', 'UNSOLD', 'DISPUTED'],
+  UNSOLD: ['SCHEDULED'],
+  CANCELLED: [],
+  DISPUTED: ['ENDED_AWAITING_PAYMENT', 'SOLD', 'UNSOLD', 'CANCELLED', 'WINNER_PAYMENT_EXPIRED'],
+};
+
+export function auctionTransitionAllowed(from: string, to: string): boolean {
+  return (AUCTION_TRANSITIONS[from] ?? []).includes(to);
+}
+
+export const AUCTION_TERMINAL_STATUSES = [
+  'SOLD',
+  'ENDED_NO_BIDS',
+  'ENDED_RESERVE_NOT_MET',
+  'UNSOLD',
+  'CANCELLED',
+] as const;
+
+export const AUCTION_OPEN_STATUSES = ['ACTIVE', 'ENDING'] as const;
+
+/** Ending window used by the lifecycle job to flip ACTIVE → ENDING. */
+export const AUCTION_ENDING_WINDOW_MINUTES = 10;
+
+// ------------------------------------------------------------------
+// Pure decision helpers (unit-tested — no I/O)
+// ------------------------------------------------------------------
+
+export interface AuctionLike {
+  id: number;
+  vendor_id: number;
+  mode: string;
+  status: string;
+  quantity: number;
+  start_price: Prisma.Decimal | number;
+  min_increment: Prisma.Decimal | number;
+  reserve_price: Prisma.Decimal | number | null;
+  buy_now_price: Prisma.Decimal | number | null;
+  buy_now_available: boolean;
+  starts_at: Date;
+  ends_at: Date;
+  anti_sniping_enabled: boolean;
+  anti_sniping_window_minutes: number;
+  anti_sniping_extension_minutes: number;
+  max_extensions: number | null;
+  extension_count: number;
+  current_price: Prisma.Decimal | number | null;
+  current_bid_id: number | null;
+  bid_count: number;
+  payment_deadline_minutes: number;
+}
+
+export interface BidLike {
+  id: number;
+  bidder_id: number;
+  amount: Prisma.Decimal | number;
+  status: string;
+  accepted_at: Date;
+}
+
+const n2 = (v: Prisma.Decimal | number | string | null | undefined): number =>
+  v == null ? 0 : Math.round(Number(v) * 100) / 100;
+
+/**
+ * Prisma separates "column is NULL" (Prisma.JsonNull) from "the JSON value
+ * is the literal null". Vendor-authored rules are an optional document, so
+ * an absent value clears the column.
+ */
+const jsonOrNull = (v: unknown): Prisma.InputJsonValue | typeof Prisma.JsonNull =>
+  v == null ? Prisma.JsonNull : (v as Prisma.InputJsonValue);
+
+/**
+ * Minimum acceptable next bid. Pure.
+ * No bids yet → start_price; otherwise current_price + min_increment.
+ */
+export function minimumNextBid(auction: Pick<AuctionLike, 'start_price' | 'min_increment' | 'current_price'>): number {
+  // No bids yet → the starting price opens the auction. Once there IS a
+  // highest bid, the next bid must clear it by at least the increment
+  // (spec §4: ₦50,000 highest + ₦2,000 increment → ₦52,000 minimum).
+  if (auction.current_price == null) return n2(auction.start_price);
+  return Math.round((n2(auction.current_price) + n2(auction.min_increment)) * 100) / 100;
+}
+
+/** Is the auction accepting bids right now? Pure. */
+export function isAuctionOpen(auction: AuctionLike, now: Date): boolean {
+  if (!(AUCTION_OPEN_STATUSES as readonly string[]).includes(auction.status)) return false;
+  return now >= auction.starts_at && now < auction.ends_at;
+}
+
+/** Is `now` inside the configurable anti-sniping window before close? Pure. */
+export function isInSnipingWindow(auction: AuctionLike, now: Date): boolean {
+  if (!auction.anti_sniping_enabled) return false;
+  const msLeft = auction.ends_at.getTime() - now.getTime();
+  return msLeft > 0 && msLeft <= auction.anti_sniping_window_minutes * 60_000;
+}
+
+/**
+ * Anti-sniping decision. Pure.
+ * Returns the NEW end time when a qualifying bid arrives inside the
+ * window and extensions remain, else null (no extension).
+ * The extension is applied in the SAME transaction as the bid, so a
+ * bid can never be accepted against an already-closed auction and a
+ * viewer never sees an end time the database did not commit.
+ */
+export function computeSnipingExtension(
+  auction: AuctionLike,
+  now: Date,
+  overrideMaxExtensions?: number | null
+): Date | null {
+  if (!isInSnipingWindow(auction, now)) return null;
+  const maxExt = overrideMaxExtensions !== undefined ? overrideMaxExtensions : auction.max_extensions;
+  if (maxExt !== null && auction.extension_count >= maxExt) return null;
+  return new Date(now.getTime() + auction.anti_sniping_extension_minutes * 60_000);
+}
+
+/**
+ * Winner selection. Pure.
+ * Highest amount wins; equal amounts are broken by the FIRST
+ * bid the server accepted (accepted_at ASC) — the published
+ * default tie-break rule. Cancelled bids never win.
+ */
+export function resolveWinningBid(bids: BidLike[]): BidLike | null {
+  const eligible = bids.filter((b) => b.status !== 'CANCELLED');
+  if (eligible.length === 0) return null;
+  return eligible.reduce((best, cur) => {
+    if (n2(cur.amount) > n2(best.amount)) return cur;
+    if (n2(cur.amount) === n2(best.amount) && cur.accepted_at.getTime() < best.accepted_at.getTime()) {
+      return cur;
+    }
+    return best;
+  });
+}
+
+/** Reserve evaluation. Pure — never exposes the reserve amount. */
+export function reserveMet(
+  auction: Pick<AuctionLike, 'reserve_price'>,
+  winningAmount: number
+): boolean {
+  const reserve = auction.reserve_price == null ? null : n2(auction.reserve_price);
+  if (reserve == null) return true; // no reserve → always met
+  return winningAmount >= reserve;
+}
+
+/**
+ * Bid validation decision. Pure (unit-tested) — every rule the
+ * backend applies before a bid row can exist.
+ */
+export type BidEligibility =
+  | { ok: true }
+  | { ok: false; code: string; message: string };
+
+export function evaluateBidEligibility(input: {
+  auction: AuctionLike;
+  now: Date;
+  bidderId: number;
+  vendorId: number;
+  bidderAccountStatus: string;
+  bidderEmailVerified: boolean;
+  amount: number;
+  config: AuctionConfig;
+}): BidEligibility {
+  const { auction, now, bidderId, vendorId, amount, config } = input;
+
+  if (auction.vendor_id === bidderId || vendorId === bidderId) {
+    return { ok: false, code: 'AUCTION_SELF_BID_FORBIDDEN', message: 'You cannot bid on your own auction listing' };
+  }
+  if (input.bidderAccountStatus !== 'ACTIVE') {
+    return { ok: false, code: 'AUCTION_BIDDER_INELIGIBLE', message: 'Your account is not eligible to place bids' };
+  }
+  if (config.bidder_verification_required && !input.bidderEmailVerified) {
+    return { ok: false, code: 'AUCTION_BIDDER_UNVERIFIED', message: 'Email verification is required to bid on this marketplace' };
+  }
+  if (!isAuctionOpen(auction, now)) {
+    if (now < auction.starts_at) {
+      return { ok: false, code: 'AUCTION_NOT_STARTED', message: 'This auction has not started yet' };
+    }
+    return { ok: false, code: 'AUCTION_CLOSED', message: 'This auction has ended' };
+  }
+  const minNext = minimumNextBid(auction);
+  if (amount < minNext) {
+    return {
+      ok: false,
+      code: 'AUCTION_BID_TOO_LOW',
+      message: `Bid must be at least ₦${minNext.toLocaleString()} (current highest ₦${n2(auction.current_price ?? auction.start_price).toLocaleString()} + minimum increment ₦${n2(auction.min_increment).toLocaleString()})`,
+    };
+  }
+  // Sanity ceiling so a fat-fingered amount cannot poison the auction.
+  // (100× the maximum configured start price — a hard upper bound, not a
+  // pricing rule.)
+  if (amount > config.max_start_price * 100) {
+    return { ok: false, code: 'AUCTION_BID_EXCESSIVE', message: 'Bid exceeds the platform maximum for a single bid' };
+  }
+  return { ok: true };
+}
+
+/** Fraud risk signals. Pure — proportionate, evidence-only. */
+export interface FraudSignal {
+  kind: string;
+  severity: number; // 0–100
+  detail: string;
+}
+
+export function evaluateBidFraudSignals(input: {
+  amount: number;
+  config: AuctionConfig;
+  accountAgeHours: number;
+  emailVerified: boolean;
+  bidsByUserLastHour: number;
+  bidsInFinalMinuteByUser: number;
+  distinctBiddersSameIp: number;
+  isVendorNetwork: boolean;
+}): FraudSignal[] {
+  const signals: FraudSignal[] = [];
+  const { config } = input;
+  if (input.amount >= config.high_value_bid_amount && (input.accountAgeHours < config.new_account_age_hours || !input.emailVerified)) {
+    signals.push({
+      kind: 'HIGH_VALUE_FROM_NEW_OR_UNVERIFIED',
+      severity: 60,
+      detail: `High-value bid (₦${input.amount.toLocaleString()}) from a new or unverified account`,
+    });
+  }
+  if (input.bidsByUserLastHour >= config.rate_limits.bids_per_hour_per_user) {
+    signals.push({ kind: 'BID_VELOCITY', severity: 55, detail: 'Bid velocity above platform rate limit' });
+  }
+  if (input.bidsInFinalMinuteByUser >= 3) {
+    signals.push({ kind: 'LAST_SECOND_BURST', severity: 50, detail: 'Repeated last-minute bids in the final minute' });
+  }
+  if (input.distinctBiddersSameIp >= 3) {
+    signals.push({ kind: 'SHARED_NETWORK_BIDDERS', severity: 45, detail: 'Multiple bidding accounts observed from one network address' });
+  }
+  if (input.isVendorNetwork) {
+    signals.push({ kind: 'VENDOR_NETWORK_BID', severity: 80, detail: 'Bid arrived from a network recently used by the vendor' });
+  }
+  return signals;
+}
+
+/**
+ * Mask a display name for public auction surfaces. Pure.
+ * Never returns email/phone/account id — only an opaque,
+ * recognisable-but-not-identifying label.
+ */
+export function maskDisplayName(firstName?: string | null, lastName?: string | null): string {
+  const mask = (s?: string | null) => {
+    const clean = (s ?? '').trim();
+    if (!clean) return '***';
+    if (clean.length <= 2) return clean[0] + '***';
+    return clean.slice(0, 2) + '***';
+  };
+  return `${mask(firstName)} ${mask(lastName)}`.trim();
+}
+
+export function maskUsername(username?: string | null): string {
+  const clean = (username ?? '').trim();
+  if (!clean) return 'bidder';
+  if (clean.length <= 3) return clean[0] + '***';
+  return clean.slice(0, 3) + '***';
+}
+
+// ------------------------------------------------------------------
+// Contexts
+// ------------------------------------------------------------------
+
+export function auctionPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'auction.platform',
+    requestId: undefined,
+  };
+}
+
+// ------------------------------------------------------------------
+// Auction event audit trail (append-only)
+// ------------------------------------------------------------------
+
+export async function recordAuctionEvent(
+  tx: Prisma.TransactionClient,
+  input: {
+    auctionId: number;
+    tenantId: number | null;
+    eventType: string;
+    actorId?: number | null;
+    actorRole?: string | null;
+    metadata?: Record<string, unknown> | null;
+  }
+): Promise<void> {
+  await tx.auctionEvent.create({
+    data: withTenantId({
+      auction_id: input.auctionId,
+      event_type: input.eventType,
+      actor_id: input.actorId ?? null,
+      actor_role: input.actorRole ?? null,
+      metadata: jsonOrNull(input.metadata),
+      tenant_id: input.tenantId ?? null,
+    }),
+  });
+}
+
+// ------------------------------------------------------------------
+// Post-commit side effects (notifications + realtime). Registered
+// via onPostCommit so a rolled-back bid never notifies anyone.
+// ------------------------------------------------------------------
+
+async function notifyUserBestEffort(
+  userId: number,
+  payload: { type: any; title: string; body: string; data?: Record<string, unknown> }
+): Promise<void> {
+  try {
+    const { notify } = await import('./notification.service.js');
+    await notify(userId, payload);
+  } catch (err) {
+    console.error('[auction] notification failed (non-fatal):', (err as Error).message);
+  }
+}
+
+async function broadcastAuctionBestEffort(
+  auctionId: number,
+  event: string,
+  payload: unknown
+): Promise<void> {
+  try {
+    const { broadcastAuctionEvent } = await import('../socket/index.js');
+    broadcastAuctionEvent(auctionId, event, payload);
+  } catch {
+    // socket server not initialised (workers/tests) — non-fatal
+  }
+}
+
+// ------------------------------------------------------------------
+// Create / update / publish / cancel — vendor surface
+// ------------------------------------------------------------------
+
+export interface CreateAuctionInput {
+  productId: number;
+  startPrice: number;
+  minIncrement: number;
+  reservePrice?: number | null;
+  buyNowPrice?: number | null;
+  startsAt: Date;
+  endsAt: Date;
+  quantity?: number;
+  antiSnipingEnabled?: boolean;
+  antiSnipingWindowMinutes?: number;
+  antiSnipingExtensionMinutes?: number;
+  paymentDeadlineMinutes?: number;
+  rules?: {
+    description?: string;
+    cancellation_policy?: string;
+    fallback_to_next_bidder?: boolean;
+    buy_now_rules?: string;
+    [k: string]: unknown;
+  } | null;
+}
+
+/**
+ * Money sanity check. Returns an error message, or null when valid.
+ * Never throws: `validateAuctionConfig` is a pure verdict function and its
+ * callers decide the HTTP mapping.
+ */
+function checkMoney(value: number, field: string): string | null {
+  if (!Number.isFinite(value)) return `${field} must be a number`;
+  if (value <= 0) return `${field} must be greater than zero`;
+  if (Math.round(value * 100) / 100 !== value) return `${field} must have at most 2 decimal places`;
+  return null;
+}
+
+/** Backend validation of vendor-supplied auction configuration. Pure. */
+export function validateAuctionConfig(
+  input: CreateAuctionInput,
+  config: AuctionConfig,
+  productCategoryId: number | null
+): { ok: true } | { ok: false; code: string; message: string } {
+  const moneyError =
+    checkMoney(input.startPrice, 'startPrice') ??
+    checkMoney(input.minIncrement, 'minIncrement') ??
+    (input.reservePrice != null ? checkMoney(input.reservePrice, 'reservePrice') : null) ??
+    (input.buyNowPrice != null ? checkMoney(input.buyNowPrice, 'buyNowPrice') : null);
+  if (moneyError) {
+    return { ok: false, code: 'AUCTION_INVALID_VALUE', message: moneyError };
+  }
+
+  if (!isCategoryAuctionEligible(config, productCategoryId)) {
+    return { ok: false, code: 'AUCTION_CATEGORY_INELIGIBLE', message: 'Auctions are not enabled for this product category' };
+  }
+  if (input.startPrice < config.min_start_price) {
+    return { ok: false, code: 'AUCTION_START_PRICE_TOO_LOW', message: `Starting bid must be at least ₦${config.min_start_price.toLocaleString()}` };
+  }
+  if (input.startPrice > config.max_start_price) {
+    return { ok: false, code: 'AUCTION_START_PRICE_TOO_HIGH', message: `Starting bid exceeds the platform maximum of ₦${config.max_start_price.toLocaleString()}` };
+  }
+  if (input.minIncrement < config.min_bid_increment) {
+    return { ok: false, code: 'AUCTION_INCREMENT_TOO_LOW', message: `Minimum bid increment must be at least ₦${config.min_bid_increment.toLocaleString()}` };
+  }
+  if (input.minIncrement > config.max_bid_increment) {
+    return { ok: false, code: 'AUCTION_INCREMENT_TOO_HIGH', message: `Minimum bid increment exceeds the platform maximum of ₦${config.max_bid_increment.toLocaleString()}` };
+  }
+  if (!config.reserve_price_allowed && input.reservePrice != null) {
+    return { ok: false, code: 'AUCTION_RESERVE_NOT_ALLOWED', message: 'Reserve prices are not permitted on this platform' };
+  }
+  if (input.reservePrice != null && input.reservePrice < input.startPrice) {
+    return { ok: false, code: 'AUCTION_RESERVE_BELOW_START', message: 'Reserve price cannot be below the starting bid' };
+  }
+  if (input.buyNowPrice != null) {
+    if (!config.buy_now_allowed) {
+      return { ok: false, code: 'AUCTION_BUY_NOW_NOT_ALLOWED', message: 'Buy Now is not permitted on auctions on this platform' };
+    }
+    if (input.buyNowPrice <= input.startPrice) {
+      return { ok: false, code: 'AUCTION_BUY_NOW_BELOW_START', message: 'Buy Now price must exceed the starting bid' };
+    }
+  }
+  const durationMs = input.endsAt.getTime() - input.startsAt.getTime();
+  const durationMinutes = durationMs / 60_000;
+  if (durationMinutes <= 0) {
+    return { ok: false, code: 'AUCTION_INVALID_WINDOW', message: 'Auction end time must be after the start time' };
+  }
+  if (durationMinutes < config.min_duration_minutes) {
+    return { ok: false, code: 'AUCTION_DURATION_TOO_SHORT', message: `Auction duration must be at least ${config.min_duration_minutes} minutes` };
+  }
+  if (durationMinutes > config.max_duration_minutes) {
+    return { ok: false, code: 'AUCTION_DURATION_TOO_LONG', message: `Auction duration cannot exceed ${config.max_duration_minutes} minutes` };
+  }
+  if (input.startsAt.getTime() < Date.now() - 24 * 60 * 60_000) {
+    return { ok: false, code: 'AUCTION_START_IN_PAST', message: 'Auction start time cannot be more than 24 hours in the past' };
+  }
+  const qty = input.quantity ?? 1;
+  if (!Number.isInteger(qty) || qty < 1 || qty > 100) {
+    return { ok: false, code: 'AUCTION_INVALID_QUANTITY', message: 'Quantity must be an integer between 1 and 100' };
+  }
+  return { ok: true };
+}
+
+export async function createAuction(vendorId: number, input: CreateAuctionInput, createdByRole?: string) {
+  const config = await getAuctionConfig();
+  return withTenantContext(getServiceContext('auction.service'), async (tx) => {
+    // Feature gate: platform-wide switch (Super Admin control).
+    if (!config.enabled) {
+      throw createError(403, 'AUCTION_DISABLED', 'The auction module is currently disabled platform-wide');
+    }
+    const product = await tx.product.findUnique({
+      where: { id: input.productId },
+      select: { id: true, vendor_id: true, status: true, stock: true, category_id: true, name: true, sale_mode: true },
+    });
+    if (!product) throw createError(404, 'PRODUCT_NOT_FOUND', 'Product not found');
+    if (product.vendor_id !== vendorId) {
+      throw createError(403, 'AUCTION_FORBIDDEN', 'You can only auction your own products');
+    }
+    if (product.status === 'DRAFT' || product.status === 'REJECTED') {
+      throw createError(400, 'AUCTION_PRODUCT_NOT_LISTABLE', 'Only published products can be auctioned');
+    }
+    const existing = await tx.auction.findUnique({ where: { product_id: product.id } });
+    if (existing && !['DRAFT', 'CANCELLED', 'ENDED_NO_BIDS', 'ENDED_RESERVE_NOT_MET', 'UNSOLD'].includes(existing.status)) {
+      throw createError(409, 'AUCTION_ALREADY_EXISTS', 'This product already has a live or scheduled auction');
+    }
+    if (product.stock < (input.quantity ?? 1)) {
+      throw createError(400, 'AUCTION_INSUFFICIENT_STOCK', 'Insufficient stock for the auction quantity');
+    }
+
+    const validation = validateAuctionConfig(input, config, product.category_id);
+    if (!validation.ok) {
+      throw createError(400, validation.code, validation.message);
+    }
+
+    // Active-auction cap per vendor (fraud/abuse surface).
+    const activeCount = await tx.auction.count({
+      where: {
+        vendor_id: vendorId,
+        status: { in: ['SCHEDULED', 'ACTIVE', 'ENDING'] },
+      },
+    });
+    if (activeCount >= config.max_active_auctions_per_vendor) {
+      throw createError(429, 'AUCTION_VENDOR_LIMIT', `You cannot run more than ${config.max_active_auctions_per_vendor} active auctions`);
+    }
+
+    const mode = input.buyNowPrice != null && config.buy_now_allowed ? 'AUCTION_BUY_NOW' : 'AUCTION';
+    const now = new Date();
+    const status: string = input.startsAt.getTime() <= now.getTime() ? 'ACTIVE' : 'SCHEDULED';
+
+    const data = {
+      product_id: product.id,
+      vendor_id: vendorId,
+      mode: mode as never,
+      status: status as never,
+      quantity: input.quantity ?? 1,
+      start_price: input.startPrice,
+      min_increment: input.minIncrement,
+      reserve_price: input.reservePrice ?? null,
+      buy_now_price: input.buyNowPrice != null && mode === 'AUCTION_BUY_NOW' ? input.buyNowPrice : null,
+      buy_now_available: input.buyNowPrice != null && mode === 'AUCTION_BUY_NOW',
+      starts_at: input.startsAt,
+      ends_at: input.endsAt,
+      original_ends_at: input.endsAt,
+      anti_sniping_enabled: input.antiSnipingEnabled ?? config.anti_sniping.enabled,
+      anti_sniping_window_minutes: input.antiSnipingWindowMinutes ?? config.anti_sniping.window_minutes,
+      anti_sniping_extension_minutes: input.antiSnipingExtensionMinutes ?? config.anti_sniping.extension_minutes,
+      max_extensions: input.antiSnipingEnabled === false ? null : (config.anti_sniping.max_extensions ?? null),
+      payment_deadline_minutes: input.paymentDeadlineMinutes ?? config.payment_deadline_minutes,
+      rules: jsonOrNull(input.rules),
+    };
+
+    const auction = await tx.auction.upsert({
+      where: { product_id: product.id },
+      create: withTenantId(data),
+      update: withTenantId({ ...data, extension_count: 0, bid_count: 0, current_price: null, current_bid_id: null, winner_bid_id: null, ended_at: null, cancelled_at: null, cancelled_by: null, cancel_reason: null, final_price: null, fallback_depth: 0 }),
+      include: { product: { select: { id: true, name: true, slug: true } } },
+    });
+
+    await recordAuctionEvent(tx, {
+      auctionId: auction.id,
+      tenantId: auction.tenant_id ?? null,
+      eventType: existing ? 'auction_updated' : 'created',
+      actorId: vendorId,
+      actorRole: 'VENDOR',
+      metadata: { mode: auction.mode, status: auction.status, startsAt: auction.starts_at, endsAt: auction.ends_at },
+    });
+
+    // Catalog-level declaration (read surface only — the Auction row
+    // remains the authoritative runtime state).
+    await tx.product.update({
+      where: { id: product.id },
+      data: { sale_mode: mode === 'AUCTION_BUY_NOW' ? 'AUCTION_BUY_NOW' : 'AUCTION' },
+    });
+
+    onPostCommit(() => broadcastAuctionBestEffort(auction.id, 'auction:created', { auctionId: auction.id }));
+    return auction;
+  });
+}
+
+export async function updateAuction(vendorId: number, auctionId: number, input: Partial<CreateAuctionInput>) {
+  return withTenantContext(getServiceContext('auction.service'), async (tx) => {
+    const auction = await tx.auction.findUnique({ where: { id: auctionId } });
+    if (!auction) throw createError(404, 'AUCTION_NOT_FOUND', 'Auction not found');
+    if (auction.vendor_id !== vendorId) {
+      throw createError(403, 'AUCTION_FORBIDDEN', 'You can only edit your own auctions');
+    }
+    if (!['DRAFT', 'SCHEDULED'].includes(auction.status)) {
+      throw createError(409, 'AUCTION_NOT_EDITABLE', 'Only draft or scheduled auctions can be edited');
+    }
+    const merged: CreateAuctionInput = {
+      productId: auction.product_id,
+      startPrice: input.startPrice != null ? input.startPrice : Number(auction.start_price),
+      minIncrement: input.minIncrement != null ? input.minIncrement : Number(auction.min_increment),
+      reservePrice:
+        input.reservePrice !== undefined
+          ? input.reservePrice
+          : auction.reserve_price == null
+            ? null
+            : Number(auction.reserve_price),
+      buyNowPrice:
+        input.buyNowPrice !== undefined
+          ? input.buyNowPrice
+          : auction.buy_now_price == null
+            ? null
+            : Number(auction.buy_now_price),
+      startsAt: input.startsAt ?? auction.starts_at,
+      endsAt: input.endsAt ?? auction.ends_at,
+      quantity: input.quantity ?? auction.quantity,
+      antiSnipingEnabled: input.antiSnipingEnabled ?? auction.anti_sniping_enabled,
+      paymentDeadlineMinutes: input.paymentDeadlineMinutes ?? auction.payment_deadline_minutes,
+      rules: input.rules !== undefined ? input.rules : (auction.rules as any),
+    };
+    const config = await getAuctionConfig();
+    const product = await tx.product.findUnique({ where: { id: auction.product_id }, select: { category_id: true } });
+    const validation = validateAuctionConfig(merged, config, product?.category_id ?? null);
+    if (!validation.ok) throw createError(400, validation.code, validation.message);
+
+    const updated = await tx.auction.update({
+      where: { id: auctionId },
+      data: withTenantId({
+        mode: merged.buyNowPrice != null ? 'AUCTION_BUY_NOW' : 'AUCTION',
+        quantity: merged.quantity,
+        start_price: merged.startPrice,
+        min_increment: merged.minIncrement,
+        reserve_price: merged.reservePrice ?? null,
+        buy_now_price: merged.buyNowPrice ?? null,
+        buy_now_available: merged.buyNowPrice != null,
+        starts_at: merged.startsAt,
+        ends_at: merged.endsAt,
+        original_ends_at: auction.original_ends_at,
+        anti_sniping_enabled: merged.antiSnipingEnabled,
+        payment_deadline_minutes: merged.paymentDeadlineMinutes,
+        rules: jsonOrNull(merged.rules),
+      }),
+    });
+    await recordAuctionEvent(tx, {
+      auctionId, tenantId: auction.tenant_id ?? null, eventType: 'auction_updated',
+      actorId: vendorId, actorRole: 'VENDOR', metadata: { fields: Object.keys(input) },
+    });
+    return updated;
+  });
+}
+
+export async function publishAuction(vendorId: number, auctionId: number) {
+  return withTenantContext(getServiceContext('auction.service'), async (tx) => {
+    const auction = await tx.auction.findUnique({ where: { id: auctionId } });
+    if (!auction) throw createError(404, 'AUCTION_NOT_FOUND', 'Auction not found');
+    if (auction.vendor_id !== vendorId) throw createError(403, 'AUCTION_FORBIDDEN', 'Not your auction');
+    if (auction.status !== 'DRAFT' && auction.status !== 'SCHEDULED') {
+      throw createError(409, 'AUCTION_INVALID_STATE', `Cannot publish an auction in ${auction.status}`);
+    }
+    const now = new Date();
+    const next = now >= auction.starts_at ? 'ACTIVE' : 'SCHEDULED';
+    if (!auctionTransitionAllowed(auction.status, next)) {
+      throw createError(409, 'AUCTION_INVALID_TRANSITION', `Invalid transition ${auction.status} → ${next}`);
+    }
+    const updated = await tx.auction.update({ where: { id: auctionId }, data: { status: next } });
+    await recordAuctionEvent(tx, { auctionId, tenantId: auction.tenant_id ?? null, eventType: 'published', actorId: vendorId, actorRole: 'VENDOR', metadata: { nextStatus: next } });
+    return updated;
+  });
+}
+
+/**
+ * Vendor cancellation — policy-gated. Arbitrary cancellation after
+ * bids have been placed is prevented unless the vendor's published
+ * rules explicitly permit it. Every cancellation is audited and
+ * suspicious ones are flagged for admin review.
+ */
+export async function cancelAuction(
+  vendorId: number,
+  auctionId: number,
+  reason: string,
+  meta?: { ipAddress?: string; userAgent?: string }
+) {
+  return withTenantContext(getServiceContext('auction.service'), async (tx) => {
+    const auction = await tx.auction.findUnique({
+      where: { id: auctionId },
+      include: { bids: { select: { id: true, bidder_id: true } } },
+    });
+    if (!auction) throw createError(404, 'AUCTION_NOT_FOUND', 'Auction not found');
+    if (auction.vendor_id !== vendorId) throw createError(403, 'AUCTION_FORBIDDEN', 'Not your auction');
+    if (!auctionTransitionAllowed(auction.status, 'CANCELLED')) {
+      throw createError(409, 'AUCTION_CANCEL_NOT_ALLOWED', `An auction in ${auction.status} cannot be cancelled`);
+    }
+    const hasBids = auction.bid_count > 0 || auction.bids.length > 0;
+    if (hasBids && auction.status !== 'DRAFT' && auction.status !== 'SCHEDULED') {
+      const rules = (auction.rules ?? {}) as Record<string, unknown>;
+      const policy = String(rules.cancellation_policy ?? '').toUpperCase();
+      const permits = policy.includes('ALLOW') || policy.includes('PERMIT') || policy === 'ANYTIME';
+      if (!permits) {
+        throw createError(409, 'AUCTION_CANCEL_POLICY_BLOCKED', 'Bids have been placed and your published cancellation policy does not permit cancellation now');
+      }
+    }
+    const suspicious = hasBids && auction.current_price != null;
+    const updated = await tx.auction.update({
+      where: { id: auctionId },
+      data: withTenantId({
+        status: 'CANCELLED',
+        cancelled_at: new Date(),
+        cancelled_by: vendorId,
+        cancel_reason: reason,
+      }),
+    });
+    await recordAuctionEvent(tx, {
+      auctionId, tenantId: auction.tenant_id ?? null, eventType: 'cancelled',
+      actorId: vendorId, actorRole: 'VENDOR',
+      metadata: { reason, hadBids: hasBids, suspicious, ipAddress: meta?.ipAddress ?? null },
+    });
+    if (suspicious) {
+      // Flag for admin review — a vendor cancelling a live auction
+      // with bids is the classic "avoid a legitimate winner" pattern.
+      const { notifyAdminsOfSuspiciousCancellation } = await import('./auctionFraud.service.js');
+      onPostCommit(() => notifyAdminsOfSuspiciousCancellation(auction.id, vendorId, reason));
+    }
+    onPostCommit(() => broadcastAuctionBestEffort(auctionId, 'auction:cancelled', { auctionId, reason }));
+    return updated;
+  });
+}
+
+// ------------------------------------------------------------------
+// Reads
+// ------------------------------------------------------------------
+
+export interface AuctionListFilter {
+  status?: string;
+  categoryId?: number;
+  vendorId?: number;
+  search?: string;
+  page?: number;
+  limit?: number;
+}
+
+export async function listAuctions(filter: AuctionListFilter = {}) {
+  return withTenantContext(auctionPlatformContext(), async (tx) => {
+    const where: Record<string, unknown> = {};
+    if (filter.status && filter.status !== 'ALL') where.status = filter.status;
+    else if (!filter.status) where.status = { in: ['ACTIVE', 'ENDING', 'SCHEDULED'] };
+    if (filter.categoryId) where.product = { category_id: filter.categoryId };
+    if (filter.vendorId) where.vendor_id = filter.vendorId;
+    if (filter.search) {
+      where.product = { ...(where.product as object ?? {}), name: { contains: filter.search, mode: 'insensitive' as never } };
+    }
+    const page = Math.max(1, filter.page ?? 1);
+    const limit = Math.min(100, Math.max(1, filter.limit ?? 20));
+    const [items, total] = await Promise.all([
+      tx.auction.findMany({
+        where,
+        include: {
+          product: { select: { id: true, name: true, slug: true, images: true, price: true, category_id: true } },
+          current_bid: { select: { id: true, amount: true, accepted_at: true } },
+        },
+        orderBy: { ends_at: 'asc' },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      tx.auction.count({ where }),
+    ]);
+    return { items, total, page, limit };
+  });
+}
+
+/** Public auction view — privacy-masked, never exposes PII. */
+export async function getAuctionPublicView(auctionId: number, viewerUserId?: number | null) {
+  return withTenantContext(auctionPlatformContext(), async (tx) => {
+    const auction = await tx.auction.findUnique({
+      where: { id: auctionId },
+      include: {
+        product: {
+          include: {
+            vendor: { select: { id: true, first_name: true, last_name: true, vendor_profile: { select: { business_name: true, is_verified: true } } } },
+            category: { select: { id: true, name: true } },
+          },
+        },
+        bids: {
+          orderBy: { accepted_at: 'desc' },
+          take: 50,
+          include: { bidder: { select: { first_name: true, last_name: true } } },
+        },
+        winner: true,
+        watchers: { select: { user_id: true } },
+      },
+    });
+    if (!auction) throw createError(404, 'AUCTION_NOT_FOUND', 'Auction not found');
+    return decorateAuctionView(auction, viewerUserId ?? null);
+  });
+}
+
+export async function getAuctionByProductId(productId: number, viewerUserId?: number | null) {
+  return withTenantContext(auctionPlatformContext(), async (tx) => {
+    const auction = await tx.auction.findUnique({
+      where: { product_id: productId },
+      include: {
+        product: {
+          include: {
+            vendor: { select: { id: true, first_name: true, last_name: true, vendor_profile: { select: { business_name: true, is_verified: true } } } },
+            category: { select: { id: true, name: true } },
+          },
+        },
+        bids: {
+          orderBy: { accepted_at: 'desc' },
+          take: 50,
+          include: { bidder: { select: { first_name: true, last_name: true } } },
+        },
+        winner: true,
+        watchers: { select: { user_id: true } },
+      },
+    });
+    if (!auction) return null;
+    return decorateAuctionView(auction, viewerUserId ?? null);
+  });
+}
+
+/** Enrich an auction row with derived, privacy-safe display fields. Pure-ish. */
+export function decorateAuctionView(
+  auction: any,
+  viewerUserId: number | null,
+  now: Date = new Date()
+): any {
+  const currentPrice = auction.current_price == null ? null : n2(auction.current_price);
+  const startPrice = n2(auction.start_price);
+  const minNext = minimumNextBid(auction);
+  const reserve = auction.reserve_price == null ? null : n2(auction.reserve_price);
+  const reserveRevealed = auction.status === 'SOLD' || auction.status === 'ENDED_AWAITING_PAYMENT' || auction.status === 'WINNER_PAYMENT_EXPIRED';
+  // Reserve status is disclosed only as met/not-met (and only after
+  // close, or when the current price already provably meets it).
+  const reserveMetFlag = reserve == null ? null : reserveMet(auction, currentPrice ?? startPrice);
+  const open = isAuctionOpen(auction, now);
+  const msLeft = Math.max(0, auction.ends_at.getTime() - now.getTime());
+
+  let myBidStatus: 'HIGHEST' | 'OUTBID' | null = null;
+  if (viewerUserId != null && auction.bids?.length) {
+    const mine = auction.bids.filter((b: any) => b.bidder_id === viewerUserId);
+    if (mine.length) {
+      const myHighest = mine.reduce((a: any, b: any) => (n2(b.amount) > n2(a.amount) ? b : a));
+      myBidStatus = auction.current_bid_id === myHighest.id ? 'HIGHEST' : 'OUTBID';
+    }
+  }
+
+  return {
+    ...auction,
+    current_price: currentPrice,
+    start_price: startPrice,
+    min_increment: n2(auction.min_increment),
+    minimum_next_bid: minNext,
+    reserve_price: reserveRevealed && reserve != null ? reserve : undefined,
+    reserve_met: reserveMetFlag,
+    reserve_set: reserve != null,
+    buy_now_price: auction.buy_now_price == null ? null : n2(auction.buy_now_price),
+    time_remaining_ms: msLeft,
+    is_open: open,
+    watcher_count: auction.watchers?.length ?? 0,
+    my_bid_status: myBidStatus,
+    // Privacy-masked bid history: display names only, no PII.
+    bid_history: (auction.bids ?? []).map((b: any) => ({
+      id: b.id,
+      amount: n2(b.amount),
+      accepted_at: b.accepted_at,
+      status: b.status,
+      display_name: maskDisplayName(b.bidder?.first_name, b.bidder?.last_name),
+    })),
+    bids: undefined,
+    watchers: undefined,
+  };
+}
+
+export async function listBids(auctionId: number, page = 1, limit = 50) {
+  return withTenantContext(auctionPlatformContext(), async (tx) => {
+    const where = { auction_id: auctionId, status: { not: 'CANCELLED' as never } };
+    const [items, total] = await Promise.all([
+      tx.auctionBid.findMany({
+        where,
+        include: { bidder: { select: { id: true, first_name: true, last_name: true } } },
+        orderBy: [{ accepted_at: 'desc' }],
+        skip: (page - 1) * Math.min(100, Math.max(1, limit)),
+        take: Math.min(100, Math.max(1, limit)),
+      }),
+      tx.auctionBid.count({ where }),
+    ]);
+    return {
+      items: items.map((b) => ({
+        id: b.id,
+        amount: n2(b.amount),
+        accepted_at: b.accepted_at,
+        status: b.status,
+        display_name: maskDisplayName(b.bidder?.first_name, b.bidder?.last_name),
+      })),
+      total,
+      page,
+      limit: Math.min(100, Math.max(1, limit)),
+    };
+  });
+}
+
+// ------------------------------------------------------------------
+// THE BID PATH — atomic, row-locked, server-ordered
+// ------------------------------------------------------------------
+
+export interface PlaceBidResult {
+  accepted: true;
+  bid: any;
+  auction: { id: number; current_price: number; ends_at: Date; status: string; minimum_next_bid: number };
+  extended: boolean;
+  outbidUserId: number | null;
+  newLeader: boolean;
+}
+
+export interface PlaceBidMeta {
+  idempotencyKey?: string;
+  ipAddress?: string;
+  deviceFingerprint?: string;
+  userAgent?: string;
+}
+
+export async function placeBid(
+  auctionId: number,
+  bidderId: number,
+  rawAmount: number,
+  meta: PlaceBidMeta = {}
+): Promise<PlaceBidResult> {
+  const amount = Math.round(rawAmount * 100) / 100;
+
+  // Idempotent replay: the same key returns the original bid.
+  if (meta.idempotencyKey) {
+    const existing = await withTenantContext(auctionPlatformContext(), (tx) =>
+      tx.auctionBid.findUnique({ where: { idempotency_key: meta.idempotencyKey } })
+    );
+    if (existing) {
+      const auction = await withTenantContext(auctionPlatformContext(), (tx) =>
+        tx.auction.findUnique({ where: { id: existing.auction_id } })
+      );
+      return {
+        accepted: true,
+        bid: existing,
+        auction: {
+          id: existing.auction_id,
+          current_price: auction ? n2(auction.current_price ?? 0) : amount,
+          ends_at: auction?.ends_at ?? new Date(),
+          status: auction?.status ?? 'ACTIVE',
+          minimum_next_bid: auction ? minimumNextBid(auction) : amount,
+        },
+        extended: false,
+        outbidUserId: null,
+        newLeader: auction?.current_bid_id === existing.id,
+      };
+    }
+  }
+
+  let outbidTarget: number | null = null;
+
+  // ONE transaction: row lock → validate → insert → flip → extend.
+  // Concurrent bids serialise on the FOR UPDATE lock; the second
+  // transaction re-reads state INSIDE the lock, so its validation
+  // always runs against the committed winner of the first.
+  const result: PlaceBidResult = await withTenantContext(getServiceContext('auction.service'), async (tx) => {
+    const auctionRows = await tx.$queryRawUnsafe<any[]>(
+      `SELECT * FROM "auctions" WHERE "id" = $1 FOR UPDATE`,
+      auctionId
+    );
+    const auction: AuctionLike & { tenant_id: number | null; product_id: number } | undefined = auctionRows[0];
+    if (!auction) throw createError(404, 'AUCTION_NOT_FOUND', 'Auction not found');
+
+    const now = new Date();
+    const product = await tx.product.findUnique({
+      where: { id: auction.product_id },
+      select: { id: true, name: true, vendor_id: true, category_id: true, status: true, stock: true },
+    });
+    if (!product) throw createError(404, 'PRODUCT_NOT_FOUND', 'Auctioned product not found');
+    if (product.status === 'DRAFT' || product.status === 'REJECTED' || product.stock < 1) {
+      throw createError(409, 'AUCTION_PRODUCT_UNAVAILABLE', 'The auctioned product is no longer available');
+    }
+
+    const bidder = await tx.user.findUnique({
+      where: { id: bidderId },
+      select: { id: true, account_status: true, email_verified: true, created_at: true, tenant_id: true },
+    });
+    if (!bidder) throw createError(404, 'USER_NOT_FOUND', 'Bidder account not found');
+
+    const config = await getAuctionConfig();
+
+    // Step 3 — full server-side validation before any write.
+    const eligibility = evaluateBidEligibility({
+      auction,
+      now,
+      bidderId,
+      vendorId: auction.vendor_id,
+      bidderAccountStatus: bidder.account_status,
+      bidderEmailVerified: bidder.email_verified,
+      amount,
+      config,
+    });
+    if (!eligibility.ok) {
+      throw createError(
+        eligibility.code === 'AUCTION_BID_TOO_LOW' ? 409 : 400,
+        eligibility.code,
+        eligibility.message
+      );
+    }
+
+    // Rate limiting (spec §4 Step 3 — fraud/rate controls).
+    const hourAgo = new Date(now.getTime() - 60 * 60_000);
+    const bidsLastHour = await tx.auctionBid.count({
+      where: { bidder_id: bidderId, accepted_at: { gte: hourAgo } },
+    });
+    if (bidsLastHour >= config.rate_limits.bids_per_hour_per_user) {
+      throw createError(429, 'AUCTION_BID_RATE_LIMITED', 'You are placing bids too quickly — slow down and try again');
+    }
+    const minuteAgo = new Date(now.getTime() - 60_000);
+    const bidsLastMinute = await tx.auctionBid.count({
+      where: { bidder_id: bidderId, accepted_at: { gte: minuteAgo } },
+    });
+    if (bidsLastMinute >= config.rate_limits.bids_per_minute_per_user) {
+      throw createError(429, 'AUCTION_BID_RATE_LIMITED', 'Too many bids in a minute — slow down and try again');
+    }
+
+    // Duplicate-effort guard: the exact same amount from the same
+    // bidder inside the same minute is a replay/dup, not a new bid.
+    const dupe = await tx.auctionBid.findFirst({
+      where: { auction_id: auctionId, bidder_id: bidderId, amount: amount, accepted_at: { gte: minuteAgo } },
+    });
+    if (dupe) {
+      return {
+        accepted: true,
+        bid: dupe,
+        auction: {
+          id: auction.id,
+          current_price: n2(auction.current_price ?? 0),
+          ends_at: auction.ends_at,
+          status: auction.status,
+          minimum_next_bid: minimumNextBid(auction),
+        },
+        extended: false,
+        outbidUserId: null,
+        newLeader: auction.current_bid_id === dupe.id,
+      } as PlaceBidResult;
+    }
+
+    // Fraud signals — evaluated, recorded as evidence; only the
+    // hard self-bid rule blocks. Proportionate per spec §13.
+    const accountAgeHours = bidder.created_at
+      ? (now.getTime() - new Date(bidder.created_at).getTime()) / 3_600_000
+      : 999_999;
+    const finalMinuteBids = await tx.auctionBid.count({
+      where: {
+        auction_id: auctionId,
+        bidder_id: bidderId,
+        accepted_at: { gte: new Date(auction.ends_at.getTime() - 60_000) },
+      },
+    });
+    const ipBidders = meta.ipAddress
+      ? await tx.auctionBid.count({
+          where: { auction_id: auctionId, ip_address: meta.ipAddress },
+        })
+      : 0;
+    const vendorLoginRecent = await tx.loginActivity.count({
+      where: {
+        user_id: auction.vendor_id,
+        ip_address: meta.ipAddress ?? '__none__',
+        created_at: { gte: new Date(now.getTime() - 7 * 24 * 3600_000) },
+      },
+    });
+    const signals = evaluateBidFraudSignals({
+      amount,
+      config,
+      accountAgeHours,
+      emailVerified: bidder.email_verified,
+      bidsByUserLastHour: bidsLastHour,
+      bidsInFinalMinuteByUser: finalMinuteBids,
+      distinctBiddersSameIp: ipBidders + 1,
+      isVendorNetwork: vendorLoginRecent > 0 && auction.vendor_id !== bidderId,
+    });
+
+    // Step 4 — accept the bid. All writes commit or none do.
+    const previousLeader = auction.current_bid_id
+      ? await tx.auctionBid.findUnique({ where: { id: auction.current_bid_id }, select: { bidder_id: true, id: true } })
+      : null;
+
+    const newEnd = computeSnipingExtension(auction, now, config.anti_sniping.max_extensions);
+
+    const bid = await tx.auctionBid.create({
+      data: withTenantId({
+        auction_id: auctionId,
+        bidder_id: bidderId,
+        amount,
+        status: 'ACTIVE',
+        idempotency_key: meta.idempotencyKey ?? null,
+        accepted_at: now,
+        ip_address: meta.ipAddress ?? null,
+        device_fingerprint: meta.deviceFingerprint ?? null,
+        metadata: {
+          risk_signals: signals,
+          user_agent_truncated: (meta.userAgent ?? '').slice(0, 256),
+        } as unknown as Prisma.InputJsonValue,
+        tenant_id: auction.tenant_id ?? null,
+      }),
+    });
+
+    // Demote the previous leader (immutable history — status flip only).
+    if (previousLeader && previousLeader.id !== bid.id) {
+      await tx.auctionBid.updateMany({
+        where: { auction_id: auctionId, status: 'ACTIVE' },
+        data: { status: 'OUTBID' },
+      });
+      outbidTarget = previousLeader.bidder_id;
+    }
+
+    const update: Record<string, unknown> = {
+      current_price: amount,
+      current_bid_id: bid.id,
+      bid_count: { increment: 1 },
+    };
+    let extended = false;
+    if (newEnd) {
+      extended = true;
+      update.ends_at = newEnd;
+      update.extension_count = { increment: 1 };
+    }
+    await tx.auction.update({ where: { id: auctionId }, data: update });
+
+    // Captured inside the transaction — the post-commit hook below runs
+    // after COMMIT, when the transaction client is already closed.
+    const watcherRows = await tx.auctionWatcher.findMany({
+      where: { auction_id: auctionId },
+      select: { user_id: true },
+    });
+
+    await recordAuctionEvent(tx, {
+      auctionId,
+      tenantId: auction.tenant_id ?? null,
+      eventType: 'bid_accepted',
+      actorId: bidderId,
+      actorRole: 'CUSTOMER',
+      metadata: {
+        amount,
+        bidId: bid.id,
+        extended,
+        newEnd: newEnd ? newEnd.toISOString() : null,
+        riskSignals: signals.map((s) => s.kind),
+      },
+    });
+
+    onPostCommit(async () => {
+      // Outbid notification to the PREVIOUS leader (never to the
+      // new leader, and never exposes anyone's PII).
+      if (outbidTarget && outbidTarget !== bidderId) {
+        await notifyUserBestEffort(outbidTarget, {
+          type: 'MARKETPLACE',
+          title: 'You have been outbid',
+          body: `Your bid on “${product.name}” was outbid. The current highest bid is ₦${amount.toLocaleString()}.`,
+          data: { auctionId, entityType: 'auction', entityId: auctionId, eventKey: `auction-outbid:${auctionId}:${bid.id}` },
+        });
+      }
+      await notifyUserBestEffort(bidderId, {
+        type: 'MARKETPLACE',
+        title: 'Bid accepted',
+        body: `Your bid of ₦${amount.toLocaleString()} on “${product.name}” is now the highest.`,
+        data: { auctionId, entityType: 'auction', entityId: auctionId, eventKey: `auction-lead:${auctionId}:${bid.id}` },
+      });
+      if (extended) {
+        await notifyUserBestEffort(previousLeader ? previousLeader.bidder_id : bidderId, {
+          type: 'MARKETPLACE',
+          title: 'Auction extended',
+          body: `A last-minute bid extended “${product.name}” by the anti-sniping window.`,
+          data: { auctionId, entityType: 'auction', entityId: auctionId, eventKey: `auction-extended:${auctionId}:${bid.id}` },
+        });
+      }
+      // Watchers (eligible, non-bidder) get a light-touch alert.
+      for (const w of watcherRows) {
+        if (w.user_id !== bidderId && w.user_id !== outbidTarget) {
+          await notifyUserBestEffort(w.user_id, {
+            type: 'MARKETPLACE',
+            title: 'Auction activity',
+            body: `“${product.name}” has a new highest bid of ₦${amount.toLocaleString()}.`,
+            data: { auctionId, entityType: 'auction', entityId: auctionId, eventKey: `auction-watch:${auctionId}:${bid.id}` },
+          });
+        }
+      }
+      await broadcastAuctionBestEffort(auctionId, 'auction:bid', {
+        auctionId,
+        currentPrice: amount,
+        bidCount: (auction.bid_count ?? 0) + 1,
+        minimumNextBid: minimumNextBid({ ...auction, current_price: amount }),
+        endsAt: newEnd ?? auction.ends_at,
+        extended,
+        bidId: bid.id,
+      });
+      // Async fraud review for elevated-risk signals (never blocks the bid).
+      if (signals.some((s) => s.severity >= 55)) {
+        const { createAuctionFraudAlert } = await import('./auctionFraud.service.js');
+        await createAuctionFraudAlert({ auctionId, bidderId, vendorId: auction.vendor_id, signals, amount, evidence: { ipAddress: meta.ipAddress ?? null } });
+      }
+    });
+
+    return {
+      accepted: true,
+      bid,
+      auction: {
+        id: auction.id,
+        current_price: amount,
+        ends_at: newEnd ?? auction.ends_at,
+        status: auction.status,
+        minimum_next_bid: Math.round((amount + n2(auction.min_increment)) * 100) / 100,
+      },
+      extended,
+      outbidUserId: outbidTarget,
+      newLeader: true,
+    } as PlaceBidResult;
+  });
+
+  return result;
+}
+
+// ------------------------------------------------------------------
+// Buy Now — immediate purchase at the configured price
+// ------------------------------------------------------------------
+
+export async function buyNow(auctionId: number, buyerId: number, meta: PlaceBidMeta = {}) {
+  return withTenantContext(getServiceContext('auction.service'), async (tx) => {
+    const rows = await tx.$queryRawUnsafe<any[]>(
+      `SELECT * FROM "auctions" WHERE "id" = $1 FOR UPDATE`,
+      auctionId
+    );
+    const auction: AuctionLike & { tenant_id: number | null; product_id: number; vendor_id: number } | undefined = rows[0];
+    if (!auction) throw createError(404, 'AUCTION_NOT_FOUND', 'Auction not found');
+
+    const now = new Date();
+    if (auction.mode !== 'AUCTION_BUY_NOW' || !auction.buy_now_price || !auction.buy_now_available) {
+      throw createError(409, 'AUCTION_BUY_NOW_UNAVAILABLE', 'Buy Now is not available on this auction');
+    }
+    if (!isAuctionOpen(auction, now) && auction.status !== 'SCHEDULED') {
+      throw createError(409, 'AUCTION_CLOSED', 'This auction has ended');
+    }
+    if (auction.vendor_id === buyerId) {
+      throw createError(403, 'AUCTION_SELF_PURCHASE_FORBIDDEN', 'You cannot Buy Now your own auction listing');
+    }
+    const buyer = await tx.user.findUnique({ where: { id: buyerId }, select: { id: true, account_status: true, tenant_id: true } });
+    if (!buyer || buyer.account_status !== 'ACTIVE') {
+      throw createError(400, 'AUCTION_BUYER_INELIGIBLE', 'Your account is not eligible to purchase');
+    }
+    const product = await tx.product.findUnique({ where: { id: auction.product_id }, select: { id: true, name: true, stock: true, vendor_id: true } });
+    if (!product || product.stock < auction.quantity) {
+      throw createError(409, 'AUCTION_PRODUCT_UNAVAILABLE', 'The auctioned product is no longer available');
+    }
+
+    const unitPrice = n2(auction.buy_now_price);
+    // ONE winner per auction — the unique constraint on
+    // auction_winners.auction_id plus this guarded update makes
+    // "bid and buy-now selling twice" impossible (spec §16.12).
+    const alreadyWon = await tx.auctionWinner.findUnique({ where: { auction_id: auctionId } });
+    if (alreadyWon) throw createError(409, 'AUCTION_ALREADY_SOLD', 'This auction already has a winner');
+
+    const winner = await tx.auctionWinner.create({
+      data: withTenantId({
+        auction_id: auctionId,
+        winning_bid_id: null, // Buy Now wins without a bid row
+        bidder_id: buyerId,
+        final_amount: Math.round(unitPrice * auction.quantity * 100) / 100,
+        status: 'PENDING_PAYMENT',
+        payment_deadline: new Date(now.getTime() + (auction.payment_deadline_minutes || 1440) * 60_000),
+        tenant_id: auction.tenant_id ?? null,
+      }),
+    });
+
+    await tx.auction.update({
+      where: { id: auctionId },
+      data: withTenantId({
+        status: 'ENDED_AWAITING_PAYMENT',
+        buy_now_available: false,
+        ended_at: now,
+        final_price: unitPrice,
+      }),
+    });
+    await recordAuctionEvent(tx, {
+      auctionId, tenantId: auction.tenant_id ?? null, eventType: 'buy_now_purchased',
+      actorId: buyerId, actorRole: 'CUSTOMER',
+      metadata: { amount: unitPrice, quantity: auction.quantity, winnerId: winner.id },
+    });
+
+    onPostCommit(async () => {
+      await notifyUserBestEffort(buyerId, {
+        type: 'MARKETPLACE',
+        title: 'Buy Now purchase reserved',
+        body: `You bought “${product.name}” for ₦${(unitPrice * auction.quantity).toLocaleString()}. Complete payment within the deadline to secure it.`,
+        data: { auctionId, winnerId: winner.id, entityType: 'auction', entityId: auctionId },
+      });
+      await notifyUserBestEffort(auction.vendor_id, {
+        type: 'MARKETPLACE',
+        title: 'Buy Now purchase',
+        body: `“${product.name}” was purchased via Buy Now for ₦${(unitPrice * auction.quantity).toLocaleString()}.`,
+        data: { auctionId, winnerId: winner.id, entityType: 'auction', entityId: auctionId },
+      });
+      await broadcastAuctionBestEffort(auctionId, 'auction:buy_now', { auctionId, winnerId: winner.id });
+    });
+
+    return { winner, auctionId, unitPrice, quantity: auction.quantity };
+  });
+}
+
+// ------------------------------------------------------------------
+// Watch / unwatch
+// ------------------------------------------------------------------
+
+export async function watchAuction(userId: number, auctionId: number) {
+  return withTenantContext(getServiceContext('auction.service'), async (tx) => {
+    const auction = await tx.auction.findUnique({ where: { id: auctionId }, select: { id: true, vendor_id: true, tenant_id: true } });
+    if (!auction) throw createError(404, 'AUCTION_NOT_FOUND', 'Auction not found');
+    if (auction.vendor_id === userId) throw createError(400, 'AUCTION_WATCH_SELF', 'You cannot watch your own auction');
+    return tx.auctionWatcher.upsert({
+      where: { auction_id_user_id: { auction_id: auctionId, user_id: userId } },
+      create: withTenantId({ auction_id: auctionId, user_id: userId }),
+      update: {},
+    });
+  });
+}
+
+export async function unwatchAuction(userId: number, auctionId: number) {
+  return withTenantContext(getServiceContext('auction.service'), async (tx) => {
+    return tx.auctionWatcher.deleteMany({ where: { auction_id: auctionId, user_id: userId } });
+  });
+}
+
+// ------------------------------------------------------------------
+// Winner determination + close (lifecycle job + admin)
+// ------------------------------------------------------------------
+
+export interface CloseAuctionResult {
+  auctionId: number;
+  outcome: 'SOLD' | 'NO_BIDS' | 'RESERVE_NOT_MET';
+  winnerId: number | null;
+  finalAmount: number | null;
+}
+
+/**
+ * Close an auction and determine the winner from the final valid
+ * bid recorded in the database. Idempotent: re-running on an
+ * already-closed auction returns the recorded outcome.
+ */
+export async function closeAuction(auctionId: number): Promise<CloseAuctionResult> {
+  return withTenantContext(getServiceContext('auction.service'), async (tx) => {
+    const rows = await tx.$queryRawUnsafe<any[]>(
+      `SELECT * FROM "auctions" WHERE "id" = $1 FOR UPDATE`,
+      auctionId
+    );
+    const auction = rows[0];
+    if (!auction) throw createError(404, 'AUCTION_NOT_FOUND', 'Auction not found');
+    if (!['ACTIVE', 'ENDING'].includes(auction.status)) {
+      // Already closed — return the recorded outcome (idempotent).
+      if (auction.status === 'SOLD' || auction.status === 'ENDED_AWAITING_PAYMENT' || auction.status === 'PAYMENT_PENDING') {
+        const recorded = await tx.auctionWinner.findUnique({ where: { auction_id: auctionId }, select: { id: true } });
+        return { auctionId, outcome: 'SOLD', winnerId: recorded?.id ?? null, finalAmount: auction.final_price == null ? null : n2(auction.final_price) };
+      }
+      if (auction.status === 'ENDED_NO_BIDS') return { auctionId, outcome: 'NO_BIDS', winnerId: null, finalAmount: null };
+      if (auction.status === 'ENDED_RESERVE_NOT_MET') return { auctionId, outcome: 'RESERVE_NOT_MET', winnerId: null, finalAmount: null };
+      throw createError(409, 'AUCTION_INVALID_STATE', `Auction is ${auction.status}`);
+    }
+
+    const now = new Date();
+    if (auction.ends_at.getTime() > now.getTime()) {
+      throw createError(409, 'AUCTION_NOT_ENDED', 'Auction has not reached its end time');
+    }
+
+    const bids = await tx.auctionBid.findMany({
+      where: { auction_id: auctionId, status: { not: 'CANCELLED' as never } },
+      orderBy: [{ amount: 'desc' }, { accepted_at: 'asc' }],
+    });
+
+    const product = await tx.product.findUnique({
+      where: { id: auction.product_id },
+      select: { id: true, name: true, slug: true, vendor_id: true },
+    });
+
+    // Scenario B — no bids
+    if (bids.length === 0) {
+      const updated = await tx.auction.update({
+        where: { id: auctionId },
+        data: withTenantId({ status: 'ENDED_NO_BIDS', ended_at: now }),
+      });
+      await recordAuctionEvent(tx, { auctionId, tenantId: updated.tenant_id ?? null, eventType: 'ended', actorId: null, actorRole: 'SYSTEM', metadata: { outcome: 'NO_BIDS' } });
+      onPostCommit(() => notifyUserBestEffort(auction.vendor_id, {
+        type: 'MARKETPLACE', title: 'Auction ended — no bids',
+        body: `Your auction for “${product?.name ?? 'your product'}” ended with no bids. You can relist it.`,
+        data: { auctionId, entityType: 'auction', entityId: auctionId },
+      }));
+      return { auctionId, outcome: 'NO_BIDS', winnerId: null, finalAmount: null };
+    }
+
+    // Scenario D — tie-break: highest amount, earliest accepted wins.
+    const winning = resolveWinningBid(bids as BidLike[]);
+    const winningAmount = n2(winning!.amount);
+
+    // Scenario C — reserve not met
+    if (!reserveMet(auction, winningAmount)) {
+      const updated = await tx.auction.update({
+        where: { id: auctionId },
+        data: withTenantId({ status: 'ENDED_RESERVE_NOT_MET', ended_at: now, final_price: winningAmount }),
+      });
+      await recordAuctionEvent(tx, { auctionId, tenantId: updated.tenant_id ?? null, eventType: 'ended', actorId: null, actorRole: 'SYSTEM', metadata: { outcome: 'RESERVE_NOT_MET' } });
+      onPostCommit(() => notifyUserBestEffort(auction.vendor_id, {
+        type: 'MARKETPLACE', title: 'Reserve price not met',
+        body: `Your auction for “${product?.name ?? 'your product'}” closed below its reserve price. No winner was declared.`,
+        data: { auctionId, entityType: 'auction', entityId: auctionId },
+      }));
+      return { auctionId, outcome: 'RESERVE_NOT_MET', winnerId: null, finalAmount: winningAmount };
+    }
+
+    // Scenario A — valid bids, reserve met: highest eligible bidder wins.
+    const deadline = new Date(now.getTime() + (auction.payment_deadline_minutes || 1440) * 60_000);
+    const winner = await tx.auctionWinner.create({
+      data: withTenantId({
+        auction_id: auctionId,
+        winning_bid_id: winning!.id,
+        bidder_id: winning!.bidder_id,
+        final_amount: Math.round(winningAmount * auction.quantity * 100) / 100,
+        status: 'PENDING_PAYMENT',
+        payment_deadline: deadline,
+        tenant_id: auction.tenant_id ?? null,
+      }),
+    });
+
+    // Demote every non-winning bid to OUTBID (history stays intact).
+    await tx.auctionBid.updateMany({
+      where: { auction_id: auctionId, status: 'ACTIVE', id: { not: winning!.id } },
+      data: { status: 'OUTBID' },
+    });
+    await tx.auctionBid.updateMany({
+      where: { id: winning!.id },
+      data: { status: 'ACTIVE' },
+    });
+
+    await tx.auction.update({
+      where: { id: auctionId },
+      data: withTenantId({
+        status: 'ENDED_AWAITING_PAYMENT',
+        ended_at: now,
+        winner_bid_id: winning!.id,
+        final_price: winningAmount,
+      }),
+    });
+    await recordAuctionEvent(tx, {
+      auctionId, tenantId: auction.tenant_id ?? null, eventType: 'winner_determined',
+      actorId: null, actorRole: 'SYSTEM',
+      metadata: { winnerId: winner.id, bidderId: winning!.bidder_id, finalAmount: winningAmount, paymentDeadline: deadline.toISOString() },
+    });
+
+    onPostCommit(async () => {
+      await notifyUserBestEffort(winning!.bidder_id, {
+        type: 'MARKETPLACE',
+        title: 'You won the auction! 🎉',
+        body: `You won “${product?.name ?? 'the auctioned product'}” for ₦${(winningAmount * auction.quantity).toLocaleString()}. Complete payment by ${deadline.toISOString()}.`,
+        data: { auctionId, winnerId: winner.id, entityType: 'auction', entityId: auctionId },
+      });
+      await notifyUserBestEffort(auction.vendor_id, {
+        type: 'MARKETPLACE',
+        title: 'Auction sold — awaiting payment',
+        body: `“${product?.name ?? 'your product'}” sold for ₦${winningAmount.toLocaleString()}. The winner has until ${deadline.toISOString()} to pay.`,
+        data: { auctionId, winnerId: winner.id, entityType: 'auction', entityId: auctionId },
+      });
+      await broadcastAuctionBestEffort(auctionId, 'auction:winner', {
+        auctionId, winnerId: winner.id, finalAmount: winningAmount, endsAt: auction.ends_at,
+      });
+    });
+
+    return { auctionId, outcome: 'SOLD', winnerId: winner.id, finalAmount: winningAmount };
+  });
+}
+
+// ------------------------------------------------------------------
+// Winner purchase finalisation — the ONLY path that creates the
+// auction order, and it runs through the EXISTING order engine.
+// ------------------------------------------------------------------
+
+export async function finalizeWinnerPurchase(
+  auctionId: number,
+  winnerUserId: number,
+  input: { shippingAddress?: any; paymentMethod?: string; idempotencyKey?: string }
+) {
+  return withTenantContext(getServiceContext('auction.service'), async (tx) => {
+    const auction = await tx.auction.findUnique({
+      where: { id: auctionId },
+      include: { winner: true, product: { select: { id: true, name: true, price: true, vendor_id: true } } },
+    });
+    if (!auction) throw createError(404, 'AUCTION_NOT_FOUND', 'Auction not found');
+    if (auction.status !== 'ENDED_AWAITING_PAYMENT' && auction.status !== 'PAYMENT_PENDING') {
+      throw createError(409, 'AUCTION_NOT_AWAITING_PAYMENT', 'This auction is not awaiting a winner payment');
+    }
+    const winner = auction.winner;
+    if (!winner) throw createError(409, 'AUCTION_NO_WINNER', 'No winner recorded for this auction');
+    if (winner.bidder_id !== winnerUserId) {
+      throw createError(403, 'AUCTION_FORBIDDEN', 'Only the winning bidder can complete this purchase');
+    }
+    if (winner.status !== 'PENDING_PAYMENT') {
+      throw createError(409, 'AUCTION_WINNER_RESOLVED', `This winning bid is already ${winner.status}`);
+    }
+    if (new Date(winner.payment_deadline).getTime() < Date.now()) {
+      throw createError(410, 'AUCTION_PAYMENT_DEADLINE_PASSED', 'The payment deadline has passed — the winning offer expired');
+    }
+
+    // Idempotent: a replay returns the existing linked order.
+    if (winner.order_id) {
+      const existing = await tx.order.findUnique({ where: { id: winner.order_id } });
+      if (existing) return { winner, order: existing, created: false };
+    }
+
+    const { createOrder } = await import('./order.service.js');
+    const perUnit = n2(auction.final_price ?? auction.current_price ?? auction.start_price);
+    // The order engine re-verifies this linkage against the committed
+    // winner row before it prices anything (see CreateOrderInput.auction).
+    const order = await createOrder({
+      customerId: winnerUserId,
+      vendorId: auction.vendor_id,
+      items: [{ productId: auction.product_id, productName: auction.product.name, quantity: auction.quantity, unitPrice: perUnit }],
+      paymentMethod: input.paymentMethod || 'WALLET',
+      shippingAddress: input.shippingAddress,
+      currency: 'NGN',
+      notes: `Auction #${auction.id} winning bid (auction purchase)`,
+      idempotencyKey: input.idempotencyKey ?? `auction-winner-order:${winner.id}`,
+      auction: {
+        auctionId: auction.id,
+        auctionWinnerId: winner.id,
+        unitPrice: perUnit,
+        quantity: auction.quantity,
+      },
+    });
+
+    await tx.auctionWinner.update({
+      where: { id: winner.id },
+      data: withTenantId({ order_id: order.id }),
+    });
+    await tx.auction.update({ where: { id: auctionId }, data: { status: 'PAYMENT_PENDING' } });
+    await recordAuctionEvent(tx, {
+      auctionId, tenantId: auction.tenant_id ?? null, eventType: 'payment_deadline_set',
+      actorId: winnerUserId, actorRole: 'CUSTOMER',
+      metadata: { orderId: order.id, amount: Number(order.total_amount) },
+    });
+
+    return { winner, order, created: true };
+  });
+}
+
+/**
+ * Reconciliation hook — called from the existing payment
+ * confirmation points (wallet + gateway webhook) when an order
+ * with an auction link becomes PAID. Moves the auction to SOLD
+ * and the winner to PAID. Idempotent.
+ */
+export async function reconcileAuctionOrderPayment(orderId: number): Promise<boolean> {
+  return withTenantContext(getServiceContext('auction.service'), async (tx) => {
+    const order = await tx.order.findUnique({
+      where: { id: orderId },
+      select: { id: true, tenant_id: true, auction_winner_id: true, auction_id: true, status: true, total_amount: true },
+    });
+    if (!order || order.auction_winner_id == null || order.status !== 'PAID') return false;
+
+    const winner = await tx.auctionWinner.findUnique({ where: { id: order.auction_winner_id } });
+    if (!winner || winner.status === 'PAID') return false;
+
+    await tx.auctionWinner.update({
+      where: { id: winner.id },
+      data: withTenantId({ status: 'PAID', paid_at: new Date() }),
+    });
+    await tx.auction.update({
+      where: { id: winner.auction_id },
+      data: withTenantId({ status: 'SOLD', final_price: winner.final_amount }),
+    });
+    await recordAuctionEvent(tx, {
+      auctionId: winner.auction_id, tenantId: order.tenant_id ?? null, eventType: 'payment_confirmed',
+      actorId: winner.bidder_id, actorRole: 'SYSTEM',
+      metadata: { orderId, amount: Number(order.total_amount) },
+    });
+    onPostCommit(async () => {
+      await notifyUserBestEffort(winner.bidder_id, {
+        type: 'MARKETPLACE', title: 'Payment confirmed',
+        body: `Your auction purchase payment was confirmed. The vendor will now fulfil your order.`,
+        data: { auctionId: winner.auction_id, orderId, entityType: 'auction', entityId: winner.auction_id },
+      });
+      await broadcastAuctionBestEffort(winner.auction_id, 'auction:payment_confirmed', { auctionId: winner.auction_id, orderId });
+    });
+    return true;
+  });
+}
+
+// ------------------------------------------------------------------
+// Scenario E — winner payment expiry + disclosed fallback policy
+// ------------------------------------------------------------------
+
+export interface ExpireWinnerResult {
+  auctionId: number;
+  outcome: 'FALLBACK_OFFERED' | 'UNSOLD';
+  nextBidderId: number | null;
+}
+
+/**
+ * Winner payment deadline lapsed. The winning attempt is marked
+ * expired; the published default policy then offers the product to
+ * the next eligible bidder AT THEIR ACCEPTED BID — but only after
+ * they explicitly agree (they are never auto-charged). If nobody
+ * accepts, the auction is UNSOLD and the vendor may relist.
+ */
+export async function expireWinnerPayment(auctionId: number): Promise<ExpireWinnerResult> {
+  const config = await getAuctionConfig();
+  return withTenantContext(getServiceContext('auction.service'), async (tx) => {
+    const rows = await tx.$queryRawUnsafe<any[]>(`SELECT * FROM "auctions" WHERE "id" = $1 FOR UPDATE`, auctionId);
+    const auction = rows[0];
+    if (!auction) throw createError(404, 'AUCTION_NOT_FOUND', 'Auction not found');
+    if (!['ENDED_AWAITING_PAYMENT', 'PAYMENT_PENDING'].includes(auction.status)) {
+      throw createError(409, 'AUCTION_NOT_AWAITING_PAYMENT', `Auction is ${auction.status}`);
+    }
+    const winner = await tx.auctionWinner.findUnique({ where: { auction_id: auctionId } });
+    if (!winner) throw createError(409, 'AUCTION_NO_WINNER', 'No winner to expire');
+    if (new Date(winner.payment_deadline).getTime() > Date.now()) {
+      throw createError(409, 'AUCTION_DEADLINE_NOT_PASSED', 'The payment deadline has not passed yet');
+    }
+    if (winner.status !== 'PENDING_PAYMENT') {
+      throw createError(409, 'AUCTION_WINNER_RESOLVED', `Winner is already ${winner.status}`);
+    }
+
+    await tx.auctionWinner.update({
+      where: { id: winner.id },
+      data: withTenantId({ status: 'EXPIRED', expired_at: new Date() }),
+    });
+    await recordAuctionEvent(tx, {
+      auctionId, tenantId: auction.tenant_id ?? null, eventType: 'payment_expired',
+      actorId: null, actorRole: 'SYSTEM',
+      metadata: { winnerId: winner.id, finalAmount: n2(winner.final_amount) },
+    });
+    onPostCommit(() => notifyUserBestEffort(winner.bidder_id, {
+      type: 'MARKETPLACE', title: 'Winning bid expired',
+      body: `Your winning bid expired because payment was not completed within the deadline. The item may be offered to the next bidder.`,
+      data: { auctionId, entityType: 'auction', entityId: auctionId },
+    }));
+
+    const rules = (auction.rules ?? {}) as Record<string, unknown>;
+    const fallbackAllowed =
+      config.fallback_to_next_bidder &&
+      (rules.fallback_to_next_bidder !== false);
+
+    if (fallbackAllowed && auction.fallback_depth < (config.max_fallback_depth ?? 3)) {
+      // Next eligible bidder: highest remaining bid that is not the
+      // expired winner, not the vendor, from an active verified account.
+      const nextBid = await tx.auctionBid.findFirst({
+        where: {
+          auction_id: auctionId,
+          status: { not: 'CANCELLED' as never },
+          id: { not: winner.winning_bid_id ?? -1 },
+          bidder_id: { not: auction.vendor_id },
+        },
+        include: { bidder: { select: { id: true, account_status: true, email_verified: true } } },
+        orderBy: [{ amount: 'desc' }, { accepted_at: 'asc' }],
+      });
+      const eligible =
+        nextBid &&
+        nextBid.bidder &&
+        nextBid.bidder.account_status === 'ACTIVE' &&
+        (!config.bidder_verification_required || nextBid.bidder.email_verified);
+
+      if (eligible) {
+        await tx.auction.update({
+          where: { id: auctionId },
+          data: withTenantId({
+            status: 'ENDED_AWAITING_PAYMENT',
+            winner_bid_id: nextBid!.id,
+            final_price: n2(nextBid!.amount),
+            fallback_depth: auction.fallback_depth + 1,
+          }),
+        });
+        const newWinner = await tx.auctionWinner.create({
+          data: withTenantId({
+            auction_id: auctionId,
+            winning_bid_id: nextBid!.id,
+            bidder_id: nextBid!.bidder_id,
+            final_amount: Math.round(n2(nextBid!.amount) * auction.quantity * 100) / 100,
+            status: 'PENDING_PAYMENT',
+            payment_deadline: new Date(Date.now() + (auction.payment_deadline_minutes || 1440) * 60_000),
+            tenant_id: auction.tenant_id ?? null,
+          }),
+        });
+        await recordAuctionEvent(tx, {
+          auctionId, tenantId: auction.tenant_id ?? null, eventType: 'fallback_offered',
+          actorId: null, actorRole: 'SYSTEM',
+          metadata: { offeredTo: nextBid!.bidder_id, amount: n2(nextBid!.amount), depth: auction.fallback_depth + 1 },
+        });
+        onPostCommit(async () => {
+          await notifyUserBestEffort(nextBid!.bidder_id, {
+            type: 'MARKETPLACE',
+            title: 'You are next in line for this auction',
+            body: `The winning bidder of “this auction” did not pay. Your bid of ₦${n2(nextBid!.amount).toLocaleString()} has been offered to you — accept it in My Bids & Auctions before the deadline. You will NOT be charged automatically.`,
+            data: { auctionId, winnerId: newWinner.id, entityType: 'auction', entityId: auctionId },
+          });
+          await broadcastAuctionBestEffort(auctionId, 'auction:fallback_offered', { auctionId, offeredTo: nextBid!.bidder_id });
+        });
+        return { auctionId, outcome: 'FALLBACK_OFFERED', nextBidderId: nextBid!.bidder_id };
+      }
+    }
+
+    await tx.auction.update({
+      where: { id: auctionId },
+      data: withTenantId({ status: 'UNSOLD', final_price: n2(winner.final_amount) }),
+    });
+    await recordAuctionEvent(tx, {
+      auctionId, tenantId: auction.tenant_id ?? null, eventType: 'ended',
+      actorId: null, actorRole: 'SYSTEM', metadata: { outcome: 'UNSOLD', reason: 'winner_payment_expired_no_fallback' },
+    });
+    onPostCommit(() => notifyUserBestEffort(auction.vendor_id, {
+      type: 'MARKETPLACE', title: 'Auction unpaid — marked unsold',
+      body: `The winner of your auction did not pay within the deadline and no eligible bidder accepted the fallback offer. The item is now unsold and can be relisted.`,
+      data: { auctionId, entityType: 'auction', entityId: auctionId },
+    }));
+    return { auctionId, outcome: 'UNSOLD', nextBidderId: null };
+  });
+}
+
+/** The next bidder explicitly agrees to proceed under the disclosed rules. */
+export async function acceptFallbackOffer(auctionId: number, userId: number) {
+  return withTenantContext(getServiceContext('auction.service'), async (tx) => {
+    const auction = await tx.auction.findUnique({
+      where: { id: auctionId },
+      include: { winner: true },
+    });
+    if (!auction) throw createError(404, 'AUCTION_NOT_FOUND', 'Auction not found');
+    if (auction.status !== 'ENDED_AWAITING_PAYMENT') {
+      throw createError(409, 'AUCTION_NO_FALLBACK_OFFER', 'There is no active fallback offer on this auction');
+    }
+    const winner = auction.winner;
+    if (!winner || winner.bidder_id !== userId) {
+      throw createError(403, 'AUCTION_FORBIDDEN', 'This fallback offer was not made to you');
+    }
+    // Agreement recorded; purchase still completes through the
+    // normal finalize + payment path — never an auto-charge.
+    await tx.auctionWinner.update({
+      where: { id: winner.id },
+      data: withTenantId({ fallback_offered: true }),
+    });
+    await recordAuctionEvent(tx, {
+      auctionId, tenantId: auction.tenant_id ?? null, eventType: 'fallback_accepted',
+      actorId: userId, actorRole: 'CUSTOMER', metadata: { winnerId: winner.id },
+    });
+    return { auction, winner, accepted: true };
+  });
+}
+
+// ------------------------------------------------------------------
+// Customer dashboard views
+// ------------------------------------------------------------------
+
+export async function listMyBids(userId: number, filter?: { status?: string }) {
+  return withTenantContext(getServiceContext('auction.service', { userId }), async (tx) => {
+    const where: Record<string, unknown> = { bidder_id: userId };
+    if (filter?.status) where.status = filter.status;
+    const bids = await tx.auctionBid.findMany({
+      where,
+      include: {
+        auction: {
+          include: { product: { select: { id: true, name: true, slug: true, images: true } } },
+        },
+      },
+      orderBy: { accepted_at: 'desc' },
+      take: 200,
+    });
+    // Group by auction: a customer's position per auction.
+    const byAuction = new Map<number, any>();
+    for (const b of bids) {
+      const a = b.auction;
+      if (!byAuction.has(a.id)) byAuction.set(a.id, { auction: a, myBids: [] });
+      byAuction.get(a.id).myBids.push(b);
+    }
+    return [...byAuction.values()].map(({ auction, myBids }) => {
+      const myHighest = myBids.reduce((m: any, b: any) => (n2(b.amount) > n2(m.amount) ? b : m));
+      const isLeader = auction.current_bid_id === myHighest.id;
+      let bucket = 'LOST';
+      if (['ACTIVE', 'ENDING'].includes(auction.status)) bucket = isLeader ? 'WINNING' : 'OUTBID';
+      else if (auction.status === 'ENDED_AWAITING_PAYMENT' || auction.status === 'PAYMENT_PENDING') {
+        bucket = auction.winner?.bidder_id === userId ? 'AWAITING_PAYMENT' : 'LOST';
+      } else if (auction.status === 'SOLD') {
+        bucket = auction.winner?.bidder_id === userId ? 'WON' : 'LOST';
+      } else if (['ENDED_NO_BIDS', 'ENDED_RESERVE_NOT_MET', 'UNSOLD', 'WINNER_PAYMENT_EXPIRED'].includes(auction.status)) {
+        bucket = 'LOST';
+      } else if (auction.status === 'CANCELLED') {
+        bucket = 'CANCELLED';
+      }
+      return {
+        auction: {
+          id: auction.id,
+          status: auction.status,
+          product: auction.product,
+          current_price: auction.current_price == null ? null : n2(auction.current_price),
+          ends_at: auction.ends_at,
+          my_highest_bid: n2(myHighest.amount),
+          my_position: isLeader ? 'HIGHEST' : 'OUTBID',
+          bucket,
+        },
+        bids: myBids.map((b: any) => ({ id: b.id, amount: n2(b.amount), accepted_at: b.accepted_at, status: b.status })),
+      };
+    });
+  });
+}
+
+export async function listMyAuctions(vendorId: number, filter?: { status?: string }) {
+  return withTenantContext(getServiceContext('auction.service', { userId: vendorId }), async (tx) => {
+    const where: Record<string, unknown> = { vendor_id: vendorId };
+    if (filter?.status) where.status = filter.status;
+    return tx.auction.findMany({
+      where,
+      include: {
+        product: { select: { id: true, name: true, slug: true, images: true } },
+        current_bid: { select: { id: true, amount: true, accepted_at: true } },
+        winner: { select: { id: true, status: true, final_amount: true, bidder_id: true, order_id: true, payment_deadline: true } },
+      },
+      orderBy: { created_at: 'desc' },
+      take: 200,
+    });
+  });
+}
+
+// ------------------------------------------------------------------
+// Admin / Super Admin controls
+// ------------------------------------------------------------------
+
+export async function adminCancelAuction(
+  adminId: number,
+  auctionId: number,
+  reason: string,
+  meta?: { ipAddress?: string }
+) {
+  return withTenantContext(getServiceContext('auction.service'), async (tx) => {
+    const auction = await tx.auction.findUnique({ where: { id: auctionId } });
+    if (!auction) throw createError(404, 'AUCTION_NOT_FOUND', 'Auction not found');
+    if (!auctionTransitionAllowed(auction.status, 'CANCELLED')) {
+      throw createError(409, 'AUCTION_INVALID_TRANSITION', `An auction in ${auction.status} cannot be cancelled`);
+    }
+    const updated = await tx.auction.update({
+      where: { id: auctionId },
+      data: withTenantId({ status: 'CANCELLED', cancelled_at: new Date(), cancelled_by: adminId, cancel_reason: reason }),
+    });
+    await recordAuctionEvent(tx, {
+      auctionId, tenantId: auction.tenant_id ?? null, eventType: 'cancelled',
+      actorId: adminId, actorRole: 'ADMIN', metadata: { reason, ipAddress: meta?.ipAddress ?? null },
+    });
+    const { recordAdminAudit } = await import('./adminAudit.service.js');
+    await recordAdminAudit(adminId, 'AUCTION_CANCELLED', 'auction', auctionId, { reason, auctionId });
+    onPostCommit(() => broadcastAuctionBestEffort(auctionId, 'auction:cancelled', { auctionId, reason }));
+    return updated;
+  });
+}
+
+export async function adminResolveDispute(
+  adminId: number,
+  auctionId: number,
+  resolution: { status: 'SOLD' | 'UNSOLD' | 'CANCELLED' | 'ENDED_AWAITING_PAYMENT'; note: string }
+) {
+  return withTenantContext(getServiceContext('auction.service'), async (tx) => {
+    const auction = await tx.auction.findUnique({ where: { id: auctionId } });
+    if (!auction) throw createError(404, 'AUCTION_NOT_FOUND', 'Auction not found');
+    if (auction.status !== 'DISPUTED') {
+      throw createError(409, 'AUCTION_NOT_DISPUTED', 'Only disputed auctions can be resolved this way');
+    }
+    if (!auctionTransitionAllowed(auction.status, resolution.status)) {
+      throw createError(409, 'AUCTION_INVALID_TRANSITION', `Resolution ${resolution.status} is not valid from DISPUTED`);
+    }
+    const updated = await tx.auction.update({
+      where: { id: auctionId },
+      data: withTenantId({ status: resolution.status }),
+    });
+    await recordAuctionEvent(tx, {
+      auctionId, tenantId: auction.tenant_id ?? null, eventType: 'dispute_resolved',
+      actorId: adminId, actorRole: 'ADMIN', metadata: { resolution: resolution.status, note: resolution.note },
+    });
+    const { recordAdminAudit } = await import('./adminAudit.service.js');
+    await recordAdminAudit(adminId, 'AUCTION_DISPUTE_RESOLVED', 'auction', auctionId, { resolution: resolution.status, note: resolution.note });
+    return updated;
+  });
+}
+
+export async function adminFlagDispute(auctionId: number, adminId: number, note: string) {
+  return withTenantContext(getServiceContext('auction.service'), async (tx) => {
+    const auction = await tx.auction.findUnique({ where: { id: auctionId } });
+    if (!auction) throw createError(404, 'AUCTION_NOT_FOUND', 'Auction not found');
+    if (!auctionTransitionAllowed(auction.status, 'DISPUTED')) {
+      throw createError(409, 'AUCTION_INVALID_TRANSITION', `An auction in ${auction.status} cannot be disputed`);
+    }
+    const updated = await tx.auction.update({ where: { id: auctionId }, data: { status: 'DISPUTED' } });
+    await recordAuctionEvent(tx, {
+      auctionId, tenantId: auction.tenant_id ?? null, eventType: 'disputed',
+      actorId: adminId, actorRole: 'ADMIN', metadata: { note },
+    });
+    return updated;
+  });
+}
+
+/** Cross-tenant discovery for the lifecycle job (platform context). */
+export async function discoverAuctionsForLifecycle(now: Date) {
+  return withTenantContext(auctionPlatformContext(), async (tx) => {
+    const toActivate = await tx.auction.findMany({
+      where: { status: 'SCHEDULED', starts_at: { lte: now } },
+      select: { id: true, tenant_id: true },
+    });
+    const toClose = await tx.auction.findMany({
+      where: { status: { in: ['ACTIVE', 'ENDING'] }, ends_at: { lte: now } },
+      select: { id: true, tenant_id: true },
+    });
+    const endingSoon = await tx.auction.findMany({
+      where: {
+        status: 'ACTIVE',
+        ends_at: { gt: now, lte: new Date(now.getTime() + AUCTION_ENDING_WINDOW_MINUTES * 60_000) },
+      },
+      select: { id: true, tenant_id: true },
+    });
+    const expiredPayments = await tx.auctionWinner.findMany({
+      where: {
+        status: 'PENDING_PAYMENT',
+        payment_deadline: { lte: now },
+        auction: { status: { in: ['ENDED_AWAITING_PAYMENT', 'PAYMENT_PENDING'] } },
+      },
+      select: { id: true, auction_id: true, tenant_id: true },
+    });
+    return { toActivate, toClose, endingSoon, expiredPayments };
+  });
+}
+
+/** Lifecycle transitions executed by the durable job. */
+export async function activateAuction(auctionId: number, tenantId: number | null): Promise<boolean> {
+  return withTenantContext(getServiceContext('job.auctionLifecycle', { tenantId, platformRole: 'SUPER_ADMIN' }), async (tx) => {
+    const guard = await tx.auction.updateMany({
+      where: { id: auctionId, status: 'SCHEDULED', starts_at: { lte: new Date() } },
+      data: withTenantId({ status: 'ACTIVE' }),
+    });
+    if (guard.count === 0) return false;
+    await recordAuctionEvent(tx, { auctionId, tenantId, eventType: 'activated', actorId: null, actorRole: 'SYSTEM', metadata: {} });
+    return true;
+  });
+}
+
+export async function markAuctionEnding(auctionId: number, tenantId: number | null): Promise<boolean> {
+  return withTenantContext(getServiceContext('job.auctionLifecycle', { tenantId, platformRole: 'SUPER_ADMIN' }), async (tx) => {
+    const guard = await tx.auction.updateMany({
+      where: { id: auctionId, status: 'ACTIVE' },
+      data: withTenantId({ status: 'ENDING' }),
+    });
+    if (guard.count === 0) return false;
+    await recordAuctionEvent(tx, { auctionId, tenantId, eventType: 'ending_soon', actorId: null, actorRole: 'SYSTEM', metadata: {} });
+    onPostCommit(() => broadcastAuctionBestEffort(auctionId, 'auction:ending', { auctionId }));
+    return true;
+  });
+}
+
+/** Watcher count for vendor dashboards (anonymised — count only). */
+export async function getAuctionWatcherCount(auctionId: number): Promise<number> {
+  return withTenantContext(auctionPlatformContext(), async (tx) =>
+    tx.auctionWatcher.count({ where: { auction_id: auctionId } })
+  );
+}
+
+/** Vendor-facing anonymised bid history (masked names, amounts only). */
+export async function getVendorBidHistory(auctionId: number, vendorId: number) {
+  return withTenantContext(getServiceContext('auction.service'), async (tx) => {
+    const auction = await tx.auction.findUnique({ where: { id: auctionId }, select: { id: true, vendor_id: true } });
+    if (!auction) throw createError(404, 'AUCTION_NOT_FOUND', 'Auction not found');
+    if (auction.vendor_id !== vendorId) throw createError(403, 'AUCTION_FORBIDDEN', 'Not your auction');
+    return listBids(auctionId, 1, 100);
+  });
+}

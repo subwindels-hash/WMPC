@@ -1,0 +1,1171 @@
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
+import {
+  AUCTION_TRANSITIONS,
+  auctionTransitionAllowed,
+  minimumNextBid,
+  isAuctionOpen,
+  isInSnipingWindow,
+  computeSnipingExtension,
+  resolveWinningBid,
+  reserveMet,
+  evaluateBidEligibility,
+  evaluateBidFraudSignals,
+  validateAuctionConfig,
+  maskDisplayName,
+  maskUsername,
+  decorateAuctionView,
+} from '../src/services/auction.service.js';
+import {
+  DEFAULT_AUCTION_CONFIG,
+  mergeAuctionConfig,
+  validateAuctionConfigPatch,
+  isCategoryAuctionEligible,
+} from '../src/services/auctionConfig.service.js';
+
+// ============================================================
+// Auction Module (Session 37) — pure-decision contracts
+// These lock the rules that decide money and winners. Every
+// function under test is I/O-free, so the suite needs no DB.
+// ============================================================
+
+const NOW = new Date('2026-10-20T12:00:00.000Z');
+
+function auction(over: Record<string, unknown> = {}) {
+  return {
+    id: 1,
+    vendor_id: 10,
+    mode: 'AUCTION',
+    status: 'ACTIVE',
+    quantity: 1,
+    start_price: 50_000,
+    min_increment: 2_000,
+    reserve_price: null,
+    buy_now_price: null,
+    buy_now_available: false,
+    starts_at: new Date('2026-10-20T10:00:00.000Z'),
+    ends_at: new Date('2026-10-20T14:00:00.000Z'),
+    anti_sniping_enabled: true,
+    anti_sniping_window_minutes: 2,
+    anti_sniping_extension_minutes: 2,
+    max_extensions: 12,
+    extension_count: 0,
+    current_price: null,
+    current_bid_id: null,
+    bid_count: 0,
+    payment_deadline_minutes: 1440,
+    ...over,
+  };
+}
+
+function bid(over: Record<string, unknown> = {}) {
+  return {
+    id: 1,
+    bidder_id: 100,
+    amount: 52_000,
+    status: 'ACTIVE',
+    accepted_at: new Date('2026-10-20T11:00:00.000Z'),
+    ...over,
+  };
+}
+
+const config = DEFAULT_AUCTION_CONFIG;
+
+// ------------------------------------------------------------------
+// 1. Vendor creates and schedules an auction
+// ------------------------------------------------------------------
+describe('auction creation validation (spec §2)', () => {
+  const base = {
+    productId: 1,
+    startPrice: 50_000,
+    minIncrement: 2_000,
+    startsAt: new Date(Date.now() + 60 * 60_000),
+    endsAt: new Date(Date.now() + 48 * 60 * 60_000),
+    quantity: 1,
+  };
+
+  it('accepts a well-formed auction', () => {
+    expect(validateAuctionConfig(base, config, 3).ok).toBe(true);
+  });
+
+  it('rejects a start price below the platform floor', () => {
+    const r = validateAuctionConfig({ ...base, startPrice: 10 }, config, 3);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.code).toBe('AUCTION_START_PRICE_TOO_LOW');
+  });
+
+  it('rejects a start price above the platform ceiling', () => {
+    const r = validateAuctionConfig({ ...base, startPrice: config.max_start_price + 1 }, config, 3);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.code).toBe('AUCTION_START_PRICE_TOO_HIGH');
+  });
+
+  it('rejects an increment below the platform minimum', () => {
+    const r = validateAuctionConfig({ ...base, minIncrement: 1 }, config, 3);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.code).toBe('AUCTION_INCREMENT_TOO_LOW');
+  });
+
+  it('rejects an end time at or before the start time', () => {
+    const r = validateAuctionConfig({ ...base, endsAt: base.startsAt }, config, 3);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.code).toBe('AUCTION_INVALID_WINDOW');
+  });
+
+  it('rejects sub-minimum and over-maximum durations', () => {
+    const short = validateAuctionConfig(
+      { ...base, endsAt: new Date(base.startsAt.getTime() + 60_000) },
+      config,
+      3
+    );
+    expect(short.ok).toBe(false);
+    if (!short.ok) expect(short.code).toBe('AUCTION_DURATION_TOO_SHORT');
+
+    const long = validateAuctionConfig(
+      { ...base, endsAt: new Date(base.startsAt.getTime() + (config.max_duration_minutes + 1) * 60_000) },
+      config,
+      3
+    );
+    expect(long.ok).toBe(false);
+    if (!long.ok) expect(long.code).toBe('AUCTION_DURATION_TOO_LONG');
+  });
+
+  it('rejects a reserve below the starting bid', () => {
+    const r = validateAuctionConfig({ ...base, reservePrice: 40_000 }, config, 3);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.code).toBe('AUCTION_RESERVE_BELOW_START');
+  });
+
+  it('rejects a Buy Now price at or below the starting bid', () => {
+    const r = validateAuctionConfig({ ...base, buyNowPrice: 50_000 }, config, 3);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.code).toBe('AUCTION_BUY_NOW_BELOW_START');
+  });
+
+  it('rejects auctions in a category the platform disables', () => {
+    const restricted = mergeAuctionConfig(config, { disabled_categories: [9] });
+    expect(isCategoryAuctionEligible(restricted, 9)).toBe(false);
+    const r = validateAuctionConfig(base, restricted, 9);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.code).toBe('AUCTION_CATEGORY_INELIGIBLE');
+  });
+
+  it('rejects fractional kobo amounts (decimal-safety)', () => {
+    const r = validateAuctionConfig({ ...base, startPrice: 50_000.005 }, config, 3);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.code).toBe('AUCTION_INVALID_VALUE');
+  });
+
+  it('rejects a non-integer or out-of-range quantity', () => {
+    expect(validateAuctionConfig({ ...base, quantity: 0 }, config, 3).ok).toBe(false);
+    expect(validateAuctionConfig({ ...base, quantity: 1.5 }, config, 3).ok).toBe(false);
+    expect(validateAuctionConfig({ ...base, quantity: 101 }, config, 3).ok).toBe(false);
+  });
+});
+
+// ------------------------------------------------------------------
+// 2. Auction becomes active at the correct time (server clock)
+// ------------------------------------------------------------------
+describe('auction window is server-clock driven (spec §6)', () => {
+  it('is not open before the start time', () => {
+    const a = auction({ status: 'SCHEDULED', starts_at: new Date('2026-10-20T13:00:00.000Z') });
+    expect(isAuctionOpen(a, NOW)).toBe(false);
+  });
+
+  it('is open between start and end', () => {
+    expect(isAuctionOpen(auction(), NOW)).toBe(true);
+  });
+
+  it('is closed exactly at the end time', () => {
+    expect(isAuctionOpen(auction(), new Date('2026-10-20T14:00:00.000Z'))).toBe(false);
+  });
+
+  it('is closed for non-open statuses even inside the window', () => {
+    for (const status of ['DRAFT', 'SCHEDULED', 'ENDED_AWAITING_PAYMENT', 'SOLD', 'CANCELLED', 'DISPUTED']) {
+      expect(isAuctionOpen(auction({ status }), NOW)).toBe(false);
+    }
+  });
+
+  it('is open in both ACTIVE and ENDING', () => {
+    expect(isAuctionOpen(auction({ status: 'ACTIVE' }), NOW)).toBe(true);
+    expect(isAuctionOpen(auction({ status: 'ENDING' }), NOW)).toBe(true);
+  });
+
+  it('treats timezone offsets as absolute instants (DST-safe)', () => {
+    // 15:00+01:00 and 14:00Z are the SAME instant — a daylight-saving change
+    // in the viewer's zone must not move the server deadline.
+    const startsAt = new Date('2026-10-20T15:00:00+01:00');
+    const endsAt = new Date('2026-10-20T16:00:00+01:00');
+    expect(startsAt.toISOString()).toBe('2026-10-20T14:00:00.000Z');
+    const a = auction({ status: 'ACTIVE', starts_at: startsAt, ends_at: endsAt });
+    expect(isAuctionOpen(a, new Date('2026-10-20T14:59:59.000Z'))).toBe(true);
+    expect(isAuctionOpen(a, new Date('2026-10-20T15:00:00.000Z'))).toBe(false);
+  });
+});
+
+// ------------------------------------------------------------------
+// 3 & 4. Minimum next bid — the example from the spec
+// ------------------------------------------------------------------
+describe('minimum next bid (spec §4 example)', () => {
+  it('equals the starting price before any bid exists', () => {
+    expect(minimumNextBid(auction())).toBe(50_000);
+  });
+
+  it('is current highest + increment (₦50,000 + ₦2,000 = ₦52,000)', () => {
+    expect(minimumNextBid(auction({ current_price: 50_000 }))).toBe(52_000);
+  });
+
+  it('opens at the starting price with no increment added', () => {
+    expect(minimumNextBid({ start_price: 0.1, min_increment: 0.2, current_price: null })).toBe(0.1);
+  });
+
+  it('rounds to kobo without floating-point drift', () => {
+    // 0.1 + 0.2 is 0.30000000000000004 in IEEE-754; the helper must not
+    // carry that into a money comparison.
+    expect(minimumNextBid({ start_price: 0.1, min_increment: 0.2, current_price: 0.1 })).toBe(0.3);
+    // 810.10 + 100.20 = 910.3000000000001 in IEEE-754 → must land on 910.3
+    expect(minimumNextBid({ start_price: 100, min_increment: 100.2, current_price: 810.1 })).toBe(910.3);
+  });
+});
+
+describe('bid eligibility (spec §4 step 3)', () => {
+  const base = {
+    now: NOW,
+    bidderId: 100,
+    vendorId: 10,
+    bidderAccountStatus: 'ACTIVE',
+    bidderEmailVerified: true,
+    config,
+  };
+
+  it('accepts a bid at exactly the minimum next bid', () => {
+    const r = evaluateBidEligibility({
+      ...base,
+      auction: auction({ current_price: 50_000 }),
+      amount: 52_000,
+    });
+    expect(r.ok).toBe(true);
+  });
+
+  it('rejects a below-minimum bid with the exact required amount', () => {
+    const r = evaluateBidEligibility({
+      ...base,
+      auction: auction({ current_price: 50_000 }),
+      amount: 51_999,
+    });
+    expect(r.ok).toBe(false);
+    if (!r.ok) {
+      expect(r.code).toBe('AUCTION_BID_TOO_LOW');
+      expect(r.message).toContain('52,000');
+    }
+  });
+
+  it('rejects the first bid below the starting price', () => {
+    const r = evaluateBidEligibility({ ...base, auction: auction(), amount: 49_999 });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.code).toBe('AUCTION_BID_TOO_LOW');
+  });
+
+  it('blocks a vendor bidding on their own listing', () => {
+    const r = evaluateBidEligibility({
+      ...base,
+      bidderId: 10,
+      auction: auction({ current_price: 50_000 }),
+      amount: 60_000,
+    });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.code).toBe('AUCTION_SELF_BID_FORBIDDEN');
+  });
+
+  it('rejects bids on a closed auction', () => {
+    const r = evaluateBidEligibility({
+      ...base,
+      auction: auction({ status: 'ENDED_AWAITING_PAYMENT' }),
+      amount: 60_000,
+    });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.code).toBe('AUCTION_CLOSED');
+  });
+
+  it('rejects bids before the auction starts', () => {
+    const r = evaluateBidEligibility({
+      ...base,
+      auction: auction({ status: 'SCHEDULED', starts_at: new Date('2026-10-20T13:00:00.000Z') }),
+      amount: 60_000,
+    });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.code).toBe('AUCTION_NOT_STARTED');
+  });
+
+  it('rejects bids from a non-active account', () => {
+    const r = evaluateBidEligibility({
+      ...base,
+      bidderAccountStatus: 'SUSPENDED',
+      auction: auction({ current_price: 50_000 }),
+      amount: 60_000,
+    });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.code).toBe('AUCTION_BIDDER_INELIGIBLE');
+  });
+
+  it('enforces email verification only when the platform requires it', () => {
+    const strict = mergeAuctionConfig(config, { bidder_verification_required: true });
+    const r = evaluateBidEligibility({
+      ...base,
+      bidderEmailVerified: false,
+      config: strict,
+      auction: auction({ current_price: 50_000 }),
+      amount: 60_000,
+    });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.code).toBe('AUCTION_BIDDER_UNVERIFIED');
+  });
+});
+
+// ------------------------------------------------------------------
+// 5. Closed auctions reject new bids — covered above; also status gate
+// ------------------------------------------------------------------
+describe('status machine (spec §9)', () => {
+  it('allows only the documented transitions', () => {
+    expect(auctionTransitionAllowed('DRAFT', 'SCHEDULED')).toBe(true);
+    expect(auctionTransitionAllowed('SCHEDULED', 'ACTIVE')).toBe(true);
+    expect(auctionTransitionAllowed('ACTIVE', 'ENDING')).toBe(true);
+    expect(auctionTransitionAllowed('ACTIVE', 'CANCELLED')).toBe(true);
+    expect(auctionTransitionAllowed('ENDING', 'ENDED_AWAITING_PAYMENT')).toBe(true);
+    expect(auctionTransitionAllowed('ENDED_AWAITING_PAYMENT', 'SOLD')).toBe(true);
+    expect(auctionTransitionAllowed('ENDED_AWAITING_PAYMENT', 'WINNER_PAYMENT_EXPIRED')).toBe(true);
+    expect(auctionTransitionAllowed('WINNER_PAYMENT_EXPIRED', 'UNSOLD')).toBe(true);
+    expect(auctionTransitionAllowed('UNSOLD', 'SCHEDULED')).toBe(true);
+  });
+
+  it('forbids skipping straight from ACTIVE to SOLD', () => {
+    expect(auctionTransitionAllowed('ACTIVE', 'SOLD')).toBe(false);
+  });
+
+  it('treats CANCELLED as terminal', () => {
+    expect(AUCTION_TRANSITIONS.CANCELLED).toEqual([]);
+    for (const target of ['ACTIVE', 'SOLD', 'SCHEDULED', 'DISPUTED']) {
+      expect(auctionTransitionAllowed('CANCELLED', target)).toBe(false);
+    }
+  });
+
+  it('forbids reviving a sold auction except into a dispute', () => {
+    expect(auctionTransitionAllowed('SOLD', 'ACTIVE')).toBe(false);
+    expect(auctionTransitionAllowed('SOLD', 'DISPUTED')).toBe(true);
+  });
+
+  it('has a transition entry for every declared status', () => {
+    for (const status of [
+      'DRAFT', 'SCHEDULED', 'ACTIVE', 'ENDING', 'ENDED_AWAITING_PAYMENT',
+      'PAYMENT_PENDING', 'SOLD', 'ENDED_NO_BIDS', 'ENDED_RESERVE_NOT_MET',
+      'WINNER_PAYMENT_EXPIRED', 'UNSOLD', 'CANCELLED', 'DISPUTED',
+    ]) {
+      expect(AUCTION_TRANSITIONS[status]).toBeDefined();
+    }
+  });
+});
+
+// ------------------------------------------------------------------
+// 6 & 22. Simultaneous / concurrent bids — ordering by server clock
+// ------------------------------------------------------------------
+describe('winner selection (spec §5, §16.6, §16.22)', () => {
+  it('picks the highest amount regardless of arrival order', () => {
+    const winner = resolveWinningBid([
+      bid({ id: 1, amount: 52_000, accepted_at: new Date('2026-10-20T11:00:00Z') }),
+      bid({ id: 2, amount: 60_000, accepted_at: new Date('2026-10-20T11:05:00Z') }),
+      bid({ id: 3, amount: 55_000, accepted_at: new Date('2026-10-20T11:02:00Z') }),
+    ]);
+    expect(winner?.id).toBe(2);
+    expect(Number(winner?.amount)).toBe(60_000);
+  });
+
+  // Scenario D — published default tie-break rule.
+  it('breaks an equal-amount tie in favour of the FIRST server-accepted bid', () => {
+    const winner = resolveWinningBid([
+      // Deliberately out of order: the later-arriving equal bid is first in
+      // the array, and the earlier one must still win.
+      bid({ id: 9, bidder_id: 200, amount: 60_000, accepted_at: new Date('2026-10-20T11:09:00Z') }),
+      bid({ id: 4, bidder_id: 300, amount: 60_000, accepted_at: new Date('2026-10-20T11:01:00Z') }),
+    ]);
+    expect(winner?.id).toBe(4);
+    expect(winner?.bidder_id).toBe(300);
+  });
+
+  it('never picks a cancelled bid even when it is the highest', () => {
+    const winner = resolveWinningBid([
+      bid({ id: 1, amount: 99_000, status: 'CANCELLED' }),
+      bid({ id: 2, amount: 60_000, status: 'ACTIVE' }),
+    ]);
+    expect(winner?.id).toBe(2);
+  });
+
+  it('returns null when every bid was cancelled', () => {
+    expect(resolveWinningBid([bid({ status: 'CANCELLED' })])).toBeNull();
+  });
+
+  it('returns null for no bids at all', () => {
+    expect(resolveWinningBid([])).toBeNull();
+  });
+
+  it('is order-independent: shuffling the input cannot change the winner', () => {
+    const bids = [
+      bid({ id: 1, amount: 52_000, accepted_at: new Date('2026-10-20T11:00:00Z') }),
+      bid({ id: 2, amount: 80_000, accepted_at: new Date('2026-10-20T11:20:00Z') }),
+      bid({ id: 3, amount: 80_000, accepted_at: new Date('2026-10-20T11:10:00Z') }),
+      bid({ id: 4, amount: 61_000, accepted_at: new Date('2026-10-20T11:05:00Z') }),
+    ];
+    const permutations = [
+      [0, 1, 2, 3], [3, 2, 1, 0], [1, 3, 0, 2], [2, 0, 3, 1],
+    ];
+    for (const order of permutations) {
+      const winner = resolveWinningBid(order.map((i) => bids[i]));
+      // Highest is 80,000; earliest of the two 80,000 bids is id 3.
+      expect(winner?.id).toBe(3);
+    }
+  });
+
+  it('does not let a Decimal string amount disturb numeric comparison', () => {
+    const winner = resolveWinningBid([
+      bid({ id: 1, amount: '52000.00' as unknown as number }),
+      bid({ id: 2, amount: '52000.50' as unknown as number }),
+    ]);
+    expect(winner?.id).toBe(2);
+  });
+});
+
+// ------------------------------------------------------------------
+// 8. Anti-sniping extensions
+// ------------------------------------------------------------------
+describe('anti-sniping (spec §6)', () => {
+  const endsAt = new Date('2026-10-20T14:00:00.000Z');
+
+  it('detects a bid inside the closing window', () => {
+    const a = auction({ ends_at: endsAt });
+    expect(isInSnipingWindow(a, new Date('2026-10-20T13:59:00Z'))).toBe(true);
+    expect(isInSnipingWindow(a, new Date('2026-10-20T13:58:30Z'))).toBe(true);
+    expect(isInSnipingWindow(a, new Date('2026-10-20T13:57:59Z'))).toBe(false);
+  });
+
+  it('extends by the configured window when a late bid lands', () => {
+    const a = auction({ ends_at: endsAt });
+    const now = new Date('2026-10-20T13:59:00Z');
+    const extended = computeSnipingExtension(a, now);
+    expect(extended?.toISOString()).toBe('2026-10-20T14:01:00.000Z');
+  });
+
+  it('does not extend a bid placed outside the window', () => {
+    const a = auction({ ends_at: endsAt });
+    expect(computeSnipingExtension(a, new Date('2026-10-20T13:50:00Z'))).toBeNull();
+  });
+
+  it('does not extend when anti-sniping is disabled', () => {
+    const a = auction({ ends_at: endsAt, anti_sniping_enabled: false });
+    expect(computeSnipingExtension(a, new Date('2026-10-20T13:59:00Z'))).toBeNull();
+  });
+
+  it('honours the maximum extension policy', () => {
+    const exhausted = auction({ ends_at: endsAt, max_extensions: 3, extension_count: 3 });
+    expect(computeSnipingExtension(exhausted, new Date('2026-10-20T13:59:00Z'))).toBeNull();
+
+    const remaining = auction({ ends_at: endsAt, max_extensions: 3, extension_count: 2 });
+    expect(computeSnipingExtension(remaining, new Date('2026-10-20T13:59:00Z'))).not.toBeNull();
+  });
+
+  it('resets the window after each qualifying bid (chained extensions)', () => {
+    const a = auction({ ends_at: endsAt, max_extensions: 5, extension_count: 0 });
+    const first = computeSnipingExtension(a, new Date('2026-10-20T13:59:00Z'))!;
+    expect(first.toISOString()).toBe('2026-10-20T14:01:00.000Z');
+
+    // A bid one minute into the extension is again inside the window of the
+    // NEW end time, so it extends again (window resets).
+    const a2 = auction({ ends_at: first, max_extensions: 5, extension_count: 1 });
+    const second = computeSnipingExtension(a2, new Date('2026-10-20T14:00:30Z'))!;
+    expect(second.toISOString()).toBe('2026-10-20T14:02:30.000Z');
+  });
+
+  it('never extends a bid arriving after the end time', () => {
+    const a = auction({ ends_at: endsAt });
+    expect(computeSnipingExtension(a, new Date('2026-10-20T14:00:01Z'))).toBeNull();
+  });
+});
+
+// ------------------------------------------------------------------
+// 9, 11. Reserve rules
+// ------------------------------------------------------------------
+describe('reserve price (spec §5 scenario C)', () => {
+  it('treats an absent reserve as always met', () => {
+    expect(reserveMet({ reserve_price: null }, 1)).toBe(true);
+  });
+
+  it('is met at or above the reserve', () => {
+    expect(reserveMet({ reserve_price: 60_000 }, 60_000)).toBe(true);
+    expect(reserveMet({ reserve_price: 60_000 }, 60_001)).toBe(true);
+  });
+
+  it('is not met below the reserve', () => {
+    expect(reserveMet({ reserve_price: 60_000 }, 59_999)).toBe(false);
+  });
+
+  it('compares Decimal reserve values numerically, not lexically', () => {
+    expect(reserveMet({ reserve_price: '100000.00' as unknown as number }, 99_999)).toBe(false);
+    expect(reserveMet({ reserve_price: '100000.00' as unknown as number }, 100_000)).toBe(true);
+  });
+});
+
+// ------------------------------------------------------------------
+// 10. No-bid auctions / auction view decorations
+// ------------------------------------------------------------------
+describe('public auction view (spec §3)', () => {
+  const product = { id: 7, name: 'Vintage Watch' };
+
+  function view(over: Record<string, unknown> = {}, bids: unknown[] = []) {
+    return decorateAuctionView(
+      {
+        ...auction({ current_price: 52_000, current_bid_id: 5, bid_count: 2, reserve_price: 60_000 }),
+        product,
+        bids,
+        winner: null,
+        watchers: [{ user_id: 1 }, { user_id: 2 }],
+        ...over,
+      },
+      null,
+      NOW
+    );
+  }
+
+  it('exposes current price, minimum next bid and countdown from the server clock', () => {
+    const v = view();
+    expect(v.current_price).toBe(52_000);
+    expect(v.minimum_next_bid).toBe(54_000);
+    expect(v.time_remaining_ms).toBe(2 * 60 * 60_000);
+    expect(v.is_open).toBe(true);
+  });
+
+  it('never exposes the reserve AMOUNT while the auction is live', () => {
+    const v = view();
+    expect(v.reserve_price).toBeUndefined();
+    expect(v.reserve_set).toBe(true);
+    // Only the met/not-met status is public.
+    expect(v.reserve_met).toBe(false);
+  });
+
+  it('reveals the reserve amount only after the auction closes', () => {
+    const v = view({ status: 'SOLD', reserve_price: 60_000 });
+    expect(v.reserve_price).toBe(60_000);
+  });
+
+  it('masks bidder identities in the public bid history', () => {
+    const v = view({}, [
+      {
+        id: 1,
+        amount: 52_000,
+        accepted_at: NOW,
+        status: 'ACTIVE',
+        bidder_id: 999,
+        bidder: { first_name: 'Chinedu', last_name: 'Okafor', email: 'c@example.com', phone: '+2348000000' },
+      },
+    ]);
+    const entry = v.bid_history[0];
+    expect(entry.display_name).toBe('Ch*** Ok***');
+    // No raw PII fields survive the projection.
+    expect(JSON.stringify(v.bid_history)).not.toContain('c@example.com');
+    expect(JSON.stringify(v.bid_history)).not.toContain('+2348000000');
+    expect(JSON.stringify(v.bid_history)).not.toContain('Chinedu');
+    expect(entry).not.toHaveProperty('bidder_id');
+  });
+
+  it('reports the viewer\'s own standing without leaking anyone else\'s', () => {
+    const bids = [
+      { id: 5, amount: 52_000, accepted_at: NOW, status: 'ACTIVE', bidder_id: 42, bidder: { first_name: 'Ada', last_name: 'Eze' } },
+    ];
+    const asLeader = decorateAuctionView(
+      { ...auction({ current_price: 52_000, current_bid_id: 5 }), product, bids, winner: null, watchers: [] },
+      42,
+      NOW
+    );
+    expect(asLeader.my_bid_status).toBe('HIGHEST');
+
+    const asOutsider = decorateAuctionView(
+      { ...auction({ current_price: 52_000, current_bid_id: 5 }), product, bids, winner: null, watchers: [] },
+      77,
+      NOW
+    );
+    expect(asOutsider.my_bid_status).toBeNull();
+  });
+
+  it('never returns a negative countdown', () => {
+    const v = view({ status: 'ENDED_AWAITING_PAYMENT', ends_at: new Date('2026-10-20T11:00:00Z') });
+    expect(v.time_remaining_ms).toBe(0);
+  });
+
+  it('drops the raw bids/watchers arrays from the response shape', () => {
+    const v = view();
+    expect(v.bids).toBeUndefined();
+    expect(v.watchers).toBeUndefined();
+    expect(v.watcher_count).toBe(2);
+  });
+});
+
+describe('display-name masking (spec §3 privacy)', () => {
+  it('keeps at most two leading characters', () => {
+    expect(maskDisplayName('Chinedu', 'Okafor')).toBe('Ch*** Ok***');
+  });
+
+  it('handles missing names without throwing or leaking', () => {
+    expect(maskDisplayName(null, null)).toBe('*** ***');
+    expect(maskDisplayName('', undefined)).toBe('*** ***');
+  });
+
+  it('handles very short names', () => {
+    expect(maskDisplayName('A', 'B')).toBe('A*** B***');
+  });
+
+  it('masks usernames for socket/public payloads', () => {
+    expect(maskUsername('winner2026')).toBe('win***');
+    expect(maskUsername('ab')).toBe('a***');
+    expect(maskUsername(null)).toBe('bidder');
+  });
+});
+
+// ------------------------------------------------------------------
+// 13. Fraud signals are proportionate
+// ------------------------------------------------------------------
+describe('fraud signals (spec §13)', () => {
+  const base = {
+    amount: 10_000,
+    config,
+    accountAgeHours: 5000,
+    emailVerified: true,
+    bidsByUserLastHour: 1,
+    bidsInFinalMinuteByUser: 0,
+    distinctBiddersSameIp: 1,
+    isVendorNetwork: false,
+  };
+
+  it('raises nothing for a normal bid', () => {
+    expect(evaluateBidFraudSignals(base)).toEqual([]);
+  });
+
+  it('flags a high-value bid from a brand-new unverified account', () => {
+    const signals = evaluateBidFraudSignals({
+      ...base,
+      amount: config.high_value_bid_amount + 1,
+      accountAgeHours: 1,
+      emailVerified: false,
+    });
+    expect(signals.map((s) => s.kind)).toContain('HIGH_VALUE_FROM_NEW_OR_UNVERIFIED');
+  });
+
+  it('flags a final-minute bidding burst', () => {
+    const signals = evaluateBidFraudSignals({ ...base, bidsInFinalMinuteByUser: 3 });
+    expect(signals.map((s) => s.kind)).toContain('LAST_SECOND_BURST');
+  });
+
+  it('flags a shared network WITHOUT concluding fraud', () => {
+    const signals = evaluateBidFraudSignals({ ...base, distinctBiddersSameIp: 3 });
+    const shared = signals.find((s) => s.kind === 'SHARED_NETWORK_BIDDERS');
+    expect(shared).toBeDefined();
+    // Proportionate: below the auto-escalation band, and evidence-only.
+    expect(shared!.severity).toBeLessThan(80);
+    expect(shared!.detail).toMatch(/network/i);
+  });
+
+  it('gives the strongest signal when the vendor\'s own network bids', () => {
+    const signals = evaluateBidFraudSignals({ ...base, isVendorNetwork: true });
+    expect(signals.find((s) => s.kind === 'VENDOR_NETWORK_BID')?.severity).toBe(80);
+  });
+
+  it('keeps every severity inside 0–100', () => {
+    const signals = evaluateBidFraudSignals({
+      ...base,
+      amount: config.high_value_bid_amount + 1,
+      accountAgeHours: 0,
+      emailVerified: false,
+      bidsByUserLastHour: 999,
+      bidsInFinalMinuteByUser: 9,
+      distinctBiddersSameIp: 9,
+      isVendorNetwork: true,
+    });
+    for (const s of signals) {
+      expect(s.severity).toBeGreaterThanOrEqual(0);
+      expect(s.severity).toBeLessThanOrEqual(100);
+    }
+  });
+});
+
+// ------------------------------------------------------------------
+// 12. Buy Now and bidding cannot sell the same product twice
+//    (storage-level guarantee — asserted against schema + migration)
+// ------------------------------------------------------------------
+describe('one-sale-per-auction guarantees (spec §16.12)', () => {
+  const backendRoot = path.resolve(__dirname, '..');
+  const schema = fs.readFileSync(path.join(backendRoot, 'prisma/schema.prisma'), 'utf8');
+
+  it('auction_winners.auction_id is UNIQUE in the Prisma schema', () => {
+    const model = schema.match(/model AuctionWinner \{([\s\S]*?)\n\}/);
+    expect(model).toBeTruthy();
+    expect(model![1]).toMatch(/auction_id\s+Int\s+@unique/);
+  });
+
+  it('auction_winners.winning_bid_id is UNIQUE', () => {
+    const model = schema.match(/model AuctionWinner \{([\s\S]*?)\n\}/);
+    expect(model![1]).toMatch(/winning_bid_id\s+Int\?\s+@unique/);
+  });
+
+  it('orders.auction_winner_id is UNIQUE (no duplicate order per win)', () => {
+    const model = schema.match(/model Order \{([\s\S]*?)\n\}/);
+    expect(model![1]).toMatch(/auction_winner_id\s+Int\?\s+@unique/);
+  });
+
+  it('auction bids carry a UNIQUE idempotency key', () => {
+    const model = schema.match(/model AuctionBid \{([\s\S]*?)\n\}/);
+    expect(model![1]).toMatch(/idempotency_key\s+String\?\s+@unique/);
+  });
+
+  it('the migration enforces the same uniqueness in SQL', () => {
+    const sql = fs.readFileSync(
+      path.join(backendRoot, 'prisma/migrations/20261020000000_auction_system/migration.sql'),
+      'utf8'
+    );
+    expect(sql).toMatch(/"auction_id"\s+INTEGER\s+NOT NULL UNIQUE/);
+    expect(sql).toMatch(/"auction_winner_id"\s+INTEGER UNIQUE/);
+    expect(sql).toMatch(/"idempotency_key"\s+TEXT UNIQUE/);
+  });
+});
+
+// ------------------------------------------------------------------
+// 14. Expired winner payment follows the published fallback policy
+// ------------------------------------------------------------------
+describe('winner payment fallback policy (spec §5 scenario E)', () => {
+  it('defaults to offering the item to the next bidder', () => {
+    expect(DEFAULT_AUCTION_CONFIG.fallback_to_next_bidder).toBe(true);
+  });
+
+  it('caps how many times a fallback may cascade', () => {
+    expect(DEFAULT_AUCTION_CONFIG.max_fallback_depth).toBeGreaterThan(0);
+    expect(DEFAULT_AUCTION_CONFIG.max_fallback_depth).toBeLessThanOrEqual(10);
+  });
+
+  it('carries a configurable payment deadline inside sane bounds', () => {
+    expect(DEFAULT_AUCTION_CONFIG.payment_deadline_minutes).toBe(1440);
+    expect(DEFAULT_AUCTION_CONFIG.payment_deadline_minutes)
+      .toBeGreaterThanOrEqual(DEFAULT_AUCTION_CONFIG.min_payment_deadline_minutes);
+    expect(DEFAULT_AUCTION_CONFIG.payment_deadline_minutes)
+      .toBeLessThanOrEqual(DEFAULT_AUCTION_CONFIG.max_payment_deadline_minutes);
+  });
+
+  it('is documented as opt-out per vendor rule', () => {
+    const src = fs.readFileSync(
+      path.resolve(__dirname, '../src/services/auction.service.ts'),
+      'utf8'
+    );
+    // A vendor's published rules can turn the fallback off.
+    expect(src).toContain('rules.fallback_to_next_bidder !== false');
+    // ...and the next bidder must agree; no silent charge.
+    expect(src).toContain('You will NOT be charged automatically');
+  });
+});
+
+// ------------------------------------------------------------------
+// 15. Webhook retries cannot duplicate orders or charges
+// ------------------------------------------------------------------
+describe('payment idempotency (spec §16.15)', () => {
+  const orderSrc = fs.readFileSync(path.resolve(__dirname, '../src/services/order.service.ts'), 'utf8');
+  const auctionSrc = fs.readFileSync(path.resolve(__dirname, '../src/services/auction.service.ts'), 'utf8');
+
+  it('auction orders use a deterministic idempotency key per winner', () => {
+    expect(auctionSrc).toContain('auction-winner-order:${winner.id}');
+  });
+
+  it('createOrder returns the original order on a replayed key', () => {
+    expect(orderSrc).toContain('if (input.idempotencyKey)');
+    expect(orderSrc).toContain('idempotency_key: input.idempotencyKey ?? null');
+  });
+
+  it('a second order for one auction win is refused inside the transaction', () => {
+    expect(orderSrc).toContain('if (winner.order_id != null)');
+    expect(orderSrc).toContain('return linked; // idempotent replay: one order per auction win');
+  });
+
+  it('reconciliation is a no-op once the winner is already PAID', () => {
+    expect(auctionSrc).toContain("if (!winner || winner.status === 'PAID') return false;");
+  });
+
+  it('both authoritative payment points call reconciliation', () => {
+    const gateway = fs.readFileSync(path.resolve(__dirname, '../src/services/paymentGateway.service.ts'), 'utf8');
+    expect(orderSrc).toContain('reconcileAuctionOrderPayment');
+    expect(gateway).toContain('reconcileAuctionOrderPayment');
+  });
+});
+
+// ------------------------------------------------------------------
+// 16. Vendors cannot bid on their own listings — also enforced in SQL path
+// ------------------------------------------------------------------
+describe('self-bid prevention (spec §16.16)', () => {
+  it('is rejected in the pure eligibility gate', () => {
+    const r = evaluateBidEligibility({
+      auction: auction({ current_price: 50_000, vendor_id: 55 }),
+      now: NOW,
+      bidderId: 55,
+      vendorId: 55,
+      bidderAccountStatus: 'ACTIVE',
+      bidderEmailVerified: true,
+      amount: 90_000,
+      config,
+    });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.code).toBe('AUCTION_SELF_BID_FORBIDDEN');
+  });
+
+  it('is also blocked for Buy Now (self-purchase)', () => {
+    const src = fs.readFileSync(path.resolve(__dirname, '../src/services/auction.service.ts'), 'utf8');
+    expect(src).toContain('AUCTION_SELF_PURCHASE_FORBIDDEN');
+  });
+});
+
+// ------------------------------------------------------------------
+// 17. Unauthorized users cannot modify auctions or bids
+// ------------------------------------------------------------------
+describe('authorization surface (spec §16.17)', () => {
+  const routes = fs.readFileSync(path.resolve(__dirname, '../src/routes/auction.routes.ts'), 'utf8');
+  // Admin controls live in their own router file so the OpenAPI generator can
+  // map each mount prefix to exactly one route source (no phantom paths).
+  const adminRoutes = fs.readFileSync(path.resolve(__dirname, '../src/routes/auctionAdmin.routes.ts'), 'utf8');
+
+  it('guards every mutating auction route with authenticate', () => {
+    const mutating = [
+      "router.post('/', authenticate",
+      "router.patch('/:id', authenticate",
+      "router.post('/:id/publish', authenticate",
+      "router.post('/:id/cancel', authenticate",
+      "router.post('/:id/bids', authenticate",
+      "router.post('/:id/buy-now', authenticate",
+    ];
+    for (const line of mutating) expect(routes).toContain(line);
+  });
+
+  it('restricts vendor management to the VENDOR role', () => {
+    expect(routes).toContain("requireRoles('VENDOR', 'SUPER_ADMIN')");
+  });
+
+  it('restricts admin controls to admin roles', () => {
+    expect(adminRoutes).toContain("requireRoles('ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN')");
+    expect(adminRoutes).toContain('router.use(authenticate');
+  });
+
+  it('restricts configuration to SUPER_ADMIN only', () => {
+    expect(adminRoutes).toContain("requireRoles('SUPER_ADMIN'), auctionController.adminGetConfig");
+    expect(adminRoutes).toContain("requireRoles('SUPER_ADMIN'), auctionController.adminUpdateConfig");
+  });
+
+  it('keeps the admin router in its own mountable file', () => {
+    // Guards the OpenAPI/doc generation contract: one router per file per mount.
+    expect(adminRoutes).toContain('export { router as auctionAdminRoutes };');
+    expect(routes).toContain('export { router as auctionRoutes };');
+    expect(routes).not.toContain('adminRouter');
+  });
+
+  it('exposes no route that accepts a raw status field', () => {
+    const controller = fs.readFileSync(path.resolve(__dirname, '../src/controllers/auction.controller.ts'), 'utf8');
+    expect(controller).not.toMatch(/status:\s*z\.enum\(\[[^\]]*ACTIVE/);
+    // The service, not the client, derives every state change.
+    expect(controller).not.toContain('body.status');
+  });
+});
+
+// ------------------------------------------------------------------
+// 18. Scheduled jobs recover correctly after failure
+// ------------------------------------------------------------------
+describe('lifecycle job recovery (spec §16.18)', () => {
+  const job = fs.readFileSync(path.resolve(__dirname, '../src/jobs/auctionLifecycle.job.ts'), 'utf8');
+
+  it('uses guarded conditional updates so retries are no-ops', () => {
+    expect(job).toContain('if (await activateAuction(');
+    expect(job).toContain('if (await markAuctionEnding(');
+  });
+
+  it('processes each auction in its own short transaction (never one giant tx)', () => {
+    expect(job).not.toContain('$transaction');
+    expect(job).toContain('for (const auction of discovered.toActivate)');
+  });
+
+  it('records a failure event and keeps sweeping', () => {
+    expect(job).toContain('recordLifecycleFailure');
+    expect(job).toContain("eventType: 'lifecycle_failed'");
+  });
+
+  it('treats a concurrent close as success, not failure', () => {
+    expect(job).toContain("code === 'AUCTION_INVALID_STATE'");
+    expect(job).toContain("code === 'AUCTION_WINNER_RESOLVED'");
+  });
+
+  it('is registered with the worker runtime', () => {
+    const queue = fs.readFileSync(path.resolve(__dirname, '../src/queue/queue.ts'), 'utf8');
+    expect(queue).toContain('auction.startAuctionLifecycleWorker()');
+  });
+
+  it('has an overlap guard so ticks cannot stack', () => {
+    expect(job).toContain('if (running) return;');
+  });
+});
+
+// ------------------------------------------------------------------
+// 19. Vendor cancellation and admin moderation are audited
+// ------------------------------------------------------------------
+describe('cancellation + moderation audit (spec §16.19)', () => {
+  const src = fs.readFileSync(path.resolve(__dirname, '../src/services/auction.service.ts'), 'utf8');
+
+  it('logs a vendor cancellation event with the reason', () => {
+    expect(src).toContain("eventType: 'cancelled'");
+    expect(src).toContain('cancel_reason: reason');
+  });
+
+  it('blocks arbitrary cancellation after bids under a restrictive policy', () => {
+    expect(src).toContain('AUCTION_CANCEL_POLICY_BLOCKED');
+    expect(src).toContain('cancellation_policy');
+  });
+
+  it('flags suspicious cancellations for admin review', () => {
+    expect(src).toContain('notifyAdminsOfSuspiciousCancellation');
+    expect(src).toContain('suspicious');
+  });
+
+  it('writes an admin audit row for privileged actions', () => {
+    expect(src).toContain("recordAdminAudit(adminId, 'AUCTION_CANCELLED'");
+    expect(src).toContain("recordAdminAudit(adminId, 'AUCTION_DISPUTE_RESOLVED'");
+  });
+
+  it('routes dispute resolution through an explicit admin-only path', () => {
+    expect(src).toContain("if (auction.status !== 'DISPUTED')");
+    expect(src).toContain("throw createError(409, 'AUCTION_NOT_DISPUTED'");
+  });
+
+  it('never lets an admin rewrite bid history — only status via a dispute', () => {
+    // There is no code path that updates auction_bids.amount.
+    expect(src).not.toMatch(/auctionBid\.update\(\{[\s\S]*?amount:/);
+  });
+});
+
+// ------------------------------------------------------------------
+// 20. Auction orders reconcile with the authoritative payment/ledger records
+// ------------------------------------------------------------------
+describe('financial integrity (spec §8, §16.20)', () => {
+  const src = fs.readFileSync(path.resolve(__dirname, '../src/services/auction.service.ts'), 'utf8');
+  const orderSrc = fs.readFileSync(path.resolve(__dirname, '../src/services/order.service.ts'), 'utf8');
+
+  it('creates NO second wallet or ledger system', () => {
+    expect(src).not.toContain('auctionWallet');
+    expect(src).not.toContain('AuctionWallet');
+    expect(src).not.toContain('auctionLedger');
+    expect(src).not.toContain('walletLedger.create');
+  });
+
+  it('never treats a bid as revenue or credits the vendor at bid time', () => {
+    expect(src).not.toMatch(/vendorSettlement|commissionRecord|earnings/i);
+  });
+
+  it('holds or authorises no customer funds when a bid is placed', () => {
+    expect(src).not.toContain('holdInEscrow');
+    expect(src).not.toContain('authorizeCard');
+    expect(src).not.toContain('freezeBalance');
+  });
+
+  it('routes the winner purchase through the existing order engine', () => {
+    expect(src).toContain("const { createOrder } = await import('./order.service.js');");
+  });
+
+  it('re-verifies the auction price inside the order transaction', () => {
+    expect(orderSrc).toContain('AUCTION_PRICE_MISMATCH');
+    expect(orderSrc).toContain('AUCTION_WINNER_MISMATCH');
+    expect(orderSrc).toContain('AUCTION_ITEM_MISMATCH');
+  });
+
+  it('marks SOLD only from a verified payment event', () => {
+    expect(src).toContain("if (!order || order.auction_winner_id == null || order.status !== 'PAID') return false;");
+  });
+
+  it('keeps the winning bid separate from shipping and tax on the order', () => {
+    // The order engine derives subtotal (winning bid) + shipping + tax.
+    expect(orderSrc).toContain('shippingFee');
+    expect(orderSrc).toContain('taxAmount');
+  });
+});
+
+// ------------------------------------------------------------------
+// 21. Timezone / DST changes cannot alter server-side deadlines
+// ------------------------------------------------------------------
+describe('server-side time authority (spec §16.21)', () => {
+  it('stores instants, not local wall-clock strings', () => {
+    const a = auction({ ends_at: new Date('2026-03-29T01:30:00+01:00') });
+    // Europe/London DST begins 2026-03-29; the UTC instant is unaffected.
+    expect(a.ends_at.toISOString()).toBe('2026-03-29T00:30:00.000Z');
+  });
+
+  it('a NY DST fall-back does not move the deadline', () => {
+    const endsAt = new Date('2026-11-01T01:30:00-04:00'); // before the fall-back
+    const a = auction({ ends_at: endsAt });
+    expect(a.ends_at.toISOString()).toBe('2026-11-01T05:30:00.000Z');
+    expect(isAuctionOpen(a, new Date('2026-11-01T05:29:59.000Z'))).toBe(true);
+    expect(isAuctionOpen(a, new Date('2026-11-01T05:30:00.000Z'))).toBe(false);
+  });
+
+  it('the client never supplies a countdown: remaining time derives from ends_at', () => {
+    const v = decorateAuctionView(
+      {
+        ...auction({ ends_at: new Date('2026-10-20T13:00:00.000Z') }),
+        product: { id: 1, name: 'x' },
+        bids: [],
+        winner: null,
+        watchers: [],
+      },
+      null,
+      NOW
+    );
+    expect(v.time_remaining_ms).toBe(60 * 60_000);
+  });
+});
+
+// ------------------------------------------------------------------
+// Admin configuration governance
+// ------------------------------------------------------------------
+describe('platform configuration (spec §12)', () => {
+  it('ships auctions enabled with conservative defaults', () => {
+    expect(DEFAULT_AUCTION_CONFIG.enabled).toBe(true);
+    expect(DEFAULT_AUCTION_CONFIG.min_bid_increment).toBeGreaterThan(0);
+    expect(DEFAULT_AUCTION_CONFIG.min_duration_minutes).toBeLessThan(DEFAULT_AUCTION_CONFIG.max_duration_minutes);
+  });
+
+  it('enables anti-sniping with the recommended 2-minute defaults', () => {
+    expect(DEFAULT_AUCTION_CONFIG.anti_sniping.window_minutes).toBe(2);
+    expect(DEFAULT_AUCTION_CONFIG.anti_sniping.extension_minutes).toBe(2);
+  });
+
+  it('treats an empty category allow-list as "all categories"', () => {
+    expect(isCategoryAuctionEligible(DEFAULT_AUCTION_CONFIG, 42)).toBe(true);
+  });
+
+  it('honours an explicit category allow-list', () => {
+    const scoped = mergeAuctionConfig(DEFAULT_AUCTION_CONFIG, { enabled_categories: [1, 2] });
+    expect(isCategoryAuctionEligible(scoped, 1)).toBe(true);
+    expect(isCategoryAuctionEligible(scoped, 3)).toBe(false);
+  });
+
+  it('rejects an inverted duration window', () => {
+    const r = validateAuctionConfigPatch({ min_duration_minutes: 600, max_duration_minutes: 60 });
+    expect(r.ok).toBe(false);
+  });
+
+  it('rejects negative numeric configuration', () => {
+    const r = validateAuctionConfigPatch({ min_bid_increment: -1 });
+    expect(r.ok).toBe(false);
+  });
+
+  it('rejects a non-FIRST_ACCEPTED tie-break (published rule is fixed)', () => {
+    const r = validateAuctionConfigPatch({ tie_break: 'RANDOM' as never });
+    expect(r.ok).toBe(false);
+  });
+
+  it('drops unknown keys instead of persisting them into the live config', () => {
+    // The admin screen posts the full effective config plus an audit reason.
+    // Unknown keys must never reach PlatformSetting.value.
+    const r = validateAuctionConfigPatch({
+      payment_deadline_minutes: 720,
+      reason: 'Ops ticket OPS-4417',
+      injected: 'nope',
+    } as never);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.value.payment_deadline_minutes).toBe(720);
+    expect('reason' in r.value).toBe(false);
+    expect('injected' in r.value).toBe(false);
+  });
+
+  it('rejects non-boolean flags rather than coercing them', () => {
+    const r = validateAuctionConfigPatch({ enabled: 'false' as never });
+    expect(r.ok).toBe(false);
+  });
+
+  it('rejects a malformed category allow-list', () => {
+    const r = validateAuctionConfigPatch({ enabled_categories: ['1'] as never });
+    expect(r.ok).toBe(false);
+  });
+
+  it('keeps only the known anti-sniping sub-keys', () => {
+    const r = validateAuctionConfigPatch({
+      anti_sniping: { window_minutes: 3, bogus: true } as never,
+    });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect((r.value.anti_sniping as Record<string, unknown>).window_minutes).toBe(3);
+    expect('bogus' in (r.value.anti_sniping as Record<string, unknown>)).toBe(false);
+  });
+
+  it('merges nested anti-sniping and rate-limit blocks without dropping siblings', () => {
+    const merged = mergeAuctionConfig(DEFAULT_AUCTION_CONFIG, {
+      anti_sniping: { enabled: false } as never,
+    });
+    expect(merged.anti_sniping.enabled).toBe(false);
+    expect(merged.anti_sniping.window_minutes).toBe(2);
+    expect(merged.anti_sniping.extension_minutes).toBe(2);
+  });
+});
+
+// ------------------------------------------------------------------
+// Tenant isolation contracts for the new tables
+// ------------------------------------------------------------------
+describe('auction tenant isolation (RLS)', () => {
+  const backendRoot = path.resolve(__dirname, '..');
+  const migrationsRoot = path.join(backendRoot, 'prisma/migrations');
+  const allSql = fs
+    .readdirSync(migrationsRoot, { withFileTypes: true })
+    .filter((e) => e.isDirectory())
+    .map((e) => path.join(migrationsRoot, e.name, 'migration.sql'))
+    .filter((f) => fs.existsSync(f))
+    .map((f) => fs.readFileSync(f, 'utf8'))
+    .join('\n');
+
+  for (const table of ['auctions', 'auction_bids', 'auction_winners', 'auction_events', 'auction_watchers']) {
+    it(`enables FORCE RLS with a tenant_isolation policy on ${table}`, () => {
+      expect(allSql).toContain(`ALTER TABLE "${table}" ENABLE ROW LEVEL SECURITY;`);
+      expect(allSql).toContain(`ALTER TABLE "${table}" FORCE ROW LEVEL SECURITY;`);
+      expect(allSql).toContain(`CREATE POLICY tenant_isolation ON "${table}"`);
+    });
+  }
+
+  it('rollback SQL reverses every table it created', () => {
+    const rollback = fs.readFileSync(path.join(backendRoot, 'scripts/auction-rollback.sql'), 'utf8');
+    for (const table of ['auctions', 'auction_bids', 'auction_winners', 'auction_events', 'auction_watchers']) {
+      expect(rollback).toContain(`DROP TABLE IF EXISTS "${table}"`);
+    }
+    expect(rollback).toContain('DROP COLUMN IF EXISTS "sale_mode"');
+  });
+});
+
+// ------------------------------------------------------------------
+// Money type safety
+// ------------------------------------------------------------------
+describe('decimal-safe monetary storage (spec §14)', () => {
+  const schema = fs.readFileSync(path.resolve(__dirname, '../prisma/schema.prisma'), 'utf8');
+
+  it('stores every auction money field as NUMERIC(12,2)', () => {
+    for (const field of ['start_price', 'min_increment', 'reserve_price', 'buy_now_price', 'current_price', 'final_price']) {
+      const line = schema.split('\n').find((l) => l.trim().startsWith(field) && l.includes('@db.Decimal(12, 2)'));
+      expect(line, `${field} must be Decimal(12,2)`).toBeDefined();
+    }
+  });
+
+  it('stores bid amounts and winner amounts as NUMERIC(12,2)', () => {
+    const bidModel = schema.match(/model AuctionBid \{([\s\S]*?)\n\}/)![1];
+    expect(bidModel).toMatch(/amount\s+Decimal\s+@db\.Decimal\(12, 2\)/);
+    const winnerModel = schema.match(/model AuctionWinner \{([\s\S]*?)\n\}/)![1];
+    expect(winnerModel).toMatch(/final_amount\s+Decimal\s+@db\.Decimal\(12, 2\)/);
+  });
+
+  it('never stores money as a float', () => {
+    for (const model of ['Auction', 'AuctionBid', 'AuctionWinner']) {
+      const body = schema.match(new RegExp(`model ${model} \\{([\\s\\S]*?)\\n\\}`))![1];
+      expect(body).not.toMatch(/\bFloat\b/);
+    }
+  });
+});
