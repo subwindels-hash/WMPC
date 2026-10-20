@@ -301,6 +301,8 @@ export async function adminListAuctions(req: Request, res: Response, next: NextF
   try {
     const result = await auctionService.listAuctions({
       status: typeof req.query.status === 'string' ? req.query.status : 'ALL',
+      // Staff see drafts; the public list never does.
+      includeDraft: true,
       vendorId: req.query.vendorId ? Number(req.query.vendorId) : undefined,
       search: typeof req.query.search === 'string' ? req.query.search : undefined,
       page: req.query.page ? Number(req.query.page) : undefined,

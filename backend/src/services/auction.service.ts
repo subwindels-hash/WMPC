@@ -754,20 +754,38 @@ export interface AuctionListFilter {
   search?: string;
   page?: number;
   limit?: number;
+  /**
+   * Staff listings only. Without it a DRAFT auction is invisible: an
+   * unpublished lot is not part of the marketplace yet, and its price,
+   * product and buy-now terms must not leak through a crafted query string.
+   */
+  includeDraft?: boolean;
 }
 
 export async function listAuctions(filter: AuctionListFilter = {}) {
   return withTenantContext(auctionPlatformContext(), async (tx) => {
+    const page = Math.max(1, filter.page ?? 1);
+    const limit = Math.min(100, Math.max(1, filter.limit ?? 20));
+    const empty = { items: [] as never[], total: 0, page, limit };
+
     const where: Record<string, unknown> = {};
-    if (filter.status && filter.status !== 'ALL') where.status = filter.status;
-    else if (!filter.status) where.status = { in: ['ACTIVE', 'ENDING', 'SCHEDULED'] };
+    const requested = filter.status && filter.status !== 'ALL' ? filter.status : null;
+    if (requested) {
+      // A filter value is client input: an unknown status must not reach
+      // Prisma as an enum value (that is a 500), and DRAFT belongs to the
+      // vendor until it is published.
+      if (!(requested in AUCTION_TRANSITIONS)) return empty;
+      if (requested === 'DRAFT' && !filter.includeDraft) return empty;
+      where.status = requested;
+    } else if (!filter.includeDraft) {
+      // `?status=ALL` used to drop the filter entirely and return drafts too.
+      where.status = { not: 'DRAFT' };
+    }
     if (filter.categoryId) where.product = { category_id: filter.categoryId };
     if (filter.vendorId) where.vendor_id = filter.vendorId;
     if (filter.search) {
       where.product = { ...(where.product as object ?? {}), name: { contains: filter.search, mode: 'insensitive' as never } };
     }
-    const page = Math.max(1, filter.page ?? 1);
-    const limit = Math.min(100, Math.max(1, filter.limit ?? 20));
     const [items, total] = await Promise.all([
       tx.auction.findMany({
         where,
@@ -808,6 +826,11 @@ export async function getAuctionPublicView(auctionId: number, viewerUserId?: num
       },
     });
     if (!auction) throw createError(404, 'AUCTION_NOT_FOUND', 'Auction not found');
+    // 404, not 403: an unpublished lot should not even confirm that the id
+    // exists. The owning vendor may preview their own draft.
+    if (auction.status === 'DRAFT' && auction.vendor_id !== viewerUserId) {
+      throw createError(404, 'AUCTION_NOT_FOUND', 'Auction not found');
+    }
     return decorateAuctionView(auction, viewerUserId ?? null);
   });
 }
@@ -833,6 +856,9 @@ export async function getAuctionByProductId(productId: number, viewerUserId?: nu
       },
     });
     if (!auction) return null;
+    // The banner on a product page is public. A draft auction has no banner
+    // yet, and returning one would advertise an unpublished lot.
+    if (auction.status === 'DRAFT' && auction.vendor_id !== viewerUserId) return null;
     return decorateAuctionView(auction, viewerUserId ?? null);
   });
 }
@@ -1403,8 +1429,10 @@ export async function buyNow(auctionId: number, buyerId: number, meta: PlaceBidM
 
 export async function watchAuction(userId: number, auctionId: number) {
   return withTenantContext(getServiceContext('auction.service'), async (tx) => {
-    const auction = await tx.auction.findUnique({ where: { id: auctionId }, select: { id: true, vendor_id: true, tenant_id: true } });
+    const auction = await tx.auction.findUnique({ where: { id: auctionId }, select: { id: true, vendor_id: true, status: true, tenant_id: true } });
     if (!auction) throw createError(404, 'AUCTION_NOT_FOUND', 'Auction not found');
+    // An unpublished lot is invisible: watching it would confirm the id exists.
+    if (auction.status === 'DRAFT') throw createError(404, 'AUCTION_NOT_FOUND', 'Auction not found');
     if (auction.vendor_id === userId) throw createError(400, 'AUCTION_WATCH_SELF', 'You cannot watch your own auction');
     return tx.auctionWatcher.upsert({
       where: { auction_id_user_id: { auction_id: auctionId, user_id: userId } },

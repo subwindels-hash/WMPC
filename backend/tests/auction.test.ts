@@ -669,6 +669,32 @@ describe('public auction view (spec §3)', () => {
     expect(values).toEqual(['ACTIVE', 'OUTBID', 'CANCELLED']);
   });
 
+  it('keeps a DRAFT auction invisible to the marketplace', () => {
+    const src = fs.readFileSync(path.resolve(__dirname, '../src/services/auction.service.ts'), 'utf8');
+
+    // The public list: `?status=ALL` used to drop the filter entirely.
+    expect(src).toContain('if (requested === \'DRAFT\' && !filter.includeDraft) return empty;');
+    expect(src).toContain("where.status = { not: 'DRAFT' };");
+    // ...and an unknown status is a client error, not a Prisma enum crash.
+    expect(src).toContain('if (!(requested in AUCTION_TRANSITIONS)) return empty;');
+
+    // The detail view and the product banner answer 404 for a draft the caller
+    // does not own, instead of confirming the id exists.
+    const draftGate = /if \(auction\.status === 'DRAFT' && auction\.vendor_id !== viewerUserId\)/g;
+    expect((src.match(draftGate) ?? []).length).toBe(2);
+    expect(src).toContain("if (auction.status === 'DRAFT' && auction.vendor_id !== viewerUserId) return null;");
+    // Watching a draft would leak its existence.
+    expect(src).toContain("if (auction.status === 'DRAFT') throw createError(404, 'AUCTION_NOT_FOUND'");
+  });
+
+  it('lets staff listings see drafts, and only them', () => {
+    const ctl = fs.readFileSync(path.resolve(__dirname, '../src/controllers/auction.controller.ts'), 'utf8');
+    const admin = ctl.slice(ctl.indexOf('export async function adminListAuctions'));
+    expect(admin).toContain('includeDraft: true');
+    const pub = ctl.slice(ctl.indexOf('export async function listAuctions'), ctl.indexOf('export async function getAuction('));
+    expect(pub).not.toContain('includeDraft');
+  });
+
   it('never exposes the winner\'s account id, only a scoped is_mine flag', () => {
     const winnerRow = { id: 1, bidder_id: 999, final_amount: '52000.00', status: 'PENDING_PAYMENT', payment_deadline: NOW, order_id: 12 };
     const asStranger = decorateAuctionView(

@@ -60,6 +60,22 @@ Every list item is decorated server-side with `minimum_next_bid`, `time_remainin
 recompute a countdown from its own clock. List items carry **no** bid history and no
 winner record.
 
+**Draft invisibility.** `DRAFT` auctions are not part of the marketplace:
+
+| Request | Result |
+|---|---|
+| no `status` | every status **except** `DRAFT` |
+| `?status=ALL` | every status **except** `DRAFT` |
+| `?status=DRAFT` | empty page (the filter is accepted but cannot match on the public route) |
+| `?status=<anything unknown>` | empty page — the value never reaches Prisma as an enum |
+
+Only `GET /admin/auctions` lists drafts, because its controller opts in with
+`includeDraft: true`. A draft is likewise invisible on `GET /auctions/:id`,
+`GET /auctions/product/:productId` and `POST /auctions/:id/watch`: all four answer
+`404 AUCTION_NOT_FOUND` rather than `403`, so the endpoint does not confirm that the id
+exists. The owning vendor still sees their own draft (preview), and staff use the
+admin list.
+
 ### `GET /auctions/:id`
 
 Adds: full description, media, `my_bid`, `is_watching`, `watcher_count`, the last 50
