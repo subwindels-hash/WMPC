@@ -8,7 +8,7 @@ export const metadata: Metadata = pageMetadata('/ai-commerce-assistant');
 
 export default function AiCommerceAssistantPage() {
   return (
-    <PublicFeaturePage path="/ai-commerce-assistant">
+    <PublicFeaturePage path="/ai-commerce-assistant" heroSurface="silver">
       <CommerceAssistantChat />
     </PublicFeaturePage>
   );

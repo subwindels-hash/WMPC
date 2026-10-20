@@ -133,7 +133,7 @@ export default function CustomerCareWorkforce() {
         </div>
 
         {!isAuthenticated ? (
-          <div className="mt-4 rounded-xl border border-primary-200 bg-primary-50 p-4 text-sm text-primary-900">
+          <div className="mt-4 rounded-xl border border-[#A8B0BA] bg-[#E5E7EB]/80 p-4 text-sm text-[#131A22]">
             <strong className="font-extrabold">Sign in to chat with support.</strong>{' '}
             <Link href="/login?redirect=%2Fcustomer-care" className="font-bold underline">Sign in</Link> or{' '}
             <Link href="/register" className="font-bold underline">create a free account</Link> so we can attach the conversation to your orders securely.
@@ -146,7 +146,7 @@ export default function CustomerCareWorkforce() {
               Ask about an order, payment, return, gift card or selling on WMPC. Everything is answered in one continuous
               conversation.
             </p>
-            <button type="button" onClick={startConversation} disabled={busy} className="mt-4 rounded-lg bg-primary-700 px-5 py-2.5 text-xs font-bold text-white hover:bg-primary-700 disabled:opacity-60">
+            <button type="button" onClick={startConversation} disabled={busy} className="mt-4 rounded-lg border border-[#9CA3AF] bg-[#C0C0C0] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_55%,#B0B6BF_100%)] px-5 py-2.5 text-xs font-bold text-[#131A22] hover:brightness-95 disabled:opacity-60">
               {busy ? 'Connecting…' : 'Start a conversation'}
             </button>
           </div>
@@ -154,8 +154,8 @@ export default function CustomerCareWorkforce() {
           <>
             <div className="mt-4 h-72 space-y-2 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/70 p-3" aria-live="polite">
               {chat.map((item, index) => (
-                <div key={index} className={`max-w-[85%] rounded-xl px-3 py-2 text-xs leading-5 ${item.from === 'customer' ? 'ml-auto bg-primary-700 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200'}`}>
-                  {item.from === 'agent' && <span className="mb-1 block text-[9px] font-black uppercase tracking-wide text-primary-700">{AGENT_NAME}</span>}
+                <div key={index} className={`max-w-[85%] rounded-xl px-3 py-2 text-xs leading-5 ${item.from === 'customer' ? 'ml-auto bg-[#232F3E] text-white' : 'border border-[#B0B6BF] bg-[#E5E7EB]/70 text-[#131A22]'}`}>
+                  {item.from === 'agent' && <span className="mb-1 block text-[9px] font-black uppercase tracking-wide text-[#232F3E]">{AGENT_NAME}</span>}
                   {item.text}
                 </div>
               ))}
@@ -175,14 +175,14 @@ export default function CustomerCareWorkforce() {
                 value={message}
                 onChange={(event) => setMessage(event.target.value)}
                 placeholder="Type your message…"
-                className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-primary-500"
+                className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#37475A]"
               />
-              <button type="submit" disabled={busy || !message.trim()} className="rounded-lg bg-primary-700 px-4 py-2 text-xs font-bold text-white hover:bg-primary-700 disabled:opacity-50">Send</button>
+              <button type="submit" disabled={busy || !message.trim()} className="rounded-lg border border-[#9CA3AF] bg-[#C0C0C0] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_55%,#B0B6BF_100%)] px-4 py-2 text-xs font-bold text-[#131A22] hover:brightness-95 disabled:opacity-50">Send</button>
             </form>
 
             <div className="mt-3 flex flex-wrap gap-1.5">
               {QUICK_REPLIES.map((reply) => (
-                <button key={reply} type="button" onClick={() => { setMessage(reply); }} className="rounded-full border border-slate-300 bg-white px-2.5 py-1 text-[10px] font-semibold text-slate-600 hover:border-primary-300 hover:text-primary-700">
+                <button key={reply} type="button" onClick={() => { setMessage(reply); }} className="rounded-full border border-slate-300 bg-white px-2.5 py-1 text-[10px] font-semibold text-slate-700 hover:border-[#9CA3AF] hover:bg-[#E5E7EB]/60">
                   {reply}
                 </button>
               ))}
@@ -202,10 +202,10 @@ export default function CustomerCareWorkforce() {
         <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <h2 className="text-sm font-extrabold text-slate-900">Faster answers</h2>
           <ul className="mt-2 space-y-2 text-xs text-slate-600">
-            <li><Link href="/track-order" className="font-semibold text-primary-700 hover:underline">Track an order →</Link></li>
-            <li><Link href="/returns" className="font-semibold text-primary-700 hover:underline">Start a return →</Link></li>
-            <li><Link href="/help" className="font-semibold text-primary-700 hover:underline">Browse the help centre →</Link></li>
-            <li><Link href="/faq" className="font-semibold text-primary-700 hover:underline">Read common questions →</Link></li>
+            <li><Link href="/track-order" className="font-semibold text-[#232F3E] hover:underline">Track an order →</Link></li>
+            <li><Link href="/returns" className="font-semibold text-[#232F3E] hover:underline">Start a return →</Link></li>
+            <li><Link href="/help" className="font-semibold text-[#232F3E] hover:underline">Browse the help centre →</Link></li>
+            <li><Link href="/faq" className="font-semibold text-[#232F3E] hover:underline">Read common questions →</Link></li>
           </ul>
         </section>
         <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
