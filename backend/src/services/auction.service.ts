@@ -2257,6 +2257,15 @@ export async function listMyBids(userId: number, filter?: { status?: string }) {
         bucket = 'LOST';
       } else if (auction.status === 'CANCELLED') {
         bucket = 'CANCELLED';
+      } else if (auction.status === 'DISPUTED') {
+        // A dispute freezes the sale, it does not undo the bids. Telling the
+        // current attempt's bidder they "lost" would be wrong in both
+        // directions: a paid winner still won (the dispute is about
+        // fulfilment), and a winner awaiting payment still holds the lot until
+        // an admin resolves it.
+        bucket = attempt?.bidder_id === userId
+          ? (attempt.status === 'PAID' ? 'WON' : 'AWAITING_PAYMENT')
+          : 'LOST';
       }
       return {
         auction: {

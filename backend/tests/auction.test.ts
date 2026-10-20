@@ -726,6 +726,15 @@ describe('public auction view (spec §3)', () => {
     expect((r.config as never as Record<string, unknown>).evil_key).toBeUndefined();
   });
 
+  it('never tells a disputed winner they lost', () => {
+    const src = fs.readFileSync(path.resolve(__dirname, '../src/services/auction.service.ts'), 'utf8');
+    const bids = src.slice(src.indexOf('export async function listMyBids'), src.indexOf('export async function listMyAuctions'));
+    expect(bids).toContain("} else if (auction.status === 'DISPUTED') {");
+    expect(bids).toContain("attempt.status === 'PAID' ? 'WON' : 'AWAITING_PAYMENT'");
+    // The DISPUTED branch must exist BEFORE the function returns the row.
+    expect(bids.indexOf("=== 'DISPUTED'")).toBeLessThan(bids.indexOf('return {'));
+  });
+
   it('keeps a DRAFT auction invisible to the marketplace', () => {
     const src = fs.readFileSync(path.resolve(__dirname, '../src/services/auction.service.ts'), 'utf8');
 

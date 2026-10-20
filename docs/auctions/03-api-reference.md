@@ -206,7 +206,12 @@ Errors: `AUCTION_NO_FALLBACK_OFFER`, `AUCTION_FORBIDDEN`.
 ### `GET /auctions/me/bids?status=`
 
 Bucketed customer feed. Buckets in `MY_BID_BUCKETS`: winning, outbid, won, awaiting
-payment, lost, expired.
+payment, lost, cancelled.
+
+`DISPUTED` auctions are bucketed by what the caller actually holds, not by the dispute
+label: the current attempt's bidder sees `WON` (if they paid) or `AWAITING_PAYMENT` (if
+they still hold the lot), and everyone else sees `LOST`. A dispute freezes the sale; it
+does not tell a winner they lost.
 
 ### `GET /auctions/me/auctions?status=`
 
