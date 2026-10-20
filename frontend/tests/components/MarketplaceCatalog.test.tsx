@@ -75,6 +75,16 @@ describe('integrated server-filtered catalog', () => {
       expect(container.querySelector('details')).not.toHaveAttribute('open');
     } finally { Object.defineProperty(window, 'innerWidth', { value: width, configurable: true }); }
   });
+  it('renders the product filters as a straight bar directly below the catalog search form', async () => {
+    const { container } = render(<ProductCatalog />);
+    await screen.findByText('Catalog test record');
+    const searchForm = screen.getByRole('search');
+    const filterBar = screen.getByText('Product filters').closest('details')!.parentElement!;
+    expect(container.querySelector('aside')).not.toBeInTheDocument();
+    expect(searchForm.compareDocumentPosition(filterBar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole('combobox', { name: 'Category' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Minimum unit price').closest('form')).toBe(screen.getByRole('button', { name: 'Apply filters' }).closest('form'));
+  });
   it('aborts in-flight search on unmount', () => {
     mocks.get.mockImplementation(() => new Promise(() => undefined));
     const { unmount } = render(<ProductCatalog />);
