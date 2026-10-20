@@ -19,6 +19,7 @@ import ProfessionalServices from './ProfessionalServices';
 import DiscoverBestSellers from './DiscoverBestSellers';
 import MoreProducts from './MoreProducts';
 import ProductPickForYou from './ProductPickForYou';
+import ProductCategoriesShowcase from './ProductCategoriesShowcase';
 import { useMarketplaceHome } from './useMarketplaceHome';
 import type { MarketplaceHomepageConfig } from './types';
 
@@ -52,6 +53,7 @@ export default function MarketplaceHome() {
         </div>}
       </div>
       {enabled('productPickForYou') && <div style={{ order: order('productPickForYou', order('moreProducts', 45) - 1) }}><ProductPickForYou products={data.products} loading={loading}/></div>}
+      {enabled('categoryShowcase') && <div style={{ order: order('categoryShowcase', order('productPickForYou', order('moreProducts', 45) - 1)) }}><ProductCategoriesShowcase categories={data.categories} products={data.products} config={config.categoryShowcase} loading={loading}/></div>}
       {enabled('moreProducts') && <div style={{ order: order('moreProducts', 45) }}><MoreProducts products={data.products} loading={loading}/></div>}
       {enabled('promotions') && <div style={{ order: order('promotions', 50) }}><PromotionalCards/></div>}
       {enabled('upcomingEvents') && <div style={{ order: order('upcomingEvents', 65) }}><UpcomingEventsTickets/></div>}

@@ -16,6 +16,7 @@ import B2BHeader from './B2BHeader';
 import B2BNavigation from './B2BNavigation';
 import B2BSourcingHub from './B2BSourcingHub';
 import B2BProductDiscovery from './B2BProductDiscovery';
+import ProductCategoriesShowcase from './ProductCategoriesShowcase';
 import { CategoriesForYou, QuickLinks } from './B2BHero';
 import MobileB2BNav from './MobileB2BNav';
 import { RfqSection, ShopWithPhoto, VoiceShopping } from './B2BSections';
@@ -23,7 +24,7 @@ import { useB2BHome } from './useB2BHome';
 import type { B2BHomepageConfig } from './types';
 import type { Product } from '@/types/product.types';
 
-const SECTION_FALLBACKS: Record<string, number> = { hero: 10, foodVendors: 15, quickLinks: 20, trending: 25, flashDeals: 30, liveShopping: 40, categoriesForYou: 50, topDeals: 70, newArrivals: 80, verifiedVendors: 90, manufacturers: 100, wholesale: 110, events: 115, rfq: 120, shopWithPhoto: 130, aiAssistant: 140, voiceShopping: 150, shopNearYou: 160, shopNigeria: 170, bestSellers: 180, inspiration: 190, liveNow: 200, services: 210, recommended: 220, frequentlySearched: 230, trust: 240, appPromo: 250 };
+const SECTION_FALLBACKS: Record<string, number> = { hero: 10, foodVendors: 15, categoryShowcase: 18, quickLinks: 20, trending: 25, flashDeals: 30, liveShopping: 40, categoriesForYou: 50, topDeals: 70, newArrivals: 80, verifiedVendors: 90, manufacturers: 100, wholesale: 110, events: 115, rfq: 120, shopWithPhoto: 130, aiAssistant: 140, voiceShopping: 150, shopNearYou: 160, shopNigeria: 170, bestSellers: 180, inspiration: 190, liveNow: 200, services: 210, recommended: 220, frequentlySearched: 230, trust: 240, appPromo: 250 };
 
 function Collection({ title, products }: { title: string; products: Product[] }) {
   if (!products.length) return null;
@@ -48,6 +49,7 @@ export default function B2BHome() {
   const modules: Record<string, React.ReactNode> = {
     hero: <div className="space-y-5"><B2BSourcingHub categories={data.categories} config={config.hero} loading={loading} />{enabled('liveShopping') && liveSection}</div>,
     foodVendors: !enabled('liveShopping') && !enabled('liveNow') ? foodSection : null,
+    categoryShowcase: <ProductCategoriesShowcase categories={data.categories} products={data.products} config={config.categoryShowcase} loading={loading} />,
     quickLinks: <QuickLinks />,
     trending: <B2BProductDiscovery products={data.products} loading={loading} />,
     flashDeals: <Collection title="Current price opportunities" products={data.products.filter(product => Number(product.display_price ?? product.price) < Number(product.price))} />,
