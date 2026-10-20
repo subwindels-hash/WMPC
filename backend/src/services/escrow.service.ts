@@ -100,13 +100,13 @@ export async function holdInEscrow(
       hold_reason: holdReason || 'Payment received, funds held until delivery confirmation',
       auto_release_at: autoReleaseAt,
       events: {
-        create: {
+        create: withTenantId({
           event_type: 'hold',
           amount,
           performed_by: 0, // System
           note: `₦${amount} held in escrow for order ${orderId}`,
           metadata: { autoReleaseAfterDays },
-        },
+        }) as any,
       },
     }),
     include: { events: true },

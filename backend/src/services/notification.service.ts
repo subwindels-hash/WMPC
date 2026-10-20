@@ -61,10 +61,21 @@ export async function notify(
   // notification (order payment, subscription activation, entitlement grant).
   // Guarded around BOTH construction (Bull connects eagerly and throws when
   // Redis is absent) and the async enqueue.
+  const rawEventKey =
+    input.data?.eventKey ??
+    input.data?.idempotencyKey ??
+    input.data?.dedupeKey;
   try {
-    getNotificationQueue()
-      .add(`notify-${userId}-${Date.now()}`, payload)
-      .catch((e) => console.error('[notify] queue enqueue failed (non-fatal):', (e as Error).message));
+    const queue = getNotificationQueue();
+    const enqueuePromise =
+      rawEventKey != null && String(rawEventKey).trim().length > 0
+        ? queue.add(`notify-${userId}-${Date.now()}`, payload, {
+            jobId: `notify-${userId}-${String(rawEventKey).replace(/:/g, '_')}`,
+          })
+        : queue.add(`notify-${userId}-${Date.now()}`, payload);
+    await enqueuePromise.catch((e) =>
+      console.error('[notify] queue enqueue failed (non-fatal):', (e as Error).message),
+    );
   } catch (e) {
     console.error('[notify] queue unavailable (non-fatal):', (e as Error).message);
   }

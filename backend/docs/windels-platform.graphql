@@ -861,6 +861,7 @@ type AffiliateLink {
   affiliate_id: Int!
   code: String!
   url_path: String
+  product_id: Int
   click_count: Int!
   created_at: DateTime!
   tenant_id: Int
@@ -892,6 +893,7 @@ type AffiliateProgram {
   commission_rate: Decimal!
   min_payout: Decimal!
   is_active: Boolean!
+  calculation_method: String!
   description: String
   created_at: DateTime!
   updated_at: DateTime!
@@ -909,6 +911,11 @@ type AffiliateReferral {
   order_id: Int
   commission_rate: Decimal!
   commission_amount: Decimal!
+  product_id: Int
+  vendor_id: Int
+  calculation_method: String
+  eligible_base: Decimal
+  currency: String
   status: ReferralStatus!
   approved_at: DateTime
   paid_at: DateTime
@@ -7599,6 +7606,7 @@ type Order {
   tenant_id: Int
   order_number: String!
   idempotency_key: String
+  affiliate_code: String
   customer_id: Int!
   vendor_id: Int!
   status: OrderStatus!
@@ -8229,6 +8237,11 @@ type Product {
   average_rating: Decimal!
   rating_count: Int!
   sales_count: Int!
+  affiliate_enabled: Boolean!
+  affiliate_approved: Boolean!
+  affiliate_commission_rate: Decimal
+  affiliate_calculation_method: String
+  affiliate_terms: String
   food_attributes: JSON
   variant_options: JSON
   created_at: DateTime!
@@ -11318,6 +11331,7 @@ type User {
   avatar_url: String
   role_id: Int!
   account_status: AccountStatus!
+  affiliate_status: AffiliateStatus!
   email_verified: Boolean!
   two_factor_enabled: Boolean!
   two_factor_secret: String
@@ -12126,6 +12140,10 @@ type Query {
   adr_get_search: JSON
   """GET /api/v1/affiliate/admin/referrals · operationId `affiliate_adminListReferrals` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   affiliate_adminListReferrals: JSON
+  """GET /api/v1/affiliate/admin/settings · operationId `affiliate_getAffiliateAdminSettings` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  affiliate_getAffiliateAdminSettings: JSON
+  """GET /api/v1/affiliate/eligible-products · operationId `affiliate_eligibleProducts` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  affiliate_eligibleProducts: JSON
   """GET /api/v1/affiliate/my-links · operationId `affiliate_myLinks` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   affiliate_myLinks: JSON
   """GET /api/v1/affiliate/my-payouts · operationId `affiliate_myPayouts` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -12140,6 +12158,8 @@ type Query {
   affiliate_getProgram(id: String!): JSON
   """GET /api/v1/affiliate/r/{code} · operationId `affiliate_resolveLink` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   affiliate_resolveLink(code: String!): JSON
+  """GET /api/v1/affiliate/vendor-settings · operationId `affiliate_getVendorSettings` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  affiliate_getVendorSettings: JSON
   """GET /api/v1/agent-marketplace/installations · operationId `aiAgentMarketplace_listInstallations` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   aiAgentMarketplace_listInstallations: JSON
   """GET /api/v1/agent-marketplace/listings · operationId `aiAgentMarketplace_listListings` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -13587,6 +13607,12 @@ type Mutation {
   adr_patch_id(id: String!, input: JSON!): JSON
   """DELETE /api/v1/adrs/{id} · operationId `adr_delete_id` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   adr_delete_id(id: String!): JSON
+  """PUT /api/v1/affiliate/admin/accounts/{affiliateId}/status · operationId `affiliate_updateAffiliateAccountStatus` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  affiliate_updateAffiliateAccountStatus(affiliateId: String!, input: JSON!): JSON
+  """PUT /api/v1/affiliate/admin/policy · operationId `affiliate_updateAffiliatePolicy` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  affiliate_updateAffiliatePolicy(input: JSON!): JSON
+  """PUT /api/v1/affiliate/admin/products/{productId}/review · operationId `affiliate_reviewAffiliateProduct` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  affiliate_reviewAffiliateProduct(productId: String!, input: JSON!): JSON
   """POST /api/v1/affiliate/admin/referrals/{id}/approve · operationId `affiliate_adminApproveReferral` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   affiliate_adminApproveReferral(id: String!, input: JSON!): JSON
   """POST /api/v1/affiliate/admin/referrals/{id}/reject · operationId `affiliate_adminRejectReferral` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -13597,6 +13623,8 @@ type Mutation {
   affiliate_requestPayout(input: JSON!): JSON
   """POST /api/v1/affiliate/programs · operationId `affiliate_createOrUpdateProgram` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   affiliate_createOrUpdateProgram(input: JSON!): JSON
+  """PUT /api/v1/affiliate/vendor-settings · operationId `affiliate_updateVendorSettings` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  affiliate_updateVendorSettings(input: JSON!): JSON
   """POST /api/v1/agent-marketplace/installations · operationId `aiAgentMarketplace_installListing` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   aiAgentMarketplace_installListing(input: JSON!): JSON
   """POST /api/v1/agent-marketplace/listings · operationId `aiAgentMarketplace_createListing` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""

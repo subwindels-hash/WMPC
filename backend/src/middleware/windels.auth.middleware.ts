@@ -126,40 +126,41 @@ export async function windelsTenantUserGuard(req: Request, _res: Response, next:
     if (tenantHeader) {
       const raw = Array.isArray(tenantHeader) ? tenantHeader[0] : tenantHeader;
       const parsed = Number(raw);
-      if (!Number.isNaN(parsed) && parsed > 0) {
-        const t = await prisma.tenant.findUnique({ where: { id: parsed }, select: { id: true, status: true } });
-        if (!t || t.status !== 'ACTIVE') throw createError(403, 'FORBIDDEN', 'Tenant not found or inactive');
-        (req as Request & { tenantId?: number | null }).tenantId = t.id;
+      if (Number.isNaN(parsed) || parsed <= 0 || !Number.isInteger(parsed)) {
+        throw createError(400, 'VALIDATION_ERROR', 'Invalid X-WMPC-Tenant-Id header');
       }
+      const t = await prisma.tenant.findUnique({ where: { id: parsed }, select: { id: true, status: true } });
+      if (!t || t.status !== 'ACTIVE') throw createError(403, 'FORBIDDEN', 'Tenant not found or inactive');
+      (req as Request & { tenantId?: number | null }).tenantId = t.id;
     }
 
     const userHeader = req.headers[WINDELS_HEADERS.userId];
     if (userHeader) {
       const raw = Array.isArray(userHeader) ? userHeader[0] : userHeader;
       const parsed = Number(raw);
-      if (!Number.isNaN(parsed) && parsed > 0) {
-        // Module 12 — platform identity read (WINDELS supplies a WMPC user
-        // id; the row must resolve regardless of any tenant header).
-        // Module 16 — record-derived tenant: when WINDELS omits the tenant
-        // header, derive req.tenantId from the user's OWN tenant_id so the
-        // ambient GUC scopes user-owned rows correctly post-FORCE (a NULL
-        // GUC would return zero rows for tenant-attributed users).
-        const u = await withTenantContext(authIdentityContext(), async (dbtx) =>
-          dbtx.user.findUnique({ where: { id: parsed }, select: { id: true, account_status: true, tenant_id: true } }),
-        );
-        if (!u || u.account_status !== 'ACTIVE') throw createError(403, 'FORBIDDEN', 'WINDELS-supplied user is not an active WMPC user');
-        const reqWithTenant = req as Request & { tenantId?: number | null };
-        if (
-          reqWithTenant.tenantId != null &&
-          u.tenant_id != null &&
-          reqWithTenant.tenantId !== u.tenant_id
-        ) {
-          throw createError(403, 'FORBIDDEN', 'WINDELS user does not belong to the requested tenant');
-        }
-        req.windelsUserId = u.id;
-        if (reqWithTenant.tenantId == null && u.tenant_id != null) {
-          reqWithTenant.tenantId = u.tenant_id;
-        }
+      if (Number.isNaN(parsed) || parsed <= 0 || !Number.isInteger(parsed)) {
+        throw createError(400, 'VALIDATION_ERROR', 'Invalid X-WMPC-User-Id header');
+      }
+      // Module 12 — platform identity read (WINDELS supplies a WMPC user
+      // id; the row must resolve regardless of any tenant header).
+      // Module 16 — record-derived tenant: when WINDELS omits the tenant
+      // header, derive req.tenantId from the user's OWN tenant_id so the
+      // ambient GUC scopes user-owned rows correctly post-FORCE (a NULL
+      // GUC would return zero rows for tenant-attributed users).
+      const u = await withTenantContext(authIdentityContext(), async (dbtx) =>
+        dbtx.user.findUnique({ where: { id: parsed }, select: { id: true, account_status: true, tenant_id: true } }),
+      );
+      if (!u || u.account_status !== 'ACTIVE') throw createError(403, 'FORBIDDEN', 'WINDELS-supplied user is not an active WMPC user');
+      const reqWithTenant = req as Request & { tenantId?: number | null };
+      if (
+        reqWithTenant.tenantId != null &&
+        reqWithTenant.tenantId !== u.tenant_id
+      ) {
+        throw createError(403, 'FORBIDDEN', 'WINDELS user does not belong to the requested tenant');
+      }
+      req.windelsUserId = u.id;
+      if (reqWithTenant.tenantId == null && u.tenant_id != null) {
+        reqWithTenant.tenantId = u.tenant_id;
       }
     }
     continueWithWindelsRequestContext(req, next);

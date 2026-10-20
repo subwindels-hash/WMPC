@@ -332,11 +332,12 @@ export async function paymentInitiate(req: Request, res: Response, next: NextFun
   }
 }
 
-const paymentStatusSchema = z.object({ orderId: z.number().int().optional(), intentKey: z.string().optional() });
+const paymentStatusSchema = z.object({ orderId: z.coerce.number().int().optional(), intentKey: z.string().optional() });
 
 export async function paymentStatus(req: Request, res: Response, next: NextFunction) {
   try {
-    const body = paymentStatusSchema.parse(req.body ?? req.query);
+    const merged = { ...(req.query ?? {}), ...(req.body && typeof req.body === 'object' ? req.body : {}) };
+    const body = paymentStatusSchema.parse(merged);
     const userId = actingUserId(req);
     windelsResponse(req, res, await getPaymentStatus(userId, body));
   } catch (error) {
@@ -348,7 +349,8 @@ const giftValidateSchema = z.object({ code: z.string().min(1) });
 
 export async function giftValidate(req: Request, res: Response, next: NextFunction) {
   try {
-    const body = giftValidateSchema.parse(req.body ?? req.query);
+    const merged = { ...(req.query ?? {}), ...(req.body && typeof req.body === 'object' ? req.body : {}) };
+    const body = giftValidateSchema.parse(merged);
     windelsResponse(req, res, await validateGiftCard(body.code));
   } catch (error) {
     next(error);
@@ -372,7 +374,8 @@ export async function giftApply(req: Request, res: Response, next: NextFunction)
 
 export async function giftTransactions(req: Request, res: Response, next: NextFunction) {
   try {
-    const body = giftValidateSchema.parse(req.body ?? req.query);
+    const merged = { ...(req.query ?? {}), ...(req.body && typeof req.body === 'object' ? req.body : {}) };
+    const body = giftValidateSchema.parse(merged);
     const userId = actingUserId(req);
     windelsResponse(req, res, await getGiftCardTransactionStatus(body.code, userId));
   } catch (error) {

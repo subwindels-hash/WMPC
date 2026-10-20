@@ -99,6 +99,21 @@ export async function ensureParentFixtures(): Promise<void> {
   return withTenantContext(TEST_SUPER_CONTEXT, async (tx) => {
     const q = (tx as unknown as { $executeRawUnsafe: (sql: string) => Promise<unknown> }).$executeRawUnsafe.bind(tx);
     const statements = [
+      // Core tenants & standard roles — required by RLS/identity/commerce suites
+      `INSERT INTO tenants (id, name, slug, plan, status, settings, created_at, updated_at)
+         VALUES (1, 'Tenant Alpha', 'alpha', 'PRO', 'ACTIVE', '{}', NOW(), NOW()),
+                (2, 'Tenant Beta', 'beta', 'PRO', 'ACTIVE', '{}', NOW(), NOW())
+         ON CONFLICT (id) DO NOTHING`,
+      `INSERT INTO roles (id, name, created_at, updated_at)
+         VALUES (9001, 'CUSTOMER', NOW(), NOW()),
+                (9002, 'VENDOR', NOW(), NOW()),
+                (9003, 'ADMIN', NOW(), NOW()),
+                (9004, 'SUPER_ADMIN', NOW(), NOW())
+         ON CONFLICT (name) DO NOTHING`,
+      `INSERT INTO users (id, email, password_hash, first_name, last_name, role_id, account_status, email_verified, two_factor_enabled, created_at, updated_at, tenant_id)
+         VALUES (1, 'alpha@example.com', 'x', 'Alpha', 'User', (SELECT id FROM roles WHERE name = 'VENDOR' LIMIT 1), 'ACTIVE', true, false, NOW(), NOW(), 1),
+                (2, 'beta@example.com', 'x', 'Beta', 'User', (SELECT id FROM roles WHERE name = 'VENDOR' LIMIT 1), 'ACTIVE', true, false, NOW(), NOW(), 2)
+         ON CONFLICT (id) DO NOTHING`,
       // api_gateways — FK target of api_lifecycles / api_marketplaces / api_monetizations
       `INSERT INTO api_gateways (id, tenant_id, name, endpoint, target_service, created_at)
          VALUES (1, 1, 'fixture-gateway-1', 'http://fixture.local/1', 'fixture-svc', NOW())
@@ -155,6 +170,9 @@ export async function ensureParentFixtures(): Promise<void> {
     // past the max existing id so autoincrement ids can never collide with
     // fixture ids again.
     const sequenceSync = [
+      `SELECT setval(pg_get_serial_sequence('tenants','id'), (SELECT COALESCE(MAX(id),1) FROM tenants))`,
+      `SELECT setval(pg_get_serial_sequence('roles','id'), (SELECT COALESCE(MAX(id),1) FROM roles))`,
+      `SELECT setval(pg_get_serial_sequence('users','id'), (SELECT COALESCE(MAX(id),1) FROM users))`,
       `SELECT setval(pg_get_serial_sequence('api_gateways','id'), (SELECT COALESCE(MAX(id),1) FROM api_gateways))`,
       `SELECT setval(pg_get_serial_sequence('certification_programs','id'), (SELECT COALESCE(MAX(id),1) FROM certification_programs))`,
       `SELECT setval(pg_get_serial_sequence('assessments','id'), (SELECT COALESCE(MAX(id),1) FROM assessments))`,

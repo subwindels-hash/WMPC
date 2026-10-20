@@ -266,6 +266,18 @@ public sealed class WmpcOperations
     public Task<object?> AdrGetSearch() =>
         _client.Request("GET", "/api/v1/adrs/search");
 
+    /// <summary>PUT /api/v1/affiliate/admin/accounts/{affiliateId}/status · operationId: affiliate_updateAffiliateAccountStatus · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AffiliateUpdateAffiliateAccountStatus(string affiliateId, object? body) =>
+        _client.Request("PUT", "/api/v1/affiliate/admin/accounts/{affiliateId}/status", new Dictionary<string, object?> { ["affiliateId"] = affiliateId }, body: body);
+
+    /// <summary>PUT /api/v1/affiliate/admin/policy · operationId: affiliate_updateAffiliatePolicy · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AffiliateUpdateAffiliatePolicy(object? body) =>
+        _client.Request("PUT", "/api/v1/affiliate/admin/policy", body: body);
+
+    /// <summary>PUT /api/v1/affiliate/admin/products/{productId}/review · operationId: affiliate_reviewAffiliateProduct · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AffiliateReviewAffiliateProduct(string productId, object? body) =>
+        _client.Request("PUT", "/api/v1/affiliate/admin/products/{productId}/review", new Dictionary<string, object?> { ["productId"] = productId }, body: body);
+
     /// <summary>GET /api/v1/affiliate/admin/referrals · operationId: affiliate_adminListReferrals · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> AffiliateAdminListReferrals() =>
         _client.Request("GET", "/api/v1/affiliate/admin/referrals");
@@ -277,6 +289,14 @@ public sealed class WmpcOperations
     /// <summary>POST /api/v1/affiliate/admin/referrals/{id}/reject · operationId: affiliate_adminRejectReferral · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> AffiliateAdminRejectReferral(string id, object? body) =>
         _client.Request("POST", "/api/v1/affiliate/admin/referrals/{id}/reject", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/affiliate/admin/settings · operationId: affiliate_getAffiliateAdminSettings · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AffiliateGetAffiliateAdminSettings() =>
+        _client.Request("GET", "/api/v1/affiliate/admin/settings");
+
+    /// <summary>GET /api/v1/affiliate/eligible-products · operationId: affiliate_eligibleProducts · public endpoint (no bearer token required)</summary>
+    public Task<object?> AffiliateEligibleProducts() =>
+        _client.Request("GET", "/api/v1/affiliate/eligible-products");
 
     /// <summary>POST /api/v1/affiliate/links · operationId: affiliate_generateLink · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> AffiliateGenerateLink(object? body) =>
@@ -317,6 +337,14 @@ public sealed class WmpcOperations
     /// <summary>GET /api/v1/affiliate/r/{code} · operationId: affiliate_resolveLink · public endpoint (no bearer token required)</summary>
     public Task<object?> AffiliateResolveLink(string code) =>
         _client.Request("GET", "/api/v1/affiliate/r/{code}", new Dictionary<string, object?> { ["code"] = code });
+
+    /// <summary>GET /api/v1/affiliate/vendor-settings · operationId: affiliate_getVendorSettings · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AffiliateGetVendorSettings() =>
+        _client.Request("GET", "/api/v1/affiliate/vendor-settings");
+
+    /// <summary>PUT /api/v1/affiliate/vendor-settings · operationId: affiliate_updateVendorSettings · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AffiliateUpdateVendorSettings(object? body) =>
+        _client.Request("PUT", "/api/v1/affiliate/vendor-settings", body: body);
 
     /// <summary>GET /api/v1/agent-marketplace/installations · operationId: aiAgentMarketplace_listInstallations · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> AiAgentMarketplaceListInstallations() =>

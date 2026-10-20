@@ -485,7 +485,9 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // record-derived tenant; public payment webhooks resolve from the
     // signature-verified intent; financial-event worker/replay dispatch resolves
     // the event's stored tenant. These are intentional non-ambient scopes.
-    expect(spans).toBe(1016);
+    // Re-pinned 2026-10-19 (vendor affiliate controls): 1016 -> 1022 spans,
+    // files unchanged at 228 (affiliate.service gained 6 vendor-control writers).
+    expect(spans).toBe(1022);
     expect(files).toBe(228);
   });
 
@@ -1401,9 +1403,9 @@ describe('module 22 — subscription/billing read posture', () => {
 // docs/ops/embedded-pg-evidence-2026-08-12.md §19.
 // ------------------------------------------------------------------
 describe('module 23 — affiliate/commission read posture', () => {
-  it('affiliate.service: public reads (getProgram, listPrograms, getLinkByCode) run platform-scoped', () => {
+  it('affiliate.service: public reads (getProgram, listPrograms, getLinkByCode + vendor-control catalog reads) run platform-scoped', () => {
     const svc = read('src/services/affiliate.service.ts');
-    expect((svc.match(/withTenantContext\(affiliatePlatformContext\(\)/g) ?? []).length).toBe(3);
+    expect((svc.match(/withTenantContext\(affiliatePlatformContext\(\)/g) ?? []).length).toBe(5);
     expect(svc).toContain("serviceIdentity: 'affiliate.public'");
     expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
   });

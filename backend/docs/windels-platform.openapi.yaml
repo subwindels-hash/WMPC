@@ -1633,6 +1633,84 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/affiliate/admin/accounts/{affiliateId}/status:
+    parameters:
+      - name: affiliateId
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      operationId: affiliate_updateAffiliateAccountStatus
+      summary: Update affiliate account status
+      tags: [Affiliate]
+      description: Handled by affiliate.controller.updateAffiliateAccountStatus
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/affiliate/admin/policy:
+    put:
+      operationId: affiliate_updateAffiliatePolicy
+      summary: Update affiliate policy
+      tags: [Affiliate]
+      description: Handled by affiliate.controller.updateAffiliatePolicy
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/affiliate/admin/products/{productId}/review:
+    parameters:
+      - name: productId
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      operationId: affiliate_reviewAffiliateProduct
+      summary: Review affiliate product
+      tags: [Affiliate]
+      description: Handled by affiliate.controller.reviewAffiliateProduct
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/affiliate/admin/referrals:
     get:
       operationId: affiliate_adminListReferrals
@@ -1699,6 +1777,38 @@ paths:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/affiliate/admin/settings:
+    get:
+      operationId: affiliate_getAffiliateAdminSettings
+      summary: Get affiliate admin settings
+      tags: [Affiliate]
+      description: Handled by affiliate.controller.getAffiliateAdminSettings
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/affiliate/eligible-products:
+    get:
+      operationId: affiliate_eligibleProducts
+      summary: Eligible products
+      tags: [Affiliate]
+      description: Handled by affiliate.controller.eligibleProducts
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/affiliate/links:
     post:
@@ -1875,6 +1985,40 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/affiliate/vendor-settings:
+    get:
+      operationId: affiliate_getVendorSettings
+      summary: Get vendor settings
+      tags: [Affiliate]
+      description: Handled by affiliate.controller.getVendorSettings
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    put:
+      operationId: affiliate_updateVendorSettings
+      summary: Update vendor settings
+      tags: [Affiliate]
+      description: Handled by affiliate.controller.updateVendorSettings
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/agent-marketplace/installations:
     post:

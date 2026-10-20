@@ -1,7 +1,14 @@
-import { PrismaClient, GatewayName, PaymentIntent, PaymentAttempt } from '@prisma/client';
+import { PrismaClient, Prisma, GatewayName, PaymentIntent, PaymentAttempt } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import crypto from 'crypto';
-import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import {
+  withTenantId,
+  withTenantContext,
+  withFreshTenantContext,
+  getServiceContext,
+  getTenantContext,
+  runWithTenantContext,
+} from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { gateways, settleGatewayPaymentSuccess } from './paymentGateway.service.js';
@@ -330,9 +337,36 @@ function ensureExecutable(intent: PaymentIntent) {
   }
 }
 
-async function latestAttempt(intentId: number): Promise<PaymentAttempt | null> {
-  const attempts = await prisma.paymentAttempt.findMany({ where: { intent_id: intentId }, orderBy: { attempt_number: 'desc' }, take: 1 });
+async function latestAttempt(
+  intentId: number,
+  client: PrismaClient | Prisma.TransactionClient = prisma,
+): Promise<PaymentAttempt | null> {
+  const attempts = await client.paymentAttempt.findMany({ where: { intent_id: intentId }, orderBy: { attempt_number: 'desc' }, take: 1 });
   return attempts[0] ?? null;
+}
+
+async function runWithExecutionIntentScope<T>(intentId: number, fn: () => Promise<T>): Promise<T> {
+  const ambient = getTenantContext();
+  const intent = await withFreshTenantContext(paymentWebhookContext(null), (idtx) =>
+    idtx.paymentIntent.findUnique({
+      where: { id: intentId },
+      select: { id: true, tenant_id: true, customer_id: true, merchant_id: true },
+    }),
+  );
+  if (!intent) throw createError(404, 'NOT_FOUND', 'Intent not found');
+  if (ambient?.tenantId != null && intent.tenant_id != null && ambient.tenantId !== intent.tenant_id) {
+    throw createError(403, 'TENANT_MISMATCH', 'Payment intent belongs to another tenant');
+  }
+  if (ambient?.userId != null && ambient.platformRole === 'CUSTOMER' && intent.customer_id != null && intent.customer_id !== ambient.userId) {
+    throw createError(403, 'FORBIDDEN', 'Cannot execute or confirm another customer payment intent');
+  }
+  if (ambient?.userId != null && ambient.platformRole === 'VENDOR' && intent.merchant_id != null && intent.merchant_id !== ambient.userId) {
+    throw createError(403, 'FORBIDDEN', 'Cannot execute or confirm another merchant payment intent');
+  }
+  if (intent.tenant_id != null && ambient && ambient.tenantId == null) {
+    return runWithTenantContext({ ...ambient, tenantId: intent.tenant_id }, fn);
+  }
+  return fn();
 }
 
 /**
@@ -344,7 +378,8 @@ async function latestAttempt(intentId: number): Promise<PaymentAttempt | null> {
 export async function executePaymentIntent(intentId: number, opts: { email?: string; sandboxForce?: 'success' | 'failure'; needsSettlement?: boolean; preferredProvider?: string } = {}) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('paymentExecution.service'), async (dbtx) => {
+  return runWithExecutionIntentScope(intentId, async () =>
+  withTenantContext(getServiceContext('paymentExecution.service'), async (dbtx) => {
   const prisma = dbtx;
 
   const intent = await prisma.paymentIntent.findUnique({ where: { id: intentId } });
@@ -446,7 +481,7 @@ export async function executePaymentIntent(intentId: number, opts: { email?: str
   await prisma.paymentAttempt.update({ where: { id: attempt.id }, data: { status: 'FAILED', error: outcome.reason } });
   await updateIntentStatus(intentId, 'FAILED', { recentFailureCount: attempts.filter((a) => a.status === 'FAILED').length + 1 });
   return { intentId, attemptId: attempt.id, attemptNumber, provider: pick.provider, mode: mode.mode, status: 'FAILED', reference: intent.intent_key, sandboxNote: outcome.reason, score: pick.score, reasons: pick.reasons };
-  });}
+  }));}
 
 /**
  * Confirm an intent after the customer completes the provider flow
@@ -455,7 +490,8 @@ export async function executePaymentIntent(intentId: number, opts: { email?: str
 export async function confirmPaymentIntent(intentId: number, opts: { sandboxForce?: 'success' | 'failure' } = {}) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('paymentExecution.service'), async (dbtx) => {
+  return runWithExecutionIntentScope(intentId, async () =>
+  withTenantContext(getServiceContext('paymentExecution.service'), async (dbtx) => {
   const prisma = dbtx;
 
   const intent = await prisma.paymentIntent.findUnique({ where: { id: intentId } });
@@ -467,7 +503,7 @@ export async function confirmPaymentIntent(intentId: number, opts: { sandboxForc
   const provider = intent.selected_provider;
   if (!provider) throw createError(400, 'NO_PROVIDER_SELECTED', 'execute the intent before confirming');
   const mode = executionMode(provider);
-  const attempt = await latestAttempt(intentId);
+  const attempt = await latestAttempt(intentId, prisma);
 
   let succeeded: boolean;
   let note: string;
@@ -499,7 +535,7 @@ export async function confirmPaymentIntent(intentId: number, opts: { sandboxForc
     await updateIntentStatus(intentId, 'FAILED', { recentFailureCount: failedCount + 1 });
   }
   return { intentId, provider, mode: mode.mode, status: succeeded ? 'SUCCEEDED' : 'FAILED', note, providerTransactionId: providerTx };
-  });}
+  }));}
 
 /**
  * Engine webhook gateway (Session 30 webhook contract, Session 32 wiring):
@@ -584,8 +620,11 @@ export async function processEngineWebhook(provider: string, headers: Record<str
     try {
       if (result.status === 'SUCCESS') {
         if (intent.status !== 'SUCCEEDED') {
-          const attempt = await latestAttempt(intent.id);
-          if (intent.status === 'REQUIRES_ACTION' || intent.status === 'PENDING') await updateIntentStatus(intent.id, 'PROCESSING');
+          const attempt = await latestAttempt(intent.id, prisma);
+          if (intent.status === 'CREATED') await updateIntentStatus(intent.id, 'PENDING');
+          if (intent.status === 'REQUIRES_ACTION' || intent.status === 'PENDING' || intent.status === 'CREATED') {
+            await updateIntentStatus(intent.id, 'PROCESSING');
+          }
           if (attempt && attempt.status !== 'SUCCEEDED') {
             await prisma.paymentAttempt.update({ where: { id: attempt.id }, data: { status: 'SUCCEEDED', provider_transaction_id: result.reference ?? attempt.provider_transaction_id } });
           }
@@ -600,8 +639,11 @@ export async function processEngineWebhook(provider: string, headers: Record<str
       }
       if (result.status === 'FAILED') {
         if (!['FAILED', 'SUCCEEDED'].includes(intent.status)) {
-          const attempt = await latestAttempt(intent.id);
-          if (intent.status === 'REQUIRES_ACTION' || intent.status === 'PENDING') await updateIntentStatus(intent.id, 'PROCESSING');
+          const attempt = await latestAttempt(intent.id, prisma);
+          if (intent.status === 'CREATED') await updateIntentStatus(intent.id, 'PENDING');
+          if (intent.status === 'REQUIRES_ACTION' || intent.status === 'PENDING' || intent.status === 'CREATED') {
+            await updateIntentStatus(intent.id, 'PROCESSING');
+          }
           if (attempt) await prisma.paymentAttempt.update({ where: { id: attempt.id }, data: { status: 'FAILED', error: 'provider reported failure via webhook' } });
           const failedCount = await prisma.paymentAttempt.count({ where: { intent_id: intent.id, status: 'FAILED' } });
           await updateIntentStatus(intent.id, 'FAILED', { recentFailureCount: failedCount });

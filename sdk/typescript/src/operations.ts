@@ -317,6 +317,21 @@ export class WmpcOperations {
     return this.client.request('/api/v1/adrs/search', { method: 'GET' });
   }
 
+  /** PUT /api/v1/affiliate/admin/accounts/{affiliateId}/status · operationId: affiliate_updateAffiliateAccountStatus · requires bearer JWT (tenant scoping server-side via RLS) */
+  async affiliate_updateAffiliateAccountStatus(affiliateId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/affiliate/admin/accounts/{affiliateId}/status', { method: 'PUT', pathParams: { affiliateId }, body });
+  }
+
+  /** PUT /api/v1/affiliate/admin/policy · operationId: affiliate_updateAffiliatePolicy · requires bearer JWT (tenant scoping server-side via RLS) */
+  async affiliate_updateAffiliatePolicy(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/affiliate/admin/policy', { method: 'PUT', body });
+  }
+
+  /** PUT /api/v1/affiliate/admin/products/{productId}/review · operationId: affiliate_reviewAffiliateProduct · requires bearer JWT (tenant scoping server-side via RLS) */
+  async affiliate_reviewAffiliateProduct(productId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/affiliate/admin/products/{productId}/review', { method: 'PUT', pathParams: { productId }, body });
+  }
+
   /** GET /api/v1/affiliate/admin/referrals · operationId: affiliate_adminListReferrals · requires bearer JWT (tenant scoping server-side via RLS) */
   async affiliate_adminListReferrals(): Promise<unknown> {
     return this.client.request('/api/v1/affiliate/admin/referrals', { method: 'GET' });
@@ -330,6 +345,16 @@ export class WmpcOperations {
   /** POST /api/v1/affiliate/admin/referrals/{id}/reject · operationId: affiliate_adminRejectReferral · requires bearer JWT (tenant scoping server-side via RLS) */
   async affiliate_adminRejectReferral(id: string, body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/affiliate/admin/referrals/{id}/reject', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** GET /api/v1/affiliate/admin/settings · operationId: affiliate_getAffiliateAdminSettings · requires bearer JWT (tenant scoping server-side via RLS) */
+  async affiliate_getAffiliateAdminSettings(): Promise<unknown> {
+    return this.client.request('/api/v1/affiliate/admin/settings', { method: 'GET' });
+  }
+
+  /** GET /api/v1/affiliate/eligible-products · operationId: affiliate_eligibleProducts · public endpoint (no bearer token required) */
+  async affiliate_eligibleProducts(): Promise<unknown> {
+    return this.client.request('/api/v1/affiliate/eligible-products', { method: 'GET' });
   }
 
   /** POST /api/v1/affiliate/links · operationId: affiliate_generateLink · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -380,6 +405,16 @@ export class WmpcOperations {
   /** GET /api/v1/affiliate/r/{code} · operationId: affiliate_resolveLink · public endpoint (no bearer token required) */
   async affiliate_resolveLink(code: string): Promise<unknown> {
     return this.client.request('/api/v1/affiliate/r/{code}', { method: 'GET', pathParams: { code } });
+  }
+
+  /** GET /api/v1/affiliate/vendor-settings · operationId: affiliate_getVendorSettings · requires bearer JWT (tenant scoping server-side via RLS) */
+  async affiliate_getVendorSettings(): Promise<unknown> {
+    return this.client.request('/api/v1/affiliate/vendor-settings', { method: 'GET' });
+  }
+
+  /** PUT /api/v1/affiliate/vendor-settings · operationId: affiliate_updateVendorSettings · requires bearer JWT (tenant scoping server-side via RLS) */
+  async affiliate_updateVendorSettings(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/affiliate/vendor-settings', { method: 'PUT', body });
   }
 
   /** GET /api/v1/agent-marketplace/installations · operationId: aiAgentMarketplace_listInstallations · requires bearer JWT (tenant scoping server-side via RLS) */
