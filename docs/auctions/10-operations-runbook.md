@@ -180,6 +180,20 @@ The sweep cancels the abandoned `PENDING` order and writes
 problem: keep the money where it is, refund through the existing refund flow, and
 raise a `PAYMENT_AFTER_AUCTION_EXPIRY` incident. Never reactivate the voided order.
 
+### "A payment landed on an auction that was already cancelled/unsold"
+
+`auction_events.event_type = 'payment_after_auction_closed'` with
+`metadata.reason = 'refund required'`. This happens when a gateway webhook settles an
+order after the vendor or an admin ended the sale, or after the sweep voided an unpaid
+order. The auction is deliberately **not** moved to `SOLD` and the attempt is **not**
+marked `PAID` — the money is real but the sale is not.
+
+1. Confirm the order is `PAID`: `SELECT id, status, total_amount FROM orders WHERE id = <orderId>;`
+2. Refund through the existing refund path (never by editing the order row).
+3. Leave the auction status alone; the sale stays cancelled/unsold.
+4. Check the gateway callback delay — repeated occurrences mean the webhook is
+   arriving long after checkout, which is worth raising with the payments team.
+
 ### "Bids are being rejected as too low when the user sees a lower price"
 
 The viewer's page is stale. The client refetches on `AUCTION_BID_TOO_LOW`; if it
