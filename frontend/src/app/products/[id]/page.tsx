@@ -276,7 +276,7 @@ export default function ProductDetailPage() {
 
       <div className="grid items-start gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,420px)_minmax(0,1fr)_340px]">
         {/* Gallery — thumbnail rail beside the main image, like the reference page */}
-        <div className="min-w-0 lg:sticky lg:top-4">
+        <div className="min-w-0 lg:sticky lg:top-4 lg:col-start-1 lg:row-span-3 lg:row-start-1 xl:row-span-2">
           <div className="flex flex-col gap-2 sm:flex-row sm:gap-3">
             {media.length > 1 && (
               <div className="order-2 flex gap-2 overflow-x-auto sm:order-1 sm:w-14 sm:shrink-0 sm:flex-col sm:overflow-visible" role="group" aria-label="Product images">
@@ -380,8 +380,9 @@ export default function ProductDetailPage() {
           )}
         </div>
 
-        {/* Listing detail column */}
-        <div className="min-w-0 space-y-4">
+        {/* Listing detail column — buying facts first, so the buy box follows
+            the price on mobile and in single-column reading order. */}
+        <div className="min-w-0 space-y-4 lg:col-start-2 lg:row-start-1">
           <div>
             <Link href={`/stores/${product.vendor_id}`} className="text-xs font-semibold text-[#007185] hover:text-[#C7511F] hover:underline">
               Visit the {vendorName} store
@@ -445,6 +446,11 @@ export default function ProductDetailPage() {
           {/* Colour / size / weight the buyer must choose before adding to cart */}
           <VariantOptionsPicker definition={product.variant_options} value={options} onChange={setOptions} currency={product.currency} />
 
+        </div>
+
+        {/* Listing detail column (continued) — description, extensions and
+            the specifications table sit beside the buy box on wide screens. */}
+        <div className="min-w-0 space-y-4 lg:col-start-2 lg:row-start-3 xl:row-start-2">
           {bullets.length > 0 && (
             <div className="border-t border-[#E7E7E7] pt-4">
               <h2 className="text-base font-bold text-[#0F1111]">About this item</h2>
@@ -504,7 +510,7 @@ export default function ProductDetailPage() {
         </div>
 
         {/* Buy box */}
-        <aside className="min-w-0 space-y-3 lg:col-span-2 xl:col-span-1">
+        <aside className="min-w-0 space-y-3 lg:col-start-2 lg:row-start-2 xl:col-start-3 xl:row-span-2 xl:row-start-1">
           <div className="rounded-lg border border-[#D5D9D9] bg-white p-4 shadow-sm xl:sticky xl:top-4">
             <p className="text-2xl font-medium text-[#0F1111]">{formatMoney(unitPrice, product.currency)}</p>
             {hasDiscount && !flash && (
