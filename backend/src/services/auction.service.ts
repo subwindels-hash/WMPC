@@ -1688,8 +1688,14 @@ export async function finalizeWinnerPurchase(
   // Nothing here moves money. The order is created through the existing
   // order service, which re-verifies the auction linkage against the
   // committed winner row before it prices anything.
+  //
+  // A double-clicked "Pay" is two transactions racing on
+  // `orders.idempotency_key` (and `orders.auction_winner_id`). The loser hits
+  // a unique violation — correct, because it must not create a second order —
+  // but a 500 is the wrong answer for a customer who simply clicked twice.
+  // The loser re-reads the winner the winner-of-the-race just stamped.
   // ------------------------------------------------------------------
-  const prepared = await withTenantContext(getServiceContext('auction.service'), async (tx) => {
+  const phaseOne = () => withTenantContext(getServiceContext('auction.service'), async (tx) => {
     const auction = await tx.auction.findUnique({
       where: { id: auctionId },
       include: {
@@ -1774,7 +1780,29 @@ export async function finalizeWinnerPurchase(
     return { winner, auction, order, createdOrder: true };
   });
 
-  const { winner, auction, order } = prepared as { winner: any; auction: any; order: any; createdOrder: boolean };
+  let prepared: { winner: any; auction: any; order: any; createdOrder: boolean };
+  try {
+    prepared = await phaseOne();
+  } catch (e) {
+    if ((e as { code?: string }).code !== 'P2002') throw e;
+    // The concurrent request committed the order (and stamped `order_id`).
+    const recovered = await withTenantContext(getServiceContext('auction.service'), async (tx) => {
+      const auction = await tx.auction.findUnique({
+        where: { id: auctionId },
+        include: { winners: { orderBy: { id: 'desc' } } },
+      });
+      if (!auction) throw createError(404, 'AUCTION_NOT_FOUND', 'Auction not found');
+      const winner = auction.winners.find((w: any) => w.status === 'PENDING_PAYMENT' && w.bidder_id === winnerUserId)
+        ?? auction.winners.find((w: any) => w.bidder_id === winnerUserId);
+      if (!winner?.order_id) return null;
+      const order = await tx.order.findUnique({ where: { id: winner.order_id }, include: { items: true } });
+      return order ? { winner, auction, order } : null;
+    });
+    if (!recovered) throw e; // a genuine conflict we cannot resolve as a replay
+    prepared = { ...recovered, createdOrder: false };
+  }
+
+  const { winner, auction, order } = prepared;
 
   // Already settled — a retried click or a refreshed page.
   if (order.status === 'PAID') {

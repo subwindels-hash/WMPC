@@ -73,6 +73,13 @@ request returns the same order instead of creating a second one. `order_id @uniq
 on `auction_winners` and `auction_winner_id @unique` on `orders` back that up at the
 schema level.
 
+**Concurrent** double-clicks are the harder case: two transactions both read
+`winner.order_id = null`, both try to insert, and one loses on a unique constraint.
+The loser is not an error — it re-reads its own winning attempt, picks up the
+`order_id` the winner of the race just stamped, and returns that order with
+`createdOrder: false`. Only a failure that cannot be resolved that way (no order on
+the attempt) is rethrown. A customer who clicked twice sees one order either way.
+
 ## 4. What the customer is charged
 
 ```

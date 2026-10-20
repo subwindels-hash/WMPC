@@ -341,7 +341,7 @@ describe('module 8 phase 3 — catalog/vendor/logistics specifics', () => {
 });
 
 describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
-  it('total adoption census: 1048 withTenantContext(getServiceContext) wrappers across src/services', () => {
+  it('total adoption census: 1049 withTenantContext(getServiceContext) wrappers across src/services', () => {
     // 870 as of phase 4; -2 since module 10 (2026-08-12): storefront
     // activateHomepage/updateHomepageConfig moved from the tenant-ambient
     // getServiceContext wrapper to the explicit homepagePlatformContext()
@@ -494,7 +494,11 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // unchanged. finalizeWinnerPurchase verifies the settled order and resolves
     // the payer's email for the gateway initialization — both are scoped reads,
     // added only after the order transaction had already committed.
-    expect(spans).toBe(1048);
+    // Re-pinned 2026-10-20 (auction double-click replay): 1048 -> 1049 spans,
+    // files unchanged. finalizeWinnerPurchase's P2002 recovery re-reads the
+    // winning attempt under its own tenant-scoped transaction instead of
+    // trusting the rolled-back first attempt.
+    expect(spans).toBe(1049);
     expect(files).toBe(230);
   });
 

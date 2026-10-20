@@ -745,6 +745,18 @@ describe('public auction view (spec §3)', () => {
     expect((r.config as never as Record<string, unknown>).evil_key).toBeUndefined();
   });
 
+  it('treats a double-clicked "Pay" as a replay, not a 500', () => {
+    // Two concurrent /pay calls race on orders.idempotency_key and
+    // orders.auction_winner_id. The loser must return the committed order.
+    const src = fs.readFileSync(path.resolve(__dirname, '../src/services/auction.service.ts'), 'utf8');
+    const finalize = src.slice(src.indexOf('export async function finalizeWinnerPurchase'), src.indexOf('export async function reconcileAuctionOrderPayment'));
+    expect(finalize).toContain("if ((e as { code?: string }).code !== 'P2002') throw e;");
+    expect(finalize).toContain('createdOrder: false');
+    // Recovery must be scoped to the caller's own winning attempt.
+    expect(finalize).toContain('w.bidder_id === winnerUserId');
+    expect(finalize).toContain('if (!recovered) throw e;');
+  });
+
   it('never broadcasts an account id into the public auction room', () => {
     const src = fs.readFileSync(path.resolve(__dirname, '../src/services/auction.service.ts'), 'utf8');
     // `offeredTo: nextBid.bidder_id` leaked the next bidder's users.id to every
