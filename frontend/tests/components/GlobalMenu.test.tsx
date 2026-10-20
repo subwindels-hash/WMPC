@@ -75,14 +75,18 @@ describe('global site navigation disclosure', () => {
     expect(container.querySelector('a[href="/wallet"]')).toBeNull();
   });
 
-  it('renders the disclosure on an opaque dark surface so every link stays readable', async () => {
-    render(<GlobalMenu />);
+  it('renders the menu and mega-menu disclosure on the opaque Amazon footer palette so every link stays readable', async () => {
+    const { container } = render(<GlobalMenu />);
+    expect(container.firstElementChild).toHaveClass('bg-[#232F3E]');
+    expect(container.querySelector('.bg-\\[\\#131A22\\]')).not.toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Open menu' }));
     const navigation = screen.getByRole('navigation', { name: 'All marketplace pages' });
     // `bg-slate-950/98` is not in Tailwind's opacity scale, so it emitted no
     // CSS at all and the panel was transparent over light page sections.
-    expect(navigation).toHaveClass('bg-slate-950');
+    expect(navigation).toHaveClass('bg-[#232F3E]');
     expect(navigation.className).not.toMatch(/\/98\b/);
+    expect(navigation.querySelector('.bg-\\[\\#37475A\\]')).not.toBeNull();
+    expect(navigation.querySelector('.bg-\\[\\#131A22\\]')).not.toBeNull();
   });
 
   it('has valid WCAG A/AA structure when the full navigation is open', async () => {

@@ -28,13 +28,13 @@ function CurrencySelector() {
   }, []);
   return (
     <div className="relative" ref={ref}>
-      <button onClick={() => setOpen(value => !value)} aria-expanded={open} aria-label={`Currency: ${code}`} className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold text-slate-500 hover:text-primary-700">
+      <button onClick={() => setOpen(value => !value)} aria-expanded={open} aria-label={`Currency: ${code}`} className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold text-[#DDDDDD] hover:bg-[#37475A] hover:text-white">
         {code}<MarketplaceIcon name="chevronDown" className="h-3 w-3" />
       </button>
       {open && (
-        <div className="absolute right-0 top-full z-[90] mt-1 max-h-64 w-36 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xl">
+        <div className="absolute right-0 top-full z-[90] mt-1 max-h-64 w-36 overflow-y-auto rounded-xl border border-[#3a4553] bg-[#232F3E] p-1.5 shadow-2xl">
           {CURRENCIES.map(currency => (
-            <button key={currency.code} onClick={() => { saveCurrency(currency.code); setOpen(false); }} className={`flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-[11px] font-semibold ${currency.code === code ? 'bg-primary-50 text-primary-700' : 'text-slate-700 hover:bg-slate-50'}`}>
+            <button key={currency.code} onClick={() => { saveCurrency(currency.code); setOpen(false); }} className={`flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-[11px] font-semibold ${currency.code === code ? 'bg-[#37475A] text-white' : 'text-[#DDDDDD] hover:bg-[#37475A]/70 hover:text-white'}`}>
               <span>{currency.symbol}</span>
               <span>{currency.code}</span>
             </button>
@@ -59,13 +59,14 @@ function LanguageSelector() {
   const current = LANGUAGES.find(language => language.code === code)?.label ?? 'English';
   return (
     <div className="relative" ref={ref}>
-      <button onClick={() => setOpen(value => !value)} aria-expanded={open} aria-label={`Language: ${current}`} className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold text-slate-500 hover:text-primary-700">
-        🌐 {current}<MarketplaceIcon name="chevronDown" className="h-3 w-3" />
+      <button onClick={() => setOpen(value => !value)} aria-expanded={open} aria-label={`Language: ${current}`} className="flex items-center gap-1.5 rounded px-1.5 py-0.5 text-[11px] font-semibold text-[#DDDDDD] hover:bg-[#37475A] hover:text-white">
+        <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.35" className="h-3.5 w-3.5 shrink-0 text-[#CCCCCC]"><circle cx="8" cy="8" r="6.25" /><ellipse cx="8" cy="8" rx="3" ry="6.25" /><path d="M2 6h12M2 10h12" /></svg>
+        {current}<MarketplaceIcon name="chevronDown" className="h-3 w-3" />
       </button>
       {open && (
-        <div className="absolute right-0 top-full z-[90] mt-1 w-40 rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xl">
+        <div className="absolute right-0 top-full z-[90] mt-1 w-40 rounded-xl border border-[#3a4553] bg-[#232F3E] p-1.5 shadow-2xl">
           {LANGUAGES.map(language => (
-            <button key={language.code} onClick={() => { saveLanguage(language.code); setOpen(false); }} className={`block w-full rounded-lg px-3 py-1.5 text-left text-[11px] font-semibold ${language.code === code ? 'bg-primary-50 text-primary-700' : 'text-slate-700 hover:bg-slate-50'}`}>{language.label}</button>
+            <button key={language.code} onClick={() => { saveLanguage(language.code); setOpen(false); }} className={`block w-full rounded-lg px-3 py-1.5 text-left text-[11px] font-semibold ${language.code === code ? 'bg-[#37475A] text-white' : 'text-[#DDDDDD] hover:bg-[#37475A]/70 hover:text-white'}`}>{language.label}</button>
           ))}
         </div>
       )}
@@ -76,22 +77,22 @@ function LanguageSelector() {
 export function UtilityBar() {
   useEffect(() => { initCurrencyRates(); }, []);
   return (
-    <div className="hidden border-b border-neutral-100 bg-[#fafafa] text-[11px] font-semibold text-slate-500 lg:block">
+    <div className="hidden border-b border-[#3a4553] bg-[#131A22] text-[11px] font-semibold text-[#DDDDDD] lg:block">
       <div className="mx-auto flex h-8 max-w-[1360px] items-center justify-between px-5 xl:px-8">
         <div className="flex items-center gap-4">
-          <span className="text-slate-600">Source smarter. Grow together.</span>
-          <span className="h-3 w-px bg-slate-200" />
+          <span className="text-[#CCCCCC]">Source smarter. Grow together.</span>
+          <span className="h-3 w-px bg-[#3a4553]" />
           {[['Sell on WMPC', '/vendor'], ['Business Solutions', '/b2b']].map(([label, href]) => (
-            <Link key={label} href={href} className="transition hover:text-primary-700">{label}</Link>
+            <Link key={label} href={href} className="transition hover:text-white hover:underline">{label}</Link>
           ))}
         </div>
         <div className="flex items-center gap-3">
-          <Link href="/customer-care" className="transition hover:text-primary-700">Help Center</Link>
-          <Link href="/orders" className="transition hover:text-primary-700">Track Order</Link>
+          <Link href="/customer-care" className="transition hover:text-white hover:underline">Help Center</Link>
+          <Link href="/orders" className="transition hover:text-white hover:underline">Track Order</Link>
           <LanguageSelector />
           <CurrencySelector />
-          <Link href="/profile" className="flex items-center gap-1 transition hover:text-primary-700"><MarketplaceIcon name="pin" className="h-3.5 w-3.5" />Delivery preferences</Link>
-          <Link href="/app-store" className="transition hover:text-primary-700">Download App</Link>
+          <Link href="/profile" className="flex items-center gap-1 transition hover:text-white hover:underline"><MarketplaceIcon name="pin" className="h-3.5 w-3.5" />Delivery preferences</Link>
+          <Link href="/app-store" className="transition hover:text-white hover:underline">Download App</Link>
         </div>
       </div>
     </div>

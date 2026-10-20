@@ -139,24 +139,24 @@ export function MobileChristmasMenu({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="fixed inset-0 z-[90] lg:hidden" role="dialog" aria-modal="true" aria-label="Christmas marketplace menu">
-      <button aria-label="Close menu" onClick={onClose} className="absolute inset-0 h-full w-full bg-slate-950/55 backdrop-blur-sm" />
-      <div className="absolute inset-y-0 left-0 w-[86vw] max-w-sm overflow-y-auto bg-white pb-16 shadow-2xl">
-        <div className="flex items-center justify-between bg-gradient-to-r from-[#c1121f] to-[#14532d] px-4 py-4 text-white">
+      <button aria-label="Close menu" onClick={onClose} className="absolute inset-0 h-full w-full bg-[#131A22]/60 backdrop-blur-sm" />
+      <div className="absolute inset-y-0 left-0 w-[86vw] max-w-sm overflow-y-auto border-r border-[#3a4553] bg-[#232F3E] pb-16 text-[#DDDDDD] shadow-2xl">
+        <div className="flex items-center justify-between border-b border-[#3a4553] bg-[#131A22] px-4 py-4 text-white">
           <strong className="text-sm font-black">🎄 WMPC Christmas</strong>
-          <button onClick={onClose} aria-label="Close menu" className="flex h-9 w-9 items-center justify-center rounded-full bg-white/20"><MarketplaceIcon name="close" className="h-4 w-4" /></button>
+          <button onClick={onClose} aria-label="Close menu" className="flex h-9 w-9 items-center justify-center rounded-full bg-[#37475A] text-white transition-colors hover:bg-[#485769]"><MarketplaceIcon name="close" className="h-4 w-4" /></button>
         </div>
         <div className="grid grid-cols-2 gap-1.5 p-3">
           {MENU_LINKS.filter(link => isAuthenticated || !isAuthOnlyHref(link.href)).map(link => (
-            <Link key={link.label} href={link.href} onClick={onClose} className="flex items-center gap-2.5 rounded-xl px-3 py-3 text-[11px] font-bold text-slate-700 transition hover:bg-red-50 hover:text-[#c1121f]">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-red-50 text-[#c1121f]">
+            <Link key={link.label} href={link.href} onClick={onClose} className="flex items-center gap-2.5 rounded-xl px-3 py-3 text-[11px] font-bold text-[#DDDDDD] transition hover:bg-[#37475A] hover:text-white">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#37475A] text-white">
                 {link.festive ? <span aria-hidden="true">{link.festive}</span> : <MarketplaceIcon name={link.icon} className="h-4 w-4" />}
               </span>
               <span className="min-w-0 truncate">{link.label}</span>
             </Link>
           ))}
         </div>
-        <Link href="/live" onClick={onClose} className="mx-3 mt-2 flex items-center justify-center gap-2 rounded-xl bg-[#c1121f] px-4 py-3 text-xs font-black text-white">
-          <span className="h-2 w-2 animate-pulse rounded-full bg-white motion-reduce:animate-none" />LIVE CHRISTMAS SHOPPING
+        <Link href="/live" onClick={onClose} className="mx-3 mt-2 flex items-center justify-center gap-2 rounded-xl border border-[#848688] bg-[#37475A] px-4 py-3 text-xs font-black text-white transition-colors hover:bg-[#485769]">
+          <span className="h-2 w-2 animate-pulse rounded-full bg-rose-400 motion-reduce:animate-none" />LIVE CHRISTMAS SHOPPING
         </Link>
       </div>
     </div>
@@ -194,11 +194,11 @@ export default function MobileChristmasNav({
       {menuOpen && <MobileChristmasMenu onClose={onMenuClose} />}
       {categoriesOpen && (
         <div className="fixed inset-0 z-[90] lg:hidden" role="dialog" aria-modal="true" aria-label="All categories">
-          <button aria-label="Close categories" onClick={() => setCategoriesOpen(false)} className="absolute inset-0 h-full w-full bg-slate-950/55 backdrop-blur-sm" />
-          <div className="absolute inset-x-0 bottom-0 max-h-[75vh] overflow-y-auto rounded-t-3xl bg-white pb-[calc(4.5rem+env(safe-area-inset-bottom))] shadow-2xl">
-            <div className="sticky top-0 flex items-center justify-between bg-gradient-to-r from-[#c1121f] to-[#14532d] px-4 py-3.5 text-white">
+          <button aria-label="Close categories" onClick={() => setCategoriesOpen(false)} className="absolute inset-0 h-full w-full bg-[#131A22]/60 backdrop-blur-sm" />
+          <div className="absolute inset-x-0 bottom-0 max-h-[75vh] overflow-y-auto rounded-t-3xl border-t border-[#3a4553] bg-[#232F3E] pb-[calc(4.5rem+env(safe-area-inset-bottom))] text-[#DDDDDD] shadow-2xl">
+            <div className="sticky top-0 flex items-center justify-between border-b border-[#3a4553] bg-[#131A22] px-4 py-3.5 text-white">
               <strong className="text-sm font-black">🎁 All Categories</strong>
-              <button onClick={() => setCategoriesOpen(false)} aria-label="Close categories" className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20"><MarketplaceIcon name="close" className="h-4 w-4" /></button>
+              <button onClick={() => setCategoriesOpen(false)} aria-label="Close categories" className="flex h-8 w-8 items-center justify-center rounded-full bg-[#37475A] text-white transition-colors hover:bg-[#485769]"><MarketplaceIcon name="close" className="h-4 w-4" /></button>
             </div>
             <div className="grid grid-cols-3 gap-1.5 p-3">
               {categories.map(category => (
@@ -206,9 +206,9 @@ export default function MobileChristmasNav({
                   key={category.id}
                   href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`}
                   onClick={() => setCategoriesOpen(false)}
-                  className="flex min-w-0 flex-col items-center gap-1.5 rounded-2xl px-2 py-3 text-center text-[10px] font-bold text-slate-700 transition hover:bg-red-50 hover:text-[#c1121f]"
+                  className="flex min-w-0 flex-col items-center gap-1.5 rounded-2xl px-2 py-3 text-center text-[10px] font-bold text-[#DDDDDD] transition hover:bg-[#37475A] hover:text-white"
                 >
-                  <span className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-red-50 to-emerald-50 text-xl ring-1 ring-red-100" aria-hidden="true">{category.icon || '🎁'}</span>
+                  <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#37475A] text-xl text-white" aria-hidden="true">{category.icon || '🎁'}</span>
                   <span className="w-full truncate">{category.name}</span>
                 </Link>
               ))}
@@ -217,7 +217,7 @@ export default function MobileChristmasNav({
         </div>
       )}
 
-      <nav aria-label="Mobile primary navigation" className="fixed inset-x-0 bottom-0 z-[86] border-t-2 border-[#c1121f]/25 bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(124,10,20,0.14)] lg:hidden">
+      <nav aria-label="Mobile primary navigation" className="fixed inset-x-0 bottom-0 z-[86] border-t border-[#3a4553] bg-[#232F3E] pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(19,26,34,0.28)] lg:hidden">
         <div className="grid h-16 grid-cols-6">
           {items.map(item => {
             const active = item.key === 'categories' ? categoriesOpen
@@ -229,12 +229,12 @@ export default function MobileChristmasNav({
               <span className="relative">
                 <MarketplaceIcon name={item.icon} className="h-5 w-5" />
                 {item.key === 'cart' && count > 0 && (
-                  <span className="absolute -right-2.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#c1121f] px-1 text-[8px] font-black text-white">{count > 99 ? '99+' : count}</span>
+                  <span className="absolute -right-2.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-700 px-1 text-[8px] font-black text-white">{count > 99 ? '99+' : count}</span>
                 )}
-                {item.key === 'live' && <span className="absolute -right-1.5 -top-1 h-2 w-2 animate-pulse rounded-full bg-[#c1121f] ring-2 ring-white motion-reduce:animate-none" />}
+                {item.key === 'live' && <span className="absolute -right-1.5 -top-1 h-2 w-2 animate-pulse rounded-full bg-rose-500 ring-2 ring-[#232F3E] motion-reduce:animate-none" />}
               </span>
             );
-            const className = `flex flex-col items-center justify-center gap-0.5 text-[9px] font-bold ${active ? 'text-[#c1121f]' : 'text-slate-500'}`;
+            const className = `flex flex-col items-center justify-center gap-0.5 text-[9px] font-bold transition-colors ${active ? 'bg-[#37475A]/60 text-white' : 'text-[#CCCCCC] hover:text-white'}`;
 
             if (item.key === 'categories') return <button key={item.key} onClick={() => setCategoriesOpen(value => !value)} aria-expanded={categoriesOpen} className={className}>{badge}<span>{item.label}</span></button>;
             if (item.key === 'search') return <button key={item.key} onClick={onSearchOpen} aria-label="Open search" className={className}>{badge}<span>{item.label}</span></button>;

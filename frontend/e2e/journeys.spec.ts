@@ -346,9 +346,10 @@ test.describe('global navigation and private wallet boundaries', () => {
         }
         if (template === 'B2B' && width >= 1024) {
           // B2B uses its dedicated desktop navigation rather than the global
-          // mega-menu; keep the intended destinations visible there.
+          // mega-menu; keep the intended destinations and footer palette visible there.
           const navigation = page.getByRole('navigation', { name: 'Primary marketplace navigation' });
           await expect(navigation).toBeVisible();
+          expect(await navigation.evaluate(element => getComputedStyle(element).backgroundColor)).toBe('rgb(35, 47, 62)');
           await expect(navigation.locator('a[href="/services"]')).toHaveCount(1);
           await expect(navigation.locator('a[href="/all-pages"]')).toHaveCount(1);
         } else if (template === 'B2B') {
@@ -360,7 +361,7 @@ test.describe('global navigation and private wallet boundaries', () => {
           await expect(menu.getByRole('link', { name: 'Services', exact: true })).toHaveAttribute('href', '/services');
           await expect(menu.getByRole('link', { name: 'All pages', exact: true })).toHaveAttribute('href', '/all-pages');
           const menuSurface = await menu.locator('div.absolute.inset-y-0.left-0').evaluate(element => getComputedStyle(element).backgroundColor);
-          expect(menuSurface).toBe('rgb(255, 255, 255)');
+          expect(menuSurface).toBe('rgb(35, 47, 62)');
           await page.keyboard.press('Escape');
           await expect(menu).toBeHidden();
         } else {
@@ -371,11 +372,9 @@ test.describe('global navigation and private wallet boundaries', () => {
           await trigger.click();
           const menu = page.getByRole('navigation', { name: 'All marketplace pages' });
           await expect(menu).toBeVisible();
-          // The mega-menu must paint its own opaque surface. A transparent panel
-          // leaves light menu text on the light page behind it (invisible links).
+          // Both the menu bar and mega-menu panel use the opaque Amazon footer surface (#232F3E).
           const menuSurface = await menu.evaluate(element => getComputedStyle(element).backgroundColor);
-          expect(menuSurface).not.toBe('rgba(0, 0, 0, 0)');
-          expect(menuSurface).not.toBe('transparent');
+          expect(menuSurface).toBe('rgb(35, 47, 62)');
           await expect(menu.locator('a[href="/services"]')).toHaveCount(1);
           await expect(menu.locator('a[href="/all-pages"]')).toHaveCount(1);
           await page.keyboard.press('Escape');
@@ -538,8 +537,8 @@ test.describe('global navigation and private wallet boundaries', () => {
     const signOut = page.getByRole('button', { name: 'Sign Out', exact: true });
     await expect(signOut).toBeVisible();
     await signOut.click();
-    await expect.poll(() => page.evaluate(() => localStorage.getItem('wmpc_access_token'))).toBeNull();
     await expect(page).toHaveURL(/\/portal$/, { timeout: 60_000 });
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('wmpc_access_token'))).toBeNull();
     await expect(page.locator('a[href="/wallet"]')).toHaveCount(0);
   });
 
