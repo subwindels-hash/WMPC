@@ -28,7 +28,13 @@ export interface AuctionBidView {
   id: number;
   amount: number;
   accepted_at: string;
+  /**
+   * The schema enum is only ACTIVE | OUTBID | CANCELLED: "won" is derived from
+   * the auction + winner rows, never from a bid status.
+   */
   status: 'ACTIVE' | 'OUTBID' | 'CANCELLED';
+  /** True when this row is the bid that won the auction (derived, not a status). */
+  is_winning_bid?: boolean;
   display_name: string;
 }
 

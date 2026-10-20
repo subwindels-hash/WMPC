@@ -149,8 +149,9 @@ BEGIN; SELECT * FROM auctions WHERE id = 1 FOR UPDATE; -- must block
 Recommended staging drill before launch:
 
 1. 30 concurrent `POST /bids` at the same amount from distinct users;
-2. assert exactly one `ACTIVE` bid, one `WINNING`/`WON` bid, `bid_count = 30` only if
-   all were valid, and no HTTP 500s;
+2. assert exactly one `ACTIVE` bid (the leader), every other bid `OUTBID`,
+   `current_bid_id` pointing at that `ACTIVE` row, `bid_count` equal to the number of
+   accepted bids, and no HTTP 500s;
 3. kill the process mid-transaction and confirm no partial state remains.
 
 ## 8. Performance notes

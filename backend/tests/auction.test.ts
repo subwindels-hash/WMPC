@@ -596,6 +596,65 @@ describe('public auction view (spec §3)', () => {
     expect(asOutsider.my_bid_status).toBeNull();
   });
 
+  it('never demotes the bid it just accepted', () => {
+    // Regression: the OUTBID sweep used to match every ACTIVE row, including
+    // the row created two statements earlier, so `current_bid_id` pointed at
+    // an OUTBID bid and every view called the leader "outbid".
+    const src = fs.readFileSync(path.resolve(__dirname, '../src/services/auction.service.ts'), 'utf8');
+    const bidPath = src.slice(src.indexOf('export async function placeBid'), src.indexOf('export async function buyNow'));
+    expect(bidPath).toContain("where: { auction_id: auctionId, status: 'ACTIVE', id: { not: bid.id } }");
+  });
+
+  it('scopes an idempotency key to the auction it was used on', () => {
+    const src = fs.readFileSync(path.resolve(__dirname, '../src/services/auction.service.ts'), 'utf8');
+    expect(src).toContain('if (existing.auction_id !== auctionId)');
+    expect(src).toContain("createError(409, 'AUCTION_BID_REPLAY'");
+  });
+
+  it('has no same-amount shortcut that reports an unplaced bid as accepted', () => {
+    const src = fs.readFileSync(path.resolve(__dirname, '../src/services/auction.service.ts'), 'utf8');
+    // Eligibility is the single authority: a repeat of the leading amount is
+    // rejected by the minimum-next-bid rule, not silently "accepted".
+    expect(src).not.toContain('const dupe = await tx.auctionBid.findFirst');
+  });
+
+  it('derives the winning bid for the UI instead of a non-existent status', () => {
+    const src = fs.readFileSync(path.resolve(__dirname, '../src/services/auction.service.ts'), 'utf8');
+    expect(src).toContain('is_winning_bid: auction.winner_bid_id != null && auction.winner_bid_id === b.id');
+    const view = decorateAuctionView(
+      {
+        ...auction({ current_price: 52_000, current_bid_id: 7, winner_bid_id: 7, status: 'ENDED_AWAITING_PAYMENT' }),
+        product,
+        bids: [
+          { id: 7, amount: '52000.00', accepted_at: NOW, status: 'ACTIVE', bidder: { first_name: 'Chidi', last_name: 'Okafor' } },
+          { id: 6, amount: '51000.00', accepted_at: NOW, status: 'OUTBID', bidder: { first_name: 'Ada', last_name: 'Eze' } },
+        ],
+        winners: [],
+        watchers: [],
+      },
+      1,
+      NOW
+    );
+    expect(view.bid_history[0].is_winning_bid).toBe(true);
+    expect(view.bid_history[1].is_winning_bid).toBe(false);
+    expect(view.bid_history[0].display_name).toMatch(/\*/);
+    expect(view.bid_history[0].bidder_id).toBeUndefined();
+  });
+
+  it('keeps the bid-status enum to three values and expresses "won" elsewhere', () => {
+    // The winning bid stays ACTIVE; "this auction was won" lives on
+    // auction_winners + auctions.status. Widening the enum would mean an
+    // ALTER TYPE migration for a purely cosmetic field.
+    const schemaSrc = fs.readFileSync(path.resolve(__dirname, '../prisma/schema.prisma'), 'utf8');
+    const enumBlock = schemaSrc.match(/enum AuctionBidStatus \{([\s\S]*?)\n\}/);
+    expect(enumBlock).toBeTruthy();
+    const values = enumBlock![1]
+      .split('\n')
+      .map((l) => l.trim().split(/\s+/)[0])
+      .filter((l) => l && !l.startsWith('//'));
+    expect(values).toEqual(['ACTIVE', 'OUTBID', 'CANCELLED']);
+  });
+
   it('never exposes the winner\'s account id, only a scoped is_mine flag', () => {
     const winnerRow = { id: 1, bidder_id: 999, final_amount: '52000.00', status: 'PENDING_PAYMENT', payment_deadline: NOW, order_id: 12 };
     const asStranger = decorateAuctionView(

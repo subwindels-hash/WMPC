@@ -71,7 +71,8 @@ masked bids, `payment_deadline`, and (for the winner) `winner` with the order id
     "…": "as above",
     "is_watching": true,
     "bid_history": [{ "id": 3, "amount": 50000, "display_name": "A*** B***",
-                      "accepted_at": "…", "status": "ACTIVE" }],
+                      "accepted_at": "…", "status": "ACTIVE",
+                      "is_winning_bid": true }],
     "winner": { "id": 1, "status": "PENDING_PAYMENT", "final_amount": 50000,
                 "payment_deadline": "2026-10-23T18:00:00.000Z",
                 "order_id": null, "is_mine": true }
@@ -81,6 +82,10 @@ masked bids, `payment_deadline`, and (for the winner) `winner` with the order id
 
 `winner` never contains `bidder_id`. Identity is scoped to the caller as `is_mine`,
 so no account id ever leaves the server.
+
+`bid_history[].status` is one of `ACTIVE | OUTBID | CANCELLED` — the schema enum has no
+`WON` (see `02-data-model-and-migrations.md` §1). "This bid won" is the derived
+`is_winning_bid` flag, computed from `auctions.winner_bid_id`.
 
 ### `GET /auctions/product/:productId`
 

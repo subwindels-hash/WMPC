@@ -7,14 +7,21 @@ enum AuctionMode       { AUCTION  BUY_NOW  AUCTION_WITH_BUY_NOW }
 enum AuctionStatus     { DRAFT SCHEDULED ACTIVE ENDING ENDED_AWAITING_PAYMENT
                          PAYMENT_PENDING SOLD ENDED_NO_BIDS ENDED_RESERVE_NOT_MET
                          WINNER_PAYMENT_EXPIRED UNSOLD CANCELLED DISPUTED }
-enum AuctionBidStatus  { ACTIVE OUTBID WINNING WON LOST EXPIRED CANCELLED }
+enum AuctionBidStatus  { ACTIVE OUTBID CANCELLED }
 enum AuctionWinnerStatus { PENDING_PAYMENT PAID EXPIRED CANCELLED }
 ```
 
 `AuctionBidStatus` records *that bidder's* position at a point in time. A bid is
 `ACTIVE` while it leads an open auction, `OUTBID` the moment a higher valid bid lands
-(same transaction), `WON` once the auction closes in its favour. Bids are never
-deleted and never have their `amount` changed.
+(same transaction), and `CANCELLED` only through the audited admin dispute process.
+Bids are never deleted and never have their `amount` changed.
+
+There is deliberately **no `WON`/`LOST` bid status**: "this auction was won by this
+bid" is already recorded twice, more authoritatively, on `auction_winners.winning_bid_id`
+and `auctions.winner_bid_id`. Duplicating it as a mutable bid status would add a
+second source of truth (and an `ALTER TYPE` migration) for no gain; the winning bid
+simply stays `ACTIVE` after close. `listMyBids` derives each bidder's outcome from the
+auction + winner rows instead.
 
 ## 2. Models (abridged)
 

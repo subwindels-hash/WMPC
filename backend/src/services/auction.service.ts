@@ -904,11 +904,14 @@ export function decorateAuctionView(
     my_bid_status: myBidStatus,
     winner,
     // Privacy-masked bid history: display names only, no PII.
+    // `is_winning_bid` is derived from the auction row rather than a bid
+    // status, because the enum has no WON value (see docs 02 §1).
     bid_history: (auction.bids ?? []).map((b: any) => ({
       id: b.id,
       amount: n2(b.amount),
       accepted_at: b.accepted_at,
       status: b.status,
+      is_winning_bid: auction.winner_bid_id != null && auction.winner_bid_id === b.id,
       display_name: maskDisplayName(b.bidder?.first_name, b.bidder?.last_name),
     })),
     bids: undefined,
@@ -1006,6 +1009,12 @@ export async function placeBid(
       tx.auctionBid.findUnique({ where: { idempotency_key: meta.idempotencyKey } })
     );
     if (existing) {
+      // A key belongs to one bid. Reusing it against a different auction is a
+      // client bug, not a replay — returning the other auction's bid would
+      // report a bid that was never placed here.
+      if (existing.auction_id !== auctionId) {
+        throw createError(409, 'AUCTION_BID_REPLAY', 'This idempotency key was already used for a different auction');
+      }
       const auction = await withTenantContext(auctionPlatformContext(), (tx) =>
         tx.auction.findUnique({ where: { id: existing.auction_id } })
       );
@@ -1100,27 +1109,11 @@ export async function placeBid(
       throw createError(429, 'AUCTION_BID_RATE_LIMITED', 'Too many bids in a minute — slow down and try again');
     }
 
-    // Duplicate-effort guard: the exact same amount from the same
-    // bidder inside the same minute is a replay/dup, not a new bid.
-    const dupe = await tx.auctionBid.findFirst({
-      where: { auction_id: auctionId, bidder_id: bidderId, amount: amount, accepted_at: { gte: minuteAgo } },
-    });
-    if (dupe) {
-      return {
-        accepted: true,
-        bid: dupe,
-        auction: {
-          id: auction.id,
-          current_price: n2(auction.current_price ?? 0),
-          ends_at: auction.ends_at,
-          status: auction.status,
-          minimum_next_bid: minimumNextBid(auction),
-        },
-        extended: false,
-        outbidUserId: null,
-        newLeader: auction.current_bid_id === dupe.id,
-      } as PlaceBidResult;
-    }
+    // No "same amount twice" shortcut here: a repeat of a leading bid is
+    // already rejected by `evaluateBidEligibility` (the minimum next bid is
+    // strictly higher), and a resubmission of *someone else's* old amount is
+    // a real bid. Silently answering `accepted: true` with a stale row would
+    // report a bid that this request never placed.
 
     // Fraud signals — evaluated, recorded as evidence; only the
     // hard self-bid rule blocks. Proportionate per spec §13.
@@ -1183,9 +1176,13 @@ export async function placeBid(
     });
 
     // Demote the previous leader (immutable history — status flip only).
+    // `id: { not: bid.id }` is essential: without it this update also flips
+    // the bid that was created two statements ago, leaving `current_bid_id`
+    // pointing at an OUTBID row and every later view calling the leader
+    // "outbid".
     if (previousLeader && previousLeader.id !== bid.id) {
       await tx.auctionBid.updateMany({
-        where: { auction_id: auctionId, status: 'ACTIVE' },
+        where: { auction_id: auctionId, status: 'ACTIVE', id: { not: bid.id } },
         data: { status: 'OUTBID' },
       });
       outbidTarget = previousLeader.bidder_id;
@@ -1522,6 +1519,10 @@ export async function closeAuction(auctionId: number): Promise<CloseAuctionResul
       where: { auction_id: auctionId, status: 'ACTIVE', id: { not: winning!.id } },
       data: { status: 'OUTBID' },
     });
+    // Re-assert the winner as ACTIVE. The sweep above now excludes it, so this
+    // is a belt-and-braces guard rather than the primary mechanism: the enum is
+    // deliberately only ACTIVE/OUTBID/CANCELLED, and "won" is expressed by the
+    // winner row + auction status, not by mutating the immutable bid record.
     await tx.auctionBid.updateMany({
       where: { id: winning!.id },
       data: { status: 'ACTIVE' },

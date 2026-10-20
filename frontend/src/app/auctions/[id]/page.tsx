@@ -619,7 +619,17 @@ export default function AuctionDetailPage() {
                     <td className="px-4 py-2.5">{bid.display_name}</td>
                     <td className="px-4 py-2.5 font-medium">{formatNaira(bid.amount)}</td>
                     <td className="px-4 py-2.5">{formatLocalDateTime(bid.accepted_at)}</td>
-                    <td className="px-4 py-2.5">{bid.status === 'ACTIVE' ? 'Highest' : 'Outbid'}</td>
+                    <td className="px-4 py-2.5">
+                      {bid.status === 'CANCELLED' ? (
+                        'Void'
+                      ) : bid.is_winning_bid ? (
+                        <span className="font-medium text-emerald-700">Won</span>
+                      ) : bid.status === 'ACTIVE' && auction.is_open ? (
+                        'Highest'
+                      ) : (
+                        'Outbid'
+                      )}
+                    </td>
                   </tr>
                 ))
               )}

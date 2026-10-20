@@ -1,6 +1,6 @@
 # WMPC — Product Bidding & Highest-Bidder-Win Auctions (Session 37)
 
-**Status: implemented in code, exercised by 165 unit/contract tests. Not staging-certified.**
+**Status: implemented in code, exercised by 170 unit/contract tests. Not staging-certified.**
 See §12 *Limitations* before describing this as production-ready.
 
 The auction module lets a WMPC vendor list a product as an auction, lets customers
@@ -317,7 +317,7 @@ existing `FraudAlert` queue. Nothing is auto-cancelled on a signal alone.
 
 ## 11. Tests
 
-`backend/tests/auction.test.ts` — **165 tests**, no database required (pure decision
+`backend/tests/auction.test.ts` — **170 tests**, no database required (pure decision
 contracts + schema/migration assertions). Coverage map to the spec's 22 requirements:
 
 | # | Requirement | Where |
@@ -353,7 +353,7 @@ npm --prefix backend test -- auction             # the auction suite
 npm --prefix backend test                        # full suite
 ```
 
-Current full-suite result: **2875 passed | 8 failed | 287 skipped** (6 failing files).
+Current full-suite result: **2880 passed | 8 failed | 287 skipped** (6 failing files).
 All 8 failures are pre-existing and unrelated to auctions — homepage visual assertions
 and one frontend wiring assertion — and they fail identically on the pre-auction tree
 (verified by stashing this work and re-running). Two baseline failures
