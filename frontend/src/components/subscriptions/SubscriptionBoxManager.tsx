@@ -94,9 +94,18 @@ export default function SubscriptionBoxManager() {
   };
 
   return (
-    <div className="border rounded p-4 space-y-3 bg-white">
-      <h3 className="font-semibold">Subscription Boxes</h3>
-      <div className="text-xs text-gray-500">
+    <div className="rounded-2xl border border-[#d4af37]/40 bg-white p-4 shadow-sm space-y-3">
+      <div className="flex items-center gap-2">
+        <span
+          aria-hidden="true"
+          className="inline-flex h-7 w-7 items-center justify-center rounded-full text-sm"
+          style={{ background: 'linear-gradient(135deg,#b8860b,#d4af37,#f7e084,#d4af37,#aa7f16)' }}
+        >
+          👑
+        </span>
+        <h3 className="font-semibold text-[#4a3406]">Subscription Boxes</h3>
+      </div>
+      <div className="text-xs text-gray-600">
         Curated boxes billed on a weekly, monthly, quarterly or annual cycle under one of your subscription plans.
       </div>
       {loadError && (
@@ -118,13 +127,33 @@ export default function SubscriptionBoxManager() {
           {['WEEKLY', 'MONTHLY', 'QUARTERLY', 'ANNUAL'].map(c => <option key={c} value={c}>{c}</option>)}
         </select>
         <input type="number" min="1" className="border rounded p-2 text-xs w-28" placeholder="Price (NGN)" value={price} onChange={e => setPrice(e.target.value)} required aria-label="Price in Naira" />
-        <button type="submit" disabled={creating || plans.length === 0} className="bg-black text-white px-3 py-1.5 rounded text-xs font-semibold disabled:opacity-50">
+        <button
+          type="submit"
+          disabled={creating || plans.length === 0}
+          className="rounded px-3 py-1.5 text-xs font-semibold text-[#2b1f06] disabled:opacity-50"
+          style={{
+            background:
+              'linear-gradient(135deg,#b8860b 0%,#d4af37 30%,#f7e084 55%,#d4af37 80%,#aa7f16 100%)',
+          }}
+        >
           {creating ? 'Creating…' : 'Create Box'}
         </button>
       </form>
       <div className="space-y-2">
         {boxes.map((b) => (
-          <div key={b.id} className="text-sm p-2 bg-gray-50 rounded">{b.name} — {b.billing_cycle} • {formatNaira(Number(b.price))} • Items: {(b.items ?? []).length}</div>
+          <div
+            key={b.id}
+            className="text-sm p-3 rounded-lg border border-[#d4af37]/40"
+            style={{ background: 'linear-gradient(90deg,#fffdf6,#fff8df)' }}
+          >
+            <span className="font-semibold text-[#4a3406]">{b.name}</span>
+            <span className="mx-2 text-[#d4af37]">—</span>
+            <span className="text-slate-700">{b.billing_cycle}</span>
+            <span className="mx-2 text-[#d4af37]">•</span>
+            <span className="font-semibold text-[#8a6a0a]">{formatNaira(Number(b.price))}</span>
+            <span className="mx-2 text-[#d4af37]">•</span>
+            <span className="text-slate-600">Items: {(b.items ?? []).length}</span>
+          </div>
         ))}
         {!loading && boxes.length === 0 && !loadError && <div className="text-xs text-gray-500">No boxes yet — create one above.</div>}
         {loading && <div className="text-xs text-gray-400">Loading boxes…</div>}
