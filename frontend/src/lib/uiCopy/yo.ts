@@ -341,6 +341,7 @@ Coupons\tÀwọn kúpọ̀ọ̀nù
 Flash sales\tTítà kíákíá
 Bulk product upload\tÌgbé ọjà lọ́pọ̀
 Kitchen operations\tÀwọn iṣẹ́ ilé ìdáná
+Live video studio\tYàrá fídíò láàyè
 Vendor onboarding\tÌgbàwọlé olùtà
 Low-code builder\tOlùkọ́ low-code
 ▶ Video\t▶ Fídíò

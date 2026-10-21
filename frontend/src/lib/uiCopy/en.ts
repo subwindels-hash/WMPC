@@ -369,6 +369,7 @@ export const EN_UI_COPY: readonly string[] = [
   'Flash sales',
   'Bulk product upload',
   'Kitchen operations',
+  'Live video studio',
   'Vendor onboarding',
   'Low-code builder',
   '▶ Video',

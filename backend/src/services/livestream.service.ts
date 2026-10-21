@@ -8,6 +8,7 @@ import { env } from '../config/env.js';
 import { notify } from './notification.service.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 import { authIdentityContext } from './auth.service.js';
+import { emitToRoom, streamRoom } from '../socket/index.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -171,6 +172,9 @@ export interface CreateStreamInput {
   title: string;
   description?: string;
   scheduledAt?: Date;
+  goLiveNow?: boolean;
+  streamUrl?: string;
+  recordingUrl?: string;
   isFeatured?: boolean;
   isRecorded?: boolean;
   productIds?: number[];
@@ -190,18 +194,25 @@ export async function createStream(input: CreateStreamInput) {
   );
   if (!vendor) throw createError(403, 'NOT_VENDOR', 'Only vendors can create live streams');
 
+  const goLiveImmediately =
+    input.goLiveNow !== undefined
+      ? input.goLiveNow
+      : !(input.scheduledAt && input.scheduledAt > new Date());
   const stream = await prisma.liveStream.create({
     data: withTenantId({
       vendor_id: input.vendorId,
       title: input.title,
       description: input.description,
-      scheduled_at: input.scheduledAt,
+      scheduled_at:
+        input.scheduledAt ?? (!goLiveImmediately ? new Date(Date.now() + 3_600_000) : null),
+      started_at: goLiveImmediately ? new Date() : null,
       is_featured: input.isFeatured ?? false,
-      is_recorded: input.isRecorded ?? false,
-      // Placeholder at insert time; replaced below with a per-stream URL once
-      // the id (and therefore the stream key) exists.
-      stream_url: env.STREAM_PLACEHOLDER_URL,
-      status: input.scheduledAt && input.scheduledAt > new Date() ? 'SCHEDULED' : 'LIVE',
+      is_recorded: input.isRecorded ?? Boolean(input.recordingUrl),
+      // Explicit stream source wins; otherwise falls back to placeholder at
+      // insert time and is replaced below when a real RTMP/HLS provider exists.
+      stream_url: input.streamUrl ?? env.STREAM_PLACEHOLDER_URL,
+      recording_url: input.recordingUrl ?? null,
+      status: goLiveImmediately ? 'LIVE' : 'SCHEDULED',
     }),
   });
 
@@ -225,7 +236,7 @@ export async function createStream(input: CreateStreamInput) {
   // Mint per-stream endpoints now that we have an id. Falls back to the dev
   // placeholder when no ingest provider is configured.
   const endpoints = streamEndpointsFor(stream.id);
-  if (!endpoints.isPlaceholder && endpoints.playbackUrl) {
+  if (!input.streamUrl && !endpoints.isPlaceholder && endpoints.playbackUrl) {
     const updated = await prisma.liveStream.update({
       where: { id: stream.id },
       data: { stream_url: endpoints.playbackUrl },
@@ -291,7 +302,7 @@ export async function updateStream(streamId: number, vendorId: number, data: {
   return result;
   });}
 
-export async function startStream(streamId: number, vendorId: number) {
+export async function startStream(streamId: number, vendorId: number, streamUrl?: string) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
   return withTenantContext(getServiceContext('livestream.service'), async (dbtx) => {
@@ -303,11 +314,24 @@ export async function startStream(streamId: number, vendorId: number) {
 
   const updated = await prisma.liveStream.update({
     where: { id: streamId },
-    data: { status: 'LIVE', started_at: new Date() },
+    data: {
+      status: 'LIVE',
+      started_at: new Date(),
+      ended_at: null,
+      ...(streamUrl
+        ? { stream_url: streamUrl }
+        : !stream.stream_url && env.STREAM_PLACEHOLDER_URL
+          ? { stream_url: env.STREAM_PLACEHOLDER_URL }
+          : {}),
+    },
+    include: {
+      vendor: { select: { id: true, first_name: true, last_name: true, vendor_profile: { select: { business_name: true, logo_url: true, is_verified: true } } } },
+      products: { include: { product: true } },
+    },
   });
 
   // Notify followers/customers with wishlist items of stream products
-  const productIds = (await prisma.liveStreamProduct.findMany({ where: { stream_id: streamId }, select: { product_id: true } })).map((p) => p.product_id);
+  const productIds = updated.products.map((p) => p.product_id);
   if (productIds.length) {
     const interested = await prisma.wishlistItem.findMany({
       where: { product_id: { in: productIds } },
@@ -324,6 +348,7 @@ export async function startStream(streamId: number, vendorId: number) {
     }
   }
 
+  emitToRoom(streamRoom(streamId), 'stream:status', { streamId, status: 'LIVE', startedAt: updated.started_at });
   return updated;
   });}
 
@@ -336,10 +361,26 @@ export async function endStream(streamId: number, vendorId: number, recordingUrl
   const stream = await prisma.liveStream.findUnique({ where: { id: streamId } });
   if (!stream) throw createError(404, 'NOT_FOUND', 'Live stream not found');
   if (stream.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'You can only manage your own streams');
-  return prisma.liveStream.update({
+  const ended = await prisma.liveStream.update({
     where: { id: streamId },
-    data: { status: 'ENDED', ended_at: new Date(), recording_url: recordingUrl },
+    data: {
+      status: 'ENDED',
+      ended_at: new Date(),
+      ...(recordingUrl !== undefined ? { recording_url: recordingUrl } : {}),
+      ...(recordingUrl && !stream.stream_url ? { stream_url: recordingUrl } : {}),
+    },
+    include: {
+      vendor: { select: { id: true, first_name: true, last_name: true, vendor_profile: { select: { business_name: true, logo_url: true, is_verified: true } } } },
+      products: { include: { product: true } },
+    },
   });
+  emitToRoom(streamRoom(streamId), 'stream:status', {
+    streamId,
+    status: 'ENDED',
+    endedAt: ended.ended_at,
+    recordingUrl: ended.recording_url,
+  });
+  return ended;
   });}
 
 export async function listStreams(query: { page?: number; limit?: number; status?: LiveStreamStatus; featuredOnly?: boolean; vendorId?: number }) {
@@ -386,9 +427,10 @@ export async function getStream(streamId: number) {
 }
 
 export async function incrementViewerCount(streamId: number) {
-  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('livestream.service'), async (dbtx) => {
+  // Module 42 — public viewer presence across the mall: unauthenticated
+  // and cross-tenant viewers have no matching tenant GUC, so running under
+  // getServiceContext() hid the row under PostgreSQL RLS and returned 404.
+  return withTenantContext(livestreamPlatformContext(), async (dbtx) => {
   const prisma = dbtx;
 
   // Deep Batch 2 (Session 5) — count only LIVE-stream joins; missing streams
@@ -405,7 +447,9 @@ export async function incrementViewerCount(streamId: number) {
     if (!stream) throw createError(404, 'STREAM_NOT_FOUND', 'Live stream not found');
     return stream; // not LIVE — presence not counted
   }
-  return prisma.liveStream.findUniqueOrThrow({ where: { id: streamId } });
+  const fresh = await prisma.liveStream.findUniqueOrThrow({ where: { id: streamId } });
+  emitToRoom(streamRoom(streamId), 'stream:viewers', { streamId, viewerCount: fresh.viewer_count });
+  return fresh;
   });
 }
 

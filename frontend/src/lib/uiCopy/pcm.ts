@@ -342,6 +342,7 @@ Coupons\tCoupons
 Flash sales\tFlash sales
 Bulk product upload\tBulk product upload
 Kitchen operations\tKitchen operations
+Live video studio\tLive video studio
 Vendor onboarding\tSeller onboarding
 Low-code builder\tLow-code builder
 ▶ Video\t▶ Video

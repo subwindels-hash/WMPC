@@ -2,7 +2,7 @@
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
   "version": 1,
-  "serialNumber": "urn:uuid:c996182b2000",
+  "serialNumber": "urn:uuid:ad9f5e004ccd",
   "metadata": {
     "component": {
       "type": "application",
@@ -3256,6 +3256,18 @@
     },
     {
       "type": "library",
+      "name": "engine.io-client",
+      "version": "6.6.7",
+      "purl": "pkg:npm/engine.io-client@6.6.7",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-backend"
+    },
+    {
+      "type": "library",
       "name": "engine.io-parser",
       "version": "5.2.3",
       "purl": "pkg:npm/engine.io-parser@5.2.3",
@@ -5728,6 +5740,18 @@
     },
     {
       "type": "library",
+      "name": "socket.io-client",
+      "version": "4.8.4",
+      "purl": "pkg:npm/socket.io-client@4.8.4",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-backend"
+    },
+    {
+      "type": "library",
       "name": "socket.io-parser",
       "version": "4.2.7",
       "purl": "pkg:npm/socket.io-parser@4.2.7",
@@ -6175,6 +6199,13 @@
           "license": "MIT"
         }
       ],
+      "group": "wmpc-backend"
+    },
+    {
+      "type": "library",
+      "name": "xmlhttprequest-ssl",
+      "version": "2.1.2",
+      "purl": "pkg:npm/xmlhttprequest-ssl@2.1.2",
       "group": "wmpc-backend"
     },
     {
@@ -9900,8 +9931,8 @@
     {
       "type": "library",
       "name": "follow-redirects",
-      "version": "1.16.0",
-      "purl": "pkg:npm/follow-redirects@1.16.0",
+      "version": "1.16.1",
+      "purl": "pkg:npm/follow-redirects@1.16.1",
       "licenses": [
         {
           "license": "MIT"
@@ -10265,6 +10296,18 @@
       "licenses": [
         {
           "license": "MIT"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "hls.js",
+      "version": "1.7.3",
+      "purl": "pkg:npm/hls.js@1.7.3",
+      "licenses": [
+        {
+          "license": "Apache-2.0"
         }
       ],
       "group": "wmpc-frontend"
@@ -11868,8 +11911,8 @@
     {
       "type": "library",
       "name": "postcss-selector-parser",
-      "version": "6.1.4",
-      "purl": "pkg:npm/postcss-selector-parser@6.1.4",
+      "version": "6.1.5",
+      "purl": "pkg:npm/postcss-selector-parser@6.1.5",
       "licenses": [
         {
           "license": "MIT"

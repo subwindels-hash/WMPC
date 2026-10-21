@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
+import Link from 'next/link';
 import { RootState } from '@/store';
 import api from '@/lib/api';
 import { getSocket } from '@/lib/socket';
@@ -14,6 +15,13 @@ interface ChatMsg {
   type: string;
   created_at: string;
   sender?: { id: number; first_name?: string; last_name?: string } | null;
+}
+
+function extractMessages(payload: unknown): ChatMsg[] {
+  const data = (payload as { data?: ChatMsg[] | { items?: ChatMsg[] } } | null)?.data;
+  if (Array.isArray(data)) return data;
+  if (data && Array.isArray(data.items)) return data.items;
+  return [];
 }
 
 /**
@@ -33,6 +41,7 @@ export default function StreamChatPanel({ streamId }: { streamId: number }) {
 
   // Join the room + load history
   useEffect(() => {
+    if (!user) return;
     let cancelled = false;
     joinedRef.current = false;
     (async () => {
@@ -44,7 +53,7 @@ export default function StreamChatPanel({ streamId }: { streamId: number }) {
         joinedRef.current = true;
         getSocket()?.emit('conversation:join', convId);
         const history = await api.get(`/chat/conversations/${convId}/messages`, { params: { limit: 30 } });
-        if (!cancelled) setMessages(history.data?.data?.items ?? []);
+        if (!cancelled) setMessages(extractMessages(history.data));
       } catch (err: any) {
         if (!cancelled) {
           toast.error(err?.response?.data?.error?.message || 'Chat unavailable');
@@ -54,11 +63,11 @@ export default function StreamChatPanel({ streamId }: { streamId: number }) {
     return () => {
       cancelled = true;
     };
-  }, [streamId]);
+  }, [streamId, user]);
 
   // Live receive + slow-poll fallback
   useEffect(() => {
-    if (!conversationId) return;
+    if (!conversationId || !user) return;
     const socket = getSocket();
     const onMessage = (msg: ChatMsg) => {
       if (msg?.conversation_id !== conversationId) return;
@@ -70,7 +79,7 @@ export default function StreamChatPanel({ streamId }: { streamId: number }) {
       try {
         const history = await api.get(`/chat/conversations/${conversationId}/messages`, { params: { limit: 30 } });
         setMessages((prev) => {
-          const fresh: ChatMsg[] = history.data?.data?.items ?? [];
+          const fresh = extractMessages(history.data);
           const known = new Set(fresh.map((m) => m.id));
           const mine = prev.filter((m) => !known.has(m.id));
           return [...fresh, ...mine];
@@ -84,10 +93,10 @@ export default function StreamChatPanel({ streamId }: { streamId: number }) {
       socket?.off('message:new', onMessage);
       clearInterval(poll);
     };
-  }, [conversationId]);
+  }, [conversationId, user]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    bottomRef.current?.scrollIntoView?.({ behavior: 'smooth' });
   }, [messages.length]);
 
   async function send() {
@@ -97,7 +106,7 @@ export default function StreamChatPanel({ streamId }: { streamId: number }) {
     setText('');
     const socket = getSocket();
     let sent = false;
-    if (socket) {
+    if (socket?.connected) {
       sent = await new Promise<boolean>((resolve) => {
         const timer = setTimeout(() => resolve(false), 3000);
         socket.emit('message:send', { conversationId, body }, (res: { ok: boolean }) => {
@@ -107,7 +116,7 @@ export default function StreamChatPanel({ streamId }: { streamId: number }) {
       });
     }
     if (!sent) {
-      // REST fallback (socket offline) — message lands via the next poll.
+      // REST fallback (socket offline) — message lands immediately in UI and on server.
       try {
         const res = await api.post(`/chat/conversations/${conversationId}/messages`, { body });
         const msg = res.data?.data as ChatMsg | undefined;
@@ -120,7 +129,19 @@ export default function StreamChatPanel({ streamId }: { streamId: number }) {
     setSending(false);
   }
 
-  if (!user) return null;
+  if (!user) {
+    return (
+      <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+        <span>💬 Sign in to chat live with the seller and other shoppers.</span>
+        <Link
+          href={`/login?redirect=/live?stream=${streamId}`}
+          className="rounded-lg bg-primary-700 px-3 py-1.5 font-semibold text-white hover:bg-primary-800"
+        >
+          Sign in to chat
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div className="mt-5 border-t border-gray-100 pt-4">
@@ -150,7 +171,11 @@ export default function StreamChatPanel({ streamId }: { streamId: number }) {
           send();
         }}
       >
+        <label htmlFor={`stream-chat-input-${streamId}`} className="sr-only">
+          Message the live chat
+        </label>
         <input
+          id={`stream-chat-input-${streamId}`}
           value={text}
           onChange={(e) => setText(e.target.value)}
           maxLength={500}

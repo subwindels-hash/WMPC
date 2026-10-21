@@ -341,6 +341,7 @@ Coupons\tالقسائم
 Flash sales\tالتخفيضات السريعة
 Bulk product upload\tرفع المنتجات بالجملة
 Kitchen operations\tعمليات المطبخ
+Live video studio\tاستوديو البث المباشر
 Vendor onboarding\tتهيئة البائعين
 Low-code builder\tمنشئ منخفض الكود
 ▶ Video\t▶ فيديو

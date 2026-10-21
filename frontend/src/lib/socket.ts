@@ -3,21 +3,33 @@
 import { io, Socket } from 'socket.io-client';
 import { getAccessToken } from './api';
 
-// ---- Socket.io singleton (Step 19 real-time chat) ----
+// ---- Socket.io singleton (Step 19 real-time chat + live broadcast rooms) ----
 // Lazily connects with the JWT in the handshake; callers import
-// getSocket() and attach listeners.
+// getSocket() and attach listeners. Public viewers on /live without a JWT
+// can connect via getViewerSocket() with `viewerOnly: true`.
 
 let socket: Socket | null = null;
+let socketToken: string | null = null;
+let viewerSocket: Socket | null = null;
+
+function resolveBaseUrl(): string {
+  return (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '').replace(/\/api\/v1$/, '');
+}
 
 export function getSocket(): Socket | null {
   if (typeof window === 'undefined') return null;
-  if (socket) return socket;
+  const currentToken = getAccessToken();
+  if (socket && socketToken === currentToken) return socket;
 
-  const baseUrl = ((process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '')).replace(/\/api\/v1$/, '');
+  if (socket) {
+    socket.disconnect();
+    socket = null;
+  }
 
-  socket = io(baseUrl, {
-    auth: { token: getAccessToken() },
-    transports: ['websocket'],
+  socketToken = currentToken;
+  socket = io(resolveBaseUrl(), {
+    auth: { token: currentToken },
+    transports: ['websocket', 'polling'],
     reconnectionAttempts: 5,
   });
 
@@ -28,9 +40,32 @@ export function getSocket(): Socket | null {
   return socket;
 }
 
+export function getViewerSocket(): Socket | null {
+  if (typeof window === 'undefined') return null;
+  if (getAccessToken()) return getSocket();
+  if (viewerSocket) return viewerSocket;
+
+  viewerSocket = io(resolveBaseUrl(), {
+    auth: { viewerOnly: true },
+    transports: ['websocket', 'polling'],
+    reconnectionAttempts: 5,
+  });
+
+  viewerSocket.on('connect_error', (err) => {
+    console.warn('[viewer-socket] connect error:', err.message);
+  });
+
+  return viewerSocket;
+}
+
 export function disconnectSocket(): void {
   if (socket) {
     socket.disconnect();
     socket = null;
+    socketToken = null;
+  }
+  if (viewerSocket) {
+    viewerSocket.disconnect();
+    viewerSocket = null;
   }
 }

@@ -149,7 +149,7 @@ export async function joinStreamChat(streamId: number, viewerId: number) {
       update: {},
       create: withTenantId({ conversation_id: conversation.id, user_id: viewerId }),
     });
-    return { conversation, joined: true };
+    return { conversation, conversation_id: conversation.id, joined: true };
   }
   // Unreachable in practice (two attempts), but keep TS honest.
   throw createError(409, 'CHAT_JOIN_RACE', 'Chat room is being created — retry');

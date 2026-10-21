@@ -4,20 +4,40 @@ import * as livestreamService from '../services/livestream.service.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
 
+const mediaUrlSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(2048)
+  .refine(
+    (value) =>
+      (/^https?:\/\//i.test(value) || /^\/(uploads|videos)\/[a-zA-Z0-9._/-]+$/.test(value)) &&
+      !value.includes('..'),
+    'Must be an http(s) URL or a /uploads/ or /videos/ media path',
+  );
+
 const createStreamSchema = z.object({
   title: z.string().min(2).max(200),
   description: z.string().max(3000).optional(),
   scheduledAt: z.coerce.date().optional(),
+  goLiveNow: z.boolean().optional(),
+  streamUrl: mediaUrlSchema.optional(),
+  recordingUrl: mediaUrlSchema.optional(),
   isFeatured: z.boolean().optional(),
   isRecorded: z.boolean().optional(),
   productIds: z.array(z.number().int()).max(50).optional(),
+  featuredProducts: z.array(z.number().int()).max(50).optional(),
 });
 
 export async function createStream(req: Request, res: Response, next: NextFunction) {
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
     const data = createStreamSchema.parse(req.body);
-    const stream = await livestreamService.createStream({ ...data, vendorId: req.user.userId });
+    const stream = await livestreamService.createStream({
+      ...data,
+      productIds: data.productIds ?? data.featuredProducts,
+      vendorId: req.user.userId,
+    });
     successResponse(res, stream, 201);
   } catch (error) {
     next(error);
@@ -37,7 +57,7 @@ export async function getStreamIngest(req: Request, res: Response, next: NextFun
 export async function updateStream(req: Request, res: Response, next: NextFunction) {
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
-    const data = createStreamSchema.partial().extend({ status: z.enum(['SCHEDULED', 'LIVE', 'ENDED', 'CANCELLED']).optional(), streamUrl: z.string().url().optional() }).parse(req.body);
+    const data = createStreamSchema.partial().extend({ status: z.enum(['SCHEDULED', 'LIVE', 'ENDED', 'CANCELLED']).optional(), streamUrl: mediaUrlSchema.optional() }).parse(req.body);
     const stream = await livestreamService.updateStream(Number(req.params.id), req.user.userId, data);
     successResponse(res, stream);
   } catch (error) {
@@ -48,7 +68,8 @@ export async function updateStream(req: Request, res: Response, next: NextFuncti
 export async function startStream(req: Request, res: Response, next: NextFunction) {
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
-    const stream = await livestreamService.startStream(Number(req.params.id), req.user.userId);
+    const data = z.object({ streamUrl: mediaUrlSchema.optional() }).parse(req.body ?? {});
+    const stream = await livestreamService.startStream(Number(req.params.id), req.user.userId, data.streamUrl);
     successResponse(res, stream);
   } catch (error) {
     next(error);
@@ -58,7 +79,7 @@ export async function startStream(req: Request, res: Response, next: NextFunctio
 export async function endStream(req: Request, res: Response, next: NextFunction) {
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
-    const data = z.object({ recordingUrl: z.string().url().optional() }).parse(req.body ?? {});
+    const data = z.object({ recordingUrl: mediaUrlSchema.optional() }).parse(req.body ?? {});
     const stream = await livestreamService.endStream(Number(req.params.id), req.user.userId, data.recordingUrl);
     successResponse(res, stream);
   } catch (error) {

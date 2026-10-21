@@ -341,6 +341,7 @@ Coupons\tKupọns
 Flash sales\tIre ngwa ngwa
 Bulk product upload\tIbuli ọtụtụ ngwaahịa
 Kitchen operations\tỌrụ kichin
+Live video studio\tỤlọ ọrụ vidiyo kpọmkwem
 Vendor onboarding\tNnabata ndị na-ere ahịa
 Low-code builder\tOnye na-ewu low-code
 ▶ Video\t▶ Vidiyo

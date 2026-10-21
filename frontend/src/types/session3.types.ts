@@ -172,6 +172,7 @@ export interface LiveStream {
   status: 'SCHEDULED' | 'LIVE' | 'ENDED' | 'CANCELLED';
   scheduled_at?: string | null;
   started_at?: string | null;
+  ended_at?: string | null;
   stream_url?: string | null;
   is_featured: boolean;
   is_recorded: boolean;
