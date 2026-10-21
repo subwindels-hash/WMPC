@@ -154,7 +154,7 @@ export default function CommerceAssistantChat() {
           account data — never from anyone else&apos;s.
         </p>
         <div className="mt-5 flex flex-wrap justify-center gap-2">
-          <Link href="/login?redirect=%2Fai-commerce-assistant" className="rounded-lg border border-[#9CA3AF] bg-[#C0C0C0] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_55%,#B0B6BF_100%)] px-5 py-2.5 text-xs font-bold text-[#131A22] hover:brightness-95">Sign in</Link>
+          <Link href="/login?redirect=%2Fai-commerce-assistant" className="rounded-lg border border-[#9CA3AF] wmpc-metallic-silver px-5 py-2.5 text-xs font-bold text-[#131A22] hover:brightness-95">Sign in</Link>
           <Link href="/register" className="rounded-lg border border-slate-300 px-5 py-2.5 text-xs font-bold text-slate-800 hover:bg-slate-50">Create account</Link>
           <Link href="/help" className="rounded-lg border border-slate-300 px-5 py-2.5 text-xs font-bold text-slate-800 hover:bg-slate-50">Browse help</Link>
         </div>

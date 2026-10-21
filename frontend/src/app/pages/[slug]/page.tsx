@@ -68,7 +68,7 @@ function BlockRenderer({ block }: { block: PageBlock }) {
   switch (block.type) {
     case 'HERO':
       return (
-        <section className="rounded-2xl border border-[#9CA3AF] bg-[#C0C0C0] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_52%,#A8B0BA_100%)] p-10 text-center text-[#1F2937]">
+        <section className="rounded-2xl border border-[#9CA3AF] wmpc-metallic-silver p-10 text-center text-[#1F2937]">
           <h2 className="text-3xl font-bold">{String(cfg.heading ?? '')}</h2>
           {cfg.subheading ? <p className="mt-2 text-[#4B5563]">{String(cfg.subheading)}</p> : null}
           {cfg.ctaLabel ? <span className="mt-4 inline-block rounded-lg bg-[#232F3E] px-5 py-2 font-medium text-white">{String(cfg.ctaLabel)}</span> : null}

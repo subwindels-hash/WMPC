@@ -73,7 +73,7 @@ export function B2BHero({ config, loading = false }: { config?: B2BHeroConfig; l
   }
 
   return (
-    <section className="relative flex flex-col overflow-hidden rounded-xl border border-[#9CA3AF] bg-[#C0C0C0] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_52%,#A8B0BA_100%)]" aria-roledescription="carousel" aria-label="Marketplace campaigns" onMouseEnter={() => setPaused(true)} onFocusCapture={() => setPaused(true)} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+    <section className="relative flex flex-col overflow-hidden rounded-xl border border-[#9CA3AF] wmpc-metallic-silver" aria-roledescription="carousel" aria-label="Marketplace campaigns" onMouseEnter={() => setPaused(true)} onFocusCapture={() => setPaused(true)} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       <Image src={slide.image} alt={`${slide.heading} — WMPC marketplace promotion`} fill priority sizes="(max-width: 1024px) 100vw, 760px" className="object-cover object-center opacity-60 sm:opacity-100" />
       <div className="absolute inset-0 bg-gradient-to-r from-[#E5E7EB]/95 via-[#C0C0C0]/85 to-transparent sm:via-[#C0C0C0]/45" />
       <div className="relative z-10 flex min-h-[240px] flex-1 flex-col justify-center px-6 pb-9 pr-14 pt-8 sm:px-8 sm:py-7">

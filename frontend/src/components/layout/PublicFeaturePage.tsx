@@ -51,7 +51,7 @@ export default function PublicFeaturePage({
   return (
     <main className="bg-slate-50 text-slate-900">
       <section
-        className="relative overflow-hidden border-b border-[#9CA3AF] bg-[#C0C0C0] bg-[linear-gradient(135deg,#ECEFF3_0%,#C0C0C0_52%,#A8B0BA_100%)] text-[#131A22]"
+        className="relative overflow-hidden border-b border-[#9CA3AF] wmpc-metallic-silver text-[#131A22]"
       >
         <div
           className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-white/60 blur-3xl"

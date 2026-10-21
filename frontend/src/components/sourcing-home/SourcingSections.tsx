@@ -220,7 +220,7 @@ export function SellerCTA() {
     ['💳', 'Accept payments'], ['📋', 'Manage orders'], ['📣', 'Promote products'], ['📊', 'Access analytics'], ['✨', 'Use AI tools'],
   ];
   return (
-    <section aria-label="Start selling on Windels" className="relative overflow-hidden rounded-2xl border border-[#9CA3AF] bg-[#C0C0C0] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_52%,#A8B0BA_100%)] p-6 text-[#1F2937] shadow-lg sm:p-8">
+    <section aria-label="Start selling on Windels" className="relative overflow-hidden rounded-2xl border border-[#9CA3AF] wmpc-metallic-silver p-6 text-[#1F2937] shadow-lg sm:p-8">
       <div className="relative z-10 grid gap-6 lg:grid-cols-[1fr_auto]">
         <div>
           <p className="text-[9px] font-black uppercase tracking-[0.25em] text-[#374151]">For businesses &amp; creators</p>

@@ -60,7 +60,7 @@ function TemplateHero({ template, config }: { template: HomepageTemplate; config
     return (
       <section className="bg-slate-950 px-4 py-10 sm:px-6" aria-label="Featured promotions">
         <div className="mx-auto grid max-w-7xl gap-4 sm:grid-cols-2">
-          <Link href="/products?deals=1" className="group relative overflow-hidden rounded-2xl border border-[#9CA3AF] bg-[#C0C0C0] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_52%,#A8B0BA_100%)] p-8 text-[#1F2937] transition hover:scale-[1.01]">
+          <Link href="/products?deals=1" className="group relative overflow-hidden rounded-2xl border border-[#9CA3AF] wmpc-metallic-silver p-8 text-[#1F2937] transition hover:scale-[1.01]">
             <span className="text-[10px] font-black uppercase tracking-widest text-[#374151]">Mega deals</span>
             <h2 className="mt-2 max-w-xs text-2xl font-black leading-tight sm:text-3xl">Up to 70% off on best deals</h2>
             <span className="mt-5 inline-flex rounded-lg bg-[#232F3E] px-5 py-2.5 text-xs font-bold text-white">Shop Now <MarketplaceIcon name="arrowRight" className="ml-1 inline h-3.5 w-3.5" /></span>
@@ -93,7 +93,7 @@ function TemplateHero({ template, config }: { template: HomepageTemplate; config
   if (template === 'DEALS') {
     return (
       <section className="px-4 py-8 sm:px-6" aria-label="Flash deals">
-        <div className="mx-auto max-w-7xl overflow-hidden rounded-2xl border border-[#9CA3AF] bg-[#C0C0C0] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_52%,#A8B0BA_100%)] p-8 text-[#1F2937]">
+        <div className="mx-auto max-w-7xl overflow-hidden rounded-2xl border border-[#9CA3AF] wmpc-metallic-silver p-8 text-[#1F2937]">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <span className="inline-flex items-center gap-2 rounded-full bg-white/75 px-3 py-1 text-[10px] font-black uppercase tracking-widest ring-1 ring-slate-400/60"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#232F3E]" /> Flash deals · Ends soon</span>
@@ -108,7 +108,7 @@ function TemplateHero({ template, config }: { template: HomepageTemplate; config
   // CLASSIC
   return (
     <section className="px-4 py-8 sm:px-6" aria-label="Welcome">
-      <div className="relative mx-auto max-w-7xl overflow-hidden rounded-2xl border border-[#9CA3AF] bg-[#C0C0C0] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_52%,#A8B0BA_100%)] p-8 text-[#1F2937] shadow-lg sm:p-12">
+      <div className="relative mx-auto max-w-7xl overflow-hidden rounded-2xl border border-[#9CA3AF] wmpc-metallic-silver p-8 text-[#1F2937] shadow-lg sm:p-12">
         <p className="text-[10px] font-black uppercase tracking-[0.25em] text-[#374151]">Shop. Sell. Succeed.</p>
         <h1 className="mt-3 max-w-2xl text-3xl font-black leading-tight sm:text-4xl">{heading}</h1>
         <p className="mt-3 max-w-lg text-sm text-[#4B5563]">{sub}</p>

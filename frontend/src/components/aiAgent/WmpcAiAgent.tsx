@@ -76,7 +76,7 @@ export default function WmpcAiAgent() {
   }
 
   return <section className="overflow-hidden rounded-xl border border-[#A8B0BA] bg-white shadow-sm">
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#A8B0BA] bg-[#C0C0C0] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_55%,#B0B6BF_100%)] px-5 py-4 text-[#131A22]">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#A8B0BA] wmpc-metallic-silver px-5 py-4 text-[#131A22]">
       <div><h2 className="text-lg font-semibold text-[#131A22]">WMPC AI Agent</h2><p className="text-xs text-[#232F3E]">Understand → plan → retrieve → use authorized tools → monitor</p></div>
       <div className={`rounded-full px-3 py-1 text-xs font-semibold ${runtime?.available ? 'bg-emerald-100 text-emerald-900' : 'bg-white/90 text-[#131A22]'}`}>{runtime?.available ? `${runtime.provider} · ${runtime.model}` : 'Local model unavailable'}</div>
     </div>
@@ -84,7 +84,7 @@ export default function WmpcAiAgent() {
     {runtime && !runtime.available && <div className="rounded border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">WMPC tools remain available, but generated language responses are degraded. {runtime.error}</div>}
     <div className="flex flex-wrap gap-2">
       <select aria-label="Agent session context" value={contextType} onChange={e => setContextType(e.target.value)} className="rounded border p-2 text-sm">{['marketplace_assistant','product_discovery','order_support','content_studio','business_analytics','operations'].map(value => <option key={value}>{value}</option>)}</select>
-      <button onClick={createSession} className="rounded border border-[#9CA3AF] bg-[#C0C0C0] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_55%,#B0B6BF_100%)] px-4 py-2 text-sm font-semibold text-[#131A22] transition hover:brightness-95">New session</button>
+      <button onClick={createSession} className="rounded border border-[#9CA3AF] wmpc-metallic-silver px-4 py-2 text-sm font-semibold text-[#131A22] transition hover:brightness-95">New session</button>
     </div>
     {sessionId && <>
       <div className="max-h-96 space-y-2 overflow-y-auto rounded border bg-gray-50 p-3">{messages.map((message, index) => <div key={message.id ?? index} className={`rounded p-3 text-sm ${message.sender === 'user' ? 'ml-10 bg-slate-200 text-[#131A22]' : 'mr-10 bg-white'}`}>
@@ -110,7 +110,7 @@ export default function WmpcAiAgent() {
         {message.tools_used?.results && <div className="mt-2 text-[10px] text-gray-500">{message.tools_used.results.map(result => `${result.tool}: ${result.status}`).join(' · ')}</div>}
         {message.pendingApproval && <button disabled={busy} onClick={() => approve(message)} className="mt-3 rounded bg-amber-600 px-3 py-1 text-xs text-white">Review complete — approve action</button>}
       </div>)}</div>
-      <div className="flex gap-2"><input value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && send()} placeholder="Ask, search products or vendors, analyze, draft, or request an operation…" className="flex-1 rounded border p-3 text-sm"/><button disabled={busy} onClick={send} className="rounded border border-[#9CA3AF] bg-[#C0C0C0] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_55%,#B0B6BF_100%)] px-5 text-sm font-semibold text-[#131A22] transition hover:brightness-95 disabled:opacity-50">{busy ? 'Working…' : 'Send'}</button></div>
+      <div className="flex gap-2"><input value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && send()} placeholder="Ask, search products or vendors, analyze, draft, or request an operation…" className="flex-1 rounded border p-3 text-sm"/><button disabled={busy} onClick={send} className="rounded border border-[#9CA3AF] wmpc-metallic-silver px-5 text-sm font-semibold text-[#131A22] transition hover:brightness-95 disabled:opacity-50">{busy ? 'Working…' : 'Send'}</button></div>
     </>}
     {error && <p className="text-sm text-red-600">{error}</p>}
     <p className="text-xs text-gray-500">Reads run immediately within your tenant and role. Writes and irreversible operations require explicit approval.</p>

@@ -26,14 +26,14 @@ describe('WMPC AI Agent silver surface styling and WCAG accessibility', () => {
     const { container } = renderWithStore(<GlobalAiAgentChat />);
 
     const launcher = screen.getByRole('button', { name: 'Open WMPC AI Agent' });
-    expect(launcher).toHaveClass('bg-[#C0C0C0]');
+    expect(launcher).toHaveClass('wmpc-metallic-silver');
     expect(launcher.className).not.toMatch(/bg-primary-800|from-primary-/);
 
     fireEvent.click(launcher);
 
     const dialog = screen.getByRole('dialog', { name: 'WMPC AI Agent chat' });
     const header = dialog.querySelector('header');
-    expect(header).toHaveClass('bg-[#C0C0C0]');
+    expect(header).toHaveClass('wmpc-metallic-silver');
     expect(header?.className).not.toMatch(/bg-primary-800|from-primary-/);
 
     expect(await analyze(container)).toEqual([]);
@@ -43,14 +43,14 @@ describe('WMPC AI Agent silver surface styling and WCAG accessibility', () => {
     const { container } = renderWithStore(<WmpcAiAgent />);
     const heading = screen.getByRole('heading', { name: 'WMPC AI Agent' });
     const headerBand = heading.closest('div')?.parentElement;
-    expect(headerBand).toHaveClass('bg-[#C0C0C0]');
+    expect(headerBand).toHaveClass('wmpc-metallic-silver');
     expect(await analyze(container)).toEqual([]);
   });
 
   it('renders the /ai-agent page hero banner in silver instead of brownish-orange with zero WCAG violations', async () => {
     const { container } = renderWithStore(<AiAgentPage />);
     const pageHero = screen.getByRole('heading', { level: 1, name: /WMPC AI agent/i }).closest('section');
-    expect(pageHero).toHaveClass('bg-[#C0C0C0]');
+    expect(pageHero).toHaveClass('wmpc-metallic-silver');
     expect(pageHero?.className).not.toMatch(/via-primary-950/);
     expect(await analyze(container)).toEqual([]);
   });

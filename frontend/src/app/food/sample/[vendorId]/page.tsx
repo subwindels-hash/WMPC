@@ -33,7 +33,7 @@ export default function SampleFoodVendorPage() {
 
       <header className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-          <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl border border-[#A8B0BA] bg-[linear-gradient(135deg,#F1F5F9_0%,#E5E7EB_55%,#C0C0C0_100%)]">
+          <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl border border-[#A8B0BA] wmpc-metallic-silver">
             <MarketplaceIcon name="shop" className="h-8 w-8 text-[#374151]" />
           </div>
           <div className="min-w-0 flex-1">

@@ -73,7 +73,7 @@ export function CommerceHero({ config, loading = false }: { config?: CommerceHer
 
   return (
     <section
-      className="relative flex flex-col overflow-hidden rounded-2xl border border-[#9CA3AF] bg-[#C0C0C0] shadow-lg"
+      className="relative flex flex-col overflow-hidden rounded-2xl border border-[#9CA3AF] wmpc-metallic-silver shadow-lg"
       aria-roledescription="carousel"
       aria-label="Marketplace campaigns"
       onMouseEnter={() => setPaused(true)}

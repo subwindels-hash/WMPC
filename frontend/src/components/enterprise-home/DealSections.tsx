@@ -52,7 +52,7 @@ export function FlashSale({ products, loading }: { products: Product[]; loading:
   const endsAt = dealEndsAt(products);
   const left = useCountdown(endsAt);
   return (
-    <section aria-label="Flash sale" className="overflow-hidden rounded-2xl border border-[#9CA3AF] bg-[#C0C0C0] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_52%,#A8B0BA_100%)] p-4 text-[#1F2937] shadow-lg sm:p-5">
+    <section aria-label="Flash sale" className="overflow-hidden rounded-2xl border border-[#9CA3AF] wmpc-metallic-silver p-4 text-[#1F2937] shadow-lg sm:p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/75 text-xl ring-1 ring-slate-400/60 backdrop-blur">⚡</span>

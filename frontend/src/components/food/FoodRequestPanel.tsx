@@ -119,7 +119,7 @@ export default function FoodRequestPanel({
       aria-labelledby="food-request-heading"
       className="overflow-hidden rounded-2xl border border-[#A8B0BA] bg-white shadow-sm"
     >
-      <div className="border-b border-[#A8B0BA] bg-[linear-gradient(135deg,#F1F5F9_0%,#E5E7EB_55%,#C0C0C0_100%)] px-5 py-4">
+      <div className="border-b border-[#A8B0BA] wmpc-metallic-silver px-5 py-4">
         <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#374151]">🍲 Custom food request</p>
         <h2 id="food-request-heading" className="mt-1 text-lg font-extrabold text-slate-900">
           Not on the menu? Ask {vendorName} to cook it

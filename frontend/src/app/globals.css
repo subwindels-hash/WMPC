@@ -183,3 +183,24 @@
     transition: none;
   }
 }
+
+/* Shared silver surface: restrained directional reflections over fine brushed grain.
+   Kept on the element (not a pseudo-element) so existing content, images and
+   interactive overlays retain their stacking order and layout. */
+:root {
+  --wmpc-metallic-highlight: #f8fafc;
+  --wmpc-metallic-light: #e5e7eb;
+  --wmpc-metallic-mid: #c0c0c0;
+  --wmpc-metallic-shadow: #9ca3af;
+  --wmpc-metallic-silver: linear-gradient(106deg,
+    #d4d9df 0%, var(--wmpc-metallic-light) 18%,
+    var(--wmpc-metallic-highlight) 39%, #dce1e6 52%,
+    var(--wmpc-metallic-mid) 78%, var(--wmpc-metallic-shadow) 100%);
+}
+
+.wmpc-metallic-silver {
+  background-color: var(--wmpc-metallic-mid);
+  background-image:
+    repeating-linear-gradient(0deg, transparent 0, transparent 3px, rgba(55, 65, 81, .018) 4px),
+    var(--wmpc-metallic-silver);
+}

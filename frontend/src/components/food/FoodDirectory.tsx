@@ -38,7 +38,7 @@ export default function FoodDirectory() {
 
   return (
     <main className="min-h-screen bg-[#f7f7fb]">
-      <section className="relative overflow-hidden border-b border-[#9CA3AF] bg-[#C0C0C0] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_52%,#A8B0BA_100%)] text-[#1F2937]">
+      <section className="relative overflow-hidden border-b border-[#9CA3AF] wmpc-metallic-silver text-[#1F2937]">
         <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-white/60 blur-3xl" aria-hidden="true" />
         <div className="pointer-events-none absolute -bottom-24 left-10 h-56 w-56 rounded-full bg-slate-400/30 blur-3xl" aria-hidden="true" />
         <div className="relative mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">

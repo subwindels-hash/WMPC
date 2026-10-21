@@ -80,7 +80,7 @@ export default function StreamProductPage() {
       description="Watch live sessions and on-demand replays in high quality, with DRM protection and resume-where-you-left-off playback."
     >
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="flex aspect-video items-center justify-center border-b border-[#9CA3AF] bg-[#C0C0C0] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_52%,#A8B0BA_100%)] text-center text-[#1F2937]">
+        <div className="flex aspect-video items-center justify-center border-b border-[#9CA3AF] wmpc-metallic-silver text-center text-[#1F2937]">
           <div className="px-6">
             <span className="text-4xl" aria-hidden="true">🎬</span>
             <h2 className="mt-3 text-lg font-extrabold">{nextSession?.title ?? 'Streaming player'}</h2>

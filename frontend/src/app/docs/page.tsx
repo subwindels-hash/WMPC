@@ -14,7 +14,7 @@ export const metadata: Metadata = pageMetadata('/docs', {
 export default function DocsPage() {
   return (
     <main className="bg-slate-50 text-slate-900">
-      <section className="relative overflow-hidden border-b border-[#9CA3AF] bg-[#C0C0C0] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_52%,#A8B0BA_100%)] text-[#1F2937]">
+      <section className="relative overflow-hidden border-b border-[#9CA3AF] wmpc-metallic-silver text-[#1F2937]">
         <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-white/60 blur-3xl" aria-hidden="true" />
         <div className="relative mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
           <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#232F3E]">
