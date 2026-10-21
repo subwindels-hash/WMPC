@@ -1,57 +1,136 @@
 import type { MetadataRoute } from 'next';
+import { SITE_URL } from '@/lib/seo';
 import { PUBLIC_ROUTES } from '@/lib/publicRoutes';
 
-// Session 5 — SEO (Step 46). Dynamic XML sitemap listing static routes plus
-// active products and published events. Best-effort: if the backend is
-// unreachable at build/request time, we still emit the static routes.
+/**
+ * Unified XML sitemap for SEO + AEO + GEO.
+ *
+ * Lists public static routes from the site catalog (single source of
+ * truth), plus best-effort dynamic routes (products, categories, vendors,
+ * events, blog posts, auctions) fetched from the backend. If the backend
+ * is unreachable at build/regeneration time we still emit the static
+ * routes — crawlability is never blocked by a transient API failure.
+ *
+ * Sitemap is regenerated on ISR (revalidate: 3600 = hourly) so new
+ * products, blog posts and events appear within an hour without requiring
+ * a manual deploy.
+ */
 
-const site = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.windelslife.com';
-const api = process.env.NEXT_PUBLIC_API_URL || 'https://www.windelslife.com/api/v1';
+const api = process.env.NEXT_PUBLIC_API_URL || '/api/v1';
 
-async function fetchIds(path: string): Promise<Array<{ id: number; updated_at?: string }>> {
+// ---- Fetch helpers (best-effort; never throw) ---------------------------
+
+async function fetchIndex(path: string): Promise<Array<Record<string, unknown>>> {
   try {
-    // AbortSignal.timeout keeps an unreachable backend from hanging the
-    // build or the ISR regeneration — the sitemap is documented best-effort:
-    // if the API cannot answer within 10s, emit the static routes alone.
-    const res = await fetch(`${api}${path}?limit=500`, {
-      next: { revalidate: 3600 },
+    const res = await fetch(`${api}${path}?limit=5000&status=ACTIVE&published=true`, {
+      next: { revalidate: 3600, tags: ['sitemap'] },
       signal: AbortSignal.timeout(10_000),
     });
     if (!res.ok) return [];
     const json = await res.json();
-    return (json?.data ?? []) as Array<{ id: number; updated_at?: string }>;
+    return (json?.data ?? []) as Array<Record<string, unknown>>;
   } catch {
     return [];
   }
 }
 
+const lastmod = (row: Record<string, unknown>, fallback: Date): Date => {
+  const raw = (row.updated_at as string) || (row.created_at as string) || (row.updatedAt as string) || (row.createdAt as string);
+  if (!raw) return fallback;
+  const d = new Date(raw);
+  return Number.isNaN(d.getTime()) ? fallback : d;
+};
+
+// ---- Main sitemap -------------------------------------------------------
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
-  const staticRoutes: MetadataRoute.Sitemap = PUBLIC_ROUTES.map(route => ({
-    url: `${site}${route}`,
-    lastModified: now,
-    changeFrequency: route === '/' || route === '/store' || route === '/products' ? 'hourly' : 'weekly',
-    priority: route === '/' || route === '/store' ? 1 : route === '/products' ? 0.9 : 0.6,
-  }));
 
-  const [products, events] = await Promise.all([
-    fetchIds('/products'),
-    fetchIds('/events'),
+  // Static routes — derived from the site catalog.
+  const staticRoutes: MetadataRoute.Sitemap = PUBLIC_ROUTES
+    .filter((r) => !r.startsWith('/backup') && !r.startsWith('/cms') && !r.startsWith('/secrets'))
+    .map((route) => {
+      const isHome = route === '/';
+      const isHub = ['/products', '/store', '/services', '/categories', '/blog', '/help', '/sell'].includes(route);
+      return {
+        url: `${SITE_URL}${route}`,
+        lastModified: now,
+        changeFrequency: (isHome ? 'hourly' : isHub ? 'daily' : 'weekly') as MetadataRoute.Sitemap[number]['changeFrequency'],
+        priority: isHome ? 1 : isHub ? 0.9 : 0.6,
+      };
+    });
+
+  // Dynamic routes — best-effort. Missing endpoints return [].
+  const [products, events, posts, vendors, auctions, categories] = await Promise.all([
+    fetchIndex('/products'),
+    fetchIndex('/events'),
+    fetchIndex('/blog/posts'),
+    fetchIndex('/storefront/vendors'),
+    fetchIndex('/auctions'),
+    fetchIndex('/categories'),
   ]);
 
   const productRoutes: MetadataRoute.Sitemap = products.map((p) => ({
-    url: `${site}/products/${p.id}`,
-    lastModified: p.updated_at ? new Date(p.updated_at) : now,
+    url: `${SITE_URL}/products/${p.id}${p.slug ? `-${p.slug}` : ''}`,
+    lastModified: lastmod(p, now),
     changeFrequency: 'daily',
     priority: 0.8,
   }));
 
   const eventRoutes: MetadataRoute.Sitemap = events.map((e) => ({
-    url: `${site}/events/${e.id}`,
-    lastModified: e.updated_at ? new Date(e.updated_at) : now,
+    url: `${SITE_URL}/events/${e.id}`,
+    lastModified: lastmod(e, now),
     changeFrequency: 'daily',
     priority: 0.7,
   }));
 
-  return [...staticRoutes, ...productRoutes, ...eventRoutes];
+  const blogRoutes: MetadataRoute.Sitemap = posts
+    .filter((p) => p.status === 'PUBLISHED' || p.status === undefined)
+    .map((p) => ({
+      url: `${SITE_URL}/blog/${p.slug}`,
+      lastModified: lastmod(p, now),
+      changeFrequency: 'monthly',
+      priority: 0.6,
+    }));
+
+  const vendorRoutes: MetadataRoute.Sitemap = vendors
+    .filter((v) => v.status === 'ACTIVE' || v.is_verified || v.verified || v.status === undefined)
+    .map((v) => ({
+      url: `${SITE_URL}/stores/${v.id}${v.slug ? `-${v.slug}` : ''}`,
+      lastModified: lastmod(v, now),
+      changeFrequency: 'weekly',
+      priority: 0.6,
+    }));
+
+  const auctionRoutes: MetadataRoute.Sitemap = auctions.map((a) => ({
+    url: `${SITE_URL}/auctions/${a.id}`,
+    lastModified: lastmod(a, now),
+    changeFrequency: 'hourly',
+    priority: 0.6,
+  }));
+
+  const categoryRoutes: MetadataRoute.Sitemap = categories.map((c) => ({
+    url: `${SITE_URL}/categories${c.slug ? `/${c.slug}` : ''}`,
+    lastModified: lastmod(c, now),
+    changeFrequency: 'weekly',
+    priority: 0.7,
+  }));
+
+  // De-duplicate (a URL should only appear once).
+  const seen = new Set<string>();
+  const all = [
+    ...staticRoutes,
+    ...productRoutes,
+    ...eventRoutes,
+    ...blogRoutes,
+    ...vendorRoutes,
+    ...auctionRoutes,
+    ...categoryRoutes,
+  ].filter((entry) => {
+    if (seen.has(entry.url)) return false;
+    seen.add(entry.url);
+    return true;
+  });
+
+  return all;
 }

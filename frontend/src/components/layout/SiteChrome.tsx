@@ -7,7 +7,9 @@ import GlobalMenu from './GlobalMenu';
 import GlobalFooter from './GlobalFooter';
 import AnnouncementBar from './AnnouncementBar';
 import AdminAnnouncementBar from '@/components/notifications/AnnouncementBar';
+import AnswersAccordion from '@/components/seo/AnswersAccordion';
 import { showSiteChrome } from '@/lib/navigation';
+import { WMPC_ANSWERS } from '@/lib/siteAnswers';
 import B2BHeader from '@/components/b2b-home/B2BHeader';
 import B2BNavigation from '@/components/b2b-home/B2BNavigation';
 import MobileB2BNav from '@/components/b2b-home/MobileB2BNav';
@@ -79,6 +81,7 @@ export default function SiteChrome({ children }: { children: React.ReactNode }) 
       {showSiteChrome(pathname) ? <>
         {active ? <><B2BHeader onMenuOpen={() => setMenuOpen(true)} /><B2BNavigation categories={categories} /></> : <GlobalMenu />}
         {children}
+        <AnswersAccordion items={WMPC_ANSWERS} />
         {active ? <MarketplaceFooter categories={categories} /> : <GlobalFooter categories={categories} />}
         {active && <><MobileB2BNav categories={categories} menuOpen={menuOpen} onMenuClose={() => setMenuOpen(false)} /><CartDrawer /></>}
       </> : children}

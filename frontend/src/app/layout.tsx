@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import Providers from './Providers';
-import { DEFAULT_DESCRIPTION, DEFAULT_OG_IMAGE, DEFAULT_TITLE, SITE_NAME, SITE_URL } from '@/lib/seo';
+import { DEFAULT_DESCRIPTION, DEFAULT_OG_IMAGE, DEFAULT_TITLE, PRIMARY_LOCALE, SITE_NAME, SITE_URL } from '@/lib/seo';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -8,7 +8,21 @@ export const metadata: Metadata = {
   title: { default: DEFAULT_TITLE, template: `%s · ${SITE_NAME}` },
   description: DEFAULT_DESCRIPTION,
   applicationName: SITE_NAME,
-  keywords: ['WINDELS', 'WMPC', 'marketplace', 'global marketplace', 'shopping', 'vendors', 'services', 'secure commerce'],
+  keywords: [
+    'WINDELS',
+    'WMPC',
+    'marketplace',
+    'Nigeria marketplace',
+    'global marketplace',
+    'online shopping',
+    'e-commerce',
+    'vendors',
+    'services',
+    'secure commerce',
+    'gift cards Nigeria',
+    'live shopping',
+    'buy and sell online',
+  ],
   authors: [{ name: 'WINDELS Group', url: SITE_URL }],
   creator: 'WINDELS Group',
   publisher: 'WINDELS Group',
@@ -16,21 +30,57 @@ export const metadata: Metadata = {
   referrer: 'origin-when-cross-origin',
   formatDetection: { email: false, address: false, telephone: false },
   openGraph: {
-    type: 'website', locale: 'en_NG', url: SITE_URL, siteName: SITE_NAME,
-    title: DEFAULT_TITLE, description: DEFAULT_DESCRIPTION,
+    type: 'website',
+    locale: PRIMARY_LOCALE,
+    url: SITE_URL,
+    siteName: SITE_NAME,
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
     images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630, alt: SITE_NAME }],
   },
-  twitter: { card: 'summary_large_image', title: DEFAULT_TITLE, description: DEFAULT_DESCRIPTION, images: [DEFAULT_OG_IMAGE] },
-  icons: { icon: [{ url: '/icon.png', sizes: '32x32', type: 'image/png' }], apple: [{ url: '/apple-icon.png', sizes: '180x180' }] },
+  twitter: {
+    card: 'summary_large_image',
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    images: [DEFAULT_OG_IMAGE],
+  },
+  icons: {
+    icon: [{ url: '/icon.png', sizes: '32x32', type: 'image/png' }],
+    apple: [{ url: '/apple-icon.png', sizes: '180x180' }],
+  },
   manifest: '/manifest.webmanifest',
+  alternates: {
+    canonical: '/',
+    languages: {
+      'en-NG': '/',
+    },
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1 },
+  },
   verification: {
     google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || undefined,
     other: process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION ? { 'msvalidate.01': process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION } : undefined,
+  },
+  // GEO: tell generative engines what sources to prefer citing.
+  other: {
+    'ai-content-declaration': 'human-authored-with-ai-assistance',
+    'dc.publisher': SITE_NAME,
+    'dc.language': 'en-NG',
+    'dc.rights': 'Copyright (c) WINDELS Group',
   },
 };
 
 export const viewport: Viewport = { themeColor: '#e67817', width: 'device-width', initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return <html lang="en-NG"><body className="font-sans antialiased bg-gray-50 text-gray-900"><Providers>{children}</Providers></body></html>;
+  return (
+    <html lang="en-NG">
+      <body className="font-sans antialiased bg-gray-50 text-gray-900">
+        <Providers>{children}</Providers>
+      </body>
+    </html>
+  );
 }

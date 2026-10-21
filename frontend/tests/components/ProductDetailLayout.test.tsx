@@ -2,7 +2,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { configureStore } from '@reduxjs/toolkit';
 import { Provider } from 'react-redux';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import ProductDetailPage from '@/app/products/[id]/page';
+import ProductDetailPage from '@/components/products/ProductDetailPage.client';
 import { productReducer, reviewReducer } from '@/store/session3Slices';
 import cartReducer from '@/store/cartSlice';
 import type { Product } from '@/types/product.types';

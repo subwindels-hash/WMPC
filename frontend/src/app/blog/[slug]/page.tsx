@@ -1,75 +1,99 @@
-'use client';
-
-import { useEffect, useState } from 'react';
-import { useParams } from 'next/navigation';
-import Link from 'next/link';
-import Button from '@/components/ui/Button';
-import api from '@/lib/api';
-import { formatDate } from '@/lib/constants';
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import BlogPostPageClient from '@/components/blog/BlogPostPage.client';
 import JsonLd from '@/components/seo/JsonLd';
+import { articleSchema, breadcrumbSchema, buildMetadata } from '@/lib/seo';
 
-interface Post {
-  title: string;
-  body: string;
-  excerpt?: string;
-  cover_image_url?: string | null;
-  tags: string[];
-  created_at: string;
-  author?: { first_name: string; last_name: string };
-  category?: { name: string } | null;
+const apiBase = process.env.NEXT_PUBLIC_API_URL || '/api/v1';
+
+async function fetchPost(slug: string) {
+  try {
+    const res = await fetch(`${apiBase}/blog/posts/${encodeURIComponent(slug)}`, {
+      next: { revalidate: 600, tags: [`blog:${slug}`] },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) return null;
+    const json = await res.json();
+    return (json?.data ?? null) as null | {
+      slug: string;
+      title: string;
+      body: string;
+      excerpt?: string | null;
+      cover_image_url?: string | null;
+      tags?: string[];
+      created_at?: string | null;
+      updated_at?: string | null;
+      status?: string | null;
+      author?: { first_name?: string; last_name?: string } | null;
+      category?: { name?: string | null } | null;
+    };
+  } catch {
+    return null;
+  }
 }
 
-function PostPage() {
-  const params = useParams();
-  const slug = String(params.slug);
-  const [post, setPost] = useState<Post | null>(null);
-  const [loading, setLoading] = useState(true);
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const path = `/blog/${slug}`;
+  const post = await fetchPost(slug);
+  if (!post || post.status === 'DRAFT') {
+    return buildMetadata({
+      title: 'Blog post',
+      description: 'Stories, guides and news from the WINDELS Marketplace Community.',
+      path,
+      noIndex: !post,
+    });
+  }
+  const authorName = post.author ? `${post.author.first_name || ''} ${post.author.last_name || ''}`.trim() : undefined;
+  return buildMetadata({
+    title: post.title,
+    description: (post.excerpt || post.body || '').slice(0, 155),
+    path,
+    image: post.cover_image_url || undefined,
+    type: 'article',
+    keywords: [...(post.tags || []), post.category?.name].filter(Boolean) as string[],
+    publishedTime: post.created_at || undefined,
+    modifiedTime: post.updated_at || undefined,
+    authors: authorName ? [authorName] : undefined,
+    section: post.category?.name || 'Blog',
+  });
+}
 
-  useEffect(() => {
-    api.get(`/blog/posts/${slug}`).then((res) => setPost(res.data?.data ?? null)).catch(() => setPost(null)).finally(() => setLoading(false));
-  }, [slug]);
+export default async function BlogPostPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const post = await fetchPost(slug);
 
-  if (loading) return <div className="h-64 rounded-xl bg-gray-100 animate-pulse" />;
-  if (!post) return <p className="text-gray-500">Post not found. <Link href="/blog" className="text-primary-600 hover:underline">Back to blog</Link></p>;
+  const blocks: Record<string, unknown>[] = [];
+  if (post && post.status !== 'DRAFT') {
+    const authorName = post.author ? `${post.author.first_name || ''} ${post.author.last_name || ''}`.trim() : undefined;
+    blocks.push(
+      articleSchema({
+        type: 'BlogPosting',
+        headline: post.title,
+        description: post.excerpt,
+        image: post.cover_image_url,
+        datePublished: post.created_at,
+        dateModified: post.updated_at || post.created_at,
+        authorName,
+        url: `/blog/${slug}`,
+      }),
+    );
+    blocks.push(
+      breadcrumbSchema([
+        { name: 'Home', url: '/' },
+        { name: 'Blog', url: '/blog' },
+        { name: post.category?.name || 'Post', url: '/blog' },
+        { name: post.title },
+      ]),
+    );
+  }
 
   return (
-    <article className="max-w-3xl mx-auto space-y-6">
-      <JsonLd
-        data={{
-          '@context': 'https://schema.org',
-          '@type': 'Article',
-          headline: post.title,
-          description: post.excerpt,
-          datePublished: post.created_at,
-          author: post.author ? { '@type': 'Person', name: `${post.author.first_name} ${post.author.last_name}` } : undefined,
-        }}
-      />
-      <Link href="/blog" className="text-sm text-primary-600 hover:underline">← Blog</Link>
-      {post.category && <span className="ml-2 text-xs font-semibold text-primary-600">{post.category.name}</span>}
-      <h1 className="text-3xl font-bold text-gray-900">{post.title}</h1>
-      <p className="text-sm text-gray-500">
-        {post.author ? `${post.author.first_name} ${post.author.last_name} · ` : ''}{formatDate(post.created_at)}
-      </p>
-      {post.cover_image_url && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={post.cover_image_url} alt={post.title} className="w-full rounded-xl object-cover max-h-96" />
-      )}
-      <div className="prose prose-sm max-w-none whitespace-pre-wrap text-gray-700">{post.body}</div>
-      {post.tags.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {post.tags.map((t) => (
-            <span key={t} className="px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 text-xs">#{t}</span>
-          ))}
-        </div>
-      )}
-    </article>
+    <>
+      {blocks.length > 0 && <JsonLd data={blocks} />}
+      <BlogPostPageClient />
+    </>
   );
 }
 
-export default function BlogPostPage() {
-  return (
-    <main className="bg-slate-50 px-4 py-10 sm:px-6 lg:px-8">
-      <PostPage />
-    </main>
-  );
-}
+export const revalidate = 600;
