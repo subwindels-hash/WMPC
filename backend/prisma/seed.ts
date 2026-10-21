@@ -490,6 +490,11 @@ async function main() {
   const plans = [
     { name: 'WMPC Basic', slug: 'wmpc-basic', description: 'Free access to marketplace features', price: 0, billing_cycle: 'MONTHLY', features: { features: ['Standard product browsing', 'Order tracking', 'Community access'] } },
     { name: 'WMPC Prime', slug: 'wmpc-prime', description: 'Prime-style recurring benefits', price: 2900, billing_cycle: 'MONTHLY', features: { features: ['Fast delivery on eligible items', 'Exclusive deals', 'Priority support', 'Early event access'] } },
+    // Quarterly sits between monthly and annual: three months paid up front for
+    // less than three monthly charges (₦7,900 vs ₦8,700). The cycle is a first
+    // class value in the enum, so billing, proration and period maths all use
+    // cycleMonths('QUARTERLY') = 3 — no plan-specific code path.
+    { name: 'WMPC Prime Quarterly', slug: 'wmpc-prime-quarterly', description: '3 months of Prime with a quarterly price break', price: 7900, billing_cycle: 'QUARTERLY', features: { features: ['Everything in Prime', 'Quarterly price break'] } },
     { name: 'WMPC Prime Annual', slug: 'wmpc-prime-annual', description: '12 months of Prime for the price of 10', price: 29000, billing_cycle: 'ANNUAL', features: { features: ['Everything in Prime', 'Annual price break', 'Gift card bonus'] } },
   ];
   for (const plan of plans) {
@@ -499,7 +504,7 @@ async function main() {
       create: { ...plan, tenant_id: defaultTenant.id, billing_cycle: plan.billing_cycle as never },
     });
   }
-  console.log('  → Subscription plans: 3');
+  console.log('  → Subscription plans: 4');
 
   // ---- Affiliate program for a vendor ----
   await prisma.affiliateProgram.upsert({

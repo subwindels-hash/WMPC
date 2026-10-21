@@ -24,7 +24,12 @@ const plans = [
     is_active: true, trial_days: 14,
   },
   {
-    id: 3, name: 'WMPC Prime Annual', slug: 'wmpc-prime-annual', description: 'Twelve months for the price of ten',
+    id: 3, name: 'WMPC Prime Quarterly', slug: 'wmpc-prime-quarterly', description: 'Three months of Prime with a quarterly price break',
+    price: '7900', billing_cycle: 'QUARTERLY', features: { features: ['Everything in Prime', 'Quarterly price break'] },
+    is_active: true, trial_days: 0,
+  },
+  {
+    id: 4, name: 'WMPC Prime Annual', slug: 'wmpc-prime-annual', description: 'Twelve months for the price of ten',
     price: '29000', billing_cycle: 'ANNUAL', features: { features: ['Everything in Prime'] },
     is_active: true, trial_days: 0,
   },
@@ -52,6 +57,13 @@ describe('public plan showcase', () => {
     expect(prime.getByText('₦2,900')).toBeInTheDocument();
     expect(prime.getByText('14-day free trial')).toBeInTheDocument();
 
+    const quarterly = within(screen.getByRole('article', { name: 'WMPC Prime Quarterly plan' }));
+    expect(quarterly.getByText('₦7,900')).toBeInTheDocument();
+    expect(quarterly.getByText('/ quarter')).toBeInTheDocument();
+    // 7,900 / 3 months — the comparison shoppers actually make.
+    expect(quarterly.getByText('₦2,633.33/month effective · billed quarterly')).toBeInTheDocument();
+    expect(quarterly.getByText('Quarterly price break')).toBeInTheDocument();
+
     const annual = within(screen.getByRole('article', { name: 'WMPC Prime Annual plan' }));
     expect(annual.getByText('₦29,000')).toBeInTheDocument();
 
@@ -69,12 +81,24 @@ describe('public plan showcase', () => {
     expect(screen.getByRole('heading', { name: 'Compare plans' })).toBeInTheDocument();
   });
 
+  it('lists quarterly plans under the Quarterly filter', async () => {
+    render(<PlanShowcase />);
+    await screen.findByRole('heading', { name: 'WMPC Basic' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Quarterly' }));
+
+    expect(screen.getByRole('heading', { name: 'WMPC Prime Quarterly' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'WMPC Basic' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'WMPC Prime Annual' })).not.toBeInTheDocument();
+    expect(screen.queryByText('No plans in this billing cycle yet.')).not.toBeInTheDocument();
+  });
+
   it('asks guests to sign in rather than pretending to subscribe', async () => {
     render(<PlanShowcase />);
     await screen.findByRole('heading', { name: 'WMPC Prime' });
 
     const signInButtons = screen.getAllByRole('button', { name: 'Sign in to subscribe' });
-    expect(signInButtons).toHaveLength(3);
+    expect(signInButtons).toHaveLength(4);
     expect(mocks.post).not.toHaveBeenCalled();
   });
 

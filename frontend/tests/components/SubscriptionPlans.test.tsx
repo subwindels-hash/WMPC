@@ -16,6 +16,10 @@ const monthlyPlan = {
   id: 2, name: 'WMPC Prime', slug: 'wmpc-prime', description: 'Prime-style recurring benefits',
   price: '2900', billing_cycle: 'MONTHLY', features: { features: ['Priority support'] }, is_active: true, trial_days: 0,
 };
+const quarterlyPlan = {
+  id: 4, name: 'WMPC Prime Quarterly', slug: 'wmpc-prime-quarterly', description: 'Three months of Prime with a quarterly price break',
+  price: '7900', billing_cycle: 'QUARTERLY', features: { features: ['Everything in Prime', 'Quarterly price break'] }, is_active: true, trial_days: 0,
+};
 const annualPlan = {
   id: 3, name: 'WMPC Prime Annual', slug: 'wmpc-prime-annual', description: 'Twelve months for the price of ten',
   price: '29000', billing_cycle: 'ANNUAL', features: { features: ['Everything in Prime'] }, is_active: true, trial_days: 0,
@@ -39,7 +43,7 @@ beforeEach(() => {
   mocks.post.mockReset();
   mocks.post.mockResolvedValue({ data: { data: subscription } });
   mocks.get.mockImplementation((url: string) => {
-    if (url === '/subscriptions/plans') return Promise.resolve({ data: { data: [monthlyPlan, annualPlan] } });
+    if (url === '/subscriptions/plans') return Promise.resolve({ data: { data: [monthlyPlan, quarterlyPlan, annualPlan] } });
     if (url === '/subscriptions/me') return Promise.resolve({ data: { data: subscription } });
     if (url === '/subscriptions/me/invoices') return Promise.resolve({ data: { data: invoices } });
     return Promise.reject(new Error(`unexpected GET ${url}`));
@@ -102,6 +106,24 @@ describe('customer subscription management', () => {
       expect(mocks.post).toHaveBeenCalledWith('/subscriptions/change-plan', { planId: 3 }),
     );
     expect(confirm).toHaveBeenCalled();
+  });
+
+  it('offers quarterly membership and switches to it at the quarterly price', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    render(<SubscriptionPlans />);
+    await screen.findAllByRole('heading', { name: 'WMPC Prime Quarterly' });
+
+    const card = within(screen.getByRole('article', { name: 'WMPC Prime Quarterly plan' }));
+    expect(card.getByText('₦7,900')).toBeInTheDocument();
+    expect(card.getByText('/ quarter')).toBeInTheDocument();
+    expect(card.getByText('₦2,633.33/month effective')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Switch · ₦7,900' }));
+
+    await waitFor(() =>
+      expect(mocks.post).toHaveBeenCalledWith('/subscriptions/change-plan', { planId: 4 }),
+    );
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Switch to WMPC Prime Quarterly for ₦7,900 / quarter?'));
   });
 
   it('does not call the API when the confirmation is declined', async () => {

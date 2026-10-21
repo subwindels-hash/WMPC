@@ -38,7 +38,7 @@ const FAQS: Array<{ question: string; answer: string }> = [
   {
     question: 'How do I cancel or pause?',
     answer:
-      'Open Subscriptions and choose Pause, Resume or Cancel. Cancelling at period end keeps your benefits until the period you already paid for ends. Annual plans follow the same rules.',
+      'Open Subscriptions and choose Pause, Resume or Cancel. Cancelling at period end keeps your benefits until the period you already paid for ends. Quarterly and annual plans follow the same rules.',
   },
   {
     question: 'Is there a free plan?',
