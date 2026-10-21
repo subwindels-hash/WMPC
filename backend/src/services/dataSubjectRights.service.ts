@@ -65,12 +65,13 @@ const GROUPS: GroupSpec[] = [
       // resolution; the bidder identity is severed on erasure. Raw IP and
       // device evidence on the row is not exported.
       'auction_bids',
-      'ce_credits', 'certificates', 'coupon_usages', 'course_enrollments', 'digital_access',
-      'digital_certificates', 'flight_bookings', 'gift_card_authorizations',
-      'gift_card_redemptions', 'gift_card_wallet_redemptions', 'loyalty_accounts',
+      'ce_credits', 'certificates', 'coupon_usages', 'course_enrollments', 'customer_bank_accounts',
+      'digital_access', 'digital_certificates', 'flight_bookings', 'gift_card_authorizations',
+      'gift_card_redemptions', 'gift_card_trade_quotes', 'gift_card_trade_redemptions',
+      'gift_card_wallet_redemptions', 'loyalty_accounts',
       'loyalty_transactions', 'nigerian_service_orders', 'payment_transactions',
       'promotion_usages', 'return_requests', 'smm_orders', 'smm_subscriptions', 'tax_exemptions',
-      'ticket_purchases', 'user_subscriptions', 'wallets',
+      'ticket_purchases', 'user_subscriptions', 'wallet_withdrawals', 'wallets',
     ],
   },
   {
@@ -209,12 +210,42 @@ export const TABLE_LINKS: Record<string, string | null> = {
 };
 
 /** Columns holding personal data inline, which anonymisation must overwrite. */
+export const SENSITIVE_EXPORT_COLUMNS: Record<string, string[]> = {
+  gift_card_trade_redemptions: [
+    'encrypted_credentials', 'code_fingerprint', 'active_code_fingerprint', 'ip_address',
+  ],
+  customer_bank_accounts: [
+    'encrypted_account_number', 'account_number_hash', 'masked_account_number', 'recipient_code',
+  ],
+};
+
+/** Remove credentials and payment secrets from a subject-access row while
+ * retaining the financial transaction and its non-secret detail. */
+export function redactSensitiveExportRow(table: string, row: unknown): unknown {
+  if (!row || typeof row !== 'object' || Array.isArray(row)) return row;
+  const copy = { ...(row as Record<string, unknown>) };
+  for (const column of SENSITIVE_EXPORT_COLUMNS[table] ?? []) delete copy[column];
+  return copy;
+}
+
 export const DENORMALISED_PERSONAL_COLUMNS: Record<string, string[]> = {
   users: ['email', 'first_name', 'last_name', 'phone'],
   suppliers: ['email', 'phone'],
   identity_federations: ['email'],
   warehouses: ['address'],
   gift_card_authorizations: ['ip_address'],
+  gift_card_trade_redemptions: [
+    'ip_address', 'encrypted_credentials', 'code_fingerprint',
+    'active_code_fingerprint', 'masked_code', 'purchase_reference',
+  ],
+  customer_bank_accounts: [
+    'encrypted_account_number', 'account_number_hash', 'recipient_code',
+    'masked_account_number', 'account_name', 'verification_status', 'is_default',
+  ],
+};
+
+const DENORMALISED_REPLACEMENTS: Record<string, Record<string, unknown>> = {
+  customer_bank_accounts: { verification_status: 'REVOKED', is_default: false },
 };
 
 /** The column to filter on for a table, defaulting to the common case. */
@@ -473,7 +504,9 @@ export async function buildSubjectAccessExport(userId: number): Promise<SubjectA
         buildSelectOwnedRowsSql(table, column),
         userId,
       );
-      data[table] = Array.isArray(rows) ? rows : [];
+      data[table] = Array.isArray(rows)
+        ? rows.map((row) => redactSensitiveExportRow(table, row))
+        : [];
       rowCount += data[table].length;
     }
 
@@ -531,7 +564,7 @@ export async function eraseUserData(userId: number): Promise<ErasureReceipt> {
       rowsAnonymised += await db.$executeRawUnsafe(
         buildScrubColumnsSql(table, column, columns),
         userId,
-        ...columns.map(() => null),
+        ...columns.map((name) => DENORMALISED_REPLACEMENTS[table]?.[name] ?? null),
       );
     }
 

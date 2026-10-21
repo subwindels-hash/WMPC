@@ -26,6 +26,7 @@ Home\tالرئيسية
 Shop\tالمتجر
 Deals\tالعروض
 Live Shopping\tالتسوق المباشر
+Live auctions\tمزادات مباشرة
 Vendors\tالبائعون
 Food vendors\tبائعو الطعام
 My Account\tحسابي

@@ -77,6 +77,10 @@ erDiagram
     USER ||--o{ AUCTIONBID : "auction_bids"
     USER ||--o{ AUCTIONWINNER : "auction_wins"
     USER ||--o{ AUCTIONWATCHER : "auction_watches"
+    USER ||--o{ GIFTCARDTRADEQUOTE : "gift_card_trade_quotes"
+    USER ||--o{ GIFTCARDTRADEREDEMPTION : "gift_card_trade_redemptions"
+    USER ||--o{ CUSTOMERBANKACCOUNT : "customer_bank_accounts"
+    USER ||--o{ WALLETWITHDRAWAL : "wallet_withdrawals"
     VENDORPROFILE ||--|| USER : "user"
     REFRESHTOKEN ||--|| USER : "user"
     PASSWORDRESETTOKEN ||--|| USER : "user"
@@ -104,6 +108,7 @@ erDiagram
     ESCROWEVENT ||--|| ESCROWLEDGER : "escrow"
     WALLET ||--|| USER : "user"
     WALLET ||--o{ WALLETLEDGER : "transactions"
+    WALLET ||--o{ WALLETWITHDRAWAL : "withdrawals"
     WALLETLEDGER ||--|| WALLET : "wallet"
     FRAUDALERT ||--|| USER : "target_user"
     FRAUDALERT ||--o| USER : "flagged_by_user"
@@ -645,6 +650,33 @@ erDiagram
     AUCTIONEVENT ||--|| AUCTION : "auction"
     AUCTIONWATCHER ||--|| AUCTION : "auction"
     AUCTIONWATCHER ||--|| USER : "user"
+    GIFTCARDTRADEPROVIDER ||--o{ GIFTCARDTRADEPRODUCT : "products"
+    GIFTCARDTRADEPROVIDER ||--o{ GIFTCARDTRADEQUOTE : "quotes"
+    GIFTCARDTRADEPROVIDER ||--o{ GIFTCARDTRADEREDEMPTION : "redemptions"
+    GIFTCARDTRADEPROVIDER ||--o{ GIFTCARDTRADEWEBHOOKEVENT : "webhook_events"
+    GIFTCARDTRADEPRODUCT ||--|| GIFTCARDTRADEPROVIDER : "provider"
+    GIFTCARDTRADEPRODUCT ||--o{ GIFTCARDTRADERATEHISTORY : "rate_history"
+    GIFTCARDTRADEPRODUCT ||--o{ GIFTCARDTRADEQUOTE : "quotes"
+    GIFTCARDTRADEPRODUCT ||--o{ GIFTCARDTRADEREDEMPTION : "redemptions"
+    GIFTCARDTRADERATEHISTORY ||--|| GIFTCARDTRADEPRODUCT : "product"
+    GIFTCARDTRADEQUOTE ||--|| USER : "user"
+    GIFTCARDTRADEQUOTE ||--|| GIFTCARDTRADEPRODUCT : "product"
+    GIFTCARDTRADEQUOTE ||--|| GIFTCARDTRADEPROVIDER : "provider"
+    GIFTCARDTRADEQUOTE ||--o| GIFTCARDTRADEREDEMPTION : "redemption"
+    GIFTCARDTRADEREDEMPTION ||--|| USER : "user"
+    GIFTCARDTRADEREDEMPTION ||--|| GIFTCARDTRADEPRODUCT : "product"
+    GIFTCARDTRADEREDEMPTION ||--|| GIFTCARDTRADEPROVIDER : "provider"
+    GIFTCARDTRADEREDEMPTION ||--|| GIFTCARDTRADEQUOTE : "quote"
+    GIFTCARDTRADEREDEMPTION ||--o{ GIFTCARDTRADESTATUSEVENT : "status_events"
+    GIFTCARDTRADEREDEMPTION ||--o{ GIFTCARDTRADERECONCILIATION : "reconciliations"
+    GIFTCARDTRADESTATUSEVENT ||--|| GIFTCARDTRADEREDEMPTION : "redemption"
+    GIFTCARDTRADEWEBHOOKEVENT ||--o| GIFTCARDTRADEPROVIDER : "provider"
+    GIFTCARDTRADERECONCILIATION ||--o| GIFTCARDTRADEREDEMPTION : "redemption"
+    CUSTOMERBANKACCOUNT ||--|| USER : "user"
+    CUSTOMERBANKACCOUNT ||--o{ WALLETWITHDRAWAL : "withdrawals"
+    WALLETWITHDRAWAL ||--|| USER : "user"
+    WALLETWITHDRAWAL ||--|| WALLET : "wallet"
+    WALLETWITHDRAWAL ||--|| CUSTOMERBANKACCOUNT : "bank_account"
     ROLE {
         Int id
         RoleName name
@@ -9240,5 +9272,273 @@ erDiagram
         Int tenant_id
         Int auction_id
         Int user_id
+        DateTime created_at
+    }
+    GIFTCARDTRADEPROVIDER {
+        Int id
+        Int tenant_id
+        String code
+        String name
+        String provider_type
+        String environment
+        String base_url
+        Boolean is_enabled
+        String health_status
+        Int consecutive_failures
+        DateTime circuit_open_until
+        Json capabilities
+        String secret_key_prefix
+        Int timeout_ms
+        Decimal daily_limit_ngn
+        Decimal per_tx_limit_ngn
+        DateTime last_health_check_at
+        DateTime last_sync_at
+        String last_error
+        DateTime created_at
+        DateTime updated_at
+    }
+    GIFTCARDTRADEPRODUCT {
+        Int id
+        Int tenant_id
+        Int provider_id
+        String external_product_code
+        String brand
+        String name
+        String category
+        String country
+        String currency
+        String card_type
+        String card_format
+        Decimal min_value
+        Decimal max_value
+        Json fixed_denominations
+        Boolean allow_variable_denomination
+        String rate_source
+        Decimal exchange_rate
+        DateTime rate_updated_at
+        Int rate_max_age_seconds
+        Int quote_ttl_seconds
+        String service_fee_type
+        Decimal service_fee_percent
+        Decimal service_fee_flat_ngn
+        Decimal min_fee_ngn
+        Decimal max_fee_ngn
+        Boolean requires_code
+        Boolean requires_pin
+        Boolean requires_image
+        Boolean requires_receipt
+        Boolean manual_review_only
+        String issuer_terms_summary
+        String submission_instructions
+        String availability_status
+        Boolean is_enabled
+        DateTime created_at
+        DateTime updated_at
+    }
+    GIFTCARDTRADERATEHISTORY {
+        Int id
+        Int tenant_id
+        Int product_id
+        Decimal previous_rate
+        Decimal new_rate
+        Decimal previous_fee_percent
+        Decimal new_fee_percent
+        Decimal previous_fee_flat
+        Decimal new_fee_flat
+        String source
+        Int changed_by
+        String reason
+        DateTime created_at
+    }
+    GIFTCARDTRADEQUOTE {
+        Int id
+        Int tenant_id
+        String quote_uid
+        Int user_id
+        Int product_id
+        Int provider_id
+        String provider_quote_ref
+        Decimal card_amount
+        String card_currency
+        String payout_currency
+        Decimal quoted_rate
+        Decimal gross_amount_ngn
+        Decimal fee_amount_ngn
+        Decimal net_payout_ngn
+        GiftCardTradeQuoteStatus status
+        DateTime expires_at
+        DateTime accepted_at
+        Json snapshot
+        DateTime created_at
+        DateTime updated_at
+    }
+    GIFTCARDTRADEREDEMPTION {
+        Int id
+        Int tenant_id
+        String redemption_uid
+        Int user_id
+        Int product_id
+        Int provider_id
+        Int quote_id
+        String idempotency_key
+        String code_fingerprint
+        String active_code_fingerprint
+        String encrypted_credentials
+        DateTime credentials_purged_at
+        String masked_code
+        Json evidence_metadata
+        String purchase_reference
+        String country
+        String card_type
+        String card_currency
+        Boolean authorized_confirmed
+        DateTime authorized_confirmed_at
+        Decimal requested_card_amount
+        Decimal approved_card_amount
+        Decimal quoted_rate
+        Decimal applied_rate
+        Decimal gross_amount_ngn
+        Decimal fee_amount_ngn
+        Decimal net_payout_ngn
+        Decimal settlement_amount_ngn
+        GiftCardTradeStatus status
+        String provider_status
+        String provider_reference
+        String settlement_reference
+        Int clearing_ledger_id
+        Int wallet_ledger_id
+        Int dispute_id
+        String rejection_reason
+        Boolean resubmission_allowed
+        String resubmission_instructions
+        Int risk_score
+        Json risk_flags
+        Boolean flagged_for_review
+        Json quote_snapshot
+        String ip_address
+        DateTime submitted_at
+        DateTime verified_at
+        DateTime settled_at
+        DateTime wallet_credited_at
+        DateTime completed_at
+        DateTime cancelled_at
+        DateTime last_polled_at
+        Int retry_count
+        DateTime created_at
+        DateTime updated_at
+    }
+    GIFTCARDTRADESTATUSEVENT {
+        Int id
+        Int tenant_id
+        Int redemption_id
+        String previous_status
+        String new_status
+        String provider_status
+        String source
+        Int actor_id
+        String correlation_id
+        String reason
+        Json sanitized_payload
+        DateTime created_at
+    }
+    GIFTCARDTRADEWEBHOOKEVENT {
+        Int id
+        Int tenant_id
+        Int provider_id
+        String provider_code
+        String event_id
+        String event_type
+        Boolean signature_valid
+        Boolean replay_window_ok
+        String processing_status
+        Int redemption_id
+        Json sanitized_payload
+        String error_message
+        DateTime event_timestamp
+        DateTime processed_at
+        DateTime created_at
+    }
+    GIFTCARDTRADERECONCILIATION {
+        Int id
+        Int tenant_id
+        String reconciliation_uid
+        Int redemption_id
+        String provider_reference
+        String settlement_reference
+        Decimal expected_amount_ngn
+        Decimal reported_amount_ngn
+        Decimal ledger_amount_ngn
+        Int wallet_ledger_id
+        GiftCardTradeReconciliationStatus status
+        String discrepancy_type
+        Decimal discrepancy_amount_ngn
+        String notes
+        Json resolution_history
+        Int resolved_by
+        DateTime resolved_at
+        DateTime created_at
+        DateTime updated_at
+    }
+    CUSTOMERBANKACCOUNT {
+        Int id
+        Int tenant_id
+        Int user_id
+        String bank_code
+        String bank_name
+        String account_number_hash
+        String encrypted_account_number
+        String masked_account_number
+        String account_name
+        String currency
+        String country
+        String verification_provider
+        BankAccountVerificationStatus verification_status
+        String recipient_code
+        Boolean is_default
+        DateTime verified_at
+        DateTime created_at
+        DateTime updated_at
+    }
+    WALLETWITHDRAWAL {
+        Int id
+        Int tenant_id
+        String withdrawal_uid
+        Int user_id
+        Int wallet_id
+        Int bank_account_id
+        String idempotency_key
+        String reference
+        Decimal amount_ngn
+        Decimal fee_amount_ngn
+        Decimal total_debit_ngn
+        String currency
+        String payout_provider
+        String provider_transfer_code
+        String provider_status
+        WalletWithdrawalStatus status
+        Int debit_ledger_id
+        Int reversal_ledger_id
+        String failure_reason
+        Json metadata
+        DateTime initiated_at
+        DateTime completed_at
+        DateTime failed_at
+        DateTime reversed_at
+        DateTime last_synced_at
+        DateTime created_at
+        DateTime updated_at
+    }
+    WALLETWITHDRAWALWEBHOOKEVENT {
+        Int id
+        Int tenant_id
+        String gateway
+        String event_id
+        String event_type
+        String reference
+        Boolean signature_valid
+        String processing_status
+        Int withdrawal_id
+        Json sanitized_payload
+        String error_message
         DateTime created_at
     }

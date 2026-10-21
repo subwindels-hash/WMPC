@@ -37,6 +37,7 @@ export const EN_UI_COPY: readonly string[] = [
   'Shop',
   'Deals',
   'Live Shopping',
+  'Live auctions',
   'Vendors',
   'Food vendors',
   'My Account',

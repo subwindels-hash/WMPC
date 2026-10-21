@@ -27,6 +27,7 @@ Home\tHome
 Shop\tShop
 Deals\tDeals
 Live Shopping\tLive shopping
+Live auctions\tLive auction dem
 Vendors\tSellers
 Food vendors\tFood sellers
 My Account\tMy account

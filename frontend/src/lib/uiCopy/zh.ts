@@ -27,6 +27,7 @@ Home\t首页
 Shop\t商城
 Deals\t优惠
 Live Shopping\t直播购物
+Live auctions\t实时拍卖
 Vendors\t商家
 Food vendors\t餐饮商家
 My Account\t我的账户

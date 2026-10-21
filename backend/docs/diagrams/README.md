@@ -19,13 +19,13 @@ services). Verify currency with `node scripts/generate-diagrams.mjs --check`.
 |---|---|
 | AI & Intelligence | 42 |
 | Catalog & Fulfillment | 93 |
-| Commerce & Payments | 80 |
+| Commerce & Payments | 90 |
 | Communication | 25 |
 | Events, Learning & Community | 32 |
 | Governance & Compliance | 27 |
 | Identity & Access | 24 |
 | Media & Assets | 26 |
-| Platform Core | 372 |
+| Platform Core | 373 |
 | Recurring & Subscriptions | 4 |
 
 Rendering: PlantUML (https://plantuml.com) or Mermaid Live for er.mmd.

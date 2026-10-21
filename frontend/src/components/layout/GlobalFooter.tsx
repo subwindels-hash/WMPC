@@ -9,7 +9,7 @@ import {
   buildPrimaryFooterColumns,
   resolveFooterDepartments,
   scrollFooterToTop,
-} from '@/lib/amazonFooter';
+} from '@/lib/siteFooter';
 import {
   CURRENCIES,
   LANGUAGES,

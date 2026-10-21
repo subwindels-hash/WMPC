@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOf": "2026-10-17",
+  "asOf": "2026-10-20",
   "releaseStatus": "NOT_PRODUCTION_CERTIFIED",
   "currentDirectivePhase": 2,
   "currentPhaseName": "Build and validate real staging infrastructure",
@@ -13,16 +13,16 @@
     "scope": "Historical successful hosted run; does not validate the current marketplace refresh."
   },
   "verifiedInventory": {
-    "prismaModels": 725,
-    "prismaEnums": 84,
-    "rlsTenantTables": 706,
-    "openApiPaths": 1326,
-    "openApiOperations": 1718,
-    "graphQlQueries": 747,
-    "graphQlMutations": 971,
-    "backendTestsPassed": 2613,
-    "frontendTestsPassed": 281,
-    "frontendStaticPages": 332
+    "prismaModels": 736,
+    "prismaEnums": 89,
+    "rlsTenantTables": 717,
+    "openApiPaths": 1349,
+    "openApiOperations": 1746,
+    "graphQlQueries": 758,
+    "graphQlMutations": 988,
+    "backendTestsPassed": 2916,
+    "frontendTestsPassed": 667,
+    "frontendStaticPages": 357
   },
   "certifiedCapabilities": [],
   "phases": [
@@ -74,6 +74,12 @@
   ],
   "releaseBlockers": [
     {
+      "id": "gift-card-buyback-provider",
+      "owner": "integration-operations",
+      "action": "Select and contract an approved third-party gift-card buyback provider; verify its official current API contract, supported products, settlement semantics, and payout reconciliation requirements. Complete legal/compliance approval and credentialed sandbox certification before enabling any provider or product.",
+      "requiredEvidence": "Provider authorization and contract; official API documentation; approved sandbox report proving submission, card verification, final funds settlement, signature/replay controls, duplicate handling, reconciliation, and payout lifecycle end-to-end. Issuance-only Reloadly capabilities do not satisfy this requirement."
+    },
+    {
       "id": "hosted-staging",
       "owner": "platform-operations",
       "action": "Connect the approved AWS account, DNS zone, GitHub staging environment, and secrets; apply Terraform and deploy Helm releases.",
@@ -105,59 +111,46 @@
     }
   ],
   "localVerification": {
-    "asOf": "2026-10-17",
-    "scope": "Marketplace follow-up on arena/df3a79b1-wmpc; local repository checks are not hosted staging or production certification.",
-    "frontendUnitTests": {
-      "passed": 247,
-      "files": 20
-    },
+    "asOf": "2026-10-20",
+    "scope": "Gift-card trading implementation verification on arena/873cfa57-wmpc. Local checks are not hosted staging, provider certification, legal approval, or production certification.",
     "backendTests": {
-      "passed": 2515,
-      "skipped": 219
+      "passed": 2916,
+      "failed": 8,
+      "skipped": 291,
+      "total": 3729,
+      "failures": "Existing homepage/static-source assertions: b2bHomepage (1), christmasHomepage (3), commerceHomepage (1), enterpriseHomepage (1), partsXviXxiCommerce (1), sourcingHomepage (1). No gift-card trading test failed."
+    },
+    "frontendUnitTests": {
+      "passed": 667,
+      "failed": 1,
+      "total": 668,
+      "failure": "Existing navigation-catalog assertion: /auctions is absent from the site catalog or system-route allowlist."
+    },
+    "giftCardTradingDbTests": {
+      "passed": 4,
+      "total": 4,
+      "database": "Local embedded PostgreSQL 17.10; mocked provider/payout HTTP endpoints, not a real provider sandbox.",
+      "redis": "Connection-refused warnings because Redis is not running; PostgreSQL lifecycle tests passed."
     },
     "frontendBuild": {
-      "staticPages": 326,
-      "sharedFirstLoadJavaScriptKb": 102,
-      "result": "PASS"
-    },
-    "browserJourneys": {
-      "homepageThemes": 11,
-      "viewportWidths": [
-        1440,
-        390
-      ],
-      "mode": "Deterministic API and CDN-image stubs against the production frontend build; not live-provider or staging certification.",
       "result": "PASS",
-      "previousBaselinePassed": 33,
-      "passed": 45
+      "staticPages": 357,
+      "sharedFirstLoadJavaScriptKb": 103
     },
+    "backendLint": "PASS",
+    "frontendLint": "PASS",
     "frontendTypecheck": "PASS",
-    "frontendAndBackendLint": "PASS",
     "backendTypecheck": {
-      "result": "PASS",
-      "command": "npm --prefix backend run typecheck",
-      "heapMiB": 3328,
-      "detail": "Normal package-script verification passed inside the complete repository gate, with unchanged strict project checks. Schema validation ran in a short-lived child to release its memory before compilation."
+      "result": "BLOCKED_ENVIRONMENT",
+      "detail": "Two attempts (including standalone rerun) ended when the TypeScript compiler child was terminated by SIGKILL at the configured 3,328 MiB heap budget; no TypeScript diagnostic was reported."
     },
+    "schemaAndMigrations": "PASS — Prisma WASM schema validation, baseline migration check, and prior fresh PostgreSQL 17.10 application of all 94 migrations including this additive migration.",
+    "securityPrivacyDrift": "PASS — security posture (769 files/9 rules), privacy registry (127 tables), OpenAPI 1,349 paths/1,746 operations, GraphQL 736 models/89 enums/758 queries/988 mutations, 5 SDKs, docs portal, diagrams, and inventory.",
+    "apiContract": "PASS — frontend-to-OpenAPI contract and regression test for nested admin-router authorization.",
     "releaseGate": {
-      "result": "PASS",
-      "reason": "All 14 repository criteria passed, including normal backend typecheck/build, both unit suites, frontend production build, drift guards and strict inventory from fresh command output.",
+      "result": "NOT_MET",
       "productionCertificationInferred": false,
-      "previousAttempt": {
-        "result": "TIMEOUT",
-        "boundSeconds": 1200,
-        "criterion": 1,
-        "detail": "The initial parent retained the Prisma schema parser while compiling and hit the bounded timeout. Isolating the parser released that memory; the subsequent complete run passed all 14 criteria."
-      },
-      "criteriaPassed": 14,
-      "criteriaTotal": 14,
-      "durationSeconds": 575
-    },
-    "backendBuild": {
-      "result": "PASS",
-      "command": "npm --prefix backend run build",
-      "heapMiB": 3328,
-      "configuration": "Unchanged TypeScript project checks, source coverage, declarations and source maps."
+      "reason": "No approved buyback provider, official provider docs, provider credentials, settlement approval, real-provider sandbox/reconciliation evidence, hosted staging validation, or legal approval. All provider/product capabilities remain disabled."
     }
   },
   "lastRecordedHostedAttempt": {

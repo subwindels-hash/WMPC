@@ -1,0 +1,296 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import ProtectedRoute from '@/components/auth/ProtectedRoute';
+import DashboardLayout from '@/components/layout/DashboardLayout';
+import api from '@/lib/api';
+import { formatNaira } from '@/lib/constants';
+
+type Product = {
+  id: number;
+  brand: string;
+  name: string;
+  country: string;
+  currency: string;
+  cardType: string;
+  cardFormat: string;
+  minValue: string;
+  maxValue: string;
+  exchangeRate: string | null;
+  rateUpdatedAt: string | null;
+  rateSource: string;
+  requiresCode: boolean;
+  requiresPin: boolean;
+  requiresImage: boolean;
+  requiresReceipt: boolean;
+  issuerTermsSummary: string | null;
+  submissionInstructions: string | null;
+  serviceFeeType: string;
+  serviceFeePercent: string;
+  serviceFeeFlatNgn: string;
+};
+
+type Quote = {
+  id: number;
+  quoteUid: string;
+  productId: number;
+  cardAmount: string;
+  exchangeRate: string;
+  grossAmountNgn: string;
+  feesNgn: string;
+  netPayoutNgn: string;
+  expiresAt: string;
+  snapshot: Record<string, unknown>;
+};
+
+type Redemption = {
+  id: number;
+  redemptionId: string;
+  status: string;
+  providerStatus: string | null;
+  requestedCardAmount: string;
+  approvedCardAmount: string | null;
+  grossAmountNgn: string;
+  feeAmountNgn: string;
+  quotedNetPayoutNgn: string;
+  confirmedSettlementNgn: string | null;
+  rejectionReason: string | null;
+  resubmissionAllowed: boolean;
+  resubmissionInstructions: string | null;
+  createdAt: string;
+};
+
+type Bank = { code: string; name: string; country: string; currency: string };
+type BankAccount = { id: number; bank_name: string; masked_account_number: string; account_name: string; verification_status: string; is_default: boolean };
+type Withdrawal = { withdrawalId: string; reference: string; amountNgn: string; feeNgn: string; totalDebitNgn: string; status: string; failureReason: string | null; bankAccount?: { bankName: string; maskedAccountNumber: string; accountName: string } };
+
+const money = (value?: string | number | null) => value == null ? '—' : formatNaira(Number(value));
+const errorMessage = (error: unknown) => {
+  const e = error as { response?: { data?: { error?: { message?: string } } } };
+  return e?.response?.data?.error?.message ?? 'Request failed. Please try again.';
+};
+
+function CustomerGiftCardTrading() {
+  const [products, setProducts] = useState<Product[]>([]);
+  const [redemptions, setRedemptions] = useState<Redemption[]>([]);
+  const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([]);
+  const [banks, setBanks] = useState<Bank[]>([]);
+  const [accounts, setAccounts] = useState<BankAccount[]>([]);
+  const [productId, setProductId] = useState('');
+  const [cardAmount, setCardAmount] = useState('');
+  const [quote, setQuote] = useState<Quote | null>(null);
+  const [cardCode, setCardCode] = useState('');
+  const [cardPin, setCardPin] = useState('');
+  const [cardImageUrl, setCardImageUrl] = useState('');
+  const [receiptUrl, setReceiptUrl] = useState('');
+  const [purchaseReference, setPurchaseReference] = useState('');
+  const [authorized, setAuthorized] = useState(false);
+  const [withdrawAmount, setWithdrawAmount] = useState('');
+  const [selectedAccount, setSelectedAccount] = useState('');
+  const [bankCode, setBankCode] = useState('');
+  const [accountNumber, setAccountNumber] = useState('');
+  const [gateway, setGateway] = useState<'PAYSTACK' | 'FLUTTERWAVE'>('PAYSTACK');
+  const [loading, setLoading] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+
+  const selectedProduct = useMemo(() => products.find((p) => String(p.id) === productId), [products, productId]);
+
+  const loadAll = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const [catalog, mine, withdrawalRows, bankRows, bankList] = await Promise.all([
+        api.get('/gift-card-trading/products'),
+        api.get('/gift-card-trading/redemptions'),
+        api.get('/gift-card-trading/payouts/withdrawals'),
+        api.get('/gift-card-trading/payouts/bank-accounts'),
+        api.get(`/gift-card-trading/payouts/banks?gateway=${gateway}`).catch(() => ({ data: { data: [] } })),
+      ]);
+      setProducts(catalog.data?.data ?? []);
+      setRedemptions(mine.data?.data ?? []);
+      setWithdrawals(withdrawalRows.data?.data ?? []);
+      setAccounts(bankRows.data?.data ?? []);
+      setBanks(bankList.data?.data ?? []);
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setLoading(false);
+    }
+  }, [gateway]);
+
+  useEffect(() => { void loadAll(); }, [loadAll]);
+
+  const requestQuote = async () => {
+    setBusy(true); setError(''); setMessage(''); setQuote(null);
+    try {
+      const response = await api.post('/gift-card-trading/quotes', { productId: Number(productId), cardAmount });
+      setQuote(response.data?.data as Quote);
+    } catch (e) { setError(errorMessage(e)); }
+    finally { setBusy(false); }
+  };
+
+  const submitCard = async () => {
+    if (!quote) return;
+    setBusy(true); setError(''); setMessage('');
+    try {
+      const body: Record<string, unknown> = { quoteUid: quote.quoteUid, authorizedConfirmed: authorized };
+      if (cardCode) body.code = cardCode;
+      if (cardPin) body.pin = cardPin;
+      if (cardImageUrl) body.imageUrl = cardImageUrl;
+      if (receiptUrl) body.receiptUrl = receiptUrl;
+      if (purchaseReference) body.purchaseReference = purchaseReference;
+      await api.post('/gift-card-trading/redemptions', body, { headers: { 'Idempotency-Key': `wmpc-gctrade-${crypto.randomUUID()}` } });
+      setCardCode(''); setCardPin(''); setCardImageUrl(''); setReceiptUrl(''); setPurchaseReference(''); setAuthorized(false); setQuote(null);
+      setMessage('Submission recorded. Your card remains processing until the provider verifies it and confirms financial settlement.');
+      await loadAll();
+    } catch (e) { setError(errorMessage(e)); }
+    finally { setBusy(false); }
+  };
+
+  const addBank = async () => {
+    setBusy(true); setError(''); setMessage('');
+    try {
+      await api.post('/gift-card-trading/payouts/bank-accounts', { gateway, bankCode, bankName: banks.find((b) => b.code === bankCode)?.name, accountNumber, makeDefault: accounts.length === 0 });
+      setAccountNumber('');
+      setMessage('Bank beneficiary verified by the selected payout provider.');
+      await loadAll();
+    } catch (e) { setError(errorMessage(e)); }
+    finally { setBusy(false); }
+  };
+
+  const withdraw = async () => {
+    setBusy(true); setError(''); setMessage('');
+    try {
+      await api.post('/gift-card-trading/payouts/withdrawals', {
+        bankAccountId: Number(selectedAccount), amountNgn: withdrawAmount, gateway,
+      }, { headers: { 'Idempotency-Key': `wmpc-withdraw-${crypto.randomUUID()}` } });
+      setWithdrawAmount('');
+      setMessage('Withdrawal request recorded. Funds remain reserved until the payout provider confirms its final outcome.');
+      await loadAll();
+    } catch (e) { setError(errorMessage(e)); }
+    finally { setBusy(false); }
+  };
+
+  const pollWithdrawal = async (id: string) => {
+    setBusy(true); setError('');
+    try { await api.post(`/gift-card-trading/payouts/withdrawals/${encodeURIComponent(id)}/verify`); await loadAll(); }
+    catch (e) { setError(errorMessage(e)); }
+    finally { setBusy(false); }
+  };
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-8">
+      <header className="rounded-3xl bg-slate-950 px-6 py-8 text-white sm:px-9">
+        <p className="text-xs font-bold uppercase tracking-[0.22em] text-emerald-300">WMPC Gift Card Trading</p>
+        <h1 className="mt-2 text-3xl font-black">Redeem supported cards</h1>
+        <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300">Only provider-supported card types and live or auditable rates appear here. A card is not credited to your wallet until a provider-confirmed financial settlement is verified.</p>
+        <p className="mt-3 text-xs text-slate-400">Never submit Apple, Amazon, Steam, Google, Xbox, or other account passwords. WMPC only requests card redemption details when the selected product specifically requires them.</p>
+      </header>
+
+      {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{error}</div>}
+      {message && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">{message}</div>}
+
+      <section className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <h2 className="text-lg font-extrabold text-slate-900">Get a quote</h2>
+          <p className="mt-1 text-sm text-slate-600">Quote terms are immutable and expire. Request a fresh quote if it expires.</p>
+          <div className="mt-5 grid gap-4 sm:grid-cols-2">
+            <label className="text-sm font-semibold text-slate-700 sm:col-span-2">Supported card type
+              <select value={productId} onChange={(e) => { setProductId(e.target.value); setQuote(null); }} className="mt-1 block w-full rounded-lg border border-slate-300 p-3">
+                <option value="">Choose provider-supported product</option>
+                {products.map((p) => <option key={p.id} value={p.id}>{p.brand} · {p.country} · {p.currency} · {p.cardType} ({p.cardFormat})</option>)}
+              </select>
+            </label>
+            <label className="text-sm font-semibold text-slate-700 sm:col-span-2">Card denomination ({selectedProduct?.currency ?? 'card currency'})
+              <input value={cardAmount} onChange={(e) => { setCardAmount(e.target.value); setQuote(null); }} inputMode="decimal" placeholder="e.g. 50.00" className="mt-1 block w-full rounded-lg border border-slate-300 p-3" />
+              {selectedProduct && <span className="mt-1 block text-xs font-normal text-slate-500">Minimum {selectedProduct.minValue} · maximum {selectedProduct.maxValue}</span>}
+            </label>
+          </div>
+          <button disabled={busy || !productId || !cardAmount} onClick={() => void requestQuote()} className="mt-4 rounded-lg bg-emerald-700 px-5 py-3 text-sm font-bold text-white disabled:opacity-50">{busy ? 'Working…' : 'Get current quote'}</button>
+
+          {quote && <div className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+            <div className="flex items-center justify-between gap-3"><h3 className="font-bold text-emerald-950">Quote breakdown</h3><span className="text-xs text-emerald-800">Expires {new Date(quote.expiresAt).toLocaleTimeString()}</span></div>
+            <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
+              <dt className="text-slate-600">Card value</dt><dd className="text-right font-semibold">{quote.cardAmount} {selectedProduct?.currency}</dd>
+              <dt className="text-slate-600">Rate</dt><dd className="text-right font-semibold">{quote.exchangeRate} NGN per unit</dd>
+              <dt className="text-slate-600">Gross NGN</dt><dd className="text-right font-semibold">{money(quote.grossAmountNgn)}</dd>
+              <dt className="text-slate-600">Service fee</dt><dd className="text-right font-semibold">{money(quote.feesNgn)}</dd>
+              <dt className="font-bold text-slate-900">Estimated net</dt><dd className="text-right font-black text-emerald-800">{money(quote.netPayoutNgn)}</dd>
+            </dl>
+            {selectedProduct && <p className="mt-3 text-xs text-slate-600">{selectedProduct.issuerTermsSummary} {selectedProduct.submissionInstructions}</p>}
+          </div>}
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <h2 className="text-lg font-extrabold text-slate-900">Submit your card</h2>
+          <p className="mt-1 text-sm text-slate-600">Sensitive card data is encrypted and shared only with the configured provider.</p>
+          <div className="mt-5 space-y-4">
+            {selectedProduct?.requiresCode && <label className="block text-sm font-semibold text-slate-700">Gift card code
+              <input type="password" autoComplete="off" value={cardCode} onChange={(e) => setCardCode(e.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 p-3" />
+            </label>}
+            {selectedProduct?.requiresPin && <label className="block text-sm font-semibold text-slate-700">Card PIN
+              <input type="password" autoComplete="off" value={cardPin} onChange={(e) => setCardPin(e.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 p-3" />
+            </label>}
+            {selectedProduct?.requiresImage && <label className="block text-sm font-semibold text-slate-700">Card image evidence URL
+              <input type="url" value={cardImageUrl} onChange={(e) => setCardImageUrl(e.target.value)} placeholder="Use a WMPC private uploaded-file URL" className="mt-1 block w-full rounded-lg border border-slate-300 p-3" />
+            </label>}
+            {selectedProduct?.requiresReceipt && <label className="block text-sm font-semibold text-slate-700">Purchase receipt URL
+              <input type="url" value={receiptUrl} onChange={(e) => setReceiptUrl(e.target.value)} placeholder="Use a WMPC private uploaded-file URL" className="mt-1 block w-full rounded-lg border border-slate-300 p-3" />
+            </label>}
+            <label className="block text-sm font-semibold text-slate-700">Purchase reference <span className="font-normal text-slate-400">(optional)</span>
+              <input value={purchaseReference} onChange={(e) => setPurchaseReference(e.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 p-3" />
+            </label>
+            <label className="flex items-start gap-2 text-sm text-slate-700"><input type="checkbox" checked={authorized} onChange={(e) => setAuthorized(e.target.checked)} className="mt-1" /><span>I own this card or am authorized by its owner to submit it for redemption.</span></label>
+            <button disabled={busy || !quote || !authorized} onClick={() => void submitCard()} className="w-full rounded-lg bg-slate-950 px-5 py-3 text-sm font-bold text-white disabled:opacity-50">Confirm quote and submit</button>
+          </div>
+        </div>
+      </section>
+
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+        <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-lg font-extrabold">My submissions</h2><p className="mt-1 text-sm text-slate-600">Status changes are provider-confirmed; submitted or verified cards are not yet available to withdraw.</p></div><button onClick={() => void loadAll()} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold">Refresh</button></div>
+        {loading ? <p className="py-8 text-center text-slate-500">Loading your records…</p> : redemptions.length === 0 ? <p className="py-8 text-center text-slate-500">No gift card submissions yet.</p> : <div className="mt-4 space-y-3">{redemptions.map((r) => <article key={r.redemptionId} className="rounded-xl border border-slate-200 p-4">
+          <div className="flex flex-wrap items-start justify-between gap-2"><div><h3 className="font-bold text-slate-900">{r.redemptionId}</h3><p className="mt-1 text-xs text-slate-500">{new Date(r.createdAt).toLocaleString()} · Requested value {r.requestedCardAmount}</p></div><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-800">{r.status.replaceAll('_', ' ')}</span></div>
+          <p className="mt-3 text-sm text-slate-700">Gross {money(r.grossAmountNgn)} · Fee {money(r.feeAmountNgn)} · Quoted net {money(r.quotedNetPayoutNgn)}{r.confirmedSettlementNgn ? ` · Confirmed settlement ${money(r.confirmedSettlementNgn)}` : ''}</p>
+          {r.rejectionReason && <p className="mt-2 text-sm text-rose-800">{r.rejectionReason}{r.resubmissionAllowed && r.resubmissionInstructions ? ` ${r.resubmissionInstructions}` : ''}</p>}
+        </article>)}</div>}
+      </section>
+
+      <section className="grid gap-6 lg:grid-cols-2">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <h2 className="text-lg font-extrabold">Verified bank accounts</h2>
+          <p className="mt-1 text-sm text-slate-600">Beneficiary name and account number are verified with the selected payout provider.</p>
+          <label className="mt-4 block text-sm font-semibold">Payout provider
+            <select value={gateway} onChange={(e) => setGateway(e.target.value as typeof gateway)} className="mt-1 block w-full rounded-lg border border-slate-300 p-3"><option value="PAYSTACK">Paystack</option><option value="FLUTTERWAVE">Flutterwave</option></select>
+          </label>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <label className="text-sm font-semibold">Bank<select value={bankCode} onChange={(e) => setBankCode(e.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 p-3"><option value="">Choose bank</option>{banks.map((bank) => <option key={bank.code} value={bank.code}>{bank.name}</option>)}</select></label>
+            <label className="text-sm font-semibold">10-digit account number<input inputMode="numeric" maxLength={10} value={accountNumber} onChange={(e) => setAccountNumber(e.target.value.replace(/\D/g, '').slice(0, 10))} className="mt-1 block w-full rounded-lg border border-slate-300 p-3" /></label>
+          </div>
+          <button disabled={busy || !bankCode || accountNumber.length !== 10} onClick={() => void addBank()} className="mt-4 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-bold disabled:opacity-50">Verify and save bank account</button>
+          <ul className="mt-4 space-y-2">{accounts.map((account) => <li key={account.id} className="flex items-center justify-between rounded-lg bg-slate-50 p-3 text-sm"><span>{account.bank_name} · {account.masked_account_number}<small className="block text-slate-500">{account.account_name}</small></span><span className="text-xs font-semibold text-emerald-700">{account.verification_status}{account.is_default ? ' · Default' : ''}</span></li>)}</ul>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <h2 className="text-lg font-extrabold">Withdraw available wallet funds</h2>
+          <p className="mt-1 text-sm text-slate-600">WMPC debits through the authoritative wallet ledger only after the provider confirms transfer. Pending funds are reserved.</p>
+          <div className="mt-4 space-y-3">
+            <label className="block text-sm font-semibold">Verified beneficiary<select value={selectedAccount} onChange={(e) => setSelectedAccount(e.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 p-3"><option value="">Choose beneficiary</option>{accounts.filter((a) => a.verification_status === 'VERIFIED').map((account) => <option key={account.id} value={account.id}>{account.bank_name} · {account.masked_account_number}</option>)}</select></label>
+            <label className="block text-sm font-semibold">Withdrawal amount (NGN)<input inputMode="decimal" value={withdrawAmount} onChange={(e) => setWithdrawAmount(e.target.value)} placeholder="0.00" className="mt-1 block w-full rounded-lg border border-slate-300 p-3" /></label>
+            <button disabled={busy || !selectedAccount || !withdrawAmount} onClick={() => void withdraw()} className="rounded-lg bg-slate-950 px-5 py-3 text-sm font-bold text-white disabled:opacity-50">Request withdrawal</button>
+          </div>
+        </div>
+      </section>
+
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+        <h2 className="text-lg font-extrabold">Withdrawal history</h2>
+        {withdrawals.length === 0 ? <p className="py-6 text-center text-sm text-slate-500">No withdrawals yet.</p> : <ul className="mt-4 divide-y divide-slate-100">{withdrawals.map((w) => <li key={w.withdrawalId} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><p className="font-semibold">{w.withdrawalId} · {money(w.amountNgn)}</p><p className="text-xs text-slate-500">{w.bankAccount?.bankName} · {w.bankAccount?.maskedAccountNumber} · {w.reference}</p>{w.failureReason && <p className="mt-1 text-xs text-rose-700">{w.failureReason}</p>}</div><div className="flex items-center gap-2"><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold">{w.status}</span>{['PENDING', 'PROCESSING'].includes(w.status) && <button disabled={busy} onClick={() => void pollWithdrawal(w.withdrawalId)} className="rounded-md border px-3 py-1.5 text-xs font-semibold">Check status</button>}</div></li>)}</ul>}
+      </section>
+    </div>
+  );
+}
+
+export default function Page() {
+  return <ProtectedRoute allowedRoles={['CUSTOMER', 'VENDOR', 'ADMIN', 'SUPER_ADMIN']}><DashboardLayout><CustomerGiftCardTrading /></DashboardLayout></ProtectedRoute>;
+}

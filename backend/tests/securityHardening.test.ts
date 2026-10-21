@@ -158,6 +158,27 @@ describe('environment validation', () => {
     }
   });
 
+  it('keeps third-party gift-card trading disabled unless both independent approvals are supplied', () => {
+    const defaults = envSchema.safeParse(base);
+    expect(defaults.success).toBe(true);
+    if (defaults.success) expect(defaults.data.WMPC_GIFT_CARD_TRADING_ENABLED).toBe('false');
+
+    const missingApprovals = envSchema.safeParse({ ...base, WMPC_GIFT_CARD_TRADING_ENABLED: 'true' });
+    expect(missingApprovals.success).toBe(false);
+    if (!missingApprovals.success) {
+      expect(JSON.stringify(missingApprovals.error.issues)).toContain('authorization reference');
+      expect(JSON.stringify(missingApprovals.error.issues)).toContain('settlement reference');
+    }
+
+    const approved = envSchema.safeParse({
+      ...base,
+      WMPC_GIFT_CARD_TRADING_ENABLED: 'true',
+      WMPC_GIFT_CARD_TRADING_AUTHORIZATION_APPROVAL_ID: 'approval-provider-contract-2026-001',
+      WMPC_GIFT_CARD_TRADING_SETTLEMENT_APPROVAL_ID: 'approval-settlement-2026-001',
+    });
+    expect(approved.success).toBe(true);
+  });
+
   it('keeps rejecting short secrets', () => {
     expect(envSchema.safeParse({ ...base, JWT_ACCESS_SECRET: 'short' }).success).toBe(false);
   });

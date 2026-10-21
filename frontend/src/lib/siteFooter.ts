@@ -3,12 +3,12 @@ import { visibleSections, type NavLink, type NavSection } from './navigation';
 import type { HomeCategory } from '@/components/marketplace-home/types';
 
 /**
- * Official Amazon multi-band footer color tokens:
+ * WMPC global footer color tokens:
  *  - Back to top strip : #37475A (hover #485769)
  *  - Primary columns   : #232F3E (divider #3a4553)
  *  - Ecosystem matrix  : #131A22
  */
-export const AMAZON_FOOTER_COLORS = {
+export const GLOBAL_FOOTER_COLORS = {
   backToTop: '#37475A',
   backToTopHover: '#485769',
   main: '#232F3E',

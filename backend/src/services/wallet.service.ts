@@ -487,6 +487,50 @@ export async function creditWalletInTx(
 }
 
 /**
+ * Exact decimal credit primitive for financial integrations whose amount must
+ * remain a decimal string end-to-end (e.g. provider-confirmed gift-card
+ * settlements). It shares the authoritative Wallet + WalletLedger tables and
+ * posting convention with creditWalletInTx without coercing money through JS
+ * floating-point arithmetic.
+ */
+export async function creditWalletExactInTx(
+  tx: Prisma.TransactionClient,
+  walletId: number,
+  amount: string,
+  reference: string,
+  opts: WalletMoneyOpts = {},
+): Promise<{ balanceAfter: string }> {
+  const decimal = new Prisma.Decimal(amount);
+  if (!decimal.isFinite() || decimal.lte(0)) {
+    throw createError(400, 'INVALID_AMOUNT', 'Amount must be a positive decimal');
+  }
+  const updated = await tx.wallet.update({
+    where: { id: walletId },
+    data: { balance: { increment: decimal } },
+  });
+  const balanceAfter = new Prisma.Decimal(updated.balance.toString());
+  const balanceBefore = balanceAfter.minus(decimal);
+  await tx.walletLedger.create({
+    data: withTenantId({
+      wallet_id: walletId,
+      type: 'CREDIT',
+      category: opts.category ?? 'REFUND',
+      amount: decimal,
+      balance_before: balanceBefore,
+      balance_after: balanceAfter,
+      reference,
+      description: opts.description,
+      related_user_id: opts.relatedUserId,
+      related_entity: opts.relatedEntity,
+      related_entity_id: opts.relatedEntityId,
+      status: 'COMPLETED',
+      metadata: (opts.metadata ?? {}) as never,
+    }),
+  });
+  return { balanceAfter: balanceAfter.toFixed(2) };
+}
+
+/**
  * Final (non-escrow) service payment: guarded debit of the customer wallet
  * with an immutable PURCHASE ledger row whose contra is platform service
  * revenue. Unlike payOrderWithWallet this does NOT hold funds in escrow —

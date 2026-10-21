@@ -47,6 +47,9 @@ import { formatMoney as formatSelectedCurrency, loadCurrency } from '@/component
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || '/api/v1';
 
 export function formatNaira(amount: number): string {
+  // API-backed optional fields can be absent even where the static contract
+  // says `number`; never throw during rendering or turn missing money into 0.
+  if (!Number.isFinite(amount)) return 'Price unavailable';
   const selected = loadCurrency();
   if (selected && selected !== 'NGN') {
     return formatSelectedCurrency(amount, selected);

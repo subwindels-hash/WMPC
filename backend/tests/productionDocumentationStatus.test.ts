@@ -44,7 +44,7 @@ describe('current production documentation status', () => {
 
   it('records actionable owners and required evidence for every release blocker', () => {
     expect(status.releaseBlockers.map((blocker) => blocker.id)).toEqual([
-      'hosted-staging', 'provider-certification', 'hosted-disaster-recovery', 'accessibility-compliance', 'github-actions-billing',
+      'gift-card-buyback-provider', 'hosted-staging', 'provider-certification', 'hosted-disaster-recovery', 'accessibility-compliance', 'github-actions-billing',
     ]);
     for (const blocker of status.releaseBlockers) {
       expect(blocker.owner.length).toBeGreaterThan(3);

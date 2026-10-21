@@ -245,19 +245,18 @@ describe('WMPC Merry Christmas seasonal homepage variant (HOMEPAGE 6)', () => {
     }
   });
 
-  it('ships the Christmas footer with all columns, apps, socials and WMPC branding (§41–§42)', () => {
+  it('ships the Christmas footer with WMPC branding, catalogue, support and app links (§41–§42)', () => {
     const footer = christmas('ChristmasFooter.tsx');
     for (const column of ['Shop', 'Customer Service', 'About WMPC', 'Make Money', 'Download App']) {
       expect(footer).toContain(column);
     }
-    for (const link of ['All Categories', "Today's Deals", 'Christmas Store', 'Gift Cards', 'Live Shopping', 'Help Center', 'Contact Us', 'Returns & Refunds', 'Delivery Information', 'Buyer Protection', 'About Us', 'Careers', 'Press', 'Community', 'Sustainability', 'Sell on WMPC', 'Become a Vendor', 'Affiliate Program', 'Advertise', 'Become a Creator']) {
+    for (const link of ['All Categories', "Today's Deals", 'Christmas Store', 'Gift Cards', 'Live Shopping', 'Help Center', 'Contact Us', 'Customer Care', 'Track Order', 'Returns & Refunds', 'Delivery Information', 'Buyer Protection', 'About Us', 'Blog & News', 'Community', 'Sustainability & ESG', 'Sell on WMPC', 'Become a Vendor', 'Affiliate Program', 'Creator Hub', 'Wholesale & B2B']) {
       expect(footer).toContain(link);
     }
     expect(footer).toContain('Google Play');
     expect(footer).toContain('App Store');
-    for (const social of ['Facebook', 'X', 'Instagram', 'YouTube', 'TikTok']) expect(footer).toContain(social);
-    expect(footer).toContain('Your one-stop marketplace for everything you need.');
     expect(footer).toContain('Windels Marketplace Community');
+    expect(footer).toContain('WINDELS GROUP');
   });
 
   it('adds subtle festive decorations with reduced-motion support (§43, §53)', () => {

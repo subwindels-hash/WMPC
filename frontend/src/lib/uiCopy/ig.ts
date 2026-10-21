@@ -26,6 +26,7 @@ Home\tỤlọ
 Shop\tỤlọ ahịa
 Deals\tMbelata ọnụ ahịa
 Live Shopping\tỊzụ ahịa ndụ
+Live auctions\tAhịa ahịa ndụ
 Vendors\tNdị na-ere ahịa
 Food vendors\tNdị na-ere nri
 My Account\tAkaụntụ m

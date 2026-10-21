@@ -206,6 +206,7 @@ import { currencyRoutes } from './currency.routes.js';
 import { observabilityRoutes } from './observability.routes.js';
 import { animalMarketplaceRoutes } from './animalMarketplace.routes.js';
 import { announcementRoutes } from './announcement.routes.js';
+import { giftCardTradingRoutes } from './giftCardTrading.routes.js';
 
 export const router = Router();
 
@@ -424,6 +425,7 @@ router.use('/governance-charter', governanceCharterRoutes);
 router.use('/gift-cards/admin', giftCardAdminRoutes);
 router.use('/gift-cards/admin/merchant-network', giftCardMerchantNetworkAdminRoutes);
 router.use('/gift-cards/payments', giftCardMerchantPaymentsRoutes);
+router.use('/gift-card-trading', giftCardTradingRoutes);
 router.use('/gift-cards', giftCardPlatformRoutes);
 // Session 22 — Part XVIII: Enterprise Delivery Framework & Reference Implementation (Steps 221–240)
 router.use('/delivery-framework', deliveryFrameworkRoutes);

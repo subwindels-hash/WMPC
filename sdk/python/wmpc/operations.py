@@ -3609,6 +3609,118 @@ class WmpcOperations:
         """POST /api/v1/fulfillment/warehouses · operationId: warehouse_createWH · public endpoint (no bearer token required)"""
         return self._client.request("POST", "/api/v1/fulfillment/warehouses", body=body)
 
+    def giftCardTrading_adminReconcileWithdrawals(self, body: object) -> object:
+        """POST /api/v1/gift-card-trading/admin/payouts/reconciliation/run · operationId: giftCardTrading_adminReconcileWithdrawals · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/gift-card-trading/admin/payouts/reconciliation/run", body=body)
+
+    def giftCardTrading_adminWithdrawals(self) -> object:
+        """GET /api/v1/gift-card-trading/admin/payouts/withdrawals · operationId: giftCardTrading_adminWithdrawals · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/gift-card-trading/admin/payouts/withdrawals")
+
+    def giftCardTrading_adminProducts(self) -> object:
+        """GET /api/v1/gift-card-trading/admin/products · operationId: giftCardTrading_adminProducts · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/gift-card-trading/admin/products")
+
+    def giftCardTrading_adminUpsertProduct(self, body: object) -> object:
+        """POST /api/v1/gift-card-trading/admin/products · operationId: giftCardTrading_adminUpsertProduct · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/gift-card-trading/admin/products", body=body)
+
+    def giftCardTrading_adminUpsertProduct_2(self, id: str, body: object) -> object:
+        """PATCH /api/v1/gift-card-trading/admin/products/{id} · operationId: giftCardTrading_adminUpsertProduct_2 · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PATCH", "/api/v1/gift-card-trading/admin/products/{id}", path_params={"id": id}, body=body)
+
+    def giftCardTrading_adminProviders(self) -> object:
+        """GET /api/v1/gift-card-trading/admin/providers · operationId: giftCardTrading_adminProviders · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/gift-card-trading/admin/providers")
+
+    def giftCardTrading_adminSaveProvider(self, body: object) -> object:
+        """POST /api/v1/gift-card-trading/admin/providers · operationId: giftCardTrading_adminSaveProvider · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/gift-card-trading/admin/providers", body=body)
+
+    def giftCardTrading_adminSaveProvider_2(self, id: str, body: object) -> object:
+        """PATCH /api/v1/gift-card-trading/admin/providers/{id} · operationId: giftCardTrading_adminSaveProvider_2 · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PATCH", "/api/v1/gift-card-trading/admin/providers/{id}", path_params={"id": id}, body=body)
+
+    def giftCardTrading_adminProviderSecrets(self, id: str, body: object) -> object:
+        """PUT /api/v1/gift-card-trading/admin/providers/{id}/secrets · operationId: giftCardTrading_adminProviderSecrets · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PUT", "/api/v1/gift-card-trading/admin/providers/{id}/secrets", path_params={"id": id}, body=body)
+
+    def giftCardTrading_adminSyncProvider(self, id: str, body: object) -> object:
+        """POST /api/v1/gift-card-trading/admin/providers/{id}/sync · operationId: giftCardTrading_adminSyncProvider · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/gift-card-trading/admin/providers/{id}/sync", path_params={"id": id}, body=body)
+
+    def giftCardTrading_adminTestProvider(self, id: str, body: object) -> object:
+        """POST /api/v1/gift-card-trading/admin/providers/{id}/test · operationId: giftCardTrading_adminTestProvider · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/gift-card-trading/admin/providers/{id}/test", path_params={"id": id}, body=body)
+
+    def giftCardTrading_adminReconciliation(self) -> object:
+        """GET /api/v1/gift-card-trading/admin/reconciliation · operationId: giftCardTrading_adminReconciliation · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/gift-card-trading/admin/reconciliation")
+
+    def giftCardTrading_adminReconciliation_2(self, body: object) -> object:
+        """POST /api/v1/gift-card-trading/admin/reconciliation/run · operationId: giftCardTrading_adminReconciliation_2 · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/gift-card-trading/admin/reconciliation/run", body=body)
+
+    def giftCardTrading_adminRedemptions(self) -> object:
+        """GET /api/v1/gift-card-trading/admin/redemptions · operationId: giftCardTrading_adminRedemptions · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/gift-card-trading/admin/redemptions")
+
+    def giftCardTrading_adminTransition(self, id: str, body: object) -> object:
+        """POST /api/v1/gift-card-trading/admin/redemptions/{id}/transition · operationId: giftCardTrading_adminTransition · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/gift-card-trading/admin/redemptions/{id}/transition", path_params={"id": id}, body=body)
+
+    def giftCardTrading_myBankAccounts(self) -> object:
+        """GET /api/v1/gift-card-trading/payouts/bank-accounts · operationId: giftCardTrading_myBankAccounts · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/gift-card-trading/payouts/bank-accounts")
+
+    def giftCardTrading_addBankAccount(self, body: object) -> object:
+        """POST /api/v1/gift-card-trading/payouts/bank-accounts · operationId: giftCardTrading_addBankAccount · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/gift-card-trading/payouts/bank-accounts", body=body)
+
+    def giftCardTrading_banks(self) -> object:
+        """GET /api/v1/gift-card-trading/payouts/banks · operationId: giftCardTrading_banks · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/gift-card-trading/payouts/banks")
+
+    def giftCardTrading_myWithdrawals(self) -> object:
+        """GET /api/v1/gift-card-trading/payouts/withdrawals · operationId: giftCardTrading_myWithdrawals · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/gift-card-trading/payouts/withdrawals")
+
+    def giftCardTrading_initiateWithdrawal(self, body: object) -> object:
+        """POST /api/v1/gift-card-trading/payouts/withdrawals · operationId: giftCardTrading_initiateWithdrawal · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/gift-card-trading/payouts/withdrawals", body=body)
+
+    def giftCardTrading_verifyWithdrawal(self, id: str, body: object) -> object:
+        """POST /api/v1/gift-card-trading/payouts/withdrawals/{id}/verify · operationId: giftCardTrading_verifyWithdrawal · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/gift-card-trading/payouts/withdrawals/{id}/verify", path_params={"id": id}, body=body)
+
+    def giftCardTrading_products(self) -> object:
+        """GET /api/v1/gift-card-trading/products · operationId: giftCardTrading_products · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/gift-card-trading/products")
+
+    def giftCardTrading_createQuote(self, body: object) -> object:
+        """POST /api/v1/gift-card-trading/quotes · operationId: giftCardTrading_createQuote · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/gift-card-trading/quotes", body=body)
+
+    def giftCardTrading_myRedemptions(self) -> object:
+        """GET /api/v1/gift-card-trading/redemptions · operationId: giftCardTrading_myRedemptions · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/gift-card-trading/redemptions")
+
+    def giftCardTrading_submitRedemption(self, body: object) -> object:
+        """POST /api/v1/gift-card-trading/redemptions · operationId: giftCardTrading_submitRedemption · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/gift-card-trading/redemptions", body=body)
+
+    def giftCardTrading_myRedemption(self, id: str) -> object:
+        """GET /api/v1/gift-card-trading/redemptions/{id} · operationId: giftCardTrading_myRedemption · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/gift-card-trading/redemptions/{id}", path_params={"id": id})
+
+    def giftCardTrading_payoutWebhook(self, gateway: str, body: object) -> object:
+        """POST /api/v1/gift-card-trading/webhooks/payouts/{gateway} · operationId: giftCardTrading_payoutWebhook · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/gift-card-trading/webhooks/payouts/{gateway}", path_params={"gateway": gateway}, body=body)
+
+    def giftCardTrading_providerWebhook(self, provider: str, body: object) -> object:
+        """POST /api/v1/gift-card-trading/webhooks/providers/{provider} · operationId: giftCardTrading_providerWebhook · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/gift-card-trading/webhooks/providers/{provider}", path_params={"provider": provider}, body=body)
+
     def giftCardAdmin_listAttemptsAdmin(self) -> object:
         """GET /api/v1/gift-cards/admin/attempts · operationId: giftCardAdmin_listAttemptsAdmin · public endpoint (no bearer token required)"""
         return self._client.request("GET", "/api/v1/gift-cards/admin/attempts")

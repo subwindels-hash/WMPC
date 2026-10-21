@@ -268,6 +268,8 @@ tags:
     description: Operations mounted at /api/v1/gift-cards/payments
   - name: Gift Card Platform
     description: Operations mounted at /api/v1/gift-cards
+  - name: Gift Card Trading
+    description: Operations mounted at /api/v1/gift-card-trading
   - name: Global Readiness
     description: Operations mounted at /api/v1/global-readiness
   - name: Governance Charter
@@ -18103,6 +18105,596 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-card-trading/admin/payouts/reconciliation/run:
+    post:
+      operationId: giftCardTrading_adminReconcileWithdrawals
+      summary: Admin reconcile withdrawals
+      tags: [Gift Card Trading]
+      description: Handled by giftCardTrading.controller.adminReconcileWithdrawals
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-card-trading/admin/payouts/withdrawals:
+    get:
+      operationId: giftCardTrading_adminWithdrawals
+      summary: Admin withdrawals
+      tags: [Gift Card Trading]
+      description: Handled by giftCardTrading.controller.adminWithdrawals
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-card-trading/admin/products:
+    get:
+      operationId: giftCardTrading_adminProducts
+      summary: Admin products
+      tags: [Gift Card Trading]
+      description: Handled by giftCardTrading.controller.adminProducts
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: giftCardTrading_adminUpsertProduct
+      summary: Admin upsert product
+      tags: [Gift Card Trading]
+      description: Handled by giftCardTrading.controller.adminUpsertProduct
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-card-trading/admin/products/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    patch:
+      operationId: giftCardTrading_adminUpsertProduct_2
+      summary: Admin upsert product
+      tags: [Gift Card Trading]
+      description: Handled by giftCardTrading.controller.adminUpsertProduct
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-card-trading/admin/providers:
+    get:
+      operationId: giftCardTrading_adminProviders
+      summary: Admin providers
+      tags: [Gift Card Trading]
+      description: Handled by giftCardTrading.controller.adminProviders
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: giftCardTrading_adminSaveProvider
+      summary: Admin save provider
+      tags: [Gift Card Trading]
+      description: Handled by giftCardTrading.controller.adminSaveProvider
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-card-trading/admin/providers/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    patch:
+      operationId: giftCardTrading_adminSaveProvider_2
+      summary: Admin save provider
+      tags: [Gift Card Trading]
+      description: Handled by giftCardTrading.controller.adminSaveProvider
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-card-trading/admin/providers/{id}/secrets:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      operationId: giftCardTrading_adminProviderSecrets
+      summary: Admin provider secrets
+      tags: [Gift Card Trading]
+      description: Handled by giftCardTrading.controller.adminProviderSecrets
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-card-trading/admin/providers/{id}/sync:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: giftCardTrading_adminSyncProvider
+      summary: Admin sync provider
+      tags: [Gift Card Trading]
+      description: Handled by giftCardTrading.controller.adminSyncProvider
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-card-trading/admin/providers/{id}/test:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: giftCardTrading_adminTestProvider
+      summary: Admin test provider
+      tags: [Gift Card Trading]
+      description: Handled by giftCardTrading.controller.adminTestProvider
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-card-trading/admin/reconciliation:
+    get:
+      operationId: giftCardTrading_adminReconciliation
+      summary: Admin reconciliation
+      tags: [Gift Card Trading]
+      description: Handled by giftCardTrading.controller.adminReconciliation
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-card-trading/admin/reconciliation/run:
+    post:
+      operationId: giftCardTrading_adminReconciliation_2
+      summary: Admin reconciliation
+      tags: [Gift Card Trading]
+      description: Handled by giftCardTrading.controller.adminReconciliation
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-card-trading/admin/redemptions:
+    get:
+      operationId: giftCardTrading_adminRedemptions
+      summary: Admin redemptions
+      tags: [Gift Card Trading]
+      description: Handled by giftCardTrading.controller.adminRedemptions
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-card-trading/admin/redemptions/{id}/transition:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: giftCardTrading_adminTransition
+      summary: Admin transition
+      tags: [Gift Card Trading]
+      description: Handled by giftCardTrading.controller.adminTransition
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-card-trading/payouts/bank-accounts:
+    get:
+      operationId: giftCardTrading_myBankAccounts
+      summary: My bank accounts
+      tags: [Gift Card Trading]
+      description: Handled by giftCardTrading.controller.myBankAccounts
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: giftCardTrading_addBankAccount
+      summary: Add bank account
+      tags: [Gift Card Trading]
+      description: Handled by giftCardTrading.controller.addBankAccount
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-card-trading/payouts/banks:
+    get:
+      operationId: giftCardTrading_banks
+      summary: Banks
+      tags: [Gift Card Trading]
+      description: Handled by giftCardTrading.controller.banks
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-card-trading/payouts/withdrawals:
+    get:
+      operationId: giftCardTrading_myWithdrawals
+      summary: My withdrawals
+      tags: [Gift Card Trading]
+      description: Handled by giftCardTrading.controller.myWithdrawals
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: giftCardTrading_initiateWithdrawal
+      summary: Initiate withdrawal
+      tags: [Gift Card Trading]
+      description: Handled by giftCardTrading.controller.initiateWithdrawal
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-card-trading/payouts/withdrawals/{id}/verify:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: giftCardTrading_verifyWithdrawal
+      summary: Verify withdrawal
+      tags: [Gift Card Trading]
+      description: Handled by giftCardTrading.controller.verifyWithdrawal
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-card-trading/products:
+    get:
+      operationId: giftCardTrading_products
+      summary: Products
+      tags: [Gift Card Trading]
+      description: Handled by giftCardTrading.controller.products
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-card-trading/quotes:
+    post:
+      operationId: giftCardTrading_createQuote
+      summary: Create quote
+      tags: [Gift Card Trading]
+      description: Handled by giftCardTrading.controller.createQuote
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-card-trading/redemptions:
+    post:
+      operationId: giftCardTrading_submitRedemption
+      summary: Submit redemption
+      tags: [Gift Card Trading]
+      description: Handled by giftCardTrading.controller.submitRedemption
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    get:
+      operationId: giftCardTrading_myRedemptions
+      summary: My redemptions
+      tags: [Gift Card Trading]
+      description: Handled by giftCardTrading.controller.myRedemptions
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-card-trading/redemptions/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: giftCardTrading_myRedemption
+      summary: My redemption
+      tags: [Gift Card Trading]
+      description: Handled by giftCardTrading.controller.myRedemption
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-card-trading/webhooks/payouts/{gateway}:
+    parameters:
+      - name: gateway
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: giftCardTrading_payoutWebhook
+      summary: Payout webhook
+      tags: [Gift Card Trading]
+      description: Handled by giftCardTrading.controller.payoutWebhook
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-card-trading/webhooks/providers/{provider}:
+    parameters:
+      - name: provider
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: giftCardTrading_providerWebhook
+      summary: Provider webhook
+      tags: [Gift Card Trading]
+      description: Handled by giftCardTrading.controller.providerWebhook
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/admin/attempts:
     get:

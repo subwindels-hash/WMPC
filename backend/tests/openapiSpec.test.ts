@@ -72,10 +72,17 @@ describe('platform OpenAPI document', () => {
     expect(spec).toContain('x-schema-derived: false');
   });
 
-  it('propagates RBAC role requirements from the router source', () => {
-    // Spot-check a route whose roles are declared inline in order.routes.ts.
+  it('propagates RBAC role requirements from flat and nested routers', () => {
+    // Spot-check routes whose role gates are declared inline and on a mounted
+    // child router. Nested admin endpoints must not disappear from generated
+    // OpenAPI, because frontend SDKs and API-call drift tests consume this file.
     expect(spec).toMatch(/x-required-roles: \[VENDOR, ADMIN, SUPER_ADMIN\]/);
     expect(spec).toContain('x-required-roles: [ADMIN, SUPER_ADMIN]');
+    expect(spec).toContain('/api/v1/gift-card-trading/admin/providers:');
+    expect(spec).toContain('operationId: giftCardTrading_adminProviders');
+    expect(spec).toContain('operationId: giftCardTrading_adminSaveProvider');
+    expect(spec).toContain('x-required-roles: [SUPER_ADMIN]');
+    expect(spec).toContain('/api/v1/gift-card-trading/admin/providers/{id}/secrets:');
   });
 
   it('declares path parameters for every templated segment', () => {

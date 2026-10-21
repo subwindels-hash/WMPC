@@ -26,6 +26,7 @@ Home\tInicio
 Shop\tTienda
 Deals\tOfertas
 Live Shopping\tCompras en vivo
+Live auctions\tSubastas en vivo
 Vendors\tVendedores
 Food vendors\tVendedores de comida
 My Account\tMi cuenta

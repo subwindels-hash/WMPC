@@ -26,7 +26,9 @@ describe('WMPC commerce marketplace homepage variant (HOMEPAGE 3)', () => {
     expect(home).toContain('CommerceHeader');
     expect(home).toContain('CommerceHero');
     expect(read('frontend/src/app/Providers.tsx')).toContain('<SiteChrome>');
-    expect(read('frontend/src/components/layout/SiteChrome.tsx')).toContain('<GlobalFooter />');
+    const siteChrome = read('frontend/src/components/layout/SiteChrome.tsx');
+    expect(siteChrome).toContain("import GlobalFooter from './GlobalFooter'");
+    expect(siteChrome).toContain('active ? <MarketplaceFooter categories={categories} /> : <GlobalFooter categories={categories} />');
     const all = ['CommerceHome', 'CommerceHeader', 'CommerceNavigation', 'CommerceHero'].map(f => read(`frontend/src/components/commerce-home/${f}.tsx`)).join('\n');
     expect(all).not.toMatch(/amazon\.com|amazonaws|alexa|prime\s*logo|screenshot/i);
     expect(all).toContain('WINDELS');

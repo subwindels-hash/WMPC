@@ -315,6 +315,16 @@ executive review, product-owner confirmation), record it explicitly as PENDING.
 
 ---
 
+### ADR-38.1 — Gift-card wallet credit requires provider-confirmed, matched cash settlement
+
+**Context.** WMPC already has a first-party WMPC Gift Card platform and a separate external-gift-card sales marketplace. Neither establishes that customer-submitted Apple/Steam/Amazon/etc. cards have been recovered as cash by WMPC. A verified card or accepted buyback request is not cash backing for a wallet liability.
+
+**Decision.** Keep third-party gift-card buyback as a third, separate module. Reuse the existing Wallet/WalletLedger and bank payout systems; do not create a gift-card balance or parallel payout ledger. Credit only when a provider event/poll explicitly confirms final financial settlement with a settlement reference and amount equal to the accepted immutable quote. Verification, acceptance, and pending settlement are non-credit states. Withdrawals reserve funds and debit the wallet only after final provider payout success; failure releases the reservation and reversal uses one compensating ledger entry.
+
+**Consequences.** Providers and catalogue products default disabled. No approved buyback provider, provider credentials, sandbox settlement evidence, or legal/commercial approval is present. Reloadly remains issuance-only. A generic REST adapter is only a disabled integration contract, not a production provider. Production enablement requires the official provider contract/docs, supported card capability matrix, settlement guarantee, sandbox evidence, legal/compliance approval, and reconciliation evidence.
+
+---
+
 ## Earlier decisions (carried forward)
 
 ### Multi-tenancy: `withTenantId` on writes, `withTenantContext` on transactions
