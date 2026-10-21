@@ -117,7 +117,7 @@ export default function PortalLoginForm({
     router.replace(DASHBOARD_ROUTES[userRole ?? ''] || '/dashboard');
   }
 
-  const showDemoHints = process.env.NODE_ENV !== 'production';
+  const showDemoHints = process.env.NODE_ENV !== 'production' && portalRole !== 'CUSTOMER';
 
   const demoAccounts: Record<string, { email: string; password: string; label: string }> = {
     CUSTOMER: { email: 'customer@windels.test', password: 'Password123!', label: 'Customer' },
