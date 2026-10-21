@@ -1773,9 +1773,17 @@ class WmpcOperations:
         """POST /api/v1/bi/scheduled · operationId: biReporting_createScheduled · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/bi/scheduled", body=body)
 
+    def blog_uploadCoverImage(self, body: object) -> object:
+        """POST /api/v1/blog/admin/media · operationId: blog_uploadCoverImage · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/blog/admin/media", body=body)
+
     def blog_adminListPosts(self) -> object:
         """GET /api/v1/blog/admin/posts · operationId: blog_adminListPosts · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/blog/admin/posts")
+
+    def blog_adminGetPost(self, slug: str) -> object:
+        """GET /api/v1/blog/admin/posts/{slug} · operationId: blog_adminGetPost · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/blog/admin/posts/{slug}", path_params={"slug": slug})
 
     def blog_listCategories(self) -> object:
         """GET /api/v1/blog/categories · operationId: blog_listCategories · public endpoint (no bearer token required)"""

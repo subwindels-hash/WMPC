@@ -17,22 +17,49 @@ import { ALL_HELP_ARTICLES } from '@/lib/helpCenter';
  * a manual deploy.
  */
 
-const api = process.env.NEXT_PUBLIC_API_URL || '/api/v1';
+import { serverApiBase } from '@/lib/serverApi';
+
+// Absolute origin: a relative URL makes Node's fetch throw and every dynamic
+// route (products, events, articles, vendors, auctions) is silently omitted.
+const api = serverApiBase();
 
 // ---- Fetch helpers (best-effort; never throw) ---------------------------
 
-async function fetchIndex(path: string): Promise<Array<Record<string, unknown>>> {
+const PAGE_SIZE = 100;      // API maximum; larger values are rejected with 400.
+const MAX_PAGES = 20;       // bounds build/regeneration time at 2,000 rows per feed.
+
+async function fetchPage(path: string, page: number, extra = ''): Promise<{ rows: Array<Record<string, unknown>>; totalPages: number }> {
   try {
-    const res = await fetch(`${api}${path}?limit=5000&status=ACTIVE&published=true`, {
+    const res = await fetch(`${api}${path}?limit=${PAGE_SIZE}&page=${page}${extra}`, {
       next: { revalidate: 3600, tags: ['sitemap'] },
       signal: AbortSignal.timeout(10_000),
     });
-    if (!res.ok) return [];
+    if (!res.ok) return { rows: [], totalPages: 0 };
     const json = await res.json();
-    return (json?.data ?? []) as Array<Record<string, unknown>>;
+    return {
+      rows: (json?.data ?? []) as Array<Record<string, unknown>>,
+      totalPages: Number(json?.meta?.pagination?.totalPages ?? 0),
+    };
   } catch {
-    return [];
+    return { rows: [], totalPages: 0 };
   }
+}
+
+/**
+ * Walk a paginated public index.
+ *
+ * The API caps `limit` at 100 and answers 400 for anything larger, so the old
+ * single `limit=5000` request produced no rows at all — the sitemap silently
+ * contained zero products and zero articles while still returning HTTP 200.
+ */
+async function fetchIndex(path: string, extra = ''): Promise<Array<Record<string, unknown>>> {
+  const collected: Array<Record<string, unknown>> = [];
+  for (let page = 1; page <= MAX_PAGES; page += 1) {
+    const { rows, totalPages } = await fetchPage(path, page, extra);
+    collected.push(...rows);
+    if (!rows.length || page >= totalPages) break;
+  }
+  return collected;
 }
 
 const lastmod = (row: Record<string, unknown>, fallback: Date): Date => {
@@ -62,13 +89,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
 
   // Dynamic routes — best-effort. Missing endpoints return [].
-  const [products, events, posts, vendors, auctions, categories] = await Promise.all([
-    fetchIndex('/products'),
+  // `/products` and `/blog/posts` paginate; `/products/categories` is the
+  // public category index (there is no top-level `/categories` route), and
+  // vendors are omitted because the public API exposes a store by id but no
+  // enumeration endpoint to crawl.
+  const [products, events, posts, auctions, categories] = await Promise.all([
+    fetchIndex('/products', '&status=ACTIVE'),
     fetchIndex('/events'),
     fetchIndex('/blog/posts'),
-    fetchIndex('/storefront/vendors'),
     fetchIndex('/auctions'),
-    fetchIndex('/categories'),
+    fetchIndex('/products/categories'),
   ]);
 
   const productRoutes: MetadataRoute.Sitemap = products.map((p) => ({
@@ -85,21 +115,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }));
 
+  // Only published articles are listed. The API already excludes drafts,
+  // archived and scheduled articles (published_at in the future); the status
+  // and is_scheduled guards are kept as a second line of defence so a public
+  // feed change can never leak unpublished content into the sitemap.
   const blogRoutes: MetadataRoute.Sitemap = posts
-    .filter((p) => p.status === 'PUBLISHED' || p.status === undefined)
+    .filter((p) => (p.status === 'PUBLISHED' || p.status === undefined) && p.is_scheduled !== true)
     .map((p) => ({
       url: `${SITE_URL}/blog/${p.slug}`,
-      lastModified: lastmod(p, now),
+      // Prefer the real publication date so crawlers see when the article was
+      // published rather than when the sitemap was generated.
+      lastModified: p.publication_date ? new Date(String(p.publication_date)) : lastmod(p, now),
       changeFrequency: 'monthly',
-      priority: 0.6,
-    }));
-
-  const vendorRoutes: MetadataRoute.Sitemap = vendors
-    .filter((v) => v.status === 'ACTIVE' || v.is_verified || v.verified || v.status === undefined)
-    .map((v) => ({
-      url: `${SITE_URL}/stores/${v.id}${v.slug ? `-${v.slug}` : ''}`,
-      lastModified: lastmod(v, now),
-      changeFrequency: 'weekly',
       priority: 0.6,
     }));
 
@@ -124,7 +151,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...productRoutes,
     ...eventRoutes,
     ...blogRoutes,
-    ...vendorRoutes,
     ...auctionRoutes,
     ...categoryRoutes,
   ].filter((entry) => {

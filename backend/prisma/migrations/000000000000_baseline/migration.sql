@@ -1567,6 +1567,7 @@ CREATE TABLE "blog_posts" (
   "tags" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
   "cover_image_url" TEXT,
   "status" "BlogPostStatus" NOT NULL DEFAULT 'DRAFT',
+  "published_at" TIMESTAMP(3),
   "is_featured" BOOLEAN NOT NULL DEFAULT false,
   "seo_title" TEXT,
   "seo_description" TEXT,
@@ -11897,6 +11898,8 @@ CREATE INDEX "blog_categories_tenant_id_idx" ON "blog_categories" ("tenant_id");
 CREATE UNIQUE INDEX "blog_posts_slug_key" ON "blog_posts" ("slug");
 
 CREATE INDEX "blog_posts_status_created_at_idx" ON "blog_posts" ("status", "created_at");
+
+CREATE INDEX "blog_posts_status_published_at_idx" ON "blog_posts" ("status", "published_at");
 
 CREATE INDEX "blog_posts_category_id_idx" ON "blog_posts" ("category_id");
 

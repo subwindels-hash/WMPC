@@ -1778,9 +1778,17 @@ public sealed class WmpcOperations
     public Task<object?> BiReportingCreateScheduled(object? body) =>
         _client.Request("POST", "/api/v1/bi/scheduled", body: body);
 
+    /// <summary>POST /api/v1/blog/admin/media · operationId: blog_uploadCoverImage · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BlogUploadCoverImage(object? body) =>
+        _client.Request("POST", "/api/v1/blog/admin/media", body: body);
+
     /// <summary>GET /api/v1/blog/admin/posts · operationId: blog_adminListPosts · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> BlogAdminListPosts() =>
         _client.Request("GET", "/api/v1/blog/admin/posts");
+
+    /// <summary>GET /api/v1/blog/admin/posts/{slug} · operationId: blog_adminGetPost · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BlogAdminGetPost(string slug) =>
+        _client.Request("GET", "/api/v1/blog/admin/posts/{slug}", new Dictionary<string, object?> { ["slug"] = slug });
 
     /// <summary>GET /api/v1/blog/categories · operationId: blog_listCategories · public endpoint (no bearer token required)</summary>
     public Task<object?> BlogListCategories() =>

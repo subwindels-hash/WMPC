@@ -1059,6 +1059,7 @@ entity "blog_posts" as BlogPost {
   * tags : String[]
   * cover_image_url : String
   * status : BlogPostStatus
+  * published_at : DateTime
   * is_featured : Boolean
   * seo_title : String
   * seo_description : String
