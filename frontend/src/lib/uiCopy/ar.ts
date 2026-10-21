@@ -226,6 +226,7 @@ Affiliate programme\tبرنامج الشركاء التابعين
 Partners\tالشركاء
 App store\tمتجر التطبيقات
 Developer platform\tمنصة المطورين
+API Documentation\tتوثيق واجهة البرمجة
 Theme studio\tاستوديو القوالب
 Integration marketplace\tسوق التكاملات
 AI agent marketplace\tسوق وكلاء الذكاء الاصطناعي
@@ -250,6 +251,7 @@ Guides & documents\tالأدلة والمستندات
 Knowledge base\tقاعدة المعرفة
 Digital identity\tالهوية الرقمية
 Help centre\tمركز المساعدة
+Help Center\tمركز المساعدة
 FAQs\tالأسئلة الشائعة
 Shipping & delivery\tالشحن والتوصيل
 Returns & refunds\tالإرجاع والمبالغ المستردة

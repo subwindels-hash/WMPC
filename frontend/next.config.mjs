@@ -26,6 +26,24 @@ const nextConfig = {
     imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
     minimumCacheTTL: 86400,
   },
+  // The old /docs and /documentation pages published the repository's
+  // internal engineering records (build reports, audits, specifications,
+  // runbooks, SBOM, threat model) to ordinary shoppers and vendors. Both
+  // surfaces are retired: internal documentation now lives only in the
+  // engineering portal (docs/portal/index.html), which Next.js does not
+  // serve, and the public site gets the hand-authored Help Center instead.
+  //
+  // These are real server-side redirects, not hidden links — a request for
+  // /docs or any /docs/<slug> never renders internal content, it is answered
+  // with a 308 to /help before any route or data is resolved.
+  async redirects() {
+    return [
+      { source: '/docs', destination: '/help', permanent: true },
+      { source: '/docs/:slug*', destination: '/help', permanent: true },
+      { source: '/documentation', destination: '/help', permanent: true },
+      { source: '/documentation/:slug*', destination: '/help', permanent: true },
+    ];
+  },
   // Proxy /api/v1, /socket.io, and /uploads to the backend Express server
   // so the browser talks to a single origin (Next.js dev server) and never
   // needs to reach the backend host directly. /health is also proxied so

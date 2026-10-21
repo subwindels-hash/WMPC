@@ -226,6 +226,7 @@ Affiliate programme\tMmemme mmekọ
 Partners\tNdị mmekọ
 App store\tỤlọ ahịa ngwa
 Developer platform\tIkpo okwu ndị nrụpụta
+API Documentation\tAkwụkwọ API
 Theme studio\tỤlọ ọrụ isiokwu
 Integration marketplace\tAhịa njikọ
 AI agent marketplace\tAhịa ndị nnọchite AI
@@ -250,6 +251,7 @@ Guides & documents\tNtuziaka & akwụkwọ
 Knowledge base\tEbe ọmụma
 Digital identity\tNjirimara dijitalụ
 Help centre\tEbe enyemaka
+Help Center\tEbe enyemaka
 FAQs\tAjụjụ a na-ajụkarị
 Shipping & delivery\tMbupu na nnyefe
 Returns & refunds\tNlọghachi na nkwụghachi

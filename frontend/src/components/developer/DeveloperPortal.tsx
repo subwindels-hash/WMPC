@@ -1,43 +1,77 @@
 'use client';
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import api, { AUTH_SESSION_CLEARED_EVENT, getAccessToken } from '@/lib/api';
+
+interface KeyRecord { id: number; name: string; key_prefix: string; scopes: string[]; is_active: boolean }
+// Do not keep server-only fields (including key_hash) in component state.
+const publicKeyRecord = (key: KeyRecord): KeyRecord => ({ id: key.id, name: key.name, key_prefix: key.key_prefix, scopes: key.scopes, is_active: key.is_active });
 
 export default function DeveloperPortal() {
-  const [keys, setKeys] = useState<any[]>([]);
-  const [sdks, setSdks] = useState<any[]>([]);
+  const [keys, setKeys] = useState<KeyRecord[]>([]);
   const [keyName, setKeyName] = useState('');
+  const [rawKey, setRawKey] = useState<string | null>(null);
+  const [authenticated, setAuthenticated] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    const token = localStorage.getItem('wmpc_access_token');
-    const apiUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '');
-    fetch(`${apiUrl}/api/v1/developer/api-keys`, { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json()).then(d => setKeys(d.data ?? [])).catch(() => {});
-    fetch(`${apiUrl}/api/v1/developer/sdks`).then(r => r.json()).then(d => setSdks(d.data ?? [])).catch(() => {});
+    let active = true;
+    const clear = () => { setAuthenticated(false); setKeys([]); setRawKey(null); };
+    window.addEventListener(AUTH_SESSION_CLEARED_EVENT, clear);
+    if (getAccessToken()) {
+      setAuthenticated(true);
+      api.get('/developer/api-keys').then(({ data }) => {
+        if (active && getAccessToken()) setKeys((data.data as KeyRecord[]).map(publicKeyRecord));
+      }).catch(() => { if (active) setError('Unable to load API keys. Sign in again or contact support.'); });
+    }
+    return () => { active = false; window.removeEventListener(AUTH_SESSION_CLEARED_EVENT, clear); };
   }, []);
 
-  const createKey = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const token = localStorage.getItem('wmpc_access_token');
-    const apiUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '');
-    const res = await fetch(`${apiUrl}/api/v1/developer/api-keys`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ name: keyName, scopes: ['read:products', 'write:orders'] }),
-    }).catch(() => null);
-    if (res && res.ok) {
-      const d = await res.json();
-      setKeys([d.data ?? { id: Date.now(), name: keyName, key_prefix: 'wmck_live_', scopes: ['read:products', 'write:orders'], is_active: true }, ...keys]);
-      setKeyName('');
-    }
-  };
+  async function createKey(event: React.FormEvent) {
+    event.preventDefault();
+    setBusy(true); setError(''); setRawKey(null);
+    try {
+      const { data } = await api.post('/developer/api-keys', { name: keyName.trim(), scopes: [] });
+      if (!getAccessToken()) return;
+      const result = data.data as { apiKey: KeyRecord; rawKey: string };
+      if (!result.apiKey || typeof result.rawKey !== 'string') throw new Error('Unexpected response');
+      setKeys((current) => [publicKeyRecord(result.apiKey), ...current]);
+      setRawKey(result.rawKey); setKeyName('');
+    } catch { setError('Unable to create a key. Check your session and try again.'); }
+    finally { setBusy(false); }
+  }
+  async function revokeKey(id: number) {
+    setBusy(true); setError(''); setRawKey(null);
+    try {
+      await api.delete(`/developer/api-keys/${id}`);
+      if (getAccessToken()) setKeys((current) => current.map((key) => key.id === id ? { ...key, is_active: false } : key));
+    } catch { setError('Unable to revoke the key. Check your session and try again.'); }
+    finally { setBusy(false); }
+  }
 
-  return (
-    <div className="space-y-4">
-      <div className="border rounded p-4"><h3 className="font-semibold">API Keys + Webhooks + OAuth + SDKs (JS/TS/PHP/Python/Java/.NET + CLI v4.7 merge) + Plugins/Extensions</h3><div className="mt-2 text-xs text-gray-500">REST/GraphQL APIs, webhooks HMAC-signed via signWebhook, OAuthApps client_id/secret_hash/redirect_uris/scopes, API keys hashed scoped, SDKs language js/ts/php/python/java/.net/cli version/download_url/docs_url + language valid via sdkLanguageValid, plugins type payment/shipping/erp/crm/marketing/ai/analytics/security/tax/theme, extension marketplace app/extension/theme/workflow/dashboard/report/ai_agent/prompt/automation/connector price/version/rating/install_count/is_verified.</div>
-        <form onSubmit={createKey} className="mt-3 flex gap-2">
-          <input className="border rounded p-2 text-xs flex-1" placeholder="API Key label e.g. Storefront Production" value={keyName} onChange={e => setKeyName(e.target.value)} required />
-          <button type="submit" className="bg-black text-white px-3 py-1.5 rounded text-xs font-semibold">Generate API Key</button>
-        </form>
-        <div className="mt-3 grid md:grid-cols-2 gap-3"><div className="border rounded p-3"><h4 className="text-sm font-medium">API Keys — {keys.length}</h4><div className="mt-1 space-y-1">{keys.map((k:any)=><div key={k.id} className="text-xs p-1 bg-gray-50 rounded">{k.name} — {k.key_prefix}*** — scopes {(k.scopes??[]).join(',')} {k.is_active?'Active':'Revoked'}</div>)}{keys.length===0&&<div className="text-xs text-gray-500">No keys — generate via generateApiKey wmck_ + random 24 hex + hashApiKey SHA256 + prefix 12 chars, verify increments last_used_at.</div>}</div></div><div className="border rounded p-3"><h4 className="text-sm font-medium">SDKs — {sdks.length} + CLI</h4><div className="mt-1 space-y-1">{sdks.map((s:any)=><div key={s.language+'-'+s.version} className="text-xs p-1 bg-blue-50 rounded">{s.language} v{s.version} — {s.download_url||'no download'} {s.language==='cli'?'← v4.7 merge':''}</div>)}{sdks.length===0&&<div className="text-xs text-gray-500">SDKs: js/ts/php/python/java/.net/cli version/download/docs/is_active. Plugins + Extension Marketplace items verified/rating/install_count.</div>}</div></div></div>
-      </div>
-    </div>
-  );
+  return <section className="space-y-4 rounded-xl border border-slate-300 bg-white p-4 sm:p-6" aria-labelledby="developer-workspace-heading">
+    <h3 id="developer-workspace-heading" className="text-lg font-bold">Developer workspace</h3>
+    <p className="text-sm leading-6">Start with the <Link href="/developer/api" className="font-semibold underline">API Documentation</Link> for the reviewed REST v1 contract. This workspace manages your key records. Creating a key does not make it a supported credential for the documented JWT-protected endpoints. Scopes are stored metadata; do not assume this grants access to products, orders or payments.</p>
+    {!authenticated ? <p className="text-sm"><Link href="/login" className="font-semibold underline">Sign in</Link> to manage your own keys.</p> : <>
+      <form onSubmit={createKey} className="flex flex-wrap items-end gap-3">
+        <label className="min-w-0 flex-1 text-sm font-semibold">API key label<input className="mt-2 block w-full rounded border border-slate-400 p-3 font-normal" placeholder="Integration label" value={keyName} onChange={(event) => setKeyName(event.target.value)} required /></label>
+        <button type="submit" disabled={busy || !keyName.trim()} className="rounded bg-slate-900 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">Create key record</button>
+      </form>
+      {rawKey && <div className="space-y-3 rounded border border-amber-400 bg-amber-50 p-4" role="status">
+        <p className="text-sm font-bold">Save this key securely now. It is shown only for this creation response.</p>
+        <code className="block break-all text-sm">{rawKey}</code>
+        <p className="text-sm">It is held only in this page’s memory, not browser storage. Dismiss it before sharing your screen. If lost, revoke the record and create a new one.</p>
+        <button type="button" className="rounded border border-slate-500 px-3 py-2 text-sm font-semibold" onClick={() => setRawKey(null)}>Dismiss secret</button>
+      </div>}
+      <h4 className="font-semibold">Your API keys ({keys.length})</h4>
+      <ul className="space-y-2">{keys.map((key) => <li key={key.id} className="flex flex-wrap items-center justify-between gap-3 rounded border border-slate-200 p-3 text-sm">
+        <div className="min-w-0 break-all"><strong>{key.name}</strong> · {key.key_prefix}… · {key.is_active ? 'Active' : 'Revoked'}<p className="mt-1 text-xs text-slate-600">Recorded scopes: {key.scopes?.join(', ') || 'none'}</p></div>
+        {key.is_active && <button type="button" disabled={busy} onClick={() => revokeKey(key.id)} className="rounded border border-slate-400 px-3 py-2 font-semibold disabled:opacity-50" aria-label={`Revoke ${key.name}`}>Revoke</button>}
+      </li>)}</ul>
+      {!keys.length && <p className="text-sm text-slate-600">No key records loaded.</p>}
+    </>}
+    {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
+    <p className="text-sm text-slate-600">No downloadable SDK catalogue, OAuth grant flow or general outbound webhook delivery contract is offered by this workspace. <Link href="/support" className="underline">Contact support</Link> to discuss an integration.</p>
+  </section>;
 }

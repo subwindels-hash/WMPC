@@ -227,6 +227,7 @@ Affiliate programme\tAffiliate programme
 Partners\tPartners
 App store\tApp store
 Developer platform\tDeveloper platform
+API Documentation\tAPI guide dem
 Theme studio\tTheme studio
 Integration marketplace\tIntegration market
 AI agent marketplace\tAI agent market
@@ -251,6 +252,7 @@ Guides & documents\tGuides & documents dem
 Knowledge base\tKnowledge base
 Digital identity\tDigital identity
 Help centre\tHelp centre
+Help Center\tHelp centre
 FAQs\tFAQ
 Shipping & delivery\tShipping and delivery
 Returns & refunds\tReturns and refunds

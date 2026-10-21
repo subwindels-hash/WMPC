@@ -115,6 +115,12 @@ jobs:
         run: npm run openapi:check
         working-directory: backend
 
+      # Public reference has an explicit allowlist and independently reviewed
+      # request/response contracts; never publish the internal full inventory.
+      - name: Public API reference contracts and drift check
+        run: npm run api-reference:check
+        working-directory: backend
+
       # STEP 202/224 -- same guarantee for the event catalog + AsyncAPI doc.
       - name: Event catalog drift check
         run: npm run events:check

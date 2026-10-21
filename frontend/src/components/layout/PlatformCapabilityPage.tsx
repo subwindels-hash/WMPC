@@ -70,12 +70,12 @@ const FOCUS_CONTENT: Record<Focus, { eyebrow: string; features: Array<[string, s
   developer: {
     eyebrow: 'Build on WMPC',
     features: [
-      ['REST and GraphQL APIs', 'Documented, versioned APIs for products, orders, payments, vendors and content.'],
-      ['SDKs and CLI', 'Official SDKs and command-line tooling across popular languages and runtimes.'],
-      ['Webhooks and events', 'Signed webhooks and an event stream for real-time reactions to marketplace activity.'],
-      ['App and theme platform', 'Publish apps, extensions and themes that extend storefronts and operations safely.'],
+      ['REST v1 reference', 'Read the reviewed public subset, with authentication, schemas and copy-only examples.'],
+      ['Credential management', 'Manage your own API key records; documented v1 requests currently use bearer JWTs.'],
+      ['Integration scope', 'Check the reference before relying on SDKs, OAuth or outbound webhook delivery.'],
+      ['Integration support', 'Discuss deployment access and supported workflows through the existing support channel.'],
     ],
-    outcomes: ['Integrate WMPC with existing business systems', 'Launch extensions that reach verified buyers and vendors', 'Safe upgrades with versioned APIs and sandbox keys'],
+    outcomes: ['Review supported operations before integrating', 'Keep credentials secure and revoke unused key records', 'Use account and tenant permissions correctly'],
   },
   trust: {
     eyebrow: 'Trust & safety',
@@ -134,6 +134,7 @@ export default function PlatformCapabilityPage({
       heroSurface={heroSurface}
       actions={
         <>
+          {focus === 'developer' && <Link href="/developer/api" className="rounded-lg bg-slate-900 px-5 py-2.5 text-xs font-bold text-white">API Documentation</Link>}
           <Link href="/contact" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 shadow-sm transition hover:bg-slate-100">
             Talk to our team
           </Link>
@@ -173,6 +174,12 @@ export default function PlatformCapabilityPage({
         </ul>
       </section>
 
+      {focus === 'developer' ? <section className="rounded-2xl border border-slate-200 bg-white p-6 text-sm leading-6">
+        <h2 className="font-bold">Before you integrate</h2>
+        <p className="mt-2">The public reference is a limited set of reviewed operations, not the internal platform inventory. It explains bearer-token authentication, account and tenant permissions, pagination, limits and safe retries. There is no live request console or shared sandbox configured in the reference.</p>
+        <p className="mt-2">Key records remain available in the signed-in workspace below. Keys are shown once at creation and can be revoked. They do not replace JWTs for the documented endpoints.</p>
+        <Link href="/developer/api" className="mt-3 inline-block font-semibold underline">Browse API endpoints →</Link>
+      </section> : <>
       <section className="grid gap-4 lg:grid-cols-2">
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <h2 className="text-base font-extrabold text-slate-900">Built into the marketplace</h2>
@@ -200,9 +207,11 @@ export default function PlatformCapabilityPage({
           </Link>
         </div>
       </section>
+      </>}
 
       {workspace ? <CapabilityWorkspaceGate workspace={workspace} /> : null}
 
+      {focus !== 'developer' && <>
       <section className="rounded-2xl bg-slate-950 p-6 text-white sm:flex sm:items-center sm:justify-between">
         <div>
           <h2 className="text-base font-extrabold">See {title.toLowerCase()} in your own operation</h2>
@@ -215,6 +224,7 @@ export default function PlatformCapabilityPage({
           <Link href="/sell" className="rounded-lg bg-primary-600 px-4 py-2 text-xs font-bold text-white hover:bg-primary-700">Start selling</Link>
         </div>
       </section>
+      </>}
     </PublicFeaturePage>
   );
 }

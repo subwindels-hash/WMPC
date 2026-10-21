@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import ProfessionalPageShell from '@/components/layout/ProfessionalPageShell';
 import JsonLd from '@/components/seo/JsonLd';
 import { breadcrumbSchema, buildMetadata, contactPageSchema } from '@/lib/seo';
@@ -28,7 +29,7 @@ export default function Page() {
             heading: 'Customer support',
             body: (
               <p>
-                Order, delivery, refund or account question? Visit the <a className="font-semibold text-primary-700 underline" href="/help">Help Centre</a> or <a className="font-semibold text-primary-700 underline" href="/customer-care">Customer Care</a> — most issues are resolved there fastest.
+                Order, delivery, refund or account question? Visit the <Link className="font-semibold text-primary-700 underline" href="/help">Help Centre</Link> or <a className="font-semibold text-primary-700 underline" href="/customer-care">Customer Care</a> — most issues are resolved there fastest.
               </p>
             ),
           },

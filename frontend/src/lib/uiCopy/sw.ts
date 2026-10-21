@@ -226,6 +226,7 @@ Affiliate programme\tMpango wa ushirikiano
 Partners\tWashirika
 App store\tDuka la programu
 Developer platform\tJukwaa la watengenezaji
+API Documentation\tNyaraka za API
 Theme studio\tStudio ya mandhari
 Integration marketplace\tSoko la miunganisho
 AI agent marketplace\tSoko la mawakala wa AI
@@ -250,6 +251,7 @@ Guides & documents\tMiongozo na nyaraka
 Knowledge base\tHifadhidata ya maarifa
 Digital identity\tUtambulisho wa kidijitali
 Help centre\tKituo cha msaada
+Help Center\tKituo cha msaada
 FAQs\tMaswali yanayoulizwa mara kwa mara
 Shipping & delivery\tUsafirishaji na uwasilishaji
 Returns & refunds\tMarejesho na marejesho ya fedha

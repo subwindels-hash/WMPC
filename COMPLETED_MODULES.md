@@ -462,7 +462,7 @@
 58. **Documentation portal — STEP 212/233** (2026-08-15, session 40)
    - **Deliverable**: closes the audit row "🟡 25 root `.md` files + `documentation_volumes`/`documentation_pages` tables, but no built portal"
    - **Single-file portal** (`docs/portal/index.html`): every committed markdown doc rendered to HTML (marked, build-time), searchable sidebar, 8 sections / 73 documents / 11 artifacts; zero network, zero runtime deps; opens via `file://` or any static host
-   - **Catalog** (`docs/portal/index.json` + `frontend/src/lib/docs-catalog.json`): machine-readable — titles, sources, headings, excerpts, rendered HTML, stats, source hash
+   - **Catalog** (`docs/portal/index.json`; internal only — the public Help Center is hand-authored in `frontend/src/lib/helpCenter.ts`): machine-readable — titles, sources, headings, excerpts, rendered HTML, stats, source hash
    - **Frontend** (`/docs`, `/docs/[slug]`): sectioned index + 73 SSG content pages (`generateStaticParams`); **typechecked and `next build`-verified** — 251 static pages, shared First Load 87.5 kB (budget 250)
    - **DB seed** (`backend/scripts/seed-documentation-portal.ts`, DB-gated): populates the 16-volume `documentation_volumes`/`documentation_pages` library (existing `/api/v1/documentation/*` API) from the catalog via `volumeForTopic` + section fallback; `--dry-run`
    - **Derivation**: `backend/scripts/generate-docs-portal.mjs` scans root `*.md` + `docs/**` + `backend/docs/**` + `sdk/**`; deterministic output (no timestamps); new devDep `marked` (deterministic renderer); SBOM regenerated
