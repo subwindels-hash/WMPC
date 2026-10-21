@@ -15,6 +15,8 @@
     "test:e2e:staging": "E2E_MODE=staging playwright test",
     "test:watch": "vitest",
     "tokens:check": "node scripts/generate-tokens.mjs --check",
+    "routes:generate": "node scripts/generate-page-routes.mjs",
+    "routes:check": "node scripts/generate-page-routes.mjs --check",
     "ui:generate": "node scripts/generate-component-catalog.mjs",
     "ui:check": "node scripts/generate-component-catalog.mjs --check"
   },
