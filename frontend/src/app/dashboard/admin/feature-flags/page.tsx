@@ -57,7 +57,18 @@ function Manager() {
 
   async function toggle(f: Flag) {
     try {
-      await api.post('/feature-flags/admin', { ...f, rolloutPercentage: f.rollout_percentage, enabled: !f.enabled });
+      // Send only what the endpoint accepts. The row also carries `id`,
+      // snake_case columns and `description: null`; re-posting it verbatim was
+      // rejected with "Expected string, received null" for every flag created
+      // through this form (the form has no description field), so Disable and
+      // Enable silently did nothing.
+      await api.post('/feature-flags/admin', {
+        key: f.key,
+        label: f.label,
+        ...(f.description ? { description: f.description } : {}),
+        enabled: !f.enabled,
+        rolloutPercentage: f.rollout_percentage,
+      });
       load();
     } catch (err: any) {
       toast.error(err?.response?.data?.error?.message || 'Failed');
