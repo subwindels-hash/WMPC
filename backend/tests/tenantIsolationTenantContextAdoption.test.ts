@@ -498,8 +498,20 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // files unchanged. finalizeWinnerPurchase's P2002 recovery re-reads the
     // winning attempt under its own tenant-scoped transaction instead of
     // trusting the rolled-back first attempt.
-    expect(spans).toBe(1049);
-    expect(files).toBe(230);
+    // Re-pinned 2026-10-21 (dashboard audit — email template console): 1049 ->
+    // 1047 spans, 230 -> 229 files. email_templates holds platform-global rows
+    // (name is globally unique, tenant_id is NULL), so the ambient
+    // getServiceContext wrapper scoped them to the caller's tenant: the tenant
+    // policy then showed no rows and rejected the built-in seed with
+    // "new row violates row-level security policy", returning 500 from
+    // GET /admin/email-templates. listTemplates/upsertTemplate/
+    // ensureBuiltinTemplates/renderNamedTemplate now run under the explicit
+    // emailTemplatePlatformContext() (super-admin service identity), the same
+    // posture module 27 uses for platform-owned gift-card templates. That
+    // factory is not counted by this census, exactly like the other explicit
+    // platform contexts above.
+    expect(spans).toBe(1047);
+    expect(files).toBe(229);
   });
 
   it('no writer function escapes adoption (documented exclusions only)', () => {

@@ -15,7 +15,7 @@ servers:
     description: BullMQ transport (async dispatch path; inline dispatch is the default)
 channels:
   financialEvents:
-    address: wmpc:financial-events
+    address: wmpc-financial-events
     description: Durable financial domain event bus
     messages:
       payment_intent_succeeded:

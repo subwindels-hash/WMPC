@@ -10,7 +10,7 @@ Hosted WMPC runs `dist/worker.js` as an ECS service separate from the API. Redis
 | `subscriptions` | `wmpc-subscriptions` | Subscription renewals |
 | `events` | `wmpc-events` | Customer event reminders |
 | `windelsEvents` | `wmpc-windels-events` | WMPC-to-WINDELS integration delivery |
-| `financialEvents` | `wmpc:financial-events` | Financial event consumer dispatch |
+| `financialEvents` | `wmpc-financial-events` | Financial event consumer dispatch |
 
 The integration and reminder queues are intentionally separate. BullMQ sends each job to one worker for a queue; processors cannot safely route by returning early for an unfamiliar job name.
 

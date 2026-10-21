@@ -45,16 +45,26 @@ const PERSONAL_FIELDS = new Set([
 const schema = fs.readFileSync(path.join(backendDir, 'prisma', 'schema.prisma'), 'utf8');
 
 const schemaTables = new Set();
+/** table -> every column the table actually has (Prisma field name + @map name). */
+const tableColumns = new Map();
+
 for (const match of schema.matchAll(/^model\s+(\w+)\s*\{([\s\S]*?)^\}/gm)) {
   const [, modelName, body] = match;
-  const fields = body
+  const fieldLines = body
     .split('\n')
     .map((line) => line.trim())
-    .filter((line) => line && !line.startsWith('//') && !line.startsWith('@@'))
-    .map((line) => line.split(/\s+/)[0]);
-  if (!fields.some((field) => PERSONAL_FIELDS.has(field))) continue;
+    .filter((line) => line && !line.startsWith('//') && !line.startsWith('@@'));
+  const fields = fieldLines.map((line) => line.split(/\s+/)[0]);
+  const columns = new Set();
+  for (const line of fieldLines) {
+    columns.add(line.split(/\s+/)[0]);
+    const mappedColumn = line.match(/@map\("([^"]+)"\)/);
+    if (mappedColumn) columns.add(mappedColumn[1]);
+  }
   const mapped = body.match(/@@map\("([^"]+)"\)/);
-  schemaTables.add(mapped ? mapped[1] : modelName);
+  const table = mapped ? mapped[1] : modelName;
+  tableColumns.set(table, columns);
+  if (fields.some((field) => PERSONAL_FIELDS.has(field))) schemaTables.add(table);
 }
 
 // The registry is TypeScript; the table lists are read as source rather than
@@ -71,10 +81,45 @@ for (const match of serviceSource.matchAll(/tables:\s*\[([\s\S]*?)\]/g)) {
 const missing = [...schemaTables].filter((table) => !registered.has(table)).sort();
 const stale = [...registered].filter((table) => !schemaTables.has(table)).sort();
 
+// Every registry table is reached from a user id through one column. That
+// column is assumed to be `user_id` unless TABLE_LINKS says otherwise — and an
+// assumption nobody checks is how `auction_bids` shipped with a link column the
+// table does not have, turning every subject-access export into a 42703 error.
+// Here the links are checked against the schema, so a rename or a new table
+// fails the gate instead of the export.
+const tableLinksSource = serviceSource.slice(
+  serviceSource.indexOf('export const TABLE_LINKS'),
+  serviceSource.indexOf('export const SENSITIVE_EXPORT_COLUMNS'),
+);
+const tableLinks = new Map();
+for (const entry of tableLinksSource.matchAll(/^\s*([a-z0-9_]+):\s*(null|'([a-z0-9_]+)'),/gm)) {
+  tableLinks.set(entry[1], entry[2] === 'null' ? null : entry[3]);
+}
+const invalidLinks = [];
+for (const table of registered) {
+  const link = tableLinks.has(table) ? tableLinks.get(table) : 'user_id';
+  if (link === null) continue;
+  const columns = tableColumns.get(table);
+  if (!columns) continue; // reported as stale above
+  if (!columns.has(link)) {
+    invalidLinks.push(`    • ${table} → ${link} (no such column)`);
+  }
+}
+
 // Every group must state a legal basis; a disposition without a reason is an
 // assertion, not a decision.
 const groupsWithoutBasis = (serviceSource.match(/disposition:\s*'(ERASE|ANONYMISE|RETAIN)'/g) ?? []).length -
   (serviceSource.match(/\n\s*basis:/g) ?? []).length;
+
+if (invalidLinks.length) {
+  console.error('\n❌ PERSONAL DATA LINK COLUMNS INVALID\n');
+  console.error('  A rights request is reached through these columns; a wrong one');
+  console.error('  fails the export with a database error. Fix TABLE_LINKS in');
+  console.error('  backend/src/services/dataSubjectRights.service.ts:\n');
+  for (const line of invalidLinks) console.error(line);
+  console.error('');
+  process.exitCode = 1;
+}
 
 if (missing.length || stale.length || groupsWithoutBasis > 0) {
   console.error('\n❌ PERSONAL DATA REGISTRY OUT OF DATE\n');

@@ -117,7 +117,7 @@ Machine-to-machine gateway (spec in `backend/docs/windels.openapi.yaml`): **`cli
 | WhatsApp | `whatsapp.webhook.service` (Meta webhook) | Inbound messages/media/status → shopping assistant + care. |
 | Telegram | `telegram.webhook.service` | Bot updates (messages, callbacks, mini-app auth). |
 
-## 2.5 Outbound events — AsyncAPI bus (`wmpc:financial-events`)
+## 2.5 Outbound events — AsyncAPI bus (`wmpc-financial-events`)
 
 **22 domain events** (`docs/asyncapi.yaml`; e.g. `payment_intent_succeeded/failed/disputed/refunded`, `payment_reconciliation_mismatch`, `settlement_created/eligible/approved`, `vendor settlement`, fraud signals) persisted to `financial_domain_events` and deduped on a deterministic `event_key`. Consumers: Revenue Guardian, Payment Intent Engine, Vendor Settlement, WINDELS events worker.
 

@@ -1,10 +1,7 @@
-import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
-import { PrismaClient, Prisma } from '@prisma/client';
-import { prismaClientOptions } from '../config/prismaAdapter.js';
+import { withTenantContext, type RequestContext } from '../config/database.js';
+import { Prisma } from '@prisma/client';
 import { renderTemplate } from '../utils/email.js';
 import { createError } from '../middleware/errorHandler.js';
-
-const prisma = new PrismaClient(prismaClientOptions());
 
 // ============================================================
 // Session 6 — Email templates (Step 58)
@@ -48,7 +45,12 @@ export function builtinTemplates(): EmailTemplateSeed[] {
  * row is missing so the feature works pre-seed.
  */
 export async function renderNamedTemplate(name: string, vars: Record<string, string>) {
-  const dbTpl = await prisma.emailTemplate.findUnique({ where: { name } });
+  // Same platform context as the console: the definition is shared by every
+  // tenant, and a tenant-scoped read would find nothing (and would break the
+  // moment FORCE ROW LEVEL SECURITY is enabled on this table).
+  const dbTpl = await withTenantContext(emailTemplatePlatformContext(), async (dbtx) =>
+    dbtx.emailTemplate.findUnique({ where: { name } }),
+  );
   let subject: string;
   let body: string;
   if (dbTpl) {
@@ -66,15 +68,42 @@ export async function renderNamedTemplate(name: string, vars: Record<string, str
   };
 }
 
+/**
+ * Context for email-template reads and writes.
+ *
+ * These rows are platform-wide: `name` is globally unique and `tenant_id` is
+ * NULL on every row, so a template is one shared definition rather than
+ * per-tenant copy. A tenant-scoped context therefore cannot see them (the
+ * policy's USING clause matches `tenant_id = app.tenant_id` or super-admin),
+ * and cannot insert them either — which is why listing the console threw
+ * "new row violates row-level security policy for table email_templates".
+ *
+ * Platform-owned surfaces are read under the same super-admin service context
+ * as gift-card platform templates (module 27), so the policy admits them on
+ * purpose rather than by bypassing RLS on the base connection.
+ */
+export function emailTemplatePlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'emailTemplate.platform',
+    requestId: undefined,
+  };
+}
+
 export async function listTemplates() {
   await ensureBuiltinTemplates();
-  return prisma.emailTemplate.findMany({ orderBy: { name: 'asc' } });
+  return withTenantContext(emailTemplatePlatformContext(), async (dbtx) =>
+    dbtx.emailTemplate.findMany({ orderBy: { name: 'asc' } }),
+  );
 }
 
 export async function upsertTemplate(adminId: number, name: string, subject: string, body: string, description?: string) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('emailTemplate.service'), async (dbtx) => {
+  return withTenantContext(emailTemplatePlatformContext(), async (dbtx) => {
   const prisma = dbtx;
 
   return prisma.emailTemplate.upsert({
@@ -87,7 +116,7 @@ export async function upsertTemplate(adminId: number, name: string, subject: str
 export async function ensureBuiltinTemplates(): Promise<void> {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('emailTemplate.service'), async (dbtx) => {
+  return withTenantContext(emailTemplatePlatformContext(), async (dbtx) => {
   const prisma = dbtx;
 
   const existing = await prisma.emailTemplate.findMany({ select: { name: true } });
