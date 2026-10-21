@@ -342,6 +342,7 @@ Coupons\t优惠券
 Flash sales\t限时抢购
 Bulk product upload\t批量上传商品
 Kitchen operations\t厨房运营
+Live video studio\t直播视频工作室
 Vendor onboarding\t商家入驻
 Low-code builder\t低代码构建器
 ▶ Video\t▶ 视频

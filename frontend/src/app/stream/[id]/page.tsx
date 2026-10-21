@@ -2,10 +2,15 @@
 
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
+import { useDispatch, useSelector } from 'react-redux';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
 import PublicFeaturePage from '@/components/layout/PublicFeaturePage';
+import LiveStreamPlayer from '@/components/live/LiveStreamPlayer';
 import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
+import { RootState } from '@/store';
+import { setActiveStream } from '@/store/session3Slices';
+import type { LiveStream } from '@/types/session3.types';
 import api from '@/lib/api';
 
 interface StreamSession {
@@ -29,22 +34,44 @@ interface PlaybackSummary {
 export default function StreamProductPage() {
   const params = useParams();
   const id = String(params.id);
+  const dispatch = useDispatch();
+  const activeStream = useSelector((state: RootState) => state.live.active);
   const isAuthenticated = useIsAuthenticated();
+  const [liveBroadcast, setLiveBroadcast] = useState<LiveStream | null>(null);
   const [sessions, setSessions] = useState<StreamSession[]>([]);
   const [summary, setSummary] = useState<PlaybackSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [tracking, setTracking] = useState(false);
 
   useEffect(() => {
-    api
-      .get(`/stream-products/${id}/sessions`)
-      .then((response) => setSessions(response.data?.data ?? []))
-      .catch(() => setSessions([]))
-      .finally(() => setLoading(false));
-  }, [id]);
+    let cancelled = false;
+    setLoading(true);
+    Promise.all([
+      api
+        .get(`/livestreams/${id}`)
+        .then((res) => (res.data?.data as LiveStream | undefined) ?? null)
+        .catch(() => null),
+      api
+        .get(`/stream-products/${id}/sessions`)
+        .then((response) => (response.data?.data as StreamSession[] | undefined) ?? [])
+        .catch(() => []),
+    ])
+      .then(([broadcast, prodSessions]) => {
+        if (cancelled) return;
+        setLiveBroadcast(broadcast);
+        if (broadcast) dispatch(setActiveStream(broadcast));
+        setSessions(prodSessions);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [dispatch, id]);
 
   useEffect(() => {
-    if (!isAuthenticated) {
+    if (!isAuthenticated || liveBroadcast) {
       setSummary(null);
       return;
     }
@@ -52,7 +79,7 @@ export default function StreamProductPage() {
       .get(`/stream-products/${id}/playback/summary`)
       .then((response) => setSummary(response.data?.data ?? null))
       .catch(() => setSummary(null));
-  }, [id, isAuthenticated]);
+  }, [id, isAuthenticated, liveBroadcast]);
 
   async function track(eventType: string) {
     setTracking(true);
@@ -68,6 +95,37 @@ export default function StreamProductPage() {
     } finally {
       setTracking(false);
     }
+  }
+
+  // Homepage cards link to `/stream/${stream.id}` using `LiveStream` IDs — render the
+  // live broadcast player directly when `/livestreams/:id` resolves to a broadcast.
+  if (liveBroadcast && activeStream?.id === liveBroadcast.id) {
+    return (
+      <PublicFeaturePage
+        path="/live"
+        eyebrow="Live shopping"
+        title={liveBroadcast.title}
+        description={liveBroadcast.description || 'Watch live product demonstrations, chat with the seller, and shop directly from the broadcast.'}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href="/live"
+              className="rounded-xl bg-white px-4 py-2 text-xs font-bold text-slate-900 ring-1 ring-slate-300 hover:bg-slate-50"
+            >
+              ← All Live Streams
+            </Link>
+            <Link
+              href="/vendor/live"
+              className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700"
+            >
+              🔴 Go Live
+            </Link>
+          </div>
+        }
+      >
+        <LiveStreamPlayer />
+      </PublicFeaturePage>
+    );
   }
 
   const nextSession = sessions.find((session) => !session.ended_at);

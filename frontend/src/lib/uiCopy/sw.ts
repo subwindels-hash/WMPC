@@ -341,6 +341,7 @@ Coupons\tKuponi
 Flash sales\tMauzo ya haraka
 Bulk product upload\tUpakiaji wa bidhaa kwa wingi
 Kitchen operations\tShughuli za jikoni
+Live video studio\tStudio ya video mubashara
 Vendor onboarding\tUandikishaji wa wauzaji
 Low-code builder\tKijenzi cha low-code
 ▶ Video\t▶ Video

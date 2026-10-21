@@ -341,6 +341,7 @@ Coupons\tGutscheine
 Flash sales\tBlitzverkäufe
 Bulk product upload\tMassen-Produktupload
 Kitchen operations\tKüchenbetrieb
+Live video studio\tLive-Video-Studio
 Vendor onboarding\tHändler-Onboarding
 Low-code builder\tLow-Code-Builder
 ▶ Video\t▶ Video

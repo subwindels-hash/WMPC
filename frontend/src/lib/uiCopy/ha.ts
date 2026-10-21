@@ -341,6 +341,7 @@ Coupons\tTakardun rangwame
 Flash sales\tTallace-tallacen gaggawa
 Bulk product upload\tLoda kayayyaki da yawa
 Kitchen operations\tAyyukan dafa abinci
+Live video studio\tƊakin watsa bidiyo kai tsaye
 Vendor onboarding\tShigar da dillalai
 Low-code builder\tMai gini na low-code
 ▶ Video\t▶ Bidiyo

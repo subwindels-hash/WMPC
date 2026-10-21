@@ -93,6 +93,7 @@ const navItemsByRole: Record<string, NavItem[]> = {
     { label: 'Affiliate Program', href: '/vendor/affiliate', icon: '🔗' },
     { label: 'Affiliate Marketplace', href: '/affiliate', icon: '🛍️' },
     { label: 'Events', href: '/events', icon: '🎪' },
+    { label: 'Live Studio', href: '/vendor/live', icon: '🔴' },
     { label: 'Live', href: '/live', icon: '📺' },
     { label: 'Messages', href: '/messages', icon: '💬' },
     { label: 'Support', href: '/support', icon: '🎧' },

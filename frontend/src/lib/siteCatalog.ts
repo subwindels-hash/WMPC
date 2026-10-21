@@ -193,6 +193,7 @@ export const SITE_PAGES: SitePage[] = [
   { href: '/vendor/flash-sales', label: 'Flash sales', group: 'Platform', description: 'Run time-limited flash sales and promotional campaigns.', menu: false, authOnly: true },
   { href: '/vendor/bulk-upload', label: 'Bulk product upload', group: 'Platform', description: 'Import large catalogues with CSV validation and error reporting.', menu: false, authOnly: true },
   { href: '/vendor/kitchen', label: 'Kitchen operations', group: 'Platform', description: 'Food-vendor kitchen workflow and order preparation tools.', menu: false, authOnly: true },
+  { href: '/vendor/live', label: 'Live video studio', group: 'Platform', description: 'Broadcast live shopping sessions, feature products and interact with viewers in real time.', menu: false, authOnly: true },
   { href: '/vendor/onboarding', label: 'Vendor onboarding', group: 'Platform', description: 'Complete store setup, verification and payout onboarding.', menu: false, authOnly: true },
 
   // ── Help & Legal ───────────────────────────────────────────────────────

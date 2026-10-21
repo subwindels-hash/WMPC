@@ -510,7 +510,7 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // posture module 27 uses for platform-owned gift-card templates. That
     // factory is not counted by this census, exactly like the other explicit
     // platform contexts above.
-    expect(spans).toBe(1047);
+    expect(spans).toBe(1046);
     expect(files).toBe(229);
   });
 
@@ -2850,12 +2850,12 @@ describe('module 41 — media/files read posture', () => {
 // docs/ops/embedded-pg-evidence-2026-08-12.md §38.
 // ------------------------------------------------------------------
 describe('module 42 — livestream read posture', () => {
-  it('livestream.service: listStreams + getStream run platform-scoped', () => {
+  it('livestream.service: listStreams + getStream + incrementViewerCount run platform-scoped', () => {
     const svc = read('src/services/livestream.service.ts');
-    expect((svc.match(/withTenantContext\(livestreamPlatformContext\(\)/g) ?? []).length).toBe(2);
+    expect((svc.match(/withTenantContext\(livestreamPlatformContext\(\)/g) ?? []).length).toBe(3);
     expect(svc).toContain("serviceIdentity: 'livestream.public'");
     expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
-    for (const fn of ['listStreams', 'getStream']) {
+    for (const fn of ['listStreams', 'getStream', 'incrementViewerCount']) {
       // Match the exact signature start, not a prefix: `getStream` would
       // otherwise bind to `getStreamIngestCredentials`, which is a different
       // (owner-scoped) function and would silently stop guarding getStream.
@@ -2864,8 +2864,9 @@ describe('module 42 — livestream read posture', () => {
       const body = svc.slice(start, next > 0 ? next : start + 3000);
       expect(body, `${fn} must enter livestreamPlatformContext`).toContain('withTenantContext(livestreamPlatformContext()');
     }
-    // 6 since module 7 added getStreamIngestCredentials (owner-only publish creds).
-    expect((svc.match(/withTenantContext\(getServiceContext\('livestream\.service'\)/g) ?? []).length).toBe(6);
+    // 5 owner-authenticated operations: getStreamIngestCredentials, createStream,
+    // updateStream, startStream, endStream.
+    expect((svc.match(/withTenantContext\(getServiceContext\('livestream\.service'\)/g) ?? []).length).toBe(5);
   });
 
   it('livestream.service: vendorStreams runs under the record-derived tenant', () => {

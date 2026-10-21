@@ -105,6 +105,13 @@ function VendorDashboard() {
         </div>
       </Card>
 
+      <Card title="Live Video Shopping Studio" subtitle="Broadcast live product showcases with camera, screen share, uploaded video, or RTMP encoder.">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="max-w-2xl text-sm text-gray-600">Go live immediately or schedule upcoming sessions, tag store products for instant checkout, and chat with shoppers in real time.</p>
+          <Link href="/vendor/live" className="rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700">Open Live Studio →</Link>
+        </div>
+      </Card>
+
       <Card title="Affiliate Program" subtitle="Control product eligibility, default commissions, overrides and affiliate terms.">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="max-w-2xl text-sm text-gray-600">Enable your vendor program, choose eligible products, configure per-product commission overrides and review affiliate-attributed earnings.</p>

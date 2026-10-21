@@ -150,8 +150,9 @@ if (env.NODE_ENV !== 'test') {
   }, 60_000).unref();
 }
 
-server.listen(PORT, () => {
-  console.log(`🚀 WMPC API running on port ${PORT} [${env.NODE_ENV}]`);
+const BIND_HOST = process.env.APP_BIND_HOST || '0.0.0.0';
+server.listen(PORT, BIND_HOST, () => {
+  console.log(`🚀 WMPC API running on ${BIND_HOST}:${PORT} [${env.NODE_ENV}]`);
 });
 
 export { app, server };

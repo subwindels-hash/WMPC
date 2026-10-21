@@ -12,10 +12,17 @@ import * as chatService from '../services/chat.service.js';
 
 interface ClientAuth {
   token?: string;
+  viewerOnly?: boolean;
 }
 
 const userSockets = new Map<number, Set<string>>();
+/** Active owner socket broadcasting live WebRTC media for a stream id. */
+const streamBroadcasters = new Map<number, string>();
 let ioInstance: Server | null = null;
+
+export function getActiveBroadcasterSocketId(streamId: number): string | null {
+  return streamBroadcasters.get(streamId) ?? null;
+}
 
 /** Room name for a live stream's viewers (Marketplace Applause broadcast). */
 export function streamRoom(streamId: number): string {
@@ -35,8 +42,15 @@ export function initSocketServer(httpServer: HttpServer): Server {
   io.use((socket: Socket, next) => {
     try {
       const auth = socket.handshake.auth as ClientAuth;
-      const token = auth.token || (socket.handshake.query.token as string | undefined);
-      if (!token) return next(new Error('Authentication required'));
+      const token = auth?.token || (socket.handshake.query.token as string | undefined);
+      if (!token) {
+        if (auth?.viewerOnly) {
+          socket.data.userId = null;
+          socket.data.viewerOnly = true;
+          return next();
+        }
+        return next(new Error('Authentication required'));
+      }
       const payload = verifyAccessToken(token);
       socket.data.userId = payload.userId;
       next();
@@ -46,16 +60,19 @@ export function initSocketServer(httpServer: HttpServer): Server {
   });
 
   io.on('connection', (socket: Socket) => {
-    const userId: number = socket.data.userId;
+    const userId: number | null = socket.data.userId ?? null;
 
     // Track socket per user for cross-socket targeting
-    if (!userSockets.has(userId)) userSockets.set(userId, new Set());
-    userSockets.get(userId)!.add(socket.id);
+    if (userId) {
+      if (!userSockets.has(userId)) userSockets.set(userId, new Set());
+      userSockets.get(userId)!.add(socket.id);
+    }
 
     // ---- Join a conversation room ----
     socket.on('conversation:join', async (conversationId: number, ack?: (res: { ok: boolean; error?: string }) => void) => {
+      if (!userId) return ack?.({ ok: false, error: 'Authentication required' });
       try {
-        const conv = await chatService.getConversationForUser(Number(conversationId), userId);
+        await chatService.getConversationForUser(Number(conversationId), userId);
         socket.join(`conv:${conversationId}`);
         ack?.({ ok: true });
       } catch (error: any) {
@@ -65,6 +82,7 @@ export function initSocketServer(httpServer: HttpServer): Server {
 
     // ---- Send a message ----
     socket.on('message:send', async (payload: { conversationId: number; body?: string; type?: string; attachmentUrl?: string; attachmentName?: string; attachmentSize?: number }, ack) => {
+      if (!userId) return ack?.({ ok: false, error: 'Authentication required' });
       try {
         const message = await chatService.sendMessage({
           conversationId: Number(payload.conversationId),
@@ -85,14 +103,17 @@ export function initSocketServer(httpServer: HttpServer): Server {
 
     // ---- Typing indicators ----
     socket.on('typing:start', (conversationId: number) => {
+      if (!userId) return;
       socket.to(`conv:${conversationId}`).emit('typing', { conversationId, userId, typing: true });
     });
     socket.on('typing:stop', (conversationId: number) => {
+      if (!userId) return;
       socket.to(`conv:${conversationId}`).emit('typing', { conversationId, userId, typing: false });
     });
 
     // ---- Read receipts ----
     socket.on('message:read', async (conversationId: number, ack) => {
+      if (!userId) return ack?.({ ok: false, error: 'Authentication required' });
       try {
         await chatService.markConversationRead(Number(conversationId), userId);
         socket.to(`conv:${conversationId}`).emit('message:read', { conversationId, userId });
@@ -104,6 +125,7 @@ export function initSocketServer(httpServer: HttpServer): Server {
 
     // ---- Moderation ----
     socket.on('message:flag', async (messageId: number, reason: string | undefined, ack) => {
+      if (!userId) return ack?.({ ok: false, error: 'Authentication required' });
       try {
         const message = await chatService.flagMessage(Number(messageId), userId, reason);
         ack?.({ ok: true, message });
@@ -116,6 +138,7 @@ export function initSocketServer(httpServer: HttpServer): Server {
     // WMPC relays SDP offers/answers and ICE candidates between the two
     // participants; the media itself flows peer-to-peer in the browser.
     socket.on('call:initiate', async (calleeUserId: number, ack?: (res: { ok: boolean; callId?: number; conversationId?: number; error?: string }) => void) => {
+      if (!userId) return ack?.({ ok: false, error: 'Authentication required' });
       try {
         const { initiateCall } = await import('../services/webrtcCall.service.js');
         const { call, conversationId } = await initiateCall(userId, Number(calleeUserId));
@@ -127,6 +150,7 @@ export function initSocketServer(httpServer: HttpServer): Server {
     });
 
     socket.on('call:accept', async (callId: number, ack?: (res: { ok: boolean; error?: string }) => void) => {
+      if (!userId) return ack?.({ ok: false, error: 'Authentication required' });
       try {
         const { acceptCall } = await import('../services/webrtcCall.service.js');
         const call = await acceptCall(userId, Number(callId));
@@ -138,6 +162,7 @@ export function initSocketServer(httpServer: HttpServer): Server {
     });
 
     socket.on('call:reject', async (callId: number, ack?: (res: { ok: boolean; error?: string }) => void) => {
+      if (!userId) return ack?.({ ok: false, error: 'Authentication required' });
       try {
         const { rejectCall } = await import('../services/webrtcCall.service.js');
         const call = await rejectCall(userId, Number(callId));
@@ -149,6 +174,7 @@ export function initSocketServer(httpServer: HttpServer): Server {
     });
 
     socket.on('call:end', async (callId: number, ack?: (res: { ok: boolean; error?: string }) => void) => {
+      if (!userId) return ack?.({ ok: false, error: 'Authentication required' });
       try {
         const { endCall } = await import('../services/webrtcCall.service.js');
         const call = await endCall(userId, Number(callId));
@@ -163,7 +189,7 @@ export function initSocketServer(httpServer: HttpServer): Server {
     // SDP + ICE relay: tagged with the call id; the recipient socket
     // validates participation before forwarding to its peer connection.
     socket.on('call:offer', (payload: { callId: number; description: unknown }) => {
-      if (!payload?.callId) return;
+      if (!userId || !payload?.callId) return;
       import('../services/webrtcCall.service.js').then(({ getCall }) =>
         getCall(Number(payload.callId), userId).then((call) => {
           const target = call.caller_id === userId ? call.callee_id : call.caller_id;
@@ -172,7 +198,7 @@ export function initSocketServer(httpServer: HttpServer): Server {
       );
     });
     socket.on('call:answer', (payload: { callId: number; description: unknown }) => {
-      if (!payload?.callId) return;
+      if (!userId || !payload?.callId) return;
       import('../services/webrtcCall.service.js').then(({ getCall }) =>
         getCall(Number(payload.callId), userId).then((call) => {
           const target = call.caller_id === userId ? call.callee_id : call.caller_id;
@@ -181,7 +207,7 @@ export function initSocketServer(httpServer: HttpServer): Server {
       );
     });
     socket.on('call:ice', (payload: { callId: number; candidate: unknown }) => {
-      if (!payload?.callId) return;
+      if (!userId || !payload?.callId) return;
       import('../services/webrtcCall.service.js').then(({ getCall }) =>
         getCall(Number(payload.callId), userId).then((call) => {
           const target = call.caller_id === userId ? call.callee_id : call.caller_id;
@@ -215,6 +241,100 @@ export function initSocketServer(httpServer: HttpServer): Server {
       ack?.({ ok: true });
     });
 
+    // ---- WebRTC Live Video Broadcast Signaling ----
+    // Verified-owner 1-to-N live video/audio relay: only the DB-verified stream
+    // owner can register as broadcaster for `streamId`, and viewer SDP/ICE
+    // exchanges are strictly bounded to viewer <-> verified broadcaster.
+    socket.on('stream:broadcaster:start', async (streamId: number, ack?: (res: { ok: boolean; error?: string }) => void) => {
+      const id = Number(streamId);
+      if (!userId) {
+        ack?.({ ok: false, error: 'Authentication required' });
+        return;
+      }
+      if (!Number.isInteger(id) || id <= 0) {
+        ack?.({ ok: false, error: 'Invalid stream id' });
+        return;
+      }
+      try {
+        const { getStream } = await import('../services/livestream.service.js');
+        const stream = await getStream(id);
+        if (stream.vendor_id !== userId) {
+          ack?.({ ok: false, error: 'Only the stream owner can broadcast' });
+          return;
+        }
+        streamBroadcasters.set(id, socket.id);
+        void socket.join(streamRoom(id));
+        io.to(streamRoom(id)).emit('stream:live-feed', { streamId: id, live: true });
+        ack?.({ ok: true });
+      } catch (error: any) {
+        ack?.({ ok: false, error: error?.message || 'Unable to start live broadcast' });
+      }
+    });
+
+    socket.on('stream:broadcaster:stop', (streamId: number, ack?: (res: { ok: boolean; error?: string }) => void) => {
+      const id = Number(streamId);
+      if (!Number.isInteger(id) || id <= 0) {
+        ack?.({ ok: false, error: 'Invalid stream id' });
+        return;
+      }
+      if (streamBroadcasters.get(id) === socket.id) {
+        streamBroadcasters.delete(id);
+        io.to(streamRoom(id)).emit('stream:live-feed', { streamId: id, live: false });
+      }
+      ack?.({ ok: true });
+    });
+
+    socket.on('stream:viewer:watch', (streamId: number, ack?: (res: { ok: boolean; broadcasterOnline?: boolean; error?: string }) => void) => {
+      const id = Number(streamId);
+      if (!Number.isInteger(id) || id <= 0) {
+        ack?.({ ok: false, error: 'Invalid stream id' });
+        return;
+      }
+      void socket.join(streamRoom(id));
+      const broadcasterSocketId = streamBroadcasters.get(id);
+      if (broadcasterSocketId && broadcasterSocketId !== socket.id) {
+        io.to(broadcasterSocketId).emit('stream:viewer:joined', { streamId: id, viewerSocketId: socket.id });
+        ack?.({ ok: true, broadcasterOnline: true });
+        return;
+      }
+      ack?.({ ok: true, broadcasterOnline: false });
+    });
+
+    socket.on('stream:webrtc:offer', (payload: { streamId: number; targetSocketId: string; description: unknown }) => {
+      const id = Number(payload?.streamId);
+      if (!Number.isInteger(id) || id <= 0 || !payload?.targetSocketId || !payload?.description) return;
+      if (streamBroadcasters.get(id) !== socket.id) return;
+      io.to(payload.targetSocketId).emit('stream:webrtc:offer', {
+        streamId: id,
+        broadcasterSocketId: socket.id,
+        description: payload.description,
+      });
+    });
+
+    socket.on('stream:webrtc:answer', (payload: { streamId: number; broadcasterSocketId: string; description: unknown }) => {
+      const id = Number(payload?.streamId);
+      if (!Number.isInteger(id) || id <= 0 || !payload?.broadcasterSocketId || !payload?.description) return;
+      if (streamBroadcasters.get(id) !== payload.broadcasterSocketId) return;
+      io.to(payload.broadcasterSocketId).emit('stream:webrtc:answer', {
+        streamId: id,
+        viewerSocketId: socket.id,
+        description: payload.description,
+      });
+    });
+
+    socket.on('stream:webrtc:ice', (payload: { streamId: number; targetSocketId: string; candidate: unknown }) => {
+      const id = Number(payload?.streamId);
+      if (!Number.isInteger(id) || id <= 0 || !payload?.targetSocketId || !payload?.candidate) return;
+      const verifiedBroadcaster = streamBroadcasters.get(id);
+      if (!verifiedBroadcaster) return;
+      if (socket.id !== verifiedBroadcaster && payload.targetSocketId !== verifiedBroadcaster) return;
+      io.to(payload.targetSocketId).emit('stream:webrtc:ice', {
+        streamId: id,
+        fromSocketId: socket.id,
+        candidate: payload.candidate,
+      });
+    });
+
     // ---- Auction Module (Session 37) — live bidding rooms ----
     // The room is a BROADCAST address only. Joining grants no data
     // access; every payload emitted into an auction room is composed
@@ -242,10 +362,18 @@ export function initSocketServer(httpServer: HttpServer): Server {
     });
 
     socket.on('disconnect', () => {
-      const sockets = userSockets.get(userId);
-      if (sockets) {
-        sockets.delete(socket.id);
-        if (sockets.size === 0) userSockets.delete(userId);
+      if (userId) {
+        const sockets = userSockets.get(userId);
+        if (sockets) {
+          sockets.delete(socket.id);
+          if (sockets.size === 0) userSockets.delete(userId);
+        }
+      }
+      for (const [streamId, broadcasterSocketId] of streamBroadcasters.entries()) {
+        if (broadcasterSocketId === socket.id) {
+          streamBroadcasters.delete(streamId);
+          io.to(streamRoom(streamId)).emit('stream:live-feed', { streamId, live: false });
+        }
       }
     });
   });
