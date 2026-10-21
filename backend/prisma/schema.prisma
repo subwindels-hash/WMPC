@@ -2737,6 +2737,11 @@ model BlogPost {
   tags         String[]      @default([])
   cover_image_url String?    @map("cover_image_url")
   status       BlogPostStatus @default(DRAFT)
+  // Public publication timestamp. A PUBLISHED post whose published_at is in
+  // the future is scheduled: it is excluded from listings, detail pages and
+  // the sitemap until that instant. NULL on a PUBLISHED row means "published
+  // at created_at" (legacy rows and immediate publishes).
+  published_at DateTime?     @map("published_at")
   is_featured  Boolean       @default(false) @map("is_featured")
   seo_title    String?       @map("seo_title")
   seo_description String?    @map("seo_description")
@@ -2748,6 +2753,7 @@ model BlogPost {
   category     BlogCategory? @relation(fields: [category_id], references: [id], onDelete: SetNull)
 
   @@index([status, created_at])
+  @@index([status, published_at])
   @@index([category_id])
   @@index([is_featured])
   @@index([tenant_id])

@@ -2026,9 +2026,12 @@ describe('module 31 — forum/community discussions read posture', () => {
 describe('module 32 — blog/cms/page-builder read posture', () => {
   it('blog.service: public listings + by-slug getPost run platform-scoped', () => {
     const svc = read('src/services/blog.service.ts');
-    // 4 reads + 3 admin writes (createCategory/createPost/updatePost)
-    // since the 2026-10-19 dashboard audit.
-    expect((svc.match(/withTenantContext\(blogPlatformContext\(\)/g) ?? []).length).toBe(7);
+    // 4 public reads (categories, list, detail, related/publish state) + the
+    // 2026-10-19 dashboard writes (createCategory/createPost/updatePost) +
+    // the 2026-10-21 article workflow (admin preview read, slug uniqueness
+    // check) = 9 scoped entries. Every one of them must be platform-scoped:
+    // the public blog spans tenants and the admin console runs header-less.
+    expect((svc.match(/withTenantContext\(blogPlatformContext\(\)/g) ?? []).length).toBe(9);
     expect(svc).toContain("serviceIdentity: 'blog.public'");
     expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
     expect(svc).toContain('Categories / published posts / by-slug detail are a PUBLIC marketplace');

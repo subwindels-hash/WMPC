@@ -1,5 +1,5 @@
 {
-  "prisma/schema.prisma": "0b1005c2526f3607c297529165aa943fca1223e3fc1c2b020a728e4b63b1c36b",
+  "prisma/schema.prisma": "f330189ceb1a64abac1de12ec48be1f02e3b678431a000b27899989ebbbad7ee",
   "src/config/database.ts": "bbee00543a1ef3c8e306f139e4785be66c87ef07fce1530b248302d84f0e7693",
   "src/controllers/appointment.controller.ts": "ff2a65561a0768ee87a228d4e20f1945d4eb0f34f1e1993b7ab43e58b65dbaf3",
   "src/controllers/auth.controller.ts": "d3aac0af83c6b8445ae36cff1d8a9d1861d59f22c1255007abcb37a740b5b3ac",

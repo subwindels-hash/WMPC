@@ -348,7 +348,7 @@ async function main() {
   const bcrypt = bcryptModule.default ?? bcryptModule;
   const passwordHash = await bcrypt.hash('SuperAdmin@2024', 12);
 
-  await prisma.user.upsert({
+  const superAdmin = await prisma.user.upsert({
     where: { email: 'superadmin@windels.com' },
     update: {},
     create: {
@@ -860,6 +860,62 @@ async function main() {
     if (def) await prisma.homepage.update({ where: { id: def.id }, data: { is_active: true } });
   }
   console.log(`  → Homepage templates: ${homepageTemplates.length} (including WMPC Premium Marketplace variant as default)`);
+
+  // ---- Blog / Journal (2026-10-21): categories + sample articles ----
+  // Category and article copy lives in `prisma/blog-sample-content.mjs` so the
+  // editorial content is reviewable without reading seed logic. Upserts are
+  // keyed on the slug, so re-seeding never duplicates an article and never
+  // overwrites an edit made in Dashboard → Blog (update is intentionally empty
+  // apart from the tenant attribution).
+  const { BLOG_CATEGORIES, BLOG_ARTICLES } = await import('./blog-sample-content.mjs');
+  const categoryIds: Record<string, number> = {};
+  for (const name of BLOG_CATEGORIES) {
+    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+    const category = await prisma.blogCategory.upsert({
+      where: { slug },
+      update: { tenant_id: defaultTenant.id },
+      create: { tenant_id: defaultTenant.id, name, slug },
+    });
+    categoryIds[slug] = category.id;
+  }
+
+  const now = Date.now();
+  const day = 24 * 60 * 60 * 1000;
+  let seededArticles = 0;
+  let scheduledArticles = 0;
+  for (const article of BLOG_ARTICLES) {
+    // publishedOffsetDays is relative to seed time — no back-dated claims.
+    const publishedAt = article.publishedOffsetDays === null
+      ? null
+      : new Date(now - article.publishedOffsetDays * day);
+    // A scheduled article is PUBLISHED with a future timestamp; the service
+    // keeps it out of every public surface until that instant.
+    const publication = article.scheduled
+      ? new Date(now + (article.publishedOffsetDays ?? 7) * day)
+      : publishedAt;
+    if (article.scheduled) scheduledArticles += 1;
+    const data = {
+      tenant_id: defaultTenant.id,
+      author_id: superAdmin.id,
+      category_id: categoryIds[article.categorySlug] ?? null,
+      title: article.title,
+      slug: article.slug,
+      excerpt: article.excerpt,
+      body: article.body,
+      tags: article.tags,
+      cover_image_url: article.cover,
+      status: article.status as never,
+      published_at: publication,
+      is_featured: false,
+    };
+    await prisma.blogPost.upsert({
+      where: { slug: article.slug },
+      update: { tenant_id: defaultTenant.id },
+      create: data as never,
+    });
+    seededArticles += 1;
+  }
+  console.log(`  → Blog: ${Object.keys(categoryIds).length} categories, ${seededArticles} sample articles (${scheduledArticles} scheduled, 1 draft)`);
 
   // ---- Session 10: Location database (subset; full GeoNames in production) ----
   const countries = [

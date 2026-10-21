@@ -2654,10 +2654,22 @@ public final class WmpcOperations
         return client.request("POST", "/api/v1/bi/scheduled", Map.of(), Map.of(), body);
     }
 
+    /** POST /api/v1/blog/admin/media · operationId: blog_uploadCoverImage · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object blog_uploadCoverImage(String body)
+    {
+        return client.request("POST", "/api/v1/blog/admin/media", Map.of(), Map.of(), body);
+    }
+
     /** GET /api/v1/blog/admin/posts · operationId: blog_adminListPosts · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object blog_adminListPosts()
     {
         return client.request("GET", "/api/v1/blog/admin/posts", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/blog/admin/posts/{slug} · operationId: blog_adminGetPost · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object blog_adminGetPost(String slug)
+    {
+        return client.request("GET", "/api/v1/blog/admin/posts/{slug}", WmpcClient.of("slug", slug), Map.of(), null);
     }
 
     /** GET /api/v1/blog/categories · operationId: blog_listCategories · public endpoint (no bearer token required) */

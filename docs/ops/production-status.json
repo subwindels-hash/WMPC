@@ -16,13 +16,13 @@
     "prismaModels": 736,
     "prismaEnums": 89,
     "rlsTenantTables": 717,
-    "openApiPaths": 1352,
-    "openApiOperations": 1749,
-    "graphQlQueries": 761,
-    "graphQlMutations": 988,
-    "backendTestsPassed": 2934,
-    "frontendTestsPassed": 700,
-    "frontendStaticPages": 363
+    "openApiPaths": 1354,
+    "openApiOperations": 1751,
+    "graphQlQueries": 762,
+    "graphQlMutations": 989,
+    "backendTestsPassed": 2978,
+    "frontendTestsPassed": 769,
+    "frontendStaticPages": 267
   },
   "certifiedCapabilities": [],
   "phases": [
@@ -144,9 +144,9 @@
       "result": "BLOCKED_ENVIRONMENT",
       "detail": "Two attempts (including standalone rerun) ended when the TypeScript compiler child was terminated by SIGKILL at the configured 3,328 MiB heap budget; no TypeScript diagnostic was reported."
     },
-    "schemaAndMigrations": "PASS — Prisma WASM schema validation, baseline migration check, and prior fresh PostgreSQL 17.10 application of all 94 migrations including this additive migration.",
-    "securityPrivacyDrift": "PASS — security posture (769 files/9 rules), privacy registry (127 tables), OpenAPI 1,349 paths/1,746 operations, GraphQL 736 models/89 enums/758 queries/988 mutations, 5 SDKs, docs portal, diagrams, and inventory.",
-    "apiContract": "PASS — frontend-to-OpenAPI contract and regression test for nested admin-router authorization.",
+    "schemaAndMigrations": "PASS \u2014 Prisma WASM schema validation, baseline migration check, and prior fresh PostgreSQL 17.10 application of all 94 migrations including this additive migration.",
+    "securityPrivacyDrift": "PASS \u2014 security posture (769 files/9 rules), privacy registry (127 tables), OpenAPI 1,349 paths/1,746 operations, GraphQL 736 models/89 enums/758 queries/988 mutations, 5 SDKs, docs portal, diagrams, and inventory.",
+    "apiContract": "PASS \u2014 frontend-to-OpenAPI contract and regression test for nested admin-router authorization.",
     "releaseGate": {
       "result": "NOT_MET",
       "productionCertificationInferred": false,

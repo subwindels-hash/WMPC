@@ -2207,9 +2207,19 @@ export class WmpcOperations {
     return this.client.request('/api/v1/bi/scheduled', { method: 'POST', body });
   }
 
+  /** POST /api/v1/blog/admin/media · operationId: blog_uploadCoverImage · requires bearer JWT (tenant scoping server-side via RLS) */
+  async blog_uploadCoverImage(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/blog/admin/media', { method: 'POST', body });
+  }
+
   /** GET /api/v1/blog/admin/posts · operationId: blog_adminListPosts · requires bearer JWT (tenant scoping server-side via RLS) */
   async blog_adminListPosts(): Promise<unknown> {
     return this.client.request('/api/v1/blog/admin/posts', { method: 'GET' });
+  }
+
+  /** GET /api/v1/blog/admin/posts/{slug} · operationId: blog_adminGetPost · requires bearer JWT (tenant scoping server-side via RLS) */
+  async blog_adminGetPost(slug: string): Promise<unknown> {
+    return this.client.request('/api/v1/blog/admin/posts/{slug}', { method: 'GET', pathParams: { slug } });
   }
 
   /** GET /api/v1/blog/categories · operationId: blog_listCategories · public endpoint (no bearer token required) */
