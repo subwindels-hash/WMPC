@@ -162,24 +162,6 @@ export default function GlobalMenu() {
           </p>
           <div className="flex shrink-0 items-center gap-3 text-[#DDDDDD]">
             <select
-              aria-label="Currency"
-              value={currency}
-              onChange={(event) => {
-                const next = event.target.value;
-                setCurrency(next);
-                saveCurrency(next);
-                setDisplayCurrency(next);
-                syncPlatformDomPreferences();
-              }}
-              className="cursor-pointer rounded border border-[#848688] bg-[#232F3E] px-1.5 py-0.5 text-[10px] font-semibold text-white outline-none hover:border-white focus:border-white"
-            >
-              {CURRENCIES.map((item) => (
-                <option key={item.code} value={item.code} className="bg-[#232F3E] text-white">
-                  {item.symbol} {item.code}
-                </option>
-              ))}
-            </select>
-            <select
               aria-label="Language"
               value={language}
               onChange={(event) => {
@@ -194,6 +176,24 @@ export default function GlobalMenu() {
               {LANGUAGES.map((item) => (
                 <option key={item.code} value={item.code} className="bg-[#232F3E] text-white">
                   {item.label} ({item.code.toUpperCase()})
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Currency"
+              value={currency}
+              onChange={(event) => {
+                const next = event.target.value;
+                setCurrency(next);
+                saveCurrency(next);
+                setDisplayCurrency(next);
+                syncPlatformDomPreferences();
+              }}
+              className="cursor-pointer rounded border border-[#848688] bg-[#232F3E] px-1.5 py-0.5 text-[10px] font-semibold text-white outline-none hover:border-white focus:border-white"
+            >
+              {CURRENCIES.map((item) => (
+                <option key={item.code} value={item.code} className="bg-[#232F3E] text-white">
+                  {item.symbol} {item.code}
                 </option>
               ))}
             </select>

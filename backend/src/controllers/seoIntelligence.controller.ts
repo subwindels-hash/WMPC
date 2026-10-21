@@ -41,6 +41,10 @@ export async function updateSeoSetting(req: Request, res: Response, next: NextFu
   } catch (e) { next(e); }
 }
 
+export async function audit(_req: Request, res: Response, next: NextFunction) {
+  try { successResponse(res, await seo.runSeoAudit()); } catch (e) { next(e); }
+}
+
 export async function sitemap(req: Request, res: Response, next: NextFunction) {
   try {
     const baseUrl = (req.query.baseUrl as string | undefined) || process.env.FRONTEND_URL || 'https://wmpc.local';

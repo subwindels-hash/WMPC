@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import VendorStorePage from '@/app/stores/[vendorId]/page';
+import VendorStorePage from '@/components/stores/VendorStorePage.client';
 const mocks = vi.hoisted(() => ({ get: vi.fn(), vendorId: '7', profile: { id: 7, name: 'Published supplier', logo: null, isVerified: true, phone: '+234 800 123 4567', chatEnabled: true, isFoodVendor: false } }));
 vi.mock('@/lib/api', () => ({ default: { get: mocks.get } }));
 vi.mock('next/navigation', () => ({ useParams: () => ({ vendorId: mocks.vendorId }) }));

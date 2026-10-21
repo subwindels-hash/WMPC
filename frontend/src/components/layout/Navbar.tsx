@@ -35,8 +35,8 @@ export default function Navbar() {
               Store
             </Link>
             <div className="hidden md:flex items-center gap-2">
-              <CurrencySwitcher />
               <LanguageSwitcher />
+              <CurrencySwitcher />
             </div>
             {isAuthenticated && user ? (
               <>

@@ -1,70 +1,40 @@
-'use client';
-
-import { useEffect, useState } from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
-import api from '@/lib/api';
-import PublicFeaturePage from '@/components/layout/PublicFeaturePage';
-import { formatDate } from '@/lib/constants';
+import BlogListClient from './BlogListClient';
+import JsonLd from '@/components/seo/JsonLd';
+import { breadcrumbSchema, buildMetadata } from '@/lib/seo';
 
-interface Post {
-  slug: string;
-  title: string;
-  excerpt?: string;
-  cover_image_url?: string | null;
-  is_featured: boolean;
-  created_at: string;
-  author?: { first_name: string; last_name: string };
-  category?: { name: string } | null;
-}
-
-function Blog() {
-  const [posts, setPosts] = useState<Post[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    api.get('/blog/posts').then((res) => setPosts(res.data?.data ?? [])).catch(() => setPosts([])).finally(() => setLoading(false));
-  }, []);
-
-  return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold text-gray-900">Latest from the marketplace</h2>
-        <p className="text-sm text-gray-500">Buying guides, vendor stories and platform news — published for the WMPC community.</p>
-      </div>
-      {loading ? (
-        <div className="h-40 rounded-xl bg-gray-100 animate-pulse" />
-      ) : posts.length === 0 ? (
-        <p className="text-gray-500">No posts yet.</p>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {posts.map((p) => (
-            <Link key={p.slug} href={`/blog/${p.slug}`} className="bg-white rounded-xl border border-gray-200 overflow-hidden hover:shadow-md transition-shadow">
-              <div className="aspect-video bg-gray-100">
-                {p.cover_image_url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={p.cover_image_url} alt={p.title} className="w-full h-full object-cover" />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-4xl">📰</div>
-                )}
-              </div>
-              <div className="p-4">
-                {p.category && <span className="text-xs font-semibold text-primary-600">{p.category.name}</span>}
-                <h2 className="mt-1 font-semibold text-gray-900 line-clamp-2">{p.title}</h2>
-                <p className="mt-1 text-sm text-gray-500 line-clamp-2">{p.excerpt || ''}</p>
-                <p className="mt-2 text-xs text-gray-400">{formatDate(p.created_at)}</p>
-              </div>
-            </Link>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
+export const metadata: Metadata = buildMetadata({
+  title: 'WMPC Blog — Buying guides, vendor stories and marketplace news',
+  description:
+    'Buying guides, vendor stories, product explainers and platform news from the WINDELS Marketplace Community team.',
+  path: '/blog',
+  type: 'website',
+  keywords: ['WMPC blog', 'marketplace news', 'buying guides Nigeria', 'vendor stories', 'e-commerce tips'],
+});
 
 export default function BlogPage() {
   return (
-    <PublicFeaturePage path="/blog">
-      <Blog />
-    </PublicFeaturePage>
+    <>
+      <JsonLd data={[
+        { '@context': 'https://schema.org', '@type': 'Blog', name: 'WMPC Blog', url: 'https://www.windelslife.com/blog', description: 'Buying guides, vendor stories and platform news from WINDELS Marketplace Community.' },
+        breadcrumbSchema([{ name: 'Home', url: '/' }, { name: 'Blog', url: '/blog' }]),
+      ]} />
+      <div className="bg-slate-50 px-4 py-10 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-6xl">
+          <nav aria-label="Breadcrumb" className="mb-4 flex gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-600">
+            <Link href="/" className="hover:underline">Home</Link>
+            <span aria-hidden="true">/</span>
+            <span>Blog</span>
+          </nav>
+          <header className="mb-6">
+            <p className="text-[11px] font-black uppercase tracking-[0.22em] text-primary-700">Journal</p>
+            <h1 className="mt-2 text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">Latest from the marketplace</h1>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Buying guides, vendor stories and platform news — published for the WMPC community.</p>
+          </header>
+          <BlogListClient />
+        </div>
+      </div>
+    </>
   );
 }
