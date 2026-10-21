@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import { discoverPages, type PageFeature } from '@/lib/pageDiscovery';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useSelector } from 'react-redux';
@@ -15,6 +16,7 @@ type ChatMessage = {
   text: string;
   vendors?: AgentVendorLink[];
   products?: AgentProductLink[];
+  pages?: PageFeature[];
 };
 
 const STARTERS = ['What can I do on WMPC?', 'Help me find products', 'Find a vendor store', 'How do I become a vendor?'];
@@ -113,6 +115,18 @@ export default function GlobalAiAgentChat() {
     const text = (preset ?? draft).trim();
     if (!text || busy) return;
     setDraft(''); setBusy(true); setMessages(current => [...current, { role: 'user', text }]);
+    const pageMatches = discoverPages(text, authenticated);
+    const discoveryIntent = /where|find|open|go|page|how do i|how can i|does wmpc have|manage|want to|looking for|track|sell|password/i.test(text);
+    if (discoveryIntent && pageMatches.length) {
+      const first = pageMatches[0];
+      const prefix = !authenticated && /order|wallet|account|return|delivery|track/i.test(text)
+        ? 'Sign in first to access your private account information. After signing in, '
+        : '';
+      const reply = `${prefix}${first.description}${pageMatches.length > 1 ? ' Other relevant pages are also listed below.' : ''}`;
+      setMessages(current => [...current, { role: 'agent', text: reply, pages: pageMatches }]);
+      setBusy(false);
+      return;
+    }
     try {
       const assistantPromise = api.post('/recommendations/assistant', { query: text, limit: 6 }).then(r => r.data?.data ?? r.data).catch(() => null);
       let data: any;
@@ -155,6 +169,16 @@ export default function GlobalAiAgentChat() {
           <div key={index} className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}>
             <div className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-xs leading-5 ${message.role === 'user' ? 'rounded-br-sm bg-[#232F3E] text-white' : 'rounded-bl-sm border border-slate-200 bg-white text-slate-800'}`}>
               <p>{message.text}</p>
+              {message.pages && message.pages.length > 0 && (
+                <div className="mt-2 space-y-1.5 border-t border-slate-100 pt-2">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">WMPC pages</p>
+                  {message.pages.map(page => (
+                    <Link key={page.route} href={page.route} onClick={() => setOpen(false)} className="block rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-2 text-[11px] text-slate-800 hover:bg-slate-100">
+                      <span className="block font-bold">{page.name} →</span><span>{page.description}</span>
+                    </Link>
+                  ))}
+                </div>
+              )}
               {message.vendors && message.vendors.length > 0 && (
                 <div className="mt-2 space-y-1.5 border-t border-slate-100 pt-2">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Vendor Stores</p>
