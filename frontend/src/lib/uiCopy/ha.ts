@@ -246,7 +246,7 @@ AI commerce assistant\tMataimakin kasuwanci na AI
 AI models\tSamfuran AI
 Marketplace governance\tGudanar da kasuwa
 Documentation\tTakardu
-Documentation library\tLaburaren takardu
+Guides & documents\tJagorori & takardu
 Knowledge base\tTushen ilimi
 Digital identity\tAinihin dijital
 Help centre\tCibiyar taimako
@@ -637,7 +637,7 @@ Guided order & product help	Jagorar oda da kayayyaki
 AI model governance	Kulawar samfuran AI
 Listing & policy standards	Ƙa’idojin saka kaya
 API & developer guides	Jagorar API ga masu haɓakawa
-Domain reference manuals	Littattafan bayani na fannoni
+Guides, handbooks & policies	Jagorori, littafai & manufofi
 Merchant & buyer playbooks	Jagorar masu saye da sayarwa
 Portable verified credentials	Shaidar dijital tabbatacciya
 Analytics & data pipelines	Binciken ƙididdiga da bayanai

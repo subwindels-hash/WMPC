@@ -246,7 +246,7 @@ AI commerce assistant\tOlùrànlọ́wọ́ ìṣòwò AI
 AI models\tÀwọn àwòrán AI
 Marketplace governance\tÌṣàkóso ọjà
 Documentation\tÀwọn ìwé
-Documentation library\tIlé-ìkàwé àwọn ìwé
+Guides & documents\tÀwọn ìtọ́sọ́nà & ìwé
 Knowledge base\tÌpìlẹ̀ ìmọ̀
 Digital identity\tÌdánimọ̀ ẹ̀rọ
 Help centre\tIlé ìrànwọ́
@@ -637,7 +637,7 @@ Guided order & product help	Ìrànlọ́wọ́ àṣẹ àti ọjà
 AI model governance	Ìṣàkóso àwòṣe AI
 Listing & policy standards	Ìlànà ìpolówó ọjà
 API & developer guides	Ìtọ́sọ́nà API fún onímọ̀
-Domain reference manuals	Ìwé ìtọ́kasí ẹ̀ka
+Guides, handbooks & policies	Àwọn ìtọ́sọ́nà, ìwé ìtọ́nisọ́nà & òfin
 Merchant & buyer playbooks	Ìtọ́sọ́nà olùrà àti olùtà
 Portable verified credentials	Ìdánimọ̀ alámọ̀ọ́kà
 Analytics & data pipelines	Ìtúpalẹ̀ àti ìṣàn dátà

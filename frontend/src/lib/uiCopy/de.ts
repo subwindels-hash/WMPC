@@ -246,7 +246,7 @@ AI commerce assistant\tKI-Handelsassistent
 AI models\tKI-Modelle
 Marketplace governance\tMarktplatz-Governance
 Documentation\tDokumentation
-Documentation library\tDokumentationsbibliothek
+Guides & documents\tLeitfäden & Dokumente
 Knowledge base\tWissensdatenbank
 Digital identity\tDigitale Identität
 Help centre\tHilfe-Center
@@ -637,7 +637,7 @@ Guided order & product help	Geführte Produkt- & Bestellhilfe
 AI model governance	KI-Modell-Governance
 Listing & policy standards	Angebots- & Richtlinienstandards
 API & developer guides	API- & Entwicklerhandbücher
-Domain reference manuals	Fach- & Referenzhandbücher
+Guides, handbooks & policies	Leitfäden, Handbücher & Richtlinien
 Merchant & buyer playbooks	Ratgeber für Käufer & Händler
 Portable verified credentials	Digitale Identitätsnachweise
 Analytics & data pipelines	Analysen & Daten-Pipelines

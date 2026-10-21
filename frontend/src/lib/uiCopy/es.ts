@@ -246,7 +246,7 @@ AI commerce assistant\tAsistente de comercio con IA
 AI models\tModelos de IA
 Marketplace governance\tGobernanza del mercado
 Documentation\tDocumentación
-Documentation library\tBiblioteca de documentación
+Guides & documents\tGuías y documentos
 Knowledge base\tBase de conocimiento
 Digital identity\tIdentidad digital
 Help centre\tCentro de ayuda
@@ -637,7 +637,7 @@ Guided order & product help	Ayuda guiada de pedidos
 AI model governance	Gobernanza de modelos IA
 Listing & policy standards	Estándares de publicación
 API & developer guides	Guías de API y desarrollo
-Domain reference manuals	Manuales de referencia
+Guides, handbooks & policies	Guías, manuales y políticas
 Merchant & buyer playbooks	Guías para vendedores y clientes
 Portable verified credentials	Credenciales digitales verificadas
 Analytics & data pipelines	Analítica y flujos de datos

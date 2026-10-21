@@ -247,7 +247,7 @@ AI commerce assistant\tAI 商务助手
 AI models\tAI 模型
 Marketplace governance\t市场治理
 Documentation\t文档
-Documentation library\t文档库
+Guides & documents\t指南与文档
 Knowledge base\t知识库
 Digital identity\t数字身份
 Help centre\t帮助中心
@@ -638,7 +638,7 @@ Guided order & product help	订单与商品导购
 AI model governance	大模型管理与治理
 Listing & policy standards	商品发布与规则
 API & developer guides	API 与开发指南
-Domain reference manuals	领域参考手册
+Guides, handbooks & policies	指南、手册与政策
 Merchant & buyer playbooks	买卖家实操手册
 Portable verified credentials	可信数字身份凭证
 Analytics & data pipelines	数据分析与管道

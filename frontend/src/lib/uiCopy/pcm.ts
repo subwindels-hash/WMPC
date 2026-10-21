@@ -247,7 +247,7 @@ AI commerce assistant\tAI commerce assistant
 AI models\tAI models
 Marketplace governance\tMarket governance
 Documentation\tDocumentation
-Documentation library\tDocumentation library
+Guides & documents\tGuides & documents dem
 Knowledge base\tKnowledge base
 Digital identity\tDigital identity
 Help centre\tHelp centre
@@ -638,7 +638,7 @@ Guided order & product help	Order & product guide
 AI model governance	AI model control
 Listing & policy standards	Listing standards
 API & developer guides	API & developer guides
-Domain reference manuals	Complete reference books
+Guides, handbooks & policies	Guides, handbooks & policies dem
 Merchant & buyer playbooks	Buyer & seller guides
 Portable verified credentials	Verified digital ID
 Analytics & data pipelines	Data & analytics

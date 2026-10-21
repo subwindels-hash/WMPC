@@ -130,7 +130,7 @@ export const SITE_PAGES: SitePage[] = [
   { href: '/ai-models', label: 'AI models', group: 'Platform', description: 'Model management, evaluation and governance for WMPC AI services.', menu: true },
   { href: '/marketplace-governance', label: 'Marketplace governance', group: 'Platform', description: 'Listing standards, enforcement and marketplace policy governance.', menu: true },
   { href: '/docs', label: 'Documentation', group: 'Platform', description: 'Platform, API, integration and operations documentation for WMPC.', menu: true },
-  { href: '/documentation', label: 'Documentation library', group: 'Platform', description: 'The structured WMPC documentation library across every platform domain.', menu: true },
+  { href: '/documentation', label: 'Guides & documents', group: 'Platform', description: 'Guides, handbooks and policy documents for buyers, sellers and developers on WMPC.', menu: true },
   { href: '/learning-kb', label: 'Knowledge base', group: 'Platform', description: 'Guides, playbooks and self-service help for merchants and customers.', menu: true },
   { href: '/digital-identity', label: 'Digital identity', group: 'Platform', description: 'Portable digital credentials and identity infrastructure for the marketplace.', menu: true },
   { href: '/data-platform', label: 'Data platform', group: 'Platform', description: 'Analytics, data pipelines and governed data products across WMPC.', menu: false },
