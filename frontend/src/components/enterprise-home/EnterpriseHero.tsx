@@ -115,7 +115,7 @@ export function EnterpriseHero({ config, loading = false }: { config?: Enterpris
     <section className="relative flex flex-col overflow-hidden rounded-2xl border border-[#9CA3AF] wmpc-metallic-silver shadow-lg" aria-roledescription="carousel" aria-label="Marketplace campaigns">
       <Image src={slide.image} alt={`${slide.heading} — featured products from trusted WMPC sellers`} fill priority sizes="(max-width: 1024px) 100vw, 94vw" className="object-cover object-center" />
       <div className="absolute inset-0 bg-gradient-to-r from-[#E5E7EB]/95 via-[#C0C0C0]/80 to-[#C0C0C0]/25" />
-      <div className="relative z-10 flex min-h-[280px] flex-1 flex-col justify-center px-6 pb-14 pr-16 pt-10 sm:px-12 sm:py-14 sm:pr-16 lg:px-16">
+      <div className="relative z-10 flex min-h-[280px] flex-1 flex-col justify-center px-6 pb-6 pr-16 pt-10 sm:px-12 sm:pt-14 sm:pb-8 sm:pr-16 lg:px-16">
         <div className="min-w-0 max-w-full sm:max-w-xl">
           {slide.badge && <span className="inline-flex max-w-full items-center gap-1.5 break-words rounded-full bg-white/75 px-3 py-1 text-[9px] font-black uppercase tracking-widest text-[#1F2937] ring-1 ring-slate-400/60 backdrop-blur">{slide.badge}</span>}
           <p className="mt-4 break-words text-[10px] font-black uppercase tracking-[0.25em] text-[#374151]">{slide.eyebrow}</p>
@@ -135,7 +135,7 @@ export function EnterpriseHero({ config, loading = false }: { config?: Enterpris
         <button onClick={() => setIndex(value => (value - 1 + slides.length) % slides.length)} className="flex h-10 w-10 items-center justify-center rounded-full bg-white/80 text-[#1F2937] shadow-sm backdrop-blur transition hover:bg-white" aria-label="Previous campaign"><MarketplaceIcon name="chevronLeft" className="h-5 w-5" /></button>
         <button onClick={() => setIndex(value => (value + 1) % slides.length)} className="flex h-10 w-10 items-center justify-center rounded-full bg-white/80 text-[#1F2937] shadow-sm backdrop-blur transition hover:bg-white" aria-label="Next campaign"><MarketplaceIcon name="chevronRight" className="h-5 w-5" /></button>
       </div>
-      <div className="absolute bottom-5 left-1/2 z-20 flex -translate-x-1/2 gap-2">{slides.map((_, dot) => <button key={dot} onClick={() => setIndex(dot)} aria-label={`Show campaign ${dot + 1}`} aria-current={dot === index ? 'true' : undefined} className={`h-1.5 rounded-full transition-all ${dot === index ? 'w-6 bg-[#232F3E]' : 'w-1.5 bg-slate-500/45'}`} />)}</div>
+      <div className="relative z-10 flex items-center justify-center gap-2 px-4 pb-4 pt-1">{slides.map((_, dot) => <button key={dot} onClick={() => setIndex(dot)} aria-label={`Show campaign ${dot + 1}`} aria-current={dot === index ? 'true' : undefined} className={`h-1.5 rounded-full transition-all ${dot === index ? 'w-6 bg-[#232F3E]' : 'w-1.5 bg-slate-500/45'}`} />)}</div>
     </section>
   );
 }

@@ -76,7 +76,7 @@ export function B2BHero({ config, loading = false }: { config?: B2BHeroConfig; l
     <section className="relative flex flex-col overflow-hidden rounded-xl border border-[#9CA3AF] wmpc-metallic-silver" aria-roledescription="carousel" aria-label="Marketplace campaigns" onMouseEnter={() => setPaused(true)} onFocusCapture={() => setPaused(true)} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       <Image src={slide.image} alt={`${slide.heading} — WMPC marketplace promotion`} fill priority sizes="(max-width: 1024px) 100vw, 760px" className="object-cover object-center opacity-60 sm:opacity-100" />
       <div className="absolute inset-0 bg-gradient-to-r from-[#E5E7EB]/95 via-[#C0C0C0]/85 to-transparent sm:via-[#C0C0C0]/45" />
-      <div className="relative z-10 flex min-h-[240px] flex-1 flex-col justify-center px-6 pb-9 pr-14 pt-8 sm:px-8 sm:py-7">
+      <div className="relative z-10 flex min-h-[240px] flex-1 flex-col justify-center px-6 pb-6 pr-14 pt-8 sm:px-8 sm:py-7">
         <div className="min-w-0 max-w-full sm:max-w-[320px]">
           <p className="break-words text-[10px] font-black uppercase tracking-[0.16em] text-[#374151]">{slide.eyebrow}</p>
           <h1 className="mt-2 break-words text-lg font-extrabold leading-[1.2] tracking-tight text-[#1F2937] sm:text-2xl">{slide.heading}</h1>
@@ -90,7 +90,7 @@ export function B2BHero({ config, loading = false }: { config?: B2BHeroConfig; l
         <button onClick={() => setIndex(value => (value + 1) % slides.length)} aria-label="Next campaign" className="flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-orange-900 shadow-sm transition hover:bg-white"><MarketplaceIcon name="chevronRight" className="h-4 w-4" /></button>
         {slides.length > 1 && <button onClick={() => setPaused(value => !value)} aria-label={paused ? 'Play campaigns' : 'Pause campaigns'} className="flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-orange-900 shadow-sm transition hover:bg-white">{paused ? '▶' : 'Ⅱ'}</button>}
       </div>
-      <div className="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 gap-2">{slides.map((_, dot) => <button key={dot} onClick={() => setIndex(dot)} aria-label={`Show campaign ${dot + 1}`} aria-current={dot === index ? 'true' : undefined} className={`h-1.5 rounded-full transition-all ${dot === index ? 'w-6 bg-[#c54300]' : 'w-1.5 bg-orange-900/25'}`} />)}</div>
+      <div className="relative z-10 flex items-center justify-center gap-2 px-4 pb-4 pt-1">{slides.map((_, dot) => <button key={dot} onClick={() => setIndex(dot)} aria-label={`Show campaign ${dot + 1}`} aria-current={dot === index ? 'true' : undefined} className={`h-1.5 rounded-full transition-all ${dot === index ? 'w-6 bg-[#c54300]' : 'w-1.5 bg-orange-900/25'}`} />)}</div>
     </section>
   );
 }

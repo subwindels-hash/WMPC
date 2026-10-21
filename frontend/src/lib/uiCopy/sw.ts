@@ -246,7 +246,7 @@ AI commerce assistant\tMsaidizi wa biashara wa AI
 AI models\tMifano ya AI
 Marketplace governance\tUtawala wa soko
 Documentation\tNyaraka
-Documentation library\tMaktaba ya nyaraka
+Guides & documents\tMiongozo na nyaraka
 Knowledge base\tHifadhidata ya maarifa
 Digital identity\tUtambulisho wa kidijitali
 Help centre\tKituo cha msaada
@@ -637,7 +637,7 @@ Guided order & product help	Msaada wa oda na bidhaa
 AI model governance	Usimamizi wa mifumo ya AI
 Listing & policy standards	Viwango vya uorodheshaji
 API & developer guides	Miongozo ya API na wasanidi
-Domain reference manuals	Vitabu vya marejeleo
+Guides, handbooks & policies	Miongozo, vitabu vya mwongozo na sera
 Merchant & buyer playbooks	Miongozo ya wanunuzi
 Portable verified credentials	Vitambulisho vya kidijitali
 Analytics & data pipelines	Uchanganuzi wa data

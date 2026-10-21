@@ -30,7 +30,7 @@ export default function DocsPage() {
           </p>
           <div className="mt-6 flex flex-wrap gap-2">
             <Link href="/developer" className="rounded-lg bg-white px-4 py-2 text-xs font-bold text-slate-950 hover:bg-[#E5E7EB]">Developer platform</Link>
-            <Link href="/documentation" className="rounded-lg bg-[#232F3E] px-4 py-2 text-xs font-bold text-white ring-1 ring-[#131A22]/20 hover:bg-[#37475A]">Documentation library</Link>
+            <Link href="/documentation" className="rounded-lg bg-[#232F3E] px-4 py-2 text-xs font-bold text-white ring-1 ring-[#131A22]/20 hover:bg-[#37475A]">Guides & documents</Link>
             <Link href="/contact" className="rounded-lg bg-primary-600 px-4 py-2 text-xs font-bold text-white hover:bg-primary-700">Talk to our team</Link>
           </div>
         </div>

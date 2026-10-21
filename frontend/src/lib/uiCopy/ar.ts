@@ -246,7 +246,7 @@ AI commerce assistant\tمساعد التجارة بالذكاء الاصطناع
 AI models\tنماذج الذكاء الاصطناعي
 Marketplace governance\tحوكمة السوق
 Documentation\tالوثائق
-Documentation library\tمكتبة الوثائق
+Guides & documents\tالأدلة والمستندات
 Knowledge base\tقاعدة المعرفة
 Digital identity\tالهوية الرقمية
 Help centre\tمركز المساعدة
@@ -637,7 +637,7 @@ Guided order & product help	مساعدة موجهة للطلبات والمنت�
 AI model governance	إدارة وحوكمة نماذج الذكاء
 Listing & policy standards	معايير الإدراج والسياسات
 API & developer guides	أدلة المطورين وواجهات البرمجة
-Domain reference manuals	الأدلة المرجعية للمنصة
+Guides, handbooks & policies	الأدلة والكتيبات والسياسات
 Merchant & buyer playbooks	أدلة التجار والمشترين
 Portable verified credentials	بيانات اعتماد رقمية موثقة
 Analytics & data pipelines	التحليلات وخطوط البيانات

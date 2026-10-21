@@ -86,11 +86,17 @@ export function HeroCarousel({ config, loading = false }: { config?: Marketplace
     <Image src={slide.image} alt={`${slide.heading.replace('\n', ' ')} — featured products on purple illuminated platforms`} fill priority sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 48vw" className="object-cover object-center"/>
     <div className="absolute inset-0 bg-gradient-to-r from-[#E5E7EB]/95 via-[#C0C0C0]/80 to-[#C0C0C0]/25 sm:to-transparent"/>
     <div className="relative z-10 flex flex-1 flex-col sm:flex-row">
-      <div className="min-w-0 px-5 pb-10 pr-14 pt-6 sm:flex sm:w-[58%] sm:flex-col sm:justify-center sm:px-10 sm:py-8">
-        <p className="mb-2 break-words text-[10px] font-extrabold tracking-[0.2em] text-[#374151] sm:mb-3 sm:text-xs">{slide.eyebrow}</p>
+      {/* Copy is a vertical flex stack at every width and the section only
+          sets a minimum height: the CTA is an in-flow flex item (not an
+          inline box, whose vertical margins are ignored, and never
+          absolutely positioned), so it always sits below the wrapping
+          description with the stack gap — however long the copy gets, the
+          banner grows instead of the button colliding with the text. */}
+      <div className="flex min-w-0 w-full flex-col justify-center gap-3 px-5 pb-6 pr-14 pt-6 sm:w-[58%] sm:gap-4 sm:px-10 sm:py-8">
+        <p className="break-words text-[10px] font-extrabold tracking-[0.2em] text-[#374151] sm:text-xs">{slide.eyebrow}</p>
         <h1 className="whitespace-pre-line break-words text-xl font-black leading-[1.15] tracking-tight text-[#1F2937] sm:text-3xl xl:text-4xl">{slide.heading}</h1>
-        <p className="mt-3 max-w-md break-words text-xs leading-5 text-[#4B5563] sm:text-sm sm:leading-6">{slide.description}</p>
-        <Link href={slide.ctaUrl} className="mt-5 w-fit max-w-full rounded-lg bg-white px-6 py-3 text-xs font-extrabold text-primary-900 shadow-lg transition hover:-translate-y-0.5 hover:bg-[#E5E7EB] sm:mt-6">{slide.ctaText}</Link>
+        <p className="max-w-md break-words text-xs leading-5 text-[#4B5563] sm:text-sm sm:leading-6">{slide.description}</p>
+        <Link href={slide.ctaUrl} className="mt-2 inline-flex w-fit max-w-full items-center self-start rounded-lg bg-white px-6 py-3 text-xs font-extrabold text-primary-900 shadow-lg transition hover:-translate-y-0.5 hover:bg-[#E5E7EB] sm:mt-3">{slide.ctaText}</Link>
       </div>
     </div>
     {/* Arrows sit over the artwork's right edge, vertically centred; the copy keeps
@@ -99,7 +105,7 @@ export function HeroCarousel({ config, loading = false }: { config?: Marketplace
       <button onClick={previous} className="flex h-9 w-9 items-center justify-center rounded-full bg-white/80 text-[#1F2937] shadow-sm backdrop-blur transition hover:bg-white" aria-label="Previous promotion"><MarketplaceIcon name="chevronLeft" className="h-4 w-4"/></button>
       <button onClick={next} className="flex h-9 w-9 items-center justify-center rounded-full bg-white/80 text-[#1F2937] shadow-sm backdrop-blur transition hover:bg-white" aria-label="Next promotion"><MarketplaceIcon name="chevronRight" className="h-4 w-4"/></button>
     </div>
-    <div className="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 gap-2 sm:bottom-4">{slides.map((_, dot) => <button key={dot} onClick={() => setIndex(dot)} aria-label={`Show promotion ${dot + 1}`} aria-current={dot === index ? 'true' : undefined} className={`h-1.5 rounded-full transition-all ${dot === index ? 'w-5 bg-[#232F3E]' : 'w-1.5 bg-slate-500/45'}`}/>)}</div>
+    <div className="relative z-10 flex items-center justify-center gap-2 px-4 pb-4 pt-1">{slides.map((_, dot) => <button key={dot} onClick={() => setIndex(dot)} aria-label={`Show promotion ${dot + 1}`} aria-current={dot === index ? 'true' : undefined} className={`h-1.5 rounded-full transition-all ${dot === index ? 'w-5 bg-[#232F3E]' : 'w-1.5 bg-slate-500/45'}`}/>)}</div>
   </section>;
 }
 

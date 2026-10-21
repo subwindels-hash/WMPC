@@ -246,7 +246,7 @@ AI commerce assistant\tOnye inyeaka azụmahịa AI
 AI models\tỤdị AI
 Marketplace governance\tNjikwa ahịa
 Documentation\tAkwụkwọ
-Documentation library\tỌbá akwụkwọ akwụkwọ
+Guides & documents\tNtuziaka & akwụkwọ
 Knowledge base\tEbe ọmụma
 Digital identity\tNjirimara dijitalụ
 Help centre\tEbe enyemaka
@@ -637,7 +637,7 @@ Guided order & product help	Enyemaka ịzụ ahịa eduzi
 AI model governance	Njikwa ụdị AI
 Listing & policy standards	Ụkpụrụ ndepụta ngwaahịa
 API & developer guides	Ntuziaka API na mmepe
-Domain reference manuals	Akwụkwọ ntuziaka
+Guides, handbooks & policies	Ntuziaka, akwụkwọ ntuziaka & amụma
 Merchant & buyer playbooks	Ntuziaka ndị ahịa
 Portable verified credentials	Njirimara dijitalụ akwadoro
 Analytics & data pipelines	Nyocha na usoro data
