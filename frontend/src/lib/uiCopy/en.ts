@@ -42,6 +42,7 @@ export const EN_UI_COPY: readonly string[] = [
   'Food vendors',
   'My Account',
   'Subscriptions',
+  'Plans & pricing',
   'Digital Products',
   'Sign in to WMPC',
   'Help',
@@ -740,5 +741,6 @@ export const EN_UI_COPY: readonly string[] = [
   'WINDELS GROUP · Proudly Powered by WIL.®',
   'WMPC Global B2B Marketplace',
   'Recurring boxes & plans',
+  'Membership pricing & benefits',
   'Member groups & hubs',
 ];

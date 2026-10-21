@@ -13957,6 +13957,8 @@ type Query {
   security_getDevices: JSON
   """GET /api/v1/security/login-activity · operationId `security_getLoginActivity` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   security_getLoginActivity: JSON
+  """GET /api/v1/seo-intelligence/audit · operationId `seoIntelligence_audit` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  seoIntelligence_audit: JSON
   """GET /api/v1/seo-intelligence/products/{productId} · operationId `seoIntelligence_getProductSeo` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   seoIntelligence_getProductSeo(productId: String!): JSON
   """GET /api/v1/seo-intelligence/security-config · operationId `seoIntelligence_getSecurityConfig` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -14033,6 +14035,10 @@ type Query {
   subscriptionCommerce_get_usage_subscriptionId(subscriptionId: String!): JSON
   """GET /api/v1/subscriptions/admin/all · operationId `subscription_adminListSubscriptions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   subscription_adminListSubscriptions: JSON
+  """GET /api/v1/subscriptions/admin/plans · operationId `subscription_adminListPlans` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  subscription_adminListPlans: JSON
+  """GET /api/v1/subscriptions/admin/stats · operationId `subscription_adminSubscriptionStats` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  subscription_adminSubscriptionStats: JSON
   """GET /api/v1/subscriptions/me · operationId `subscription_getMySubscription` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   subscription_getMySubscription: JSON
   """GET /api/v1/subscriptions/me/invoices · operationId `subscription_myInvoices` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""

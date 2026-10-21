@@ -9,7 +9,7 @@ Every figure below is measured from the repository at generation time.
 No count in this file is maintained by hand, and no status tier can be
 claimed without the evidence described in "How a tier is earned".
 
-Release status (docs/ops/production-status.json): **NOT_PRODUCTION_CERTIFIED** as of 2026-10-17.
+Release status (docs/ops/production-status.json): **NOT_PRODUCTION_CERTIFIED** as of 2026-10-20.
 
 ## How a tier is earned
 
@@ -102,12 +102,12 @@ which is the correct reading while hosted blockers remain open.
 | Migrations | 94 | `backend/prisma/migrations/` |
 | Mounted API route groups | 208 | `backend/src/routes/index.ts` |
 | Route modules | 208 | `backend/src/routes/*.routes.ts` |
-| Service modules | 315 | `backend/src/services/` |
+| Service modules | 316 | `backend/src/services/` |
 | Queue workers | 4 | `backend/src/queue/*.worker.ts` |
-| Backend test files | 304 | `backend/tests/` |
-| Frontend test files | 82 | `frontend/tests/` |
+| Backend test files | 305 | `backend/tests/` |
+| Frontend test files | 85 | `frontend/tests/` |
 | Browser E2E specs | 2 | `frontend/e2e/` |
-| Frontend pages | 237 | `frontend/src/app/**/page.tsx` |
+| Frontend pages | 240 | `frontend/src/app/**/page.tsx` |
 | CI/CD workflows | 7 | `.github/workflows/` |
 | Operational runbooks | 14 | `docs/ops/*-runbook.md` |
 
@@ -129,6 +129,7 @@ which is the correct reading while hosted blockers remain open.
 
 | Blocker | Owner | Required evidence |
 |---|---|---|
+| `gift-card-buyback-provider` | integration-operations | Provider authorization and contract; official API documentation; approved sandbox report proving submission, card verification, final funds settlement, signature/replay controls, duplicate handling, reconciliation, and payout lifecycle end-to-end. Issuance-only Reloadly capabilities do not satisfy this requirement. |
 | `hosted-staging` | platform-operations | Successful staging workflow URL, Terraform outputs, deployment health, and staging smoke report. |
 | `provider-certification` | integration-operations | Credentialed certification reports for all seven targets: payments, Nigerian services, storage, malware scanning, email, and AI services. Missing configuration is reported as a failure, never a silent pass. |
 | `hosted-disaster-recovery` | database-operations | Restored database identifiers, timestamps, checksum results, RTO/RPO measurements, and retained drill artifacts. |

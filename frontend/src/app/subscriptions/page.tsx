@@ -1,15 +1,18 @@
-'use client';
-
-import SubscriptionPlans from '@/components/subscriptions/SubscriptionPlans';
+import type { Metadata } from 'next';
 import PublicFeaturePage from '@/components/layout/PublicFeaturePage';
+import SubscriptionPlans from '@/components/subscriptions/SubscriptionPlans';
+import { pageMetadata } from '@/lib/siteCatalog';
+
+export const metadata: Metadata = pageMetadata('/subscriptions', {
+  title: 'Subscriptions & membership',
+  description:
+    'Manage your WMPC membership: view your plan and invoices, pause or resume billing, switch plans with proration, or cancel at any time.',
+});
 
 export default function SubscriptionsPage() {
   return (
     <PublicFeaturePage path="/subscriptions">
-      <div className="space-y-6">
-        <h2 className="text-2xl font-bold text-gray-900">Plans & memberships</h2>
-        <SubscriptionPlans />
-      </div>
+      <SubscriptionPlans />
     </PublicFeaturePage>
   );
 }

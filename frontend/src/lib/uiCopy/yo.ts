@@ -31,6 +31,7 @@ Vendors\tÀwọn olùtà
 Food vendors\tÀwọn olùtà oúnjẹ
 My Account\tÀkọsílẹ̀ mi
 Subscriptions\tÌforúkọsílẹ̀
+Plans & pricing	Àwọn ètò àti iye owó
 Digital Products\tÀwọn ọjà ẹ̀rọ
 Sign in to WMPC\tWọlé sí WMPC
 Help\tÌrànwọ́
@@ -713,4 +714,5 @@ WINDELS GROUP · Proudly Powered by WIL.®	ẸGBẸ́ WINDELS · Agbára láti �
 WMPC Global B2B Marketplace	Ọjà Àpapọ̀ Àgbáyé WMPC B2B
 Recurring boxes & plans	Àpótí àti ètò ìforúkọsílẹ̀
 Member groups & hubs	Ẹgbẹ́ àti ibùdó ọmọ-ẹgbẹ́
+Membership pricing & benefits	Iye owó ìbáṣepọ̀ àti àwọn ànfàní
 `;

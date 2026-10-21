@@ -1389,7 +1389,9 @@ describe('module 21 — events/community read posture', () => {
 describe('module 22 — subscription/billing read posture', () => {
   it('subscription.service: public plan listing + admin console run platform-scoped', () => {
     const svc = read('src/services/subscription.service.ts');
-    expect((svc.match(/withTenantContext\(subscriptionPlatformContext\(\)/g) ?? []).length).toBe(2); // listPlans + adminListSubscriptions
+    // listPlans (public pricing) + adminListSubscriptions + the admin plan
+    // catalogue (archived plans are invisible to the public list) + stats.
+    expect((svc.match(/withTenantContext\(subscriptionPlatformContext\(\)/g) ?? []).length).toBe(4);
     expect(svc).toContain("serviceIdentity: 'subscription.public'");
     expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
   });
