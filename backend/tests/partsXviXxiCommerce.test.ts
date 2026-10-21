@@ -188,7 +188,9 @@ describe('Step 191/192 — frontend wiring', () => {
     for (const endpoint of ['/products/${productId}/similar', '/products/${productId}/frequently-bought-with']) {
       expect(rail, endpoint).toContain(endpoint);
     }
-    const page = fs.readFileSync(fe('src/app/products/[id]/page.tsx'), 'utf8');
+    // The product route is a server shell for metadata/JSON-LD; the detail
+    // UI (including the discovery rail) lives in ProductDetailPage.client.tsx.
+    const page = fs.readFileSync(fe('src/components/products/ProductDetailPage.client.tsx'), 'utf8');
     expect(page).toContain("import DiscoveryRail from '@/components/products/DiscoveryRail'");
     expect(page).toContain('<DiscoveryRail productId={productId} />');
   });

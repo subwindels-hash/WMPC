@@ -83,6 +83,121 @@ export async function listPlans(includeInactive = false) {
   });
 }
 
+/**
+ * Admin plan catalogue: every plan (active AND archived) with how many
+ * subscriptions each one carries. The public listPlans() deliberately hides
+ * archived plans, so the admin console needs its own platform-scoped read —
+ * otherwise an archived plan could never be found (or restored) again.
+ */
+export async function adminListPlans() {
+  return withTenantContext(subscriptionPlatformContext(), async (dbtx) => {
+    const plans = await dbtx.subscriptionPlan.findMany({
+      orderBy: [{ is_active: 'desc' }, { price: 'asc' }],
+    });
+
+    // groupBy keeps this O(1) queries instead of one count per plan. Runs
+    // sequentially: a Prisma interactive transaction is one connection, so
+    // concurrent queries inside it can deadlock.
+    const counts = await dbtx.userSubscription.groupBy({
+      by: ['plan_id', 'status'],
+      _count: { _all: true },
+    });
+
+    const byPlan = new Map<number, { total: number; active: number }>();
+    for (const row of counts) {
+      const entry = byPlan.get(row.plan_id) ?? { total: 0, active: 0 };
+      entry.total += row._count._all;
+      if (row.status === 'ACTIVE') entry.active += row._count._all;
+      byPlan.set(row.plan_id, entry);
+    }
+
+    return plans.map((plan) => ({
+      ...plan,
+      subscriber_count: byPlan.get(plan.id)?.total ?? 0,
+      active_subscriber_count: byPlan.get(plan.id)?.active ?? 0,
+    }));
+  });
+}
+
+/**
+ * Admin subscription console headline numbers.
+ *
+ * MRR is normalised to a monthly figure: monthly plans count at face value,
+ * quarterly at price/3 and annual at price/12. Only ACTIVE subscriptions are
+ * counted as recurring revenue; PAST_DUE is reported separately because the
+ * charge has not succeeded.
+ */
+export async function adminSubscriptionStats() {
+  return withTenantContext(subscriptionPlatformContext(), async (dbtx) => {
+    const statusRows = await dbtx.userSubscription.groupBy({
+      by: ['status'],
+      _count: { _all: true },
+    });
+    const byStatus = new Map(statusRows.map((row) => [row.status, row._count._all]));
+
+    const plans = await dbtx.subscriptionPlan.findMany({
+      select: { id: true, price: true, billing_cycle: true, is_active: true },
+    });
+    const planById = new Map(plans.map((plan) => [plan.id, plan]));
+
+    // Count per plan instead of loading every subscription row: the console
+    // stays one grouped query as the subscriber base grows.
+    const activeByPlan = await dbtx.userSubscription.groupBy({
+      by: ['plan_id'],
+      where: { status: 'ACTIVE' },
+      _count: { _all: true },
+    });
+    let mrr = 0;
+    for (const row of activeByPlan) {
+      const plan = planById.get(row.plan_id);
+      if (!plan) continue;
+      mrr += (row._count._all * Number(plan.price)) / cycleMonths(plan.billing_cycle);
+    }
+
+    const now = new Date();
+    const inSevenDays = new Date(now);
+    inSevenDays.setDate(inSevenDays.getDate() + 7);
+    const thirtyDaysAgo = new Date(now);
+    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+
+    const upcomingRenewals = await dbtx.userSubscription.count({
+      where: {
+        status: 'ACTIVE',
+        auto_renew: true,
+        cancel_at_period_end: false,
+        next_billing_date: { gte: now, lte: inSevenDays },
+      },
+    });
+
+    const paidInvoices = await dbtx.subscriptionInvoice.aggregate({
+      where: { status: 'PAID', paid_at: { gte: thirtyDaysAgo } },
+      _sum: { amount: true },
+      _count: { _all: true },
+    });
+
+    const newSubscriptions = await dbtx.userSubscription.count({
+      where: { created_at: { gte: thirtyDaysAgo } },
+    });
+
+    const total = statusRows.reduce((sum, row) => sum + row._count._all, 0);
+
+    return {
+      total_subscriptions: total,
+      active_subscriptions: byStatus.get('ACTIVE') ?? 0,
+      paused_subscriptions: byStatus.get('PAUSED') ?? 0,
+      past_due_subscriptions: byStatus.get('PAST_DUE') ?? 0,
+      cancelled_subscriptions: byStatus.get('CANCELLED') ?? 0,
+      expired_subscriptions: byStatus.get('EXPIRED') ?? 0,
+      new_subscriptions_last_30_days: newSubscriptions,
+      upcoming_renewals_7_days: upcomingRenewals,
+      paid_revenue_last_30_days: Number(paidInvoices._sum.amount ?? 0),
+      paid_invoices_last_30_days: paidInvoices._count._all,
+      mrr: Math.round(mrr * 100) / 100,
+      active_plans: plans.filter((plan) => plan.is_active).length,
+    };
+  });
+}
+
 export async function createPlan(input: {
   name: string;
   slug: string;
@@ -96,6 +211,13 @@ export async function createPlan(input: {
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
   return withTenantContext(getServiceContext('subscription.service'), async (dbtx) => {
   const prisma = dbtx;
+
+  // A duplicate slug used to surface as a generic 500 from the unique index.
+  // Check first so the admin console can explain exactly what is wrong.
+  const existing = await prisma.subscriptionPlan.findUnique({ where: { slug: input.slug } });
+  if (existing) {
+    throw createError(409, 'PLAN_SLUG_TAKEN', `A plan with the slug “${input.slug}” already exists`);
+  }
 
   return prisma.subscriptionPlan.create({
     data: withTenantId({
@@ -116,6 +238,7 @@ export async function updatePlan(planId: number, data: {
   price?: number;
   isActive?: boolean;
   features?: string[];
+  trialDays?: number;
 }) {
   // Module 8/phase 2 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
@@ -130,6 +253,7 @@ export async function updatePlan(planId: number, data: {
       ...(data.price !== undefined ? { price: data.price } : {}),
       ...(data.isActive !== undefined ? { is_active: data.isActive } : {}),
       ...(data.features !== undefined ? { features: { features: data.features } } : {}),
+      ...(data.trialDays !== undefined ? { trial_days: data.trialDays } : {}),
     },
   });
   });}
@@ -162,6 +286,11 @@ export async function subscribe(userId: number, planId: number, opts: { paymentM
     periodEnd.setDate(periodEnd.getDate() + plan.trial_days);
   }
 
+  // A free plan has nothing to debit — requiring a wallet for a ₦0 plan
+  // blocked sign-ups for users who had never funded one.
+  const chargedNow = !opts.skipCharge && plan.trial_days === 0 && Number(plan.price) > 0;
+  const coveredNow = opts.skipCharge || (plan.trial_days === 0 && Number(plan.price) === 0);
+
   const subscription = await (async (tx) => {
     const sub = await tx.userSubscription.create({
       data: withTenantId({
@@ -183,14 +312,18 @@ export async function subscribe(userId: number, planId: number, opts: { paymentM
       data: withTenantId({
         user_subscription_id: sub.id,
         amount: plan.price,
-        status: opts.skipCharge ? 'PAID' : 'PENDING',
+        // The first period is collected from the wallet in this same
+        // transaction, so the invoice is PAID (not left PENDING forever).
+        // Trial periods stay PENDING until the first renewal bills them.
+        status: chargedNow || coveredNow ? 'PAID' : 'PENDING',
+        paid_at: chargedNow || coveredNow ? now : null,
         period_start: now,
         period_end: periodEnd,
       }),
     });
 
-    // Trial periods don't charge
-    if (plan.trial_days === 0 && !opts.skipCharge) {
+    // Trial periods don't charge. Free plans have nothing to debit from the wallet.
+    if (chargedNow) {
       await chargeFromWallet(tx as never, userId, sub.id, Number(plan.price), `Subscription: ${plan.name}`);
     }
 
@@ -419,18 +552,24 @@ export async function upgradeDowngrade(userId: number, newPlanId: number) {
       },
     });
 
+    const changedAmount = Number(newPlan.price);
     await tx.subscriptionInvoice.create({
       data: withTenantId({
         user_subscription_id: current.id,
         amount: newPlan.price,
-        status: 'PENDING',
+        // The new period is charged in this transaction; the invoice records
+        // that success instead of sitting PENDING after the wallet debit.
+        status: 'PAID',
+        paid_at: now,
         period_start: now,
         period_end: periodEnd,
         metadata: { type: 'plan_change', from_plan: current.plan_id, refunded: refund },
       }),
     });
 
-    await chargeFromWallet(tx, userId, current.id, Number(newPlan.price), `Plan change: ${current.plan.name} → ${newPlan.name}`);
+    if (changedAmount > 0) {
+      await chargeFromWallet(tx, userId, current.id, changedAmount, `Plan change: ${current.plan.name} → ${newPlan.name}`);
+    }
   })(dbtx);
 
   await notify(userId, {
@@ -463,22 +602,41 @@ export async function listMyInvoices(userId: number, query: { page?: number; lim
 
 // ---- Admin ----
 
-export async function adminListSubscriptions(query: { page?: number; limit?: number; status?: SubscriptionStatus }) {
+export async function adminListSubscriptions(query: {
+  page?: number;
+  limit?: number;
+  status?: SubscriptionStatus;
+  planId?: number;
+  search?: string;
+}) {
   // Module 22 — platform-wide admin subscription console.
   return withTenantContext(subscriptionPlatformContext(), async (dbtx) => {
     const prisma = dbtx;
     const { page, limit, skip } = getPagination(query);
-    const where = query.status ? { status: query.status } : {};
-    const [items, total] = await Promise.all([
-      prisma.userSubscription.findMany({
-        where,
-        include: { user: { select: { id: true, email: true, first_name: true, last_name: true } }, plan: true },
-        orderBy: { created_at: 'desc' },
-        skip,
-        take: limit,
-      }),
-      prisma.userSubscription.count({ where }),
-    ]);
+    const search = query.search?.trim();
+    const where: Prisma.UserSubscriptionWhereInput = {
+      ...(query.status ? { status: query.status } : {}),
+      ...(query.planId ? { plan_id: query.planId } : {}),
+      ...(search
+        ? {
+            OR: [
+              { user: { email: { contains: search, mode: 'insensitive' } } },
+              { user: { first_name: { contains: search, mode: 'insensitive' } } },
+              { user: { last_name: { contains: search, mode: 'insensitive' } } },
+            ],
+          }
+        : {}),
+    };
+    // Sequential, not Promise.all: a Prisma interactive transaction holds a
+    // single connection, so concurrent queries inside it can fail.
+    const items = await prisma.userSubscription.findMany({
+      where,
+      include: { user: { select: { id: true, email: true, first_name: true, last_name: true } }, plan: true },
+      orderBy: { created_at: 'desc' },
+      skip,
+      take: limit,
+    });
+    const total = await prisma.userSubscription.count({ where });
     return { items, meta: paginationMeta(page, limit, total) };
   });
 }

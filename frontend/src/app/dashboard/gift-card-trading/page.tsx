@@ -69,6 +69,18 @@ const errorMessage = (error: unknown) => {
   const e = error as { response?: { data?: { error?: { message?: string } } } };
   return e?.response?.data?.error?.message ?? 'Request failed. Please try again.';
 };
+/**
+ * Capability gates arrive as a 5xx, whose message the API intentionally masks
+ * as "An internal error occurred". The machine-readable code is not masked, so
+ * translate it into something a customer can act on.
+ */
+const payoutMessage = (error: unknown) => {
+  const e = error as { response?: { data?: { error?: { code?: string } } } };
+  if (e?.response?.data?.error?.code === 'GIFT_CARD_TRADING_DISABLED') {
+    return 'payouts are not enabled for this environment yet';
+  }
+  return errorMessage(error);
+};
 
 function CustomerGiftCardTrading() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -94,19 +106,32 @@ function CustomerGiftCardTrading() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  // The bank list can be unavailable while card trading itself still works
+  // (payout capability is provisioned separately). Falling back to an empty
+  // list without saying why left the "Choose bank" select permanently empty
+  // and the verification button permanently disabled, with no explanation.
+  const [bankListNotice, setBankListNotice] = useState('');
 
   const selectedProduct = useMemo(() => products.find((p) => String(p.id) === productId), [products, productId]);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
     setError('');
+    setBankListNotice('');
     try {
+      // Payout-provider bank discovery is the one leg that may legitimately be
+      // switched off in an environment (503 GIFT_CARD_TRADING_DISABLED). It is
+      // caught separately so trading still loads, but the reason is kept and
+      // shown next to the bank form instead of being discarded.
       const [catalog, mine, withdrawalRows, bankRows, bankList] = await Promise.all([
         api.get('/gift-card-trading/products'),
         api.get('/gift-card-trading/redemptions'),
         api.get('/gift-card-trading/payouts/withdrawals'),
         api.get('/gift-card-trading/payouts/bank-accounts'),
-        api.get(`/gift-card-trading/payouts/banks?gateway=${gateway}`).catch(() => ({ data: { data: [] } })),
+        api.get(`/gift-card-trading/payouts/banks?gateway=${gateway}`).catch((e) => {
+          setBankListNotice(payoutMessage(e));
+          return { data: { data: [] } };
+        }),
       ]);
       setProducts(catalog.data?.data ?? []);
       setRedemptions(mine.data?.data ?? []);
@@ -261,6 +286,7 @@ function CustomerGiftCardTrading() {
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
           <h2 className="text-lg font-extrabold">Verified bank accounts</h2>
           <p className="mt-1 text-sm text-slate-600">Beneficiary name and account number are verified with the selected payout provider.</p>
+          {bankListNotice && <p role="status" className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">Bank verification is unavailable right now: {bankListNotice}</p>}
           <label className="mt-4 block text-sm font-semibold">Payout provider
             <select value={gateway} onChange={(e) => setGateway(e.target.value as typeof gateway)} className="mt-1 block w-full rounded-lg border border-slate-300 p-3"><option value="PAYSTACK">Paystack</option><option value="FLUTTERWAVE">Flutterwave</option></select>
           </label>

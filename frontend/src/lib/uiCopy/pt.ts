@@ -31,6 +31,7 @@ Vendors\tVendedores
 Food vendors\tVendedores de comida
 My Account\tA minha conta
 Subscriptions\tSubscrições
+Plans & pricing	Planos e preços
 Digital Products\tProdutos digitais
 Sign in to WMPC\tEntrar na WMPC
 Help\tAjuda
@@ -713,4 +714,5 @@ WINDELS GROUP · Proudly Powered by WIL.®	GRUPO WINDELS · Orgulhosamente desen
 WMPC Global B2B Marketplace	Mercado Atacadista Global B2B WMPC
 Recurring boxes & plans	Caixas e planos recorrentes
 Member groups & hubs	Grupos e espaços de membros
+Membership pricing & benefits	Preços e benefícios da assinatura
 `;

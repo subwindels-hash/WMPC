@@ -30546,6 +30546,23 @@ paths:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/seo-intelligence/audit:
+    get:
+      operationId: seoIntelligence_audit
+      summary: Audit
+      tags: [Seo Intelligence]
+      description: Handled by seoIntelligence.controller.audit
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/seo-intelligence/products/{productId}:
     parameters:
       - name: productId
@@ -32172,6 +32189,36 @@ paths:
       summary: Admin list subscriptions
       tags: [Subscription]
       description: Handled by subscription.controller.adminListSubscriptions
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/subscriptions/admin/plans:
+    get:
+      operationId: subscription_adminListPlans
+      summary: Admin list plans
+      tags: [Subscription]
+      description: Handled by subscription.controller.adminListPlans
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/subscriptions/admin/stats:
+    get:
+      operationId: subscription_adminSubscriptionStats
+      summary: Admin subscription stats
+      tags: [Subscription]
+      description: Handled by subscription.controller.adminSubscriptionStats
       x-schema-derived: false
       responses:
         '200':

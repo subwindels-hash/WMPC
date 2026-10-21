@@ -29,6 +29,16 @@ describe('queue operations hardening', () => {
     expect(new Set(Object.values(QUEUES)).size).toBe(QUEUE_KEYS.length);
   });
 
+  it('keeps every queue name addressable by BullMQ', () => {
+    // BullMQ composes keys as `<prefix>:<queue>:<suffix>` and rejects a queue
+    // name containing ':' — constructing the queue throws, so the failure
+    // surfaces as a 500 on /admin/queue-status and as a dead async path.
+    for (const name of Object.values(QUEUES)) {
+      expect(name).not.toContain(':');
+      expect(name).toMatch(/^[a-z0-9-]+$/);
+    }
+  });
+
   it('redacts job payloads from dead-letter responses', () => {
     const response = serializeDeadLetterJob({
       id: 'job-9',

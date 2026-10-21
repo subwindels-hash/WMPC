@@ -24,6 +24,7 @@ import { globalErrorHandler } from './middleware/errorHandler.js';
 import { rateLimiter } from './middleware/rateLimit.middleware.js';
 import { apiUsageMonitor } from './middleware/apiUsage.middleware.js';
 import { smmResellerRoutes } from './routes/smmReseller.routes.js';
+import { noStoreApiResponses } from './middleware/noStore.middleware.js';
 import { tenantMiddleware } from './middleware/tenant.middleware.js';
 import { databaseContextMiddleware } from './middleware/databaseContext.middleware.js';
 import { getStorageDir, serveUpload } from './middleware/upload.middleware.js';
@@ -85,6 +86,11 @@ app.get('/health', (_req, res) => {
 });
 
 // ---- API Routes ----
+// ---- API cache policy ----
+// Set before the routes so no API response is served stale from a browser
+// cache; a handler may still override it deliberately.
+app.use('/api', noStoreApiResponses);
+
 app.use('/api/v1', router);
 
 // ---- SMM reseller API (v2) ----

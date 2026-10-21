@@ -6129,6 +6129,10 @@ class WmpcOperations:
         """GET /api/v1/security/login-activity · operationId: security_getLoginActivity · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/security/login-activity")
 
+    def seoIntelligence_audit(self) -> object:
+        """GET /api/v1/seo-intelligence/audit · operationId: seoIntelligence_audit · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/seo-intelligence/audit")
+
     def seoIntelligence_getProductSeo(self, productId: str) -> object:
         """GET /api/v1/seo-intelligence/products/{productId} · operationId: seoIntelligence_getProductSeo · public endpoint (no bearer token required)"""
         return self._client.request("GET", "/api/v1/seo-intelligence/products/{productId}", path_params={"productId": productId})
@@ -6452,6 +6456,14 @@ class WmpcOperations:
     def subscription_adminListSubscriptions(self) -> object:
         """GET /api/v1/subscriptions/admin/all · operationId: subscription_adminListSubscriptions · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/subscriptions/admin/all")
+
+    def subscription_adminListPlans(self) -> object:
+        """GET /api/v1/subscriptions/admin/plans · operationId: subscription_adminListPlans · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/subscriptions/admin/plans")
+
+    def subscription_adminSubscriptionStats(self) -> object:
+        """GET /api/v1/subscriptions/admin/stats · operationId: subscription_adminSubscriptionStats · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/subscriptions/admin/stats")
 
     def subscription_cancelSubscription(self, body: object) -> object:
         """POST /api/v1/subscriptions/cancel · operationId: subscription_cancelSubscription · requires bearer JWT (tenant scoping server-side via RLS)"""

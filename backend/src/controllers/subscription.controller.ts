@@ -3,6 +3,9 @@ import { z } from 'zod';
 import * as subscriptionService from '../services/subscription.service.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
+import { recordAdminAudit } from '../services/adminAudit.service.js';
+
+const SUBSCRIPTION_STATUSES = ['ACTIVE', 'PAUSED', 'CANCELLED', 'EXPIRED', 'PAST_DUE'] as const;
 
 const subscribeSchema = z.object({
   planId: z.number().int(),
@@ -10,13 +13,37 @@ const subscribeSchema = z.object({
 });
 
 const createPlanSchema = z.object({
-  name: z.string().min(2),
-  slug: z.string().min(2),
-  description: z.string().optional(),
-  price: z.number().positive(),
+  name: z.string().trim().min(2).max(120),
+  slug: z
+    .string()
+    .trim()
+    .min(2)
+    .max(120)
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Use lowercase letters, numbers and single hyphens'),
+  description: z.string().trim().max(1000).optional(),
+  // Zero is a valid price: WMPC Basic is a free plan. `.positive()` made the
+  // free tier impossible to recreate from the admin console.
+  price: z.number().nonnegative().max(100_000_000),
   billingCycle: z.enum(['MONTHLY', 'QUARTERLY', 'ANNUAL']),
-  features: z.array(z.string()).optional(),
-  trialDays: z.number().int().min(0).optional(),
+  features: z.array(z.string().trim().min(1).max(160)).max(30).optional(),
+  trialDays: z.number().int().min(0).max(365).optional(),
+});
+
+const updatePlanSchema = z.object({
+  name: z.string().trim().min(2).max(120).optional(),
+  description: z.string().trim().max(1000).optional(),
+  price: z.number().nonnegative().max(100_000_000).optional(),
+  isActive: z.boolean().optional(),
+  features: z.array(z.string().trim().min(1).max(160)).max(30).optional(),
+  trialDays: z.number().int().min(0).max(365).optional(),
+});
+
+const adminListSubscriptionsSchema = z.object({
+  page: z.coerce.number().int().min(1).optional(),
+  limit: z.coerce.number().int().min(1).max(100).optional(),
+  status: z.enum(SUBSCRIPTION_STATUSES).optional(),
+  planId: z.coerce.number().int().positive().optional(),
+  search: z.string().trim().max(120).optional(),
 });
 
 export async function listPlans(_req: Request, res: Response, next: NextFunction) {
@@ -32,6 +59,12 @@ export async function createPlan(req: Request, res: Response, next: NextFunction
   try {
     const data = createPlanSchema.parse(req.body);
     const plan = await subscriptionService.createPlan(data);
+    await recordAdminAudit(req.user?.userId, 'subscription_plan_create', 'subscription_plan', plan.id, {
+      name: plan.name,
+      slug: plan.slug,
+      price: Number(plan.price),
+      billing_cycle: plan.billing_cycle,
+    });
     successResponse(res, plan, 201);
   } catch (error) {
     next(error);
@@ -40,15 +73,37 @@ export async function createPlan(req: Request, res: Response, next: NextFunction
 
 export async function updatePlan(req: Request, res: Response, next: NextFunction) {
   try {
-    const data = z.object({
-      name: z.string().optional(),
-      description: z.string().optional(),
-      price: z.number().positive().optional(),
-      isActive: z.boolean().optional(),
-      features: z.array(z.string()).optional(),
-    }).parse(req.body);
-    const plan = await subscriptionService.updatePlan(Number(req.params.id), data);
+    const planId = Number(req.params.id);
+    if (!Number.isInteger(planId) || planId <= 0) {
+      throw createError(400, 'INVALID_PLAN_ID', 'A valid plan id is required');
+    }
+    const data = updatePlanSchema.parse(req.body);
+    const plan = await subscriptionService.updatePlan(planId, data);
+    await recordAdminAudit(req.user?.userId, 'subscription_plan_update', 'subscription_plan', plan.id, {
+      changed_fields: Object.keys(data),
+      is_active: plan.is_active,
+    });
     successResponse(res, plan);
+  } catch (error) {
+    next(error);
+  }
+}
+
+/** Admin plan catalogue — includes archived plans and per-plan subscriber counts. */
+export async function adminListPlans(_req: Request, res: Response, next: NextFunction) {
+  try {
+    const plans = await subscriptionService.adminListPlans();
+    successResponse(res, plans);
+  } catch (error) {
+    next(error);
+  }
+}
+
+/** Admin subscription console metrics (MRR, status mix, renewals, recent revenue). */
+export async function adminSubscriptionStats(_req: Request, res: Response, next: NextFunction) {
+  try {
+    const stats = await subscriptionService.adminSubscriptionStats();
+    successResponse(res, stats);
   } catch (error) {
     next(error);
   }
@@ -129,7 +184,13 @@ export async function myInvoices(req: Request, res: Response, next: NextFunction
 
 export async function adminListSubscriptions(req: Request, res: Response, next: NextFunction) {
   try {
-    const result = await subscriptionService.adminListSubscriptions(req.query as never);
+    const query = adminListSubscriptionsSchema.parse({
+      ...req.query,
+      status: req.query.status || undefined,
+      planId: req.query.planId || undefined,
+      search: req.query.search || undefined,
+    });
+    const result = await subscriptionService.adminListSubscriptions(query);
     successResponse(res, result.items, 200, result.meta);
   } catch (error) {
     next(error);

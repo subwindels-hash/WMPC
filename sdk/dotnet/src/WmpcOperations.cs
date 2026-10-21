@@ -6134,6 +6134,10 @@ public sealed class WmpcOperations
     public Task<object?> SecurityGetLoginActivity() =>
         _client.Request("GET", "/api/v1/security/login-activity");
 
+    /// <summary>GET /api/v1/seo-intelligence/audit · operationId: seoIntelligence_audit · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SeoIntelligenceAudit() =>
+        _client.Request("GET", "/api/v1/seo-intelligence/audit");
+
     /// <summary>GET /api/v1/seo-intelligence/products/{productId} · operationId: seoIntelligence_getProductSeo · public endpoint (no bearer token required)</summary>
     public Task<object?> SeoIntelligenceGetProductSeo(string productId) =>
         _client.Request("GET", "/api/v1/seo-intelligence/products/{productId}", new Dictionary<string, object?> { ["productId"] = productId });
@@ -6457,6 +6461,14 @@ public sealed class WmpcOperations
     /// <summary>GET /api/v1/subscriptions/admin/all · operationId: subscription_adminListSubscriptions · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> SubscriptionAdminListSubscriptions() =>
         _client.Request("GET", "/api/v1/subscriptions/admin/all");
+
+    /// <summary>GET /api/v1/subscriptions/admin/plans · operationId: subscription_adminListPlans · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SubscriptionAdminListPlans() =>
+        _client.Request("GET", "/api/v1/subscriptions/admin/plans");
+
+    /// <summary>GET /api/v1/subscriptions/admin/stats · operationId: subscription_adminSubscriptionStats · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SubscriptionAdminSubscriptionStats() =>
+        _client.Request("GET", "/api/v1/subscriptions/admin/stats");
 
     /// <summary>POST /api/v1/subscriptions/cancel · operationId: subscription_cancelSubscription · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> SubscriptionCancelSubscription(object? body) =>

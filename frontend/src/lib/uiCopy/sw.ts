@@ -31,6 +31,7 @@ Vendors\tWauzaji
 Food vendors\tWauzaji wa chakula
 My Account\tAkaunti yangu
 Subscriptions\tUsajili
+Plans & pricing	Mipango na bei
 Digital Products\tBidhaa za kidijitali
 Sign in to WMPC\tIngia WMPC
 Help\tMsaada
@@ -713,4 +714,5 @@ WINDELS GROUP · Proudly Powered by WIL.®	KIKUNDI CHA WINDELS · Inaendeshwa na
 WMPC Global B2B Marketplace	Soko la Kimataifa la Jumla la WMPC
 Recurring boxes & plans	Vifurushi vya usajili
 Member groups & hubs	Vikundi vya wanachama
+Membership pricing & benefits	Bei na faida za uanachama
 `;

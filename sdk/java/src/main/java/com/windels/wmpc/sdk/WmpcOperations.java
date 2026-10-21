@@ -9188,6 +9188,12 @@ public final class WmpcOperations
         return client.request("GET", "/api/v1/security/login-activity", Map.of(), Map.of(), null);
     }
 
+    /** GET /api/v1/seo-intelligence/audit · operationId: seoIntelligence_audit · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object seoIntelligence_audit()
+    {
+        return client.request("GET", "/api/v1/seo-intelligence/audit", Map.of(), Map.of(), null);
+    }
+
     /** GET /api/v1/seo-intelligence/products/{productId} · operationId: seoIntelligence_getProductSeo · public endpoint (no bearer token required) */
     public Object seoIntelligence_getProductSeo(String productId)
     {
@@ -9672,6 +9678,18 @@ public final class WmpcOperations
     public Object subscription_adminListSubscriptions()
     {
         return client.request("GET", "/api/v1/subscriptions/admin/all", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/subscriptions/admin/plans · operationId: subscription_adminListPlans · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object subscription_adminListPlans()
+    {
+        return client.request("GET", "/api/v1/subscriptions/admin/plans", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/subscriptions/admin/stats · operationId: subscription_adminSubscriptionStats · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object subscription_adminSubscriptionStats()
+    {
+        return client.request("GET", "/api/v1/subscriptions/admin/stats", Map.of(), Map.of(), null);
     }
 
     /** POST /api/v1/subscriptions/cancel · operationId: subscription_cancelSubscription · requires bearer JWT (tenant scoping server-side via RLS) */

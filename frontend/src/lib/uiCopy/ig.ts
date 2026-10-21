@@ -31,6 +31,7 @@ Vendors\tNdị na-ere ahịa
 Food vendors\tNdị na-ere nri
 My Account\tAkaụntụ m
 Subscriptions\tNdebanye aha
+Plans & pricing	Atụmatụ na ọnụ ahịa
 Digital Products\tNgwaahịa dijitalụ
 Sign in to WMPC\tBanye na WMPC
 Help\tEnyemaka
@@ -713,4 +714,5 @@ WINDELS GROUP · Proudly Powered by WIL.®	ỌGBAKỌ WINDELS · Nke WIL.® kwad
 WMPC Global B2B Marketplace	Ahịa Nnukwu Azụmahịa Ụwa WMPC
 Recurring boxes & plans	Igbe na atụmatụ ndebanye
 Member groups & hubs	Otu na ọgbakọ ndị otu
+Membership pricing & benefits	Ọnụ ahịa otu na uru ya
 `;

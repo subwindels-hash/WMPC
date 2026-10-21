@@ -18,6 +18,7 @@ const MENU_LINKS: Array<{ label: string; href: string; icon: MarketplaceIconName
   { label: 'All Categories', href: '/products', icon: 'grid' },
   { label: 'Deals', href: '/products?deals=1', icon: 'star' },
   { label: 'Live Shopping', href: '/live', icon: 'play' },
+  { label: 'Plans & pricing', href: '/plans', icon: 'quality' },
   { label: 'Subscriptions', href: '/subscriptions', icon: 'quality' },
   { label: 'Digital Products', href: '/products?productType=DIGITAL', icon: 'shop' },
   { label: 'Vendors', href: '/store', icon: 'user' },

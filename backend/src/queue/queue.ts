@@ -36,13 +36,20 @@ export function getRedisConnection(): IORedis {
   return redisConnectionInstance;
 }
 
+// Queue names must not contain ':'. BullMQ builds every Redis key as
+// `<prefix>:<queueName>:<suffix>`, and v6 rejects a name containing the
+// separator outright ("Queue name cannot contain :"). Two queues were named
+// `wmpc:financial-events` and `wmpc:ai-workforce`, so constructing either one
+// threw — taking down the admin queue dashboard and every async dispatch to
+// those queues. Names are now hyphenated, and `queueNames()` below (plus its
+// regression test) keeps the separator out.
 export const QUEUES = {
   notifications: 'wmpc-notifications',
   subscriptions: 'wmpc-subscriptions',
   events: 'wmpc-events',
   windelsEvents: 'wmpc-windels-events',
-  financialEvents: 'wmpc:financial-events',
-  aiWorkforce: 'wmpc:ai-workforce',
+  financialEvents: 'wmpc-financial-events',
+  aiWorkforce: 'wmpc-ai-workforce',
 } as const;
 
 export type QueueKey = keyof typeof QUEUES;

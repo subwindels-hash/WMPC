@@ -200,6 +200,9 @@ export const REGISTERED_TABLES: string[] = Object.keys(PERSONAL_DATA_REGISTRY).s
  */
 export const TABLE_LINKS: Record<string, string | null> = {
   users: 'id',
+  // A bid is placed by the bidder, not by a `user_id` column; the default link
+  // silently assumed one, so the export query failed with 42703.
+  auction_bids: 'bidder_id',
   platform_feature_audits: 'admin_id',
   announcement_audit_logs: 'actor_id',
   animal_policy_audits: 'changed_by',
