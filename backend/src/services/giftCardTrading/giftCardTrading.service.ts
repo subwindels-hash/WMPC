@@ -18,6 +18,7 @@ import { createError } from '../../middleware/errorHandler.js';
 import { recordAdminAudit } from '../adminAudit.service.js';
 import { notify } from '../notification.service.js';
 import { creditWalletExactInTx } from '../wallet.service.js';
+import { assertGiftCardTradingReleaseEnabled, getGiftCardTradingReleaseGate } from './releaseGate.js';
 import {
   compareMoney2,
   computeQuoteBreakdown,
@@ -168,6 +169,9 @@ function safeProviderResponse(response: NormalizedProviderRedemptionResult) {
 }
 
 export async function listSupportedProducts() {
+  // An empty catalogue is safer and friendlier than advertising products while
+  // the independently approved release switch is closed.
+  if (!getGiftCardTradingReleaseGate().enabled) return [];
   return withTenantContext(PLATFORM_CONTEXT, async (tx) => {
     const rows = await tx.giftCardTradeProduct.findMany({
       where: {
@@ -224,6 +228,7 @@ export async function listSupportedProducts() {
 }
 
 export async function createQuote(input: { userId: number; productId: number; cardAmount: string | number }) {
+  assertGiftCardTradingReleaseEnabled();
   const userId = requireId(input.userId, 'userId');
   const productId = requireId(input.productId, 'productId');
   const amount = parsePositiveMinor2(input.cardAmount, 'cardAmount');
@@ -411,6 +416,7 @@ export interface SubmitGiftCardRedemptionInput {
 }
 
 export async function submitRedemption(input: SubmitGiftCardRedemptionInput) {
+  assertGiftCardTradingReleaseEnabled();
   const userId = requireId(input.userId, 'userId');
   if (!input.authorizedConfirmed) {
     throw createError(400, 'CARD_AUTHORIZATION_REQUIRED', 'Confirm you own or are authorized to submit this gift card');

@@ -27,7 +27,9 @@ describe('WMPC B2B/B2C global marketplace homepage variant (HOMEPAGE 5)', () => 
     expect(home).toContain('B2BSourcingHub');
     expect(read('frontend/src/components/b2b-home/B2BSourcingHub.tsx')).toContain('B2BHero');
     expect(read('frontend/src/app/Providers.tsx')).toContain('<SiteChrome>');
-    expect(read('frontend/src/components/layout/SiteChrome.tsx')).toContain('<GlobalFooter />');
+    const siteChrome = read('frontend/src/components/layout/SiteChrome.tsx');
+    expect(siteChrome).toContain("import GlobalFooter from './GlobalFooter'");
+    expect(siteChrome).toContain('active ? <MarketplaceFooter categories={categories} /> : <GlobalFooter categories={categories} />');
     const all = ['B2BHome', 'B2BHeader', 'B2BHero', 'B2BSections', 'B2BNavigation'].map(f => read(`frontend/src/components/b2b-home/${f}.tsx`)).join('\n');
     expect(all).not.toMatch(/alibaba\.com|aliexpress|taobao|1688|screenshot/i);
     expect(read('frontend/src/components/brand/BrandLogo.tsx')).toContain('WINDELS');

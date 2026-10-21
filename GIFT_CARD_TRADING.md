@@ -8,6 +8,16 @@ A third-party gift-card trade module has been added alongside—not inside—the
 
 The generic REST adapter is an integration boundary with strict request, status, timeout, signature, and idempotency contracts. It is not evidence that a real provider implements that contract. Do not enable a provider or product until it is selected, contracted, legally reviewed, integrated against its official current docs, and tested in its approved sandbox.
 
+### Runtime release switch
+
+Customer-facing catalogue, quotes, redemption submission, beneficiary verification, bank listing, and the dedicated wallet withdrawal initiation fail closed unless all three deployment variables are explicitly approved:
+
+- `WMPC_GIFT_CARD_TRADING_ENABLED=true`
+- `WMPC_GIFT_CARD_TRADING_AUTHORIZATION_APPROVAL_ID=<opaque approval/ticket reference>`
+- `WMPC_GIFT_CARD_TRADING_SETTLEMENT_APPROVAL_ID=<opaque approval/ticket reference>`
+
+The toggle defaults to `false`; enabling it without either approval reference fails backend environment validation. These are non-secret evidence references, not substitutes for the provider contract, legal review, settlement evidence, or WMPC release approval. Provider configuration, quote polling, webhook processing, and reconciliation of already-started transactions remain separate controls; keep reconciliation active when shutting off new customer trades.
+
 ## 1. Architecture and integration-point audit
 
 | WMPC authority | Existing implementation | Gift-card trade integration |
@@ -121,3 +131,11 @@ Public callback paths (no JWT; signatures are mandatory):
 
 - Backend strict typecheck was attempted twice, but the TypeScript child process was terminated by `SIGKILL` while using the configured 3,328 MiB heap budget, including on a standalone rerun. This is an environment/resource failure, not a reported TypeScript diagnostic; backend lint and the focused/full Vitest checks pass. Do not claim backend typecheck is green.
 - No third-party buyback provider was selected or sandbox-tested. No provider credentials, settlement approval/evidence, bank payout sandbox evidence, live withdrawal test, legal approval, hosted staging validation, or production deployment exists. There is no evidence of production eligibility or provider recoverability. This feature must remain disabled; the release gate is not met.
+
+## 8. Latest continuation recheck (2026-10-21)
+
+- Full backend suite: **2,924 passed, 291 skipped** across 230 passing test files. Full frontend suite: **668 passed** across 82 test files. The skipped tests include database-gated suites; the current run did not validate the gift-card PostgreSQL lifecycle against a live database.
+- Frontend typecheck/lint and backend lint passed. Prisma offline generation validated 736 models and 89 enums. `git diff --check` passed.
+- Backend typecheck was retried with a 3,072 MiB heap. It reached the V8 heap limit and terminated with `SIGABRT`/out-of-memory, without producing a TypeScript diagnostic; do not report the backend typecheck as passed.
+- A second release-control layer is now implemented: the module's customer-facing trade and dedicated payout entrypoints remain unavailable unless `WMPC_GIFT_CARD_TRADING_ENABLED=true` and separate authorization and settlement approval references are supplied. Startup validation rejects an enabled toggle without both references. The example environment files keep this toggle false.
+- The production gate remains **not met**. No real buyback provider, current official provider API documentation, credentials, approved sandbox evidence, settlement approval/evidence, legal approval, or production deployment was verified in this continuation. Do not enable the capability or describe test-only provider fixtures as real provider success.

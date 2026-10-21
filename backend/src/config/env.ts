@@ -61,6 +61,12 @@ export const envSchema = z.object({
   // idempotency keys/references.
   PROVIDER_HTTP_TIMEOUT_MS: z.coerce.number().int().min(250).max(120_000).default(15_000),
   PROVIDER_HTTP_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(5).default(3),
+  // Third-party gift-card trading is an explicitly approved release, not a
+  // provider/product admin toggle. Keep disabled unless both independent
+  // authorization and settlement approvals have deployment-controlled refs.
+  WMPC_GIFT_CARD_TRADING_ENABLED: z.enum(['true', 'false']).default('false'),
+  WMPC_GIFT_CARD_TRADING_AUTHORIZATION_APPROVAL_ID: z.string().trim().min(8).max(120).optional(),
+  WMPC_GIFT_CARD_TRADING_SETTLEMENT_APPROVAL_ID: z.string().trim().min(8).max(120).optional(),
   WEBHOOK_TIMESTAMP_TOLERANCE_SECONDS: z.coerce.number().int().min(30).max(3600).default(300),
   PAYSTACK_SECRET_KEY: z.string().optional(),
   FLUTTERWAVE_SECRET_KEY: z.string().optional(),
@@ -126,6 +132,14 @@ export const envSchema = z.object({
   }
   if (value.NODE_ENV === 'production' && value.PROCESS_ROLE !== 'worker' && value.STORAGE_PROVIDER === 's3' && !value.MALWARE_SCAN_HOST) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['MALWARE_SCAN_HOST'], message: 'MALWARE_SCAN_HOST is required for production object uploads' });
+  }
+  if (value.WMPC_GIFT_CARD_TRADING_ENABLED === 'true') {
+    if (!value.WMPC_GIFT_CARD_TRADING_AUTHORIZATION_APPROVAL_ID?.trim()) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['WMPC_GIFT_CARD_TRADING_AUTHORIZATION_APPROVAL_ID'], message: 'An approved provider authorization reference is required before enabling third-party gift-card trading' });
+    }
+    if (!value.WMPC_GIFT_CARD_TRADING_SETTLEMENT_APPROVAL_ID?.trim()) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['WMPC_GIFT_CARD_TRADING_SETTLEMENT_APPROVAL_ID'], message: 'An approved provider settlement reference is required before enabling third-party gift-card trading' });
+    }
   }
   // Distinct secrets are what stop a refresh token from being replayed as an
   // access token: both are signed with issuer 'wmpc' and audience 'wmpc-api',

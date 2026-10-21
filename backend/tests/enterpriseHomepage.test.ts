@@ -27,7 +27,9 @@ describe('WMPC enterprise marketplace homepage variant (HOMEPAGE 2)', () => {
     expect(home).toContain('EnterpriseHero');
     expect(home).toContain('LiveShopping');
     expect(read('frontend/src/app/Providers.tsx')).toContain('<SiteChrome>');
-    expect(read('frontend/src/components/layout/SiteChrome.tsx')).toContain('<GlobalFooter />');
+    const siteChrome = read('frontend/src/components/layout/SiteChrome.tsx');
+    expect(siteChrome).toContain("import GlobalFooter from './GlobalFooter'");
+    expect(siteChrome).toContain('active ? <MarketplaceFooter categories={categories} /> : <GlobalFooter categories={categories} />');
     expect(home).not.toMatch(/bestbuy\.com|screenshot|homepage-reference/i);
   });
 

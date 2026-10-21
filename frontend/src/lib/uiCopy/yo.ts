@@ -26,6 +26,7 @@ Home\tIlé
 Shop\tṢọ́ọ̀bù
 Deals\tÀwọn ìdínwó
 Live Shopping\tRírà lórí ẹ̀rọ
+Live auctions\tAwọn titaja taara
 Vendors\tÀwọn olùtà
 Food vendors\tÀwọn olùtà oúnjẹ
 My Account\tÀkọsílẹ̀ mi

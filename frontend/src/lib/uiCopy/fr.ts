@@ -26,6 +26,7 @@ Home\tAccueil
 Shop\tBoutique
 Deals\tOffres
 Live Shopping\tAchat en direct
+Live auctions\tEnchères en direct
 Vendors\tVendeurs
 Food vendors\tVendeurs de nourriture
 My Account\tMon compte

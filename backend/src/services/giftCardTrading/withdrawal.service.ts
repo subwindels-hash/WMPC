@@ -8,6 +8,7 @@ import { createError } from '../../middleware/errorHandler.js';
 import { recordAdminAudit } from '../adminAudit.service.js';
 import { notify } from '../notification.service.js';
 import { creditWalletExactInTx } from '../wallet.service.js';
+import { assertGiftCardTradingReleaseEnabled } from './releaseGate.js';
 import { compareMoney2, formatMinor2, parsePositiveMinor2 } from './decimalMoney.js';
 import {
   computeBankAccountHash,
@@ -83,6 +84,7 @@ function withdrawalView(row: {
 }
 
 export async function listPayoutBanks(gateway: PayoutGatewayCode = 'PAYSTACK') {
+  assertGiftCardTradingReleaseEnabled();
   return getPayoutAdapter(gateway).listBanks();
 }
 
@@ -94,6 +96,7 @@ export async function addVerifiedBankAccount(input: {
   accountNumber: string;
   makeDefault?: boolean;
 }) {
+  assertGiftCardTradingReleaseEnabled();
   const userId = input.userId;
   const tenantId = await userTenant(userId);
   const cleanAccount = input.accountNumber.replace(/\s+/g, '');
@@ -377,6 +380,7 @@ export async function initiateWalletWithdrawal(input: {
   gateway?: PayoutGatewayCode;
   feeNgn?: string | number;
 }) {
+  assertGiftCardTradingReleaseEnabled();
   const tenantId = await userTenant(input.userId);
   if (!input.idempotencyKey || input.idempotencyKey.length < 10 || input.idempotencyKey.length > 128) {
     throw createError(400, 'INVALID_IDEMPOTENCY_KEY', 'A 10–128 character Idempotency-Key header is required');

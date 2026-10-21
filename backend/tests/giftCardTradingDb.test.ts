@@ -24,6 +24,11 @@ let productId = 0;
 let providerSecrets = { apiKey: '', apiSecret: '', webhookSecret: '' };
 let secretPrefix = '';
 let submittedCredential = '';
+const originalReleaseEnvironment = {
+  WMPC_GIFT_CARD_TRADING_ENABLED: process.env.WMPC_GIFT_CARD_TRADING_ENABLED,
+  WMPC_GIFT_CARD_TRADING_AUTHORIZATION_APPROVAL_ID: process.env.WMPC_GIFT_CARD_TRADING_AUTHORIZATION_APPROVAL_ID,
+  WMPC_GIFT_CARD_TRADING_SETTLEMENT_APPROVAL_ID: process.env.WMPC_GIFT_CARD_TRADING_SETTLEMENT_APPROVAL_ID,
+};
 
 async function listenMockProvider() {
   server = createServer(async (req, res) => {
@@ -113,6 +118,9 @@ async function clearFixtures() {
 
 describeDb('Third-party gift-card trade: quote → provider → signed settlement → WMPC ledger', () => {
   beforeAllDb(async () => {
+    process.env.WMPC_GIFT_CARD_TRADING_ENABLED = 'true';
+    process.env.WMPC_GIFT_CARD_TRADING_AUTHORIZATION_APPROVAL_ID = 'test-only-provider-authorization-approval';
+    process.env.WMPC_GIFT_CARD_TRADING_SETTLEMENT_APPROVAL_ID = 'test-only-provider-settlement-approval';
     process.env.SECRETS_MASTER_KEY = 'test-secrets-master-key-not-for-production';
     await listenMockProvider();
     const tag = uniq();
@@ -160,6 +168,10 @@ describeDb('Third-party gift-card trade: quote → provider → signed settlemen
   afterAllDb(async () => {
     await clearFixtures();
     if (server) await new Promise<void>((resolve, reject) => server!.close((error) => error ? reject(error) : resolve()));
+    for (const [key, value] of Object.entries(originalReleaseEnvironment)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
     delete process.env.SECRETS_MASTER_KEY;
     delete process.env.PAYSTACK_SECRET_KEY;
     delete process.env.PAYSTACK_API_BASE_URL;
