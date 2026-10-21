@@ -127,7 +127,7 @@ export function ChristmasHero({ config, loading = false }: { config?: ChristmasH
         <div className="absolute inset-0 bg-gradient-to-r from-[#04170a]/95 via-[#07240f]/72 to-transparent" />
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_78%_28%,rgba(255,196,84,0.30),transparent_58%)]" aria-hidden="true" />
 
-        <div className="relative z-10 flex min-h-[18rem] flex-1 flex-col justify-center px-6 pb-12 pr-14 pt-10 sm:min-h-[22rem] sm:px-10 sm:pr-16 sm:py-10 lg:px-14">
+        <div className="relative z-10 flex min-h-[18rem] flex-1 flex-col justify-center px-6 pb-6 pr-14 pt-10 sm:min-h-[22rem] sm:px-10 sm:pr-16 sm:py-10 lg:px-14">
           <div className="min-w-0 max-w-full sm:max-w-xl">
             <p className="inline-flex max-w-full items-center gap-2 break-words rounded-full bg-white/10 px-3 py-1 text-[9px] font-black uppercase tracking-[0.22em] text-amber-200 ring-1 ring-amber-300/30 backdrop-blur">
               {slide.eyebrow || 'WMPC CHRISTMAS'}
@@ -146,7 +146,7 @@ export function ChristmasHero({ config, loading = false }: { config?: ChristmasH
             <div className="mt-7 flex flex-wrap gap-3">
               <Link
                 href={slide.ctaUrl || '/products?deals=1'}
-                className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-[#c1121f] to-[#9b0f1c] px-7 py-3.5 text-sm font-black text-white shadow-xl ring-1 ring-amber-300/30 transition hover:-translate-y-0.5 hover:shadow-2xl"
+                className="inline-flex max-w-full items-center gap-2 rounded-2xl bg-gradient-to-r from-[#c1121f] to-[#9b0f1c] px-7 py-3.5 text-sm font-black text-white shadow-xl ring-1 ring-amber-300/30 transition hover:-translate-y-0.5 hover:shadow-2xl"
               >
                 {slide.ctaText || 'Shop Christmas Deals'}<MarketplaceIcon name="arrowRight" className="h-4 w-4" />
               </Link>
@@ -170,7 +170,7 @@ export function ChristmasHero({ config, loading = false }: { config?: ChristmasH
                 {paused ? <MarketplaceIcon name="play" className="h-3.5 w-3.5" /> : <span className="flex gap-0.5" aria-hidden="true"><span className="h-2.5 w-0.5 rounded bg-white" /><span className="h-2.5 w-0.5 rounded bg-white" /></span>}
               </button>
             </div>
-            <div className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 gap-2">
+            <div className="relative z-10 flex items-center justify-center gap-2 px-4 pb-4 pt-1">
               {slides.map((_, dot) => (
                 <button key={dot} onClick={() => setIndex(dot)} aria-label={`Show campaign ${dot + 1}`} aria-current={dot === index ? 'true' : undefined} className={`h-1.5 rounded-full transition-all ${dot === index ? 'w-7 bg-amber-300' : 'w-1.5 bg-white/50 hover:bg-white/80'}`} />
               ))}
