@@ -74,7 +74,7 @@ export default function GiftCardsPage() {
       <CapabilityWorkspaceGate workspace={<GiftCardPlatformManager />} />
 
       <section className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-2xl border border-[#9CA3AF] bg-[#C0C0C0] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_52%,#A8B0BA_100%)] p-6 text-[#1F2937]">
+        <div className="rounded-2xl border border-[#9CA3AF] wmpc-metallic-silver p-6 text-[#1F2937]">
           <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#374151]">Global brands</p>
           <h2 className="mt-2 text-xl font-extrabold">Gift cards from around the world</h2>
           <p className="mt-2 max-w-md text-xs leading-5 text-[#4B5563]">

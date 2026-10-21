@@ -94,7 +94,7 @@ function Countdown({ to }: { to: string }) {
 }
 
 function HeroSkeleton() {
-  return <section aria-label="Loading promotions" className="relative h-[300px] overflow-hidden rounded-2xl border border-[#9CA3AF] bg-[#C0C0C0] sm:h-[360px] lg:h-[420px]"><div className="absolute inset-0 animate-pulse bg-gradient-to-r from-[#F1F5F9] via-[#E5E7EB] to-[#A8B0BA]" /><div className="relative z-10 flex h-full flex-col justify-center gap-4 px-8 sm:px-14"><div className="h-3 w-40 animate-pulse rounded bg-white/20" /><div className="h-10 w-96 max-w-full animate-pulse rounded bg-white/20" /><div className="h-3 w-72 max-w-full animate-pulse rounded bg-white/15" /><div className="mt-2 flex gap-3"><div className="h-10 w-28 animate-pulse rounded-xl bg-white/25" /><div className="h-10 w-28 animate-pulse rounded-xl bg-white/15" /></div></div></section>;
+  return <section aria-label="Loading promotions" className="relative h-[300px] overflow-hidden rounded-2xl border border-[#9CA3AF] wmpc-metallic-silver sm:h-[360px] lg:h-[420px]"><div className="absolute inset-0 animate-pulse bg-gradient-to-r from-[#F1F5F9] via-[#E5E7EB] to-[#A8B0BA]" /><div className="relative z-10 flex h-full flex-col justify-center gap-4 px-8 sm:px-14"><div className="h-3 w-40 animate-pulse rounded bg-white/20" /><div className="h-10 w-96 max-w-full animate-pulse rounded bg-white/20" /><div className="h-3 w-72 max-w-full animate-pulse rounded bg-white/15" /><div className="mt-2 flex gap-3"><div className="h-10 w-28 animate-pulse rounded-xl bg-white/25" /><div className="h-10 w-28 animate-pulse rounded-xl bg-white/15" /></div></div></section>;
 }
 
 export function EnterpriseHero({ config, loading = false }: { config?: EnterpriseHeroConfig; loading?: boolean }) {
@@ -112,7 +112,7 @@ export function EnterpriseHero({ config, loading = false }: { config?: Enterpris
   const slide = slides[index];
 
   return (
-    <section className="relative flex flex-col overflow-hidden rounded-2xl border border-[#9CA3AF] bg-[#C0C0C0] shadow-lg" aria-roledescription="carousel" aria-label="Marketplace campaigns">
+    <section className="relative flex flex-col overflow-hidden rounded-2xl border border-[#9CA3AF] wmpc-metallic-silver shadow-lg" aria-roledescription="carousel" aria-label="Marketplace campaigns">
       <Image src={slide.image} alt={`${slide.heading} — featured products from trusted WMPC sellers`} fill priority sizes="(max-width: 1024px) 100vw, 94vw" className="object-cover object-center" />
       <div className="absolute inset-0 bg-gradient-to-r from-[#E5E7EB]/95 via-[#C0C0C0]/80 to-[#C0C0C0]/25" />
       <div className="relative z-10 flex min-h-[280px] flex-1 flex-col justify-center px-6 pb-14 pr-16 pt-10 sm:px-12 sm:py-14 sm:pr-16 lg:px-16">
@@ -148,7 +148,7 @@ export function QuickCategories({ categories, loading = false }: { categories: H
       ) : categories.length ? (
         <div className="flex snap-x gap-1 overflow-x-auto pb-1">{categories.slice(0, 14).map(category => (
           <Link key={category.id} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} className="group flex shrink-0 snap-start flex-col items-center gap-1.5 rounded-xl px-2.5 py-2 text-center transition hover:bg-[#E5E7EB]">
-            <span className="flex h-12 w-12 items-center justify-center rounded-full border border-[#A8B0BA] bg-[linear-gradient(135deg,#F1F5F9_0%,#E5E7EB_55%,#C0C0C0_100%)] text-2xl transition group-hover:ring-2 group-hover:ring-slate-400">{category.icon || '◈'}</span>
+            <span className="flex h-12 w-12 items-center justify-center rounded-full border border-[#A8B0BA] wmpc-metallic-silver text-2xl transition group-hover:ring-2 group-hover:ring-slate-400">{category.icon || '◈'}</span>
             <span className="max-w-20 truncate text-[10px] font-semibold text-slate-700 group-hover:text-primary-700">{category.name}</span>
           </Link>
         ))}</div>

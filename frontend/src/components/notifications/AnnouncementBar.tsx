@@ -46,7 +46,7 @@ function priorityClasses(priority: string, type: string) {
   // buttons. Keep the orange brand palette available for actions while using
   // the same accessible silver treatment as the page heroes here.
   if (type === 'PROMOTIONAL' || type === 'VENDOR_PROMOTION' || type === 'FEATURE_UPDATE') {
-    return 'border-b border-[#9CA3AF] bg-[#C0C0C0] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_52%,#A8B0BA_100%)] text-[#1F2937]';
+    return 'border-b border-[#9CA3AF] wmpc-metallic-silver text-[#1F2937]';
   }
   return 'bg-gray-900 text-white';
 }

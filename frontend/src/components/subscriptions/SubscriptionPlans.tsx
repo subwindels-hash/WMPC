@@ -24,7 +24,7 @@ export default function SubscriptionPlans() {
     <div className="space-y-8">
       {/* Active subscription */}
       {mine && (
-        <div className="rounded-2xl border border-[#9CA3AF] bg-[#C0C0C0] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_52%,#A8B0BA_100%)] p-6 text-[#1F2937]">
+        <div className="rounded-2xl border border-[#9CA3AF] wmpc-metallic-silver p-6 text-[#1F2937]">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <h2 className="text-xl font-bold">{mine.plan?.name}</h2>

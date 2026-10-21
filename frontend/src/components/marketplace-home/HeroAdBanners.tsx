@@ -40,7 +40,7 @@ function AdCard({ ad }: { ad: HeroAd }) {
   return (
     <Link
       href={ad.href}
-      className={`group relative flex h-full min-h-[150px] w-full flex-col justify-between overflow-hidden rounded-xl ${silver ? 'border border-[#9CA3AF] bg-[#C0C0C0] text-[#1F2937]' : 'bg-slate-900 text-white'} p-4 shadow-md transition hover:-translate-y-0.5 hover:shadow-lg sm:min-h-[164px] md:min-h-0 md:flex-1`}
+      className={`group relative flex h-full min-h-[150px] w-full flex-col justify-between overflow-hidden rounded-xl ${silver ? 'border border-[#9CA3AF] wmpc-metallic-silver text-[#1F2937]' : 'bg-slate-900 text-white'} p-4 shadow-md transition hover:-translate-y-0.5 hover:shadow-lg sm:min-h-[164px] md:min-h-0 md:flex-1`}
     >
       <Image
         src={ad.image}

@@ -74,7 +74,7 @@ export function DigitalMarketplace({ loading }: { loading: boolean }) {
     ['🎵', 'Music', '/search?q=music'], ['⭐', 'Subscriptions', '/subscriptions'], ['💼', 'Freelance Services', '/services'],
   ];
   return (
-    <section aria-label="Digital products and services" className="overflow-hidden rounded-2xl border border-[#9CA3AF] bg-[#C0C0C0] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_52%,#A8B0BA_100%)] p-5 text-[#1F2937] shadow-lg sm:p-6">
+    <section aria-label="Digital products and services" className="overflow-hidden rounded-2xl border border-[#9CA3AF] wmpc-metallic-silver p-5 text-[#1F2937] shadow-lg sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-black tracking-tight">Digital Products &amp; Services</h2>
@@ -113,7 +113,7 @@ export function FeaturedVendors({ banners, loading }: { banners: EnterpriseBanne
       ) : banners.length ? (
         <div className="grid gap-3 sm:grid-cols-2">
           {banners.slice(0, 2).map((banner, index) => (
-            <Link key={banner.id} href={banner.href} className="group relative overflow-hidden rounded-2xl border border-[#9CA3AF] bg-[#C0C0C0] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_52%,#A8B0BA_100%)] p-5 text-[#1F2937] shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg">
+            <Link key={banner.id} href={banner.href} className="group relative overflow-hidden rounded-2xl border border-[#9CA3AF] wmpc-metallic-silver p-5 text-[#1F2937] shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg">
               <span className="absolute -right-6 -top-6 text-8xl text-white/10 transition group-hover:scale-110">{index === 0 ? '🏪' : '🎉'}</span>
               <span className="rounded-full bg-white/75 px-2 py-0.5 text-[8px] font-black uppercase tracking-widest text-[#1F2937] ring-1 ring-slate-400/60 backdrop-blur">Sponsored</span>
               <h3 className="mt-2 max-w-[75%] text-sm font-extrabold leading-snug">{banner.title}</h3>
@@ -129,7 +129,7 @@ export function FeaturedVendors({ banners, loading }: { banners: EnterpriseBanne
 
 export function GiftCardSection() {
   return (
-    <section aria-label="Gift cards" className="relative overflow-hidden rounded-2xl border border-[#9CA3AF] bg-[#C0C0C0] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_52%,#A8B0BA_100%)] p-6 text-[#1F2937] shadow-lg sm:p-8">
+    <section aria-label="Gift cards" className="relative overflow-hidden rounded-2xl border border-[#9CA3AF] wmpc-metallic-silver p-6 text-[#1F2937] shadow-lg sm:p-8">
       <div className="relative z-10 max-w-lg">
         <p className="text-[9px] font-black uppercase tracking-[0.25em] text-[#374151]">WMPC Gift Cards</p>
         <h2 className="mt-2 text-2xl font-black leading-tight sm:text-3xl">Give Something They&apos;ll Love.</h2>

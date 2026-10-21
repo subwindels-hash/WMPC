@@ -31,7 +31,7 @@ export default function TrackOrderPage() {
 
   return (
     <main className="bg-slate-50 text-slate-900">
-      <section className="border-b border-[#9CA3AF] bg-[#C0C0C0] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_52%,#A8B0BA_100%)] text-[#1F2937]">
+      <section className="border-b border-[#9CA3AF] wmpc-metallic-silver text-[#1F2937]">
         <div className="mx-auto max-w-3xl px-4 py-14 sm:px-6">
           <p className="text-[11px] font-black uppercase tracking-[0.22em] text-[#374151]">Orders</p>
           <h1 className="mt-3 text-3xl font-black sm:text-4xl">Track your order</h1>

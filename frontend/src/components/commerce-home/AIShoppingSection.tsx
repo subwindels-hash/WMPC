@@ -47,7 +47,7 @@ export function AIShoppingSection({ products }: { products: Product[] }) {
   const toggle = (id: number) => setCompareIds(prev => (prev.includes(id) ? prev.filter(value => value !== id) : prev.length < 3 ? [...prev, id] : prev));
 
   return (
-    <section aria-label="AI shopping" className="overflow-hidden rounded-2xl border border-[#9CA3AF] bg-[#C0C0C0] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_52%,#A8B0BA_100%)] p-5 text-[#1F2937] shadow-lg sm:p-7">
+    <section aria-label="AI shopping" className="overflow-hidden rounded-2xl border border-[#9CA3AF] wmpc-metallic-silver p-5 text-[#1F2937] shadow-lg sm:p-7">
       <div className="grid gap-6 lg:grid-cols-2">
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white/75 px-3 py-1 text-[9px] font-black uppercase tracking-widest ring-1 ring-slate-400/60 backdrop-blur">✨ Windels AI</span>

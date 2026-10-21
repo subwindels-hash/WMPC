@@ -64,7 +64,7 @@ function toSlides(config?: MarketplaceHomepageConfig['hero']): HeroSlide[] {
 }
 
 function HeroSkeleton() {
-  return <section aria-label="Loading marketplace promotions" className="relative flex flex-col overflow-hidden rounded-xl border border-[#9CA3AF] bg-[#C0C0C0] shadow-lg sm:min-h-[clamp(240px,40vh,340px)]"><div className="absolute inset-0 animate-pulse bg-gradient-to-r from-[#F1F5F9] via-[#E5E7EB] to-[#A8B0BA]" /><div className="relative z-10 flex min-h-[240px] flex-1 flex-col justify-center gap-4 px-6 sm:px-10"><div className="h-3 w-24 animate-pulse rounded bg-white/20" /><div className="h-8 w-64 max-w-full animate-pulse rounded bg-white/20 sm:h-10 sm:w-80" /><div className="h-3 w-48 animate-pulse rounded bg-white/15" /><div className="h-9 w-28 animate-pulse rounded-lg bg-white/25" /></div><div className="relative z-10 flex items-center justify-center gap-4 border-t border-white/10 bg-black/30 px-4 py-2.5"><div className="h-9 w-9 animate-pulse rounded-full bg-white/15" /><div className="h-1.5 w-16 animate-pulse rounded-full bg-white/15" /><div className="h-9 w-9 animate-pulse rounded-full bg-white/15" /></div></section>;
+  return <section aria-label="Loading marketplace promotions" className="relative flex flex-col overflow-hidden rounded-xl border border-[#9CA3AF] wmpc-metallic-silver shadow-lg sm:min-h-[clamp(240px,40vh,340px)]"><div className="absolute inset-0 animate-pulse bg-gradient-to-r from-[#F1F5F9] via-[#E5E7EB] to-[#A8B0BA]" /><div className="relative z-10 flex min-h-[240px] flex-1 flex-col justify-center gap-4 px-6 sm:px-10"><div className="h-3 w-24 animate-pulse rounded bg-white/20" /><div className="h-8 w-64 max-w-full animate-pulse rounded bg-white/20 sm:h-10 sm:w-80" /><div className="h-3 w-48 animate-pulse rounded bg-white/15" /><div className="h-9 w-28 animate-pulse rounded-lg bg-white/25" /></div><div className="relative z-10 flex items-center justify-center gap-4 border-t border-white/10 bg-black/30 px-4 py-2.5"><div className="h-9 w-9 animate-pulse rounded-full bg-white/15" /><div className="h-1.5 w-16 animate-pulse rounded-full bg-white/15" /><div className="h-9 w-9 animate-pulse rounded-full bg-white/15" /></div></section>;
 }
 
 export function HeroCarousel({ config, loading = false }: { config?: MarketplaceHomepageConfig['hero']; loading?: boolean }) {
@@ -82,7 +82,7 @@ export function HeroCarousel({ config, loading = false }: { config?: Marketplace
   const previous = () => setIndex(value => (value - 1 + slides.length) % slides.length);
   const next = () => setIndex(value => (value + 1) % slides.length);
 
-  return <section className="relative flex min-h-[312px] flex-col overflow-hidden rounded-xl border border-[#9CA3AF] bg-[#C0C0C0] shadow-lg sm:min-h-[clamp(240px,40vh,340px)] md:h-full" aria-roledescription="carousel" aria-label="Marketplace promotions">
+  return <section className="relative flex min-h-[312px] flex-col overflow-hidden rounded-xl border border-[#9CA3AF] wmpc-metallic-silver shadow-lg sm:min-h-[clamp(240px,40vh,340px)] md:h-full" aria-roledescription="carousel" aria-label="Marketplace promotions">
     <Image src={slide.image} alt={`${slide.heading.replace('\n', ' ')} — featured products on purple illuminated platforms`} fill priority sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 48vw" className="object-cover object-center"/>
     <div className="absolute inset-0 bg-gradient-to-r from-[#E5E7EB]/95 via-[#C0C0C0]/80 to-[#C0C0C0]/25 sm:to-transparent"/>
     <div className="relative z-10 flex flex-1 flex-col sm:flex-row">

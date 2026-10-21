@@ -55,7 +55,7 @@ export default function FoodVendorCard({ vendor }: { vendor: FoodVendor }) {
       aria-label={`${vendor.name} food vendor`}
       className="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-lg"
     >
-      <div className="relative h-20 border-b border-[#A8B0BA] bg-[linear-gradient(135deg,#F1F5F9_0%,#E5E7EB_55%,#C0C0C0_100%)]">
+      <div className="relative h-20 border-b border-[#A8B0BA] wmpc-metallic-silver">
         <span
           className={`absolute left-3 top-3 inline-flex items-center gap-1 rounded-full px-2 py-1 text-[9px] font-black ${
             vendor.isOpen ? 'bg-emerald-600 text-white' : 'bg-slate-700 text-white'
@@ -73,7 +73,7 @@ export default function FoodVendorCard({ vendor }: { vendor: FoodVendor }) {
       </div>
 
       <div className="flex flex-1 flex-col px-4 pb-4">
-        <div className="-mt-6 flex items-end justify-between gap-2">
+        <div className="relative z-10 -mt-6 flex items-end justify-between gap-2">
           <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-2 border-white bg-slate-900 text-[11px] font-black text-white shadow">
             {vendor.logo ? (
               <Image src={vendor.logo} alt="" width={48} height={48} className="h-full w-full object-cover" />

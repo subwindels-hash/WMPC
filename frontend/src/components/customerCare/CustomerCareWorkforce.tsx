@@ -146,7 +146,7 @@ export default function CustomerCareWorkforce() {
               Ask about an order, payment, return, gift card or selling on WMPC. Everything is answered in one continuous
               conversation.
             </p>
-            <button type="button" onClick={startConversation} disabled={busy} className="mt-4 rounded-lg border border-[#9CA3AF] bg-[#C0C0C0] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_55%,#B0B6BF_100%)] px-5 py-2.5 text-xs font-bold text-[#131A22] hover:brightness-95 disabled:opacity-60">
+            <button type="button" onClick={startConversation} disabled={busy} className="mt-4 rounded-lg border border-[#9CA3AF] wmpc-metallic-silver px-5 py-2.5 text-xs font-bold text-[#131A22] hover:brightness-95 disabled:opacity-60">
               {busy ? 'Connecting…' : 'Start a conversation'}
             </button>
           </div>
@@ -177,7 +177,7 @@ export default function CustomerCareWorkforce() {
                 placeholder="Type your message…"
                 className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#37475A]"
               />
-              <button type="submit" disabled={busy || !message.trim()} className="rounded-lg border border-[#9CA3AF] bg-[#C0C0C0] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_55%,#B0B6BF_100%)] px-4 py-2 text-xs font-bold text-[#131A22] hover:brightness-95 disabled:opacity-50">Send</button>
+              <button type="submit" disabled={busy || !message.trim()} className="rounded-lg border border-[#9CA3AF] wmpc-metallic-silver px-4 py-2 text-xs font-bold text-[#131A22] hover:brightness-95 disabled:opacity-50">Send</button>
             </form>
 
             <div className="mt-3 flex flex-wrap gap-1.5">

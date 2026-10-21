@@ -108,7 +108,7 @@ function StoreCard({ store }: { store: EnterpriseStore }) {
   }
   return (
     <div className="group min-w-[220px] snap-start overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
-      <div className="flex h-16 items-center justify-center border-b border-[#9CA3AF] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_52%,#A8B0BA_100%)]">
+      <div className="flex h-16 items-center justify-center border-b border-[#9CA3AF] wmpc-metallic-silver">
         <span className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl border-2 border-white bg-[#232F3E] text-sm font-black text-white shadow">{store.logo ? <img src={store.logo} alt="" className="h-full w-full object-cover" /> : store.initials}</span>
       </div>
       <div className="p-3 text-center">

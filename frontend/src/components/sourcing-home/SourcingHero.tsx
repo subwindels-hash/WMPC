@@ -134,7 +134,7 @@ export function SourcingCarousel({ config, loading = false }: { config?: Sourcin
 
   return (
     <section
-      className="relative flex flex-col overflow-hidden rounded-xl border border-[#9CA3AF] bg-[#C0C0C0] shadow-lg"
+      className="relative flex flex-col overflow-hidden rounded-xl border border-[#9CA3AF] wmpc-metallic-silver shadow-lg"
       aria-roledescription="carousel"
       aria-label="Marketplace campaigns"
       onMouseEnter={() => setPaused(true)}
@@ -185,7 +185,7 @@ export function AccountPanel({ walletBalance }: { walletBalance: number | null }
         </>
       ) : (
         <div className="flex flex-1 flex-col justify-center text-center">
-          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-[#A8B0BA] bg-[linear-gradient(135deg,#F1F5F9_0%,#E5E7EB_55%,#C0C0C0_100%)] text-2xl">👋</span>
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-[#A8B0BA] wmpc-metallic-silver text-2xl">👋</span>
           <h2 className="mt-3 text-sm font-extrabold text-slate-900">Welcome to Windels Marketplace Community</h2>
           <p className="mt-1 text-[10px] text-slate-500">Sign in to get personalized recommendations and exclusive deals.</p>
           <div className="mt-4 space-y-2">
@@ -236,7 +236,7 @@ export function QuickServices() {
 
 export function PromoBannerStrip() {
   return (
-    <section aria-label="Marketplace promotion" className="relative overflow-hidden rounded-2xl border border-[#9CA3AF] bg-[#C0C0C0] bg-[linear-gradient(135deg,#E5E7EB_0%,#C0C0C0_52%,#A8B0BA_100%)] px-5 py-6 text-[#1F2937] shadow-lg sm:px-8">
+    <section aria-label="Marketplace promotion" className="relative overflow-hidden rounded-2xl border border-[#9CA3AF] wmpc-metallic-silver px-5 py-6 text-[#1F2937] shadow-lg sm:px-8">
       <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-[9px] font-black uppercase tracking-[0.25em] text-[#374151]">Weekend Sale · Back to School · Vendor Festival</p>
