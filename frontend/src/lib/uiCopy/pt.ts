@@ -226,6 +226,7 @@ Affiliate programme\tPrograma de afiliados
 Partners\tParceiros
 App store\tLoja de aplicações
 Developer platform\tPlataforma para programadores
+API Documentation\tDocumentação da API
 Theme studio\tEstúdio de temas
 Integration marketplace\tMercado de integrações
 AI agent marketplace\tMercado de agentes de IA
@@ -250,6 +251,7 @@ Guides & documents\tGuias e documentos
 Knowledge base\tBase de conhecimento
 Digital identity\tIdentidade digital
 Help centre\tCentro de ajuda
+Help Center\tCentro de ajuda
 FAQs\tPerguntas frequentes
 Shipping & delivery\tEnvio e entrega
 Returns & refunds\tDevoluções e reembolsos

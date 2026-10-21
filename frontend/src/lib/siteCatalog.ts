@@ -100,7 +100,8 @@ export const SITE_PAGES: SitePage[] = [
   { href: '/affiliate', label: 'Affiliate programme', group: 'Sell & Grow', description: 'Earn commissions by recommending WMPC products, stores and services.', menu: true },
   { href: '/partners', label: 'Partners', group: 'Sell & Grow', description: 'Technology, payment, logistics and enterprise partners building with WMPC.', menu: true },
   { href: '/app-store', label: 'App store', group: 'Sell & Grow', description: 'Discover apps, extensions and integrations that extend the WMPC marketplace.', menu: true },
-  { href: '/developer', label: 'Developer platform', group: 'Sell & Grow', description: 'APIs, SDKs, webhooks and headless commerce tools for building on WMPC.', menu: true },
+  { href: '/developer', label: 'Developer platform', group: 'Sell & Grow', description: 'Reviewed REST v1 API documentation and account-owned key management.', menu: true },
+  { href: '/developer/api', label: 'API Documentation', group: 'Sell & Grow', description: 'Reviewed REST v1 endpoints, authentication, schemas and integration examples.' },
   { href: '/theme-studio', label: 'Theme studio', group: 'Sell & Grow', description: 'Customise storefront themes, sections and brand experiences for your store.', menu: true },
   { href: '/integration-marketplace', label: 'Integration marketplace', group: 'Sell & Grow', description: 'Connect WMPC with the business tools your team already uses.', menu: true },
   { href: '/agent-marketplace', label: 'AI agent marketplace', group: 'Sell & Grow', description: 'Install verified AI agents and extensions for commerce, support and operations.', menu: true },
@@ -129,8 +130,6 @@ export const SITE_PAGES: SitePage[] = [
   { href: '/ai-commerce-assistant', label: 'AI commerce assistant', group: 'Platform', description: 'Conversational commerce grounded in verified orders, products and policies.', menu: true },
   { href: '/ai-models', label: 'AI models', group: 'Platform', description: 'Model management, evaluation and governance for WMPC AI services.', menu: true },
   { href: '/marketplace-governance', label: 'Marketplace governance', group: 'Platform', description: 'Listing standards, enforcement and marketplace policy governance.', menu: true },
-  { href: '/docs', label: 'Documentation', group: 'Platform', description: 'Platform, API, integration and operations documentation for WMPC.', menu: true },
-  { href: '/documentation', label: 'Guides & documents', group: 'Platform', description: 'Guides, handbooks and policy documents for buyers, sellers and developers on WMPC.', menu: true },
   { href: '/learning-kb', label: 'Knowledge base', group: 'Platform', description: 'Guides, playbooks and self-service help for merchants and customers.', menu: true },
   { href: '/digital-identity', label: 'Digital identity', group: 'Platform', description: 'Portable digital credentials and identity infrastructure for the marketplace.', menu: true },
   { href: '/data-platform', label: 'Data platform', group: 'Platform', description: 'Analytics, data pipelines and governed data products across WMPC.', menu: false },
@@ -197,7 +196,7 @@ export const SITE_PAGES: SitePage[] = [
   { href: '/vendor/onboarding', label: 'Vendor onboarding', group: 'Platform', description: 'Complete store setup, verification and payout onboarding.', menu: false, authOnly: true },
 
   // ── Help & Legal ───────────────────────────────────────────────────────
-  { href: '/help', label: 'Help centre', group: 'Help & Legal', description: 'Answers, guides and support for shopping, selling and account questions.', menu: true, featured: true },
+  { href: '/help', label: 'Help Center', group: 'Help & Legal', description: 'Searchable guides for shopping, selling, payments, delivery and account help.', menu: true, featured: true },
   { href: '/faq', label: 'FAQs', group: 'Help & Legal', description: 'Quick answers to the questions buyers and sellers ask most.', menu: true },
   { href: '/track-order', label: 'Track order', group: 'Help & Legal', description: 'Follow every order from payment to doorstep with live tracking.', menu: true, featured: true },
   { href: '/shipping', label: 'Shipping & delivery', group: 'Help & Legal', description: 'Delivery times, shipping partners, tracking and international delivery.', menu: true },

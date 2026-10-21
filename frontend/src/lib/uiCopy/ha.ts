@@ -226,6 +226,7 @@ Affiliate programme\tShirin haɗin gwiwa
 Partners\tAbokan hulɗa
 App store\tShagon manhaja
 Developer platform\tDandalin masu haɓakawa
+API Documentation\tTakardun API
 Theme studio\tƊakin jigo
 Integration marketplace\tKasuwar haɗaɗɗiya
 AI agent marketplace\tKasuwar wakilan AI
@@ -250,6 +251,7 @@ Guides & documents\tJagorori & takardu
 Knowledge base\tTushen ilimi
 Digital identity\tAinihin dijital
 Help centre\tCibiyar taimako
+Help Center\tCibiyar taimako
 FAQs\tTambayoyin da ake yawan yi
 Shipping & delivery\tAikawa da isarwa
 Returns & refunds\tMayarwa da kuɗin da aka biya

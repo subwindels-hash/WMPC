@@ -11,8 +11,24 @@
  *                            any static host — zero network, zero runtime
  *                            dependencies)
  *   docs/portal/index.json   machine-readable catalog (sections, entries,
- *                            headings, excerpts, rendered HTML) — also used
- *                            by the frontend `/docs` pages
+ *                            headings, excerpts, rendered HTML) — consumed by
+ *                            the internal documentation seed
+ *                            (`scripts/seed-documentation-portal.ts`), whose
+ *                            API is admin-only
+ *
+ * INTERNAL ONLY — THIS IS NOT A WEBSITE ARTIFACT.
+ *
+ * The portal is built from every committed markdown file, so it necessarily
+ * contains internal engineering records: build reports, session trackers,
+ * audits, internal specifications, operations runbooks, the SBOM and the
+ * STRIDE threat model. Ordinary shoppers and vendors must never see it.
+ *
+ * It previously also wrote `frontend/src/lib/docs-catalog.json`, which fed
+ * public `/docs` pages — that published the entire internal build history on
+ * the marketplace. The public surface has been removed and replaced by the
+ * hand-authored Help Center (`frontend/src/lib/helpCenter.ts`); `/docs` and
+ * `/documentation` now redirect to `/help`. Do not reintroduce a website
+ * artifact here without an explicit access decision.
  *
  * Everything is derived from committed files; nothing is invented. Output is
  * deterministic (no timestamps) so `--check` is byte-stable.
@@ -33,7 +49,7 @@ const BACKEND = path.resolve(__dirname, '..');
 const PORTAL_DIR = path.join(REPO, 'docs', 'portal');
 const OUT_HTML = path.join(PORTAL_DIR, 'index.html');
 const OUT_JSON = path.join(PORTAL_DIR, 'index.json');
-const FRONTEND_JSON = path.join(REPO, 'frontend', 'src', 'lib', 'docs-catalog.json');
+// No frontend artifact is written. See the INTERNAL ONLY note above.
 
 /* ------------------------------------------------------------------ *
  * 1. Collect markdown sources (deterministic order: sorted by path).
@@ -112,18 +128,34 @@ const SECTIONS = [
  * 3. Generated artifacts catalogue (non-markdown, metadata only).
  * ------------------------------------------------------------------ */
 const ARTIFACTS = [
-  { name: 'OpenAPI 3.1 (REST surface)', path: 'backend/docs/windels-platform.openapi.yaml', description: '1,184 paths / 1,548 operations derived from the Express router tree (openapi:check).' },
-  { name: 'GraphQL schema (SDL)', path: 'backend/docs/windels-platform.graphql', description: '700 model types · 73 enums · 676 Query + 872 Mutation fields (graphql:check).' },
+  { name: 'OpenAPI 3.1 (REST surface)', path: 'backend/docs/windels-platform.openapi.yaml', description: 'Internal route inventory derived from the Express router tree (openapi:check); not a public integration contract.' },
+  { name: 'Public reviewed REST v1 reference', path: 'frontend/src/lib/public-api-reference.json', description: 'Explicitly reviewed subset with OpenAPI validation, synthetic example checks and source fingerprints (api-reference:check).' },
+  { name: 'GraphQL schema (SDL)', path: 'backend/docs/windels-platform.graphql', description: 'Internal SDL derived from the Prisma model inventory (graphql:check).' },
   { name: 'AsyncAPI 3.0 (events)', path: 'backend/docs/asyncapi.yaml', description: '22 message types over the event bus (events:check).' },
   { name: 'Event catalog', path: 'backend/docs/event-catalog.md', description: 'Event types, consumers, envelope/retry/DLQ semantics.' },
   { name: 'ER / C4 / DDD / sequence diagrams', path: 'backend/docs/diagrams/', description: 'er.puml + er.mmd, domain-map.puml, context.puml, sequence-checkout.puml (diagrams:check).' },
-  { name: 'SBOM (CycloneDX 1.5)', path: 'backend/docs/sbom/wmpc-sbom.json', description: '2,657 components across backend/frontend/mobile/component-library (sbom:check).' },
+  { name: 'SBOM (CycloneDX 1.5)', path: 'backend/docs/sbom/wmpc-sbom.json', description: 'Dependency inventory derived from workspace lockfiles (sbom:check).' },
   { name: 'Threat model / STRIDE', path: 'docs/security/threat-model.md', description: 'STRIDE per component + attack trees; residual risks marked PENDING.' },
   { name: 'Design tokens (W3C)', path: 'frontend/tokens/design-tokens.json', description: 'Design system tokens + --wmpc-* CSS variables (tokens:check).' },
   { name: 'IaC (Docker / Terraform / Helm)', path: 'infra/', description: 'Dockerfiles, AWS Terraform root, Helm chart (infra:check).' },
   { name: 'CI/CD pipeline', path: '.github/workflows/ci.yml', description: '7-job workflow, 26+ gates; active on GitHub Actions.' },
-  { name: 'SDKs (5 languages)', path: 'sdk/', description: 'TypeScript/Python/PHP/Java/.NET clients, 1,548 operations each (sdk:check).' },
+  { name: 'SDKs (5 languages)', path: 'sdk/', description: 'Internal generated TypeScript/Python/PHP/Java/.NET clients (sdk:check); not a public SDK release promise.' },
 ];
+
+/* ------------------------------------------------------------------ *
+ * 3b. Scope: internal only.
+ *
+ * Every committed markdown file is included — that is the point of the
+ * portal. It therefore contains internal engineering records that must
+ * never reach a marketplace shopper or vendor: build reports, session
+ * trackers, audits, internal specifications (Parts I–XXII), operations
+ * runbooks and evidence, the SBOM, the STRIDE threat model, the IaC
+ * layout and the CI/CD pipeline definition.
+ *
+ * Nothing here is published to the website. The public help surface is
+ * `frontend/src/lib/helpCenter.ts` (served at /help), which is hand-authored
+ * and contains no internal documentation.
+ * ------------------------------------------------------------------ */
 
 /* ------------------------------------------------------------------ *
  * 4. Entry building.
@@ -391,7 +423,6 @@ function main() {
     for (const [rel, content] of [
       ['docs/portal/index.html', html],
       ['docs/portal/index.json', json],
-      ['frontend/src/lib/docs-catalog.json', json],
     ]) {
       const p = path.join(REPO, rel);
       if (!existsSync(p)) {
@@ -405,18 +436,17 @@ function main() {
       }
     }
     if (stale) process.exit(1);
-    console.log(`✅ CHECK PASSED — docs portal in sync (${model.stats.files} docs · ${model.stats.sections} sections · ${model.stats.artifacts} artifacts).`);
+    console.log(`✅ CHECK PASSED — docs portal in sync (${model.stats.files} docs · ${model.stats.sections} sections · ${model.stats.artifacts} artifacts). Internal only — nothing is published to the website.`);
     return;
   }
 
   mkdirSync(PORTAL_DIR, { recursive: true });
-  mkdirSync(path.dirname(FRONTEND_JSON), { recursive: true });
   writeFileSync(OUT_HTML, html);
   writeFileSync(OUT_JSON, json);
-  writeFileSync(FRONTEND_JSON, json);
   console.log(`✅ Wrote docs/portal/index.html (${(html.length / 1024).toFixed(0)} KB)`);
-  console.log(`✅ Wrote docs/portal/index.json + frontend/src/lib/docs-catalog.json (${(json.length / 1024).toFixed(0)} KB)`);
+  console.log(`✅ Wrote docs/portal/index.json (${(json.length / 1024).toFixed(0)} KB)`);
   console.log(`   ${model.stats.files} documents · ${model.stats.sections} sections · ${model.stats.artifacts} artifacts`);
+  console.log('   Scope: internal engineering portal. Not published to the website (see /help).');
 }
 
 main();

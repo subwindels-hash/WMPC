@@ -268,8 +268,6 @@ export const FOOTER_PAGE_SUBTITLES: Readonly<Record<string, string>> = {
   '/ai-commerce-assistant': 'Guided order & product help',
   '/ai-models': 'AI model governance',
   '/marketplace-governance': 'Listing & policy standards',
-  '/docs': 'API & developer guides',
-  '/documentation': 'Guides, handbooks & policies',
   '/learning-kb': 'Merchant & buyer playbooks',
   '/digital-identity': 'Portable verified credentials',
   '/data-platform': 'Analytics & data pipelines',

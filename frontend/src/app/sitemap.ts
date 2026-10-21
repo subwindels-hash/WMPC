@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { SITE_URL } from '@/lib/seo';
 import { PUBLIC_ROUTES } from '@/lib/publicRoutes';
+import { ALL_HELP_ARTICLES } from '@/lib/helpCenter';
 
 /**
  * Unified XML sitemap for SEO + AEO + GEO.
@@ -47,7 +48,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
 
   // Static routes — derived from the site catalog.
-  const staticRoutes: MetadataRoute.Sitemap = PUBLIC_ROUTES
+  const staticRoutes: MetadataRoute.Sitemap = [...PUBLIC_ROUTES, ...ALL_HELP_ARTICLES.map((article) => `/help/${article.slug}`)]
     .filter((r) => !r.startsWith('/backup') && !r.startsWith('/cms') && !r.startsWith('/secrets'))
     .map((route) => {
       const isHome = route === '/';

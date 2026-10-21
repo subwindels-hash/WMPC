@@ -230,7 +230,7 @@ tables, but no built portal":
   - `docs/portal/index.json` — machine-readable catalogue (8 sections, 73
     entries with title/source/headings/excerpt/rendered HTML, stats,
     source hash)
-  - `frontend/src/lib/docs-catalog.json` — same catalogue for the frontend
+  - (retired) no frontend catalogue — the portal was later made internal-only; public help is hand-authored in `frontend/src/lib/helpCenter.ts`
 - Frontend: `/docs` (sectioned index) + `/docs/[slug]` (SSG via
   `generateStaticParams`) — **typechecked and `next build`-verified**: 251
   static pages (was ~178), shared First Load **87.5 kB** (budget 250)

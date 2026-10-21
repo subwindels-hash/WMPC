@@ -227,6 +227,7 @@ Affiliate programme\t联盟计划
 Partners\t合作伙伴
 App store\t应用商店
 Developer platform\t开发者平台
+API Documentation\tAPI 文档
 Theme studio\t主题工作室
 Integration marketplace\t集成市场
 AI agent marketplace\tAI 代理市场
@@ -251,6 +252,7 @@ Guides & documents\t指南与文档
 Knowledge base\t知识库
 Digital identity\t数字身份
 Help centre\t帮助中心
+Help Center\t帮助中心
 FAQs\t常见问题
 Shipping & delivery\t配送与运输
 Returns & refunds\t退货与退款

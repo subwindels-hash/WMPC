@@ -226,6 +226,7 @@ Affiliate programme\tÈtò àjọṣepọ̀
 Partners\tÀwọn alábàáṣepọ̀
 App store\tṢọ́ọ̀bù àwọn áàpù
 Developer platform\tPẹpẹ àwọn olùgbéjáde
+API Documentation\tÌwé API
 Theme studio\tIlé-iṣẹ́ àwòrán àkọlé
 Integration marketplace\tỌjà àwọn ìsopọ̀
 AI agent marketplace\tỌjà àwọn aṣojú AI
@@ -250,6 +251,7 @@ Guides & documents\tÀwọn ìtọ́sọ́nà & ìwé
 Knowledge base\tÌpìlẹ̀ ìmọ̀
 Digital identity\tÌdánimọ̀ ẹ̀rọ
 Help centre\tIlé ìrànwọ́
+Help Center\tIlé ìrànwọ́
 FAQs\tÀwọn ìbéèrè tó wọ́pọ̀
 Shipping & delivery\tÌfiránṣẹ́ àti ìfijíṣẹ́
 Returns & refunds\tÌpadà àti ìdápadà owó
