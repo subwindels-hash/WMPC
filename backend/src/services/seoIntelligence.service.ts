@@ -146,7 +146,12 @@ export async function runSeoAudit() {
   try {
     const [productsNoDesc, productsNoImages, activeCount] = await Promise.all([
       prisma.product.count({ where: { status: 'ACTIVE', OR: [{ description: null }, { description: '' }] } }),
-      prisma.product.count({ where: { status: 'ACTIVE', OR: [{ images: null }, { images: { equals: [] } }] } }),
+      prisma.product.count({
+        where: {
+          status: 'ACTIVE',
+          OR: [{ images: { equals: Prisma.DbNull } }, { images: { equals: [] } }],
+        },
+      }),
       prisma.product.count({ where: { status: 'ACTIVE' } }),
     ]);
     return {

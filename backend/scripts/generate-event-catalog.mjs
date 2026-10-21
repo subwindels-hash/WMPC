@@ -316,7 +316,7 @@ function renderAsyncApi(ctx) {
   L.push('    description: BullMQ transport (async dispatch path; inline dispatch is the default)');
   L.push('channels:');
   L.push('  financialEvents:');
-  L.push(`    address: ${fin?.name ?? 'wmpc:financial-events'}`);
+  L.push(`    address: ${fin?.name ?? 'wmpc-financial-events'}`);
   L.push('    description: Durable financial domain event bus');
   L.push('    messages:');
   for (const t of types) {

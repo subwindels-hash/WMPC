@@ -274,7 +274,7 @@ export default function CommerceHeader({ data, onMenuOpen }: { data: { categorie
   const accountLinks: Array<[string, string]> = [
     ['My Account', '/profile'], ['My Orders', '/orders'], ['Wishlist', '/wishlist'], ['Saved Items', '/wishlist'],
     ['Addresses', '/profile'], ['Payment Methods', '/wallet'], ['Gift Cards', '/gift-cards'], ['Wallet', '/wallet'],
-    ['Subscriptions', '/subscriptions'], ['Notifications', '/notification-center'], ['Seller Dashboard', '/vendor'],
+    ['Plans & pricing', '/plans'], ['Subscriptions', '/subscriptions'], ['Notifications', '/notification-center'], ['Seller Dashboard', '/vendor'],
     ['Creator Dashboard', '/creator'], ['Settings', '/profile'], ['Help & Support', '/customer-care'],
   ];
 

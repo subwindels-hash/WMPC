@@ -99,7 +99,7 @@ export default function SearchBar() {
   }
 
   return (
-    <div className="relative flex-1 max-w-xl" ref={boxRef}>
+    <div className="relative w-full flex-1 max-w-xl" ref={boxRef}>
       <form onSubmit={submit} className="flex items-center gap-2 bg-gray-100 rounded-full px-4 py-2">
         <span className="text-gray-400">🔍</span>
         <input

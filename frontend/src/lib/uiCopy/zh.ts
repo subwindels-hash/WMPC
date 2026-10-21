@@ -32,6 +32,7 @@ Vendors\t商家
 Food vendors\t餐饮商家
 My Account\t我的账户
 Subscriptions\t订阅
+Plans & pricing	套餐与价格
 Digital Products\t数字产品
 Sign in to WMPC\t登录 WMPC
 Help\t帮助
@@ -714,4 +715,5 @@ WINDELS GROUP · Proudly Powered by WIL.®	温德尔斯集团 · 由 WIL.® 提�
 WMPC Global B2B Marketplace	WMPC 全球 B2B 批发市场
 Recurring boxes & plans	周期订阅礼盒与计划
 Member groups & hubs	会员社群与圈子
+Membership pricing & benefits	会员价格与权益
 `;

@@ -20,17 +20,19 @@ export default function Navbar() {
   return (
     <nav className="bg-white border-b border-gray-200 sticky top-0 z-50">
       <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex h-16 items-center justify-between">
+        <div className="flex min-h-[4rem] flex-wrap items-center justify-between gap-2 py-2 sm:h-16 sm:flex-nowrap sm:gap-0 sm:py-0">
           {/* Logo */}
           <BrandLogo compact />
 
           {/* Search (center) */}
-          <div className="flex-1 flex justify-center px-4">
+          {/* Below `sm` the search gets its own row. Sharing one row with the
+              account cluster pushed the header to 570px on a 390px viewport. */}
+          <div className="order-last flex w-full justify-center sm:order-none sm:w-auto sm:flex-1 sm:px-4">
             {isAuthenticated && <SearchBar />}
           </div>
 
           {/* Right side */}
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 sm:gap-4">
             <Link href="/store" className="hidden sm:inline text-sm text-gray-600 hover:text-gray-900 transition-colors">
               Store
             </Link>

@@ -48,7 +48,9 @@ describe('Nigerian-service provider capability routing', () => {
 
   it('removes dead-end HTTP 501 paths and makes the UI consume server-derived actions', () => {
     const service = read('backend/src/services/nigerianService.service.ts');
-    const customer = read('frontend/src/app/services/page.tsx');
+    // The services UI moved into a client component when the route gained
+    // server-rendered metadata and FAQ schema; the action gate lives there.
+    const customer = read('frontend/src/components/services/ServicesPage.client.tsx');
     expect(service).not.toContain('createError(501');
     expect(service).toContain('available_actions: availableNigerianServiceActions(order)');
     expect(customer).toContain("available_actions?.includes('RESOURCE_TOP_UP')");

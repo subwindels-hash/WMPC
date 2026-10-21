@@ -121,6 +121,7 @@ const PRIMARY_COLUMN_BLUEPRINT: readonly { title: string; hrefs: readonly string
       '/store',
       '/food',
       '/gift-cards',
+      '/plans',
       '/subscriptions',
       '/live',
       '/events',
@@ -323,6 +324,7 @@ export const FOOTER_PAGE_SUBTITLES: Readonly<Record<string, string>> = {
   '/vendor-settlements': 'Automated seller payouts',
 
   // Marketplace & Shop extras (used when rendered in B2B lower grid)
+  '/plans': 'Membership pricing & benefits',
   '/subscriptions': 'Recurring boxes & plans',
   '/community-platform': 'Member groups & hubs',
 

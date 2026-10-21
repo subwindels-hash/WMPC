@@ -32,6 +32,7 @@ Vendors\tSellers
 Food vendors\tFood sellers
 My Account\tMy account
 Subscriptions\tSubscriptions
+Plans & pricing	Plans & price
 Digital Products\tDigital products
 Sign in to WMPC\tSign in to WMPC
 Help\tHelp
@@ -714,4 +715,5 @@ WINDELS GROUP · Proudly Powered by WIL.®	WINDELS GROUP · Powered well-well by
 WMPC Global B2B Marketplace	WMPC Global Wholesale Market
 Recurring boxes & plans	Steady subscription boxes
 Member groups & hubs	Member group & community
+Membership pricing & benefits	Membership price & benefits
 `;

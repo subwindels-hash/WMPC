@@ -9181,6 +9181,12 @@ final class WmpcOperations
         return $this->client->request('GET', '/api/v1/security/login-activity');
     }
 
+    /** GET /api/v1/seo-intelligence/audit · operationId: seoIntelligence_audit · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function seoIntelligence_audit(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/seo-intelligence/audit');
+    }
+
     /** GET /api/v1/seo-intelligence/products/{productId} · operationId: seoIntelligence_getProductSeo · public endpoint (no bearer token required) */
     public function seoIntelligence_getProductSeo(string $productId): mixed
     {
@@ -9665,6 +9671,18 @@ final class WmpcOperations
     public function subscription_adminListSubscriptions(): mixed
     {
         return $this->client->request('GET', '/api/v1/subscriptions/admin/all');
+    }
+
+    /** GET /api/v1/subscriptions/admin/plans · operationId: subscription_adminListPlans · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function subscription_adminListPlans(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/subscriptions/admin/plans');
+    }
+
+    /** GET /api/v1/subscriptions/admin/stats · operationId: subscription_adminSubscriptionStats · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function subscription_adminSubscriptionStats(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/subscriptions/admin/stats');
     }
 
     /** POST /api/v1/subscriptions/cancel · operationId: subscription_cancelSubscription · requires bearer JWT (tenant scoping server-side via RLS) */

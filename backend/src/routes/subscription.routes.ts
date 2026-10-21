@@ -20,6 +20,8 @@ router.get('/me/invoices', authenticate, subscriptionController.myInvoices);
 // Admin
 router.post('/plans', authenticate, requirePermission('admin', 'manage'), subscriptionController.createPlan);
 router.put('/plans/:id', authenticate, requirePermission('admin', 'manage'), subscriptionController.updatePlan);
+router.get('/admin/plans', authenticate, requirePermission('admin', 'manage'), subscriptionController.adminListPlans);
+router.get('/admin/stats', authenticate, requirePermission('admin', 'manage'), subscriptionController.adminSubscriptionStats);
 router.get('/admin/all', authenticate, requirePermission('admin', 'manage'), subscriptionController.adminListSubscriptions);
 
 export { router as subscriptionRoutes };

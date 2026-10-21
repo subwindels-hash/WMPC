@@ -31,6 +31,7 @@ Vendors\tDillalai
 Food vendors\tDillalan abinci
 My Account\tAsusuna
 Subscriptions\tSabskripshin
+Plans & pricing	Tsare-tsare da farashi
 Digital Products\tKayayyakin dijital
 Sign in to WMPC\tShiga WMPC
 Help\tTaimako
@@ -713,4 +714,5 @@ WINDELS GROUP · Proudly Powered by WIL.®	RUKUNIN WINDELS · Da ƙarfin WIL.®
 WMPC Global B2B Marketplace	Kasuwar Jumla ta Duniya ta WMPC
 Recurring boxes & plans	Akwatunan biyan kuɗi
 Member groups & hubs	Ƙungiyoyin mambobi
+Membership pricing & benefits	Farashin memba da fa'idodi
 `;
