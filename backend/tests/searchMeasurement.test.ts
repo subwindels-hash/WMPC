@@ -33,12 +33,12 @@ describe('search measurement', () => {
     const controller = read('backend/src/controllers/search.controller.ts');
     const routes = read('backend/src/routes/search.routes.ts');
     const page = read('frontend/src/app/search/page.tsx');
-    const catalog = read('frontend/src/components/marketplace/ProductCatalog.tsx');
+    const catalog = read('frontend/src/components/search/UnifiedSearchResults.tsx');
     const dashboard = read('frontend/src/app/dashboard/admin/search-quality/page.tsx');
     expect(controller).toContain('recordSearchMeasurement');
     expect(routes).toContain("router.post('/click'");
     expect(routes).toContain("'/measurement', authenticate, requireRoles('ADMIN', 'SUPER_ADMIN')");
-    expect(page).toContain('<ProductCatalog');
+    expect(page).toContain('<UnifiedSearchResults');
     expect(catalog).toContain("api.post('/search/click'");
     expect(catalog).toContain('onProductClick={track}');
     expect(dashboard).toContain("api.get('/search/measurement'");

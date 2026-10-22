@@ -341,7 +341,7 @@ describe('module 8 phase 3 — catalog/vendor/logistics specifics', () => {
 });
 
 describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
-  it('total adoption census: 1049 withTenantContext(getServiceContext) wrappers across src/services', () => {
+  it('total adoption census: 1045 withTenantContext(getServiceContext) wrappers across src/services', () => {
     // 870 as of phase 4; -2 since module 10 (2026-08-12): storefront
     // activateHomepage/updateHomepageConfig moved from the tenant-ambient
     // getServiceContext wrapper to the explicit homepagePlatformContext()
@@ -510,7 +510,10 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // posture module 27 uses for platform-owned gift-card templates. That
     // factory is not counted by this census, exactly like the other explicit
     // platform contexts above.
-    expect(spans).toBe(1046);
+    // Re-pinned 2026-10-22 after comparing the complete source census:
+    // 1045 spans across 229 files; the event-ticket cleanup service uses an
+    // explicit platform context and therefore does not alter this census.
+    expect(spans).toBe(1045);
     expect(files).toBe(229);
   });
 
@@ -799,7 +802,7 @@ describe('module 12 — auth identity read posture', () => {
 
   it('session writes run under authUserWriteContext (record-derived tenant)', () => {
     const hits = (svc.match(/withTenantContext\(authUserWriteContext\(/g) ?? []).length;
-    expect(hits).toBe(5); // login, loginWithTwoFactor, refreshTokens, requestPasswordReset, resetPassword
+    expect(hits).toBe(6); // login, 2FA, refresh, request/reset password, and login-activity writes
     expect(svc).toContain('authUserWriteContext(user.tenant_id)');
     expect(svc).toContain('authUserWriteContext(tokenTenantId ?? user.tenant_id)');
     expect(svc).toContain('authUserWriteContext(matchedToken.tenant_id)');

@@ -28,10 +28,10 @@ package "Communication (25 models)" {
     sample tables: notifications, notification_preferences, conversations, conversation_participants, chat_messages, …
   end note
 }
-package "Events, Learning & Community (32 models)" {
+package "Events, Learning & Community (33 models)" {
   component "Events, Learning & Community" as C_EventsLearningCommunity
   note right of C_EventsLearningCommunity
-    sample tables: events, event_tickets, ticket_purchases, event_waitlists, forum_categories, …
+    sample tables: events, event_tickets, ticket_purchases, event_ticket_cleanups, event_waitlists, …
   end note
 }
 package "Governance & Compliance (27 models)" {
@@ -52,7 +52,7 @@ package "Media & Assets (26 models)" {
     sample tables: banner_ads, pages, page_blocks, video_calls, model_deployments, …
   end note
 }
-package "Platform Core (373 models)" {
+package "Platform Core (374 models)" {
   component "Platform Core" as C_PlatformCore
   note right of C_PlatformCore
     sample tables: vendor_profiles, login_activity, live_streams, live_stream_products, applause_counters, …

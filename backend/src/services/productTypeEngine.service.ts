@@ -676,7 +676,10 @@ export async function createTypedProduct(
         break;
       }
       case 'EVENT_TICKET': {
-        const event = await prisma.event.findUnique({ where: { id: Number(input.eventId) }, include: { tickets: true } });
+        const event = await prisma.event.findUnique({
+          where: { id: Number(input.eventId) },
+          include: { tickets: { where: { listing_status: 'ACTIVE' } } },
+        });
         if (!event || event.vendor_id !== vendorId) throw createError(403, 'EVENT_FORBIDDEN', 'You can only link your own events');
         const ticketTypeId = Number(input.ticketTypeId) || event.tickets[0]?.id;
         if (!ticketTypeId || !event.tickets.some((t) => t.id === ticketTypeId)) throw createError(400, 'INVALID_TICKET_TYPE', 'Ticket type does not belong to the selected event');

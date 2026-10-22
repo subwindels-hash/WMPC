@@ -3182,6 +3182,18 @@ public sealed class WmpcOperations
     public Task<object?> EventAdminListEvents() =>
         _client.Request("GET", "/api/v1/events/admin/all");
 
+    /// <summary>GET /api/v1/events/admin/ticket-cleanup · operationId: event_get_admin_ticket_cleanup · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EventGetAdminTicketCleanup() =>
+        _client.Request("GET", "/api/v1/events/admin/ticket-cleanup");
+
+    /// <summary>POST /api/v1/events/admin/ticket-cleanup/{id}/override · operationId: event_post_admin_ticket_cleanup_id_override · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EventPostAdminTicketCleanupIdOverride(string id, object? body) =>
+        _client.Request("POST", "/api/v1/events/admin/ticket-cleanup/{id}/override", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/events/admin/ticket-cleanup/summary · operationId: event_get_admin_ticket_cleanup_summary · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EventGetAdminTicketCleanupSummary() =>
+        _client.Request("GET", "/api/v1/events/admin/ticket-cleanup/summary");
+
     /// <summary>POST /api/v1/events/check-in/scan · operationId: event_checkIn · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> EventCheckIn(object? body) =>
         _client.Request("POST", "/api/v1/events/check-in/scan", body: body);
@@ -5734,6 +5746,10 @@ public sealed class WmpcOperations
     public Task<object?> PromotionListMyPromotions() =>
         _client.Request("GET", "/api/v1/promotions/mine");
 
+    /// <summary>GET /api/v1/realtime/events · operationId: realtime_listEvents · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> RealtimeListEvents() =>
+        _client.Request("GET", "/api/v1/realtime/events");
+
     /// <summary>POST /api/v1/recommendations/assistant · operationId: aiRecommendation_assistant · public endpoint (no bearer token required)</summary>
     public Task<object?> AiRecommendationAssistant(object? body) =>
         _client.Request("POST", "/api/v1/recommendations/assistant", body: body);
@@ -6025,6 +6041,10 @@ public sealed class WmpcOperations
     /// <summary>GET /api/v1/search/trending · operationId: search_trending · public endpoint (no bearer token required)</summary>
     public Task<object?> SearchTrending() =>
         _client.Request("GET", "/api/v1/search/trending");
+
+    /// <summary>GET /api/v1/search/unified · operationId: search_unifiedSearch · public endpoint (no bearer token required)</summary>
+    public Task<object?> SearchUnifiedSearch() =>
+        _client.Request("GET", "/api/v1/search/unified");
 
     /// <summary>POST /api/v1/search/voice · operationId: search_voiceSearch · public endpoint (no bearer token required)</summary>
     public Task<object?> SearchVoiceSearch(object? body) =>
@@ -6386,6 +6406,10 @@ public sealed class WmpcOperations
     public Task<object?> StoreUpdateStoreSettingsCategory(string category, object? body) =>
         _client.Request("PUT", "/api/v1/store/settings/{category}", new Dictionary<string, object?> { ["category"] = category }, body: body);
 
+    /// <summary>DELETE /api/v1/storefront/browsing-history · operationId: storefront_clearBrowsingHistory · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> StorefrontClearBrowsingHistory() =>
+        _client.Request("DELETE", "/api/v1/storefront/browsing-history");
+
     /// <summary>GET /api/v1/storefront/feed · operationId: storefront_getStorefrontFeed · public endpoint (no bearer token required)</summary>
     public Task<object?> StorefrontGetStorefrontFeed() =>
         _client.Request("GET", "/api/v1/storefront/feed");
@@ -6425,6 +6449,10 @@ public sealed class WmpcOperations
     /// <summary>GET /api/v1/storefront/recently-viewed · operationId: storefront_getRecentlyViewed · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> StorefrontGetRecentlyViewed() =>
         _client.Request("GET", "/api/v1/storefront/recently-viewed");
+
+    /// <summary>POST /api/v1/storefront/recommendations/browsing-history · operationId: storefront_getBrowsingHistoryRail · public endpoint (no bearer token required)</summary>
+    public Task<object?> StorefrontGetBrowsingHistoryRail(object? body) =>
+        _client.Request("POST", "/api/v1/storefront/recommendations/browsing-history", body: body);
 
     /// <summary>POST /api/v1/storefront/recommendations/feedback · operationId: storefront_recordFeedback · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> StorefrontRecordFeedback(object? body) =>

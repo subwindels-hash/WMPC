@@ -3962,6 +3962,21 @@ export class WmpcOperations {
     return this.client.request('/api/v1/events/admin/all', { method: 'GET' });
   }
 
+  /** GET /api/v1/events/admin/ticket-cleanup · operationId: event_get_admin_ticket_cleanup · requires bearer JWT (tenant scoping server-side via RLS) */
+  async event_get_admin_ticket_cleanup(): Promise<unknown> {
+    return this.client.request('/api/v1/events/admin/ticket-cleanup', { method: 'GET' });
+  }
+
+  /** POST /api/v1/events/admin/ticket-cleanup/{id}/override · operationId: event_post_admin_ticket_cleanup_id_override · requires bearer JWT (tenant scoping server-side via RLS) */
+  async event_post_admin_ticket_cleanup_id_override(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/events/admin/ticket-cleanup/{id}/override', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** GET /api/v1/events/admin/ticket-cleanup/summary · operationId: event_get_admin_ticket_cleanup_summary · requires bearer JWT (tenant scoping server-side via RLS) */
+  async event_get_admin_ticket_cleanup_summary(): Promise<unknown> {
+    return this.client.request('/api/v1/events/admin/ticket-cleanup/summary', { method: 'GET' });
+  }
+
   /** POST /api/v1/events/check-in/scan · operationId: event_checkIn · requires bearer JWT (tenant scoping server-side via RLS) */
   async event_checkIn(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/events/check-in/scan', { method: 'POST', body });
@@ -7152,6 +7167,11 @@ export class WmpcOperations {
     return this.client.request('/api/v1/promotions/mine', { method: 'GET' });
   }
 
+  /** GET /api/v1/realtime/events · operationId: realtime_listEvents · requires bearer JWT (tenant scoping server-side via RLS) */
+  async realtime_listEvents(): Promise<unknown> {
+    return this.client.request('/api/v1/realtime/events', { method: 'GET' });
+  }
+
   /** POST /api/v1/recommendations/assistant · operationId: aiRecommendation_assistant · public endpoint (no bearer token required) */
   async aiRecommendation_assistant(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/recommendations/assistant', { method: 'POST', body });
@@ -7515,6 +7535,11 @@ export class WmpcOperations {
   /** GET /api/v1/search/trending · operationId: search_trending · public endpoint (no bearer token required) */
   async search_trending(): Promise<unknown> {
     return this.client.request('/api/v1/search/trending', { method: 'GET' });
+  }
+
+  /** GET /api/v1/search/unified · operationId: search_unifiedSearch · public endpoint (no bearer token required) */
+  async search_unifiedSearch(): Promise<unknown> {
+    return this.client.request('/api/v1/search/unified', { method: 'GET' });
   }
 
   /** POST /api/v1/search/voice · operationId: search_voiceSearch · public endpoint (no bearer token required) */
@@ -7967,6 +7992,11 @@ export class WmpcOperations {
     return this.client.request('/api/v1/store/settings/{category}', { method: 'PUT', pathParams: { category }, body });
   }
 
+  /** DELETE /api/v1/storefront/browsing-history · operationId: storefront_clearBrowsingHistory · requires bearer JWT (tenant scoping server-side via RLS) */
+  async storefront_clearBrowsingHistory(): Promise<unknown> {
+    return this.client.request('/api/v1/storefront/browsing-history', { method: 'DELETE' });
+  }
+
   /** GET /api/v1/storefront/feed · operationId: storefront_getStorefrontFeed · public endpoint (no bearer token required) */
   async storefront_getStorefrontFeed(): Promise<unknown> {
     return this.client.request('/api/v1/storefront/feed', { method: 'GET' });
@@ -8015,6 +8045,11 @@ export class WmpcOperations {
   /** GET /api/v1/storefront/recently-viewed · operationId: storefront_getRecentlyViewed · requires bearer JWT (tenant scoping server-side via RLS) */
   async storefront_getRecentlyViewed(): Promise<unknown> {
     return this.client.request('/api/v1/storefront/recently-viewed', { method: 'GET' });
+  }
+
+  /** POST /api/v1/storefront/recommendations/browsing-history · operationId: storefront_getBrowsingHistoryRail · public endpoint (no bearer token required) */
+  async storefront_getBrowsingHistoryRail(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/storefront/recommendations/browsing-history', { method: 'POST', body });
   }
 
   /** POST /api/v1/storefront/recommendations/feedback · operationId: storefront_recordFeedback · requires bearer JWT (tenant scoping server-side via RLS) */

@@ -2,7 +2,7 @@
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
   "version": 1,
-  "serialNumber": "urn:uuid:6cd396137bf0",
+  "serialNumber": "urn:uuid:da98592a56c0",
   "metadata": {
     "component": {
       "type": "application",
@@ -1893,6 +1893,18 @@
     },
     {
       "type": "library",
+      "name": "@socket.io/redis-adapter",
+      "version": "8.3.0",
+      "purl": "pkg:npm/%40socket.io/redis-adapter@8.3.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-backend"
+    },
+    {
+      "type": "library",
       "name": "@standard-schema/spec",
       "version": "1.1.0",
       "purl": "pkg:npm/%40standard-schema/spec@1.1.0",
@@ -3019,6 +3031,18 @@
       "name": "cross-spawn",
       "version": "7.0.6",
       "purl": "pkg:npm/cross-spawn@7.0.6",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-backend"
+    },
+    {
+      "type": "library",
+      "name": "debug",
+      "version": "4.3.7",
+      "purl": "pkg:npm/debug@4.3.7",
       "licenses": [
         {
           "license": "MIT"
@@ -4948,6 +4972,18 @@
     },
     {
       "type": "library",
+      "name": "notepack.io",
+      "version": "3.0.1",
+      "purl": "pkg:npm/notepack.io@3.0.1",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-backend"
+    },
+    {
+      "type": "library",
       "name": "nypm",
       "version": "0.6.9",
       "purl": "pkg:npm/nypm@0.6.9",
@@ -6158,6 +6194,18 @@
       "name": "typescript-eslint",
       "version": "8.71.2",
       "purl": "pkg:npm/typescript-eslint@8.71.2",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-backend"
+    },
+    {
+      "type": "library",
+      "name": "uid2",
+      "version": "1.0.0",
+      "purl": "pkg:npm/uid2@1.0.0",
       "licenses": [
         {
           "license": "MIT"
@@ -16952,6 +17000,18 @@
     },
     {
       "type": "library",
+      "name": "@socket.io/component-emitter",
+      "version": "3.1.2",
+      "purl": "pkg:npm/%40socket.io/component-emitter@3.1.2",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
       "name": "@standard-schema/spec",
       "version": "1.1.0",
       "purl": "pkg:npm/%40standard-schema/spec@1.1.0",
@@ -20735,6 +20795,30 @@
       "name": "end-of-stream",
       "version": "1.4.5",
       "purl": "pkg:npm/end-of-stream@1.4.5",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "engine.io-client",
+      "version": "6.6.7",
+      "purl": "pkg:npm/engine.io-client@6.6.7",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "engine.io-parser",
+      "version": "5.2.3",
+      "purl": "pkg:npm/engine.io-parser@5.2.3",
       "licenses": [
         {
           "license": "MIT"
@@ -30317,6 +30401,30 @@
     },
     {
       "type": "library",
+      "name": "socket.io-client",
+      "version": "4.8.4",
+      "purl": "pkg:npm/socket.io-client@4.8.4",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "socket.io-parser",
+      "version": "4.2.7",
+      "purl": "pkg:npm/socket.io-parser@4.2.7",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
       "name": "source-map",
       "version": "0.5.7",
       "purl": "pkg:npm/source-map@0.5.7",
@@ -32696,6 +32804,13 @@
           "license": "MIT"
         }
       ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "xmlhttprequest-ssl",
+      "version": "2.1.2",
+      "purl": "pkg:npm/xmlhttprequest-ssl@2.1.2",
       "group": "wmpc-mobile"
     },
     {

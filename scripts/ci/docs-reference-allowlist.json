@@ -46,6 +46,11 @@
       "reference": "backend/.cache",
       "justification": "Local development database and credential cache created by db:local; intentionally excluded from Git and Arena snapshots.",
       "owner": "developer-experience"
+    },
+    {
+      "reference": "services/wmpc.service.ts",
+      "justification": "Historical statement in docs/mobile/redesign-report.md recording that this legacy mobile service was deliberately removed; the reference is not presented as an active artifact.",
+      "owner": "mobile-platform"
     }
   ],
   "scripts": []

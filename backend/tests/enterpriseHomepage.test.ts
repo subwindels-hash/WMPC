@@ -97,7 +97,7 @@ describe('WMPC enterprise marketplace homepage variant (HOMEPAGE 2)', () => {
     const assistant = read('frontend/src/components/aiAgent/GlobalAiAgentChat.tsx');
     expect(providers).toContain('GlobalAiAgentChat');
     expect(assistant).toContain('/ai-agent/public/messages');
-    expect(assistant).toContain('/ai-agent/sessions/${id}/messages');
+    expect(assistant).toContain('/ai-agent/sessions/${activeSessionId}/messages');
     expect(assistant).toContain('Private local intelligence · inside WMPC');
     expect(assistant).toContain('role="dialog"');
   });
