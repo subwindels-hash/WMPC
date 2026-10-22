@@ -619,16 +619,17 @@ export function HomeFooter({
         <Text style={styles.footerBackTopText}>Back to top</Text>
       </Pressable>
 
-      {/* Band 2 · Brand + locale + social + app */}
+      {/* Band 2 · Brand + locale */}
       <View style={styles.footerBandPrimary}>
-        {/* Brand */}
+        {/* Shop logo — official WMPC lockup */}
         <View style={styles.footerBrandRow}>
-          <View style={styles.footerBrandGlyph}>
-            <Text style={styles.footerBrandGlyphText}>W</Text>
-          </View>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={styles.footerBrand}>WINDELS Marketplace</Text>
-            <Text style={styles.footerBrandSub}>Marketplace Community · WMPC</Text>
+          <View style={styles.footerBrandLogoWrap}>
+            <Image
+              source={require("../../../assets/brand-logo.png")}
+              style={styles.footerBrandLogo}
+              resizeMode="contain"
+              accessibilityLabel="WINDELS Marketplace Community"
+            />
           </View>
           <View style={styles.footerFlag}>
             <View style={[styles.footerFlagStripe, { backgroundColor: "#059669" }]} />
@@ -1108,40 +1109,19 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.sm,
   },
-  footerBrandGlyph: {
-    width: 38,
-    height: 38,
-    borderRadius: 11,
-    backgroundColor: colors.primary[500],
+  footerBrandLogoWrap: {
+    flex: 1,
+    minWidth: 0,
+    backgroundColor: "#ffffff",
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: spacing.sm,
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 6,
-    elevation: 3,
   },
-  footerBrandGlyphText: {
-    color: "#ffffff",
-    fontSize: 17,
-    fontWeight: "900",
-    letterSpacing: -0.5,
-  },
-  footerBrand: {
-    ...typography.bodyStrong,
-    fontSize: 14,
-    fontWeight: "900",
-    color: "#ffffff",
-    letterSpacing: -0.2,
-  },
-  footerBrandSub: {
-    ...typography.micro,
-    fontSize: 9,
-    fontWeight: "700",
-    color: colors.chrome.muted,
-    letterSpacing: 1,
-    textTransform: "uppercase",
-    marginTop: 1,
+  footerBrandLogo: {
+    height: 32,
+    width: 136,
   },
   footerFlag: {
     width: 28,
