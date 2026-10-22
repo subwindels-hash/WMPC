@@ -1,231 +1,602 @@
-import React, { useEffect } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
-import { NavigationContainer, LinkingOptions } from '@react-navigation/native';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import * as Linking from 'expo-linking';
-import { useAppDispatch, useAppSelector } from '../store';
-import { bootstrapAuth } from '../store/authSlice';
-import { hydrateCart, selectCartCount } from '../store/cartSlice';
-import { hydrateLocation } from '../store/locationSlice';
-import { loadPlatformFeatures } from '../store/featuresSlice';
-import { HomeScreen } from '../screens/home/HomeScreen';
-import { ShopScreen } from '../screens/shop/ShopScreen';
-import { WalletScreen } from '../screens/wallet/WalletScreen';
-import { OrdersScreen } from '../screens/orders/OrdersScreen';
-import { MenuScreen } from '../screens/menu/MenuScreen';
-import { LoginScreen } from '../screens/auth/LoginScreen';
-import { RegisterScreen } from '../screens/auth/RegisterScreen';
-import { ProductScreen } from '../screens/product/ProductScreen';
-import { CartScreen } from '../screens/cart/CartScreen';
-import { CheckoutScreen } from '../screens/checkout/CheckoutScreen';
-import { SearchScreen } from '../screens/search/SearchScreen';
-import { MessagesScreen } from '../screens/messages/MessagesScreen';
-import { VoiceCallScreen } from '../screens/messages/VoiceCallScreen';
-import { NativeVoiceDialerScreen } from '../screens/messages/NativeVoiceDialerScreen';
-import { SupportScreen } from '../screens/messages/SupportScreen';
-import { VendorScreen } from '../screens/vendor/VendorScreen';
-import { VendorStoreScreen } from '../screens/vendor/VendorStoreScreen';
+import React, { useEffect } from "react";
+import { ActivityIndicator, Text, View } from "react-native";
 import {
-  VendorAffiliateScreen,
-  VendorAnalyticsScreen,
-  VendorInventoryScreen,
-  VendorLiveScreen,
-  VendorMediaScreen,
-  VendorOrdersScreen,
-  VendorProductsScreen,
-  VendorSettlementScreen,
-} from '../screens/vendor/VendorModulesScreens';
-import { LiveScreen } from '../screens/live/LiveScreen';
-import { LivePlayerScreen } from '../screens/live/LivePlayerScreen';
-import { OrderDetailScreen } from '../screens/orders/OrderDetailScreen';
-import { LocationScreen } from '../screens/menu/LocationScreen';
+  NavigationContainer,
+  LinkingOptions,
+  DefaultTheme,
+  getStateFromPath,
+  useNavigation,
+} from "@react-navigation/native";
+import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
+import { Ionicons } from "@expo/vector-icons";
+import * as Linking from "expo-linking";
+
+import { useAppDispatch, useAppSelector } from "../store";
+import { bootstrapAuth, sessionExpired } from "../store/authSlice";
+import { hydrateCart, selectCartCount } from "../store/cartSlice";
+import { hydrateLocation } from "../store/locationSlice";
+import { hydratePrefs } from "../store/prefsSlice";
+import { loadPlatformFeatures } from "../store/featuresSlice";
+import { setSessionExpiredHandler } from "../api/client";
+
+import { HomeScreen } from "../screens/home/HomeScreen";
+import { CategoriesScreen } from "../screens/catalog/CategoriesScreen";
+import { ProductListScreen } from "../screens/catalog/ProductListScreen";
 import {
-  AccountScreen,
-  AdminScreen,
+  RecentlyViewedScreen,
+  RecommendationsScreen,
+} from "../screens/catalog/DiscoveryScreens";
+import { ProductScreen } from "../screens/product/ProductScreen";
+import { SearchScreen } from "../screens/search/SearchScreen";
+import { CartScreen } from "../screens/cart/CartScreen";
+import { CheckoutScreen } from "../screens/checkout/CheckoutScreen";
+import { OrdersScreen } from "../screens/orders/OrdersScreen";
+import { OrderDetailScreen } from "../screens/orders/OrderDetailScreen";
+import { TrackOrderScreen } from "../screens/orders/TrackOrderScreen";
+import { WalletScreen } from "../screens/wallet/WalletScreen";
+import { AccountScreen } from "../screens/account/AccountScreen";
+import {
+  ProfileEditScreen,
+  SecurityScreen,
+  SettingsScreen,
+} from "../screens/account/ProfileScreens";
+import { LocationScreen } from "../screens/account/LocationScreen";
+import { WishlistScreen } from "../screens/account/WishlistScreen";
+import { NotificationsScreen } from "../screens/account/NotificationsScreen";
+import {
   AffiliateScreen,
   BookingsScreen,
-  ChannelsScreen,
-  DigitalLibraryScreen,
-  EventsScreen,
+  GiftCardDetailScreen,
+  GiftCardsScreen,
+  LibraryScreen,
+  SubscriptionScreen,
+} from "../screens/account/AccountExtras";
+import { MessagesScreen, ChatScreen } from "../screens/messages/MessagesScreen";
+import { SupportTicketsScreen } from "../screens/support/SupportTicketsScreen";
+import {
+  StoreListScreen,
+  VendorStoreScreen,
+} from "../screens/store/StoreScreens";
+import { LoginScreen } from "../screens/auth/LoginScreen";
+import { RegisterScreen } from "../screens/auth/RegisterScreen";
+import {
+  AdminLoginScreen,
+  DeliveryLoginScreen,
+  VendorLoginScreen,
+} from "../screens/auth/StaffLoginScreens";
+import {
+  ForgotPasswordScreen,
+  ResetPasswordScreen,
+} from "../screens/auth/PasswordScreens";
+import { BlogScreen, BlogPostScreen } from "../screens/content/BlogScreens";
+import {
+  FAQScreen,
+  HelpArticleScreen,
   HelpScreen,
-  LocaleScreen,
-  NotificationsScreen,
-  SettingsScreen,
-  SubscriptionsScreen,
-  WishlistScreen,
-} from '../screens/menu/CustomerModulesScreens';
-import { colors } from '../theme/tokens';
-import type { MainTabParamList, RootStackParamList } from './types';
+} from "../screens/content/HelpScreens";
+import { InfoScreen } from "../screens/content/InfoScreen";
+import {
+  EventsScreen,
+  EventDetailScreen,
+} from "../screens/content/EventScreens";
+import {
+  AuctionsScreen,
+  AuctionDetailScreen,
+} from "../screens/content/AuctionScreens";
+import { LiveScreen, LivePlayerScreen } from "../screens/content/LiveScreens";
+import { FoodScreen, FoodVendorScreen } from "../screens/content/FoodScreens";
+import { AccessDeniedScreen } from "../screens/system/AccessDeniedScreen";
+import { infoPageFor } from "./linkRouter";
 
-export type AppStackParamList = RootStackParamList & {
-  Cart: undefined;
-  Messages: undefined;
-  Voice: undefined;
-  NativeVoice: undefined;
-  Vendor: undefined;
-  Live: undefined | { id?: number };
-  Location: undefined;
-  Notifications: undefined;
-  Wishlist: undefined;
-  Subscriptions: undefined;
-  DigitalLibrary: undefined;
-  Events: undefined;
-  Bookings: undefined;
-  Affiliate: undefined;
-  Help: undefined;
-  Channels: undefined;
-  Settings: undefined;
-  Locale: undefined;
-  Admin: undefined;
-  Account: undefined;
-  VendorProducts: undefined;
-  VendorInventory: undefined;
-  VendorOrders: undefined;
-  VendorSettlement: undefined;
-  VendorLive: undefined;
-  VendorMedia: undefined;
-  VendorAffiliate: undefined;
-  VendorAnalytics: undefined;
-  LivePlayer: { id?: number };
-};
+import {
+  VendorHomeScreen,
+  VendorProductsScreen,
+  VendorProductFormScreen,
+} from "../screens/vendor/VendorScreens";
+import {
+  VendorAnalyticsScreen,
+  VendorCouponsScreen,
+  VendorKitchenScreen,
+  VendorOnboardingScreen,
+  VendorOrdersScreen,
+  VendorSettlementsScreen,
+  VendorStoreSettingsScreen,
+} from "../screens/vendor/VendorOpsScreens";
+import {
+  DeliveryHomeScreen,
+  DeliveryJobScreen,
+} from "../screens/delivery/DeliveryScreens";
+import {
+  AdminAnnouncementsScreen,
+  AdminFeatureFlagsScreen,
+  AdminHomeScreen,
+  AdminRefundsScreen,
+  AdminReportsScreen,
+  AdminConfigurationScreen,
+  AdminSupportScreen,
+  AdminUserDetailScreen,
+  AdminUsersScreen,
+} from "../screens/admin/AdminScreens";
 
-const Stack = createNativeStackNavigator<AppStackParamList>();
+import { colors, typography } from "../theme/tokens";
+import type {
+  AdminStackParamList,
+  DeliveryStackParamList,
+  MainTabParamList,
+  RootStackParamList,
+  VendorStackParamList,
+} from "./types";
+
+const RootStack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator<MainTabParamList>();
+const VendorStack = createNativeStackNavigator<VendorStackParamList>();
+const DeliveryStack = createNativeStackNavigator<DeliveryStackParamList>();
+const AdminStack = createNativeStackNavigator<AdminStackParamList>();
 
-const prefix = Linking.createURL('/');
-
-const linking: LinkingOptions<AppStackParamList> = {
-  prefixes: [prefix, 'wmpc://', 'https://wmpc.windels.com', 'https://www.windels.com'],
-  config: {
-    screens: {
-      MainTabs: {
-        screens: {
-          Home: 'home',
-          Shop: 'shop',
-          Wallet: 'wallet',
-          Orders: 'orders',
-          Menu: 'menu',
-        },
-      },
-      Product: 'product/:id',
-      Search: 'search',
-      Checkout: 'checkout',
-      Cart: 'cart',
-      Support: 'support',
-      Messages: 'messages',
-      Voice: 'voice',
-      NativeVoice: 'native-voice',
-      Vendor: 'vendor-center',
-      VendorStore: 'vendor/:id',
-      OrderDetail: 'order/:id',
-      Live: 'live',
-      LivePlayer: 'live/:id',
-      Auth: 'login',
-      Register: 'register',
-    },
+const navTheme = {
+  ...DefaultTheme,
+  colors: {
+    ...DefaultTheme.colors,
+    background: colors.background,
+    card: colors.surface,
+    primary: colors.primary[600],
   },
 };
 
-function TabIcon({ label, focused }: { label: string; focused: boolean }) {
-  const map: Record<string, string> = {
-    Home: '🏠',
-    Shop: '🛍️',
-    Wallet: '💰',
-    Orders: '📦',
-    Menu: '☰',
-  };
-  return <Text style={{ fontSize: 18, opacity: focused ? 1 : 0.55 }}>{map[label] ?? '•'}</Text>;
+const num = { parse: { id: Number } };
+
+const linking: LinkingOptions<RootStackParamList> = {
+  prefixes: [
+    Linking.createURL("/"),
+    "https://wmpc.windels.com",
+    "https://www.wmpc.windels.com",
+    "wmpc://",
+  ],
+  config: {
+    screens: {
+      Tabs: {
+        screens: {
+          Home: "",
+          Categories: "categories",
+          SearchTab: "search",
+          CartTab: "cart",
+          AccountTab: "account",
+        },
+      },
+      Auth: "login",
+      Register: "register",
+      VendorLogin: "vendor/login",
+      DeliveryLogin: "delivery/login",
+      AdminLogin: "admin/login",
+      ForgotPassword: "forgot-password",
+      ResetPassword: "reset-password",
+      Product: { path: "products/:id", parse: num.parse },
+      ProductList: "products",
+      StoreList: "store",
+      VendorStore: { path: "stores/:id", parse: num.parse },
+      Checkout: "checkout",
+      Orders: "orders",
+      OrderDetail: { path: "orders/:id", parse: num.parse },
+      TrackOrder: "track-order",
+      Wallet: "wallet",
+      Wishlist: "wishlist",
+      Notifications: "notification-center",
+      Messages: "messages",
+      Chat: {
+        path: "messages/:conversationId",
+        parse: { conversationId: Number },
+      },
+      SupportTickets: "support",
+      ProfileEdit: "profile",
+      Security: "security",
+      Settings: "settings",
+      Subscriptions: "subscriptions",
+      Library: "library",
+      Bookings: "bookings",
+      Events: "events",
+      EventDetail: { path: "events/:id", parse: num.parse },
+      Auctions: "auctions",
+      AuctionDetail: { path: "auctions/:id", parse: num.parse },
+      Live: "live",
+      LivePlayer: { path: "live/:id", parse: num.parse },
+      Food: "food",
+      FoodVendor: { path: "food/:id", parse: num.parse },
+      GiftCards: "gift-cards",
+      GiftCardDetail: { path: "gift-cards/:id", parse: num.parse },
+      Blog: "blog",
+      BlogPost: "blog/:slug",
+      Help: "help",
+      HelpArticle: "help/:slug",
+      FAQ: "faq",
+      Affiliate: "affiliate",
+      RecentlyViewed: "recently-viewed",
+      Recommendations: "recommendations",
+      VendorWorkspace: "vendor",
+      DeliveryWorkspace: "dashboard/delivery",
+      AdminWorkspace: "dashboard/admin",
+    },
+  },
+  // Marketing/legal pages all resolve to the in-app Info screen. React
+  // Navigation can only map one path per screen, so unmatched legal paths are
+  // translated here instead of dropping the user on the home tab.
+  getStateFromPath: (path, options) => {
+    const state = getStateFromPath(path, options);
+    if (state) return state;
+    const clean = `/${path.replace(/^\/+/, "")}`;
+    const page = infoPageFor(clean);
+    if (page) return { routes: [{ name: "Info", params: { page } }] } as never;
+    return { routes: [{ name: "Tabs" }] } as never;
+  },
+};
+
+function WorkspaceTabIcon({ color, size }: { color: string; size: number }) {
+  const role = useAppSelector((s) => s.auth.user?.roleName);
+  const icon =
+    role === "VENDOR"
+      ? "storefront"
+      : role === "DELIVERY"
+        ? "bicycle"
+        : "shield-checkmark";
+  return <Ionicons name={icon} size={size} color={color} />;
 }
 
 function MainTabs() {
+  const role = useAppSelector((s) => s.auth.user?.roleName);
+  const cartCount = useAppSelector((s) => selectCartCount(s.cart.items));
+  const isVendor = role === "VENDOR";
+  const isDelivery = role === "DELIVERY";
+  const isAdmin =
+    role === "ADMIN" || role === "SUPER_ADMIN" || role === "CONTROL_ADMIN";
+  const staff = isVendor || isDelivery || isAdmin;
+
   return (
     <Tab.Navigator
+      key={role ?? "guest"}
       screenOptions={({ route }) => ({
         headerShown: false,
         tabBarActiveTintColor: colors.primary[700],
         tabBarInactiveTintColor: colors.text.muted,
         tabBarStyle: {
+          height: 62,
+          paddingTop: 6,
+          paddingBottom: 8,
           borderTopColor: colors.border,
-          height: 58,
-          paddingBottom: 6,
-          paddingTop: 4,
+          backgroundColor: colors.surface,
         },
-        tabBarIcon: ({ focused }) => <TabIcon label={route.name} focused={focused} />,
+        tabBarLabelStyle: {
+          ...typography.micro,
+          letterSpacing: 0,
+          fontWeight: "700",
+        },
+        tabBarIcon: ({ color, size, focused }) => {
+          if (route.name === "WorkspaceTab")
+            return <WorkspaceTabIcon color={color} size={size} />;
+          const map: Record<string, keyof typeof Ionicons.glyphMap> = {
+            Home: focused ? "home" : "home-outline",
+            Categories: focused ? "grid" : "grid-outline",
+            SearchTab: focused ? "search" : "search-outline",
+            CartTab: focused ? "cart" : "cart-outline",
+            AccountTab: focused ? "person" : "person-outline",
+          };
+          return (
+            <Ionicons
+              name={map[route.name] ?? "ellipse-outline"}
+              size={size}
+              color={color}
+            />
+          );
+        },
       })}
     >
-      <Tab.Screen name="Home" component={HomeScreen} />
-      <Tab.Screen name="Shop" component={ShopScreen} />
-      <Tab.Screen name="Wallet" component={WalletScreen} />
-      <Tab.Screen name="Orders" component={OrdersScreen} />
-      <Tab.Screen name="Menu" component={MenuScreen} />
+      {staff ? (
+        <Tab.Screen
+          name="WorkspaceTab"
+          options={{
+            title: isVendor ? "Dashboard" : isDelivery ? "Jobs" : "Admin",
+          }}
+          component={
+            isVendor
+              ? VendorWorkspace
+              : isDelivery
+                ? DeliveryWorkspace
+                : AdminWorkspace
+          }
+        />
+      ) : null}
+      <Tab.Screen
+        name="Home"
+        component={HomeScreen}
+        options={{ title: "Home" }}
+      />
+      <Tab.Screen
+        name="Categories"
+        component={CategoriesScreen as unknown as React.ComponentType<{}>}
+        options={{ title: "Shop" }}
+      />
+      {!staff ? (
+        <Tab.Screen
+          name="SearchTab"
+          component={SearchScreen as unknown as React.ComponentType<{}>}
+          options={{ title: "Search" }}
+        />
+      ) : null}
+      <Tab.Screen
+        name="CartTab"
+        component={CartScreen as unknown as React.ComponentType<{}>}
+        options={{
+          title: "Cart",
+          tabBarBadge:
+            cartCount > 0 ? (cartCount > 99 ? "99+" : cartCount) : undefined,
+          tabBarBadgeStyle: {
+            backgroundColor: colors.primary[600],
+            fontSize: 9,
+          },
+        }}
+      />
+      <Tab.Screen
+        name="AccountTab"
+        component={AccountScreen as unknown as React.ComponentType<{}>}
+        options={{ title: "Account" }}
+      />
     </Tab.Navigator>
   );
 }
 
+function WorkspaceFallback() {
+  return (
+    <AccessDeniedScreen
+      navigation={useNavigation<any>()}
+      route={{ key: "AccessDenied", name: "AccessDenied" } as never}
+    />
+  );
+}
+
+function VendorNavigator() {
+  const role = useAppSelector((s) => s.auth.user?.roleName);
+  if (role !== "VENDOR") return <WorkspaceFallback />;
+  return (
+    <VendorStack.Navigator screenOptions={{ headerShown: false }}>
+      <VendorStack.Screen name="VendorHome" component={VendorHomeScreen} />
+      <VendorStack.Screen
+        name="VendorProducts"
+        component={VendorProductsScreen}
+      />
+      <VendorStack.Screen
+        name="VendorProductForm"
+        component={VendorProductFormScreen}
+      />
+      <VendorStack.Screen name="VendorOrders" component={VendorOrdersScreen} />
+      <VendorStack.Screen
+        name="VendorAnalytics"
+        component={VendorAnalyticsScreen}
+      />
+      <VendorStack.Screen
+        name="VendorSettlements"
+        component={VendorSettlementsScreen}
+      />
+      <VendorStack.Screen
+        name="VendorCoupons"
+        component={VendorCouponsScreen}
+      />
+      <VendorStack.Screen
+        name="VendorStoreSettings"
+        component={VendorStoreSettingsScreen}
+      />
+      <VendorStack.Screen
+        name="VendorOnboarding"
+        component={VendorOnboardingScreen}
+      />
+      <VendorStack.Screen
+        name="VendorKitchen"
+        component={VendorKitchenScreen}
+      />
+    </VendorStack.Navigator>
+  );
+}
+
+function DeliveryNavigator() {
+  const role = useAppSelector((s) => s.auth.user?.roleName);
+  if (role !== "DELIVERY") return <WorkspaceFallback />;
+  return (
+    <DeliveryStack.Navigator screenOptions={{ headerShown: false }}>
+      <DeliveryStack.Screen
+        name="DeliveryHome"
+        component={DeliveryHomeScreen}
+      />
+      <DeliveryStack.Screen name="DeliveryJob" component={DeliveryJobScreen} />
+    </DeliveryStack.Navigator>
+  );
+}
+
+function AdminNavigator() {
+  const role = useAppSelector((s) => s.auth.user?.roleName);
+  const allowed =
+    role === "ADMIN" || role === "SUPER_ADMIN" || role === "CONTROL_ADMIN";
+  if (!allowed) return <WorkspaceFallback />;
+  return (
+    <AdminStack.Navigator screenOptions={{ headerShown: false }}>
+      <AdminStack.Screen name="AdminHome" component={AdminHomeScreen} />
+      <AdminStack.Screen name="AdminUsers" component={AdminUsersScreen} />
+      <AdminStack.Screen
+        name="AdminUserDetail"
+        component={AdminUserDetailScreen}
+      />
+      <AdminStack.Screen name="AdminRefunds" component={AdminRefundsScreen} />
+      <AdminStack.Screen name="AdminSupport" component={AdminSupportScreen} />
+      <AdminStack.Screen
+        name="AdminFeatureFlags"
+        component={AdminFeatureFlagsScreen}
+      />
+      <AdminStack.Screen
+        name="AdminAnnouncements"
+        component={AdminAnnouncementsScreen}
+      />
+      <AdminStack.Screen name="AdminReports" component={AdminReportsScreen} />
+      <AdminStack.Screen
+        name="AdminConfiguration"
+        component={AdminConfigurationScreen}
+      />
+    </AdminStack.Navigator>
+  );
+}
+
+function VendorWorkspace() {
+  return <VendorNavigator />;
+}
+function DeliveryWorkspace() {
+  return <DeliveryNavigator />;
+}
+function AdminWorkspace() {
+  return <AdminNavigator />;
+}
+
 export function RootNavigator() {
   const dispatch = useAppDispatch();
-  const bootstrapped = useAppSelector((s) => s.auth.bootstrapped);
-  const cartCount = useAppSelector((s) => selectCartCount(s.cart.items));
+  const authLoading = useAppSelector((s) => s.auth.isLoading);
+  const hydratedCart = useAppSelector((s) => s.cart.hydrated);
 
   useEffect(() => {
+    setSessionExpiredHandler(() => dispatch(sessionExpired()));
     void dispatch(bootstrapAuth());
     void dispatch(hydrateCart());
+    void dispatch(hydratePrefs());
     void dispatch(hydrateLocation());
     void dispatch(loadPlatformFeatures());
+    return () => setSessionExpiredHandler(null);
   }, [dispatch]);
 
-  if (!bootstrapped) {
+  if (authLoading && !hydratedCart) {
     return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary[700] }}>
-        <ActivityIndicator color="#fff" size="large" />
-        {cartCount >= 0 ? null : null}
+      <View
+        style={{
+          flex: 1,
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: colors.background,
+          gap: 12,
+        }}
+      >
+        <Text style={{ ...typography.display, color: colors.primary[700] }}>
+          WMPC
+        </Text>
+        <ActivityIndicator color={colors.primary[600]} />
+        <Text style={{ ...typography.caption, color: colors.text.muted }}>
+          Shop. Sell. Succeed.
+        </Text>
       </View>
     );
   }
 
   return (
-    <NavigationContainer linking={linking}>
-      <Stack.Navigator>
-        <Stack.Screen name="MainTabs" component={MainTabs} options={{ headerShown: false }} />
-        <Stack.Screen name="Auth" component={LoginScreen} options={{ headerShown: false, presentation: 'modal' }} />
-        <Stack.Screen name="Register" component={RegisterScreen} options={{ headerShown: false, presentation: 'modal' }} />
-        <Stack.Screen name="Product" component={ProductScreen} options={{ headerShown: false }} />
-        <Stack.Screen name="Cart" component={CartScreen} options={{ headerShown: false }} />
-        <Stack.Screen name="Checkout" component={CheckoutScreen} options={{ headerShown: false, presentation: 'modal' }} />
-        <Stack.Screen name="Search" component={SearchScreen} options={{ headerShown: false }} />
-        <Stack.Screen name="Support" component={SupportScreen} options={{ headerShown: false }} />
-        <Stack.Screen name="Messages" component={MessagesScreen} options={{ headerShown: false }} />
-        <Stack.Screen name="Voice" component={VoiceCallScreen} options={{ title: 'WMPC Voice' }} />
-        <Stack.Screen name="NativeVoice" component={NativeVoiceDialerScreen} options={{ title: 'Native dialer' }} />
-        <Stack.Screen name="Vendor" component={VendorScreen} options={{ headerShown: false }} />
-        <Stack.Screen name="Live" component={LiveScreen} options={{ headerShown: false }} />
-        <Stack.Screen name="Location" component={LocationScreen} options={{ title: 'Delivery location' }} />
-        <Stack.Screen name="VendorStore" component={VendorStoreScreen} options={{ title: 'Vendor' }} />
-        <Stack.Screen name="OrderDetail" component={OrderDetailScreen} options={{ title: 'Order' }} />
-        <Stack.Screen name="Notifications" component={NotificationsScreen} />
-        <Stack.Screen name="Wishlist" component={WishlistScreen} />
-        <Stack.Screen name="Subscriptions" component={SubscriptionsScreen} />
-        <Stack.Screen name="DigitalLibrary" component={DigitalLibraryScreen} options={{ title: 'Digital Library' }} />
-        <Stack.Screen name="Events" component={EventsScreen} options={{ title: 'Events & Tickets' }} />
-        <Stack.Screen name="Bookings" component={BookingsScreen} options={{ title: 'Bookings & Services' }} />
-        <Stack.Screen name="Affiliate" component={AffiliateScreen} options={{ title: 'Affiliate Marketplace' }} />
-        <Stack.Screen name="Help" component={HelpScreen} options={{ title: 'Help Center' }} />
-        <Stack.Screen name="Channels" component={ChannelsScreen} options={{ title: 'Channels' }} />
-        <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: 'Settings & Security' }} />
-        <Stack.Screen name="Locale" component={LocaleScreen} options={{ title: 'Language & Currency' }} />
-        <Stack.Screen name="Admin" component={AdminScreen} options={{ title: 'Super Admin' }} />
-        <Stack.Screen name="Account" component={AccountScreen} options={{ title: 'Account' }} />
-        <Stack.Screen name="VendorProducts" component={VendorProductsScreen} options={{ title: 'Vendor Products' }} />
-        <Stack.Screen name="VendorInventory" component={VendorInventoryScreen} options={{ title: 'Inventory' }} />
-        <Stack.Screen name="VendorOrders" component={VendorOrdersScreen} options={{ title: 'Vendor Orders' }} />
-        <Stack.Screen name="VendorSettlement" component={VendorSettlementScreen} options={{ title: 'Vendor Settlement' }} />
-        <Stack.Screen name="VendorLive" component={VendorLiveScreen} options={{ title: 'Vendor Livestream' }} />
-        <Stack.Screen name="VendorMedia" component={VendorMediaScreen} options={{ title: '360° / 3D Media' }} />
-        <Stack.Screen name="VendorAffiliate" component={VendorAffiliateScreen} options={{ title: 'Affiliate Settings' }} />
-        <Stack.Screen name="VendorAnalytics" component={VendorAnalyticsScreen} options={{ title: 'Vendor Analytics' }} />
-        <Stack.Screen name="LivePlayer" component={LivePlayerScreen} options={{ title: 'Live' }} />
-      </Stack.Navigator>
+    <NavigationContainer
+      theme={navTheme}
+      linking={linking}
+      fallback={<ActivityIndicator color={colors.primary[600]} />}
+    >
+      <RootStack.Navigator
+        screenOptions={{ headerShown: false, animation: "slide_from_right" }}
+      >
+        <RootStack.Screen name="Tabs" component={MainTabs} />
+        <RootStack.Screen
+          name="Auth"
+          component={LoginScreen}
+          options={{ presentation: "modal" }}
+        />
+        <RootStack.Screen name="Register" component={RegisterScreen} />
+        <RootStack.Screen
+          name="VendorLogin"
+          component={VendorLoginScreen}
+          options={{ presentation: "modal" }}
+        />
+        <RootStack.Screen
+          name="DeliveryLogin"
+          component={DeliveryLoginScreen}
+          options={{ presentation: "modal" }}
+        />
+        <RootStack.Screen
+          name="AdminLogin"
+          component={AdminLoginScreen}
+          options={{ presentation: "modal" }}
+        />
+        <RootStack.Screen
+          name="ForgotPassword"
+          component={ForgotPasswordScreen}
+        />
+        <RootStack.Screen
+          name="ResetPassword"
+          component={ResetPasswordScreen}
+        />
+        <RootStack.Screen name="Product" component={ProductScreen} />
+        <RootStack.Screen name="ProductList" component={ProductListScreen} />
+        <RootStack.Screen name="Search" component={SearchScreen} />
+        <RootStack.Screen name="Categories" component={CategoriesScreen} />
+        <RootStack.Screen name="StoreList" component={StoreListScreen} />
+        <RootStack.Screen name="VendorStore" component={VendorStoreScreen} />
+        <RootStack.Screen name="Cart" component={CartScreen} />
+        <RootStack.Screen name="Location" component={LocationScreen} />
+        <RootStack.Screen name="Checkout" component={CheckoutScreen} />
+        <RootStack.Screen name="Orders" component={OrdersScreen} />
+        <RootStack.Screen name="OrderDetail" component={OrderDetailScreen} />
+        <RootStack.Screen name="TrackOrder" component={TrackOrderScreen} />
+        <RootStack.Screen name="Wallet" component={WalletScreen} />
+        <RootStack.Screen name="Wishlist" component={WishlistScreen} />
+        <RootStack.Screen
+          name="Notifications"
+          component={NotificationsScreen}
+        />
+        <RootStack.Screen name="Messages" component={MessagesScreen} />
+        <RootStack.Screen name="Chat" component={ChatScreen} />
+        <RootStack.Screen
+          name="SupportTickets"
+          component={SupportTicketsScreen}
+        />
+        <RootStack.Screen name="Account" component={AccountScreen} />
+        <RootStack.Screen name="ProfileEdit" component={ProfileEditScreen} />
+        <RootStack.Screen name="Security" component={SecurityScreen} />
+        <RootStack.Screen name="Settings" component={SettingsScreen} />
+        <RootStack.Screen name="Subscriptions" component={SubscriptionScreen} />
+        <RootStack.Screen name="Library" component={LibraryScreen} />
+        <RootStack.Screen name="Bookings" component={BookingsScreen} />
+        <RootStack.Screen name="Affiliate" component={AffiliateScreen} />
+        <RootStack.Screen name="GiftCards" component={GiftCardsScreen} />
+        <RootStack.Screen
+          name="GiftCardDetail"
+          component={GiftCardDetailScreen}
+        />
+        <RootStack.Screen name="Events" component={EventsScreen} />
+        <RootStack.Screen name="EventDetail" component={EventDetailScreen} />
+        <RootStack.Screen name="Auctions" component={AuctionsScreen} />
+        <RootStack.Screen
+          name="AuctionDetail"
+          component={AuctionDetailScreen}
+        />
+        <RootStack.Screen name="Live" component={LiveScreen} />
+        <RootStack.Screen name="LivePlayer" component={LivePlayerScreen} />
+        <RootStack.Screen name="Food" component={FoodScreen} />
+        <RootStack.Screen name="FoodVendor" component={FoodVendorScreen} />
+        <RootStack.Screen name="Blog" component={BlogScreen} />
+        <RootStack.Screen name="BlogPost" component={BlogPostScreen} />
+        <RootStack.Screen name="Help" component={HelpScreen} />
+        <RootStack.Screen name="HelpArticle" component={HelpArticleScreen} />
+        <RootStack.Screen name="FAQ" component={FAQScreen} />
+        <RootStack.Screen name="Info" component={InfoScreen} />
+        <RootStack.Screen
+          name="RecentlyViewed"
+          component={RecentlyViewedScreen}
+        />
+        <RootStack.Screen
+          name="Recommendations"
+          component={RecommendationsScreen}
+        />
+        <RootStack.Screen name="VendorWorkspace" component={VendorNavigator} />
+        <RootStack.Screen
+          name="DeliveryWorkspace"
+          component={DeliveryNavigator}
+        />
+        <RootStack.Screen name="AdminWorkspace" component={AdminNavigator} />
+        <RootStack.Screen name="AccessDenied" component={AccessDeniedScreen} />
+      </RootStack.Navigator>
     </NavigationContainer>
   );
 }

@@ -1,151 +1,503 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { EmptyState } from '../../components/ui/EmptyState';
-import { Loading } from '../../components/ui/Loading';
-import { fetchWallet, fetchWalletTransactions } from '../../services/wmpc.service';
-import { useAppSelector } from '../../store';
-import type { WalletSummary, WalletTransaction } from '../../types';
-import { colors, radius, spacing, typography } from '../../theme/tokens';
-import { formatDate, formatNaira } from '../../utils/format';
+import React, { useState } from "react";
+import { FlatList, StyleSheet, Text, View } from "react-native";
+import type { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { Ionicons } from "@expo/vector-icons";
+import * as WebBrowser from "expo-web-browser";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  AppHeader,
+  Screen,
+  Panel,
+  ListRow,
+  Badge,
+  SectionHeader,
+  InlineSpinner,
+} from "../../components/ui/Layout";
+import { Button } from "../../components/ui/Button";
+import { Input, OptionChips } from "../../components/ui/Input";
+import { BottomSheet } from "../../components/ui/Sheet";
+import { EmptyState, ErrorState } from "../../components/ui/EmptyState";
+import { ListSkeleton } from "../../components/ui/Loading";
+import { usePagedList } from "../../hooks/usePagedList";
+import { useToast } from "../../components/feedback/Toast";
+import { apiErrorMessage } from "../../api/client";
+import {
+  getWallet,
+  getWalletTransactions,
+  initializeTopUp,
+  verifyPayment,
+  withdrawFromWallet,
+} from "../../services/account.service";
+import { useAppSelector } from "../../store";
+import { formatMoney, formatDate, humanise } from "../../theme/format";
+import {
+  colors,
+  radius,
+  shadows,
+  spacing,
+  typography,
+} from "../../theme/tokens";
+import { useAsync } from "../../hooks/useAsync";
+import type { RootStackParamList } from "../../navigation/types";
+import type { WalletTransaction } from "../../types";
 
-export function WalletScreen() {
+type Props = NativeStackScreenProps<RootStackParamList, "Wallet">;
+
+const TOP_UP_PRESETS = [2000, 5000, 10000, 20000, 50000];
+const GATEWAYS = [
+  { value: "PAYSTACK", label: "Paystack" },
+  { value: "FLUTTERWAVE", label: "Flutterwave" },
+] as const;
+
+export function WalletScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
-  const navigation = useNavigation<any>();
-  const user = useAppSelector((s) => s.auth.user);
-  const [wallet, setWallet] = useState<WalletSummary | null>(null);
-  const [txns, setTxns] = useState<WalletTransaction[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
+  const toast = useToast();
+  const currency = useAppSelector((s) => s.prefs.currency);
+  const isAuthenticated = useAppSelector((s) => s.auth.isAuthenticated);
+  const [topUpOpen, setTopUpOpen] = useState(false);
+  const [withdrawOpen, setWithdrawOpen] = useState(false);
+  const [amount, setAmount] = useState("5000");
+  const [gateway, setGateway] = useState<"PAYSTACK" | "FLUTTERWAVE">(
+    "PAYSTACK",
+  );
+  const [withdrawAmount, setWithdrawAmount] = useState("");
+  const [destination, setDestination] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    if (!user) return;
-    const [w, t] = await Promise.all([fetchWallet(), fetchWalletTransactions()]);
-    setWallet(w);
-    setTxns(t);
-  }, [user]);
+  const wallet = useAsync(getWallet, [isAuthenticated], {
+    skip: !isAuthenticated,
+  });
+  const transactions = usePagedList<WalletTransaction>(
+    async (page) => {
+      const result = await getWalletTransactions(page, 20);
+      return { items: result.items, pagination: result.pagination };
+    },
+    [isAuthenticated],
+    { enabled: isAuthenticated },
+  );
 
-  useEffect(() => {
-    if (!user) {
-      setLoading(false);
-      return;
-    }
-    load().finally(() => setLoading(false));
-  }, [user, load]);
-
-  if (!user) {
+  if (!isAuthenticated) {
     return (
-      <View style={[styles.root, { paddingTop: insets.top }]}>
-        <Header />
+      <Screen edges={false}>
+        <AppHeader title="Wallet" onBack={() => navigation.goBack()} />
         <EmptyState
-          icon="💰"
-          title="Sign in to view wallet"
-          message="Your WMPC wallet is the same across web and mobile."
+          icon="wallet-outline"
+          title="Sign in to open your wallet"
+          message="WMPC wallet balances, ledgers and withdrawals are protected by your signed-in account."
           actionLabel="Sign in"
-          onAction={() => navigation.navigate('Auth')}
+          onAction={() => navigation.navigate("Auth")}
         />
-      </View>
+      </Screen>
     );
   }
 
-  if (loading) return <Loading label="Loading wallet…" />;
+  async function topUp() {
+    const value = Number(amount);
+    if (!Number.isFinite(value) || value < 100) {
+      setActionError("Enter an amount of at least ₦100");
+      return;
+    }
+    setBusy(true);
+    setActionError(null);
+    try {
+      const result = await initializeTopUp(value, gateway);
+      if (result.authorizationUrl) {
+        await WebBrowser.openBrowserAsync(result.authorizationUrl);
+        setTopUpOpen(false);
+        if (result.reference) {
+          const verified = await verifyPayment(result.reference, gateway);
+          const status = String((verified as any)?.status ?? "").toLowerCase();
+          if (
+            ["success", "successful", "completed", "paid", "verified"].includes(
+              status,
+            )
+          ) {
+            toast.success("Wallet topped up");
+          } else {
+            toast.info(
+              "Complete the payment in the gateway tab, then refresh your wallet",
+            );
+          }
+        }
+      } else {
+        toast.info("Top-up started — finish the payment in the gateway");
+      }
+      wallet.reload();
+      transactions.reload();
+    } catch (err) {
+      setActionError(apiErrorMessage(err, "Could not start the top-up"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function withdraw() {
+    const value = Number(withdrawAmount);
+    if (!Number.isFinite(value) || value <= 0) {
+      setActionError("Enter the amount you want to withdraw");
+      return;
+    }
+    if (destination.trim().length < 10) {
+      setActionError("Enter the bank name, account number and account name");
+      return;
+    }
+    setBusy(true);
+    setActionError(null);
+    try {
+      await withdrawFromWallet(value, destination.trim());
+      toast.success(
+        "Withdrawal requested — WMPC operations will process the payout",
+      );
+      setWithdrawOpen(false);
+      setWithdrawAmount("");
+      setDestination("");
+      wallet.reload();
+      transactions.reload();
+    } catch (err) {
+      setActionError(apiErrorMessage(err, "Could not request the withdrawal"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const balance = Number(wallet.data?.balance ?? 0);
+  const pending = Number(wallet.data?.pending_balance ?? 0);
+  const frozen = Number(wallet.data?.frozen_balance ?? 0);
 
   return (
-    <View style={[styles.root, { paddingTop: insets.top }]}>
-      <Header />
-      <FlatList
-        data={txns}
-        keyExtractor={(t) => String(t.id)}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={async () => {
-              setRefreshing(true);
-              await load();
-              setRefreshing(false);
-            }}
-          />
-        }
-        ListHeaderComponent={
-          <View style={styles.balanceCard}>
-            <Text style={styles.balanceLabel}>Available balance</Text>
-            <Text style={styles.balance}>
-              {formatNaira(wallet?.available_balance ?? wallet?.balance ?? 0, wallet?.currency)}
-            </Text>
-            <View style={styles.row}>
-              <MiniStat label="Pending" value={formatNaira(wallet?.pending_balance ?? 0)} />
-              <MiniStat label="Total" value={formatNaira(wallet?.balance ?? 0)} />
-            </View>
-            <Text style={styles.note}>Powered by the WMPC ledger — not a separate mobile wallet.</Text>
-          </View>
-        }
-        contentContainerStyle={{ padding: spacing.lg, gap: spacing.sm, paddingBottom: 100 }}
-        ListEmptyComponent={<EmptyState icon="🧾" title="No transactions yet" />}
-        renderItem={({ item }) => (
-          <View style={styles.txn}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.txnType}>{item.type}</Text>
-              <Text style={styles.txnDesc}>{item.description || formatDate(item.created_at)}</Text>
-            </View>
-            <Text style={styles.txnAmt}>{formatNaira(item.amount)}</Text>
-          </View>
-        )}
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <AppHeader
+        title="WMPC Wallet"
+        subtitle="Balance, top-ups and ledger"
+        onBack={() => navigation.goBack()}
       />
+
+      {wallet.loading ? (
+        <ListSkeleton rows={5} />
+      ) : wallet.error ? (
+        <ErrorState
+          title="Wallet could not load"
+          message={wallet.error}
+          onRetry={wallet.reload}
+        />
+      ) : (
+        <FlatList
+          data={transactions.items}
+          keyExtractor={(item) => String(item.id)}
+          contentContainerStyle={{
+            padding: spacing.lg,
+            paddingBottom: insets.bottom + 100,
+            gap: spacing.lg,
+          }}
+          refreshing={wallet.refreshing || transactions.refreshing}
+          onRefresh={() => {
+            void wallet.refresh();
+            void transactions.refresh();
+          }}
+          onEndReached={transactions.loadMore}
+          onEndReachedThreshold={0.4}
+          ListHeaderComponent={
+            <View style={{ gap: spacing.lg }}>
+              <View style={styles.balanceCard}>
+                <View style={styles.balanceTop}>
+                  <Text style={styles.balanceLabel}>Available balance</Text>
+                  <Badge
+                    label={wallet.data?.is_frozen ? "Frozen" : "Active"}
+                    tone={wallet.data?.is_frozen ? "danger" : "success"}
+                  />
+                </View>
+                <Text style={styles.balance}>
+                  {formatMoney(balance, currency)}
+                </Text>
+                <View style={styles.balanceMeta}>
+                  <Text style={styles.balanceMetaText}>
+                    Pending {formatMoney(pending, currency)}
+                  </Text>
+                  <Text style={styles.balanceMetaText}>
+                    Held {formatMoney(frozen, currency)}
+                  </Text>
+                </View>
+                <View style={styles.balanceActions}>
+                  <Button
+                    title="Top up"
+                    onPress={() => {
+                      setActionError(null);
+                      setTopUpOpen(true);
+                    }}
+                    icon="add"
+                    style={{ flex: 1 }}
+                  />
+                  <Button
+                    title="Withdraw"
+                    variant="secondary"
+                    onPress={() => {
+                      setActionError(null);
+                      setWithdrawOpen(true);
+                    }}
+                    icon="arrow-up-outline"
+                    style={{ flex: 1 }}
+                    disabled={Boolean(wallet.data?.is_frozen)}
+                  />
+                </View>
+              </View>
+
+              <Panel padded={false}>
+                <ListRow
+                  icon="gift-outline"
+                  title="Gift cards"
+                  subtitle="Redeem a WMPC gift card into your wallet"
+                  onPress={() => navigation.navigate("GiftCards")}
+                />
+                <ListRow
+                  icon="card-outline"
+                  title="Payments & refunds"
+                  subtitle="Gateway transactions and refund requests"
+                  onPress={() => navigation.navigate("Orders")}
+                  last
+                />
+              </Panel>
+
+              <SectionHeader
+                title="Transaction history"
+                subtitle="Every credit and debit is written to the wallet ledger"
+              />
+              {transactions.error ? (
+                <Text style={styles.errorText}>{transactions.error}</Text>
+              ) : null}
+            </View>
+          }
+          renderItem={({ item }) => (
+            <TransactionRow transaction={item} currency={currency} />
+          )}
+          ListEmptyComponent={
+            transactions.loading ? (
+              <ListSkeleton rows={4} />
+            ) : (
+              <EmptyState
+                icon="receipt-outline"
+                title="No wallet transactions yet"
+                message="Top up your wallet or pay for an order to see ledger entries here."
+                actionLabel="Top up wallet"
+                onAction={() => setTopUpOpen(true)}
+              />
+            )
+          }
+          ListFooterComponent={
+            transactions.loadingMore ? (
+              <InlineSpinner label="Loading more" />
+            ) : null
+          }
+        />
+      )}
+
+      <BottomSheet
+        visible={topUpOpen}
+        onClose={() => setTopUpOpen(false)}
+        title="Top up your wallet"
+      >
+        <View
+          style={{
+            padding: spacing.lg,
+            gap: spacing.md,
+            paddingBottom: insets.bottom + spacing.lg,
+          }}
+        >
+          <OptionChips
+            label="Quick amounts"
+            value={amount}
+            onChange={setAmount}
+            options={TOP_UP_PRESETS.map((preset) => ({
+              value: String(preset),
+              label: formatMoney(preset, "NGN"),
+            }))}
+          />
+          <Input
+            label="Amount (NGN)"
+            value={amount}
+            onChangeText={(value) => setAmount(value.replace(/[^0-9.]/g, ""))}
+            keyboardType="decimal-pad"
+            icon="cash-outline"
+          />
+          <OptionChips
+            label="Payment gateway"
+            value={gateway}
+            onChange={(value) => setGateway(value)}
+            options={GATEWAYS.map((item) => ({
+              value: item.value,
+              label: item.label,
+            }))}
+          />
+          <Text style={styles.note}>
+            The wallet is credited only after the gateway payment is verified by
+            the WMPC backend. Display currency does not change the amount
+            charged — WMPC wallets are NGN.
+          </Text>
+          {actionError ? (
+            <Text style={styles.errorText}>{actionError}</Text>
+          ) : null}
+          <Button
+            title="Continue to payment"
+            onPress={topUp}
+            loading={busy}
+            fullWidth
+          />
+        </View>
+      </BottomSheet>
+
+      <BottomSheet
+        visible={withdrawOpen}
+        onClose={() => setWithdrawOpen(false)}
+        title="Withdraw from wallet"
+      >
+        <View
+          style={{
+            padding: spacing.lg,
+            gap: spacing.md,
+            paddingBottom: insets.bottom + spacing.lg,
+          }}
+        >
+          <Input
+            label="Amount (NGN)"
+            value={withdrawAmount}
+            onChangeText={(value) =>
+              setWithdrawAmount(value.replace(/[^0-9.]/g, ""))
+            }
+            keyboardType="decimal-pad"
+            icon="cash-outline"
+            hint={`Available: ${formatMoney(balance, currency)}`}
+          />
+          <Input
+            label="Destination account"
+            value={destination}
+            onChangeText={setDestination}
+            placeholder="Bank · account number · account name"
+            multiline
+            hint="WMPC operations processes payouts to this account."
+          />
+          {actionError ? (
+            <Text style={styles.errorText}>{actionError}</Text>
+          ) : null}
+          <Button
+            title="Request withdrawal"
+            onPress={withdraw}
+            loading={busy}
+            fullWidth
+          />
+        </View>
+      </BottomSheet>
     </View>
   );
 }
 
-function Header() {
+function TransactionRow({
+  transaction,
+  currency,
+}: {
+  transaction: WalletTransaction;
+  currency: string;
+}) {
+  const amount = Number(transaction.amount);
+  const credit = amount >= 0;
   return (
-    <View style={styles.header}>
-      <Text style={styles.title}>Wallet</Text>
-    </View>
-  );
-}
-
-function MiniStat({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.mini}>
-      <Text style={styles.miniLabel}>{label}</Text>
-      <Text style={styles.miniValue}>{value}</Text>
+    <View style={styles.txRow}>
+      <View
+        style={[
+          styles.txIcon,
+          { backgroundColor: credit ? colors.success[50] : colors.danger[50] },
+        ]}
+      >
+        <Ionicons
+          name={credit ? "arrow-down-outline" : "arrow-up-outline"}
+          size={16}
+          color={credit ? colors.success[700] : colors.danger[600]}
+        />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.txTitle} numberOfLines={1}>
+          {transaction.description ?? humanise(transaction.type)}
+        </Text>
+        <Text style={styles.txMeta}>
+          {formatDate(transaction.created_at)}
+          {transaction.reference ? ` · ${transaction.reference}` : ""}
+          {transaction.status ? ` · ${humanise(transaction.status)}` : ""}
+        </Text>
+      </View>
+      <Text
+        style={[
+          styles.txAmount,
+          { color: credit ? colors.success[700] : colors.danger[600] },
+        ]}
+      >
+        {credit ? "+" : "−"} {formatMoney(Math.abs(amount), currency)}
+      </Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.background },
-  header: {
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    backgroundColor: colors.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  title: { ...typography.title },
   balanceCard: {
-    backgroundColor: colors.primary[700],
-    borderRadius: radius.lg,
-    padding: spacing.xl,
-    marginBottom: spacing.md,
+    backgroundColor: colors.chrome[900],
+    borderRadius: radius.xl,
+    padding: spacing.lg,
+    gap: spacing.xs,
+    ...shadows.raised,
   },
-  balanceLabel: { ...typography.caption, color: 'rgba(255,255,255,0.8)' },
-  balance: { ...typography.hero, color: '#fff', fontSize: 28, marginVertical: 4 },
-  row: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.md },
-  mini: { flex: 1, backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: radius.md, padding: spacing.md },
-  miniLabel: { ...typography.caption, color: 'rgba(255,255,255,0.75)' },
-  miniValue: { ...typography.body, fontWeight: '700', color: '#fff' },
-  note: { ...typography.caption, color: 'rgba(255,255,255,0.7)', marginTop: spacing.md },
-  txn: {
-    flexDirection: 'row',
+  balanceTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  balanceLabel: {
+    ...typography.small,
+    color: colors.chrome.muted,
+    fontWeight: "700",
+    letterSpacing: 0.4,
+  },
+  balance: {
+    fontSize: 32,
+    lineHeight: 38,
+    fontWeight: "800",
+    color: "#ffffff",
+    letterSpacing: -0.8,
+  },
+  balanceMeta: { flexDirection: "row", gap: spacing.lg },
+  balanceMetaText: { ...typography.small, color: colors.chrome.text },
+  balanceActions: {
+    flexDirection: "row",
+    gap: spacing.sm,
+    marginTop: spacing.md,
+  },
+  txRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
     backgroundColor: colors.surface,
-    borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
+    borderRadius: radius.lg,
     padding: spacing.md,
-    alignItems: 'center',
   },
-  txnType: { ...typography.body, fontWeight: '700' },
-  txnDesc: { ...typography.caption, color: colors.text.secondary },
-  txnAmt: { ...typography.body, fontWeight: '700', color: colors.primary[700] },
+  txIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  txTitle: {
+    ...typography.caption,
+    fontWeight: "700",
+    color: colors.text.primary,
+  },
+  txMeta: { ...typography.small, color: colors.text.muted, marginTop: 1 },
+  txAmount: { ...typography.caption, fontWeight: "800" },
+  note: { ...typography.small, color: colors.text.faint, lineHeight: 16 },
+  errorText: {
+    ...typography.caption,
+    color: colors.danger[700],
+    backgroundColor: colors.danger[50],
+    padding: spacing.sm,
+    borderRadius: radius.sm,
+  },
 });

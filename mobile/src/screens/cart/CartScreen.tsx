@@ -1,156 +1,501 @@
-import React from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button } from '../../components/ui/Button';
-import { EmptyState } from '../../components/ui/EmptyState';
-import { useAppDispatch, useAppSelector } from '../../store';
+import React, { useMemo, useState } from "react";
 import {
-  groupCartByVendor,
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import type { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  AppHeader,
+  Screen,
+  Badge,
+  Panel,
+  ListRow,
+  SectionHeader,
+} from "../../components/ui/Layout";
+import { Button } from "../../components/ui/Button";
+import { EmptyState } from "../../components/ui/EmptyState";
+import { ConfirmDialog } from "../../components/ui/Sheet";
+import { useAppDispatch, useAppSelector } from "../../store";
+import {
+  clearCart,
   removeFromCart,
-  selectCartCount,
   selectCartTotal,
   setQuantity,
-} from '../../store/cartSlice';
-import { colors, radius, spacing, typography } from '../../theme/tokens';
-import { formatNaira } from '../../utils/format';
+} from "../../store/cartSlice";
+import { useAuthGuard } from "../../hooks/useAuthGuard";
+import { useToast } from "../../components/feedback/Toast";
+import { groupCartByVendor } from "../../services/orders.service";
+import { colors, radius, spacing, typography } from "../../theme/tokens";
+import { formatMoney } from "../../theme/format";
+import type { RootStackParamList } from "../../navigation/types";
+import type { SelectedOptions } from "../../types";
 
-export function CartScreen() {
+type Props = NativeStackScreenProps<RootStackParamList, "Cart">;
+
+const DELIVERY_FEE_NOTE =
+  "Delivery is confirmed by the vendor after checkout and is not charged in the cart total.";
+
+export function CartScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
-  const navigation = useNavigation<any>();
   const dispatch = useAppDispatch();
+  const toast = useToast();
+  const guard = useAuthGuard();
   const items = useAppSelector((s) => s.cart.items);
-  const total = selectCartTotal(items);
-  const count = selectCartCount(items);
-  const groups = groupCartByVendor(items);
+  const currency = useAppSelector((s) => s.prefs.currency);
+  const [removeTarget, setRemoveTarget] = useState<{
+    productId: number;
+    options?: SelectedOptions;
+  } | null>(null);
+  const [clearOpen, setClearOpen] = useState(false);
+
+  const groups = useMemo(() => groupCartByVendor(items), [items]);
+  const subtotal = useMemo(() => selectCartTotal(items), [items]);
+  const count = items.reduce((sum, item) => sum + item.quantity, 0);
+
+  function checkout() {
+    if (!guard("check out")) return;
+    navigation.navigate("Checkout");
+  }
 
   if (!items.length) {
     return (
-      <View style={[styles.root, { paddingTop: insets.top }]}>
-        <Header title="Cart" />
-        <EmptyState
-          icon="🛒"
-          title="Your cart is empty"
-          message="Browse the marketplace and add products. Cart syncs with your WMPC account."
-          actionLabel="Start shopping"
-          onAction={() => navigation.navigate('Shop')}
+      <Screen edges={false}>
+        <AppHeader
+          title="Your cart"
+          onBack={
+            navigation.canGoBack() ? () => navigation.goBack() : undefined
+          }
         />
-      </View>
+        <EmptyState
+          icon="cart-outline"
+          title="Your cart is empty"
+          message="Browse featured products, deals and vendor stores to start an order. Your cart is saved on this device."
+          actionLabel="Start shopping"
+          onAction={() =>
+            navigation.navigate("ProductList", { title: "Shop all products" })
+          }
+          secondaryLabel="View wishlist"
+          onSecondary={() => navigation.navigate("Wishlist")}
+        />
+      </Screen>
     );
   }
 
   return (
-    <View style={[styles.root, { paddingTop: insets.top }]}>
-      <Header title={`Cart (${count})`} />
-      <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 140, gap: spacing.lg }}>
-        {groups.map((g) => (
-          <View key={g.vendorId} style={styles.vendorBlock}>
-            <Text style={styles.vendorName}>🏪 {g.vendorName}</Text>
-            {g.items.map((it) => (
-              <View key={it.productId} style={styles.line}>
-                {it.image ? (
-                  <Image source={{ uri: it.image }} style={styles.thumb} />
-                ) : (
-                  <View style={[styles.thumb, styles.ph]} />
-                )}
-                <View style={{ flex: 1, gap: 4 }}>
-                  <Text numberOfLines={2} style={styles.name}>
-                    {it.name}
-                  </Text>
-                  <Text style={styles.price}>{formatNaira(it.price)}</Text>
-                  <View style={styles.qtyRow}>
-                    <Pressable
-                      onPress={() => dispatch(setQuantity({ productId: it.productId, quantity: it.quantity - 1 }))}
-                      style={styles.qtyBtn}
-                    >
-                      <Text>−</Text>
-                    </Pressable>
-                    <Text style={styles.qty}>{it.quantity}</Text>
-                    <Pressable
-                      onPress={() => dispatch(setQuantity({ productId: it.productId, quantity: it.quantity + 1 }))}
-                      style={styles.qtyBtn}
-                    >
-                      <Text>+</Text>
-                    </Pressable>
-                    <Pressable onPress={() => dispatch(removeFromCart(it.productId))} style={{ marginLeft: 'auto' }}>
-                      <Text style={styles.remove}>Remove</Text>
-                    </Pressable>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <AppHeader
+        title="Your cart"
+        subtitle={`${count} item${count === 1 ? "" : "s"} from ${groups.length} vendor${groups.length === 1 ? "" : "s"}`}
+        onBack={navigation.canGoBack() ? () => navigation.goBack() : undefined}
+        right={
+          <Pressable
+            onPress={() => setClearOpen(true)}
+            accessibilityRole="button"
+            accessibilityLabel="Clear cart"
+            hitSlop={6}
+          >
+            <Text style={styles.clear}>Clear</Text>
+          </Pressable>
+        }
+      />
+      <ScrollView
+        contentContainerStyle={{
+          padding: spacing.lg,
+          paddingBottom: 140,
+          gap: spacing.lg,
+        }}
+      >
+        {groups.map((group) => (
+          <Panel key={group.vendorId} padded={false}>
+            <View style={styles.vendorHead}>
+              <View style={styles.vendorIcon}>
+                <Ionicons
+                  name="storefront-outline"
+                  size={16}
+                  color={colors.primary[700]}
+                />
+              </View>
+              <Text style={styles.vendorName} numberOfLines={1}>
+                {group.vendorName}
+              </Text>
+              <Badge
+                label={`${group.items.length} item${group.items.length === 1 ? "" : "s"}`}
+                tone="neutral"
+              />
+            </View>
+            {group.items.map((item, index) => (
+              <View
+                key={`${item.productId}-${item.options?.color ?? ""}-${item.options?.size ?? ""}-${item.options?.weight ?? ""}`}
+              >
+                <View style={styles.line}>
+                  <Pressable
+                    onPress={() =>
+                      navigation.navigate("Product", { id: item.productId })
+                    }
+                    accessibilityRole="button"
+                    accessibilityLabel={`Open ${item.name}`}
+                  >
+                    {item.image ? (
+                      <Image
+                        source={{ uri: item.image }}
+                        style={styles.image}
+                        resizeMode="contain"
+                      />
+                    ) : (
+                      <View style={[styles.image, styles.imageFallback]}>
+                        <Ionicons
+                          name="bag-handle-outline"
+                          size={20}
+                          color={colors.primary[300]}
+                        />
+                      </View>
+                    )}
+                  </Pressable>
+                  <View style={{ flex: 1, gap: 4 }}>
+                    <Text style={styles.name} numberOfLines={2}>
+                      {item.name}
+                    </Text>
+                    {item.options &&
+                    Object.values(item.options).some(Boolean) ? (
+                      <Text style={styles.options}>
+                        {[
+                          item.options.color,
+                          item.options.size,
+                          item.options.weight,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </Text>
+                    ) : null}
+                    <Text style={styles.price}>
+                      {formatMoney(item.price, currency)}
+                    </Text>
+                    <View style={styles.lineActions}>
+                      <View style={styles.stepper}>
+                        <Pressable
+                          onPress={() =>
+                            dispatch(
+                              setQuantity({
+                                productId: item.productId,
+                                options: item.options,
+                                quantity: item.quantity - 1,
+                              }),
+                            )
+                          }
+                          accessibilityRole="button"
+                          accessibilityLabel={`Reduce quantity of ${item.name}`}
+                          style={styles.stepButton}
+                        >
+                          <Ionicons
+                            name="remove"
+                            size={15}
+                            color={colors.text.primary}
+                          />
+                        </Pressable>
+                        <Text style={styles.qty}>{item.quantity}</Text>
+                        <Pressable
+                          onPress={() => {
+                            if (
+                              item.maxStock &&
+                              item.quantity >= item.maxStock
+                            ) {
+                              toast.info(`Only ${item.maxStock} available`);
+                              return;
+                            }
+                            dispatch(
+                              setQuantity({
+                                productId: item.productId,
+                                options: item.options,
+                                quantity: item.quantity + 1,
+                              }),
+                            );
+                          }}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Increase quantity of ${item.name}`}
+                          style={styles.stepButton}
+                        >
+                          <Ionicons
+                            name="add"
+                            size={15}
+                            color={colors.text.primary}
+                          />
+                        </Pressable>
+                      </View>
+                      <Pressable
+                        onPress={() =>
+                          setRemoveTarget({
+                            productId: item.productId,
+                            options: item.options,
+                          })
+                        }
+                        accessibilityRole="button"
+                        accessibilityLabel={`Remove ${item.name}`}
+                        hitSlop={6}
+                      >
+                        <Text style={styles.remove}>Remove</Text>
+                      </Pressable>
+                    </View>
                   </View>
                 </View>
+                {index < group.items.length - 1 ? (
+                  <View style={styles.divider} />
+                ) : null}
               </View>
             ))}
-          </View>
+            <View style={styles.vendorTotal}>
+              <Text style={styles.vendorTotalLabel}>Vendor subtotal</Text>
+              <Text style={styles.vendorTotalValue}>
+                {formatMoney(group.subtotal, currency)}
+              </Text>
+            </View>
+          </Panel>
         ))}
+
+        <Panel>
+          <SectionHeader title="Order summary" />
+          <SummaryRow
+            label="Items subtotal"
+            value={formatMoney(subtotal, currency)}
+          />
+          <SummaryRow label="Delivery" value="Confirmed after checkout" muted />
+          <View style={styles.summaryDivider} />
+          <SummaryRow
+            label="Total"
+            value={formatMoney(subtotal, currency)}
+            strong
+          />
+          <Text style={styles.note}>{DELIVERY_FEE_NOTE}</Text>
+        </Panel>
+
+        <Panel padded={false}>
+          <ListRow
+            icon="shield-checkmark-outline"
+            title="Secure checkout"
+            subtitle="Payments are verified by the WMPC backend"
+            chevron={false}
+          />
+          <ListRow
+            icon="gift-outline"
+            title="Have a coupon or gift card?"
+            subtitle="Apply it on the checkout screen"
+            onPress={() => navigation.navigate("Checkout")}
+            last
+          />
+        </Panel>
       </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+      <View
+        style={[styles.footer, { paddingBottom: insets.bottom + spacing.sm }]}
+      >
         <View>
-          <Text style={styles.totalLabel}>Subtotal</Text>
-          <Text style={styles.total}>{formatNaira(total)}</Text>
+          <Text style={styles.footerLabel}>Total (excl. delivery)</Text>
+          <Text style={styles.footerTotal}>
+            {formatMoney(subtotal, currency)}
+          </Text>
         </View>
-        <Button title="Checkout" onPress={() => navigation.navigate('Checkout')} style={{ minWidth: 160 }} />
+        <Button
+          title="Checkout"
+          onPress={checkout}
+          size="lg"
+          style={{ flex: 1, marginLeft: spacing.lg }}
+          icon="lock-closed-outline"
+        />
       </View>
+
+      <ConfirmDialog
+        visible={removeTarget !== null}
+        title="Remove item?"
+        message="This product will be removed from your cart."
+        confirmLabel="Remove"
+        destructive
+        onCancel={() => setRemoveTarget(null)}
+        onConfirm={() => {
+          if (removeTarget) dispatch(removeFromCart(removeTarget));
+          setRemoveTarget(null);
+        }}
+      />
+      <ConfirmDialog
+        visible={clearOpen}
+        title="Clear your cart?"
+        message="All items will be removed from this device's cart."
+        confirmLabel="Clear cart"
+        destructive
+        onCancel={() => setClearOpen(false)}
+        onConfirm={() => {
+          dispatch(clearCart());
+          setClearOpen(false);
+        }}
+      />
     </View>
   );
 }
 
-function Header({ title }: { title: string }) {
+function SummaryRow({
+  label,
+  value,
+  strong,
+  muted,
+}: {
+  label: string;
+  value: string;
+  strong?: boolean;
+  muted?: boolean;
+}) {
   return (
-    <View style={styles.header}>
-      <Text style={styles.headerTitle}>{title}</Text>
+    <View style={styles.summaryRow}>
+      <Text style={[styles.summaryLabel, strong && styles.summaryStrong]}>
+        {label}
+      </Text>
+      <Text
+        style={[
+          styles.summaryValue,
+          strong && styles.summaryStrong,
+          muted && styles.summaryMuted,
+        ]}
+      >
+        {value}
+      </Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.background },
-  header: {
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    backgroundColor: colors.surface,
+  clear: { ...typography.body, color: colors.danger[600], fontWeight: "700" },
+  vendorHead: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    padding: spacing.md,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
+    backgroundColor: colors.silver[50],
   },
-  headerTitle: { ...typography.title, color: colors.text.primary },
-  vendorBlock: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.md,
-    gap: spacing.md,
-  },
-  vendorName: { ...typography.body, fontWeight: '700', color: colors.text.primary },
-  line: { flexDirection: 'row', gap: spacing.md },
-  thumb: { width: 72, height: 72, borderRadius: radius.md, backgroundColor: colors.primary[50] },
-  ph: {},
-  name: { ...typography.body, fontWeight: '600', color: colors.text.primary },
-  price: { ...typography.body, fontWeight: '700', color: colors.primary[700] },
-  qtyRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 },
-  qtyBtn: {
+  vendorIcon: {
     width: 28,
     height: 28,
-    borderRadius: 14,
+    borderRadius: radius.sm,
+    backgroundColor: colors.primary[50],
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  vendorName: {
+    ...typography.body,
+    fontWeight: "700",
+    color: colors.text.primary,
+    flex: 1,
+  },
+  line: { flexDirection: "row", gap: spacing.md, padding: spacing.md },
+  image: {
+    width: 74,
+    height: 74,
+    borderRadius: radius.md,
+    backgroundColor: colors.silver[50],
+  },
+  imageFallback: { alignItems: "center", justifyContent: "center" },
+  name: { ...typography.body, fontWeight: "600", color: colors.text.primary },
+  options: { ...typography.small, color: colors.text.muted },
+  price: { ...typography.body, fontWeight: "800", color: colors.primary[800] },
+  lineActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginTop: 2,
+  },
+  stepper: {
+    flexDirection: "row",
+    alignItems: "center",
     borderWidth: 1,
     borderColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
+    borderRadius: radius.sm,
   },
-  qty: { ...typography.body, fontWeight: '700', minWidth: 20, textAlign: 'center' },
-  remove: { ...typography.caption, color: colors.danger, fontWeight: '600' },
+  stepButton: {
+    width: 32,
+    height: 30,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  qty: {
+    ...typography.caption,
+    fontWeight: "800",
+    color: colors.text.primary,
+    minWidth: 22,
+    textAlign: "center",
+  },
+  remove: {
+    ...typography.caption,
+    color: colors.danger[600],
+    fontWeight: "700",
+  },
+  divider: { height: 1, backgroundColor: colors.border, marginLeft: 98 },
+  vendorTotal: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    padding: spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    backgroundColor: colors.silver[50],
+  },
+  vendorTotalLabel: {
+    ...typography.caption,
+    color: colors.text.muted,
+    fontWeight: "600",
+  },
+  vendorTotalValue: {
+    ...typography.caption,
+    color: colors.text.primary,
+    fontWeight: "800",
+  },
+  summaryRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    paddingVertical: 5,
+  },
+  summaryLabel: { ...typography.body, color: colors.text.muted },
+  summaryValue: {
+    ...typography.body,
+    color: colors.text.primary,
+    fontWeight: "600",
+  },
+  summaryStrong: {
+    ...typography.subtitle,
+    color: colors.text.primary,
+    fontWeight: "800",
+  },
+  summaryMuted: {
+    ...typography.caption,
+    color: colors.text.muted,
+    fontWeight: "600",
+  },
+  summaryDivider: {
+    height: 1,
+    backgroundColor: colors.border,
+    marginVertical: spacing.sm,
+  },
+  note: {
+    ...typography.small,
+    color: colors.text.faint,
+    lineHeight: 16,
+    marginTop: spacing.sm,
+  },
   footer: {
-    position: 'absolute',
+    position: "absolute",
     left: 0,
     right: 0,
     bottom: 0,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: spacing.lg,
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
     backgroundColor: colors.surface,
     borderTopWidth: 1,
     borderTopColor: colors.border,
   },
-  totalLabel: { ...typography.caption, color: colors.text.secondary },
-  total: { ...typography.title, color: colors.text.primary },
+  footerLabel: { ...typography.small, color: colors.text.muted },
+  footerTotal: { ...typography.title, color: colors.text.primary },
 });

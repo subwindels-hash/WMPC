@@ -1,9 +1,9 @@
-import { createAsyncThunk, createSlice, PayloadAction } from '@reduxjs/toolkit';
+import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
 import {
   DeliveryLocation,
   loadDeliveryLocation,
   saveDeliveryLocation,
-} from '../api/storage';
+} from "../api/storage";
 
 interface LocationState {
   location: DeliveryLocation;
@@ -11,10 +11,10 @@ interface LocationState {
 }
 
 const DEFAULT_LOCATION: DeliveryLocation = {
-  country: 'Nigeria',
-  state: 'Lagos',
-  city: 'Lagos',
-  label: 'Lagos, Nigeria',
+  country: "Nigeria",
+  state: "Lagos",
+  city: "Lagos",
+  label: "Lagos, Nigeria",
 };
 
 const initialState: LocationState = {
@@ -22,12 +22,15 @@ const initialState: LocationState = {
   hydrated: false,
 };
 
-export const hydrateLocation = createAsyncThunk('location/hydrate', async () => {
-  return (await loadDeliveryLocation()) ?? DEFAULT_LOCATION;
-});
+export const hydrateLocation = createAsyncThunk(
+  "location/hydrate",
+  async () => {
+    return (await loadDeliveryLocation()) ?? DEFAULT_LOCATION;
+  },
+);
 
 const locationSlice = createSlice({
-  name: 'location',
+  name: "location",
   initialState,
   reducers: {
     setLocation(state, action: PayloadAction<DeliveryLocation>) {
@@ -35,7 +38,9 @@ const locationSlice = createSlice({
         ...action.payload,
         label:
           action.payload.label ||
-          [action.payload.city, action.payload.state, action.payload.country].filter(Boolean).join(', '),
+          [action.payload.city, action.payload.state, action.payload.country]
+            .filter(Boolean)
+            .join(", "),
       };
       void saveDeliveryLocation(state.location);
     },

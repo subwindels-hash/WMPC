@@ -1,141 +1,298 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { EmptyState } from '../../components/ui/EmptyState';
-import { Loading } from '../../components/ui/Loading';
-import { fetchOrders } from '../../services/wmpc.service';
-import { useAppSelector } from '../../store';
-import type { OrderSummary } from '../../types';
-import { colors, radius, spacing, typography } from '../../theme/tokens';
-import { formatDate, formatNaira } from '../../utils/format';
+import React, { useState } from "react";
+import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 
-const TABS = ['ALL', 'PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED'] as const;
+import {
+  AppHeader,
+  Screen,
+  Badge,
+  InlineSpinner,
+  IconButton,
+} from "../../components/ui/Layout";
+import { Button } from "../../components/ui/Button";
+import { Segmented } from "../../components/ui/Segmented";
+import { EmptyState, ErrorState } from "../../components/ui/EmptyState";
+import { ListSkeleton } from "../../components/ui/Loading";
+import { usePagedList } from "../../hooks/usePagedList";
+import { listOrders } from "../../services/orders.service";
+import { useAppSelector } from "../../store";
+import { formatMoney, formatDate } from "../../theme/format";
+import { orderStatusMeta } from "../../utils/orderStatus";
+import {
+  colors,
+  radius,
+  shadows,
+  spacing,
+  typography,
+} from "../../theme/tokens";
+import type { RootStackParamList } from "../../navigation/types";
+import type { Order } from "../../types";
 
-export function OrdersScreen() {
-  const insets = useSafeAreaInsets();
-  const navigation = useNavigation<any>();
-  const user = useAppSelector((s) => s.auth.user);
-  const [tab, setTab] = useState<(typeof TABS)[number]>('ALL');
-  const [orders, setOrders] = useState<OrderSummary[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
+type Props = NativeStackScreenProps<RootStackParamList, "Orders">;
 
-  const load = useCallback(async () => {
-    if (!user) return;
-    const list = await fetchOrders({ status: tab === 'ALL' ? undefined : tab });
-    setOrders(list);
-  }, [user, tab]);
+type Filter =
+  | "ALL"
+  | "PENDING"
+  | "PAID"
+  | "PROCESSING"
+  | "SHIPPED"
+  | "DELIVERED"
+  | "COMPLETED"
+  | "CANCELLED";
 
-  useEffect(() => {
-    if (!user) {
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    load().finally(() => setLoading(false));
-  }, [user, load]);
+const FILTERS: { value: Filter; label: string }[] = [
+  { value: "ALL", label: "All orders" },
+  { value: "PENDING", label: "Pending" },
+  { value: "PAID", label: "Paid" },
+  { value: "PROCESSING", label: "Processing" },
+  { value: "SHIPPED", label: "Shipped" },
+  { value: "DELIVERED", label: "Delivered" },
+  { value: "COMPLETED", label: "Completed" },
+  { value: "CANCELLED", label: "Cancelled" },
+];
 
-  if (!user) {
+export function OrdersScreen({ navigation }: Props) {
+  const isAuthenticated = useAppSelector((s) => s.auth.isAuthenticated);
+  const currency = useAppSelector((s) => s.prefs.currency);
+  const [filter, setFilter] = useState<Filter>("ALL");
+
+  const list = usePagedList<Order>(
+    async (page) => {
+      const result = await listOrders(
+        page,
+        15,
+        filter === "ALL" ? undefined : filter,
+      );
+      return { items: result.orders, pagination: result.pagination };
+    },
+    [filter],
+    { enabled: isAuthenticated },
+  );
+
+  if (!isAuthenticated) {
     return (
-      <View style={[styles.root, { paddingTop: insets.top }]}>
-        <Header />
-        <EmptyState icon="📦" title="Sign in to view orders" actionLabel="Sign in" onAction={() => navigation.navigate('Auth')} />
-      </View>
+      <Screen edges={false}>
+        <AppHeader title="My orders" onBack={() => navigation.goBack()} />
+        <EmptyState
+          icon="receipt-outline"
+          title="Sign in to see your orders"
+          message="Order history, tracking and returns are tied to your WMPC account."
+          actionLabel="Sign in"
+          onAction={() => navigation.navigate("Auth")}
+          secondaryLabel="Track an order without signing in"
+          onSecondary={() => navigation.navigate("TrackOrder")}
+        />
+      </Screen>
     );
   }
 
   return (
-    <View style={[styles.root, { paddingTop: insets.top }]}>
-      <Header />
-      <FlatList
-        horizontal
-        data={TABS as unknown as string[]}
-        keyExtractor={(t) => t}
-        showsHorizontalScrollIndicator={false}
-        style={{ flexGrow: 0, maxHeight: 48 }}
-        contentContainerStyle={{ paddingHorizontal: spacing.lg, gap: 8, alignItems: 'center' }}
-        renderItem={({ item }) => (
-          <Pressable onPress={() => setTab(item as any)} style={[styles.tab, tab === item && styles.tabActive]}>
-            <Text style={[styles.tabText, tab === item && styles.tabTextActive]}>{item}</Text>
-          </Pressable>
-        )}
+    <Screen edges={false}>
+      <AppHeader
+        title="My orders"
+        subtitle="Purchases, delivery and returns"
+        onBack={() => navigation.goBack()}
+        right={
+          <IconButton
+            icon="search-outline"
+            label="Track an order"
+            onPress={() => navigation.navigate("TrackOrder")}
+          />
+        }
       />
-      {loading ? (
-        <Loading />
+      <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.sm }}>
+        <Segmented<Filter>
+          value={filter}
+          onChange={setFilter}
+          options={FILTERS}
+          scrollable
+        />
+      </View>
+
+      {list.loading ? (
+        <ListSkeleton rows={6} />
+      ) : list.error ? (
+        <ErrorState
+          title="Orders could not load"
+          message={list.error}
+          onRetry={list.reload}
+        />
       ) : (
         <FlatList
-          data={orders}
-          keyExtractor={(o) => String(o.id)}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={async () => {
-                setRefreshing(true);
-                await load();
-                setRefreshing(false);
-              }}
+          data={list.items}
+          keyExtractor={(item) => String(item.id)}
+          contentContainerStyle={{
+            padding: spacing.lg,
+            gap: spacing.md,
+            paddingBottom: 80,
+          }}
+          refreshing={list.refreshing}
+          onRefresh={list.refresh}
+          onEndReached={list.loadMore}
+          onEndReachedThreshold={0.4}
+          renderItem={({ item }) => (
+            <OrderCard
+              order={item}
+              currency={currency}
+              onPress={() =>
+                navigation.navigate("OrderDetail", { id: item.id })
+              }
+              onTrack={() =>
+                item.tracking_number
+                  ? navigation.navigate("TrackOrder", {
+                      number: item.tracking_number,
+                    })
+                  : navigation.navigate("OrderDetail", { id: item.id })
+              }
+            />
+          )}
+          ListEmptyComponent={
+            <EmptyState
+              icon="receipt-outline"
+              title={
+                filter === "ALL"
+                  ? "No orders yet"
+                  : `No ${filter.toLowerCase()} orders`
+              }
+              message={
+                filter === "ALL"
+                  ? "When you check out, your orders — and server-verified payment status — appear here."
+                  : "Try another status filter to find the order you are looking for."
+              }
+              actionLabel="Start shopping"
+              onAction={() =>
+                navigation.navigate("ProductList", {
+                  title: "Shop all products",
+                })
+              }
+              secondaryLabel={filter === "ALL" ? undefined : "Show all orders"}
+              onSecondary={() => setFilter("ALL")}
             />
           }
-          contentContainerStyle={{ padding: spacing.lg, gap: spacing.sm, paddingBottom: 100 }}
-          ListEmptyComponent={<EmptyState icon="📦" title="No orders yet" message="Orders from web, mobile, Telegram and WhatsApp all appear here." />}
-          renderItem={({ item }) => (
-            <Pressable style={styles.card} onPress={() => navigation.navigate('OrderDetail', { id: item.id })}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.orderNo}>#{item.order_number}</Text>
-                <Text style={styles.meta}>{item.vendor?.vendor_profile?.business_name ?? 'WMPC'} · {formatDate(item.created_at)}</Text>
+          ListFooterComponent={
+            list.loadingMore ? (
+              <View style={{ paddingVertical: spacing.lg }}>
+                <InlineSpinner label="Loading more orders" />
               </View>
-              <View style={{ alignItems: 'flex-end' }}>
-                <Text style={styles.status}>{item.status}</Text>
-                <Text style={styles.total}>{formatNaira(item.total_amount, item.currency)}</Text>
+            ) : list.loadMoreError ? (
+              <View style={{ padding: spacing.md }}>
+                <Button
+                  title="Retry"
+                  variant="secondary"
+                  onPress={list.loadMore}
+                />
               </View>
-            </Pressable>
-          )}
+            ) : null
+          }
         />
       )}
-    </View>
+    </Screen>
   );
 }
 
-function Header() {
+export function OrderCard({
+  order,
+  currency,
+  onPress,
+  onTrack,
+}: {
+  order: Order;
+  currency: string;
+  onPress: () => void;
+  onTrack?: () => void;
+}) {
+  const meta = orderStatusMeta(order.status);
   return (
-    <View style={styles.header}>
-      <Text style={styles.title}>My Orders</Text>
-    </View>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`Order ${order.order_number}, ${meta.label}, ${formatMoney(order.total_amount, currency)}`}
+      style={({ pressed }) => [styles.card, pressed && { opacity: 0.94 }]}
+    >
+      <View style={styles.head}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.number}>{order.order_number}</Text>
+          <Text style={styles.date}>
+            {formatDate(order.created_at)} ·{" "}
+            {order.vendor?.vendor_profile?.business_name ?? "WMPC vendor"}
+          </Text>
+        </View>
+        <Badge label={meta.label} tone={meta.tone} />
+      </View>
+      <View style={styles.body}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.items} numberOfLines={2}>
+            {order.items
+              ?.map((item) => `${item.product_name} ×${item.quantity}`)
+              .join(", ") || `${order.items_count ?? 0} item(s)`}
+          </Text>
+          <Text style={styles.total}>
+            {formatMoney(order.total_amount, currency)}
+          </Text>
+        </View>
+        <View style={styles.actions}>
+          {order.tracking_number && onTrack ? (
+            <Button
+              title="Track"
+              size="sm"
+              variant="secondary"
+              onPress={onTrack}
+              icon="location-outline"
+            />
+          ) : null}
+          <Button
+            title="Details"
+            size="sm"
+            variant="ghost"
+            onPress={onPress}
+            iconRight="chevron-forward"
+          />
+        </View>
+      </View>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.background },
-  header: {
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    backgroundColor: colors.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  title: { ...typography.title },
-  tab: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: radius.full,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  tabActive: { backgroundColor: colors.primary[600], borderColor: colors.primary[600] },
-  tabText: { ...typography.caption, fontWeight: '600', color: colors.text.secondary },
-  tabTextActive: { color: '#fff' },
   card: {
-    flexDirection: 'row',
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
+    overflow: "hidden",
+    ...shadows.card,
+  },
+  head: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    padding: spacing.md,
+    backgroundColor: colors.silver[50],
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  number: {
+    ...typography.caption,
+    fontWeight: "800",
+    color: colors.text.primary,
+  },
+  date: { ...typography.small, color: colors.text.muted },
+  body: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
     padding: spacing.md,
   },
-  orderNo: { ...typography.body, fontWeight: '700' },
-  meta: { ...typography.caption, color: colors.text.secondary },
-  status: { ...typography.caption, fontWeight: '700', color: colors.primary[700] },
-  total: { ...typography.body, fontWeight: '700' },
+  items: {
+    ...typography.caption,
+    color: colors.text.secondary,
+    lineHeight: 17,
+  },
+  total: {
+    ...typography.body,
+    fontWeight: "800",
+    color: colors.primary[800],
+    marginTop: 4,
+  },
+  actions: { gap: 4, alignItems: "flex-end" },
 });

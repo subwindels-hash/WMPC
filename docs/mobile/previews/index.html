@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>WMPC Mobile — design previews</title>
+<style>
+  :root{
+    --primary:#e67817; --primary-700:#b85c0f; --primary-50:#fdf1e6;
+    --accent:#c9a227; --gold:#d4af37;
+    --bg:#f5f5f5; --surface:#fff; --border:#e5e5e5; --text:#242424; --muted:#6b6b6b; --faint:#9a9a9a;
+    --success:#1f8a4c; --danger:#c62828; --radius:10px;
+    --shadow:0 10px 24px rgba(16,20,24,.10), 0 2px 6px rgba(16,20,24,.06);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#eceff2;color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+  header.page{padding:28px 24px 8px;max-width:1360px;margin:0 auto}
+  h1{font-size:26px;margin:0 0 6px;letter-spacing:-.4px}
+  p.lede{margin:0;color:#4b5563;font-size:14px;max-width:900px;line-height:1.55}
+  .warn{margin:16px auto 0;max-width:1360px;background:#fff7e6;border:1px solid #f0d9a8;color:#7a5a12;padding:10px 14px;border-radius:10px;font-size:13px}
+  .grid{display:flex;flex-wrap:wrap;gap:26px;padding:22px 24px 60px;max-width:1360px;margin:0 auto;align-items:flex-start}
+  .frame{width:360px}
+  .frame h2{font-size:13px;text-transform:uppercase;letter-spacing:.7px;color:#4b5563;margin:0 0 4px}
+  .frame .route{font-size:11px;color:#8a8f98;margin:0 0 10px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .phone{width:340px;height:700px;background:var(--bg);border-radius:34px;border:9px solid #1b1f24;box-shadow:0 22px 44px rgba(12,16,20,.22);overflow:hidden;display:flex;flex-direction:column;position:relative}
+  .status{height:26px;display:flex;justify-content:space-between;align-items:center;padding:0 16px;font-size:10px;color:#3d3d3d;background:var(--surface);font-weight:600}
+  .scroll{flex:1;overflow:hidden;position:relative}
+  .pad{padding:12px 14px}
+  .row{display:flex;align-items:center;gap:8px}
+  .between{display:flex;align-items:center;justify-content:space-between}
+  .brand{display:flex;align-items:center;gap:8px}
+  .glyph{width:30px;height:30px;border-radius:9px;background:linear-gradient(145deg,#f08a2b,#d3650c);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:14px;box-shadow:0 4px 10px rgba(230,120,23,.35)}
+  .brand b{font-size:15px;letter-spacing:-.2px}
+  .brand small{display:block;font-size:9px;color:var(--muted);letter-spacing:.6px;text-transform:uppercase}
+  .iconbtn{width:34px;height:34px;border-radius:10px;background:#fff;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:14px;position:relative}
+  .dot{position:absolute;top:-4px;right:-4px;background:var(--primary);color:#fff;font-size:9px;border-radius:999px;padding:1px 5px;font-weight:700}
+  .search{margin-top:12px;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--border);border-radius:999px;padding:10px 14px;font-size:12px;color:var(--faint)}
+  .chips{display:flex;gap:6px;overflow:hidden;margin-top:10px}
+  .chip{background:#fff;border:1px solid var(--border);border-radius:999px;padding:6px 10px;font-size:10.5px;color:#3f3f3f;white-space:nowrap;font-weight:600}
+  .chip.active{background:var(--primary-50);border-color:#f2c69c;color:var(--primary-700)}
+  .hero{margin-top:12px;border-radius:16px;padding:16px;color:#1f2328;background:
+      radial-gradient(120% 90% at 15% 10%, #ffffff 0%, #eef1f4 38%, #cfd6dd 68%, #b9c2cb 100%);
+      border:1px solid #cfd6dd;position:relative;overflow:hidden;box-shadow:inset 0 1px 0 #fff,var(--shadow)}
+  .hero:after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.85) 0%,rgba(255,255,255,0) 42%,rgba(255,255,255,.5) 62%,rgba(255,255,255,0) 80%);pointer-events:none}
+  .hero .kicker{font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:#6a7480;font-weight:700}
+  .hero h3{margin:6px 0 4px;font-size:21px;line-height:1.15;letter-spacing:-.5px;max-width:210px}
+  .hero p{margin:0 0 12px;font-size:11px;color:#4c5763;max-width:210px}
+  .cta{display:inline-flex;align-items:center;gap:6px;background:var(--primary);color:#fff;border-radius:999px;padding:8px 14px;font-size:11px;font-weight:700;box-shadow:0 6px 14px rgba(230,120,23,.35)}
+  .hero .gold{position:absolute;right:-26px;bottom:-30px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f6e7a8,#d4af37 55%,#a9821f 100%);opacity:.9}
+  .hero .badge{position:absolute;right:12px;top:12px;background:#fff;border:1px solid #e7d9b3;color:#7a5f14;border-radius:999px;font-size:9px;font-weight:700;padding:4px 8px;letter-spacing:.4px}
+  .section{display:flex;justify-content:space-between;align-items:baseline;margin:14px 0 8px}
+  .section h4{margin:0;font-size:13px;letter-spacing:-.2px}
+  .section a{font-size:10.5px;color:var(--primary-700);font-weight:700;text-decoration:none}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .card{background:#fff;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+  .thumb{height:92px;background:linear-gradient(150deg,#f7f8f9,#e6e9ec);display:flex;align-items:center;justify-content:center;font-size:26px;color:#c3c9cf;position:relative}
+  .thumb .tag{position:absolute;left:6px;top:6px;background:var(--danger);color:#fff;font-size:8px;font-weight:800;padding:3px 6px;border-radius:6px;letter-spacing:.3px}
+  .card .body{padding:8px}
+  .card .name{font-size:10.5px;line-height:1.35;height:28px;overflow:hidden;color:#333}
+  .price{font-size:12px;font-weight:800;margin-top:4px}
+  .old{font-size:9px;color:var(--faint);text-decoration:line-through;margin-left:4px;font-weight:500}
+  .mini{font-size:9px;color:var(--muted);margin-top:2px}
+  .btn{display:block;text-align:center;border-radius:10px;padding:11px;font-size:12px;font-weight:700}
+  .btn.primary{background:var(--primary);color:#fff;box-shadow:0 8px 18px rgba(230,120,23,.28)}
+  .btn.ghost{background:#fff;border:1px solid var(--border);color:#333}
+  .tabs{margin-top:auto;display:flex;background:#fff;border-top:1px solid var(--border);padding:7px 4px 9px}
+  .tab{flex:1;text-align:center;font-size:8.5px;color:var(--faint);font-weight:600}
+  .tab .ti{font-size:15px;display:block;margin-bottom:2px}
+  .tab.active{color:var(--primary-700)}
+  .appbar{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#fff;border-bottom:1px solid var(--border)}
+  .appbar .t{font-size:13px;font-weight:700}
+  .appbar .s{font-size:9.5px;color:var(--muted);margin-top:1px}
+  .back{width:30px;height:30px;border-radius:9px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:13px}
+  .gallery{height:210px;background:radial-gradient(circle at 40% 35%,#ffffff,#e9edf1 60%,#dde3e8);display:flex;align-items:center;justify-content:center;font-size:44px;color:#b9c1c8;border-bottom:1px solid var(--border)}
+  .panel{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:11px}
+  .panel + .panel{margin-top:9px}
+  .kv{display:flex;justify-content:space-between;font-size:10.5px;color:#4a4a4a;padding:5px 0}
+  .kv b{color:#222}
+  .divider{height:1px;background:var(--border);margin:6px 0}
+  .swatches{display:flex;gap:6px;margin-top:6px}
+  .sw{width:24px;height:24px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--border)}
+  .sw.on{box-shadow:0 0 0 2px var(--primary)}
+  .badge{display:inline-block;font-size:8.5px;font-weight:800;letter-spacing:.3px;padding:3px 7px;border-radius:999px}
+  .b-green{background:#e7f5ec;color:#1f7a45}
+  .b-orange{background:var(--primary-50);color:var(--primary-700)}
+  .b-grey{background:#f0f1f2;color:#5b6168}
+  .b-red{background:#fdeaea;color:#b3261e}
+  .b-gold{background:#fbf4dd;color:#7a5f14}
+  .stepper{display:flex;align-items:center;gap:8px;border:1px solid var(--border);border-radius:8px;padding:3px 6px;font-size:11px;font-weight:700}
+  .stepper span{color:var(--muted);font-weight:600}
+  .item{display:flex;gap:9px;align-items:center;padding:9px 0;border-bottom:1px solid var(--border)}
+  .item:last-child{border-bottom:0}
+  .sq{width:52px;height:52px;border-radius:8px;background:linear-gradient(150deg,#f7f8f9,#e4e8eb);display:flex;align-items:center;justify-content:center;font-size:18px;color:#c3c9cf;flex:none}
+  .it{flex:1;min-width:0}
+  .it .n{font-size:10.5px;line-height:1.3}
+  .it .p{font-size:11.5px;font-weight:800;margin-top:2px}
+  .tile{background:#fff;border:1px solid var(--border);border-radius:10px;padding:9px}
+  .tile .lab{font-size:8.5px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);font-weight:700}
+  .tile .val{font-size:15px;font-weight:800;margin-top:3px;letter-spacing:-.3px}
+  .tile .delta{font-size:8.5px;margin-top:2px;font-weight:700}
+  .up{color:var(--success)} .down{color:var(--danger)}
+  .bars{display:flex;align-items:flex-end;gap:5px;height:64px;margin-top:8px}
+  .bars i{flex:1;background:linear-gradient(180deg,#f0a45c,#e67817);border-radius:4px 4px 2px 2px;display:block}
+  .wshead{background:linear-gradient(135deg,#232f3e,#37475a 55%,#485769);color:#fff;padding:13px 14px}
+  .wshead .row{gap:10px}
+  .wshead .t{font-size:13px;font-weight:700}
+  .wshead .s{font-size:9.5px;color:#cdd6df}
+  .ava{width:30px;height:30px;border-radius:50%;background:#f0a45c;color:#3a2207;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px}
+  .menu{background:#fff;border:1px solid var(--border);border-radius:10px;padding:6px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .menu a{text-decoration:none;color:#333;text-align:center;font-size:8.5px;font-weight:700;background:#fafafa;border-radius:8px;padding:8px 2px}
+  .menu .mi{display:block;font-size:14px;margin-bottom:3px}
+  .flow{display:flex;align-items:center;gap:4px;margin:10px 0}
+  .step{flex:1;height:6px;border-radius:999px;background:#e3e6e9}
+  .step.done{background:var(--primary)}
+  .step.now{background:#f0a45c}
+  .note{font-size:10.5px;color:var(--muted);line-height:1.5}
+  .proof{margin-top:9px;border:1px dashed #cfd6dd;border-radius:10px;padding:14px;text-align:center;color:#7a828b;font-size:10.5px;background:#fafbfc}
+  .frame .caption{margin-top:9px;font-size:11px;color:#6b7280;line-height:1.45}
+  footer{max-width:1360px;margin:0 auto;padding:0 24px 50px;color:#6b7280;font-size:12px;line-height:1.6}
+  code{background:#e9edf1;padding:1px 5px;border-radius:5px;font-size:11px}
+</style>
+</head>
+<body>
+<header class="page">
+  <h1>WMPC mobile — key-screen design reference</h1>
+  <p class="lede">Rendered from the app's own design tokens (orange <code>#e67817</code>, silver/chrome hero, gold accents, 10 px cards, 44 pt targets) to document the intended look of the screens that were built. These are <b>static mockups for design review</b>, not screenshots of the running app — this sandbox has no emulator or device.</p>
+</header>
+<div class="warn">⚠️ No device capture was possible in this environment. Each frame below maps to a real screen in <code>mobile/src/screens</code> and was verified by typecheck, lint and a production bundle, but not visually on hardware.</div>
+
+<div class="grid">
+
+  <!-- HOME -->
+  <div class="frame">
+    <h2>Customer home</h2>
+    <p class="route">Tabs › Home — src/screens/home/HomeScreen.tsx</p>
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>▮▮▮ ● ▮</span></div>
+      <div class="scroll">
+        <div class="pad">
+          <div class="between">
+            <div class="brand"><div class="glyph">W</div><div><b>WMPC</b><small>Windels marketplace</small></div></div>
+            <div class="row">
+              <div class="iconbtn">⌖</div>
+              <div class="iconbtn">🔔</div>
+              <div class="iconbtn">🛒<span class="dot">3</span></div>
+            </div>
+          </div>
+          <div class="search">🔎 Search products, vendors, services…</div>
+          <div class="chips">
+            <div class="chip active">All</div><div class="chip">Phones</div><div class="chip">Fashion</div><div class="chip">Food</div><div class="chip">Digital</div>
+          </div>
+
+          <div class="hero">
+            <span class="badge">FLASH DEAL</span>
+            <div class="kicker">Weekend drop</div>
+            <h3>Up to 40% off verified vendors</h3>
+            <p>Same prices, stock and checkout as wmpc.windels.com</p>
+            <span class="cta">Shop deals →</span>
+            <div class="gold"></div>
+          </div>
+
+          <div class="section"><h4>Deals for you</h4><a>See all</a></div>
+          <div class="cards">
+            <div class="card"><div class="thumb">📱<span class="tag">-18%</span></div><div class="body"><div class="name">Samsung Galaxy S24 Ultra 512GB</div><div class="price">₦1,250,000 <span class="old">₦1,520,000</span></div><div class="mini">Gadget World · ★ 4.8</div></div></div>
+            <div class="card"><div class="thumb">🎧</div><div class="body"><div class="name">Sony WH-1000XM5 headphones</div><div class="price">₦385,000</div><div class="mini">Sound City · ★ 4.9</div></div></div>
+            <div class="card"><div class="thumb">👟</div><div class="body"><div class="name">Air Max 270 — UK 9</div><div class="price">₦96,500</div><div class="mini">StyleHub Lagos · ★ 4.6</div></div></div>
+            <div class="card"><div class="thumb">🍲<span class="tag">HOT</span></div><div class="body"><div class="name">Jollof + grilled chicken</div><div class="price">₦7,500</div><div class="mini">Mama's Kitchen · 25 min</div></div></div>
+          </div>
+
+          <div class="section"><h4>Live shopping</h4><a>3 live</a></div>
+          <div class="cards">
+            <div class="card"><div class="thumb" style="background:linear-gradient(150deg,#2b3542,#111820);color:#fff;font-size:11px">● LIVE · 248</div><div class="body"><div class="name">Tech deals with Ada</div><div class="mini">Ends in 22 min</div></div></div>
+            <div class="card"><div class="thumb" style="background:linear-gradient(150deg,#2b3542,#111820);color:#fff;font-size:11px">● LIVE · 91</div><div class="body"><div class="name">Kitchen restock</div><div class="mini">Mama's Kitchen</div></div></div>
+          </div>
+        </div>
+        <div class="tabs">
+          <div class="tab active"><span class="ti">⌂</span>Home</div>
+          <div class="tab"><span class="ti">▦</span>Shop</div>
+          <div class="tab"><span class="ti">⌕</span>Search</div>
+          <div class="tab"><span class="ti">🛒</span>Cart</div>
+          <div class="tab"><span class="ti">☺</span>Account</div>
+        </div>
+      </div>
+    </div>
+    <div class="caption">Tabs are role-aware: vendors, delivery partners and admins get a leading <b>Workspace</b> tab instead of Search.</div>
+  </div>
+
+  <!-- PRODUCT -->
+  <div class="frame">
+    <h2>Product detail</h2>
+    <p class="route">Product — src/screens/product/ProductScreen.tsx</p>
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>▮▮▮ ● ▮</span></div>
+      <div class="scroll">
+        <div class="gallery">📱</div>
+        <div class="pad">
+          <div class="row" style="justify-content:space-between">
+            <span class="badge b-orange">IN STOCK · 12</span>
+            <span class="badge b-gold">★ 4.8 (214)</span>
+          </div>
+          <h3 style="margin:9px 0 3px;font-size:16px;letter-spacing:-.3px">Samsung Galaxy S24 Ultra 512GB</h3>
+          <div class="row" style="gap:6px"><b style="font-size:19px;letter-spacing:-.4px">₦1,250,000</b><span style="font-size:10px;color:#9a9a9a;text-decoration:line-through">₦1,520,000</span><span class="badge b-red">-18%</span></div>
+          <div class="mini" style="margin-top:4px">Sold by <b>Gadget World</b> · verified vendor</div>
+
+          <div class="panel" style="margin-top:11px">
+            <div style="font-size:9.5px;text-transform:uppercase;letter-spacing:.6px;color:#6b6b6b;font-weight:800">Colour</div>
+            <div class="swatches"><span class="sw on" style="background:#3b3f45"></span><span class="sw" style="background:#c9b18a"></span><span class="sw" style="background:#6d7f8c"></span></div>
+            <div class="divider"></div>
+            <div style="font-size:9.5px;text-transform:uppercase;letter-spacing:.6px;color:#6b6b6b;font-weight:800">Storage</div>
+            <div class="chips" style="margin-top:7px"><div class="chip active">512 GB</div><div class="chip">256 GB</div></div>
+          </div>
+
+          <div class="panel">
+            <div class="kv"><span>Delivery</span><b>Abuja · 1–2 days</b></div>
+            <div class="kv"><span>Returns</span><b>7 days, unopened</b></div>
+            <div class="kv"><span>Payment</span><b>Wallet · Card · Gift card</b></div>
+          </div>
+
+          <div class="section"><h4>Reviews</h4><a>See all 214</a></div>
+          <div class="panel"><div class="kv"><span><b>Chidi O.</b> · ★★★★★</span><span class="mini">2 days ago</span></div><div class="note">Sealed unit, delivered next day in Abuja. Matches the listing photos.</div></div>
+        </div>
+      </div>
+      <div style="background:#fff;border-top:1px solid var(--border);padding:9px 12px;display:flex;gap:8px">
+        <div class="iconbtn" style="width:44px;height:44px">♡</div>
+        <div class="btn ghost" style="flex:1;padding:13px">Add to cart</div>
+        <div class="btn primary" style="flex:1;padding:13px">Buy now</div>
+      </div>
+    </div>
+    <div class="caption">Price, stock, variants and the vendor all come from the shared catalogue; wishlist and cart write to the same backend/cart store as web.</div>
+  </div>
+
+  <!-- CART + CHECKOUT -->
+  <div class="frame">
+    <h2>Cart</h2>
+    <p class="route">Tabs › Cart — src/screens/cart/CartScreen.tsx</p>
+    <div class="phone" style="height:600px">
+      <div class="status"><span>9:41</span><span>▮▮▮ ● ▮</span></div>
+      <div class="appbar"><div><div class="t">Your cart</div><div class="s">2 vendors · 3 items</div></div><div class="iconbtn">⋯</div></div>
+      <div class="scroll"><div class="pad">
+        <div class="panel">
+          <div class="between"><b style="font-size:11px">Gadget World</b><span class="badge b-green">Free delivery</span></div>
+          <div class="item"><div class="sq">📱</div><div class="it"><div class="n">Galaxy S24 Ultra · Titanium</div><div class="p">₦1,250,000</div></div><div class="stepper"><span>−</span>1<span>+</span></div></div>
+          <div class="item"><div class="sq">🎧</div><div class="it"><div class="n">Sony WH-1000XM5</div><div class="p">₦385,000</div></div><div class="stepper"><span>−</span>1<span>+</span></div></div>
+        </div>
+        <div class="panel">
+          <div class="between"><b style="font-size:11px">StyleHub Lagos</b><span class="badge b-grey">Ships in 2 days</span></div>
+          <div class="item"><div class="sq">👟</div><div class="it"><div class="n">Air Max 270 · UK 9</div><div class="p">₦96,500</div></div><div class="stepper"><span>−</span>2<span>+</span></div></div>
+        </div>
+        <div class="panel">
+          <div class="kv"><span>Subtotal</span><b>₦1,828,000</b></div>
+          <div class="kv"><span>Shipping</span><b>₦3,500</b></div>
+          <div class="kv"><span>Total</span><b style="font-size:13px">₦1,831,500</b></div>
+        </div>
+      </div></div>
+      <div style="background:#fff;border-top:1px solid var(--border);padding:9px 12px" class="btn primary">Checkout · 2 vendors</div>
+    </div>
+    <div class="caption">One order per vendor is created at checkout, exactly like web; stock is re-validated by the backend.</div>
+  </div>
+
+  <div class="frame">
+    <h2>Checkout</h2>
+    <p class="route">Checkout — src/screens/checkout/CheckoutScreen.tsx</p>
+    <div class="phone" style="height:600px">
+      <div class="status"><span>9:41</span><span>▮▮▮ ● ▮</span></div>
+      <div class="appbar"><div><div class="t">Checkout</div><div class="s">Secure · server-verified</div></div><div class="iconbtn">⌂</div></div>
+      <div class="scroll"><div class="pad">
+        <div class="panel">
+          <div class="between"><b style="font-size:11px">Delivery address</b><a style="font-size:10px;color:var(--primary-700);font-weight:700">Change</a></div>
+          <div class="note" style="margin-top:5px">Chidi Okonkwo · +234 803 000 0000<br/>12 Ademola Adetokunbo Cres, Wuse II, Abuja, NG</div>
+        </div>
+        <div class="panel">
+          <div style="font-size:9.5px;text-transform:uppercase;letter-spacing:.6px;color:#6b6b6b;font-weight:800">Payment</div>
+          <div class="chips" style="margin-top:7px"><div class="chip active">Wallet</div><div class="chip">Card</div><div class="chip">Transfer</div><div class="chip">Gift card</div></div>
+          <div class="divider"></div>
+          <div class="kv"><span>Wallet balance</span><b>₦450,000</b></div>
+          <div class="kv"><span>Shortfall</span><b style="color:#b3261e">₦1,381,500</b></div>
+          <div style="margin-top:7px" class="btn ghost">Top up wallet</div>
+        </div>
+        <div class="panel">
+          <div class="kv"><span>Coupon</span><b>WMPC10 applied</b></div>
+          <div class="kv"><span>Delivery notes</span><b>Call on arrival</b></div>
+          <div class="kv"><span>Total</span><b style="font-size:13px">₦1,831,500</b></div>
+        </div>
+      </div></div>
+      <div style="background:#fff;border-top:1px solid var(--border);padding:9px 12px" class="btn primary">Place order</div>
+    </div>
+    <div class="caption">Wallet, card redirect, gift card and coupon all settle through <code>/orders</code> + <code>/payments</code>; a failed gateway return shows a retry, never a fake success.</div>
+  </div>
+
+  <!-- VENDOR -->
+  <div class="frame">
+    <h2>Vendor dashboard</h2>
+    <p class="route">VendorWorkspace › VendorHome — src/screens/vendor/VendorScreens.tsx</p>
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>▮▮▮ ● ▮</span></div>
+      <div class="scroll">
+        <div class="wshead">
+          <div class="between">
+            <div class="row"><div class="ava">GW</div><div><div class="t">Gadget World</div><div class="s">Vendor workspace · verified</div></div></div>
+            <div class="row" style="gap:6px"><span style="font-size:15px">☰</span><span style="font-size:15px">🔔</span></div>
+          </div>
+        </div>
+        <div class="pad">
+          <div class="chips" style="margin-top:0"><div class="chip active">30 days</div><div class="chip">7 days</div><div class="chip">Today</div></div>
+          <div class="cards" style="margin-top:10px;grid-template-columns:1fr 1fr 1fr;gap:7px">
+            <div class="tile"><div class="lab">Revenue</div><div class="val">₦8.4m</div><div class="delta up">▲ 12.4%</div></div>
+            <div class="tile"><div class="lab">Orders</div><div class="val">316</div><div class="delta up">▲ 8.1%</div></div>
+            <div class="tile"><div class="lab">Units</div><div class="val">402</div><div class="delta down">▼ 2.3%</div></div>
+          </div>
+          <div class="panel" style="margin-top:9px">
+            <div class="between"><b style="font-size:11px">Revenue · last 30 days</b><span class="badge b-gold">₦8.4m</span></div>
+            <div class="bars">
+              <i style="height:38%"></i><i style="height:54%"></i><i style="height:44%"></i><i style="height:66%"></i><i style="height:58%"></i><i style="height:78%"></i><i style="height:70%"></i><i style="height:92%"></i><i style="height:64%"></i><i style="height:84%"></i><i style="height:74%"></i><i style="height:96%"></i>
+            </div>
+          </div>
+          <div class="menu" style="margin-top:9px">
+            <a href="#"><span class="mi">＋</span>Add product</a>
+            <a href="#"><span class="mi">📦</span>Orders</a>
+            <a href="#"><span class="mi">💳</span>Settlements</a>
+            <a href="#"><span class="mi">％</span>Promotions</a>
+          </div>
+          <div class="section"><h4>Needs attention</h4><a>All orders</a></div>
+          <div class="panel">
+            <div class="kv"><span>#WMPC-88214 · 2 items</span><span class="badge b-orange">PAID</span></div>
+            <div class="kv"><span>#WMPC-88201 · 1 item</span><span class="badge b-grey">PROCESSING</span></div>
+            <div class="kv"><span>Low stock · Air Max 270 (3)</span><span class="badge b-red">RESTOCK</span></div>
+          </div>
+        </div>
+      </div>
+      <div style="background:#fff;border-top:1px solid var(--border);padding:9px 12px;display:flex;gap:7px">
+        <div class="btn ghost" style="flex:1;padding:10px">Analytics</div>
+        <div class="btn primary" style="flex:1;padding:10px">Fulfil orders</div>
+      </div>
+    </div>
+    <div class="caption">The web sidebar becomes a section sheet behind <b>☰</b>; the tab bar stays consistent with the customer app.</div>
+  </div>
+
+  <!-- ADMIN -->
+  <div class="frame">
+    <h2>Admin operations</h2>
+    <p class="route">AdminWorkspace › AdminHome — src/screens/admin/AdminScreens.tsx</p>
+    <div class="phone" style="height:620px">
+      <div class="status"><span>9:41</span><span>▮▮▮ ● ▮</span></div>
+      <div class="scroll">
+        <div class="wshead">
+          <div class="between">
+            <div class="row"><div class="ava" style="background:#c9d3dd;color:#233">SA</div><div><div class="t">Admin console</div><div class="s">Super admin · audit logged</div></div></div>
+            <div class="row" style="gap:6px"><span style="font-size:15px">☰</span><span style="font-size:15px">🔔</span></div>
+          </div>
+        </div>
+        <div class="pad">
+          <div class="cards" style="grid-template-columns:1fr 1fr;gap:8px">
+            <div class="tile"><div class="lab">Gross volume</div><div class="val">₦128.6m</div><div class="delta up">▲ 9.2%</div></div>
+            <div class="tile"><div class="lab">Orders</div><div class="val">4,182</div><div class="delta up">▲ 4.7%</div></div>
+            <div class="tile"><div class="lab">Open refunds</div><div class="val">17</div><div class="delta down">▲ 3 today</div></div>
+            <div class="tile"><div class="lab">Support queue</div><div class="val">42</div><div class="delta">SLA 4h</div></div>
+          </div>
+          <div class="panel" style="margin-top:9px">
+            <div class="between"><b style="font-size:11px">Operations</b><span class="badge b-grey">live</span></div>
+            <div class="kv"><span>Payment webhooks</span><b style="color:#1f7a45">healthy</b></div>
+            <div class="kv"><span>Settlement batches</span><b>2 awaiting approval</b></div>
+            <div class="kv"><span>Feature flags</span><b>34 enabled</b></div>
+          </div>
+          <div class="section"><h4>Refund queue</h4><a>All</a></div>
+          <div class="panel">
+            <div class="kv"><span>#WMPC-88104 · ₦42,000</span><span class="badge b-grey">PENDING</span></div>
+            <div class="kv"><span>#WMPC-88077 · ₦9,500</span><span class="badge b-green">APPROVED</span></div>
+            <div style="display:flex;gap:7px;margin-top:7px"><div class="btn ghost" style="flex:1;padding:8px">Reject</div><div class="btn primary" style="flex:1;padding:8px">Approve</div></div>
+          </div>
+        </div>
+      </div>
+      <div style="background:#fff;border-top:1px solid var(--border);padding:9px 12px;display:flex;gap:7px">
+        <div class="btn ghost" style="flex:1;padding:10px">Users</div>
+        <div class="btn primary" style="flex:1;padding:10px">Support queue</div>
+      </div>
+    </div>
+    <div class="caption">Role changes are only offered to SUPER_ADMIN; admins and control admins see read-only operations.</div>
+  </div>
+
+  <!-- DELIVERY -->
+  <div class="frame">
+    <h2>Delivery job</h2>
+    <p class="route">DeliveryWorkspace › DeliveryJob — src/screens/delivery/DeliveryScreens.tsx</p>
+    <div class="phone" style="height:620px">
+      <div class="status"><span>9:41</span><span>▮▮▮ ● ▮</span></div>
+      <div class="appbar"><div><div class="t">Job #WMPC-88214</div><div class="s">Assigned to you · 6.4 km</div></div><span class="badge b-orange">OUT FOR DELIVERY</span></div>
+      <div class="scroll"><div class="pad">
+        <div class="flow"><div class="step done"></div><div class="step done"></div><div class="step now"></div><div class="step"></div><div class="step"></div></div>
+        <div class="note">Picked up → In transit → Out for delivery → Delivered</div>
+        <div class="panel" style="margin-top:10px">
+          <div class="kv"><span>Pickup</span><b>Gadget World, Wuse</b></div>
+          <div class="divider"></div>
+          <div class="kv"><span>Drop-off</span><b>12 Ademola Cres, Wuse II</b></div>
+          <div class="kv"><span>Customer</span><b>Chidi O. · +234 803 000 0000</b></div>
+          <div class="kv"><span>Items</span><b>2 · paid</b></div>
+        </div>
+        <div class="panel">
+          <div class="between"><b style="font-size:11px">Proof of delivery</b><span class="badge b-grey">required</span></div>
+          <div class="proof">📷 Take a photo with the in-app camera<br/><span style="font-size:9.5px">uploaded to /shipments/:id/proof</span></div>
+        </div>
+        <div class="panel">
+          <div class="kv"><span>Delivery notes</span><b>Call on arrival</b></div>
+        </div>
+      </div></div>
+      <div style="background:#fff;border-top:1px solid var(--border);padding:9px 12px;display:flex;gap:7px">
+        <div class="btn ghost" style="flex:1;padding:10px">Report issue</div>
+        <div class="btn primary" style="flex:1;padding:10px">Mark delivered</div>
+      </div>
+    </div>
+    <div class="caption">Status transitions follow the backend's shipment flow; the proof photo is required before “delivered”.</div>
+  </div>
+
+  <!-- SIGN IN -->
+  <div class="frame">
+    <h2>Separate sign-in</h2>
+    <p class="route">Auth / VendorLogin / DeliveryLogin / AdminLogin</p>
+    <div class="phone" style="height:620px">
+      <div class="status"><span>9:41</span><span>▮▮▮ ● ▮</span></div>
+      <div class="scroll"><div class="pad" style="padding-top:24px">
+        <div class="brand" style="margin-bottom:18px"><div class="glyph">W</div><div><b>WMPC</b><small>Windels marketplace</small></div></div>
+        <span class="badge b-orange">VENDOR</span>
+        <h3 style="font-size:22px;letter-spacing:-.6px;margin:9px 0 5px">Vendor sign-in</h3>
+        <p class="note">Manage products, orders and settlements for your WMPC storefront.</p>
+        <div class="panel" style="margin-top:14px">
+          <div style="font-size:10px;font-weight:800;color:#555">Email address</div>
+          <div style="border:1px solid var(--border);border-radius:9px;padding:11px;margin-top:5px;font-size:11px;color:#9a9a9a">you@store.com</div>
+          <div style="font-size:10px;font-weight:800;color:#555;margin-top:10px">Password</div>
+          <div style="border:1px solid var(--border);border-radius:9px;padding:11px;margin-top:5px;font-size:11px;color:#9a9a9a">••••••••</div>
+          <div class="btn primary" style="margin-top:12px">Sign in to vendor console</div>
+          <div style="text-align:right;font-size:10px;color:var(--primary-700);font-weight:700;margin-top:8px">Forgot your password?</div>
+        </div>
+        <div class="note" style="text-align:center;margin-top:14px">Customer · Vendor · Delivery · Admin</div>
+        <div class="note" style="text-align:center;margin-top:4px;font-size:9.5px">Each portal is a separate screen and deep link; the API still enforces the role.</div>
+      </div></div>
+    </div>
+    <div class="caption">A customer credential entered here is rejected and signed out, with a pointer to the correct portal.</div>
+  </div>
+
+</div>
+
+<footer>
+  <p><b>Token mapping.</b> Primary <code>#e67817</code> (600) with hover/active 700; gold <code>#d4af37</code>; silver hero gradient from <code>#ffffff → #b9c2cb</code>; surfaces <code>#ffffff</code> on <code>#f5f5f5</code>; border <code>#e5e5e5</code>; text <code>#242424</code>; radius 10; 44 px minimum targets — all from <code>mobile/src/theme/tokens.ts</code>, matched to <code>frontend/tokens/design-tokens.json</code>.</p>
+  <p><b>Why mockups?</b> The sandbox has no Android emulator, iOS simulator or physical device, so device screenshots cannot be produced here. These frames document the intended composition of built screens and are labelled as mockups in the audit and report. A real-device capture pass is the first item of the release checklist.</p>
+</footer>
+</body>
+</html>
