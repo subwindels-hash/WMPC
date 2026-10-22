@@ -8,17 +8,34 @@ import api from '@/lib/api';
 import MarketplaceIcon from './MarketplaceIcon';
 import type { HomeVendor } from './types';
 
-const PROMOS = [
-  { eyebrow: 'LIVE', title: 'Go Live. Grow Faster.', text: 'Vendors, start your live show and reach more customers.', cta: 'Go Live Now', href: '/live', background: 'from-[#F1F5F9] to-[#C0C0C0]', accent: 'bg-rose-600', art: '🎥', artImage: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500' },
-  { eyebrow: 'DIGITAL', title: 'Sell Digital Products', text: 'Courses, Ebooks, Audios & more. Earn while you sleep.', cta: 'Start Selling', href: '/sell', background: 'from-blue-50 to-[#E5E7EB]', accent: 'bg-primary-700', art: '🎧', artImage: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=500' },
-  { eyebrow: 'RECURRING', title: 'Earn with Subscriptions', text: 'Offer plans your customers will love and pay for.', cta: 'Learn More', href: '/subscriptions', background: 'from-[#F1F5F9] to-[#C0C0C0]', accent: 'bg-primary-700', art: '🗓️' },
-  { eyebrow: 'FINTECH', title: 'Customer Wallet', text: 'Pay, save and shop more. Your money, your control.', cta: 'View Wallet', href: '/wallet', background: 'from-[#E5E7EB] to-[#A8B0BA]', accent: 'bg-amber-600', art: '👛' },
+type Promo = {
+  eyebrow: string;
+  title: string;
+  text: string;
+  cta: string;
+  href: string;
+  /** Premium material finish (`.promo-finish--*` in globals.css). Wins over `background`. */
+  finish?: 'diamond' | 'silver' | 'gold';
+  /** Tailwind gradient stops — only for cards without a premium finish. */
+  background?: string;
+  /** Description colour, tuned per finish so body copy keeps sufficient contrast. */
+  bodyClass: string;
+  accent: string;
+  art: string;
+  artImage?: string;
+};
+
+const PROMOS: Promo[] = [
+  { eyebrow: 'LIVE', title: 'Go Live. Grow Faster.', text: 'Vendors, start your live show and reach more customers.', cta: 'Go Live Now', href: '/live', finish: 'diamond', bodyClass: 'text-slate-600', accent: 'bg-rose-600', art: '🎥', artImage: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500' },
+  { eyebrow: 'DIGITAL', title: 'Sell Digital Products', text: 'Courses, Ebooks, Audios & more. Earn while you sleep.', cta: 'Start Selling', href: '/sell', finish: 'silver', bodyClass: 'text-slate-800', accent: 'bg-primary-700', art: '🎧', artImage: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=500' },
+  { eyebrow: 'RECURRING', title: 'Earn with Subscriptions', text: 'Offer plans your customers will love and pay for.', cta: 'Learn More', href: '/subscriptions', finish: 'gold', bodyClass: 'text-slate-900', accent: 'bg-primary-700', art: '🗓️' },
+  { eyebrow: 'FINTECH', title: 'Customer Wallet', text: 'Pay, save and shop more. Your money, your control.', cta: 'View Wallet', href: '/wallet', background: 'from-[#E5E7EB] to-[#A8B0BA]', bodyClass: 'text-slate-600', accent: 'bg-amber-600', art: '👛' },
 ];
 
 export function PromotionalCards() {
   const isAuthenticated = useSelector((state: RootState) => state.auth.isAuthenticated);
   const promos = PROMOS.filter((p) => isAuthenticated || p.href !== '/wallet');
-  return <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{promos.map((promo, index) => <article key={promo.title} className={`relative min-h-36 overflow-hidden rounded-xl bg-gradient-to-br ${promo.background} p-4 shadow-sm ring-1 ring-slate-300/70`}><div className="relative z-10 max-w-[68%]"><span className={`rounded px-1.5 py-0.5 text-[8px] font-black text-white ${promo.accent}`}>{promo.eyebrow}</span><h3 className="mt-2 text-sm font-extrabold text-slate-900">{promo.title}</h3><p className="mt-1 text-[9px] leading-4 text-slate-600">{promo.text}</p><Link href={promo.href} className={`mt-3 inline-flex rounded-lg bg-white px-3 py-2 text-[9px] font-bold shadow-sm ${index === 0 ? 'text-rose-700' : 'text-primary-700'}`}>{promo.cta}</Link></div><div className="absolute -bottom-2 right-2 flex h-28 w-28 items-center justify-center overflow-hidden rounded-full bg-white/45 text-6xl drop-shadow-lg">{promo.artImage ? <img src={promo.artImage} alt="" loading="lazy" className="h-full w-full object-cover"/> : promo.art}</div>{index === 0 && <span className="absolute right-3 top-3 rounded bg-rose-600 px-2 py-1 text-[9px] font-black text-white">LIVE</span>}</article>)}</section>;
+  return <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{promos.map((promo, index) => <article key={promo.title} className={`relative min-h-36 overflow-hidden rounded-xl p-4 shadow-sm ring-1 ring-slate-300/70 ${promo.finish ? `promo-finish--${promo.finish}` : `bg-gradient-to-br ${promo.background ?? ''}`}`}><div className="relative z-10 max-w-[68%]"><span className={`rounded px-1.5 py-0.5 text-[8px] font-black text-white ${promo.accent}`}>{promo.eyebrow}</span><h3 className="mt-2 text-sm font-extrabold text-slate-900">{promo.title}</h3><p className={`mt-1 text-[9px] leading-4 ${promo.bodyClass}`}>{promo.text}</p><Link href={promo.href} className={`mt-3 inline-flex rounded-lg bg-white px-3 py-2 text-[9px] font-bold shadow-sm ${index === 0 ? 'text-rose-700' : 'text-primary-700'}`}>{promo.cta}</Link></div><div className="absolute -bottom-2 right-2 flex h-28 w-28 items-center justify-center overflow-hidden rounded-full bg-white/45 text-6xl drop-shadow-lg">{promo.artImage ? <img src={promo.artImage} alt="" loading="lazy" className="h-full w-full object-cover"/> : promo.art}</div>{index === 0 && <span className="absolute right-3 top-3 rounded bg-rose-600 px-2 py-1 text-[9px] font-black text-white">LIVE</span>}</article>)}</section>;
 }
 
 function reviewLabel(count: number) { return count >= 1000 ? `${(count / 1000).toFixed(1)}K` : count.toLocaleString(); }

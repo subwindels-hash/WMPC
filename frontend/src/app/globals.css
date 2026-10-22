@@ -204,3 +204,91 @@
     repeating-linear-gradient(0deg, transparent 0, transparent 3px, rgba(55, 65, 81, .018) 4px),
     var(--wmpc-metallic-silver);
 }
+
+/* ---------------------------------------------------------------------------
+   Marketplace home — premium promo finishes (PromotionsAndVendors.tsx)
+   Applied only to the three promotional cards under "More products to
+   explore": G–H diamond (Go Live), polished silver (Sell Digital Products)
+   and polished gold (Earn with Subscriptions). Lightweight layered gradients —
+   static (no animation), so prefers-reduced-motion is honoured by
+   construction, and content stacking/interaction is untouched.
+--------------------------------------------------------------------------- */
+:root {
+  /* Diamond, G–H near-colourless: icy white light-return, pale silver
+     facets and a restrained warm-champagne tint in the shadowed corner. */
+  --wmpc-promo-diamond-ice: #ffffff;
+  --wmpc-promo-diamond-mist: #f6f8fa;
+  --wmpc-promo-diamond-facet: #e4ebf2;
+  --wmpc-promo-diamond-silver: #d3dde6;
+  --wmpc-promo-diamond-champagne: #f3ecdd;
+  --wmpc-promo-diamond-body: linear-gradient(133deg,
+    var(--wmpc-promo-diamond-ice) 0%,
+    var(--wmpc-promo-diamond-mist) 26%,
+    #eef2f6 48%,
+    var(--wmpc-promo-diamond-facet) 68%,
+    var(--wmpc-promo-diamond-silver) 86%,
+    var(--wmpc-promo-diamond-champagne) 100%);
+
+  /* Polished silver — reuses the shared metallic tokens for the highlight
+     and mid tones, adding deeper shading for a realistic brushed finish. */
+  --wmpc-promo-silver-light: #eef1f4;
+  --wmpc-promo-silver-deep: #8b96a0;
+  --wmpc-promo-silver-body: linear-gradient(133deg,
+    var(--wmpc-promo-silver-light) 0%,
+    var(--wmpc-metallic-highlight) 14%,
+    #d6dde2 32%,
+    var(--wmpc-metallic-mid) 48%,
+    var(--wmpc-metallic-shadow) 62%,
+    var(--wmpc-promo-silver-deep) 72%,
+    #b6bfc8 86%,
+    #e0e5ea 100%);
+
+  /* Polished gold: champagne highlights over rich gold and deep amber
+     shadow — deliberately muted so it never reads as neon yellow/mustard. */
+  --wmpc-promo-gold-spark: #fdf3d0;
+  --wmpc-promo-gold-champagne: #f3dfa4;
+  --wmpc-promo-gold-light: #e9cb74;
+  --wmpc-promo-gold-rich: #cfa53f;
+  --wmpc-promo-gold-deep: #a37c22;
+  --wmpc-promo-gold-shadow: #7d5f17;
+  --wmpc-promo-gold-body: linear-gradient(133deg,
+    var(--wmpc-promo-gold-champagne) 0%,
+    var(--wmpc-promo-gold-spark) 13%,
+    var(--wmpc-promo-gold-light) 30%,
+    var(--wmpc-promo-gold-rich) 47%,
+    var(--wmpc-promo-gold-deep) 63%,
+    var(--wmpc-promo-gold-shadow) 76%,
+    #bb973c 89%,
+    #e7d08b 100%);
+}
+
+/* G–H diamond: near-colourless crystal. The two crisp, faint diagonal bands
+   are facet junctions; the radials are light return (top-right) and the G–H
+   warmth pooled in the lower-left. */
+.promo-finish--diamond {
+  background-color: var(--wmpc-promo-diamond-facet);
+  background-image:
+    radial-gradient(125% 95% at 88% 0%, rgba(255, 255, 255, .95) 0%, rgba(255, 255, 255, 0) 55%),
+    radial-gradient(95% 75% at 0% 102%, rgba(243, 236, 221, .65) 0%, rgba(243, 236, 221, 0) 62%),
+    linear-gradient(117deg, transparent 42%, rgba(200, 214, 228, .55) 42.4%, rgba(200, 214, 228, .55) 44.6%, transparent 45%),
+    linear-gradient(61deg, transparent 57%, rgba(222, 211, 191, .5) 57.3%, rgba(222, 211, 191, .5) 59.1%, transparent 59.4%),
+    var(--wmpc-promo-diamond-body);
+}
+
+/* Polished silver: specular bloom and a soft sheen band over the metal body. */
+.promo-finish--silver {
+  background-color: var(--wmpc-metallic-mid);
+  background-image:
+    radial-gradient(135% 100% at 10% 0%, rgba(255, 255, 255, .9) 0%, rgba(255, 255, 255, 0) 46%),
+    linear-gradient(112deg, transparent 30%, rgba(255, 255, 255, .38) 30.9%, rgba(255, 255, 255, .38) 34.4%, transparent 35.3%),
+    var(--wmpc-promo-silver-body);
+}
+
+/* Polished gold: warm specular bloom and champagne sheen over the gold body. */
+.promo-finish--gold {
+  background-color: var(--wmpc-promo-gold-rich);
+  background-image:
+    radial-gradient(140% 100% at 13% 0%, rgba(255, 248, 224, .9) 0%, rgba(255, 248, 224, 0) 50%),
+    linear-gradient(112deg, transparent 29%, rgba(255, 242, 204, .42) 29.9%, rgba(255, 242, 204, .42) 33.2%, transparent 34.1%),
+    var(--wmpc-promo-gold-body);
+}
