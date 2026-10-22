@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import {
   NavigationContainer,
   LinkingOptions,
@@ -454,10 +454,18 @@ function AdminWorkspace() {
   return <AdminNavigator />;
 }
 
+const STARTUP_FALLBACK_MS = 800;
+
 export function RootNavigator() {
   const dispatch = useAppDispatch();
   const authLoading = useAppSelector((s) => s.auth.isLoading);
   const hydratedCart = useAppSelector((s) => s.cart.hydrated);
+  const [startupFallbackReached, setStartupFallbackReached] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setStartupFallbackReached(true), STARTUP_FALLBACK_MS);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     setSessionExpiredHandler(() => dispatch(sessionExpired()));
@@ -469,7 +477,9 @@ export function RootNavigator() {
     return () => setSessionExpiredHandler(null);
   }, [dispatch]);
 
-  if (authLoading && !hydratedCart) {
+  // Fast bootstrap wins immediately. The 800 ms maximum only bounds the
+  // splash; hydration continues and role-aware guards still apply afterward.
+  if (authLoading && !hydratedCart && !startupFallbackReached) {
     return <Loading fullScreen label="Preparing your marketplace…" tagline />;
   }
 

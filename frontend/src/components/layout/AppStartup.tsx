@@ -1,8 +1,14 @@
 'use client';
 
 import { useSelector } from 'react-redux';
+import { useEffect, useState } from 'react';
 import type { RootState } from '@/store';
 import Loading from '@/components/ui/Loading';
+
+// Hard maximum, never a minimum: a fast bootstrap reveals content immediately.
+// Slow networks continue in the background and ProtectedRoute/PortalGuard keep
+// their existing per-route authentication checks.
+const STARTUP_FALLBACK_MS = 800;
 
 /**
  * One-time startup boundary. It tracks the real session bootstrap rather than
@@ -12,8 +18,14 @@ import Loading from '@/components/ui/Loading';
  */
 export default function AppStartup({ children }: { children: React.ReactNode }) {
   const hasInitialized = useSelector((state: RootState) => state.auth.hasInitialized);
+  const [fallbackReached, setFallbackReached] = useState(false);
 
-  if (!hasInitialized) {
+  useEffect(() => {
+    const timer = setTimeout(() => setFallbackReached(true), STARTUP_FALLBACK_MS);
+    return () => clearTimeout(timer);
+  }, []);
+
+  if (!hasInitialized && !fallbackReached) {
     return <Loading fullScreen text="Preparing your marketplace…" tagline />;
   }
 

@@ -42,7 +42,7 @@ describe('WMPC branded loading screen', () => {
   it('uses lightweight rotation with a reduced-motion static fallback', () => {
     const css = fs.readFileSync(path.resolve(__dirname, '../../src/app/globals.css'), 'utf8');
     expect(css).toContain('@keyframes wmpc-loading-ring-rotate');
-    expect(css).toContain('animation: wmpc-loading-ring-rotate 1.4s linear infinite');
+    expect(css).toContain('animation: wmpc-loading-ring-rotate 0.9s linear infinite');
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\.wmpc-loader__spinner \{[\s\S]*?animation: none;/);
     expect(css).toContain('to { transform: rotate(360deg); }');
   });

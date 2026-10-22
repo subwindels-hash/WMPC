@@ -389,7 +389,7 @@
   box-shadow:
     0 0 0 1px rgb(35 47 62 / 0.08),
     0 12px 28px -18px rgb(35 47 62 / 0.45);
-  animation: wmpc-loading-ring-rotate 1.4s linear infinite;
+  animation: wmpc-loading-ring-rotate 0.9s linear infinite;
   will-change: transform;
 }
 

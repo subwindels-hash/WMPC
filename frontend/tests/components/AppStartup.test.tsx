@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { configureStore } from '@reduxjs/toolkit';
 import { Provider } from 'react-redux';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import AppStartup from '@/components/layout/AppStartup';
 
 function authReducer(state = { hasInitialized: false }, action: { type: string }) {
@@ -26,5 +26,25 @@ describe('application startup loading boundary', () => {
 
     expect(screen.getByText('Marketplace ready')).toBeInTheDocument();
     expect(screen.queryByRole('status', { name: 'Preparing your marketplace…' })).not.toBeInTheDocument();
+  });
+
+  it('caps the startup splash at 800 ms while slow bootstrap continues in the background', () => {
+    vi.useFakeTimers();
+    try {
+      const store = configureStore({ reducer: { auth: authReducer } });
+      render(
+        <Provider store={store}>
+          <AppStartup><p>Marketplace ready</p></AppStartup>
+        </Provider>,
+      );
+      expect(screen.queryByText('Marketplace ready')).not.toBeInTheDocument();
+
+      act(() => { vi.advanceTimersByTime(800); });
+
+      expect(screen.getByText('Marketplace ready')).toBeInTheDocument();
+      expect(screen.queryByRole('status', { name: 'Preparing your marketplace…' })).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

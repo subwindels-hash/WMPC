@@ -37,7 +37,7 @@ describe("WMPC app shell", () => {
       tree = TestRenderer.create(<App />);
     });
     await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 300));
+      await new Promise((resolve) => setTimeout(resolve, 900));
     });
 
     expect(tree).toBeTruthy();

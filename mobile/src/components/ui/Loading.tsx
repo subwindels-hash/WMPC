@@ -69,7 +69,7 @@ export function Loading({
     const loop = Animated.loop(
       Animated.timing(rotation, {
         toValue: 1,
-        duration: 1400,
+        duration: 900,
         easing: Easing.linear,
         useNativeDriver: true,
       }),
