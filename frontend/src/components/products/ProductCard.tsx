@@ -9,7 +9,7 @@ import { formatMoney } from '@/components/marketplace/formatMoney';
 import styles from '@/components/marketplace/marketplace.module.css';
 
 /** Shared catalog/search/store card. Purchasing still goes through ProductActions. */
-export default function ProductCard({ product, onClick, catalogDetails = true }: { product: Product; onClick?: () => void; catalogDetails?: boolean }) {
+export default function ProductCard({ product, onClick, catalogDetails = true, showDiscountPercentage = false, className = '' }: { product: Product; onClick?: () => void; catalogDetails?: boolean; showDiscountPercentage?: boolean; className?: string }) {
   const [, setPrefsTick] = useState(0);
   useEffect(() => {
     const onPrefs = () => setPrefsTick((t) => t + 1);
@@ -18,12 +18,14 @@ export default function ProductCard({ product, onClick, catalogDetails = true }:
   }, []);
   const image = product.images?.images?.[0];
   const price = product.display_price ?? Number(product.price);
-  const discounted = price < Number(product.price);
-  return <article className={styles.card}>
+  const basePrice = Number(product.price);
+  const discounted = basePrice > 0 && price < basePrice;
+  const discountPercentage = discounted ? Math.round(((basePrice - price) / basePrice) * 100) : 0;
+  return <article className={`${styles.card} ${className}`.trim()}>
     <Link href={`/products/${product.id}`} onClick={onClick} className="block">
       <div className={styles.cardImage}>
         <Image src={image || '/images/marketplace-fallback.png'} alt={image ? product.name : `${product.name} image coming soon`} fill sizes="(max-width: 640px) 45vw, (max-width: 1200px) 30vw, 240px" />
-        {discounted && <span className="absolute left-2 top-2 rounded bg-orange-800 px-2 py-1 text-[10px] font-semibold text-white">Price offer</span>}
+        {discounted && <span className="absolute left-2 top-2 rounded bg-orange-800 px-2 py-1 text-[10px] font-semibold text-white">{showDiscountPercentage ? `-${discountPercentage}%` : 'Price offer'}</span>}
         {catalogDetails && Number(product.stock) <= 0 && <span className="absolute right-2 top-2 rounded bg-neutral-800 px-2 py-1 text-[10px] text-white">Out of stock</span>}
       </div>
       <div className={styles.cardBody}>

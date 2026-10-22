@@ -18,15 +18,67 @@
 
 /* ---------------------------------------------------------------------------
    Moving announcement bar (AnnouncementBar.tsx)
-   Black text on white background, seamless infinite horizontal scroll.
+   Charcoal text on polished silver, seamless infinite horizontal scroll.
 --------------------------------------------------------------------------- */
 /* Fixed bar height — page-level sticky headers offset their `top` by this so
    they dock underneath the always-visible bar instead of covering it. */
 :root {
   --wmpc-announcement-height: 2.25rem;
+  --wmpc-announcement-silver-highlight: #F5F5F5;
+  --wmpc-announcement-silver: #C0C0C0;
+  --wmpc-announcement-silver-mid: #A8A9AD;
+  --wmpc-announcement-silver-shadow: #85868A;
+  --wmpc-announcement-champagne: #C6A15B;
+  --wmpc-announcement-champagne-highlight: #E2CD97;
+  --wmpc-announcement-champagne-shadow: #87672F;
+  --wmpc-announcement-text: #242424;
+  --wmpc-announcement-silver-body: linear-gradient(100deg,
+    var(--wmpc-announcement-silver-mid) 0%,
+    var(--wmpc-announcement-silver) 16%,
+    var(--wmpc-announcement-silver-highlight) 34%,
+    var(--wmpc-announcement-silver) 52%,
+    var(--wmpc-announcement-silver-mid) 72%,
+    var(--wmpc-announcement-silver) 100%);
+  --wmpc-announcement-champagne-frame: linear-gradient(105deg,
+    var(--wmpc-announcement-champagne-shadow) 0%,
+    var(--wmpc-announcement-champagne) 20%,
+    var(--wmpc-announcement-champagne-highlight) 42%,
+    var(--wmpc-announcement-champagne) 64%,
+    var(--wmpc-announcement-champagne-shadow) 84%,
+    var(--wmpc-announcement-champagne) 100%);
+}
+
+/* Announcement-only metal: do not alter the shared hero/promotional silver. */
+.wmpc-announcement-silver {
+  position: relative;
+  color: var(--wmpc-announcement-text);
+  background-color: var(--wmpc-announcement-silver);
+  background-image:
+    linear-gradient(180deg, rgba(245, 245, 245, .22) 0%, rgba(245, 245, 245, 0) 52%, rgba(36, 36, 36, .05) 100%),
+    var(--wmpc-announcement-silver-body);
+  /* Retain the original single-pixel layout box. The richer two-pixel frame
+     below is painted inside it and therefore cannot move the navigation. */
+  border-bottom: 1px solid transparent;
+}
+
+.wmpc-announcement-silver::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 2px;
+  pointer-events: none;
+  background: var(--wmpc-announcement-champagne-frame) border-box;
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
 }
 
 .wmpc-announcement {
+  /* Keep the bar pinned even though the metallic surface needs positioned
+     descendants for its painted frame. This rule intentionally follows it. */
+  position: sticky;
+  top: 0;
   height: var(--wmpc-announcement-height);
 }
 
@@ -66,12 +118,12 @@
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.01em;
-  color: #000;
+  color: var(--wmpc-announcement-text);
 }
 
 .wmpc-marquee__sep {
-  color: #000;
-  opacity: 0.35;
+  color: #3F3F42;
+  opacity: 0.55;
 }
 
 @keyframes wmpc-marquee-scroll {

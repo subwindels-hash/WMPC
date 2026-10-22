@@ -6,6 +6,7 @@
  * storefront must show exactly what the web storefront sells.
  */
 import api, { getData, postData } from "../api/client";
+import { getAccessToken, rememberProductView } from "../api/storage";
 import type {
   CatalogQuery,
   CatalogVendorMatch,
@@ -137,13 +138,44 @@ export async function getProduct(id: number): Promise<Product> {
   return getData<Product>(`/products/${id}`);
 }
 
-/** Records the browse event that powers "recently viewed" on web + mobile. */
+/** Account history is server-backed; guest history stays on the consented device. */
 export async function recordProductView(productId: number): Promise<void> {
   try {
-    await postData(`/storefront/products/${productId}/view`, {});
+    if (await getAccessToken()) {
+      await postData(`/storefront/products/${productId}/view`, {});
+    } else {
+      await rememberProductView(productId);
+    }
   } catch {
     /* analytics is best-effort; never blocks a product page */
   }
+}
+
+export interface BrowsingHistoryRecommendationResult {
+  items: Product[];
+  source: "browsing_history" | "preferences" | "popular" | string;
+  personalized: boolean;
+}
+
+/** The same homepage recommendation contract used by the web client. */
+export async function getBrowsingHistoryRecommendations(input: {
+  viewedProductIds?: number[];
+  consent?: boolean;
+  limit?: number;
+  excludeProductId?: number;
+}): Promise<BrowsingHistoryRecommendationResult> {
+  const response = await api.post("/storefront/recommendations/browsing-history", input);
+  const items = Array.isArray(response.data?.data) ? (response.data.data as Product[]) : [];
+  const meta = response.data?.meta ?? {};
+  return {
+    items,
+    source: String(meta.source ?? "popular"),
+    personalized: meta.personalized === true,
+  };
+}
+
+export async function clearAccountBrowsingHistory(): Promise<void> {
+  await api.delete("/storefront/browsing-history");
 }
 
 export async function getServerRecentlyViewed(limit = 12): Promise<Product[]> {

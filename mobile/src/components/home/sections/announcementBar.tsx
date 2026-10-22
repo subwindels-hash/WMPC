@@ -3,12 +3,30 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import type { HomeAnnouncement } from "../../../types";
-import { metallicSilver, spacing, typography } from "../../../theme/tokens";
+import { spacing, typography } from "../../../theme/tokens";
+
+const ANNOUNCEMENT_TEXT = "#242424";
+const ANNOUNCEMENT_SILVER = [
+  "#A8A9AD",
+  "#C0C0C0",
+  "#F5F5F5",
+  "#C0C0C0",
+  "#A8A9AD",
+  "#C0C0C0",
+] as const;
+const CHAMPAGNE_GOLD_FRAME = [
+  "#87672F",
+  "#C6A15B",
+  "#E2CD97",
+  "#C6A15B",
+  "#87672F",
+  "#C6A15B",
+] as const;
 
 /**
- * Homepage announcement ribbon. Mirrors the web `AnnouncementBar`:
- * priority-driven colours, auto rotation at the server's cadence, and a tap
- * that follows the announcement's own destination.
+ * Homepage announcement ribbon. Mirrors the web `AnnouncementBar` with a
+ * polished silver face and champagne-gold frame. Auto rotation and navigation
+ * continue to use the announcement's own server-provided settings.
  */
 export function AnnouncementBar({
   items,
@@ -42,20 +60,20 @@ export function AnnouncementBar({
 
   if (!visible.length) return null;
   const item = visible[Math.min(index, visible.length - 1)];
-  const tone = toneFor(item);
+  const urgent = isUrgent(item);
   const content = (
     <View style={styles.row}>
-      <Text style={styles.icon}>{item.icon || (tone.urgent ? "⚠️" : "📣")}</Text>
-      <Text style={[styles.text, { color: tone.text }]} numberOfLines={1}>
+      <Text style={styles.icon}>{item.icon || (urgent ? "⚠️" : "📣")}</Text>
+      <Text style={styles.text} numberOfLines={1}>
         <Text style={{ fontWeight: "800" }}>{item.title} · </Text>
         {item.message}
       </Text>
       {visible.length > 1 ? (
-        <Text style={[styles.counter, { color: tone.text }]}>
+        <Text style={styles.counter}>
           {Math.min(index, visible.length - 1) + 1}/{visible.length}
         </Text>
       ) : null}
-      <Ionicons name="chevron-forward" size={13} color={tone.text} />
+      <Ionicons name="chevron-forward" size={13} color={ANNOUNCEMENT_TEXT} />
     </View>
   );
 
@@ -65,39 +83,29 @@ export function AnnouncementBar({
       accessibilityRole="button"
       accessibilityLabel={`${item.title}. ${item.message}`}
     >
-      {tone.silver ? (
+      <LinearGradient
+        colors={[...CHAMPAGNE_GOLD_FRAME]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 0 }}
+        style={styles.frame}
+      >
         <LinearGradient
-          colors={[...metallicSilver]}
+          colors={[...ANNOUNCEMENT_SILVER]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 0 }}
           style={styles.bar}
         >
           {content}
         </LinearGradient>
-      ) : (
-        <View style={[styles.bar, { backgroundColor: tone.background }]}>{content}</View>
-      )}
+      </LinearGradient>
     </Pressable>
   );
 }
 
-function toneFor(item: HomeAnnouncement) {
+function isUrgent(item: HomeAnnouncement) {
   const priority = (item.priority ?? "").toUpperCase();
   const type = (item.type ?? "").toUpperCase();
-  if (priority === "CRITICAL_SYSTEM" || type === "EMERGENCY_SYSTEM") {
-    return { background: "#dc2626", text: "#ffffff", urgent: true, silver: false };
-  }
-  if (priority === "SECURITY") {
-    return { background: "#d97706", text: "#ffffff", urgent: true, silver: false };
-  }
-  if (
-    type === "PROMOTIONAL" ||
-    type === "VENDOR_PROMOTION" ||
-    type === "FEATURE_UPDATE"
-  ) {
-    return { background: "transparent", text: "#1F2937", urgent: false, silver: true };
-  }
-  return { background: "#111827", text: "#ffffff", urgent: false, silver: false };
+  return priority === "CRITICAL_SYSTEM" || priority === "SECURITY" || type === "EMERGENCY_SYSTEM";
 }
 
 const styles = StyleSheet.create({

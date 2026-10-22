@@ -39,17 +39,7 @@ function locationFor(path: string): string {
   return LOCATION_BY_PATH[path] ?? 'HOMEPAGE';
 }
 
-function priorityClasses(priority: string, type: string) {
-  if (priority === 'CRITICAL_SYSTEM' || type === 'EMERGENCY_SYSTEM') return 'bg-red-600 text-white';
-  if (priority === 'SECURITY') return 'bg-amber-600 text-white';
-  // Promotional announcements are shared platform banners, not brand-action
-  // buttons. Keep the orange brand palette available for actions while using
-  // the same accessible silver treatment as the page heroes here.
-  if (type === 'PROMOTIONAL' || type === 'VENDOR_PROMOTION' || type === 'FEATURE_UPDATE') {
-    return 'border-b border-[#9CA3AF] wmpc-metallic-silver text-[#1F2937]';
-  }
-  return 'bg-gray-900 text-white';
-}
+const LINK_CLASSES = 'shrink-0 rounded-md border border-black/10 bg-[#343438] px-3 py-1.5 text-[10px] font-extrabold text-[#F5F5F5] shadow-sm transition-colors hover:bg-[#242424] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#242424]';
 
 export default function AnnouncementBar() {
   const pathname = usePathname() || '/';
@@ -84,8 +74,6 @@ export default function AnnouncementBar() {
   const a = visible[Math.min(index, visible.length - 1)];
   const href = a.internal_url || a.cta_destination || a.external_url;
   const isExternal = Boolean(a.external_url);
-  const silverAnnouncement = a.type === 'PROMOTIONAL' || a.type === 'VENDOR_PROMOTION' || a.type === 'FEATURE_UPDATE';
-
   async function dismiss() {
     if (!a.dismissible) return;
     setDismissed((prev) => new Set(prev).add(a.id));
@@ -97,7 +85,7 @@ export default function AnnouncementBar() {
   }
 
   return (
-    <div className={`${priorityClasses(a.priority, a.type)} px-3 py-2 text-xs sm:px-4`} role="region" aria-label="Announcement">
+    <div className="wmpc-announcement-silver px-3 py-2 text-xs sm:px-4" role="region" aria-label="Announcement">
       <div className="mx-auto flex max-w-[1540px] items-center justify-center gap-2 text-center sm:gap-3">
         <span>{a.icon || (a.type === 'PROMOTIONAL' ? '🎉' : a.type === 'EMERGENCY_SYSTEM' ? '⚠️' : '📣')}</span>
         <div className="min-w-0 flex-1 truncate">
@@ -105,16 +93,16 @@ export default function AnnouncementBar() {
           {a.message && <span className="ml-1.5 truncate sm:ml-2">{a.message}</span>}
         </div>
         {href && (isExternal ? (
-          <a href={href} target="_blank" rel="noopener noreferrer" onClick={click} className="shrink-0 rounded-md bg-white px-3 py-1.5 text-[10px] font-extrabold text-primary-800 shadow-sm hover:bg-[#E5E7EB]">
+          <a href={href} target="_blank" rel="noopener noreferrer" onClick={click} className={LINK_CLASSES}>
             {a.cta_text || 'Open'}
           </a>
         ) : (
-          <Link href={href} onClick={click} className="shrink-0 rounded-md bg-white px-3 py-1.5 text-[10px] font-extrabold text-primary-800 shadow-sm hover:bg-[#E5E7EB]">
+          <Link href={href} onClick={click} className={LINK_CLASSES}>
             {a.cta_text || 'Open'}
           </Link>
         ))}
         {a.dismissible && (
-          <button onClick={dismiss} aria-label="Dismiss announcement" className={`rounded px-2 py-1 ${silverAnnouncement ? 'text-[#1F2937]/80 hover:bg-black/10' : 'text-white/80 hover:bg-white/10'}`}>×</button>
+          <button type="button" onClick={dismiss} aria-label="Dismiss announcement" className="rounded px-2 py-1 text-[#242424] transition-colors hover:bg-black/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#242424]">×</button>
         )}
       </div>
     </div>

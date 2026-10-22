@@ -22,7 +22,8 @@ import DiscoveryRail from '@/components/products/DiscoveryRail';
 import InfiniteProductFeed from '@/components/products/InfiniteProductFeed';
 import LocationIndicator from '@/components/storefront/LocationIndicator';
 import JsonLd from '@/components/seo/JsonLd';
-import api from '@/lib/api';
+import api, { getAccessToken } from '@/lib/api';
+import { rememberLocalProductView } from '@/lib/browsingHistory';
 import toast from 'react-hot-toast';
 import SupplierCard from '@/components/marketplace/SupplierCard';
 import AuctionProductBanner from '@/components/auctions/AuctionProductBanner';
@@ -100,7 +101,12 @@ export default function ProductDetailPageClient() {
       setIsFetching(false);
     });
     const reviewsRequest = dispatch(fetchProductReviews(productId));
-    api.post(`/storefront/products/${productId}/view`).catch(() => undefined);
+    if (getAccessToken()) {
+      api.post(`/storefront/products/${productId}/view`).catch(() => undefined);
+    } else {
+      // No-op until the guest explicitly opts in on the recommendations rail.
+      rememberLocalProductView(productId);
+    }
     return () => { cancelled = true; detailRequest.abort(); reviewsRequest.abort(); };
   }, [dispatch, productId, revision]);
 

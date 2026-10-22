@@ -165,17 +165,37 @@ export async function saveDisplayPrefs(prefs: DisplayPrefs): Promise<void> {
   }
 }
 
-/* ---- Recently viewed (device-local convenience, mirrors web storefront) ---- */
+/* ---- Consented device history + account-backed recently viewed ---- */
 
-const RECENT_KEY = "wmpc:recently_viewed";
-const RECENT_LIMIT = 20;
+const RECENT_KEY = "wmpc:browsing-history:v1";
+const RECENT_CONSENT_KEY = "wmpc:browsing-history-consent:v1";
+const RECENT_LIMIT = 24;
+
+export type BrowsingHistoryConsent = "unknown" | "granted" | "denied";
+
+export async function loadBrowsingHistoryConsent(): Promise<BrowsingHistoryConsent> {
+  try {
+    const value = await AsyncStorage.getItem(RECENT_CONSENT_KEY);
+    return value === "granted" || value === "denied" ? value : "unknown";
+  } catch {
+    return "unknown";
+  }
+}
+
+export async function saveBrowsingHistoryConsent(
+  consent: Exclude<BrowsingHistoryConsent, "unknown">,
+): Promise<void> {
+  await AsyncStorage.setItem(RECENT_CONSENT_KEY, consent);
+  if (consent === "denied") await AsyncStorage.removeItem(RECENT_KEY);
+}
 
 export async function loadRecentlyViewed(): Promise<number[]> {
+  if ((await loadBrowsingHistoryConsent()) !== "granted") return [];
   try {
     const raw = await AsyncStorage.getItem(RECENT_KEY);
     const parsed = raw ? JSON.parse(raw) : [];
     return Array.isArray(parsed)
-      ? parsed.filter((id) => typeof id === "number")
+      ? [...new Set(parsed.map(Number).filter((id) => Number.isSafeInteger(id) && id > 0))].slice(0, RECENT_LIMIT)
       : [];
   } catch {
     return [];
@@ -183,12 +203,11 @@ export async function loadRecentlyViewed(): Promise<number[]> {
 }
 
 export async function rememberProductView(productId: number): Promise<void> {
+  if (!Number.isSafeInteger(productId) || productId <= 0) return;
+  if ((await loadBrowsingHistoryConsent()) !== "granted") return;
   try {
     const ids = await loadRecentlyViewed();
-    const next = [productId, ...ids.filter((id) => id !== productId)].slice(
-      0,
-      RECENT_LIMIT,
-    );
+    const next = [productId, ...ids.filter((id) => id !== productId)].slice(0, RECENT_LIMIT);
     await AsyncStorage.setItem(RECENT_KEY, JSON.stringify(next));
   } catch {
     /* ignored */
