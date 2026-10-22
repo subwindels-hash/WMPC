@@ -1,18 +1,57 @@
 interface LoadingProps {
   size?: 'sm' | 'md' | 'lg';
   text?: string;
+  /** Use the viewport-sized startup/navigation presentation. */
+  fullScreen?: boolean;
+  /** Show the brand line, or custom supporting copy, below the loader. */
+  tagline?: boolean | string;
+  className?: string;
 }
 
-const sizeClasses = { sm: 'h-6 w-6', md: 'h-10 w-10', lg: 'h-16 w-16' };
+const sizeClasses = {
+  sm: 'wmpc-loader__ring--sm',
+  md: 'wmpc-loader__ring--md',
+  lg: 'wmpc-loader__ring--lg',
+} as const;
 
-export default function Loading({ size = 'md', text }: LoadingProps) {
-  return (
-    <div className="flex flex-col items-center justify-center gap-3">
-      <svg className={`animate-spin text-primary-600 ${sizeClasses[size]}`} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-      </svg>
-      {text && <p className="text-sm text-gray-500">{text}</p>}
+/**
+ * Shared WMPC loading indicator. The ring rotates independently of the letters,
+ * so WMPC remains crisp and readable. CSS owns the animation and
+ * the reduced-motion fallback; no JavaScript timer runs while content loads.
+ */
+export default function Loading({
+  size = 'md',
+  text,
+  fullScreen = false,
+  tagline = false,
+  className = '',
+}: LoadingProps) {
+  const label = text ?? 'Loading WMPC';
+  const loader = (
+    <div
+      className={`wmpc-loader ${className}`.trim()}
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+      aria-label={label}
+    >
+      <div
+        className={`wmpc-loader__ring ${fullScreen ? 'wmpc-loader__ring--hero' : sizeClasses[size]}`}
+        aria-hidden="true"
+      >
+        <span className="wmpc-loader__spinner" aria-hidden="true" />
+        <span className="wmpc-loader__centre">
+          <span className="wmpc-loader__letters">WMPC</span>
+        </span>
+      </div>
+      {text ? <p className="wmpc-loader__text">{text}</p> : null}
+      {tagline ? (
+        <p className="wmpc-loader__tagline">
+          {typeof tagline === 'string' ? tagline : 'WINDELS Marketplace Community'}
+        </p>
+      ) : null}
     </div>
   );
+
+  return fullScreen ? <div className="wmpc-loader__fullscreen">{loader}</div> : loader;
 }

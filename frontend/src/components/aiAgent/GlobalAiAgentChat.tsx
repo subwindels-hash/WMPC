@@ -145,6 +145,7 @@ function extractDiscoveryLinks(agentPayload: any, assistantPayload: any): { vend
 export default function GlobalAiAgentChat() {
   const authenticated = useSelector((state: RootState) => state.auth.isAuthenticated);
   const userId = useSelector((state: RootState) => state.auth.user?.id);
+  const cartOpen = useSelector((state: RootState) => state.cart.open);
   const pathname = usePathname() || '/';
   const [open, setOpen] = useState(false);
   const [sessionId, setSessionId] = useState<number>();
@@ -152,6 +153,13 @@ export default function GlobalAiAgentChat() {
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [runtimeOffline, setRuntimeOffline] = useState(false);
+  // Keep the assistant available globally, but never let its floating launcher
+  // or dialog cover cart/checkout controls. It returns unchanged on other routes.
+  const suppressAssistant = cartOpen || pathname === '/cart' || pathname === '/checkout';
+
+  useEffect(() => {
+    if (suppressAssistant) setOpen(false);
+  }, [suppressAssistant]);
 
   useEffect(() => {
     let active = true;
@@ -266,6 +274,8 @@ export default function GlobalAiAgentChat() {
       setMessages((current) => [...current, { role: 'agent', text: error?.response?.data?.error?.message ?? 'The action could not be approved. No confirmation was recorded.' }]);
     } finally { setBusy(false); }
   }
+
+  if (suppressAssistant) return null;
 
   return <div className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-4 z-[100] sm:right-6 lg:bottom-1">
     {open && <section className="mb-3 flex h-[min(620px,75vh)] w-[min(390px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-[#A8B0BA] bg-white shadow-2xl" role="dialog" aria-label="WMPC AI Agent chat">

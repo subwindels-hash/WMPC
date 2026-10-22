@@ -1,5 +1,6 @@
 import React from "react";
 import TestRenderer, { act } from "react-test-renderer";
+import { AccessibilityInfo } from "react-native";
 
 jest.mock("react-native/Libraries/Animated/NativeAnimatedHelper");
 
@@ -26,6 +27,9 @@ function textsOf(node: unknown, out: string[] = []): string[] {
  */
 describe("WMPC app shell", () => {
   it("renders the customer tab shell and survives an offline backend", async () => {
+    // Keep the startup screen in its supported reduced-motion state. An
+    // infinite native animation loop would otherwise outlive this async act().
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
     const App = require("../App").default;
     let tree: TestRenderer.ReactTestRenderer | undefined;
 
@@ -34,7 +38,7 @@ describe("WMPC app shell", () => {
         tree = TestRenderer.create(<App />);
       });
       await act(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 300));
+        await new Promise((resolve) => setTimeout(resolve, 900));
       });
 
       expect(tree).toBeTruthy();

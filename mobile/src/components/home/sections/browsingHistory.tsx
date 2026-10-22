@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
   Pressable,
   StyleSheet,
@@ -10,6 +9,7 @@ import {
 } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import { ProductCard } from "../../catalog/ProductCard";
+import { Loading } from "../../ui/Loading";
 import { useAsync } from "../../../hooks/useAsync";
 import {
   BrowsingHistoryConsent,
@@ -144,8 +144,7 @@ export function BrowsingHistoryRecommendationsCard({
 
       {loading && !data ? (
         <View style={styles.loading} accessibilityLabel="Loading recommendations">
-          <ActivityIndicator color={colors.primary[600]} />
-          <Text style={styles.loadingText}>Loading recommendations…</Text>
+          <Loading size="sm" label="Loading recommendations…" />
         </View>
       ) : error && !data ? (
         <View style={styles.loading}>

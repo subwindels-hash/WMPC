@@ -8,6 +8,7 @@ import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import Alert from '@/components/ui/Alert';
+import Loading from '@/components/ui/Loading';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
 import { formatNaira, formatDate } from '@/lib/constants';
@@ -451,7 +452,7 @@ function Services() {
 export default function ServicesPageClient() {
   return (
     <ServiceAccessGate path="/services">
-      <Suspense fallback={<p className="py-12 text-center text-sm text-slate-500" role="status">Loading services…</p>}>
+      <Suspense fallback={<div className="flex justify-center py-12"><Loading text="Loading services…" /></div>}>
         <Services />
       </Suspense>
     </ServiceAccessGate>

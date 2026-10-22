@@ -16,8 +16,11 @@ vi.mock('@/lib/api', () => ({
   },
 }));
 
-function renderWithStore(ui: React.ReactElement) {
-  const store = configureStore({ reducer: { auth: authReducer, cart: cartReducer } });
+function renderWithStore(ui: React.ReactElement, cartOpen = false) {
+  const store = configureStore({
+    reducer: { auth: authReducer, cart: cartReducer },
+    preloadedState: { cart: { items: [], open: cartOpen } },
+  });
   return render(<Provider store={store}>{ui}</Provider>);
 }
 
@@ -37,6 +40,15 @@ describe('WMPC AI Agent silver surface styling and WCAG accessibility', () => {
     expect(header?.className).not.toMatch(/bg-primary-800|from-primary-/);
 
     expect(await analyze(container)).toEqual([]);
+  });
+
+  it('hides the launcher only while the cart is open and restores it on close', () => {
+    const { unmount } = renderWithStore(<GlobalAiAgentChat />, true);
+    expect(screen.queryByRole('button', { name: 'Open WMPC AI Agent' })).not.toBeInTheDocument();
+    unmount();
+
+    renderWithStore(<GlobalAiAgentChat />, false);
+    expect(screen.getByRole('button', { name: 'Open WMPC AI Agent' })).toBeInTheDocument();
   });
 
   it('renders the /ai-agent workspace header in silver with zero WCAG 2.1 A/AA violations', async () => {

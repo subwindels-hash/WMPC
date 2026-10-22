@@ -1,6 +1,5 @@
 import React, { ReactNode } from "react";
 import {
-  ActivityIndicator,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -12,6 +11,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Loading } from "./Loading";
 import {
   colors,
   radius,
@@ -395,23 +395,7 @@ export function Divider({ style }: { style?: ViewStyle }) {
 }
 
 export function InlineSpinner({ label }: { label?: string }) {
-  return (
-    <View
-      style={{
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 8,
-        padding: spacing.md,
-      }}
-    >
-      <ActivityIndicator color={colors.primary[600]} />
-      {label ? (
-        <Text style={{ ...typography.caption, color: colors.text.muted }}>
-          {label}
-        </Text>
-      ) : null}
-    </View>
-  );
+  return <Loading size="sm" label={label} />;
 }
 
 const styles = StyleSheet.create({

@@ -110,7 +110,7 @@ export function CartScreen({ navigation }: Props) {
         ref={scrollRef}
         contentContainerStyle={{
           padding: spacing.lg,
-          paddingBottom: 140,
+          paddingBottom: 140 + insets.bottom,
           gap: spacing.lg,
         }}
       >
