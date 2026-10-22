@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from "react";
-import { Image, View } from "react-native";
 import {
   NavigationContainer,
   LinkingOptions,
@@ -249,30 +248,6 @@ function WorkspaceTabIcon({ color, size }: { color: string; size: number }) {
   return <Ionicons name={icon} size={size} color={color} />;
 }
 
-/** Brand face of the WMPC AI Assistant (same artwork as web `brand/wmpc-ai-agent.png`). */
-function AssistantTabIcon({ focused, size }: { focused: boolean; size: number }) {
-  return (
-    <View style={[tabIconStyles.frame, focused && tabIconStyles.frameFocused]}>
-      <Image
-        source={require("../../assets/wmpc-ai-agent.png")}
-        resizeMode="cover"
-        accessible={false}
-        style={{
-          width: size,
-          height: size,
-          borderRadius: size / 2,
-          opacity: focused ? 1 : 0.72,
-        }}
-      />
-    </View>
-  );
-}
-
-const tabIconStyles = {
-  frame: { borderRadius: 999, borderWidth: 2, borderColor: "transparent" },
-  frameFocused: { borderColor: colors.primary[700] },
-} as const;
-
 /**
  * The assistant lives at the tab root, so it is mounted from the tab navigator
  * but keeps the exact stack screen (same `/ai/assistant/turn` contract). The
@@ -321,12 +296,13 @@ function MainTabs() {
         tabBarIcon: ({ color, size, focused }) => {
           if (route.name === "WorkspaceTab")
             return <WorkspaceTabIcon color={color} size={size} />;
-          if (route.name === "AssistantTab")
-            return <AssistantTabIcon focused={focused} size={size} />;
+          // One glyph per tab; the assistant uses the platform's AI star
+          // (`sparkles`), never a portrait — it is an AI capability, not a person.
           const map: Record<string, keyof typeof Ionicons.glyphMap> = {
             Home: focused ? "home" : "home-outline",
             Categories: focused ? "grid" : "grid-outline",
             SearchTab: focused ? "search" : "search-outline",
+            AssistantTab: focused ? "sparkles" : "sparkles-outline",
             CartTab: focused ? "cart" : "cart-outline",
             AccountTab: focused ? "person" : "person-outline",
           };
