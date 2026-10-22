@@ -18,7 +18,10 @@ const STORAGE_PREFIX = 'wmpc:ai:session:v1:';
 const STARTERS = ['Find a professional service', 'Help me compare products', 'Track my order', 'How do I book a service?'];
 
 export function shouldSuppressGlobalAiAssistant(routeName?: string): boolean {
-  return routeName === 'Cart' || routeName === 'Checkout';
+  // Cart/checkout controls take precedence on focused transaction routes; the
+  // assistant's own screens (stack route + bottom tab) already expose the full
+  // conversation, so the floating launcher would only cover them.
+  return routeName === 'Cart' || routeName === 'Checkout' || routeName === 'Assistant' || routeName === 'AssistantTab';
 }
 
 function pageContext() {
