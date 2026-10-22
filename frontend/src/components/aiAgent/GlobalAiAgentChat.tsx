@@ -3,27 +3,43 @@
 import Image from 'next/image';
 import { discoverPages, type PageFeature } from '@/lib/pageDiscovery';
 import Link from 'next/link';
-import { useState } from 'react';
+import { usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import type { RootState } from '@/store';
 import api from '@/lib/api';
-import { matchSampleFoodVendors } from '@/components/food/demoFoodVendors';
 
 type AgentVendorLink = { vendor_id: number; name: string; is_verified?: boolean; vendor_type?: string; store_url: string };
 type AgentProductLink = { product_id: number; name: string; price?: string; currency?: string };
+type AgentServiceLink = { product_id: number; name: string; price?: string; vendor_id: number; vendor_name: string; is_verified_vendor?: boolean; product_type?: string };
 type ChatMessage = {
+  id?: string;
   role: 'user' | 'agent';
   text: string;
   vendors?: AgentVendorLink[];
   products?: AgentProductLink[];
+  services?: AgentServiceLink[];
   pages?: PageFeature[];
+  pendingApproval?: { sessionId: number; messageId: number };
 };
 
-const STARTERS = ['What can I do on WMPC?', 'Help me find products', 'Find a vendor store', 'How do I become a vendor?'];
+const STARTERS = ['Find professional services', 'Help me find products', 'Find a vendor near me', 'How do I track my order?'];
 
-function extractDiscoveryLinks(agentPayload: any, assistantPayload: any): { vendors: AgentVendorLink[]; products: AgentProductLink[] } {
+function pageContextForPath(pathname: string) {
+  const product = pathname.match(/^\/products\/(\d+)$/);
+  const service = pathname.match(/^\/services\/(\d+)$/);
+  const order = pathname.match(/^\/orders\/(\d+)$/);
+  const vendor = pathname.match(/^\/stores\/(\d+)$/);
+  const match = product ?? service ?? order ?? vendor;
+  if (!match) return { route: pathname.slice(0, 160) };
+  const entityType = product ? 'product' : service ? 'service' : order ? 'order' : 'vendor';
+  return { entityType, entityId: Number(match[1]), route: pathname.slice(0, 160) };
+}
+
+function extractDiscoveryLinks(agentPayload: any, assistantPayload: any): { vendors: AgentVendorLink[]; products: AgentProductLink[]; services: AgentServiceLink[] } {
   const vendorMap = new Map<number, AgentVendorLink>();
   const productMap = new Map<number, AgentProductLink>();
+  const serviceMap = new Map<number, AgentServiceLink>();
 
   const toolResults: Array<{ tool?: string; data?: unknown }> =
     agentPayload?.toolResults ?? agentPayload?.aiMessage?.tools_used?.results ?? [];
@@ -51,6 +67,21 @@ function extractDiscoveryLinks(agentPayload: any, assistantPayload: any): { vend
           name: String(row.name ?? 'Product'),
           price: row.price != null ? String(row.price) : undefined,
           currency: row.currency != null ? String(row.currency) : undefined,
+        });
+      }
+    }
+    if (item?.tool === 'services.search' && Array.isArray(item.data)) {
+      for (const row of item.data as Array<Record<string, unknown>>) {
+        const id = Number(row.id ?? row.product_id);
+        if (!Number.isSafeInteger(id) || id <= 0) continue;
+        serviceMap.set(id, {
+          product_id: id,
+          name: String(row.name ?? 'Professional service'),
+          price: row.price != null ? String(row.price) : undefined,
+          vendor_id: Number(row.vendor_id ?? (row.vendor as any)?.id ?? 0),
+          vendor_name: String((row.vendor as any)?.vendor_profile?.business_name ?? 'WMPC service provider'),
+          is_verified_vendor: Boolean((row.vendor as any)?.vendor_profile?.is_verified),
+          product_type: String(row.product_type ?? 'SERVICE'),
         });
       }
     }
@@ -84,16 +115,35 @@ function extractDiscoveryLinks(agentPayload: any, assistantPayload: any): { vend
       });
     }
   }
+  const assistantServices = assistantPayload?.services;
+  if (Array.isArray(assistantServices)) {
+    for (const row of assistantServices as Array<Record<string, unknown>>) {
+      const id = Number(row.product_id ?? row.id);
+      if (!Number.isSafeInteger(id) || id <= 0 || serviceMap.has(id)) continue;
+      serviceMap.set(id, {
+        product_id: id,
+        name: String(row.name ?? 'Professional service'),
+        price: row.price != null ? String(row.price) : undefined,
+        vendor_id: Number(row.vendor_id ?? 0),
+        vendor_name: String(row.vendor_name ?? 'WMPC service provider'),
+        is_verified_vendor: Boolean(row.is_verified_vendor),
+        product_type: String(row.product_type ?? 'SERVICE'),
+      });
+    }
+  }
 
   return {
     vendors: [...vendorMap.values()].slice(0, 5),
     products: [...productMap.values()].slice(0, 5),
+    services: [...serviceMap.values()].slice(0, 5),
   };
 }
 
 /** Website-wide entry point to WMPC's private local Agent runtime. */
 export default function GlobalAiAgentChat() {
   const authenticated = useSelector((state: RootState) => state.auth.isAuthenticated);
+  const userId = useSelector((state: RootState) => state.auth.user?.id);
+  const pathname = usePathname() || '/';
   const [open, setOpen] = useState(false);
   const [sessionId, setSessionId] = useState<number>();
   const [messages, setMessages] = useState<ChatMessage[]>([{ role: 'agent', text: 'Hello! I’m the native WMPC AI Agent. Ask me to find products, vendor stores, or help with WINDELS Marketplace Community.' }]);
@@ -101,10 +151,43 @@ export default function GlobalAiAgentChat() {
   const [busy, setBusy] = useState(false);
   const [runtimeOffline, setRuntimeOffline] = useState(false);
 
+  useEffect(() => {
+    let active = true;
+    setSessionId(undefined);
+    setDraft('');
+    setRuntimeOffline(false);
+    setMessages([{ role: 'agent', text: 'Hello! I’m the native WMPC AI Agent. Ask me to find products, services, vendor stores, or help with WMPC.' }]);
+    if (authenticated) {
+      void api.get('/ai-agent/sessions', { params: { limit: 10 } }).then(async (response) => {
+        const sessions = (response.data?.data ?? []) as Array<{ id: number; status?: string }>;
+        const session = sessions.find((item) => item.status === 'ACTIVE');
+        if (!active || !session) return;
+        setSessionId(session.id);
+        const history = await api.get(`/ai-agent/sessions/${session.id}/messages`);
+        if (!active) return;
+        const rows = (history.data?.data ?? []) as Array<{ id: number; sender: string; message: string }>;
+        if (rows.length) setMessages(rows.map((row) => ({ role: row.sender === 'user' ? 'user' : 'agent', text: row.message, id: String(row.id) })));
+      }).catch(() => undefined);
+    }
+    return () => { active = false; };
+  }, [authenticated, userId]);
+
+  useEffect(() => {
+    const onAiAssist = (event: Event) => {
+      const query = (event as CustomEvent<{ query?: string }>).detail?.query;
+      setOpen(true);
+      if (query?.trim()) setDraft(`Help me compare options for: ${query.trim()}`);
+    };
+    window.addEventListener('wmpc:ai-assist', onAiAssist);
+    return () => window.removeEventListener('wmpc:ai-assist', onAiAssist);
+  }, []);
+
   async function authenticatedSession(): Promise<number | undefined> {
     if (sessionId) return sessionId;
     try {
-      const response = await api.post('/ai-agent/sessions', { contextType: 'marketplace_assistant' });
+      const pageContext = pageContextForPath(pathname);
+      const contextType = pageContext.entityType === 'order' ? 'order_support' : ['product', 'service', 'vendor'].includes(String(pageContext.entityType)) ? 'product_discovery' : 'marketplace_assistant';
+      const response = await api.post('/ai-agent/sessions', { contextType });
       const id = Number(response.data?.data?.id);
       if (id) setSessionId(id);
       return id || undefined;
@@ -127,33 +210,58 @@ export default function GlobalAiAgentChat() {
       setBusy(false);
       return;
     }
+    const privateAccountQuery = /(?:\b(?:my|mine|our)\s+(?:order|account|wallet|payment|refund|delivery)\b|\btrack\s+(?:my\s+)?order\b|\border\s*(?:#|number|status|tracking)\b|\brefund\s+(?:status|request)\b)/i.test(text);
+    if (privateAccountQuery && !authenticated) {
+      setMessages(current => [...current, { role: 'agent', text: 'Please sign in to ask about a private order, payment, wallet, refund or account record. You can continue browsing public WMPC listings here.' }]);
+      setBusy(false);
+      return;
+    }
     try {
-      const assistantPromise = api.post('/recommendations/assistant', { query: text, limit: 6 }).then(r => r.data?.data ?? r.data).catch(() => null);
+      const assistantPromise = privateAccountQuery ? Promise.resolve(null) : api.post('/recommendations/assistant', { query: text, limit: 6 }).then(r => r.data?.data ?? r.data).catch(() => null);
       let data: any;
+      let activeSessionId: number | undefined;
       if (authenticated) {
-        const id = await authenticatedSession();
-        if (id) data = (await api.post(`/ai-agent/sessions/${id}/messages`, { message: text }).catch(() => null))?.data?.data;
+        activeSessionId = await authenticatedSession();
+        if (activeSessionId) data = (await api.post(`/ai-agent/sessions/${activeSessionId}/messages`, { message: text, context: pageContextForPath(pathname) }).catch(() => null))?.data?.data;
+      }
+      if (!data && privateAccountQuery) {
+        setMessages(current => [...current, { role: 'agent', text: 'I could not access your authenticated account session, so I have not looked up or answered private account data. Please retry after signing in.' }]);
+        return;
       }
       if (!data) data = (await api.post('/ai-agent/public/messages', { message: text }).catch(() => null))?.data?.data;
       const assistantData = await assistantPromise;
-      const { vendors: rawVendors, products } = extractDiscoveryLinks(data, assistantData);
-      const sampleVendors = matchSampleFoodVendors(text);
-      const seenIds = new Set(rawVendors.map((v) => v.vendor_id));
-      const vendors = [...rawVendors, ...sampleVendors.filter((v) => !seenIds.has(v.vendor_id))].slice(0, 5);
+      const { vendors, products, services } = extractDiscoveryLinks(data, assistantData);
       const isOffline = !data || data?.runtime?.available === false;
       setRuntimeOffline(isOffline);
 
       let reply = data?.aiMessage?.message ?? data?.message ?? data?.response ?? 'I could not prepare a response.';
-      if (isOffline && (vendors.length > 0 || products.length > 0)) {
+      if (isOffline && (vendors.length > 0 || products.length > 0 || services.length > 0)) {
         const parts: string[] = [];
-        if (vendors.length > 0) parts.push(`${vendors.length} vendor store${vendors.length === 1 ? '' : 's'}`);
         if (products.length > 0) parts.push(`${products.length} product${products.length === 1 ? '' : 's'}`);
-        reply = `I found ${parts.join(' and ')} matching “${text}” on WMPC:`;
+        if (services.length > 0) parts.push(`${services.length} service${services.length === 1 ? '' : 's'}`);
+        if (vendors.length > 0) parts.push(`${vendors.length} vendor store${vendors.length === 1 ? '' : 's'}`);
+        reply = `I found ${parts.join(', ')} matching “${text}” in WMPC listings:`;
       }
-      setMessages(current => [...current, { role: 'agent', text: String(reply), vendors, products }]);
+      const messageId = Number(data?.aiMessage?.id);
+      const pendingApproval = authenticated && activeSessionId && messageId && data?.pendingApproval
+        ? { sessionId: activeSessionId, messageId }
+        : undefined;
+      setMessages(current => [...current, { role: 'agent', text: String(reply), vendors, products, services, pendingApproval }]);
     } catch {
       setRuntimeOffline(true);
       setMessages(current => [...current, { role: 'agent', text: 'The local WMPC Agent is temporarily unavailable. Please use Customer Care or try again shortly.' }]);
+    } finally { setBusy(false); }
+  }
+
+  async function confirmPreparedAction(approval: { sessionId: number; messageId: number }) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const response = await api.post(`/ai-agent/sessions/${approval.sessionId}/messages/${approval.messageId}/approve`);
+      const status = response.data?.data?.status ?? 'COMPLETED';
+      setMessages((current) => [...current.map((message) => message.pendingApproval?.messageId === approval.messageId ? { ...message, pendingApproval: undefined } : message), { role: 'agent', text: status === 'COMPLETED' ? 'The approved action completed through WMPC. Please review the authoritative result in your dashboard.' : 'The action did not complete. Review the returned status or contact support.' }]);
+    } catch (error: any) {
+      setMessages((current) => [...current, { role: 'agent', text: error?.response?.data?.error?.message ?? 'The action could not be approved. No confirmation was recorded.' }]);
     } finally { setBusy(false); }
   }
 
@@ -169,6 +277,9 @@ export default function GlobalAiAgentChat() {
           <div key={index} className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}>
             <div className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-xs leading-5 ${message.role === 'user' ? 'rounded-br-sm bg-[#232F3E] text-white' : 'rounded-bl-sm border border-slate-200 bg-white text-slate-800'}`}>
               <p>{message.text}</p>
+              {message.pendingApproval && (
+                <button type="button" onClick={() => void confirmPreparedAction(message.pendingApproval!)} disabled={busy || !authenticated} className="mt-2 rounded-lg bg-emerald-700 px-3 py-2 text-[11px] font-bold text-white disabled:opacity-50">Confirm this action</button>
+              )}
               {message.pages && message.pages.length > 0 && (
                 <div className="mt-2 space-y-1.5 border-t border-slate-100 pt-2">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">WMPC pages</p>
@@ -197,6 +308,17 @@ export default function GlobalAiAgentChat() {
                   ))}
                 </div>
               )}
+              {message.services && message.services.length > 0 && (
+                <div className="mt-2 space-y-1.5 border-t border-slate-100 pt-2">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Published services</p>
+                  {message.services.map((service) => (
+                    <Link key={service.product_id} href={`/services/${service.product_id}`} onClick={() => setOpen(false)} className="flex items-center justify-between gap-2 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-[11px] font-semibold text-slate-800 hover:border-slate-400 hover:bg-slate-100">
+                      <span className="min-w-0 truncate">🛠️ {service.name} · {service.vendor_name}{service.is_verified_vendor ? ' · ✓ Verified' : ''}</span>
+                      <span className="shrink-0 text-[10px] font-bold text-[#232F3E]">View →</span>
+                    </Link>
+                  ))}
+                </div>
+              )}
               {message.products && message.products.length > 0 && (
                 <div className="mt-2 space-y-1.5 border-t border-slate-100 pt-2">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Products</p>
@@ -219,7 +341,7 @@ export default function GlobalAiAgentChat() {
         {busy && <p className="text-xs font-medium text-[#232F3E]">WMPC Agent is working…</p>}
         {messages.length === 1 && <div className="flex flex-wrap gap-2">{STARTERS.map(item => <button key={item} onClick={() => send(item)} className="rounded-full border border-[#A8B0BA] bg-[#E5E7EB] px-3 py-1.5 text-[10px] font-semibold text-[#131A22] transition-colors hover:bg-[#D1D5DB]">{item}</button>)}</div>}
       </div>
-      <form onSubmit={event => { event.preventDefault(); void send(); }} className="border-t border-slate-200 bg-white p-3"><div className="flex gap-2"><input value={draft} onChange={event => setDraft(event.target.value)} maxLength={1000} placeholder="Ask WMPC for products or vendors…" aria-label="Message WMPC AI Agent" className="min-w-0 flex-1 rounded-xl border border-slate-300 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-[#232F3E]"/><button disabled={busy || !draft.trim()} className="rounded-xl border border-[#9CA3AF] wmpc-metallic-silver px-4 text-sm font-bold text-[#131A22] transition hover:brightness-95 disabled:opacity-40">Send</button></div>{!authenticated && <p className="mt-2 text-[9px] text-slate-600">Public help only. <Link href="/login" className="font-bold text-[#131A22] underline">Sign in</Link> for order and account help.</p>}</form>
+      <form onSubmit={event => { event.preventDefault(); void send(); }} className="border-t border-slate-200 bg-white p-3"><div className="flex gap-2"><input value={draft} onChange={event => setDraft(event.target.value)} maxLength={1000} placeholder="Ask WMPC about products, services, vendors or orders…" aria-label="Message WMPC AI Agent" className="min-w-0 flex-1 rounded-xl border border-slate-300 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-[#232F3E]"/><button disabled={busy || !draft.trim()} className="rounded-xl border border-[#9CA3AF] wmpc-metallic-silver px-4 text-sm font-bold text-[#131A22] transition hover:brightness-95 disabled:opacity-40">Send</button></div>{!authenticated && <p className="mt-2 text-[9px] text-slate-600">Public help only. <Link href="/login" className="font-bold text-[#131A22] underline">Sign in</Link> for order and account help.</p>}</form>
     </section>}
     <button onClick={() => setOpen(value => !value)} aria-label={open ? 'Close WMPC AI Agent' : 'Open WMPC AI Agent'} className="ml-auto flex items-center gap-2 rounded-full border border-[#9CA3AF] wmpc-metallic-silver p-2.5 pr-4 text-[#131A22] shadow-xl shadow-slate-900/20 transition hover:scale-105 hover:brightness-105"><Image src="/brand/wmpc-ai-agent.png" alt="" width={42} height={42} className="rounded-full border border-white/80"/><span className="text-xs font-bold text-[#131A22]">Ask WMPC AI</span></button>
   </div>;

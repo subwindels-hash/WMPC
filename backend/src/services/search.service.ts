@@ -3,6 +3,7 @@ import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
+import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -18,6 +19,11 @@ export interface SearchQuery {
   minPrice?: number;
   maxPrice?: number;
   vendorId?: number;
+  vendorType?: 'GENERAL' | 'FOOD' | 'DIGITAL' | 'SERVICE';
+  productType?: string;
+  productTypes?: string[];
+  minRating?: number;
+  availableOnly?: boolean;
   tags?: string[];
   sort?: 'relevance' | 'price_asc' | 'price_desc' | 'rating' | 'newest';
   page?: number;
@@ -34,10 +40,6 @@ export interface SearchQuery {
   lat?: number;
   lng?: number;
   radiusKm?: number;
-}
-
-function escapeLike(input: string): string {
-  return input.replace(/[\\%_]/g, '\\$&');
 }
 
 export interface SearchableProduct {
@@ -58,6 +60,57 @@ function normalizeTerm(value: string): string {
 
 function tokenize(value?: string | null): string[] {
   return (value ?? '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+}
+
+export function levenshteinAtMostOne(left: string, right: string): boolean {
+  const a = left.toLowerCase();
+  const b = right.toLowerCase();
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  let j = 0;
+  let edits = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { i += 1; j += 1; continue; }
+    if (++edits > 1) return false;
+    if (a.length > b.length) i += 1;
+    else if (b.length > a.length) j += 1;
+    else { i += 1; j += 1; }
+  }
+  if (i < a.length || j < b.length) edits += 1;
+  return edits <= 1;
+}
+
+const SEARCH_STOPWORDS = new Set(['a', 'an', 'and', 'for', 'from', 'find', 'hire', 'i', 'in', 'me', 'my', 'near', 'of', 'on', 'someone', 'the', 'to', 'with', 'available', 'affordable', 'registered', 'offering']);
+const MARKETPLACE_SYNONYMS: Record<string, string[]> = {
+  developer: ['development', 'programmer'],
+  designer: ['design', 'creative design'],
+  plumber: ['plumbing'],
+  photographer: ['photography'],
+  cleaner: ['cleaning'],
+  consultant: ['consulting'],
+  repair: ['repairs', 'maintenance'],
+  laptop: ['computer'],
+  marketing: ['advertising', 'social media', 'seo'],
+  'event planning': ['event planner', 'event management'],
+  'online shop': ['online store', 'ecommerce website', 'web development'],
+};
+
+export function expandMarketplaceQuery(raw: string): string[] {
+  const query = raw.toLowerCase().trim().replace(/\s+/g, ' ');
+  const tokens = tokenize(query).filter((token) => !SEARCH_STOPWORDS.has(token));
+  const expanded = [query, ...tokens];
+  for (const [term, synonyms] of Object.entries(MARKETPLACE_SYNONYMS)) {
+    if (query.includes(term) || tokens.includes(term)) expanded.push(...synonyms);
+  }
+  if (/build|create|make/.test(query) && /shop|store|website|site/.test(query)) {
+    expanded.push('ecommerce development', 'website development', 'online store setup');
+  }
+  if (/near me|in [a-z]/.test(query)) expanded.push(...tokens.filter((token) => token.length >= 3));
+  return normalizeSearchTerms(expanded);
+}
+
+export function normalizeSearchTerms(values: string[]): string[] {
+  return [...new Set(values.map((value) => value.toLowerCase().trim()).filter((value) => value.length >= 2))].slice(0, 16);
 }
 
 function tokenOverlap(queryTokens: string[], targetTokens: string[]): number {
@@ -102,7 +155,8 @@ export function searchPlatformContext(): RequestContext {
 export function relevanceScore(product: SearchableProduct, rawQuery: string): number {
   const query = normalizeTerm(rawQuery);
   if (!query) return 0;
-  const queryTokens = tokenize(query);
+  const queryTokens = tokenize(query).filter((token) => !SEARCH_STOPWORDS.has(token));
+  const expandedTokens = [...new Set(expandMarketplaceQuery(query).flatMap(tokenize))];
   const title = normalizeTerm(product.name);
   const titleTokens = tokenize(product.name);
   const description = normalizeTerm(product.description ?? '');
@@ -115,12 +169,16 @@ export function relevanceScore(product: SearchableProduct, rawQuery: string): nu
   if (title.startsWith(query)) score += 60;
   const allTitleTokens = tokenOverlap(queryTokens, titleTokens);
   if (queryTokens.length > 0 && allTitleTokens === queryTokens.length) score += 45;
-  score += tokenOverlap(queryTokens, titleTokens) * 12;
+  score += tokenOverlap(expandedTokens, titleTokens) * 12;
   if (description.includes(query)) score += 8;
+  score += tokenOverlap(expandedTokens, tokenize(description)) * 3;
   if (tags.includes(query)) score += 18;
   if (tags.some((tag) => tag.includes(query))) score += 8;
+  score += tokenOverlap(expandedTokens, tags.flatMap(tokenize)) * 4;
   if (category.includes(query)) score += 12;
+  score += tokenOverlap(expandedTokens, tokenize(category)) * 5;
   if (vendor.includes(query)) score += 6;
+  score += tokenOverlap(expandedTokens, tokenize(vendor)) * 2;
 
   const rating = Number(product.average_rating ?? 0) || 0;
   const ratingCount = Number(product.rating_count ?? 0) || 0;
@@ -234,10 +292,12 @@ async function findMatchingVendors(
 
     const where: Record<string, unknown> = genericVendorIntent && !cleaned
       ? {
+          user: { account_status: 'ACTIVE', products: { some: { status: 'ACTIVE' } } },
           ...(verifiedOnly ? { is_verified: true } : {}),
           ...(vendorType ? { vendor_type: vendorType } : {}),
         }
       : {
+          user: { account_status: 'ACTIVE', products: { some: { status: 'ACTIVE' } } },
           ...(verifiedOnly ? { is_verified: true } : {}),
           OR: orClauses,
         };
@@ -280,22 +340,41 @@ export async function searchProducts(query: SearchQuery) {
   const { page, limit, skip } = getPagination(query);
   const q = query.q?.trim();
 
-  const where: Record<string, unknown> = { status: 'ACTIVE' };
+  const where: Record<string, unknown> = { status: 'ACTIVE', vendor: { account_status: 'ACTIVE' } };
 
   if (q) {
-    const like = `%${escapeLike(q)}%`;
-    where.OR = [
-      { name: { contains: q, mode: 'insensitive' } },
-      { description: { contains: q, mode: 'insensitive' } },
-      { tags: { has: q } },
-      { vendor: { vendor_profile: { business_name: { contains: q, mode: 'insensitive' } } } },
-      { vendor: { vendor_profile: { what_are_you_selling: { contains: q, mode: 'insensitive' } } } },
-    ];
-    // Boost exact-name matches (relevance)
-    void like;
+    const synonymRows = await prisma.searchSynonym.findMany({
+      where: {
+        is_active: true,
+        OR: [
+          { term: { equals: q, mode: 'insensitive' } },
+          { synonyms: { has: q } },
+          ...tokenize(q).filter((token) => token.length >= 3).slice(0, 4).map((token) => ({ term: { equals: token, mode: 'insensitive' as const } })),
+        ],
+      },
+      select: { term: true, synonyms: true },
+      take: 12,
+    }).catch(() => []);
+    const terms = normalizeSearchTerms([
+      ...expandMarketplaceQuery(q),
+      ...synonymRows.flatMap((row) => [row.term, ...row.synonyms]),
+    ]);
+    where.OR = terms.flatMap((term) => [
+      { name: { contains: term, mode: 'insensitive' } },
+      { description: { contains: term, mode: 'insensitive' } },
+      { tags: { has: term } },
+      { category: { name: { contains: term, mode: 'insensitive' } } },
+      { vendor: { vendor_profile: { business_name: { contains: term, mode: 'insensitive' } } } },
+      { vendor: { vendor_profile: { what_are_you_selling: { contains: term, mode: 'insensitive' } } } },
+    ]);
   }
   if (query.categoryId) where.category_id = query.categoryId;
   if (query.vendorId) where.vendor_id = query.vendorId;
+  if (query.productType) where.product_type = query.productType.toUpperCase();
+  if (query.productTypes?.length) where.product_type = { in: query.productTypes.map((value) => value.toUpperCase()) };
+  if (query.vendorType) where.AND = [...(Array.isArray(where.AND) ? where.AND as Record<string, unknown>[] : []), { vendor: { vendor_profile: { vendor_type: query.vendorType } } }];
+  if (query.minRating !== undefined) where.average_rating = { gte: query.minRating };
+  if (query.availableOnly) where.stock = { gt: 0 };
   if (query.minPrice !== undefined || query.maxPrice !== undefined) {
     where.price = {
       ...(query.minPrice !== undefined ? { gte: query.minPrice } : {}),
@@ -402,7 +481,11 @@ export async function searchProducts(query: SearchQuery) {
       const visibleIds = new Set(await filterByLocation(pool.map((p) => p.id), customerLocation));
       pool = pool.filter((p) => visibleIds.has(p.id));
       geoFiltered = true;
-    } catch { /* geo-filter best-effort: a location-engine outage never breaks search */ }
+    } catch {
+      // A supplied location is an access/display constraint. Fail closed rather
+      // than leaking listings outside their published display areas.
+      if (customerLocation) throw createError(503, 'LOCATION_FILTER_UNAVAILABLE', 'Location-filtered search is temporarily unavailable');
+    }
 
     // Client-side relevance boost (same rule as the non-geo path)
     if (q && query.sort !== 'price_asc' && query.sort !== 'price_desc' && query.sort !== 'newest') {
@@ -452,6 +535,61 @@ export async function searchProducts(query: SearchQuery) {
   });
 }
 
+export interface UnifiedDiscoveryQuery extends SearchQuery {
+  entityType?: 'all' | 'product' | 'service' | 'vendor';
+}
+
+/**
+ * Mixed discovery contract for the website/mobile main search. It delegates to
+ * the existing catalog search and location/visibility rules; services remain
+ * Product rows (SERVICE/BOOKING), not a second source of business data.
+ */
+export async function searchUnified(query: UnifiedDiscoveryQuery) {
+  const entityType = query.entityType ?? 'all';
+  const common = { ...query, entityType: undefined };
+  const allTypes = query.productType ? [query.productType.toUpperCase()] : ['PHYSICAL', 'DIGITAL', 'EVENT_TICKET', 'SUBSCRIPTION', 'SERVICE', 'COURSE', 'BOOKING', 'BUNDLE', 'MEMBERSHIP', 'STREAM', 'INSTALLMENT', 'COMMUNITY', 'ANIMAL', 'GIFT_CARD'];
+  const productTypes = allTypes.filter((type) => type !== 'SERVICE' && type !== 'BOOKING');
+  const serviceTypes = allTypes.filter((type) => type === 'SERVICE' || type === 'BOOKING');
+  const productQuery: SearchQuery = { ...common, productType: undefined, productTypes };
+  const serviceQuery: SearchQuery = { ...common, productType: undefined, productTypes: serviceTypes };
+  const hasLocationFilter = Boolean(query.countryId || query.stateId || query.cityId || query.country?.trim() || query.state?.trim() || query.city?.trim());
+  const [productResult, serviceResult, vendorResult] = await Promise.all([
+    entityType === 'service' || entityType === 'vendor' || productTypes.length === 0
+      ? Promise.resolve(null)
+      : searchProducts(productQuery),
+    entityType === 'product' || entityType === 'vendor' || serviceTypes.length === 0
+      ? Promise.resolve(null)
+      : searchProducts(serviceQuery),
+    entityType === 'vendor'
+      ? searchProducts({ ...common, limit: hasLocationFilter ? 200 : 1 })
+      : Promise.resolve(null),
+  ]);
+  const products = productResult?.items ?? [];
+  const services = serviceResult?.items ?? [];
+  const productMeta = productResult?.meta as { pagination?: unknown; vendors?: VendorSearchResult[] } | undefined;
+  const serviceMeta = serviceResult?.meta as { pagination?: unknown; vendors?: VendorSearchResult[] } | undefined;
+  const vendorMeta = vendorResult?.meta as { vendors?: VendorSearchResult[] } | undefined;
+  const vendorMap = new Map<number, VendorSearchResult>();
+  for (const vendor of [...(productMeta?.vendors ?? []), ...(serviceMeta?.vendors ?? []), ...(vendorMeta?.vendors ?? [])]) vendorMap.set(vendor.id, vendor);
+  let vendorResults = [...vendorMap.values()].filter((vendor) => !query.vendorType || vendor.vendor_type === query.vendorType);
+  if (hasLocationFilter) {
+    const sourceRows = entityType === 'vendor' ? (vendorResult?.items ?? []) : [...products, ...services];
+    const visibleVendorIds = new Set(sourceRows.map((item) => Number((item as { vendor_id?: number }).vendor_id)).filter((id) => Number.isSafeInteger(id) && id > 0));
+    vendorResults = vendorResults.filter((vendor) => visibleVendorIds.has(vendor.id));
+  }
+  return {
+    query: query.q?.trim() ?? '',
+    products,
+    services,
+    vendors: entityType === 'product' || entityType === 'service' ? [] : vendorResults,
+    meta: {
+      products: productMeta?.pagination ?? { page: query.page ?? 1, limit: query.limit ?? 24, total: products.length, totalPages: 1 },
+      services: serviceMeta?.pagination ?? { page: query.page ?? 1, limit: query.limit ?? 24, total: services.length, totalPages: 1 },
+      total: products.length + services.length + (entityType === 'vendor' ? vendorResults.length : 0),
+    },
+  };
+}
+
 // ---- Location resolvers (name → ID, case-insensitive, best-effort) ----
 
 async function countryIdByName(name: string): Promise<number | null> {
@@ -494,18 +632,36 @@ export async function autocomplete(prefix: string, limit = 10) {
   const q = prefix.trim();
   if (!q) return { suggestions: [] };
 
-  const products = await prisma.product.findMany({
+  let products = await prisma.product.findMany({
     where: {
       status: 'ACTIVE',
+      vendor: { account_status: 'ACTIVE' },
       OR: [
         { name: { startsWith: q, mode: 'insensitive' } },
         { name: { contains: q, mode: 'insensitive' } },
         { tags: { has: q } },
       ],
     },
-    select: { id: true, name: true, slug: true, images: true, price: true },
+    select: { id: true, name: true, slug: true, images: true, price: true, product_type: true },
     take: limit,
   });
+
+  if (products.length < limit && q.length >= 4) {
+    const candidates = await prisma.product.findMany({
+      where: { status: 'ACTIVE', vendor: { account_status: 'ACTIVE' } },
+      select: { id: true, name: true, slug: true, images: true, price: true, product_type: true, tags: true },
+      orderBy: { updated_at: 'desc' },
+      take: 500,
+    });
+    const queryTokens = tokenize(q).filter((token) => token.length >= 4);
+    const knownIds = new Set(products.map((product) => product.id));
+    const fuzzy = candidates.filter((product) => {
+      if (knownIds.has(product.id)) return false;
+      const words = tokenize(`${product.name} ${product.tags.join(' ')}`);
+      return queryTokens.some((token) => words.some((word) => levenshteinAtMostOne(token, word)));
+    });
+    products = [...products, ...fuzzy].slice(0, limit);
+  }
 
   const tagMatches = await prisma.product.findMany({
     where: { status: 'ACTIVE', tags: { has: q } },
@@ -520,7 +676,7 @@ export async function autocomplete(prefix: string, limit = 10) {
   }
 
   return {
-    suggestions: products.map((p) => ({ type: 'product', id: p.id, label: p.name, slug: p.slug, price: p.price, image: (p.images as { images?: string[] } | null)?.images?.[0] })),
+    suggestions: products.map((p) => ({ type: ['SERVICE', 'BOOKING'].includes(p.product_type) ? 'service' : 'product', id: p.id, label: p.name, slug: p.slug, price: p.price, image: (p.images as { images?: string[] } | null)?.images?.[0], product_type: p.product_type })),
     tags: [...tagSet].slice(0, 5).map((tag) => ({ type: 'tag', label: tag })),
     vendors: (await findMatchingVendors(prisma as never, q, 6)).map((v) => ({
       type: 'vendor',

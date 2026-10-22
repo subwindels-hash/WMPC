@@ -8,7 +8,6 @@ import { loadCustomerLocation } from '@/lib/cartStorage';
 import { appendUniqueProducts, useInfiniteScroll } from '@/hooks/useInfiniteScroll';
 import { useRealtimeRevision } from '@/hooks/useRealtimeRevision';
 import { shuffleProducts } from '@/lib/shuffleProducts';
-import { matchSampleFoodVendors } from '@/components/food/demoFoodVendors';
 import type { Product, ProductCategory } from '@/types/product.types';
 import ProductGrid from '@/components/products/ProductGrid';
 import { catalogQuery } from './catalogQuery';
@@ -121,9 +120,7 @@ export default function ProductCatalog({ vendorId }: { vendorId?: number }) {
       setPagination({ total: meta?.total ?? res.data.data.length, totalPages: meta?.totalPages ?? 1 });
       setToken(res.data.meta?.searchTrackingToken ?? null);
       const apiVendors: CatalogVendorMatch[] = Array.isArray(res.data.meta?.vendors) ? res.data.meta.vendors : [];
-      const sampleVendors = request.q ? matchSampleFoodVendors(request.q) : [];
-      const seenVendorIds = new Set(apiVendors.map((v) => v.id));
-      setMatchedVendors([...apiVendors, ...sampleVendors.filter((v) => !seenVendorIds.has(v.id))]);
+      setMatchedVendors(apiVendors);
     }).catch(() => { if (!cancelled) setError('We couldn’t load the catalog. Your filters have been kept; please retry.'); }).finally(() => { if (!cancelled) setLoading(false); });
     return () => {
       cancelled = true;

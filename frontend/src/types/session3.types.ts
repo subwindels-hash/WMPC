@@ -210,10 +210,14 @@ export interface CommissionRecord {
 }
 
 export interface SearchSuggestion {
-  type: 'product' | 'tag';
+  type: 'product' | 'service' | 'tag' | 'vendor';
   id?: number;
   label: string;
   slug?: string;
   price?: string;
   image?: string;
+  product_type?: string;
+  vendor_type?: string;
+  store_url?: string;
+  is_verified?: boolean;
 }
