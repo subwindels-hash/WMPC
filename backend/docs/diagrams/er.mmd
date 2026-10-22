@@ -1137,6 +1137,8 @@ erDiagram
         String city
         DateTime start_time
         DateTime end_time
+        String time_zone
+        DateTime cancelled_at
         Int capacity
         EventStatus status
         Boolean is_virtual
@@ -1157,6 +1159,8 @@ erDiagram
         Int quantity_sold
         DateTime sales_start
         DateTime sales_end
+        EventTicketListingStatus listing_status
+        DateTime delisted_at
         DateTime created_at
     }
     TICKETPURCHASE {
@@ -1174,7 +1178,40 @@ erDiagram
         String qr_code
         DateTime checked_in_at
         Int check_in_by
+        DateTime access_revoked_at
+        String access_revoked_reason
         DateTime created_at
+    }
+    EVENTTICKETCLEANUP {
+        Int id
+        Int tenant_id
+        Int ticket_id
+        Int event_id
+        String event_title
+        String ticket_name
+        EventTicketCleanupStatus status
+        EventTicketCleanupPolicy policy
+        DateTime retention_anchor
+        Int retention_days
+        String time_zone
+        DateTime scheduled_for
+        Int attempt_count
+        DateTime last_attempt_at
+        DateTime next_retry_at
+        String processing_token
+        DateTime lease_until
+        String deferral_reason
+        String override_reason
+        String last_error
+        DateTime listing_removed_at
+        Int purchase_count
+        Int access_revoked_count
+        Int public_listing_count
+        String outcome
+        DateTime permanently_deleted_at
+        DateTime processed_at
+        DateTime created_at
+        DateTime updated_at
     }
     EVENTWAITLIST {
         Int id
@@ -9600,17 +9637,19 @@ erDiagram
     }
     REALTIMEEVENT {
         BigInt id
-        String event_key
-        String type
+        String event_id
         Int tenant_id
-        String aggregate_type
-        String aggregate_id
-        Json audience
+        String event_type
+        String entity_type
+        Int entity_id
+        Int target_user_ids[]
+        String target_roles[]
+        Boolean target_tenant
+        Boolean is_public
         Json payload
-        RealtimeEventStatus status
         Int attempts
         String last_error
-        DateTime next_attempt_at
-        DateTime dispatched_at
+        DateTime locked_until
+        DateTime published_at
         DateTime created_at
     }

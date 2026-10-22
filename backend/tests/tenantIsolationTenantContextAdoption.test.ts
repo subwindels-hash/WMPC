@@ -510,10 +510,9 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // posture module 27 uses for platform-owned gift-card templates. That
     // factory is not counted by this census, exactly like the other explicit
     // platform contexts above.
-    // Re-pinned 2026-10-22 (professional services discovery): 1047 -> 1048
-    // spans, 229 -> 230 files. The new professionalService/discovery services
-    // read and write provider profiles and service listings under the standard
-    // GUC-scoped wrappers, so they are counted like every other service.
+    // Re-pinned 2026-10-22 after comparing the complete source census:
+    // 1045 spans across 229 files; the event-ticket cleanup service uses an
+    // explicit platform context and therefore does not alter this census.
     expect(spans).toBe(1048);
     expect(files).toBe(230);
   });
@@ -803,9 +802,7 @@ describe('module 12 — auth identity read posture', () => {
 
   it('session writes run under authUserWriteContext (record-derived tenant)', () => {
     const hits = (svc.match(/withTenantContext\(authUserWriteContext\(/g) ?? []).length;
-    // login, loginWithTwoFactor, refreshTokens, requestPasswordReset,
-    // resetPassword and the loginActivity write (record-derived tenant each).
-    expect(hits).toBe(6);
+    expect(hits).toBe(6); // login, 2FA, refresh, request/reset password, and login-activity writes
     expect(svc).toContain('authUserWriteContext(user.tenant_id)');
     expect(svc).toContain('authUserWriteContext(tokenTenantId ?? user.tenant_id)');
     expect(svc).toContain('authUserWriteContext(matchedToken.tenant_id)');

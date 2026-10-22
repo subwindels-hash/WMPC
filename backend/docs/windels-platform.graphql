@@ -278,6 +278,24 @@ enum EventStatus {
   CANCELLED
 }
 
+enum EventTicketCleanupPolicy {
+  EVENT_END
+  EVENT_CANCELLED
+}
+
+enum EventTicketCleanupStatus {
+  SCHEDULED
+  PROCESSING
+  DEFERRED
+  COMPLETED
+  FAILED
+}
+
+enum EventTicketListingStatus {
+  ACTIVE
+  DELISTED
+}
+
 enum FraudAlertStatus {
   PENDING_REVIEW
   APPROVED
@@ -593,13 +611,6 @@ enum ProviderKind {
   FREELANCER
   BUSINESS
   AGENCY
-}
-
-enum RealtimeEventStatus {
-  PENDING
-  DISPATCHED
-  FAILED
-  DEAD
 }
 
 enum ReferralStatus {
@@ -5124,6 +5135,8 @@ type Event {
   city: String
   start_time: DateTime!
   end_time: DateTime!
+  time_zone: String!
+  cancelled_at: DateTime
   capacity: Int
   status: EventStatus!
   is_virtual: Boolean!
@@ -5164,9 +5177,45 @@ type EventTicket {
   quantity_sold: Int!
   sales_start: DateTime
   sales_end: DateTime
+  listing_status: EventTicketListingStatus!
+  delisted_at: DateTime
   created_at: DateTime!
   event: Event!
   purchases: [TicketPurchase!]!
+}
+"""Prisma model `EventTicketCleanup` — see prisma/schema.prisma for constraints.
+Maps to table `event_ticket_cleanups`.
+"""
+type EventTicketCleanup {
+  id: Int!
+  tenant_id: Int
+  ticket_id: Int!
+  event_id: Int!
+  event_title: String!
+  ticket_name: String!
+  status: EventTicketCleanupStatus!
+  policy: EventTicketCleanupPolicy!
+  retention_anchor: DateTime!
+  retention_days: Int!
+  time_zone: String!
+  scheduled_for: DateTime!
+  attempt_count: Int!
+  last_attempt_at: DateTime
+  next_retry_at: DateTime
+  processing_token: String
+  lease_until: DateTime
+  deferral_reason: String
+  override_reason: String
+  last_error: String
+  listing_removed_at: DateTime
+  purchase_count: Int!
+  access_revoked_count: Int!
+  public_listing_count: Int!
+  outcome: String
+  permanently_deleted_at: DateTime
+  processed_at: DateTime
+  created_at: DateTime!
+  updated_at: DateTime!
 }
 """Prisma model `EventWaitlist` — see prisma/schema.prisma for constraints.
 Maps to table `event_waitlists`.
@@ -9742,18 +9791,20 @@ Maps to table `realtime_events`.
 """
 type RealtimeEvent {
   id: BigInt!
-  event_key: String!
-  type: String!
+  event_id: String!
   tenant_id: Int
-  aggregate_type: String
-  aggregate_id: String
-  audience: JSON!
+  event_type: String!
+  entity_type: String!
+  entity_id: Int
+  target_user_ids: [Int!]!
+  target_roles: [String!]!
+  target_tenant: Boolean!
+  is_public: Boolean!
   payload: JSON!
-  status: RealtimeEventStatus!
   attempts: Int!
   last_error: String
-  next_attempt_at: DateTime!
-  dispatched_at: DateTime
+  locked_until: DateTime
+  published_at: DateTime
   created_at: DateTime!
 }
 """Prisma model `RecommendationFeedback` — see prisma/schema.prisma for constraints.
@@ -11739,6 +11790,8 @@ type TicketPurchase {
   qr_code: String
   checked_in_at: DateTime
   check_in_by: Int
+  access_revoked_at: DateTime
+  access_revoked_reason: String
   created_at: DateTime!
   event: Event!
   ticket: EventTicket!
@@ -13431,6 +13484,10 @@ type Query {
   event_getEvent(id: String!): JSON
   """GET /api/v1/events/admin/all · operationId `event_adminListEvents` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   event_adminListEvents: JSON
+  """GET /api/v1/events/admin/ticket-cleanup · operationId `event_get_admin_ticket_cleanup` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  event_get_admin_ticket_cleanup: JSON
+  """GET /api/v1/events/admin/ticket-cleanup/summary · operationId `event_get_admin_ticket_cleanup_summary` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  event_get_admin_ticket_cleanup_summary: JSON
   """GET /api/v1/events/my/tickets · operationId `event_myTickets` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   event_myTickets: JSON
   """GET /api/v1/events/vendor/my · operationId `event_vendorEvents` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -14013,12 +14070,8 @@ type Query {
   promotion_validateAndApply(id: String!): JSON
   """GET /api/v1/promotions/mine · operationId `promotion_listMyPromotions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   promotion_listMyPromotions: JSON
-  """GET /api/v1/realtime/events · operationId `realtime_get_events` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
-  realtime_get_events: JSON
-  """GET /api/v1/realtime/health · operationId `realtime_get_health` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
-  realtime_get_health: JSON
-  """GET /api/v1/realtime/stream · operationId `realtime_get_stream` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
-  realtime_get_stream: JSON
+  """GET /api/v1/realtime/events · operationId `realtime_listEvents` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  realtime_listEvents: JSON
   """GET /api/v1/recommendations/for-you/{userId} · operationId `aiRecommendation_forYou` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   aiRecommendation_forYou(userId: String!): JSON
   """GET /api/v1/recommendations/frequently-bought/{productId} · operationId `aiRecommendation_frequentlyBought` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
@@ -14077,6 +14130,8 @@ type Query {
   search_measurementSummary: JSON
   """GET /api/v1/search/trending · operationId `search_trending` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   search_trending: JSON
+  """GET /api/v1/search/unified · operationId `search_unifiedSearch` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  search_unifiedSearch: JSON
   """GET /api/v1/secrets/certificates · operationId `secretsKeyManagement_listCertificates` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   secretsKeyManagement_listCertificates: JSON
   """GET /api/v1/secrets/keys · operationId `secretsKeyManagement_listKeys` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -15178,6 +15233,8 @@ type Mutation {
   event_joinWaitlist(id: String!, input: JSON!): JSON
   """DELETE /api/v1/events/{id}/waitlist · operationId `event_leaveWaitlist` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   event_leaveWaitlist(id: String!): JSON
+  """POST /api/v1/events/admin/ticket-cleanup/{id}/override · operationId `event_post_admin_ticket_cleanup_id_override` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  event_post_admin_ticket_cleanup_id_override(id: String!, input: JSON!): JSON
   """POST /api/v1/events/check-in/scan · operationId `event_checkIn` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   event_checkIn(input: JSON!): JSON
   """PUT /api/v1/events/tickets/{id} · operationId `event_updateTicketType` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -16092,12 +16149,16 @@ type Mutation {
   store_updateStoreSettings(input: JSON!): JSON
   """PUT /api/v1/store/settings/{category} · operationId `store_updateStoreSettingsCategory` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   store_updateStoreSettingsCategory(category: String!, input: JSON!): JSON
+  """DELETE /api/v1/storefront/browsing-history · operationId `storefront_clearBrowsingHistory` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  storefront_clearBrowsingHistory: JSON
   """PUT /api/v1/storefront/homepages/{id}/activate · operationId `storefront_activateHomepage` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   storefront_activateHomepage(id: String!, input: JSON!): JSON
   """PUT /api/v1/storefront/homepages/{id}/config · operationId `storefront_updateHomepageConfig` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   storefront_updateHomepageConfig(id: String!, input: JSON!): JSON
   """POST /api/v1/storefront/products/{id}/view · operationId `storefront_recordView` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   storefront_recordView(id: String!, input: JSON!): JSON
+  """POST /api/v1/storefront/recommendations/browsing-history · operationId `storefront_getBrowsingHistoryRail` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  storefront_getBrowsingHistoryRail(input: JSON!): JSON
   """POST /api/v1/storefront/recommendations/feedback · operationId `storefront_recordFeedback` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   storefront_recordFeedback(input: JSON!): JSON
   """POST /api/v1/stream-products/{productId}/playback · operationId `stream_track` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""

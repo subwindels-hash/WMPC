@@ -12,6 +12,8 @@ import { getEventQueue } from '../queue/queue.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 import { recordAdminAudit } from './adminAudit.service.js';
 import { appendWalletInvalidation } from './wallet.service.js';
+import { synchronizeEventTicketCleanup } from './eventTicketCleanup.service.js';
+import { isValidTimeZone } from './eventTicketRetention.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -30,6 +32,8 @@ export interface CreateEventInput {
   city?: string;
   startTime: Date;
   endTime: Date;
+  /** IANA zone used for DST-safe retention scheduling (timestamps stay UTC). */
+  timeZone?: string;
   capacity?: number;
   isVirtual?: boolean;
   streamingUrl?: string;
@@ -108,6 +112,9 @@ export async function createEvent(input: CreateEventInput) {
   if (input.endTime <= input.startTime) {
     throw createError(400, 'INVALID_TIME', 'End time must be after start time');
   }
+  if (input.timeZone && !isValidTimeZone(input.timeZone)) {
+    throw createError(400, 'INVALID_TIME_ZONE', 'A valid IANA time zone is required');
+  }
 
   const event = await prisma.event.create({
     data: withTenantId({
@@ -120,6 +127,7 @@ export async function createEvent(input: CreateEventInput) {
       city: input.city,
       start_time: input.startTime,
       end_time: input.endTime,
+      time_zone: input.timeZone ?? 'UTC',
       capacity: input.capacity,
       is_virtual: input.isVirtual ?? false,
       streaming_url: input.streamingUrl,
@@ -141,8 +149,14 @@ export async function updateEvent(eventId: number, vendorId: number, data: Parti
   const event = await prisma.event.findUnique({ where: { id: eventId } });
   if (!event) throw createError(404, 'NOT_FOUND', 'Event not found');
   if (event.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'You can only manage your own events');
+  const nextStart = data.startTime ?? event.start_time;
+  const nextEnd = data.endTime ?? event.end_time;
+  if (nextEnd <= nextStart) throw createError(400, 'INVALID_TIME', 'End time must be after start time');
+  if (data.timeZone && !isValidTimeZone(data.timeZone)) {
+    throw createError(400, 'INVALID_TIME_ZONE', 'A valid IANA time zone is required');
+  }
 
-  return prisma.event.update({
+  const updated = await prisma.event.update({
     where: { id: eventId },
     data: {
       ...(data.title ? { title: data.title } : {}),
@@ -152,14 +166,22 @@ export async function updateEvent(eventId: number, vendorId: number, data: Parti
       ...(data.city !== undefined ? { city: data.city } : {}),
       ...(data.startTime ? { start_time: data.startTime } : {}),
       ...(data.endTime ? { end_time: data.endTime } : {}),
+      ...(data.timeZone !== undefined ? { time_zone: data.timeZone } : {}),
       ...(data.capacity !== undefined ? { capacity: data.capacity } : {}),
       ...(data.isVirtual !== undefined ? { is_virtual: data.isVirtual } : {}),
       ...(data.streamingUrl !== undefined ? { streaming_url: data.streamingUrl } : {}),
       ...(data.coverImageUrl !== undefined ? { cover_image_url: data.coverImageUrl } : {}),
       ...(data.isFeatured !== undefined ? { is_featured: data.isFeatured } : {}),
       ...(data.status !== undefined ? { status: data.status } : {}),
+      ...(data.status === 'CANCELLED' ? { cancelled_at: event.cancelled_at ?? new Date() } : {}),
+      ...(data.status !== undefined && data.status !== 'CANCELLED' ? { cancelled_at: null } : {}),
     },
   });
+
+  // Same transaction as the official end/cancellation change. A worker also
+  // anti-join scans for drift, so direct SQL repairs and legacy rows converge.
+  await synchronizeEventTicketCleanup(prisma, eventId);
+  return updated;
   });}
 
 export async function publishEvent(eventId: number, vendorId: number) {
@@ -197,7 +219,7 @@ export async function createTicketType(eventId: number, vendorId: number, input:
   if (!event) throw createError(404, 'NOT_FOUND', 'Event not found');
   if (event.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'You can only manage your own events');
 
-  return prisma.eventTicket.create({
+  const ticket = await prisma.eventTicket.create({
     data: withTenantId({
       event_id: eventId,
       name: input.name,
@@ -208,6 +230,8 @@ export async function createTicketType(eventId: number, vendorId: number, input:
       sales_end: input.salesEnd,
     }),
   });
+  await synchronizeEventTicketCleanup(prisma, eventId);
+  return ticket;
   });}
 
 export async function updateTicketType(ticketId: number, vendorId: number, data: { name?: string; price?: number; quantityTotal?: number }) {
@@ -219,7 +243,7 @@ export async function updateTicketType(ticketId: number, vendorId: number, data:
   const ticket = await prisma.eventTicket.findUnique({ where: { id: ticketId }, include: { event: true } });
   if (!ticket) throw createError(404, 'NOT_FOUND', 'Ticket type not found');
   if (ticket.event.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'You can only manage your own events');
-  return prisma.eventTicket.update({
+  const updated = await prisma.eventTicket.update({
     where: { id: ticketId },
     data: {
       ...(data.name ? { name: data.name } : {}),
@@ -227,6 +251,8 @@ export async function updateTicketType(ticketId: number, vendorId: number, data:
       ...(data.quantityTotal !== undefined ? { quantity_total: data.quantityTotal } : {}),
     },
   });
+  await synchronizeEventTicketCleanup(prisma, ticket.event_id);
+  return updated;
   });}
 
 // ---- Purchase ----
@@ -263,8 +289,10 @@ export async function purchaseTickets(userId: number, eventId: number, ticketId:
   });
   if (!event) throw createError(404, 'EVENT_NOT_FOUND', 'Event not found');
 
-  const ticket = await prisma.eventTicket.findUnique({ where: { id: ticketId } });
-  if (!ticket || ticket.event_id !== eventId) throw createError(404, 'TICKET_NOT_FOUND', 'Ticket type not found');
+  const ticket = await prisma.eventTicket.findFirst({
+    where: { id: ticketId, event_id: eventId, listing_status: 'ACTIVE' },
+  });
+  if (!ticket) throw createError(404, 'TICKET_NOT_FOUND', 'Ticket type is unavailable');
 
   const now = new Date();
   if (ticket.sales_start && now < ticket.sales_start) throw createError(400, 'SALES_NOT_OPEN', 'Ticket sales have not opened');
@@ -301,7 +329,7 @@ export async function purchaseTickets(userId: number, eventId: number, ticketId:
     // Deep Batch 2 — capacity claim FIRST, conditional: concurrent purchases
     // cannot oversell (loser sees count=0 and the whole purchase rolls back).
     const capacityClaim = await tx.eventTicket.updateMany({
-      where: { id: ticketId, quantity_sold: { lte: ticket.quantity_total - quantity } },
+      where: { id: ticketId, listing_status: 'ACTIVE', quantity_sold: { lte: ticket.quantity_total - quantity } },
       data: { quantity_sold: { increment: quantity } },
     });
     if (capacityClaim.count === 0) {
@@ -431,6 +459,9 @@ export async function checkIn(ticketCode: string, checkerId: number) {
     include: { event: true },
   });
   if (!purchase) throw createError(404, 'TICKET_NOT_FOUND', 'Invalid ticket code');
+  if (purchase.access_revoked_at) {
+    throw createError(410, 'TICKET_ACCESS_REVOKED', 'Ticket access has expired; purchase history remains available');
+  }
   if (purchase.status === 'CHECKED_IN') throw createError(409, 'ALREADY_CHECKED_IN', 'This ticket was already checked in');
   if (purchase.status !== 'PAID') throw createError(400, 'TICKET_NOT_VALID', `Ticket status is ${purchase.status}`);
 
@@ -490,7 +521,7 @@ export async function listEvents(query: { page?: number; limit?: number; feature
         where,
         include: {
           vendor: { select: { id: true, vendor_profile: { select: { business_name: true, logo_url: true } } } },
-          tickets: true,
+          tickets: { where: { listing_status: 'ACTIVE' } },
           _count: { select: { purchases: true } },
         },
         orderBy: [{ is_featured: 'desc' }, { start_time: 'asc' }],
@@ -511,7 +542,7 @@ export async function getEvent(eventId: number) {
       where: { id: eventId },
       include: {
         vendor: { select: { id: true, first_name: true, last_name: true, vendor_profile: { select: { business_name: true, logo_url: true, is_verified: true } } } },
-        tickets: true,
+        tickets: { where: { listing_status: 'ACTIVE' } },
       },
     });
     if (!event) throw createError(404, 'EVENT_NOT_FOUND', 'Event not found');

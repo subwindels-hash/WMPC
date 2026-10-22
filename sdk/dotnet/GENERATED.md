@@ -3,8 +3,8 @@
 **Generated artifact (STEP 217 / STEP 222) — do not edit by hand.**
 
 - Language: .NET (C#)
-- Operations: 1773 (774 queries / 999 mutations)
-- Source: `backend/docs/windels-platform.openapi.yaml` (sha256 `2abf1302408ac3d5…`)
+- Operations: 1777 (775 queries / 1002 mutations)
+- Source: `backend/docs/windels-platform.openapi.yaml` (sha256 `4ad507501f01bf4a…`)
 - Regenerate: `npm --prefix backend run sdk:generate`
 - Verify in CI: `npm --prefix backend run sdk:check`
 

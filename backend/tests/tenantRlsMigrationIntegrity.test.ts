@@ -102,6 +102,6 @@ describe('tenant RLS migration integrity', () => {
     // eleven third-party gift-card trading/payout tables.
     // + 1 realtime_events (session 39, transactional outbox)
     // + 1 professional_service_profiles (session 40, service discovery)
-    expect(tenantBoundTables.size).toBe(719); // 706 before Session 38 + 11 + 1 + 1
+    expect(tenantBoundTables.size).toBe(720); // 706 before Session 38 + 11 + 2 outbox/retention + 1 service discovery
   });
 });

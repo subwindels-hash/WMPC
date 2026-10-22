@@ -851,6 +851,24 @@ enum TicketStatus {
   CANCELLED
 }
 
+enum EventTicketListingStatus {
+  ACTIVE
+  DELISTED
+}
+
+enum EventTicketCleanupStatus {
+  SCHEDULED
+  PROCESSING
+  DEFERRED
+  COMPLETED
+  FAILED
+}
+
+enum EventTicketCleanupPolicy {
+  EVENT_END
+  EVENT_CANCELLED
+}
+
 enum NotificationType {
   ORDER
   WALLET
@@ -1426,6 +1444,10 @@ model Event {
   city            String?
   start_time      DateTime    @map("start_time")
   end_time        DateTime    @map("end_time")
+  // IANA zone used for wall-clock retention arithmetic. Timestamps remain
+  // UTC instants; this zone determines the corresponding local calendar day.
+  time_zone       String      @default("UTC") @map("time_zone")
+  cancelled_at    DateTime?   @map("cancelled_at")
   capacity        Int?
   status          EventStatus @default(DRAFT)
   is_virtual      Boolean     @default(false) @map("is_virtual")
@@ -1442,6 +1464,7 @@ model Event {
 
   @@index([vendor_id])
   @@index([status])
+  @@index([status, end_time])
   @@index([start_time])
   @@index([tenant_id])
   @@map("events")
@@ -1459,12 +1482,17 @@ model EventTicket {
   quantity_sold  Int       @default(0) @map("quantity_sold")
   sales_start    DateTime? @map("sales_start")
   sales_end      DateTime? @map("sales_end")
+  // DELISTED rows are internal tombstones when purchases must be retained.
+  // Public reads and both purchase paths only expose ACTIVE listings.
+  listing_status EventTicketListingStatus @default(ACTIVE) @map("listing_status")
+  delisted_at    DateTime? @map("delisted_at")
   created_at     DateTime  @default(now()) @map("created_at")
 
   event          Event     @relation(fields: [event_id], references: [id], onDelete: Cascade)
   purchases      TicketPurchase[]
 
   @@index([event_id])
+  @@index([listing_status])
   @@index([tenant_id])
   @@map("event_tickets")
 
@@ -1485,6 +1513,10 @@ model TicketPurchase {
   qr_code       String?      @map("qr_code") // data-URL of QR code
   checked_in_at DateTime?    @map("checked_in_at")
   check_in_by   Int?         @map("check_in_by")
+  // Cleanup revokes only access artefacts. The purchase, order reference,
+  // ticket code, price, status and attendance timestamps are never deleted.
+  access_revoked_at DateTime? @map("access_revoked_at")
+  access_revoked_reason String? @map("access_revoked_reason")
   created_at    DateTime     @default(now()) @map("created_at")
 
   event         Event        @relation(fields: [event_id], references: [id])
@@ -1499,6 +1531,51 @@ model TicketPurchase {
   @@map("ticket_purchases")
 
 }
+
+// Durable scheduler state for one public ticket type. Deliberately has NO
+// foreign key to Event or EventTicket: an unsold listing can be permanently
+// deleted without cascading away its cleanup/audit trail, and this table can
+// never cascade into purchases, orders, payments, refunds or settlements.
+model EventTicketCleanup {
+  id                       Int                       @id @default(autoincrement())
+  tenant_id                Int?                      @map("tenant_id")
+  ticket_id                Int                       @unique @map("ticket_id")
+  event_id                 Int                       @map("event_id")
+  event_title              String                    @map("event_title")
+  ticket_name              String                    @map("ticket_name")
+  status                   EventTicketCleanupStatus  @default(SCHEDULED)
+  policy                   EventTicketCleanupPolicy
+  retention_anchor         DateTime                  @map("retention_anchor")
+  retention_days           Int                       @map("retention_days")
+  time_zone                String                    @map("time_zone")
+  scheduled_for            DateTime                  @map("scheduled_for")
+  attempt_count            Int                       @default(0) @map("attempt_count")
+  last_attempt_at          DateTime?                 @map("last_attempt_at")
+  next_retry_at            DateTime?                 @map("next_retry_at")
+  processing_token         String?                   @map("processing_token")
+  lease_until              DateTime?                 @map("lease_until")
+  deferral_reason          String?                   @map("deferral_reason")
+  override_reason          String?                   @map("override_reason")
+  last_error               String?                   @map("last_error")
+  listing_removed_at       DateTime?                 @map("listing_removed_at")
+  purchase_count           Int                       @default(0) @map("purchase_count")
+  access_revoked_count     Int                       @default(0) @map("access_revoked_count")
+  public_listing_count     Int                       @default(0) @map("public_listing_count")
+  outcome                  String?
+  permanently_deleted_at   DateTime?                 @map("permanently_deleted_at")
+  processed_at             DateTime?                 @map("processed_at")
+  created_at               DateTime                  @default(now()) @map("created_at")
+  updated_at               DateTime                  @updatedAt @map("updated_at")
+
+  @@index([event_id])
+  @@index([status, scheduled_for])
+  @@index([status, next_retry_at])
+  @@index([lease_until])
+  @@index([processing_token])
+  @@index([tenant_id])
+  @@map("event_ticket_cleanups")
+}
+
 model EventWaitlist {
 
   id         Int      @id @default(autoincrement())

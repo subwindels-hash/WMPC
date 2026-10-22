@@ -1,6 +1,6 @@
 @startuml er
 ' WMPC — Entity-Relationship diagram
-' Machine-derived from prisma/schema.prisma (738 models).
+' Machine-derived from prisma/schema.prisma (739 models).
 ' Regenerate: node scripts/generate-diagrams.mjs
 hide circle
 skinparam classAttributeIconSize 0
@@ -462,6 +462,8 @@ entity "events" as Event {
   * city : String
   * start_time : DateTime
   * end_time : DateTime
+  * time_zone : String
+  * cancelled_at : DateTime
   * capacity : Int
   * status : EventStatus
   * is_virtual : Boolean
@@ -482,6 +484,8 @@ entity "event_tickets" as EventTicket {
   * quantity_sold : Int
   * sales_start : DateTime
   * sales_end : DateTime
+  * listing_status : EventTicketListingStatus
+  * delisted_at : DateTime
   * created_at : DateTime
 }
 entity "ticket_purchases" as TicketPurchase {
@@ -499,7 +503,40 @@ entity "ticket_purchases" as TicketPurchase {
   * qr_code : String
   * checked_in_at : DateTime
   * check_in_by : Int
+  * access_revoked_at : DateTime
+  * access_revoked_reason : String
   * created_at : DateTime
+}
+entity "event_ticket_cleanups" as EventTicketCleanup {
+  * id : Int
+  * tenant_id : Int
+  * ticket_id : Int
+  * event_id : Int
+  * event_title : String
+  * ticket_name : String
+  * status : EventTicketCleanupStatus
+  * policy : EventTicketCleanupPolicy
+  * retention_anchor : DateTime
+  * retention_days : Int
+  * time_zone : String
+  * scheduled_for : DateTime
+  * attempt_count : Int
+  * last_attempt_at : DateTime
+  * next_retry_at : DateTime
+  * processing_token : String
+  * lease_until : DateTime
+  * deferral_reason : String
+  * override_reason : String
+  * last_error : String
+  * listing_removed_at : DateTime
+  * purchase_count : Int
+  * access_revoked_count : Int
+  * public_listing_count : Int
+  * outcome : String
+  * permanently_deleted_at : DateTime
+  * processed_at : DateTime
+  * created_at : DateTime
+  * updated_at : DateTime
 }
 entity "event_waitlists" as EventWaitlist {
   * id : Int
@@ -8925,18 +8962,20 @@ entity "wallet_withdrawal_webhook_events" as WalletWithdrawalWebhookEvent {
 }
 entity "realtime_events" as RealtimeEvent {
   * id : BigInt
-  * event_key : String
-  * type : String
+  * event_id : String
   * tenant_id : Int
-  * aggregate_type : String
-  * aggregate_id : String
-  * audience : Json
+  * event_type : String
+  * entity_type : String
+  * entity_id : Int
+  * target_user_ids : Int[]
+  * target_roles : String[]
+  * target_tenant : Boolean
+  * is_public : Boolean
   * payload : Json
-  * status : RealtimeEventStatus
   * attempts : Int
   * last_error : String
-  * next_attempt_at : DateTime
-  * dispatched_at : DateTime
+  * locked_until : DateTime
+  * published_at : DateTime
   * created_at : DateTime
 }
 Role ||--o{ Permission : "permissions"

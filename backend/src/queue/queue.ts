@@ -332,7 +332,7 @@ export function startWorkers(): Promise<Worker[]> {
     // Imported lazily to avoid circular dependencies at module load. A failed
     // import rejects startup: a hosted worker must never report ready with a
     // silently missing processor.
-    const [notification, financial, aiWorkforce, subscription, event, escrow, fraud, sweeps, windels, auction] = await Promise.all([
+    const [notification, financial, aiWorkforce, subscription, event, escrow, fraud, sweeps, windels, auction, eventTicketCleanup] = await Promise.all([
       import('../queue/notification.worker.js'),
       import('../queue/financialEvents.worker.js'),
       import('../queue/aiWorkforce.worker.js'),
@@ -346,6 +346,10 @@ export function startWorkers(): Promise<Worker[]> {
       // winner determination, payment deadlines). Same scheduler
       // shape as the escrow release job.
       import('../jobs/auctionLifecycle.job.js'),
+      // Durable event-ticket retention sweep (30 days after official end;
+      // separate cancellation policy). PostgreSQL, not Redis, is its source
+      // of truth, so due work survives process and queue outages.
+      import('../jobs/eventTicketCleanup.job.js'),
     ]);
 
     registerWorker('notifications', notification.startNotificationWorker());
@@ -357,6 +361,7 @@ export function startWorkers(): Promise<Worker[]> {
     fraud.startFraudScanWorker();
     sweeps.startSweepSchedulers();
     auction.startAuctionLifecycleWorker();
+    eventTicketCleanup.startEventTicketCleanupWorker();
     registerWorker('windelsEvents', windels.startWindelsEventsWorker());
     return [...workerRegistry.values()];
   })().catch((error) => {

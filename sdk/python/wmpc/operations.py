@@ -3209,6 +3209,18 @@ class WmpcOperations:
         """GET /api/v1/events/admin/all · operationId: event_adminListEvents · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/events/admin/all")
 
+    def event_get_admin_ticket_cleanup(self) -> object:
+        """GET /api/v1/events/admin/ticket-cleanup · operationId: event_get_admin_ticket_cleanup · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/events/admin/ticket-cleanup")
+
+    def event_post_admin_ticket_cleanup_id_override(self, id: str, body: object) -> object:
+        """POST /api/v1/events/admin/ticket-cleanup/{id}/override · operationId: event_post_admin_ticket_cleanup_id_override · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/events/admin/ticket-cleanup/{id}/override", path_params={"id": id}, body=body)
+
+    def event_get_admin_ticket_cleanup_summary(self) -> object:
+        """GET /api/v1/events/admin/ticket-cleanup/summary · operationId: event_get_admin_ticket_cleanup_summary · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/events/admin/ticket-cleanup/summary")
+
     def event_checkIn(self, body: object) -> object:
         """POST /api/v1/events/check-in/scan · operationId: event_checkIn · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/events/check-in/scan", body=body)
@@ -5805,17 +5817,9 @@ class WmpcOperations:
         """GET /api/v1/promotions/mine · operationId: promotion_listMyPromotions · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/promotions/mine")
 
-    def realtime_get_events(self) -> object:
-        """GET /api/v1/realtime/events · operationId: realtime_get_events · public endpoint (no bearer token required)"""
+    def realtime_listEvents(self) -> object:
+        """GET /api/v1/realtime/events · operationId: realtime_listEvents · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/realtime/events")
-
-    def realtime_get_health(self) -> object:
-        """GET /api/v1/realtime/health · operationId: realtime_get_health · requires bearer JWT (tenant scoping server-side via RLS)"""
-        return self._client.request("GET", "/api/v1/realtime/health")
-
-    def realtime_get_stream(self) -> object:
-        """GET /api/v1/realtime/stream · operationId: realtime_get_stream · public endpoint (no bearer token required)"""
-        return self._client.request("GET", "/api/v1/realtime/stream")
 
     def aiRecommendation_assistant(self, body: object) -> object:
         """POST /api/v1/recommendations/assistant · operationId: aiRecommendation_assistant · public endpoint (no bearer token required)"""
@@ -6108,6 +6112,10 @@ class WmpcOperations:
     def search_trending(self) -> object:
         """GET /api/v1/search/trending · operationId: search_trending · public endpoint (no bearer token required)"""
         return self._client.request("GET", "/api/v1/search/trending")
+
+    def search_unifiedSearch(self) -> object:
+        """GET /api/v1/search/unified · operationId: search_unifiedSearch · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/search/unified")
 
     def search_voiceSearch(self, body: object) -> object:
         """POST /api/v1/search/voice · operationId: search_voiceSearch · public endpoint (no bearer token required)"""
@@ -6469,6 +6477,10 @@ class WmpcOperations:
         """PUT /api/v1/store/settings/{category} · operationId: store_updateStoreSettingsCategory · public endpoint (no bearer token required)"""
         return self._client.request("PUT", "/api/v1/store/settings/{category}", path_params={"category": category}, body=body)
 
+    def storefront_clearBrowsingHistory(self) -> object:
+        """DELETE /api/v1/storefront/browsing-history · operationId: storefront_clearBrowsingHistory · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("DELETE", "/api/v1/storefront/browsing-history")
+
     def storefront_getStorefrontFeed(self) -> object:
         """GET /api/v1/storefront/feed · operationId: storefront_getStorefrontFeed · public endpoint (no bearer token required)"""
         return self._client.request("GET", "/api/v1/storefront/feed")
@@ -6508,6 +6520,10 @@ class WmpcOperations:
     def storefront_getRecentlyViewed(self) -> object:
         """GET /api/v1/storefront/recently-viewed · operationId: storefront_getRecentlyViewed · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/storefront/recently-viewed")
+
+    def storefront_getBrowsingHistoryRail(self, body: object) -> object:
+        """POST /api/v1/storefront/recommendations/browsing-history · operationId: storefront_getBrowsingHistoryRail · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/storefront/recommendations/browsing-history", body=body)
 
     def storefront_recordFeedback(self, body: object) -> object:
         """POST /api/v1/storefront/recommendations/feedback · operationId: storefront_recordFeedback · requires bearer JWT (tenant scoping server-side via RLS)"""

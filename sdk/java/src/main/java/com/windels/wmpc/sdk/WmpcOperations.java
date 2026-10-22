@@ -4808,6 +4808,24 @@ public final class WmpcOperations
         return client.request("GET", "/api/v1/events/admin/all", Map.of(), Map.of(), null);
     }
 
+    /** GET /api/v1/events/admin/ticket-cleanup · operationId: event_get_admin_ticket_cleanup · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object event_get_admin_ticket_cleanup()
+    {
+        return client.request("GET", "/api/v1/events/admin/ticket-cleanup", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/events/admin/ticket-cleanup/{id}/override · operationId: event_post_admin_ticket_cleanup_id_override · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object event_post_admin_ticket_cleanup_id_override(String id, String body)
+    {
+        return client.request("POST", "/api/v1/events/admin/ticket-cleanup/{id}/override", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** GET /api/v1/events/admin/ticket-cleanup/summary · operationId: event_get_admin_ticket_cleanup_summary · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object event_get_admin_ticket_cleanup_summary()
+    {
+        return client.request("GET", "/api/v1/events/admin/ticket-cleanup/summary", Map.of(), Map.of(), null);
+    }
+
     /** POST /api/v1/events/check-in/scan · operationId: event_checkIn · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object event_checkIn(String body)
     {
@@ -8702,22 +8720,10 @@ public final class WmpcOperations
         return client.request("GET", "/api/v1/promotions/mine", Map.of(), Map.of(), null);
     }
 
-    /** GET /api/v1/realtime/events · operationId: realtime_get_events · public endpoint (no bearer token required) */
-    public Object realtime_get_events()
+    /** GET /api/v1/realtime/events · operationId: realtime_listEvents · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object realtime_listEvents()
     {
         return client.request("GET", "/api/v1/realtime/events", Map.of(), Map.of(), null);
-    }
-
-    /** GET /api/v1/realtime/health · operationId: realtime_get_health · requires bearer JWT (tenant scoping server-side via RLS) */
-    public Object realtime_get_health()
-    {
-        return client.request("GET", "/api/v1/realtime/health", Map.of(), Map.of(), null);
-    }
-
-    /** GET /api/v1/realtime/stream · operationId: realtime_get_stream · public endpoint (no bearer token required) */
-    public Object realtime_get_stream()
-    {
-        return client.request("GET", "/api/v1/realtime/stream", Map.of(), Map.of(), null);
     }
 
     /** POST /api/v1/recommendations/assistant · operationId: aiRecommendation_assistant · public endpoint (no bearer token required) */
@@ -9156,6 +9162,12 @@ public final class WmpcOperations
     public Object search_trending()
     {
         return client.request("GET", "/api/v1/search/trending", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/search/unified · operationId: search_unifiedSearch · public endpoint (no bearer token required) */
+    public Object search_unifiedSearch()
+    {
+        return client.request("GET", "/api/v1/search/unified", Map.of(), Map.of(), null);
     }
 
     /** POST /api/v1/search/voice · operationId: search_voiceSearch · public endpoint (no bearer token required) */
@@ -9698,6 +9710,12 @@ public final class WmpcOperations
         return client.request("PUT", "/api/v1/store/settings/{category}", WmpcClient.of("category", category), Map.of(), body);
     }
 
+    /** DELETE /api/v1/storefront/browsing-history · operationId: storefront_clearBrowsingHistory · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object storefront_clearBrowsingHistory()
+    {
+        return client.request("DELETE", "/api/v1/storefront/browsing-history", Map.of(), Map.of(), null);
+    }
+
     /** GET /api/v1/storefront/feed · operationId: storefront_getStorefrontFeed · public endpoint (no bearer token required) */
     public Object storefront_getStorefrontFeed()
     {
@@ -9756,6 +9774,12 @@ public final class WmpcOperations
     public Object storefront_getRecentlyViewed()
     {
         return client.request("GET", "/api/v1/storefront/recently-viewed", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/storefront/recommendations/browsing-history · operationId: storefront_getBrowsingHistoryRail · public endpoint (no bearer token required) */
+    public Object storefront_getBrowsingHistoryRail(String body)
+    {
+        return client.request("POST", "/api/v1/storefront/recommendations/browsing-history", Map.of(), Map.of(), body);
     }
 
     /** POST /api/v1/storefront/recommendations/feedback · operationId: storefront_recordFeedback · requires bearer JWT (tenant scoping server-side via RLS) */

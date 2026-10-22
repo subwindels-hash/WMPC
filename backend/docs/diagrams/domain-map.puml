@@ -28,10 +28,10 @@ package "Communication (25 models)" {
     sample tables: notifications, notification_preferences, conversations, conversation_participants, chat_messages, …
   end note
 }
-package "Events, Learning & Community (32 models)" {
+package "Events, Learning & Community (33 models)" {
   component "Events, Learning & Community" as C_EventsLearningCommunity
   note right of C_EventsLearningCommunity
-    sample tables: events, event_tickets, ticket_purchases, event_waitlists, forum_categories, …
+    sample tables: events, event_tickets, ticket_purchases, event_ticket_cleanups, event_waitlists, …
   end note
 }
 package "Governance & Compliance (27 models)" {

@@ -3780,9 +3780,7 @@
                 "price_asc",
                 "price_desc",
                 "rating",
-                "newest",
-                "distance",
-                "availability"
+                "newest"
               ]
             },
             "description": "See schema constraints for sort."
@@ -3898,19 +3896,39 @@
             "required": false,
             "schema": {
               "type": "string",
-              "maxLength": 40
+              "enum": [
+                "PHYSICAL",
+                "DIGITAL",
+                "EVENT_TICKET",
+                "SUBSCRIPTION",
+                "SERVICE",
+                "COURSE",
+                "BOOKING",
+                "BUNDLE",
+                "MEMBERSHIP",
+                "STREAM",
+                "INSTALLMENT",
+                "COMMUNITY",
+                "ANIMAL",
+                "GIFT_CARD"
+              ]
             },
             "description": "See schema constraints for productType."
           },
           {
-            "name": "serviceCategory",
+            "name": "vendorType",
             "in": "query",
             "required": false,
             "schema": {
               "type": "string",
-              "maxLength": 60
+              "enum": [
+                "GENERAL",
+                "FOOD",
+                "DIGITAL",
+                "SERVICE"
+              ]
             },
-            "description": "See schema constraints for serviceCategory."
+            "description": "See schema constraints for vendorType."
           },
           {
             "name": "minRating",
@@ -3924,73 +3942,39 @@
             "description": "See schema constraints for minRating."
           },
           {
-            "name": "verifiedOnly",
+            "name": "availableOnly",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "true",
+                    "false"
+                  ]
+                }
+              ]
+            },
+            "description": "See schema constraints for availableOnly."
+          },
+          {
+            "name": "entityType",
             "in": "query",
             "required": false,
             "schema": {
               "type": "string",
               "enum": [
-                "0",
-                "1",
-                "true",
-                "false"
+                "all",
+                "product",
+                "service",
+                "vendor"
               ]
             },
-            "description": "See schema constraints for verifiedOnly."
-          },
-          {
-            "name": "availability",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "enum": [
-                "today",
-                "tomorrow",
-                "weekend",
-                "week",
-                "any"
-              ]
-            },
-            "description": "See schema constraints for availability."
-          },
-          {
-            "name": "deliveryMode",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "enum": [
-                "REMOTE",
-                "ONSITE",
-                "HYBRID"
-              ]
-            },
-            "description": "See schema constraints for deliveryMode."
-          },
-          {
-            "name": "providerKind",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "enum": [
-                "FREELANCER",
-                "BUSINESS",
-                "AGENCY"
-              ]
-            },
-            "description": "See schema constraints for providerKind."
-          },
-          {
-            "name": "entityTypes",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "maxLength": 80
-            },
-            "description": "See schema constraints for entityTypes."
+            "description": "See schema constraints for entityType."
           }
         ],
         "responses": {

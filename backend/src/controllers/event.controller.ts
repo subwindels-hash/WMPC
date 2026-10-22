@@ -12,6 +12,7 @@ const createEventSchema = z.object({
   city: z.string().max(100).optional(),
   startTime: z.coerce.date(),
   endTime: z.coerce.date(),
+  timeZone: z.string().min(1).max(100).optional(),
   capacity: z.number().int().positive().optional(),
   isVirtual: z.boolean().optional(),
   streamingUrl: z.string().url().optional(),

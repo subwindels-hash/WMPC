@@ -57,7 +57,7 @@ describe('batch auditLog stamps', () => {
     expect(doc).toContain('AuditLog migration');
   });
 
-  it('every prisma.auditLog.create call site is tenant-attributed (49/49)', () => {
+  it('every prisma.auditLog.create call site is tenant-attributed (50/50)', () => {
     const sites = censusAuditCreateSites(path.join(backendRoot, 'src'));
     // Pin the call-site count so new audit writes must consciously update
     // this contract (and carry a tenant attribution strategy).
@@ -76,7 +76,9 @@ describe('batch auditLog stamps', () => {
     // writers stamping an explicit tenant_id.
     // Re-pinned 2026-10-20: 41 → 49 for affiliate vendor controls and animal
     // marketplace audit writes (all 49/49 sites stamp withTenantId/tenant_id).
-    expect(sites.length).toBe(49);
+    // Re-pinned 2026-10-22: 49 → 50 for the transactional event-ticket
+    // cleanup audit writer; it stamps the event's tenant explicitly.
+    expect(sites.length).toBe(50);
     const unattributed = sites.filter(
       (s) => !s.body.includes('withTenantId') && !s.body.includes('tenant_id:')
     );

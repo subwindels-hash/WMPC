@@ -85,6 +85,15 @@ CREATE TYPE "EventStatus" AS ENUM ('DRAFT', 'PUBLISHED', 'LIVE', 'COMPLETED', 'C
 -- Enum: TicketStatus
 CREATE TYPE "TicketStatus" AS ENUM ('RESERVED', 'PAID', 'CHECKED_IN', 'REFUNDED', 'CANCELLED');
 
+-- Enum: EventTicketListingStatus
+CREATE TYPE "EventTicketListingStatus" AS ENUM ('ACTIVE', 'DELISTED');
+
+-- Enum: EventTicketCleanupStatus
+CREATE TYPE "EventTicketCleanupStatus" AS ENUM ('SCHEDULED', 'PROCESSING', 'DEFERRED', 'COMPLETED', 'FAILED');
+
+-- Enum: EventTicketCleanupPolicy
+CREATE TYPE "EventTicketCleanupPolicy" AS ENUM ('EVENT_END', 'EVENT_CANCELLED');
+
 -- Enum: NotificationType
 CREATE TYPE "NotificationType" AS ENUM ('ORDER', 'WALLET', 'ESCROW', 'SUBSCRIPTION', 'EVENT', 'CHAT', 'FRAUD', 'DELIVERY', 'PROMOTION', 'SYSTEM', 'AFFILIATE', 'ANNOUNCEMENT', 'SECURITY', 'MARKETPLACE');
 
@@ -838,6 +847,8 @@ CREATE TABLE "events" (
   "city" TEXT,
   "start_time" TIMESTAMP(3) NOT NULL,
   "end_time" TIMESTAMP(3) NOT NULL,
+  "time_zone" TEXT NOT NULL DEFAULT 'UTC',
+  "cancelled_at" TIMESTAMP(3),
   "capacity" INTEGER,
   "status" "EventStatus" NOT NULL DEFAULT 'DRAFT',
   "is_virtual" BOOLEAN NOT NULL DEFAULT false,
@@ -861,6 +872,8 @@ CREATE TABLE "event_tickets" (
   "quantity_sold" INTEGER NOT NULL DEFAULT 0,
   "sales_start" TIMESTAMP(3),
   "sales_end" TIMESTAMP(3),
+  "listing_status" "EventTicketListingStatus" NOT NULL DEFAULT 'ACTIVE',
+  "delisted_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "event_tickets_pkey" PRIMARY KEY ("id")
 );
@@ -881,8 +894,44 @@ CREATE TABLE "ticket_purchases" (
   "qr_code" TEXT,
   "checked_in_at" TIMESTAMP(3),
   "check_in_by" INTEGER,
+  "access_revoked_at" TIMESTAMP(3),
+  "access_revoked_reason" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "ticket_purchases_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: EventTicketCleanup
+CREATE TABLE "event_ticket_cleanups" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "ticket_id" INTEGER NOT NULL,
+  "event_id" INTEGER NOT NULL,
+  "event_title" TEXT NOT NULL,
+  "ticket_name" TEXT NOT NULL,
+  "status" "EventTicketCleanupStatus" NOT NULL DEFAULT 'SCHEDULED',
+  "policy" "EventTicketCleanupPolicy" NOT NULL,
+  "retention_anchor" TIMESTAMP(3) NOT NULL,
+  "retention_days" INTEGER NOT NULL,
+  "time_zone" TEXT NOT NULL,
+  "scheduled_for" TIMESTAMP(3) NOT NULL,
+  "attempt_count" INTEGER NOT NULL DEFAULT 0,
+  "last_attempt_at" TIMESTAMP(3),
+  "next_retry_at" TIMESTAMP(3),
+  "processing_token" TEXT,
+  "lease_until" TIMESTAMP(3),
+  "deferral_reason" TEXT,
+  "override_reason" TEXT,
+  "last_error" TEXT,
+  "listing_removed_at" TIMESTAMP(3),
+  "purchase_count" INTEGER NOT NULL DEFAULT 0,
+  "access_revoked_count" INTEGER NOT NULL DEFAULT 0,
+  "public_listing_count" INTEGER NOT NULL DEFAULT 0,
+  "outcome" TEXT,
+  "permanently_deleted_at" TIMESTAMP(3),
+  "processed_at" TIMESTAMP(3),
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "event_ticket_cleanups_pkey" PRIMARY KEY ("id")
 );
 
 -- Table: EventWaitlist
@@ -11682,11 +11731,15 @@ CREATE INDEX "events_vendor_id_idx" ON "events" ("vendor_id");
 
 CREATE INDEX "events_status_idx" ON "events" ("status");
 
+CREATE INDEX "events_status_end_time_idx" ON "events" ("status", "end_time");
+
 CREATE INDEX "events_start_time_idx" ON "events" ("start_time");
 
 CREATE INDEX "events_tenant_id_idx" ON "events" ("tenant_id");
 
 CREATE INDEX "event_tickets_event_id_idx" ON "event_tickets" ("event_id");
+
+CREATE INDEX "event_tickets_listing_status_idx" ON "event_tickets" ("listing_status");
 
 CREATE INDEX "event_tickets_tenant_id_idx" ON "event_tickets" ("tenant_id");
 
@@ -11701,6 +11754,20 @@ CREATE INDEX "ticket_purchases_user_id_idx" ON "ticket_purchases" ("user_id");
 CREATE INDEX "ticket_purchases_status_idx" ON "ticket_purchases" ("status");
 
 CREATE INDEX "ticket_purchases_tenant_id_idx" ON "ticket_purchases" ("tenant_id");
+
+CREATE UNIQUE INDEX "event_ticket_cleanups_ticket_id_key" ON "event_ticket_cleanups" ("ticket_id");
+
+CREATE INDEX "event_ticket_cleanups_event_id_idx" ON "event_ticket_cleanups" ("event_id");
+
+CREATE INDEX "event_ticket_cleanups_status_scheduled_for_idx" ON "event_ticket_cleanups" ("status", "scheduled_for");
+
+CREATE INDEX "event_ticket_cleanups_status_next_retry_at_idx" ON "event_ticket_cleanups" ("status", "next_retry_at");
+
+CREATE INDEX "event_ticket_cleanups_lease_until_idx" ON "event_ticket_cleanups" ("lease_until");
+
+CREATE INDEX "event_ticket_cleanups_processing_token_idx" ON "event_ticket_cleanups" ("processing_token");
+
+CREATE INDEX "event_ticket_cleanups_tenant_id_idx" ON "event_ticket_cleanups" ("tenant_id");
 
 CREATE UNIQUE INDEX "event_waitlists_event_id_user_id_key" ON "event_waitlists" ("event_id", "user_id");
 
