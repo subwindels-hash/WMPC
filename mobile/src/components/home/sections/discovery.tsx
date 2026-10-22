@@ -677,34 +677,6 @@ export function HomeFooter({
           </View>
         </View>
 
-        {/* Get the app */}
-        <View style={styles.footerAppCard}>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={styles.footerAppTitle}>Get the WMPC app</Text>
-            <Text style={styles.footerAppSub}>Faster checkout · order alerts · exclusive deals</Text>
-          </View>
-          <View style={styles.footerStoreRow}>
-            <Pressable
-              onPress={() => onOpen("/app-store")}
-              accessibilityRole="button"
-              accessibilityLabel="Download on App Store"
-              style={({ pressed }) => [styles.footerStoreBadge, pressed && { opacity: 0.9 }]}
-            >
-              <Ionicons name="logo-apple" size={14} color="#ffffff" />
-              <Text style={styles.footerStoreText}>App Store</Text>
-            </Pressable>
-            <Pressable
-              onPress={() => onOpen("/app-store")}
-              accessibilityRole="button"
-              accessibilityLabel="Get it on Google Play"
-              style={({ pressed }) => [styles.footerStoreBadge, pressed && { opacity: 0.9 }]}
-            >
-              <Ionicons name="logo-google-playstore" size={13} color="#ffffff" />
-              <Text style={styles.footerStoreText}>Google Play</Text>
-            </Pressable>
-          </View>
-        </View>
-
         {/* Social */}
         <View style={styles.footerSocialRow}>
           <Text style={styles.footerSectionLabel}>Follow WMPC</Text>
