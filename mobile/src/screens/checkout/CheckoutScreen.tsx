@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   AppState,
@@ -30,6 +30,7 @@ import {
   SwitchRow,
 } from "../../components/ui/Input";
 import { EmptyState } from "../../components/ui/EmptyState";
+import { ScreenFooter } from "../../components/footer/ScreenFooter";
 import { useToast } from "../../components/feedback/Toast";
 import { apiErrorMessage } from "../../api/client";
 import { useAppDispatch, useAppSelector } from "../../store";
@@ -139,6 +140,7 @@ const GATEWAYS: {
 
 export function CheckoutScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
+  const scrollRef = useRef<ScrollView>(null);
   const dispatch = useAppDispatch();
   const toast = useToast();
   const items = useAppSelector((s) => s.cart.items);
@@ -450,6 +452,7 @@ export function CheckoutScreen({ navigation }: Props) {
           onBack={() => navigation.goBack()}
         />
         <ScrollView
+          ref={scrollRef}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
             padding: spacing.lg,
@@ -749,6 +752,12 @@ export function CheckoutScreen({ navigation }: Props) {
 
           {error ? <Text style={styles.error}>{error}</Text> : null}
           {progress ? <Text style={styles.progress}>{progress}</Text> : null}
+
+          <ScreenFooter
+            navigation={navigation}
+            onBackToTop={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}
+            style={{ marginHorizontal: -spacing.lg, marginBottom: -spacing.lg }}
+          />
         </ScrollView>
 
         <View

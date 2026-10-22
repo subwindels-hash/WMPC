@@ -118,6 +118,30 @@ const PAGES: Record<InfoPageKey, PageContent> = {
     ],
     webPath: "/policies",
   },
+  payments: {
+    title: "Payment information",
+    intro:
+      "What you can pay with on WMPC, and how every payment is confirmed before an order is marked paid.",
+    sections: [
+      {
+        heading: "Ways to pay",
+        body: "Cards (Visa, Mastercard, Verve), bank transfer, your WMPC wallet and WMPC gift cards, processed by our payment partners Paystack and Flutterwave. The methods available for an order are shown at checkout before you confirm it.",
+      },
+      {
+        heading: "Confirmed on the server",
+        body: "WMPC verifies each payment with the payment provider from the backend. The app never marks a payment successful on its own, and prices, totals and balances are always calculated by the server.",
+      },
+      {
+        heading: "Wallet, refunds and settlements",
+        body: "Wallet balances, refunds and vendor settlements are recorded in a single ledger. Approved refunds follow the route described in Returns & refunds — original payment method, or your WMPC wallet where the ledger supports it.",
+      },
+      {
+        heading: "What we never store",
+        body: "Full card numbers and CVV codes are handled by the payment provider. WMPC keeps a payment reference, never your card details.",
+      },
+    ],
+    webPath: "/policies",
+  },
   shipping: {
     title: "Shipping & fulfilment",
     intro: "How delivery works across WMPC vendors.",

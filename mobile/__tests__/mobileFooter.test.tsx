@@ -1,0 +1,422 @@
+import React from "react";
+import TestRenderer, { act } from "react-test-renderer";
+import { Provider } from "react-redux";
+import { NavigationContainer } from "@react-navigation/native";
+import { createNativeStackNavigator } from "@react-navigation/native-stack";
+
+import { store } from "../src/store";
+import { setCurrency, setLocale } from "../src/store/prefsSlice";
+import { setUser } from "../src/store/authSlice";
+import {
+  MobileFooter,
+  FOOTER_GROUPS,
+  FOOTER_LEGAL_LINKS,
+} from "../src/components/footer/MobileFooter";
+import { ScreenFooter } from "../src/components/footer/ScreenFooter";
+import { openPath, infoPageFor } from "../src/navigation/linkRouter";
+import { SUPPORTED_LANGUAGES, languageFor, translate } from "../src/lib/i18n";
+import {
+  FOOTER_COPY,
+  FOOTER_COPY_SOURCES,
+} from "../src/lib/footerCopy.generated";
+
+jest.mock("react-native/Libraries/Animated/NativeAnimatedHelper");
+
+/** Every string rendered inside the footer. */
+function texts(tree: TestRenderer.ReactTestRenderer): string {
+  const out: string[] = [];
+  const walk = (node: unknown): void => {
+    if (node == null) return;
+    if (typeof node === "string" || typeof node === "number") {
+      out.push(String(node));
+      return;
+    }
+    if (Array.isArray(node)) {
+      node.forEach(walk);
+      return;
+    }
+    walk((node as { children?: unknown }).children);
+  };
+  walk(tree.toJSON());
+  return out.join(" ").replace(/\s+/g, " ").trim();
+}
+
+type Pressable = TestRenderer.ReactTestInstance;
+
+function byLabel(
+  tree: TestRenderer.ReactTestRenderer,
+  matcher: string | RegExp,
+): Pressable | undefined {
+  // Composite + host nodes both count: Pressable forwards `onPress` itself.
+  return tree.root.findAll(
+    (node) =>
+      typeof node.props?.onPress === "function" &&
+      typeof node.props?.accessibilityLabel === "string" &&
+      (typeof matcher === "string"
+        ? node.props.accessibilityLabel === matcher
+        : matcher.test(node.props.accessibilityLabel)),
+  )[0];
+}
+
+async function renderFooter(props: { onBackToTop?: () => void } = {}) {
+  const onOpen = jest.fn();
+  const onBackToTop = jest.fn();
+  let tree!: TestRenderer.ReactTestRenderer;
+  await act(async () => {
+    tree = TestRenderer.create(
+      <Provider store={store}>
+        <MobileFooter
+          onOpen={onOpen}
+          onBackToTop={"onBackToTop" in props ? props.onBackToTop : onBackToTop}
+        />
+      </Provider>,
+    );
+  });
+  return { tree, onOpen, onBackToTop };
+}
+
+const CUSTOMER = {
+  id: 1,
+  firstName: "Ada",
+  lastName: "Okafor",
+  email: "ada@windels.test",
+  roleName: "CUSTOMER",
+};
+const VENDOR = {
+  id: 3,
+  firstName: "Vera",
+  lastName: "Store",
+  email: "vendor@windels.test",
+  roleName: "VENDOR",
+};
+
+beforeEach(() => {
+  act(() => {
+    store.dispatch(setCurrency("NGN"));
+    store.dispatch(setLocale("en-NG"));
+    store.dispatch(setUser(null));
+  });
+});
+
+describe("mobile footer — Amazon-style structure", () => {
+  it("renders back-to-top, stacked groups, locale band, legal and branding", async () => {
+    const { tree } = await renderFooter();
+    const body = texts(tree);
+
+    expect(body).toContain("Back to top");
+    for (const group of FOOTER_GROUPS) {
+      expect(body).toContain(group.key);
+    }
+    for (const label of [
+      "My Account",
+      "My orders",
+      "Wishlist",
+      "Shopping cart",
+      "Customer care",
+      "Help Center",
+      "Returns & refunds",
+      "Track order",
+      "All Categories",
+      "Shop all products",
+      "Professional services",
+      "Vendor Stores",
+      "Become a Seller",
+      "Sell on WMPC",
+      "About WMPC",
+      "Contact us",
+      "Privacy policy",
+      "Terms of service",
+      "Shipping & delivery",
+      "Payment information",
+      "Affiliate programme",
+      "Language",
+      "Currency",
+    ]) {
+      expect(body).toContain(label);
+    }
+
+    expect(body).toContain("Proudly Powered by WIL.®");
+    expect(body).toContain(`© ${new Date().getFullYear()} WINDELS GROUP`);
+    act(() => tree.unmount());
+  });
+
+  it("asks the hosting screen to scroll up when Back to top is tapped", async () => {
+    const { tree, onBackToTop, onOpen } = await renderFooter();
+    const bar = byLabel(tree, "Back to top");
+    expect(bar).toBeDefined();
+    act(() => bar!.props.onPress());
+    expect(onBackToTop).toHaveBeenCalledTimes(1);
+    expect(onOpen).not.toHaveBeenCalled();
+    act(() => tree.unmount());
+  });
+
+  it("falls back to the homepage when the host cannot scroll", async () => {
+    const { tree, onOpen } = await renderFooter({ onBackToTop: undefined });
+    act(() => byLabel(tree, "Back to top")!.props.onPress());
+    expect(onOpen).toHaveBeenCalledWith("/");
+    act(() => tree.unmount());
+  });
+
+  it("keeps link labels short enough to never force horizontal scrolling", async () => {
+    act(() => {
+      store.dispatch(setLocale("de-DE"));
+    });
+    const { tree } = await renderFooter();
+    const labels = tree.root.findAll(
+      (node) => typeof node.props?.numberOfLines === "number",
+    );
+    expect(labels.length).toBeGreaterThan(5);
+    for (const node of labels) expect(node.props.numberOfLines).toBeLessThanOrEqual(2);
+    act(() => tree.unmount());
+  });
+});
+
+describe("mobile footer — no dead links", () => {
+  it("routes every row to a real screen, never the unknown-path fallback", () => {
+    const paths = [
+      ...FOOTER_GROUPS.flatMap((group) => group.links.map((link) => link.path)),
+      ...FOOTER_LEGAL_LINKS.map((link) => link.path),
+      "/location",
+    ];
+
+    expect(new Set(paths).size).toBeGreaterThan(35);
+
+    for (const path of paths) {
+      const calls: { name: string; params?: unknown }[] = [];
+      openPath(
+        {
+          navigate: (name: string, params?: unknown) => {
+            calls.push({ name, params });
+            return undefined as never;
+          },
+        } as never,
+        path,
+      );
+      expect(calls).toHaveLength(1);
+      const [call] = calls;
+      expect(call.name).not.toBe("AccessDenied");
+      if (call.name === "Info") {
+        // The router's catch-all is Info → "about"; only real content pages may
+        // land there.
+        expect(infoPageFor(path)).not.toBeNull();
+        expect((call.params as { page: string }).page).toBe(infoPageFor(path));
+      }
+    }
+  });
+
+  it("gives each destination the screen a shopper expects", () => {
+    const expectScreen: [string, string][] = [
+      ["/cart", "Cart"],
+      ["/orders", "Orders"],
+      ["/wishlist", "Wishlist"],
+      ["/profile", "Account"],
+      ["/wallet", "Wallet"],
+      ["/track-order", "TrackOrder"],
+      ["/help", "Help"],
+      ["/categories", "Categories"],
+      ["/products", "ProductList"],
+      ["/deals", "ProductList"],
+      ["/service-categories", "ServiceCategory"],
+      ["/services/post", "PostService"],
+      ["/vendors", "StoreList"],
+      ["/vendor/register", "Register"],
+      ["/subscriptions", "Subscriptions"],
+      ["/plans", "Subscriptions"],
+      ["/affiliate", "Affiliate"],
+      ["/blog", "Blog"],
+      ["/faq", "FAQ"],
+      ["/location", "Location"],
+    ];
+    for (const [path, screen] of expectScreen) {
+      const calls: { name: string }[] = [];
+      openPath(
+        {
+          navigate: (name: string) => {
+            calls.push({ name });
+            return undefined as never;
+          },
+        } as never,
+        path,
+      );
+      expect(calls[0].name).toBe(screen);
+    }
+    expect(infoPageFor("/payment-information")).toBe("payments");
+  });
+});
+
+describe("mobile footer — account state and roles", () => {
+  it("offers sign-in to guests", async () => {
+    const { tree } = await renderFooter();
+    expect(texts(tree)).toContain("Sign in");
+    expect(texts(tree)).toContain("Create account");
+    act(() => tree.unmount());
+  });
+
+  it("hides the sign-in band once signed in", async () => {
+    act(() => {
+      store.dispatch(setUser(CUSTOMER as never));
+    });
+    const { tree } = await renderFooter();
+    expect(texts(tree)).not.toContain("Create account");
+    act(() => tree.unmount());
+  });
+
+  it("sends a guest tapping an account row to sign-in", async () => {
+    const { tree, onOpen } = await renderFooter();
+    act(() => byLabel(tree, "My orders")!.props.onPress());
+    expect(onOpen).toHaveBeenCalledWith("/login");
+    act(() => tree.unmount());
+  });
+
+  it("opens the real page for a signed-in customer", async () => {
+    act(() => {
+      store.dispatch(setUser(CUSTOMER as never));
+    });
+    const { tree, onOpen } = await renderFooter();
+    act(() => byLabel(tree, "My orders")!.props.onPress());
+    expect(onOpen).toHaveBeenCalledWith("/orders");
+    act(() => tree.unmount());
+  });
+
+  it("keeps the guest-available rows working without an account", async () => {
+    const { tree, onOpen } = await renderFooter();
+    act(() => byLabel(tree, "Shopping cart")!.props.onPress());
+    expect(onOpen).toHaveBeenCalledWith("/cart");
+    act(() => tree.unmount());
+  });
+
+  it("only offers the vendor dashboard to vendors", async () => {
+    const customer = await renderFooter();
+    expect(texts(customer.tree)).not.toContain("Dashboard");
+    act(() => customer.tree.unmount());
+
+    act(() => {
+      store.dispatch(setUser(VENDOR as never));
+    });
+    const vendor = await renderFooter();
+    expect(texts(vendor.tree)).toContain("Dashboard");
+    act(() => vendor.tree.unmount());
+  });
+});
+
+describe("mobile footer — language and currency", () => {
+  it("shows the saved language and currency", async () => {
+    act(() => {
+      store.dispatch(setLocale("fr-FR"));
+      store.dispatch(setCurrency("USD"));
+    });
+    const { tree } = await renderFooter();
+    const body = texts(tree);
+    expect(body).toContain("FR · Français");
+    expect(body).toContain("$ USD");
+    act(() => tree.unmount());
+  });
+
+  it("translates the footer from the shared web copy catalogue", async () => {
+    act(() => {
+      store.dispatch(setLocale("fr-FR"));
+    });
+    const { tree } = await renderFooter();
+    const body = texts(tree);
+    expect(body).toContain("Retour en haut");
+    expect(body).toContain("Fierement propulsé par");
+    expect(body).not.toContain("Back to top");
+    act(() => tree.unmount());
+  });
+
+  it("changes the language without resetting the currency", async () => {
+    act(() => {
+      store.dispatch(setCurrency("GBP"));
+    });
+    const { tree } = await renderFooter();
+
+    act(() => byLabel(tree, /Change language/)!.props.onPress());
+    const option = byLabel(tree, "Yorùbá");
+    expect(option).toBeDefined();
+    act(() => option!.props.onPress());
+
+    expect(store.getState().prefs.locale).toBe("yo-NG");
+    expect(store.getState().prefs.currency).toBe("GBP");
+    expect(texts(tree)).toContain(translate("Back to top", "yo"));
+    act(() => tree.unmount());
+  });
+
+  it("changes the currency without resetting the language", async () => {
+    act(() => {
+      store.dispatch(setLocale("ha-NG"));
+    });
+    const { tree } = await renderFooter();
+
+    act(() => byLabel(tree, /Change currency/)!.props.onPress());
+    const option = byLabel(tree, /US Dollar/);
+    expect(option).toBeDefined();
+    act(() => option!.props.onPress());
+
+    expect(store.getState().prefs.currency).toBe("USD");
+    expect(store.getState().prefs.locale).toBe("ha-NG");
+    act(() => tree.unmount());
+  });
+
+  it("ships every string in every storefront language", () => {
+    expect(SUPPORTED_LANGUAGES).toHaveLength(12);
+    expect(FOOTER_COPY_SOURCES.length).toBeGreaterThan(50);
+    for (const language of SUPPORTED_LANGUAGES) {
+      if (language.code === "en") continue;
+      for (const source of FOOTER_COPY_SOURCES) {
+        expect(FOOTER_COPY[language.code]?.[source]).toBeTruthy();
+      }
+    }
+    expect(languageFor("pcm-NG").code).toBe("pcm");
+    expect(languageFor(undefined).code).toBe("en");
+  });
+
+  it("lays Arabic out right-to-left", async () => {
+    act(() => {
+      store.dispatch(setLocale("ar-AE"));
+    });
+    const { tree } = await renderFooter();
+    const arabic = translate("Back to top", "ar");
+    expect(arabic).not.toBe("Back to top");
+    expect(texts(tree)).toContain(arabic);
+    const aligned = tree.root.findAll(
+      (node) =>
+        typeof node.type === "string" &&
+        node.props?.numberOfLines === 2 &&
+        JSON.stringify(node.props?.style ?? {}).includes('"textAlign":"right"'),
+    );
+    expect(aligned.length).toBeGreaterThan(0);
+    act(() => tree.unmount());
+  });
+});
+
+describe("mobile footer — shared across screens", () => {
+  const Stack = createNativeStackNavigator();
+
+  function Host() {
+    return (
+      <Provider store={store}>
+        <NavigationContainer>
+          <Stack.Navigator screenOptions={{ headerShown: false }}>
+            <Stack.Screen name="Host" component={HostBody as never} />
+          </Stack.Navigator>
+        </NavigationContainer>
+      </Provider>
+    );
+  }
+
+  function HostBody({ navigation }: { navigation: never }) {
+    return <ScreenFooter navigation={navigation} />;
+  }
+
+  it("mounts inside a navigator and routes taps through the app router", async () => {
+    let tree!: TestRenderer.ReactTestRenderer;
+    await act(async () => {
+      tree = TestRenderer.create(<Host />);
+    });
+    expect(texts(tree)).toContain("Back to top");
+    const cart = byLabel(tree, "Shopping cart");
+    expect(cart).toBeDefined();
+    expect(() => act(() => cart!.props.onPress())).not.toThrow();
+    act(() => tree.unmount());
+  });
+});

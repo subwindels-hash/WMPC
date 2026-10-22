@@ -87,6 +87,7 @@ export type InfoPageKey =
   | "terms"
   | "privacy"
   | "policies"
+  | "payments"
   | "shipping"
   | "returns"
   | "security"

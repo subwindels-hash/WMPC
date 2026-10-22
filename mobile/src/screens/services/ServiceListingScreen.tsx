@@ -1,8 +1,9 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Ionicons } from "@expo/vector-icons";
 import { AppHeader, Panel, Screen, SectionHeader } from "../../components/ui/Layout";
+import { ScreenFooter } from "../../components/footer/ScreenFooter";
 import { InlineSpinner } from "../../components/ui/Layout";
 import { ErrorState } from "../../components/ui/EmptyState";
 import { useToast } from "../../components/feedback/Toast";
@@ -65,6 +66,7 @@ interface Calendar {
 
 export function ServiceListingScreen({ navigation, route }: Props) {
   const toast = useToast();
+  const scrollRef = useRef<ScrollView>(null);
   const id = route.params.id;
   const [listing, setListing] = useState<Listing | null>(null);
   const [calendar, setCalendar] = useState<Calendar | null>(null);
@@ -135,7 +137,10 @@ export function ServiceListingScreen({ navigation, route }: Props) {
       ) : error || !listing ? (
         <ErrorState title="Service unavailable" message={error ?? "This listing is not available."} onRetry={load} />
       ) : (
-        <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: spacing.xxxl, gap: spacing.md }}>
+        <ScrollView
+          ref={scrollRef}
+          contentContainerStyle={{ padding: spacing.lg, paddingBottom: spacing.xxxl, gap: spacing.md }}
+        >
           <View>
             <Text style={styles.title}>{listing.headline || listing.name}</Text>
             <Text style={styles.subtitle}>{listing.name}</Text>
@@ -259,6 +264,12 @@ export function ServiceListingScreen({ navigation, route }: Props) {
               </Pressable>
             ) : null}
           </Panel>
+
+          <ScreenFooter
+            navigation={navigation}
+            onBackToTop={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}
+            style={{ marginHorizontal: -spacing.lg, marginTop: spacing.sm }}
+          />
         </ScrollView>
       )}
     </Screen>

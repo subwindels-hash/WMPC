@@ -399,6 +399,12 @@ jobs:
         run: npm run verify:imports
         working-directory: mobile
 
+      # The mobile footer translates itself from frontend/src/lib/uiCopy; fail
+      # if the generated copy file drifts from that catalogue.
+      - name: Footer copy in sync
+        run: npm run check:footer-copy
+        working-directory: mobile
+
       # Metro-level bundle smoke: proves the real app graph (entry, navigator,
       # every screen) still builds, which Jest's resolver alone does not prove.
       - name: Bundle smoke (expo export)

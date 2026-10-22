@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Ionicons } from "@expo/vector-icons";
@@ -12,6 +12,7 @@ import { Button } from "../../components/ui/Button";
 import { Input, OptionChips, SwitchRow } from "../../components/ui/Input";
 import { BottomSheet } from "../../components/ui/Sheet";
 import { Segmented } from "../../components/ui/Segmented";
+import { ScreenFooter } from "../../components/footer/ScreenFooter";
 import { usePagedList } from "../../hooks/usePagedList";
 import {
   searchCatalog,
@@ -29,6 +30,7 @@ type SortKey = "relevance" | "price_asc" | "price_desc" | "rating" | "newest";
 
 export function ProductListScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
+  const listRef = useRef<FlatList<Product>>(null);
   const params = route.params ?? {};
   const currency = useAppSelector((s) => s.prefs.currency);
   const [query, setQuery] = useState(params.q ?? "");
@@ -178,6 +180,7 @@ export function ProductListScreen({ navigation, route }: Props) {
         />
       ) : (
         <FlatList
+          ref={listRef}
           data={list.items}
           keyExtractor={(item) => String(item.id)}
           numColumns={2}
@@ -231,19 +234,28 @@ export function ProductListScreen({ navigation, route }: Props) {
             />
           }
           ListFooterComponent={
-            list.loadingMore ? (
-              <View style={{ paddingVertical: spacing.lg }}>
-                <InlineSpinner label="Loading more products" />
-              </View>
-            ) : list.loadMoreError ? (
-              <View style={{ padding: spacing.lg }}>
-                <Button
-                  title="Retry loading more"
-                  variant="secondary"
-                  onPress={list.loadMore}
-                />
-              </View>
-            ) : null
+            <>
+              {list.loadingMore ? (
+                <View style={{ paddingVertical: spacing.lg }}>
+                  <InlineSpinner label="Loading more products" />
+                </View>
+              ) : list.loadMoreError ? (
+                <View style={{ padding: spacing.lg }}>
+                  <Button
+                    title="Retry loading more"
+                    variant="secondary"
+                    onPress={list.loadMore}
+                  />
+                </View>
+              ) : null}
+              <ScreenFooter
+                navigation={navigation}
+                onBackToTop={() =>
+                  listRef.current?.scrollToOffset({ offset: 0, animated: true })
+                }
+                style={{ marginTop: spacing.lg }}
+              />
+            </>
           }
         />
       )}

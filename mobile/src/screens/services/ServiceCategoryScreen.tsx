@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo } from "react";
+import React, { useCallback, useMemo, useRef } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -25,6 +25,7 @@ import {
   type ServiceListing,
 } from "../../services/serviceListing.service";
 import type { RootStackParamList } from "../../navigation/types";
+import { ScreenFooter } from "../../components/footer/ScreenFooter";
 
 type Props = NativeStackScreenProps<RootStackParamList, "ServiceCategory">;
 
@@ -49,6 +50,7 @@ function rating(listing: ServiceListing): string | null {
  * posted into it, and the entry point for posting a new service.
  */
 export function ServiceCategoryScreen({ navigation, route }: Props) {
+  const scrollRef = useRef<ScrollView>(null);
   const slug = route.params?.slug;
   const category = getServiceCategory(slug);
 
@@ -101,6 +103,7 @@ export function ServiceCategoryScreen({ navigation, route }: Props) {
         }
       />
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={styles.body}
         refreshControl={
           <RefreshControl refreshing={catalog.refreshing} onRefresh={catalog.refresh} />
@@ -277,6 +280,11 @@ export function ServiceCategoryScreen({ navigation, route }: Props) {
             )}
           </>
         )}
+        <ScreenFooter
+          navigation={navigation}
+          onBackToTop={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}
+          style={{ marginHorizontal: -spacing.md, marginTop: spacing.md }}
+        />
       </ScrollView>
     </Screen>
   );

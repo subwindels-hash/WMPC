@@ -12,6 +12,8 @@
     "lint": "eslint src App.tsx __tests__ --ext .ts,.tsx",
     "typecheck": "tsc --noEmit",
     "verify:imports": "node scripts/check-imports.cjs",
+    "generate:footer-copy": "node scripts/generate-footer-copy.cjs",
+    "check:footer-copy": "node scripts/generate-footer-copy.cjs --check",
     "test": "jest",
     "test:watch": "jest --watch",
     "postinstall": "node scripts/ensure-single-react-native.cjs"
