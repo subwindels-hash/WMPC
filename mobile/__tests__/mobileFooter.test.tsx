@@ -10,7 +10,6 @@ import { setUser } from "../src/store/authSlice";
 import {
   MobileFooter,
   FOOTER_GROUPS,
-  FOOTER_LEGAL_LINKS,
   footerBottomSpace,
 } from "../src/components/footer/MobileFooter";
 import { ScreenFooter } from "../src/components/footer/ScreenFooter";
@@ -100,7 +99,7 @@ beforeEach(() => {
 });
 
 describe("mobile footer — Amazon-style structure", () => {
-  it("renders back-to-top, stacked groups, locale band, legal and branding", async () => {
+  it("renders back-to-top, stacked groups, locale band and the brand mark", async () => {
     const { tree } = await renderFooter();
     const body = texts(tree);
 
@@ -125,10 +124,6 @@ describe("mobile footer — Amazon-style structure", () => {
       "Sell on WMPC",
       "About WMPC",
       "Contact us",
-      "Privacy policy",
-      "Terms of service",
-      "Shipping & delivery",
-      "Payment information",
       "Affiliate programme",
       "Language",
       "Currency",
@@ -136,8 +131,28 @@ describe("mobile footer — Amazon-style structure", () => {
       expect(body).toContain(label);
     }
 
-    expect(body).toContain("Proudly Powered by WIL.®");
-    expect(body).toContain(`© ${new Date().getFullYear()} WINDELS GROUP`);
+    // The legal row and the copyright / powered-by lines were removed from the
+    // mobile footer by product decision; the brand mark is what closes it.
+    for (const removed of [
+      "Terms of service",
+      "Privacy policy",
+      "Payment information",
+      "Shipping & delivery",
+      "Marketplace policies",
+      "Accessibility",
+      "WINDELS Marketplace Community",
+      "WINDELS GROUP & COMPANY",
+    ]) {
+      expect(body).not.toContain(removed);
+    }
+    expect(body).not.toMatch(/Proudly Powered by/i);
+    expect(body).not.toMatch(/© \d{4} WINDELS GROUP/);
+
+    // The logo itself stays, as the footer's only remaining branding element.
+    expect(
+      tree.root.findAll((node) => typeof node.props?.accessibilityLabel === "string" &&
+        node.props.accessibilityLabel.includes("WINDELS Marketplace Community")),
+    ).not.toHaveLength(0);
     act(() => tree.unmount());
   });
 
@@ -198,17 +213,28 @@ describe("mobile footer — flush against the icon bar", () => {
     // Flush only changes the trailing space; every band still renders.
     const body = texts(tree);
     expect(body).toContain("Back to top");
-    expect(body).toContain("Proudly Powered by WIL.®");
     for (const group of FOOTER_GROUPS) expect(body).toContain(group.key);
+    expect(body).not.toMatch(/Proudly Powered by/i);
     act(() => tree.unmount());
   });
 });
 
 describe("mobile footer — no dead links", () => {
   it("routes every row to a real screen, never the unknown-path fallback", () => {
+    // The footer's legal row is gone, but those destinations are still shipped
+    // (account menu / Help Center), so their routes must stay resolvable.
+    const legalPaths = [
+      "/terms",
+      "/privacy",
+      "/payment-information",
+      "/shipping",
+      "/returns",
+      "/policies",
+      "/accessibility",
+    ];
     const paths = [
-      ...FOOTER_GROUPS.flatMap((group) => group.links.map((link) => link.path)),
-      ...FOOTER_LEGAL_LINKS.map((link) => link.path),
+      ...FOOTER_GROUPS.flatMap((group) => group.links.map((link: { path: string }) => link.path)),
+      ...legalPaths,
       "/location",
     ];
 
@@ -352,7 +378,6 @@ describe("mobile footer — language and currency", () => {
     const { tree } = await renderFooter();
     const body = texts(tree);
     expect(body).toContain("Retour en haut");
-    expect(body).toContain("Fierement propulsé par");
     expect(body).not.toContain("Back to top");
     act(() => tree.unmount());
   });

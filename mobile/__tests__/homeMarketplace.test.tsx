@@ -179,7 +179,10 @@ describe("marketplace homepage parity", () => {
     expect(text).toContain("Adire Studio");
     expect(text).toContain("Fast Delivery");
     expect(text).toContain("Quality Guarantee");
-    expect(text).toContain("WINDELS Marketplace Community");
+    // The footer closes on the brand mark image (the wordmark text and the
+    // copyright / powered-by lines were removed by product decision).
+    expect(text).toContain("Back to top");
+    expect(text).not.toMatch(/Proudly Powered by/i);
 
     await act(async () => {
       tree!.unmount();

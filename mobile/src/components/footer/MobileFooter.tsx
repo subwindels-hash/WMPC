@@ -21,10 +21,15 @@ import { colors, radius, spacing, typography } from "../../theme/tokens";
  * WMPC mobile footer.
  *
  * Structure follows the familiar Amazon mobile footer — one full-width
- * "Back to top" strip, stacked link groups, a language/currency band, legal
- * links and the brand/copyright block — while keeping WMPC's own identity:
- * the official lockup, the marketplace chrome palette (#37475A / #232F3E /
- * #131A22), branded payment marks and the "Proudly Powered by WIL.®" credit.
+ * "Back to top" strip, stacked link groups, a language/currency band, trust and
+ * payment marks, then a closing brand mark — while keeping WMPC's own identity:
+ * the official lockup and the marketplace chrome palette (#37475A / #232F3E /
+ * #131A22).
+ *
+ * The footer deliberately ends on the logo: the legal link row (terms, privacy,
+ * payment, shipping, returns, policies, accessibility) and the copyright /
+ * powered-by lines were removed by product decision. Those pages are still
+ * shipped — reachable from the account menu, Help Center and Info screens.
  *
  * Every destination below is a real mobile route (see
  * `navigation/linkRouter.ts`); `__tests__/mobileFooter.test.tsx` fails if a row
@@ -116,16 +121,6 @@ export const FOOTER_GROUPS: FooterGroup[] = [
       { key: "Security", path: "/security" },
     ],
   },
-];
-
-export const FOOTER_LEGAL_LINKS: { key: FooterCopyKey; path: string }[] = [
-  { key: "Terms of service", path: "/terms" },
-  { key: "Privacy policy", path: "/privacy" },
-  { key: "Payment information", path: "/payment-information" },
-  { key: "Shipping & delivery", path: "/shipping" },
-  { key: "Returns & refunds", path: "/returns" },
-  { key: "Marketplace policies", path: "/policies" },
-  { key: "Accessibility", path: "/accessibility" },
 ];
 
 const PAYMENT_MARKS = ["VISA", "Mastercard", "Verve", "Paystack", "Flutterwave"];
@@ -372,34 +367,17 @@ export function MobileFooter({
         </View>
       </View>
 
-      {/* F · Legal */}
+      {/* F · Brand mark */}
+      {/* The legal link row (Terms of service, Privacy policy, Payment
+          information, Shipping & delivery, Returns & refunds, Marketplace
+          policies, Accessibility) and the copyright / powered-by lines were
+          removed from the mobile footer by product decision. Those pages stay
+          reachable from the account menu and the Help Center; only the brand
+          mark remains here. */}
       <View style={styles.legalBand}>
-        <View style={[styles.legalRow, rtl && styles.rowReverse]}>
-          {FOOTER_LEGAL_LINKS.map((item) => (
-            <Pressable
-              key={item.path}
-              onPress={() => onOpen(item.path)}
-              accessibilityRole="link"
-              accessibilityLabel={t(item.key)}
-              hitSlop={6}
-              style={({ pressed }) => pressed && styles.pressed}
-            >
-              <Text style={styles.legalLink}>{t(item.key)}</Text>
-            </Pressable>
-          ))}
-        </View>
-
-        {/* G · Branding + copyright */}
         <View style={styles.brandRow}>
           <BrandLockup height={30} onPress={() => onOpen("/")} />
         </View>
-        <Text style={styles.brandName}>WINDELS Marketplace Community</Text>
-        <Text style={styles.powered}>
-          {t("Proudly Powered by")}{" "}
-          <Text style={styles.poweredStrong}>WIL.®</Text>
-        </Text>
-        <Text style={styles.copyright}>© {new Date().getFullYear()} WINDELS GROUP</Text>
-        <Text style={styles.legalName}>WINDELS GROUP & COMPANY</Text>
         {footerBottomSpace(flush, insets.bottom) > 0 ? (
           <View style={{ height: footerBottomSpace(flush, insets.bottom) }} />
         ) : null}
@@ -664,7 +642,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0,
   },
 
-  /* F/G · Legal + branding */
+  /* F · Brand mark */
   legalBand: {
     backgroundColor: colors.chrome[950],
     borderTopWidth: StyleSheet.hairlineWidth,
@@ -675,45 +653,7 @@ const styles = StyleSheet.create({
     // transparent spacer) is what reaches the bar below when `flush` is set.
     paddingBottom: spacing.lg,
   },
-  legalRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    columnGap: spacing.lg,
-    rowGap: spacing.sm,
-  },
-  legalLink: {
-    ...typography.caption,
-    fontSize: 12,
-    color: colors.chrome.text,
-    paddingVertical: 6,
-  },
-  brandRow: { marginTop: spacing.lg },
-  brandName: {
-    ...typography.caption,
-    fontSize: 12,
-    color: colors.chrome.text,
-    marginTop: spacing.sm,
-  },
-  powered: {
-    ...typography.caption,
-    fontSize: 12,
-    color: colors.chrome.text,
-    marginTop: spacing.md,
-  },
-  poweredStrong: { fontWeight: "800", color: "#ffffff" },
-  copyright: {
-    ...typography.caption,
-    fontSize: 12,
-    color: colors.chrome.text,
-    marginTop: 2,
-  },
-  legalName: {
-    ...typography.micro,
-    fontSize: 10,
-    color: colors.chrome.muted,
-    marginTop: 2,
-    letterSpacing: 0.4,
-  },
+  brandRow: {},
 
   /* Sheets */
   sheetBody: { paddingBottom: spacing.md },
