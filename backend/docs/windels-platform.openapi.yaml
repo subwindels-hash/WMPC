@@ -366,6 +366,8 @@ tags:
     description: Operations mounted at /api/v1/product-types
   - name: Promotion
     description: Operations mounted at /api/v1/promotions
+  - name: Realtime
+    description: Operations mounted at /api/v1/realtime
   - name: Refund
     description: Operations mounted at /api/v1/refunds
   - name: Reliability Platform
@@ -15748,20 +15750,6 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/events:
-    get:
-      operationId: event_listEvents
-      summary: List events
-      tags: [Event]
-      description: Handled by event.controller.listEvents
-      x-schema-derived: false
-      security: []
-      responses:
-        '200':
-          description: Successful response
-          content:
-            application/json:
-              schema: { type: object, additionalProperties: true }
-        '400': { $ref: '#/components/responses/BadRequest' }
     post:
       operationId: event_createEvent
       summary: Create event
@@ -15781,6 +15769,20 @@ paths:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '400': { $ref: '#/components/responses/BadRequest' }
+    get:
+      operationId: event_listEvents
+      summary: List events
+      tags: [Event]
+      description: Handled by event.controller.listEvents
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/events/admin/all:
     get:
       operationId: event_adminListEvents
@@ -15795,6 +15797,65 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/events/admin/ticket-cleanup:
+    get:
+      operationId: event_get_admin_ticket_cleanup
+      summary: GET /api/v1/events/admin/ticket-cleanup
+      tags: [Event]
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/events/admin/ticket-cleanup/summary:
+    get:
+      operationId: event_get_admin_ticket_cleanup_summary
+      summary: GET /api/v1/events/admin/ticket-cleanup/summary
+      tags: [Event]
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/events/admin/ticket-cleanup/{id}/override:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: event_post_admin_ticket_cleanup_id_override
+      summary: POST /api/v1/events/admin/ticket-cleanup/{id}/override
+      tags: [Event]
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/events/check-in/scan:
     post:
@@ -15878,21 +15939,6 @@ paths:
         in: path
         required: true
         schema: { type: string }
-    get:
-      operationId: event_getEvent
-      summary: Get event
-      tags: [Event]
-      description: Handled by event.controller.getEvent
-      x-schema-derived: false
-      security: []
-      responses:
-        '200':
-          description: Successful response
-          content:
-            application/json:
-              schema: { type: object, additionalProperties: true }
-        '404': { $ref: '#/components/responses/NotFound' }
-        '400': { $ref: '#/components/responses/BadRequest' }
     put:
       operationId: event_updateEvent
       summary: Update event
@@ -15911,6 +15957,21 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    get:
+      operationId: event_getEvent
+      summary: Get event
+      tags: [Event]
+      description: Handled by event.controller.getEvent
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/events/{id}/publish:
@@ -28576,6 +28637,21 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/realtime/events:
+    get:
+      operationId: realtime_listEvents
+      summary: List events
+      tags: [Realtime]
+      description: Handled by realtime.controller.listEvents
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/recommendations/assistant:
     post:
       operationId: aiRecommendation_assistant
@@ -29993,6 +30069,21 @@ paths:
       summary: Trending
       tags: [Search]
       description: Handled by search.controller.trending
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/search/unified:
+    get:
+      operationId: search_unifiedSearch
+      summary: Unified search
+      tags: [Search]
+      description: Handled by search.controller.unifiedSearch
       x-schema-derived: false
       security: []
       responses:
@@ -31829,6 +31920,21 @@ paths:
               schema: { type: object, additionalProperties: true }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/storefront/browsing-history:
+    delete:
+      operationId: storefront_clearBrowsingHistory
+      summary: Clear browsing history
+      tags: [Storefront]
+      description: Handled by storefront.controller.clearBrowsingHistory
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/storefront/feed:
     get:
       operationId: storefront_getStorefrontFeed
@@ -32033,6 +32139,26 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/storefront/recommendations/browsing-history:
+    post:
+      operationId: storefront_getBrowsingHistoryRail
+      summary: Get browsing history rail
+      tags: [Storefront]
+      description: Handled by storefront.controller.getBrowsingHistoryRail
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/storefront/recommendations/feedback:
     post:

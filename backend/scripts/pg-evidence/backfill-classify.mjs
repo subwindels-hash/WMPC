@@ -71,6 +71,8 @@ const NAMED_AUDIT_FILES = [
   'tenant-rls-data-platform-mesh-content-backfill-audit.sql',
   'tenant-rls-workflow-search-governance-backfill-audit.sql',
   'tenant-rls-webhooks-integrations-finish-backfill-audit.sql',
+  'tenant-rls-event-ticket-cleanup-backfill-audit.sql',
+  'tenant-rls-realtime-event-outbox-backfill-audit.sql',
 ];
 
 // Parse table names from an audit file's `SELECT 'tbl'` lines.

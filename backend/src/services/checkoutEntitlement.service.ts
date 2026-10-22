@@ -132,13 +132,15 @@ async function dispatchItem(
       const existing = await prisma.ticketPurchase.count({ where: { order_id: order.id, ticket_id: ticketId } });
       if (existing >= item.quantity) return { productId: product.id, productType: 'EVENT_TICKET', outcome: 'REPLAYED', detail: 'tickets already issued' };
       const toIssue = item.quantity - existing;
-      const ticket = await prisma.eventTicket.findUnique({ where: { id: ticketId } });
-      if (!ticket || ticket.event_id !== eventId) {
-        throw createError(400, 'INVALID_TICKET_TYPE', 'Ticket type does not belong to the linked event');
+      const ticket = await prisma.eventTicket.findFirst({
+        where: { id: ticketId, event_id: eventId, listing_status: 'ACTIVE' },
+      });
+      if (!ticket) {
+        throw createError(400, 'INVALID_TICKET_TYPE', 'Ticket type is unavailable for the linked event');
       }
       // Capacity claim is conditional — concurrent orders cannot oversell.
       const claim = await prisma.eventTicket.updateMany({
-        where: { id: ticketId, quantity_sold: { lte: ticket.quantity_total - toIssue } },
+        where: { id: ticketId, listing_status: 'ACTIVE', quantity_sold: { lte: ticket.quantity_total - toIssue } },
         data: { quantity_sold: { increment: toIssue } },
       });
       if (claim.count === 0) {

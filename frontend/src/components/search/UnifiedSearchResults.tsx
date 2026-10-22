@@ -26,13 +26,19 @@ function categoriesFromRows(rows: ProductCategory[]): Array<{ id: number; label:
   return out;
 }
 
-function resultCard(product: Product, service = false) {
+function ResultCard({ product, service = false, position, onProductClick }: {
+  product: Product;
+  service?: boolean;
+  position: number;
+  onProductClick: (product: Product, position: number) => void;
+}) {
   const image = product.images?.images?.[0];
   const vendor = product.vendor?.vendor_profile;
   const href = service ? `/services/${product.id}` : `/products/${product.id}`;
+  const track = () => onProductClick(product, position);
   return (
-    <article key={`${service ? 'service' : 'product'}-${product.id}`} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-      <Link href={href} className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-600">
+    <article className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      <Link href={href} onClick={track} className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-600">
         {image ? <img src={image} alt="" loading="lazy" className="h-40 w-full bg-slate-100 object-cover" /> : <div className="flex h-32 items-center justify-center bg-slate-50 text-3xl" aria-hidden="true">{service ? '🛠️' : '🛍️'}</div>}
         <div className="p-4">
           <span className="text-[10px] font-bold uppercase tracking-wide text-primary-700">{service ? (product.product_type === 'BOOKING' ? 'Bookable service' : 'Professional service') : (product.product_type || 'Marketplace listing')}</span>
@@ -42,7 +48,7 @@ function resultCard(product: Product, service = false) {
           {Number(product.rating_count) > 0 && <p className="mt-1 text-xs text-amber-800">★ {Number(product.average_rating).toFixed(1)} <span className="text-slate-500">({product.rating_count} reviews)</span></p>}
         </div>
       </Link>
-      <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3"><Link href={href} className="text-xs font-bold text-primary-700">{service ? (product.product_type === 'BOOKING' ? 'View & request booking →' : 'View service →') : 'View listing →'}</Link>{product.vendor_id > 0 && <Link href={`/stores/${product.vendor_id}`} className="text-xs font-semibold text-slate-600 hover:underline">Provider profile</Link>}</div>
+      <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3"><Link href={href} onClick={track} className="text-xs font-bold text-primary-700">{service ? (product.product_type === 'BOOKING' ? 'View & request booking →' : 'View service →') : 'View listing →'}</Link>{product.vendor_id > 0 && <Link href={`/stores/${product.vendor_id}`} className="text-xs font-semibold text-slate-600 hover:underline">Provider profile</Link>}</div>
     </article>
   );
 }
@@ -65,6 +71,9 @@ export default function UnifiedSearchResults() {
   const [loading, setLoading] = useState(true);
   const [moreLoading, setMoreLoading] = useState(false);
   const [error, setError] = useState('');
+  // Each result page receives its own signed token. Keep the token per
+  // product so infinite-scroll results remain attributable after later pages load.
+  const [trackingTokens, setTrackingTokens] = useState<Record<number, string>>({});
 
   useEffect(() => {
     setQuery(params.get('q') ?? '');
@@ -93,6 +102,15 @@ export default function UnifiedSearchResults() {
       if (!active) return;
       const result = response.data?.data as DiscoveryResponse;
       if (!result || !Array.isArray(result.products) || !Array.isArray(result.services)) throw new Error('Invalid unified search result');
+      const trackingToken = response.data?.meta?.searchTrackingToken as string | undefined;
+      const pageResults = [...result.products, ...result.services];
+      setTrackingTokens((previous) => {
+        const next: Record<number, string> = currentPage === 1 ? {} : { ...previous };
+        if (trackingToken) {
+          for (const item of pageResults) next[item.id] = trackingToken;
+        }
+        return next;
+      });
       setData(result);
       if (currentPage === 1) {
         setProducts(result.products);
@@ -127,6 +145,17 @@ export default function UnifiedSearchResults() {
     };
     for (const [key, value] of Object.entries(values)) if (value) next.set(key, value);
     router.push(`${pathname}?${next.toString()}`);
+  }
+
+  function track(product: Product, position: number) {
+    const trackingToken = trackingTokens[product.id];
+    if (!trackingToken || position < 1 || position > 100) return;
+    const payload = { trackingToken, productId: product.id, position };
+    const base = process.env.NEXT_PUBLIC_API_URL || '/api/v1';
+    try {
+      if (typeof navigator.sendBeacon === 'function' && navigator.sendBeacon(`${base}/search/click`, new Blob([JSON.stringify(payload)], { type: 'application/json' }))) return;
+    } catch { /* A refused beacon must never block result navigation. */ }
+    void api.post('/search/click', payload).catch(() => undefined);
   }
 
   const canLoadMore = Boolean(data && ((data.meta.products.page < data.meta.products.totalPages) || (data.meta.services.page < data.meta.services.totalPages)) && entityType !== 'vendor');
@@ -166,8 +195,8 @@ export default function UnifiedSearchResults() {
       {error && <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{error} <button type="button" onClick={() => router.refresh()} className="font-bold underline">Retry</button></p>}
       {loading && <p role="status" className="rounded-lg bg-slate-50 p-6 text-center text-sm text-slate-600">Loading published products, services and vendors…</p>}
       {!loading && !error && vendors.length > 0 && (entityType === 'all' || entityType === 'vendor') && <section aria-label="Matching vendors and service providers"><h2 className="mb-3 text-sm font-extrabold text-slate-900">Vendors and service providers</h2><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{vendors.map((vendor) => <Link key={vendor.id} href={vendor.store_url || `/stores/${vendor.id}`} className="rounded-xl border border-slate-200 bg-white p-4 hover:border-primary-300 hover:shadow-sm"><div className="flex items-center gap-3">{vendor.logo_url ? <img src={vendor.logo_url} alt="" className="h-11 w-11 rounded-full object-cover"/> : <span className="flex h-11 w-11 items-center justify-center rounded-full bg-slate-100" aria-hidden="true">🏪</span>}<div className="min-w-0"><h3 className="truncate text-sm font-bold text-slate-900">{vendor.name}</h3><p className="text-[11px] text-slate-500">{vendor.vendor_type || 'GENERAL'}{vendor.is_verified ? ' · ✓ Verified' : ''}</p></div></div><p className="mt-2 line-clamp-2 text-xs text-slate-600">{vendor.what_are_you_selling || vendor.description || `${vendor.product_count ?? 0} published listings`}</p><span className="mt-3 inline-flex text-xs font-bold text-primary-700">View business profile →</span></Link>)}</div></section>}
-      {!loading && !error && products.length > 0 && (entityType === 'all' || entityType === 'product') && <section aria-label="Product results"><h2 className="mb-3 text-sm font-extrabold text-slate-900">Products</h2><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{products.map((product) => resultCard(product))}</div></section>}
-      {!loading && !error && services.length > 0 && (entityType === 'all' || entityType === 'service') && <section aria-label="Professional service results"><h2 className="mb-3 text-sm font-extrabold text-slate-900">Professional services and bookings</h2><p className="mb-3 text-xs text-slate-500">Prices and provider details come from active marketplace listings. Booking availability is confirmed before checkout.</p><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{services.map((service) => resultCard(service, true))}</div></section>}
+      {!loading && !error && products.length > 0 && (entityType === 'all' || entityType === 'product') && <section aria-label="Product results"><h2 className="mb-3 text-sm font-extrabold text-slate-900">Products</h2><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{products.map((product, index) => <ResultCard key={`product-${product.id}`} product={product} position={index + 1} onProductClick={track} />)}</div></section>}
+      {!loading && !error && services.length > 0 && (entityType === 'all' || entityType === 'service') && <section aria-label="Professional service results"><h2 className="mb-3 text-sm font-extrabold text-slate-900">Professional services and bookings</h2><p className="mb-3 text-xs text-slate-500">Prices and provider details come from active marketplace listings. Booking availability is confirmed before checkout.</p><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{services.map((service, index) => <ResultCard key={`service-${service.id}`} product={service} service position={products.length + index + 1} onProductClick={track} />)}</div></section>}
       {!loading && !error && data?.meta.total === 0 && <p role="status" className="rounded-xl bg-slate-50 p-8 text-center text-sm text-slate-600">No published results match these terms. Try another phrase or broaden the filters.</p>}
       {!loading && canLoadMore && <button type="button" onClick={loadMore} disabled={moreLoading} className="mx-auto block min-h-11 rounded-lg border border-slate-300 bg-white px-5 text-sm font-bold text-slate-700 disabled:opacity-50">{moreLoading ? 'Loading…' : 'Load more results'}</button>}
     </section>

@@ -4753,6 +4753,24 @@ final class WmpcOperations
         return $this->client->request('GET', '/api/v1/events/admin/all');
     }
 
+    /** GET /api/v1/events/admin/ticket-cleanup · operationId: event_get_admin_ticket_cleanup · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function event_get_admin_ticket_cleanup(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/events/admin/ticket-cleanup');
+    }
+
+    /** POST /api/v1/events/admin/ticket-cleanup/{id}/override · operationId: event_post_admin_ticket_cleanup_id_override · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function event_post_admin_ticket_cleanup_id_override(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/events/admin/ticket-cleanup/{id}/override', ['id' => $id], body: $body);
+    }
+
+    /** GET /api/v1/events/admin/ticket-cleanup/summary · operationId: event_get_admin_ticket_cleanup_summary · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function event_get_admin_ticket_cleanup_summary(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/events/admin/ticket-cleanup/summary');
+    }
+
     /** POST /api/v1/events/check-in/scan · operationId: event_checkIn · requires bearer JWT (tenant scoping server-side via RLS) */
     public function event_checkIn(array $body): mixed
     {
@@ -8581,6 +8599,12 @@ final class WmpcOperations
         return $this->client->request('GET', '/api/v1/promotions/mine');
     }
 
+    /** GET /api/v1/realtime/events · operationId: realtime_listEvents · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function realtime_listEvents(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/realtime/events');
+    }
+
     /** POST /api/v1/recommendations/assistant · operationId: aiRecommendation_assistant · public endpoint (no bearer token required) */
     public function aiRecommendation_assistant(array $body): mixed
     {
@@ -9017,6 +9041,12 @@ final class WmpcOperations
     public function search_trending(): mixed
     {
         return $this->client->request('GET', '/api/v1/search/trending');
+    }
+
+    /** GET /api/v1/search/unified · operationId: search_unifiedSearch · public endpoint (no bearer token required) */
+    public function search_unifiedSearch(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/search/unified');
     }
 
     /** POST /api/v1/search/voice · operationId: search_voiceSearch · public endpoint (no bearer token required) */
@@ -9559,6 +9589,12 @@ final class WmpcOperations
         return $this->client->request('PUT', '/api/v1/store/settings/{category}', ['category' => $category], body: $body);
     }
 
+    /** DELETE /api/v1/storefront/browsing-history · operationId: storefront_clearBrowsingHistory · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function storefront_clearBrowsingHistory(): mixed
+    {
+        return $this->client->request('DELETE', '/api/v1/storefront/browsing-history');
+    }
+
     /** GET /api/v1/storefront/feed · operationId: storefront_getStorefrontFeed · public endpoint (no bearer token required) */
     public function storefront_getStorefrontFeed(): mixed
     {
@@ -9617,6 +9653,12 @@ final class WmpcOperations
     public function storefront_getRecentlyViewed(): mixed
     {
         return $this->client->request('GET', '/api/v1/storefront/recently-viewed');
+    }
+
+    /** POST /api/v1/storefront/recommendations/browsing-history · operationId: storefront_getBrowsingHistoryRail · public endpoint (no bearer token required) */
+    public function storefront_getBrowsingHistoryRail(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/storefront/recommendations/browsing-history', body: $body);
     }
 
     /** POST /api/v1/storefront/recommendations/feedback · operationId: storefront_recordFeedback · requires bearer JWT (tenant scoping server-side via RLS) */
