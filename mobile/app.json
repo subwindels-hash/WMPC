@@ -12,12 +12,17 @@
       "resizeMode": "contain",
       "backgroundColor": "#ffffff"
     },
-    "assetBundlePatterns": ["**/*"],
+    "assetBundlePatterns": [
+      "**/*"
+    ],
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.windels.wmpc",
       "buildNumber": "1",
-      "associatedDomains": ["applinks:wmpc.windels.com", "applinks:www.windels.com"],
+      "associatedDomains": [
+        "applinks:wmpc.windels.com",
+        "applinks:www.windels.com"
+      ],
       "infoPlist": {
         "NSCameraUsageDescription": "WMPC uses the camera to add product photos, image search and delivery proof of delivery.",
         "NSPhotoLibraryUsageDescription": "WMPC uses your photos to add product images and run image search.",
@@ -38,10 +43,19 @@
           "action": "VIEW",
           "autoVerify": true,
           "data": [
-            { "scheme": "https", "host": "wmpc.windels.com", "pathPrefix": "/" },
-            { "scheme": "wmpc" }
+            {
+              "scheme": "https",
+              "host": "wmpc.windels.com",
+              "pathPrefix": "/"
+            },
+            {
+              "scheme": "wmpc"
+            }
           ],
-          "category": ["BROWSABLE", "DEFAULT"]
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
         }
       ],
       "permissions": [
@@ -74,6 +88,15 @@
     "extra": {
       "apiUrl": "http://localhost:5000/api/v1",
       "webBaseUrl": "http://localhost:3000"
-    }
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ]
   }
 }

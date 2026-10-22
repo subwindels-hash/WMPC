@@ -107,6 +107,11 @@ api.interceptors.response.use(
     }
     const refreshToken = await getRefreshToken();
     if (!refreshToken) {
+      // A guest hitting a sign-in-only endpoint is not an expired session:
+      // reject quietly so the login screen does not announce a sign-out the
+      // visitor never had.
+      const accessToken = await getAccessToken();
+      if (!accessToken) return Promise.reject(error);
       await clearTokens();
       onSessionExpired?.();
       return Promise.reject(error);

@@ -165,7 +165,6 @@ function adminSections(
 
 export function AdminHomeScreen({ navigation }: HomeProps) {
   const user = useAppSelector((s) => s.auth.user);
-  const currency = useAppSelector((s) => s.prefs.currency);
   const [menuOpen, setMenuOpen] = useState(false);
   const stats = useAsync(getAdminStats, []);
   const operations = useAsync(getOperationsOverview, []);
@@ -220,8 +219,8 @@ export function AdminHomeScreen({ navigation }: HomeProps) {
               value={String(stats.data?.totalVendors ?? 0)}
             />
             <StatTile
-              icon="bicycle-outline"
-              label="Delivery"
+              icon="pulse-outline"
+              label="Active users"
               value={String(stats.data?.activeUsers ?? 0)}
             />
             <StatTile
@@ -246,37 +245,45 @@ export function AdminHomeScreen({ navigation }: HomeProps) {
           <View style={{ gap: spacing.sm }}>
             {[
               {
-                label: "Orders today",
-                value: (ops as any).ordersToday ?? (ops as any).orders_today,
+                label: "Platform status",
+                value: (ops as any).status as string | undefined,
               },
               {
-                label: "Revenue today",
-                value: (ops as any).revenueToday ?? (ops as any).revenue_today,
-              },
-              {
-                label: "Pending refunds",
+                label: "Database",
                 value:
-                  (ops as any).pendingRefunds ?? (ops as any).pending_refunds,
+                  (ops as any).database?.reachable === false
+                    ? "Unreachable"
+                    : (ops as any).database?.latencyMs !== undefined
+                      ? `${(ops as any).database.latencyMs} ms`
+                      : undefined,
+              },
+              {
+                label: "Failed jobs",
+                value: (ops as any).queueSummary?.failedJobs as
+                  | number
+                  | undefined,
+              },
+              {
+                label: "Critical alerts",
+                value: (ops as any).alerts?.critical as number | undefined,
               },
               {
                 label: "Open support tickets",
-                value: (ops as any).openTickets ?? (ops as any).open_tickets,
+                value: (ops as any).support?.open as number | undefined,
               },
               {
-                label: "Active vendors",
-                value:
-                  (ops as any).activeVendors ?? (ops as any).active_vendors,
+                label: "Degraded providers",
+                value: Array.isArray((ops as any).providers)
+                  ? (
+                      (ops as any).providers as { degraded?: boolean }[]
+                    ).filter((provider) => provider.degraded).length
+                  : undefined,
               },
             ].map((row) => (
               <View key={row.label} style={styles.opRow}>
                 <Text style={styles.hint}>{row.label}</Text>
                 <Text style={styles.opValue}>
-                  {typeof row.value === "number" &&
-                  row.label.includes("Revenue")
-                    ? formatMoney(row.value, currency)
-                    : row.value !== undefined
-                      ? String(row.value)
-                      : "—"}
+                  {row.value !== undefined ? String(row.value) : "—"}
                 </Text>
               </View>
             ))}

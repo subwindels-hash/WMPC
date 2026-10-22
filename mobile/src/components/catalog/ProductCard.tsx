@@ -126,21 +126,6 @@ function ProductCardInner({
               />
             </View>
           )}
-          <Pressable
-            onPress={toggleWishlist}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel={
-              liked ? "Remove from wishlist" : "Add to wishlist"
-            }
-            style={styles.wish}
-          >
-            <Ionicons
-              name={liked ? "heart" : "heart-outline"}
-              size={16}
-              color={liked ? colors.danger[500] : colors.text.secondary}
-            />
-          </Pressable>
           {discounted ? (
             <View
               style={[styles.flag, { backgroundColor: colors.chrome[900] }]}
@@ -152,17 +137,6 @@ function ProductCardInner({
             <View style={[styles.flag, styles.stockFlag]}>
               <Text style={styles.flagText}>OUT OF STOCK</Text>
             </View>
-          ) : null}
-          {showCart && inStock ? (
-            <Pressable
-              onPress={handleAddToCart}
-              hitSlop={6}
-              accessibilityRole="button"
-              accessibilityLabel={`Add ${product.name} to cart`}
-              style={styles.cartButton}
-            >
-              <Ionicons name="cart-outline" size={16} color="#ffffff" />
-            </Pressable>
           ) : null}
         </View>
         <View style={styles.body}>
@@ -189,6 +163,45 @@ function ProductCardInner({
           </Text>
         </View>
       </Pressable>
+      {/*
+        Action buttons live outside the card Pressable so the web build never
+        nests a <button> inside a <button> (a tap on the heart or the cart
+        would otherwise also open the product).
+      */}
+      <View
+        pointerEvents="box-none"
+        style={[
+          styles.overlay,
+          compact && { aspectRatio: undefined, height: 118 },
+        ]}
+      >
+        <Pressable
+          onPress={toggleWishlist}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={
+            liked ? "Remove from wishlist" : "Add to wishlist"
+          }
+          style={styles.wish}
+        >
+          <Ionicons
+            name={liked ? "heart" : "heart-outline"}
+            size={16}
+            color={liked ? colors.danger[500] : colors.text.secondary}
+          />
+        </Pressable>
+        {showCart && inStock ? (
+          <Pressable
+            onPress={handleAddToCart}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel={`Add ${product.name} to cart`}
+            style={styles.cartButton}
+          >
+            <Ionicons name="cart-outline" size={16} color="#ffffff" />
+          </Pressable>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -210,6 +223,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.silver[50],
   },
   image: { width: "100%", height: "100%", padding: 6 },
+  overlay: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    aspectRatio: 1.1,
+  },
   placeholder: { flex: 1, alignItems: "center", justifyContent: "center" },
   wish: {
     position: "absolute",
