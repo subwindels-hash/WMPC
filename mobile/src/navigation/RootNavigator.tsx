@@ -126,7 +126,7 @@ import {
   AdminUsersScreen,
 } from "../screens/admin/AdminScreens";
 
-import { colors, typography } from "../theme/tokens";
+import { colors } from "../theme/tokens";
 import type {
   AdminStackParamList,
   DeliveryStackParamList,
@@ -281,17 +281,22 @@ function MainTabs() {
         headerShown: false,
         tabBarActiveTintColor: colors.primary[700],
         tabBarInactiveTintColor: colors.text.muted,
+        // Icon-only bar: no text labels, so the icons get the full 56px of the
+        // bar and sit optically centred. Screen titles are still set per tab
+        // (they drive the accessibility label and stack headers); they are just
+        // not rendered here.
+        tabBarShowLabel: false,
         tabBarStyle: {
-          height: 62,
-          paddingTop: 6,
-          paddingBottom: 8,
+          height: 58,
+          paddingTop: 0,
+          paddingBottom: 0,
           borderTopColor: colors.border,
           backgroundColor: colors.surface,
         },
-        tabBarLabelStyle: {
-          ...typography.micro,
-          letterSpacing: 0,
-          fontWeight: "700",
+        tabBarIconStyle: {
+          flex: 1,
+          alignItems: "center",
+          justifyContent: "center",
         },
         tabBarIcon: ({ color, size, focused }) => {
           if (route.name === "WorkspaceTab")

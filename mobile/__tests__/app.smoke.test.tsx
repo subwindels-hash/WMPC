@@ -4,6 +4,20 @@ import { AccessibilityInfo } from "react-native";
 
 jest.mock("react-native/Libraries/Animated/NativeAnimatedHelper");
 
+function labelsOf(node: unknown, out: string[] = []): string[] {
+  if (!node || typeof node !== "object") return out;
+  if (Array.isArray(node)) {
+    node.forEach((child) => labelsOf(child, out));
+    return out;
+  }
+  const props = (node as { props?: Record<string, unknown> }).props;
+  if (props && typeof props.accessibilityLabel === "string") {
+    out.push(props.accessibilityLabel);
+  }
+  labelsOf((node as { children?: unknown }).children, out);
+  return out;
+}
+
 function textsOf(node: unknown, out: string[] = []): string[] {
   if (!node) return out;
   if (typeof node === "string") {
@@ -44,9 +58,18 @@ describe("WMPC app shell", () => {
       expect(tree).toBeTruthy();
       const texts = textsOf(tree!.toJSON());
 
-      expect(texts).toEqual(
+      // The bottom bar is icon-only: no tab captions are drawn, so the routes
+      // remain discoverable through their accessibility labels instead.
+      expect(texts).not.toEqual(
         expect.arrayContaining(["Home", "Shop", "Search", "Cart", "Account"]),
       );
+      const barLabels = labelsOf(tree!.toJSON()).join(" | ");
+      expect(barLabels).toMatch(/Home/);
+      expect(barLabels).toMatch(/Shop/);
+      expect(barLabels).toMatch(/Search/);
+      expect(barLabels).toMatch(/WMPC AI Assistant/);
+      expect(barLabels).toMatch(/Cart/);
+      expect(barLabels).toMatch(/Account/);
       expect(texts).toEqual(expect.arrayContaining(["Deliver to"]));
       // Network is unavailable in the test sandbox. Every home section resolves
       // its own request, so the shell must stay up and render the honest
