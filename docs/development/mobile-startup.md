@@ -109,7 +109,9 @@ so a Mobile PR can no longer go green with an unbundlable app.
 | `npx expo export --platform android` on `7b0e942` (clean checkout) | ✅ exit 0, `index-5e380c52….hbc` 4,740,384 B |
 | `npm start -- --port 8082` (no env vars, network blocked) | ✅ auto-detected offline, `Waiting on http://localhost:8082` |
 | `GET /index.bundle?platform=android&dev=true&minify=false` | ✅ 200, 12,245,129 B dev bundle |
-| `GET /` (Expo manifest) | ✅ 200 |
+| `GET /` (Expo dev server) | ✅ 200, web HTML (`react-native-web`, title `WMPC`) |
+| `GET /index.bundle?platform=web` | ✅ 200, 8,303,843 B (`Web Bundled 19415ms index.js (1135 modules)`) |
+| Metro log during the run | ✅ `Android Bundled 1913ms index.js (1433 modules)` — no warnings or resolution errors |
 | `npx jest --ci` (mobile) | ✅ 13 suites, 137/137 tests, clean exit (no forced exit, no open handles) |
 | `npm run typecheck` / `npm run lint` (mobile) | ✅ clean / 0 errors |
 
