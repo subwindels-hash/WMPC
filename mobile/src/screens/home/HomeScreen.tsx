@@ -2,7 +2,6 @@ import React, { useCallback, useMemo } from "react";
 import {
   ActivityIndicator,
   Dimensions,
-  Pressable,
   StyleSheet,
   Text,
   View,
@@ -104,6 +103,10 @@ export function HomeScreen() {
     360,
     Math.max(280, Math.round(windowWidth * 0.28)),
   );
+  const contentWidth = windowWidth - spacing.md * 2;
+  const heroWidth = wideHero
+    ? contentWidth - adColumnWidth - spacing.md
+    : contentWidth;
 
   const { data, loading, refreshing, error, refresh, reload } =
     useAsync<HomeData>(async () => {
@@ -159,7 +162,10 @@ export function HomeScreen() {
     [navigation],
   );
 
-  const configSections = data?.homepage?.config?.sections ?? [];
+  const configSections = useMemo(
+    () => data?.homepage?.config?.sections ?? [],
+    [data?.homepage],
+  );
   const sections = useMemo(() => {
     const map = new Map(configSections.map((section) => [section.key, section]));
     return {
@@ -168,7 +174,7 @@ export function HomeScreen() {
     };
   }, [configSections]);
 
-  const products = data?.products ?? [];
+  const products = useMemo(() => data?.products ?? [], [data?.products]);
   const slides = useMemo(
     () => heroSlides(data?.homepage ?? null),
     [data?.homepage],
@@ -314,7 +320,11 @@ export function HomeScreen() {
             }}
           >
             <View style={{ flex: 1, minWidth: 0 }}>
-              <MarketplaceHeroSlider slides={slides} onPressCta={open} />
+              <MarketplaceHeroSlider
+                slides={slides}
+                onPressCta={open}
+                width={heroWidth}
+              />
             </View>
             <View style={wideHero ? { width: adColumnWidth } : undefined}>
               <SponsoredAdBanners

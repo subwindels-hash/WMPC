@@ -1,11 +1,9 @@
 import React, { useMemo } from "react";
 import {
-  Image,
-  ImageBackground,
-  Pressable,
-  ScrollView,
-  StyleSheet,
   Dimensions,
+  Image,
+  Pressable,
+  StyleSheet,
   Text,
   View,
 } from "react-native";

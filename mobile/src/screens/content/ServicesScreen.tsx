@@ -52,7 +52,7 @@ export function ServicesScreen({ navigation, route }: Props) {
   const catalog = useAsync(listServiceCatalog, []);
   const [selected, setSelected] = useState<NigerianCatalogEntry | null>(null);
 
-  const entries = catalog.data ?? [];
+  const entries = useMemo(() => catalog.data ?? [], [catalog.data]);
   const active = useMemo(() => {
     if (selected) return selected;
     if (!initialType) return null;

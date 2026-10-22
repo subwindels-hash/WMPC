@@ -111,11 +111,15 @@ export function heroSlides(homepage: Homepage | null): DisplaySlide[] {
 export function MarketplaceHeroSlider({
   slides,
   onPressCta,
+  width,
 }: {
   slides: DisplaySlide[];
   onPressCta: (url: string) => void;
+  /** Container width when the slider shares a row with the ad column. */
+  width?: number;
 }) {
-  const slideWidth = Dimensions.get("window").width - spacing.md * 2;
+  const slideWidth =
+    width ?? Dimensions.get("window").width - spacing.md * 2;
   const scrollRef = useRef<ScrollView>(null);
   const [index, setIndex] = useState(0);
   const data = useMemo(
