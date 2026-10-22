@@ -7,6 +7,7 @@ import { createError } from '../middleware/errorHandler.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 import { enrichWithFlashSales, catalogPlatformContext } from './storefront.service.js';
 import { scheduleVisualIndex } from './imageSearch.service.js';
+import { appendRealtimeEvent } from './realtimeEvent.service.js';
 import type { VariantOptions } from '../utils/variantOptions.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
@@ -167,6 +168,11 @@ export async function createProduct(input: CreateProductInput) {
       status: input.status ?? (input.productType === 'ANIMAL' ? 'DRAFT' : 'ACTIVE'),
     }),
   });
+  await appendRealtimeEvent(prisma, {
+    eventType: 'product.created', entityType: 'product', entityId: created.id,
+    userIds: [input.vendorId], roles: ['ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'], publicAudience: created.status === 'ACTIVE',
+    payload: { version: created.updated_at.toISOString() },
+  });
   scheduleSearchIndex(() => reindexProduct(productIndexDoc(created as never)));
   // Session 36 Module 3 (§18) — keep the visual-search index warm on create
   // (post-commit, best-effort, same contract as the search-index hooks).
@@ -208,6 +214,11 @@ export async function updateProduct(productId: number, vendorId: number, data: P
       ...(data.status !== undefined ? { status: data.status } : {}),
     },
   });
+  await appendRealtimeEvent(prisma, {
+    eventType: 'product.updated', entityType: 'product', entityId: updated.id,
+    userIds: [vendorId], roles: ['ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'], publicAudience: product.status === 'ACTIVE' || updated.status === 'ACTIVE',
+    payload: { version: updated.updated_at.toISOString() },
+  });
   scheduleSearchIndex(() => reindexProduct(productIndexDoc(updated as never)));
   return updated;
   });}
@@ -220,7 +231,12 @@ export async function deleteProduct(productId: number, vendorId: number) {
     if (product.vendor_id !== vendorId) {
       throw createError(403, 'FORBIDDEN', 'You can only manage your own products');
     }
-    await dbtx.product.update({ where: { id: productId }, data: { status: 'INACTIVE' } });
+    const updated = await dbtx.product.update({ where: { id: productId }, data: { status: 'INACTIVE' } });
+    await appendRealtimeEvent(dbtx, {
+      eventType: 'product.deleted', entityType: 'product', entityId: productId,
+      userIds: [vendorId], roles: ['ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'], publicAudience: product.status === 'ACTIVE',
+      payload: { version: updated.updated_at.toISOString() },
+    });
     scheduleSearchIndex(() => unindexProduct(productId));
     return { deleted: true };
   });

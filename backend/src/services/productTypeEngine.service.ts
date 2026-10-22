@@ -5,6 +5,7 @@ import { PrismaClient, ProductType, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
 import { scheduleVisualIndex } from './imageSearch.service.js';
+import { appendRealtimeEvent } from './realtimeEvent.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -150,6 +151,14 @@ export function productTypePlatformContext(): RequestContext {
   };
 }
 
+// Stable service-category slugs shared with the frontend taxonomy. Keeping this
+// allowlist server-side prevents a provider from assigning arbitrary filters.
+export const SERVICE_CATEGORY_SLUGS = [
+  'home-repairs', 'cleaning', 'beauty-wellness', 'professional-business',
+  'design-creative', 'education-coaching', 'events-photography',
+  'transport-delivery', 'other-services',
+] as const;
+
 // ---- Type-specific creation workflow field schemas (spec §1/§2) ----
 
 export const WORKFLOW_FIELDS: Record<string, WorkflowField[]> = {
@@ -193,6 +202,7 @@ export const WORKFLOW_FIELDS: Record<string, WorkflowField[]> = {
     { key: 'features', label: 'Plan features (one per line)', kind: 'list', required: false, group: 'type' },
   ],
   SERVICE: [
+    { key: 'serviceCategory', label: 'Service category', kind: 'select', options: [...SERVICE_CATEGORY_SLUGS], required: true, group: 'core', help: 'Choose the category that best matches the service you provide.' },
     { key: 'name', label: 'Service title', kind: 'text', required: true, group: 'core' },
     { key: 'description', label: 'Service description', kind: 'textarea', required: true, group: 'core' },
     { key: 'price', label: 'Price (NGN)', kind: 'number', required: true, group: 'core' },
@@ -210,6 +220,7 @@ export const WORKFLOW_FIELDS: Record<string, WorkflowField[]> = {
     { key: 'certificateEnabled', label: 'Certificate enabled', kind: 'boolean', required: false, group: 'type' },
   ],
   BOOKING: [
+    { key: 'serviceCategory', label: 'Service category', kind: 'select', options: [...SERVICE_CATEGORY_SLUGS], required: true, group: 'core', help: 'Choose the category that best matches the appointment service you provide.' },
     { key: 'name', label: 'Booking title', kind: 'text', required: true, group: 'core' },
     { key: 'description', label: 'Description', kind: 'textarea', required: true, group: 'core' },
     { key: 'price', label: 'Price (NGN)', kind: 'number', required: true, group: 'core' },
@@ -288,6 +299,7 @@ export interface TypedProductInput {
   name?: string;
   description?: string;
   price?: number;
+  serviceCategory?: string;
   images?: string[];
   videos?: string[];
   stock?: number;
@@ -372,6 +384,7 @@ export function validateTypedProduct(type: string, input: TypedProductInput): { 
       break;
     }
     case 'SERVICE': {
+      if (!SERVICE_CATEGORY_SLUGS.includes(input.serviceCategory as typeof SERVICE_CATEGORY_SLUGS[number])) err('serviceCategory: choose a valid service category');
       if (input.durationMinutes !== undefined && (!Number.isInteger(input.durationMinutes) || Number(input.durationMinutes) < 1)) err('durationMinutes: positive integer or omit');
       break;
     }
@@ -382,6 +395,7 @@ export function validateTypedProduct(type: string, input: TypedProductInput): { 
       break;
     }
     case 'BOOKING': {
+      if (!SERVICE_CATEGORY_SLUGS.includes(input.serviceCategory as typeof SERVICE_CATEGORY_SLUGS[number])) err('serviceCategory: choose a valid service category');
       const days = Array.isArray(input.workingDays) ? input.workingDays : [];
       const slots = Array.isArray(input.slots) ? input.slots : [];
       if (days.length === 0) err('workingDays: availability configuration required (spec §27)');
@@ -612,6 +626,9 @@ export async function createTypedProduct(
         price: type === 'INSTALLMENT' ? Number(input.totalPrice) : type === 'BUNDLE' ? Number(input.bundlePrice) : Number(input.price),
         currency: 'NGN',
         product_type: type as ProductType,
+        ...(type === 'SERVICE' || type === 'BOOKING'
+          ? { tags: [`service-category:${input.serviceCategory}`] }
+          : {}),
         // Animal listings must stay unpublished until the marketplace policy
         // and seller-eligibility gates have run in createAnimalListing below.
         status: type === 'ANIMAL' ? 'DRAFT' : input.publish ? 'ACTIVE' : 'DRAFT',
@@ -620,6 +637,11 @@ export async function createTypedProduct(
           ? ({ images: input.images ?? [], videos: input.videos ?? [] } as Prisma.InputJsonValue)
           : Prisma.JsonNull,
       }),
+    });
+    await appendRealtimeEvent(prisma, {
+      eventType: 'product.created', entityType: 'product', entityId: product.id,
+      userIds: [vendorId], roles: ['ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'], publicAudience: product.status === 'ACTIVE',
+      payload: { version: product.updated_at.toISOString() },
     });
     let responseProduct = product;
 

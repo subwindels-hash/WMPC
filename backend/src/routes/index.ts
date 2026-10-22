@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { authRoutes } from './auth.routes.js';
+import { realtimeRoutes } from './realtime.routes.js';
 import { userRoutes } from './user.routes.js';
 import { adminRoutes } from './admin.routes.js';
 import { apiGatewayRoutes } from './apiGateway.routes.js';
@@ -212,6 +213,7 @@ export const router = Router();
 
 // API v1 routes
 router.use('/auth', authRoutes);
+router.use('/realtime', realtimeRoutes);
 router.use('/users', userRoutes);
 router.use('/admin', adminRoutes);
 router.use('/api-gateways', apiGatewayRoutes);

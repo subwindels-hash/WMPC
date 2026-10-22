@@ -11,6 +11,7 @@ import CartSession from '@/components/cart/CartSession';
 import { applyDetectedPreferences, initCurrencyRates, loadCurrency, loadLanguage } from '@/components/sourcing-home/preferences';
 import LocalePreferences from '@/components/i18n/LocalePreferences';
 import { syncPlatformDomPreferences } from '@/lib/platformTranslations';
+import RealtimeSync from '@/components/realtime/RealtimeSync';
 
 /**
  * Session 5 — client providers wrapper.
@@ -70,6 +71,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
 
   return (
     <Provider store={store}>
+      <RealtimeSync />
       <AuthSession />
       <CartSession />
       <SiteChrome>{children}</SiteChrome>

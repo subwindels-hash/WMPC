@@ -7,6 +7,7 @@ import { AppHeader, Screen, InlineSpinner } from "../../components/ui/Layout";
 import { EmptyState, ErrorState } from "../../components/ui/EmptyState";
 import { ListSkeleton } from "../../components/ui/Loading";
 import { usePagedList } from "../../hooks/usePagedList";
+import { matchesRealtimeTypes, useRealtimeRefresh } from "../../realtime/useRealtimeRefresh";
 import { useToast } from "../../components/feedback/Toast";
 import {
   archiveNotification,
@@ -42,6 +43,7 @@ export function NotificationsScreen({ navigation }: Props) {
     [],
     { enabled: isAuthenticated },
   );
+  useRealtimeRefresh(list.refresh, matchesRealtimeTypes("notification."));
   const unread = list.items.filter((item) => !item.is_read).length;
 
   if (!isAuthenticated) {

@@ -6,6 +6,7 @@ import Link from 'next/link';
 import api from '@/lib/api';
 import { loadCustomerLocation } from '@/lib/cartStorage';
 import { appendUniqueProducts, useInfiniteScroll } from '@/hooks/useInfiniteScroll';
+import { useRealtimeRevision } from '@/hooks/useRealtimeRevision';
 import { shuffleProducts } from '@/lib/shuffleProducts';
 import { matchSampleFoodVendors } from '@/components/food/demoFoodVendors';
 import type { Product, ProductCategory } from '@/types/product.types';
@@ -46,6 +47,7 @@ export default function ProductCatalog({ vendorId }: { vendorId?: number }) {
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
+  const realtimeRevision = useRealtimeRevision('product.', 'inventory.');
   const [loadedPage, setLoadedPage] = useState(query.page);
   const [pagination, setPagination] = useState({ total: 0, totalPages: 1 });
   const [token, setToken] = useState<string | null>(null);
@@ -128,7 +130,7 @@ export default function ProductCatalog({ vendorId }: { vendorId?: number }) {
       controller.abort();
       moreControllerRef.current?.abort();
     };
-  }, [queryKey, vendorId, revision, imageMode]);
+  }, [queryKey, vendorId, revision, imageMode, realtimeRevision]);
 
   const hasMore = !imageMode && !loading && !error && loadedPage < pagination.totalPages;
 

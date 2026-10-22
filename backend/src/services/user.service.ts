@@ -5,6 +5,7 @@ import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { recordAdminAudit } from './adminAudit.service.js';
 import { authIdentityContext } from './auth.service.js';
+import { appendRealtimeEvent } from './realtimeEvent.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -124,6 +125,12 @@ export async function updateUserProfile(userId: number, input: UpdateProfileInpu
     include: {
       role: { select: { name: true } },
     },
+  });
+  await appendRealtimeEvent(prisma, {
+    eventType: updated.role.name === 'VENDOR' ? 'vendor.profile_updated' : 'user.profile_updated',
+    entityType: updated.role.name === 'VENDOR' ? 'vendor' : 'user', entityId: updated.id,
+    userIds: [updated.id], roles: ['ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'],
+    payload: { version: updated.updated_at.toISOString() },
   });
 
   return {
@@ -313,6 +320,12 @@ export async function updateUserStatus(
     data: { account_status: status },
   });
 
+  await appendRealtimeEvent(prisma, {
+    eventType: 'user.account_status_changed', entityType: 'user', entityId: userId,
+    userIds: [userId], roles: ['ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'],
+    payload: { status, version: updated.updated_at.toISOString() },
+  });
+
   // Audit log
   await prisma.auditLog.create({
     data: withTenantId({
@@ -361,9 +374,14 @@ export async function updateUserRole(
   }
 
   const oldRoleId = user.role_id;
-  await prisma.user.update({
+  const updated = await prisma.user.update({
     where: { id: userId },
     data: { role_id: role.id },
+  });
+  await appendRealtimeEvent(prisma, {
+    eventType: 'user.role_updated', entityType: 'user', entityId: userId,
+    userIds: [userId], roles: ['ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'],
+    payload: { roleName: newRoleName, version: updated.updated_at.toISOString() },
   });
 
   // Audit log

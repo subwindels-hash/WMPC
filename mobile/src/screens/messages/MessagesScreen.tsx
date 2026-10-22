@@ -18,6 +18,7 @@ import { Button } from "../../components/ui/Button";
 import { EmptyState, ErrorState } from "../../components/ui/EmptyState";
 import { ListSkeleton } from "../../components/ui/Loading";
 import { useAsync } from "../../hooks/useAsync";
+import { useRealtimeRefresh } from "../../realtime/useRealtimeRefresh";
 import { useToast } from "../../components/feedback/Toast";
 import {
   getConversationMessages,
@@ -51,6 +52,7 @@ export function MessagesScreen({ navigation }: MessagesProps) {
       skip: !isAuthenticated,
     },
   );
+  useRealtimeRefresh(refresh, (event) => event.eventType === "realtime.reconcile" || event.eventType.startsWith("message."));
   const [starting, setStarting] = useState(false);
 
   if (!isAuthenticated) {
@@ -218,6 +220,10 @@ export function ChatScreen({ navigation, route }: ChatProps) {
     () => getConversationMessages(route.params.conversationId),
     [route.params.conversationId],
   );
+  useRealtimeRefresh(refresh, (event) =>
+    event.eventType === "realtime.reconcile" ||
+    (event.eventType.startsWith("message.") && event.entityId === route.params.conversationId),
+  );
 
   useEffect(() => {
     void markConversationRead(route.params.conversationId).catch(
@@ -228,7 +234,7 @@ export function ChatScreen({ navigation, route }: ChatProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [route.params.conversationId]);
 
-  const messages = [...(data ?? []), ...local];
+  const messages = Array.from(new Map([...(data ?? []), ...local].map((message) => [message.id, message])).values());
 
   async function send() {
     const content = draft.trim();
