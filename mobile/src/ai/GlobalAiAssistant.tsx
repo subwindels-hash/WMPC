@@ -17,6 +17,10 @@ type ChatMessage = { id: string; role: 'user' | 'assistant'; text: string; produ
 const STORAGE_PREFIX = 'wmpc:ai:session:v1:';
 const STARTERS = ['Find a professional service', 'Help me compare products', 'Track my order', 'How do I book a service?'];
 
+export function shouldSuppressGlobalAiAssistant(routeName?: string): boolean {
+  return routeName === 'Cart' || routeName === 'Checkout';
+}
+
 function pageContext() {
   const route = rootNavigationRef.getCurrentRoute();
   const id = Number((route?.params as { id?: number } | undefined)?.id);
@@ -56,6 +60,9 @@ function extractAgentResults(agent: any) {
 }
 
 export function GlobalAiAssistant() {
+  const [currentRouteName, setCurrentRouteName] = useState<string | undefined>(() =>
+    rootNavigationRef.isReady() ? rootNavigationRef.getCurrentRoute()?.name : undefined,
+  );
   const isAuthenticated = useAppSelector((state) => state.auth.isAuthenticated);
   const userId = useAppSelector((state) => state.auth.user?.id);
   const [open, setOpen] = useState(false);
@@ -95,6 +102,13 @@ export function GlobalAiAssistant() {
     setOffline(false);
   }, [userId, isAuthenticated]);
   useEffect(() => { if (open) void restoreConversation(); }, [open, restoreConversation]);
+  useEffect(() => {
+    const updateRoute = () => {
+      if (rootNavigationRef.isReady()) setCurrentRouteName(rootNavigationRef.getCurrentRoute()?.name);
+    };
+    updateRoute();
+    return rootNavigationRef.addListener('state', updateRoute);
+  }, []);
 
   async function ensureSession(): Promise<number | null> {
     if (sessionId.current) return sessionId.current;
@@ -175,6 +189,10 @@ export function GlobalAiAssistant() {
     else if (kind === 'order') rootNavigationRef.navigate('OrderDetail', { id });
     else rootNavigationRef.navigate('Product', { id });
   }
+
+  // The assistant remains available everywhere else, but cart and checkout
+  // controls take precedence on these focused transaction routes.
+  if (shouldSuppressGlobalAiAssistant(currentRouteName)) return null;
 
   return (
     <>

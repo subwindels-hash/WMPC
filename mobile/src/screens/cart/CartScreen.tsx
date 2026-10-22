@@ -107,7 +107,7 @@ export function CartScreen({ navigation }: Props) {
       <ScrollView
         contentContainerStyle={{
           padding: spacing.lg,
-          paddingBottom: 140,
+          paddingBottom: 140 + insets.bottom,
           gap: spacing.lg,
         }}
       >
