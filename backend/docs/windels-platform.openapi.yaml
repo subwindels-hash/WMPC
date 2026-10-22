@@ -52,6 +52,8 @@ tags:
     description: Operations mounted at /api/v1/agent-marketplace
   - name: Ai Agent Os
     description: Operations mounted at /api/v1/ai-agents
+  - name: Ai Assistant
+    description: Operations mounted at /api/v1/ai/assistant
   - name: Ai Audit Log
     description: Operations mounted at /api/v1/ai-audit-logs
   - name: Ai Community Assistant
@@ -364,6 +366,8 @@ tags:
     description: Operations mounted at /api/v1/products
   - name: Product Type Engine
     description: Operations mounted at /api/v1/product-types
+  - name: Professional Service
+    description: Operations mounted at /api/v1/professional-services
   - name: Promotion
     description: Operations mounted at /api/v1/promotions
   - name: Realtime
@@ -4056,6 +4060,164 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai/assistant/health:
+    get:
+      operationId: aiAssistant_health
+      summary: Health
+      tags: [Ai Assistant]
+      description: Handled by aiAssistant.controller.health
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai/assistant/history:
+    delete:
+      operationId: aiAssistant_clearHistory
+      summary: Clear history
+      tags: [Ai Assistant]
+      description: Handled by aiAssistant.controller.clearHistory
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai/assistant/public/turn:
+    post:
+      operationId: aiAssistant_publicTurn
+      summary: Public turn
+      tags: [Ai Assistant]
+      description: Handled by aiAssistant.controller.publicTurn
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai/assistant/retention/purge:
+    post:
+      operationId: aiAssistant_retentionPurge
+      summary: Retention purge
+      tags: [Ai Assistant]
+      description: Handled by aiAssistant.controller.retentionPurge
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai/assistant/sessions:
+    get:
+      operationId: aiAssistant_sessions
+      summary: Sessions
+      tags: [Ai Assistant]
+      description: Handled by aiAssistant.controller.sessions
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai/assistant/sessions/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: aiAssistant_sessionHistory
+      summary: Session history
+      tags: [Ai Assistant]
+      description: Handled by aiAssistant.controller.sessionHistory
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai/assistant/sessions/{id}/messages/{messageId}/confirm:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+      - name: messageId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: aiAssistant_confirm
+      summary: Confirm
+      tags: [Ai Assistant]
+      description: Handled by aiAssistant.controller.confirm
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai/assistant/turn:
+    post:
+      operationId: aiAssistant_turn
+      summary: Turn
+      tags: [Ai Assistant]
+      description: Handled by aiAssistant.controller.turn
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/aml-monitoring:
     post:
@@ -28477,6 +28639,206 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/professional-services/bookings:
+    get:
+      operationId: professionalService_bookings
+      summary: Bookings
+      tags: [Professional Service]
+      description: Handled by professionalService.controller.bookings
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/professional-services/listings:
+    post:
+      operationId: professionalService_createListing
+      summary: Create listing
+      tags: [Professional Service]
+      description: Handled by professionalService.controller.createListing
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/professional-services/listings/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: professionalService_getListing
+      summary: Get listing
+      tags: [Professional Service]
+      description: Handled by professionalService.controller.getListing
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    patch:
+      operationId: professionalService_updateListing
+      summary: Update listing
+      tags: [Professional Service]
+      description: Handled by professionalService.controller.updateListing
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/professional-services/listings/{id}/availability:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: professionalService_availability
+      summary: Availability
+      tags: [Professional Service]
+      description: Handled by professionalService.controller.availability
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/professional-services/listings/{id}/book:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: professionalService_book
+      summary: Book
+      tags: [Professional Service]
+      description: Handled by professionalService.controller.book
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/professional-services/profile:
+    get:
+      operationId: professionalService_getMyProfile
+      summary: Get my profile
+      tags: [Professional Service]
+      description: Handled by professionalService.controller.getMyProfile
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    put:
+      operationId: professionalService_upsertProfile
+      summary: Upsert profile
+      tags: [Professional Service]
+      description: Handled by professionalService.controller.upsertProfile
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/professional-services/profiles/{userId}:
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: professionalService_getProfile
+      summary: Get profile
+      tags: [Professional Service]
+      description: Handled by professionalService.controller.getProfile
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/professional-services/reindex:
+    post:
+      operationId: professionalService_reindex
+      summary: Reindex
+      tags: [Professional Service]
+      description: Handled by professionalService.controller.reindex
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/promotions:
     get:

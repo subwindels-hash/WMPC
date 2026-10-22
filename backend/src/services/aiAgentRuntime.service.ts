@@ -4,12 +4,26 @@ import { createError } from '../middleware/errorHandler.js';
 import { getServiceContext, withTenantContext, withTenantId } from '../config/database.js';
 import { getAiInferenceProvider, AiRuntimeUnavailableError, type AiInferenceProvider } from './aiInference.service.js';
 import { triggerWorkflow } from './workflow.service.js';
+import { searchDiscovery, relatedServiceBookings } from './discovery.service.js';
+import { detectDiscoveryIntent } from './discoveryIntent.js';
+import { compareServicePrices } from './discoveryIntent.js';
+import { bookServiceListing, listProviderBookings, createServiceListing } from './professionalService.service.js';
+import { getWallet } from './wallet.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
 export type AgentRole = 'CUSTOMER' | 'VENDOR' | 'ADMIN' | 'SUPER_ADMIN';
 export interface AgentActor { userId: number; role: AgentRole; }
 export type Risk = 'READ' | 'WRITE' | 'IRREVERSIBLE';
+/**
+ * Platform-wide assistant permission ladder (Session 40 §3).
+ *  READ      — read authorized data
+ *  RECOMMEND — rank/compare authorized data (still read-only)
+ *  PREPARE   — assemble a draft/action that has NO business effect yet
+ *  EXECUTE   — perform a business write, only after explicit user confirmation
+ *  ESCALATE  — hand the request to a human/support path
+ */
+export type PermissionTier = 'READ' | 'RECOMMEND' | 'PREPARE' | 'EXECUTE' | 'ESCALATE';
 
 export interface AgentTool {
   name: string;
@@ -17,6 +31,8 @@ export interface AgentTool {
   roles: AgentRole[];
   risk: Risk;
   approvalRequired: boolean;
+  /** Permission ladder tier. Defaults to READ for read tools, EXECUTE for approved writes. */
+  permissionTier?: PermissionTier;
   execute: (args: Record<string, unknown>, actor: AgentActor, db: Prisma.TransactionClient) => Promise<unknown>;
 }
 
@@ -219,6 +235,127 @@ export const WMPC_AGENT_TOOLS: AgentTool[] = [
       return { sessionKey, status: session?.status ?? 'NOT_FOUND', aiMayReply: (session?.status ?? 'OPEN') === 'OPEN' };
     },
   },
+  /* ------------------- Session 40 — professional services ------------------- */
+  {
+    name: 'services.search', description: 'Search published professional services and service providers (skills, location, price, availability)', roles: ALL_ROLES, risk: 'READ', approvalRequired: false, permissionTier: 'READ',
+    async execute(args, _actor, _db) {
+      const result = await searchDiscovery({
+        q: String(args.query ?? args.q ?? '').slice(0, 200) || undefined,
+        entityTypes: ['SERVICE', 'PROVIDER'],
+        city: args.city ? String(args.city).slice(0, 100) : undefined,
+        maxPrice: Number.isFinite(Number(args.maxPrice)) ? Number(args.maxPrice) : undefined,
+        availability: ['today', 'tomorrow', 'weekend', 'week', 'any'].includes(String(args.availability)) ? args.availability as 'today' | 'tomorrow' | 'weekend' | 'week' | 'any' : undefined,
+        limit: 12,
+      });
+      const compact = result.items.map((item) => ({
+        entityType: item.entityType,
+        id: item.id,
+        title: item.title,
+        subtitle: item.subtitle,
+        url: item.url,
+        provider: item.vendorName,
+        price: item.price,
+        priceUnit: item.priceUnit,
+        currency: item.currency,
+        rating: item.rating,
+        ratingCount: item.ratingCount,
+        verified: item.verified,
+        skills: (item.skills ?? []).slice(0, 8),
+        city: item.location?.city ?? null,
+        state: item.location?.state ?? null,
+        nextAvailable: item.nextAvailable,
+        deliveryModes: item.deliveryModes ?? [],
+        providerKind: item.providerKind ?? null,
+        bookingUrl: item.bookingUrl,
+        matchedOn: item.matchedOn,
+      }));
+      return { intent: result.intent, groups: { services: result.groups.services.total, providers: result.groups.providers.total }, services: compact.filter((row) => row.entityType === 'SERVICE'), providers: compact.filter((row) => row.entityType === 'PROVIDER'), facets: result.facets };
+    },
+  },
+  {
+    name: 'services.compare', description: 'Compare authorised service package prices and availability', roles: ALL_ROLES, risk: 'READ', approvalRequired: false, permissionTier: 'RECOMMEND',
+    async execute(args, _actor, _db) {
+      const result = await searchDiscovery({ q: String(args.query ?? '').slice(0, 200) || undefined, entityTypes: ['SERVICE', 'PRODUCT'], limit: 12 });
+      return { query: String(args.query ?? ''), rows: compareServicePrices(result.items), currency: result.items[0]?.currency ?? 'NGN', ranking: result.meta.ranking };
+    },
+  },
+  {
+    name: 'bookings.list', description: 'List the caller’s own service bookings (customer) or incoming bookings (provider)', roles: ALL_ROLES, risk: 'READ', approvalRequired: false, permissionTier: 'READ',
+    async execute(_args, actor, _db) {
+      if (actor.role === 'CUSTOMER') return relatedServiceBookings(actor.userId, 'CUSTOMER', 10);
+      if (actor.role === 'VENDOR') {
+        const rows = await listProviderBookings(actor.userId, 'VENDOR');
+        return rows.slice(0, 10);
+      }
+      return { scope: 'ADMIN', note: 'Booking lists are private to the customer and provider; use the support console for a specific case.' };
+    },
+  },
+  {
+    name: 'account.summary', description: 'Read the caller’s own account summary (orders, bookings, wallet balance). Never changes any value.', roles: ALL_ROLES, risk: 'READ', approvalRequired: false, permissionTier: 'READ',
+    async execute(_args, actor, db) {
+      const [orders, bookings, wallet] = await Promise.all([
+        db.order.count({ where: actor.role === 'VENDOR' ? { vendor_id: actor.userId } : { customer_id: actor.userId } }),
+        db.appointment.count({ where: actor.role === 'VENDOR' ? { vendor_id: actor.userId } : { customer_id: actor.userId } }),
+        getWallet(actor.userId).catch(() => null),
+      ]);
+      return {
+        role: actor.role,
+        orders,
+        bookings,
+        wallet: wallet ? { balance: String(wallet.balance ?? '0.00'), pending: String(wallet.pendingBalance ?? '0.00'), currency: wallet.currency, isFrozen: Boolean(wallet.isFrozen) } : null,
+        walletNote: wallet ? 'Balance is read from the wallet ledger and is read-only for the assistant.' : 'Wallet details unavailable for this account.',
+      };
+    },
+  },
+  {
+    name: 'service.booking_prepare', description: 'Prepare (and, after explicit confirmation, execute) a professional-service booking', roles: ['CUSTOMER', 'ADMIN', 'SUPER_ADMIN'], risk: 'WRITE', approvalRequired: true, permissionTier: 'EXECUTE',
+    async execute(args, actor, _db) {
+      const productId = Number(args.productId);
+      const slotStart = typeof args.slotStart === 'string' ? new Date(args.slotStart) : null;
+      if (!Number.isInteger(productId) || productId <= 0 || !slotStart || Number.isNaN(slotStart.getTime())) {
+        // Nothing is written: the assistant must show the customer real slots first.
+        const result = await searchDiscovery({ q: String(args.query ?? '').slice(0, 200) || undefined, entityTypes: ['SERVICE'], limit: 6 });
+        return {
+          status: 'NEEDS_INPUT',
+          message: 'Choose one of the listed services and an available slot to prepare the booking.',
+          candidates: result.items.map((item) => ({ id: item.id, title: item.title, price: item.price, currency: item.currency, priceUnit: item.priceUnit, nextAvailable: item.nextAvailable, url: item.url })),
+        };
+      }
+      // Reached only after the user approved this prepared action.
+      const booking = await bookServiceListing({ customerId: actor.userId, productId, slotStart, notes: typeof args.notes === 'string' ? args.notes : undefined, confirmed: true });
+      return { status: 'BOOKED', booking };
+    },
+  },
+  {
+    name: 'service.listing_prepare', description: 'Create a DRAFT professional-service listing from provider details (requires confirmation)', roles: STAFF_ROLES, risk: 'WRITE', approvalRequired: true, permissionTier: 'EXECUTE',
+    async execute(args, actor, _db) {
+      const listing = await createServiceListing(actor.userId, {
+        name: String(args.name ?? '').slice(0, 160),
+        headline: args.headline ? String(args.headline).slice(0, 160) : null,
+        description: args.description ? String(args.description).slice(0, 8000) : null,
+        price: Number(args.price ?? 0),
+        serviceCategory: String(args.serviceCategory ?? 'other-services'),
+        skills: Array.isArray(args.skills) ? args.skills.map(String).slice(0, 20) : undefined,
+        pricingUnit: ['HOUR', 'DAY', 'WEEK', 'PROJECT', 'SESSION'].includes(String(args.pricingUnit)) ? args.pricingUnit as 'HOUR' | 'DAY' | 'WEEK' | 'PROJECT' | 'SESSION' : 'PROJECT',
+        deliveryMode: ['REMOTE', 'ONSITE', 'HYBRID'].includes(String(args.deliveryMode)) ? args.deliveryMode as 'REMOTE' | 'ONSITE' | 'HYBRID' : 'REMOTE',
+        cityName: args.cityName ? String(args.cityName).slice(0, 100) : null,
+        status: 'DRAFT',
+      });
+      return { status: 'DRAFT_CREATED', listing };
+    },
+  },
+  {
+    name: 'support.escalate', description: 'Escalate to a human support agent with the conversation context', roles: ALL_ROLES, risk: 'READ', approvalRequired: false, permissionTier: 'ESCALATE',
+    async execute(args, actor) {
+      return {
+        status: 'ESCALATED',
+        reference: `ESC-${actor.userId}-${Date.now().toString(36).toUpperCase()}`,
+        reason: String(args.reason ?? 'Customer requested human support').slice(0, 500),
+        supportUrl: '/support',
+        note: 'A support ticket reference is issued here; no account, wallet or order value was changed.',
+      };
+    },
+  },
   {
     name: 'campaign.consent_status', description: 'Read a recipient marketing consent before any campaign draft', roles: ADMIN_ROLES, risk: 'READ', approvalRequired: false,
     async execute(args, _actor, db) {
@@ -243,6 +380,8 @@ export function planAgentRequest(message: string): AgentPlan {
   const text = message.toLowerCase();
   const quoted = message.match(/["“]([^"”]+)["”]/)?.[1];
   let intent = 'answer_question'; let confidence = 0.62; const steps: AgentPlan['steps'] = [];
+  const detection = detectDiscoveryIntent(message);
+  const discoveryIntent = detection;
   if (/(create|add|publish).*(listing|product)/.test(text)) {
     intent = 'create_listing'; confidence = 0.9;
     const price = Number(message.match(/(?:₦|ngn|price\s*)\s*([\d,.]+)/i)?.[1]?.replace(/,/g, ''));
@@ -260,6 +399,31 @@ export function planAgentRequest(message: string): AgentPlan {
     intent = 'trigger_workflow'; confidence = 0.8; steps.push({ tool: 'workflow.trigger', args: { trigger: 'MANUAL', context: { request: message } } });
   } else if (/(specialist|delegate|fraud agent|support agent)/.test(text)) {
     intent = 'delegate_agent'; confidence = 0.78; steps.push({ tool: 'agent.delegate', args: { agentType: /fraud/.test(text) ? 'fraud' : 'customer_support', task: { request: message } } });
+  } else if (/(talk to (a )?human|speak to (a )?(human|support|agent)|escalate|complain|human support)/.test(text)) {
+    intent = 'escalate_support'; confidence = 0.86;
+    steps.push({ tool: 'support.escalate', args: { reason: message } });
+  } else if (/(my|upcoming).*(bookings?|appointments?|sessions?)/.test(text) || /(bookings?|appointments?)\s+(for|this)\b/.test(text)) {
+    intent = 'list_bookings'; confidence = 0.84;
+    steps.push({ tool: 'bookings.list', args: {} });
+  } else if (/(my|account|wallet).*(account|balance|summary|status|orders?)/.test(text) && !/(order\s*#|track)/.test(text)) {
+    intent = 'account_summary'; confidence = 0.8;
+    steps.push({ tool: 'account.summary', args: {} });
+  } else if (discoveryIntent.intent === 'SERVICE' && detection.wantsBooking) {
+    intent = 'prepare_service_booking'; confidence = 0.85;
+    const cleanedQuery = quoted ?? message.replace(/\b(book|booking|appointment|schedule|reserve|consultation|consult|service|services|me|a|an|the|for|in|near)\b/gi, ' ').trim();
+    steps.push({ tool: 'services.search', args: { query: cleanedQuery || message } });
+    steps.push({ tool: 'service.booking_prepare', args: { query: cleanedQuery || message, requestedFor: message } });
+  } else if (discoveryIntent.wantsComparison && /(service|services|package|designer|developer|plumber|photographer|cleaner|repair|tutor|price)/.test(text)) {
+    intent = 'compare_service_prices'; confidence = 0.82;
+    const cleanedQuery = quoted ?? message.replace(/\b(compare|comparison|prices?|price list|cost|how much|service|services|me|the|a|an)\b/gi, ' ').trim();
+    steps.push({ tool: 'services.compare', args: { query: cleanedQuery || message } });
+  } else if (discoveryIntent.intent === 'SERVICE' || (discoveryIntent.intent === 'MIXED' && /\b(service|services|hire|hiring|professional|freelancer|plumber|electrician|designer|developer|photographer|cleaner|cleaning|repair|technician|tutor|lawyer|accountant|caterer|makeup|barber|mechanic|consultant)\b/.test(text))) {
+    intent = 'search_services'; confidence = 0.82;
+    const cleanedQuery = quoted ?? message.replace(/\b(find|search|show|hire|hiring|services?|providers?|professionals?|vendors?|in|near|me|for|a|an|the)\b/gi, ' ').trim();
+    steps.push({ tool: 'services.search', args: { query: cleanedQuery || message } });
+    if (/(vendor|vendors|provider|providers|business|businesses|agency|agencies|freelancer|freelancers)/.test(text)) {
+      steps.push({ tool: 'vendors.search', args: { query: cleanedQuery || message } });
+    }
   } else if (/(find|search|show|buy|product|listing)/.test(text)) {
     const cleanedQuery = quoted ?? message.replace(/\b(find|search|show|buy|products?|listings?|vendors?|suppliers?|stores?|sellers?|shops?|pages?|me|for)\b/gi, ' ').trim();
     intent = 'search_catalog'; confidence = 0.79; steps.push({ tool: 'catalog.search', args: { query: cleanedQuery } });
@@ -326,8 +490,8 @@ function systemPrompt(actor: AgentActor, contextType: string): string {
   return `You are the native WMPC AI Agent in context ${contextType}. The caller role is ${actor.role}. Answer only from the supplied authorized WMPC tool results and conversation. Never invent records or claim an unexecuted action completed. Clearly identify pending approvals and failures. Be concise and useful.`;
 }
 
-export async function runAgentTurn(input: { message: string; contextType: string; actor: AgentActor; history?: Array<{ role: 'user' | 'assistant'; content: string }>; inference?: AiInferenceProvider; executePlanFn?: typeof executePlan; }) {
-  const plan = planAgentRequest(input.message);
+export async function runAgentTurn(input: { message: string; contextType: string; actor: AgentActor; history?: Array<{ role: 'user' | 'assistant'; content: string }>; inference?: AiInferenceProvider; executePlanFn?: typeof executePlan; planOverride?: AgentPlan; }) {
+  const plan = input.planOverride ?? planAgentRequest(input.message);
   const toolResults = await (input.executePlanFn ?? executePlan)(plan, input.actor, false);
   const pendingApproval = toolResults.some(result => result.status === 'AWAITING_APPROVAL');
   const provider = input.inference ?? getAiInferenceProvider();

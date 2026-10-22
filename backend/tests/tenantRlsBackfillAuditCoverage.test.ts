@@ -46,6 +46,8 @@ const NAMED_AUDIT_FILES = [
   'tenant-rls-gift-card-trading-backfill-audit.sql',
   // Session 39 — real-time web/mobile synchronization (transactional outbox)
   'tenant-rls-realtime-platform-sync-backfill-audit.sql',
+  // Session 40 — professional services discovery (provider profiles)
+  'tenant-rls-professional-services-backfill-audit.sql',
 ];
 const BATCH_AUDIT_FILE = 'tenant-rls-batch-backfill-audit.sql';
 

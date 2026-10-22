@@ -758,6 +758,38 @@ public sealed class WmpcOperations
     public Task<object?> AiWorkforceSummarizeTask(string id, object? body) =>
         _client.Request("POST", "/api/v1/ai-workforce/tasks/{id}/summarize", new Dictionary<string, object?> { ["id"] = id }, body: body);
 
+    /// <summary>GET /api/v1/ai/assistant/health · operationId: aiAssistant_health · public endpoint (no bearer token required)</summary>
+    public Task<object?> AiAssistantHealth() =>
+        _client.Request("GET", "/api/v1/ai/assistant/health");
+
+    /// <summary>DELETE /api/v1/ai/assistant/history · operationId: aiAssistant_clearHistory · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiAssistantClearHistory() =>
+        _client.Request("DELETE", "/api/v1/ai/assistant/history");
+
+    /// <summary>POST /api/v1/ai/assistant/public/turn · operationId: aiAssistant_publicTurn · public endpoint (no bearer token required)</summary>
+    public Task<object?> AiAssistantPublicTurn(object? body) =>
+        _client.Request("POST", "/api/v1/ai/assistant/public/turn", body: body);
+
+    /// <summary>POST /api/v1/ai/assistant/retention/purge · operationId: aiAssistant_retentionPurge · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiAssistantRetentionPurge(object? body) =>
+        _client.Request("POST", "/api/v1/ai/assistant/retention/purge", body: body);
+
+    /// <summary>GET /api/v1/ai/assistant/sessions · operationId: aiAssistant_sessions · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiAssistantSessions() =>
+        _client.Request("GET", "/api/v1/ai/assistant/sessions");
+
+    /// <summary>GET /api/v1/ai/assistant/sessions/{id} · operationId: aiAssistant_sessionHistory · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiAssistantSessionHistory(string id) =>
+        _client.Request("GET", "/api/v1/ai/assistant/sessions/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/ai/assistant/sessions/{id}/messages/{messageId}/confirm · operationId: aiAssistant_confirm · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiAssistantConfirm(string id, string messageId, object? body) =>
+        _client.Request("POST", "/api/v1/ai/assistant/sessions/{id}/messages/{messageId}/confirm", new Dictionary<string, object?> { ["id"] = id, ["messageId"] = messageId }, body: body);
+
+    /// <summary>POST /api/v1/ai/assistant/turn · operationId: aiAssistant_turn · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiAssistantTurn(object? body) =>
+        _client.Request("POST", "/api/v1/ai/assistant/turn", body: body);
+
     /// <summary>GET /api/v1/aml-monitoring · operationId: amlTransactionMonitoring_get_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> AmlTransactionMonitoringGet() =>
         _client.Request("GET", "/api/v1/aml-monitoring");
@@ -5713,6 +5745,46 @@ public sealed class WmpcOperations
     /// <summary>POST /api/v1/products/media-upload · operationId: product_uploadProductMedia · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> ProductUploadProductMedia(object? body) =>
         _client.Request("POST", "/api/v1/products/media-upload", body: body);
+
+    /// <summary>GET /api/v1/professional-services/bookings · operationId: professionalService_bookings · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ProfessionalServiceBookings() =>
+        _client.Request("GET", "/api/v1/professional-services/bookings");
+
+    /// <summary>POST /api/v1/professional-services/listings · operationId: professionalService_createListing · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ProfessionalServiceCreateListing(object? body) =>
+        _client.Request("POST", "/api/v1/professional-services/listings", body: body);
+
+    /// <summary>GET /api/v1/professional-services/listings/{id} · operationId: professionalService_getListing · public endpoint (no bearer token required)</summary>
+    public Task<object?> ProfessionalServiceGetListing(string id) =>
+        _client.Request("GET", "/api/v1/professional-services/listings/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>PATCH /api/v1/professional-services/listings/{id} · operationId: professionalService_updateListing · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ProfessionalServiceUpdateListing(string id, object? body) =>
+        _client.Request("PATCH", "/api/v1/professional-services/listings/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/professional-services/listings/{id}/availability · operationId: professionalService_availability · public endpoint (no bearer token required)</summary>
+    public Task<object?> ProfessionalServiceAvailability(string id) =>
+        _client.Request("GET", "/api/v1/professional-services/listings/{id}/availability", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/professional-services/listings/{id}/book · operationId: professionalService_book · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ProfessionalServiceBook(string id, object? body) =>
+        _client.Request("POST", "/api/v1/professional-services/listings/{id}/book", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/professional-services/profile · operationId: professionalService_getMyProfile · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ProfessionalServiceGetMyProfile() =>
+        _client.Request("GET", "/api/v1/professional-services/profile");
+
+    /// <summary>PUT /api/v1/professional-services/profile · operationId: professionalService_upsertProfile · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ProfessionalServiceUpsertProfile(object? body) =>
+        _client.Request("PUT", "/api/v1/professional-services/profile", body: body);
+
+    /// <summary>GET /api/v1/professional-services/profiles/{userId} · operationId: professionalService_getProfile · public endpoint (no bearer token required)</summary>
+    public Task<object?> ProfessionalServiceGetProfile(string userId) =>
+        _client.Request("GET", "/api/v1/professional-services/profiles/{userId}", new Dictionary<string, object?> { ["userId"] = userId });
+
+    /// <summary>POST /api/v1/professional-services/reindex · operationId: professionalService_reindex · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ProfessionalServiceReindex(object? body) =>
+        _client.Request("POST", "/api/v1/professional-services/reindex", body: body);
 
     /// <summary>GET /api/v1/promotions · operationId: promotion_listPromotions · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> PromotionListPromotions() =>

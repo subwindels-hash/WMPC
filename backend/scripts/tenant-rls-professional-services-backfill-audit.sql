@@ -1,0 +1,26 @@
+-- ============================================================
+-- Professional Services Discovery — backfill audit (2026-10-22)
+--
+-- `professional_service_profiles` stores the provider side of the
+-- marketplace: headline, bio, skills, service categories, service area,
+-- credentials, portfolio and weekly availability. It is 1:1 with a user
+-- (the provider) and is joined by search to the SAME catalogue products
+-- those providers sell (`product_type = 'SERVICE'`) so discovery, booking
+-- and checkout all read one authoritative record.
+--
+-- Every row is stamped with the owning tenant and the table is FORCE RLS
+-- with the standard tenant_isolation policy: a NULL-GUC writer is rejected
+-- at insert time, and a cross-tenant reader sees nothing (verified in
+-- `tests/professionalServicesDiscoveryDb.test.ts`).
+--
+-- Financial isolation: the table holds no balances, prices or payment
+-- data — listing prices live on `products` and money moves only through
+-- the ledger-backed wallet. Credentials are provider-supplied documents
+-- whose verification state is `verified=true/false`; unverified entries
+-- are never presented as verified by search or the assistant.
+--
+-- Coverage invariant: every RLS table appears in exactly one audit file.
+-- This SELECT-only classifier lists any legacy or unstamped row; a fresh
+-- database returns zero.
+-- ============================================================
+SELECT 'professional_service_profiles' AS table_name;

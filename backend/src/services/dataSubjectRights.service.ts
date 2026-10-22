@@ -136,7 +136,10 @@ const GROUPS: GroupSpec[] = [
     exportable: true,
     basis:
       'The root identity. Anonymised rather than deleted so the financial records retained above keep referential integrity; the natural person is no longer identifiable from them.',
-    tables: ['developer_accounts', 'drivers', 'suppliers', 'users', 'vendor_profiles'],
+    // Session 40: a provider's professional profile IS their public identity
+    // (headline, skills, credentials, portfolio) and published listings/reviews
+    // reference it, so erase -> anonymise for the same reason as users/vendors.
+    tables: ['developer_accounts', 'drivers', 'professional_service_profiles', 'suppliers', 'users', 'vendor_profiles'],
   },
   {
     // Everything else: ordinary personal data with no retention duty.

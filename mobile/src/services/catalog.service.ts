@@ -8,6 +8,9 @@
 import api, { getData, postData } from "../api/client";
 import type {
   CatalogQuery,
+  DiscoveryGroups,
+  DiscoveryItem,
+  RelatedBooking,
   CatalogVendorMatch,
   HomeAnnouncement,
   HomeLiveStream,
@@ -49,6 +52,13 @@ export type { CatalogVendorMatch } from "../types";
 
 export interface CatalogResult {
   products: Product[];
+  /** Labelled mixed groups from the SAME /search response (never a second call). */
+  services: DiscoveryItem[];
+  providers: DiscoveryItem[];
+  servicesTotal: number;
+  providersTotal: number;
+  relatedBookings: RelatedBooking[];
+  correctedQuery: string | null;
   pagination: {
     page: number;
     limit: number;
@@ -108,8 +118,24 @@ export async function searchCatalog(
         label: v.label ?? v.name ?? "WMPC vendor",
       }))
     : [];
+  const groups = res.data?.meta?.groups as DiscoveryGroups | undefined;
+  const rows = (value: unknown): DiscoveryItem[] =>
+    Array.isArray((value as { items?: unknown })?.items)
+      ? ((value as { items: DiscoveryItem[] }).items)
+      : [];
   return {
     products,
+    services: rows(groups?.services),
+    providers: rows(groups?.providers),
+    servicesTotal: Number(groups?.services?.total ?? 0),
+    providersTotal: Number(groups?.providers?.total ?? 0),
+    relatedBookings: Array.isArray(res.data?.meta?.relatedBookings)
+      ? (res.data.meta.relatedBookings as RelatedBooking[])
+      : [],
+    correctedQuery:
+      typeof res.data?.meta?.correctedQuery === "string"
+        ? res.data.meta.correctedQuery
+        : null,
     pagination,
     vendors,
     searchTrackingToken: res.data?.meta?.searchTrackingToken ?? null,

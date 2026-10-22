@@ -106,7 +106,7 @@ export default function SearchBar() {
           value={q}
           onChange={(e) => { setQ(e.target.value); setOpen(true); }}
           onFocus={() => setOpen(true)}
-          placeholder="Search products, categories, tags…"
+          placeholder="Search products, services, vendors…"
           className="flex-1 bg-transparent text-sm focus:outline-none"
         />
         <button type="button" onClick={toggleVoice} className={`text-sm ${listening ? 'text-rose-500 animate-pulse' : 'text-gray-400 hover:text-gray-600'}`} title="Voice search">

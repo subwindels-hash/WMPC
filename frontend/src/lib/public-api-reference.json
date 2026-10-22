@@ -3780,7 +3780,9 @@
                 "price_asc",
                 "price_desc",
                 "rating",
-                "newest"
+                "newest",
+                "distance",
+                "availability"
               ]
             },
             "description": "See schema constraints for sort."
@@ -3889,6 +3891,106 @@
               "maxLength": 100
             },
             "description": "See schema constraints for city."
+          },
+          {
+            "name": "productType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "description": "See schema constraints for productType."
+          },
+          {
+            "name": "serviceCategory",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 60
+            },
+            "description": "See schema constraints for serviceCategory."
+          },
+          {
+            "name": "minRating",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 5
+            },
+            "description": "See schema constraints for minRating."
+          },
+          {
+            "name": "verifiedOnly",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1",
+                "true",
+                "false"
+              ]
+            },
+            "description": "See schema constraints for verifiedOnly."
+          },
+          {
+            "name": "availability",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "today",
+                "tomorrow",
+                "weekend",
+                "week",
+                "any"
+              ]
+            },
+            "description": "See schema constraints for availability."
+          },
+          {
+            "name": "deliveryMode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "REMOTE",
+                "ONSITE",
+                "HYBRID"
+              ]
+            },
+            "description": "See schema constraints for deliveryMode."
+          },
+          {
+            "name": "providerKind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "FREELANCER",
+                "BUSINESS",
+                "AGENCY"
+              ]
+            },
+            "description": "See schema constraints for providerKind."
+          },
+          {
+            "name": "entityTypes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "description": "See schema constraints for entityTypes."
           }
         ],
         "responses": {

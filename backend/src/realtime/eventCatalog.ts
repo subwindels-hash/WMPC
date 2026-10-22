@@ -30,10 +30,15 @@ export const REALTIME_EVENTS = [
   'user.role_updated',
   'user.suspended',
   'service.listing_created',
+  'service.listing_updated',
+  'service.listing_paused',
+  'service.profile_updated',
   'message.created',
   'support.updated',
   'subscription.updated',
+  'booking.created',
   'booking.updated',
+  'booking.cancelled',
   'cart.updated',
 ] as const;
 
@@ -50,6 +55,10 @@ const ALIASES: Record<string, RealtimeEventType> = {
   'feature.toggled': 'feature.updated',
   'role.updated': 'user.role_updated',
   'service.created': 'service.listing_created',
+  'service.updated': 'service.listing_updated',
+  'service.paused': 'service.listing_paused',
+  'provider.profile_updated': 'service.profile_updated',
+  'booking.confirmed': 'booking.created',
 };
 
 export function normalizeEventType(type: string): RealtimeEventType | null {
@@ -237,6 +246,11 @@ export function defaultAudience(type: RealtimeEventType): Audience {
     return { scope: 'PUBLIC', topics: ['catalog'] };
   }
   if (type === 'service.listing_created') return { scope: 'PUBLIC', topics: ['catalog', 'services'] };
+  if (type === 'service.listing_updated' || type === 'service.listing_paused') return { scope: 'PUBLIC', topics: ['catalog', 'services'] };
+  if (type === 'service.profile_updated') return { scope: 'PUBLIC', topics: ['services', 'vendors'] };
+  // Bookings are private to the two parties; producers target the customer
+  // (USER) and the vendor (VENDOR) with separate events.
+  if (type === 'booking.created' || type === 'booking.cancelled') return { scope: 'USER', userIds: [] };
   if (type === 'announcement.published') return { scope: 'PUBLIC', topics: ['content'] };
   if (type === 'settings.updated' || type === 'feature.updated') {
     return { scope: 'PUBLIC', topics: ['platform'] };

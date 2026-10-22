@@ -101,6 +101,7 @@ describe('tenant RLS migration integrity', () => {
     // New additive product modules include the five auction tables and the
     // eleven third-party gift-card trading/payout tables.
     // + 1 realtime_events (session 39, transactional outbox)
-    expect(tenantBoundTables.size).toBe(718); // 706 before Session 38 + 11 + 1
+    // + 1 professional_service_profiles (session 40, service discovery)
+    expect(tenantBoundTables.size).toBe(719); // 706 before Session 38 + 11 + 1 + 1
   });
 });

@@ -26,7 +26,7 @@ import {
 } from "../../services/catalog.service";
 import { colors, radius, spacing, typography } from "../../theme/tokens";
 import type { RootStackParamList } from "../../navigation/types";
-import type { CatalogVendorMatch, Product } from "../../types";
+import type { CatalogVendorMatch, DiscoveryItem, Product } from "../../types";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Search">;
 
@@ -43,6 +43,9 @@ export function SearchScreen({ navigation, route }: Props) {
   const [trending, setTrending] = useState<string[]>([]);
   const [history, setHistory] = useState<string[]>([]);
   const [results, setResults] = useState<Product[] | null>(null);
+  const [services, setServices] = useState<DiscoveryItem[]>([]);
+  const [providers, setProviders] = useState<DiscoveryItem[]>([]);
+  const [corrected, setCorrected] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
   const [imageSearching, setImageSearching] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -97,9 +100,17 @@ export function SearchScreen({ navigation, route }: Props) {
     try {
       const result = await searchCatalog({ q: value, limit: 30 });
       setResults(result.products);
+      // Labelled mixed results from the SAME /search call — the product grid
+      // above is unchanged, services/providers are additional groups.
+      setServices(result.services);
+      setProviders(result.providers);
+      setCorrected(result.correctedQuery);
     } catch (err) {
       setError(apiErrorMessage(err, "Search failed"));
       setResults([]);
+      setServices([]);
+      setProviders([]);
+      setCorrected(null);
     } finally {
       setSearching(false);
     }
@@ -127,6 +138,9 @@ export function SearchScreen({ navigation, route }: Props) {
         asset.mimeType ?? "image/jpeg",
       );
       setResults(products);
+      setServices([]);
+      setProviders([]);
+      setCorrected(null);
       setQuery("");
       if (!products.length) toast.info("No matching products for that image");
     } catch (err) {
@@ -153,6 +167,9 @@ export function SearchScreen({ navigation, route }: Props) {
           onClear={() => {
             setQuery("");
             setResults(null);
+            setServices([]);
+            setProviders([]);
+            setCorrected(null);
             setError(null);
           }}
           onImageSearch={pickImage}
@@ -299,6 +316,17 @@ export function SearchScreen({ navigation, route }: Props) {
                   last
                 />
                 <ListRow
+                  icon="sparkles-outline"
+                  title="Ask the WMPC assistant"
+                  subtitle="Products, services, vendors and bookings in plain words"
+                  onPress={() =>
+                    navigation.navigate("Assistant", {
+                      screen: "SEARCH",
+                      initialQuery: query.trim() || undefined,
+                    })
+                  }
+                />
+                <ListRow
                   icon="grid-outline"
                   title="Browse by category"
                   subtitle="Explore the full marketplace tree"
@@ -328,6 +356,78 @@ export function SearchScreen({ navigation, route }: Props) {
             secondaryLabel="Search by image"
             onSecondary={pickImage}
           />
+        ) : null}
+
+        {!searching && !imageSearching && corrected && corrected !== query ? (
+          <Text style={[styles.resultCount, { paddingTop: spacing.md }]}>
+            Showing results for “{corrected}” instead of “{query}”.
+          </Text>
+        ) : null}
+
+        {!searching && !imageSearching && services.length > 0 ? (
+          <View style={{ paddingTop: spacing.md }}>
+            <SectionHeader
+              title={`Professional services (${services.length})`}
+              subtitle="Bookable · real provider prices"
+            />
+            <Panel padded={false} style={{ marginHorizontal: spacing.lg }}>
+              {services.slice(0, 6).map((service, index) => (
+                <ListRow
+                  key={`svc-${service.id}`}
+                  icon="construct-outline"
+                  title={service.title}
+                  subtitle={[
+                    service.price != null
+                      ? `${service.currency === "NGN" ? "₦" : `${service.currency} `}${Number(service.price).toLocaleString()}${service.priceUnit ? ` / ${service.priceUnit.toLowerCase()}` : ""}`
+                      : "Price on request",
+                    service.location?.city ?? null,
+                    service.nextAvailable
+                      ? `next ${new Date(service.nextAvailable).toDateString()}`
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                  onPress={() =>
+                    navigation.navigate("ServiceListing", { id: service.id })
+                  }
+                  last={index === Math.min(services.length, 6) - 1}
+                />
+              ))}
+            </Panel>
+          </View>
+        ) : null}
+
+        {!searching && !imageSearching && providers.length > 0 ? (
+          <View style={{ paddingTop: spacing.md }}>
+            <SectionHeader
+              title={`Service providers (${providers.length})`}
+              subtitle="Freelancers, agencies and businesses"
+            />
+            <Panel padded={false} style={{ marginHorizontal: spacing.lg }}>
+              {providers.slice(0, 6).map((provider, index) => (
+                <ListRow
+                  key={`prov-${provider.id}`}
+                  icon="person-outline"
+                  title={provider.title}
+                  subtitle={[
+                    provider.providerKind?.replace(/_/g, " ").toLowerCase(),
+                    provider.location?.city ?? null,
+                    provider.verified ? "✓ Verified" : null,
+                    provider.rating ? `★ ${Number(provider.rating).toFixed(1)}` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                  onPress={() =>
+                    navigation.navigate("VendorStore", {
+                      id: provider.vendorId ?? provider.id,
+                      name: provider.title,
+                    })
+                  }
+                  last={index === Math.min(providers.length, 6) - 1}
+                />
+              ))}
+            </Panel>
+          </View>
         ) : null}
 
         {!searching && results?.length ? (

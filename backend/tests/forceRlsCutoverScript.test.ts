@@ -17,14 +17,15 @@ function tablesIn(sql: string, regex: RegExp): string[] {
 describe('FORCE-RLS cutover artifacts (phase 5b + phase 6)', () => {
   const { enabled, forced, candidates } = census();
 
-  it('census matches reality: 718 tenant-bound tables, 46 already FORCE, 672 candidates', () => {
+  it('census matches reality: 719 tenant-bound tables, 47 already FORCE, 672 candidates', () => {
     // + 3 builder-phase-2 tables (media library, experiments, variants)
     // + 2 marketplace-applause tables (applause_counters, content_applause)
     // + 5 auction-module tables and 11 gift-card trading/payout tables,
     //   already FORCEd by their own additive migrations; candidates unchanged.
     // + 1 realtime_events (transactional outbox, FORCEd by its own migration)
-    expect(enabled.size).toBe(718);
-    expect(forced.size).toBe(46);
+    // + 1 professional_service_profiles (service discovery, FORCEd by its own migration)
+    expect(enabled.size).toBe(719);
+    expect(forced.size).toBe(47);
     expect(candidates.length).toBe(672); // 718 enabled - 46 FORCE
   });
 

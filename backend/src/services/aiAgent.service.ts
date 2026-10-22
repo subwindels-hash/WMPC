@@ -40,15 +40,24 @@ async function ownedSession(db: Prisma.TransactionClient, sessionId: number, use
   return session;
 }
 
-export async function sendMessage(sessionId: number, message: string, actorInput: { userId: number; roleName: string }) {
+export interface SendMessageOptions {
+  /** Planner override built from authorized grounding (services, bookings, …). */
+  plan?: AgentPlan;
+  /** Extra authorized context stored with the turn for audit/replay. */
+  grounding?: Record<string, unknown>;
+  /** Permission ladder tier the turn used (READ/RECOMMEND/PREPARE/EXECUTE/ESCALATE). */
+  permission?: string;
+}
+
+export async function sendMessage(sessionId: number, message: string, actorInput: { userId: number; roleName: string }, options: SendMessageOptions = {}) {
   const actor = await verifiedActor(actorInput.userId);
   return withTenantContext(getServiceContext('aiAgent.service'), async db => {
     const session = await ownedSession(db, sessionId, actor.userId);
     const previous = await db.aiCopilotMessage.findMany({ where: { session_id: sessionId }, orderBy: { created_at: 'desc' }, take: 10 });
     const history = previous.reverse().filter(item => item.sender === 'user' || item.sender === 'ai').map(item => ({ role: item.sender === 'ai' ? 'assistant' as const : 'user' as const, content: item.message }));
     const userMessage = await db.aiCopilotMessage.create({ data: withTenantId({ session_id: sessionId, sender: 'user', message }) });
-    const turn = await runAgentTurn({ message, contextType: session.context_type, actor, history });
-    const aiMessage = await db.aiCopilotMessage.create({ data: withTenantId({ session_id: sessionId, sender: 'ai', message: turn.response, intent: turn.plan.intent, tools_used: { plan: turn.plan, results: turn.toolResults, runtime: turn.runtime } as unknown as Prisma.InputJsonValue }) });
+    const turn = await runAgentTurn({ message, contextType: session.context_type, actor, history, planOverride: options.plan });
+    const aiMessage = await db.aiCopilotMessage.create({ data: withTenantId({ session_id: sessionId, sender: 'ai', message: turn.response, intent: turn.plan.intent, tools_used: { plan: turn.plan, results: turn.toolResults, runtime: turn.runtime, ...(options.permission ? { permission: options.permission } : {}), ...(options.grounding ? { grounding: options.grounding } : {}) } as unknown as Prisma.InputJsonValue }) });
     return { userMessage, aiMessage, ...turn };
   });
 }

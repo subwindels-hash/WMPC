@@ -10,10 +10,46 @@ import { shuffleProducts } from '@/lib/shuffleProducts';
 import { matchSampleFoodVendors } from '@/components/food/demoFoodVendors';
 import type { Product, ProductCategory } from '@/types/product.types';
 import ProductGrid from '@/components/products/ProductGrid';
-import { catalogQuery } from './catalogQuery';
+import { AVAILABILITY_OPTIONS, DELIVERY_OPTIONS, SERVICE_CATEGORY_OPTIONS, catalogQuery } from './catalogQuery';
 import styles from './marketplace.module.css';
 
-const SORTS = { relevance: 'Recommended', price_asc: 'Price: low to high', price_desc: 'Price: high to low', rating: 'Top rated', newest: 'Newest listings' };
+const SORTS = { relevance: 'Recommended', price_asc: 'Price: low to high', price_desc: 'Price: high to low', rating: 'Top rated', newest: 'Newest listings', distance: 'Nearest first', availability: 'Available soonest' };
+
+/** A labelled professional-service or provider row returned by /search. */
+interface DiscoveryRow {
+  entityType: 'SERVICE' | 'PROVIDER';
+  id: number;
+  title: string;
+  subtitle?: string | null;
+  price?: number | null;
+  priceUnit?: string | null;
+  currency: string;
+  provider?: string | null;
+  vendorName?: string | null;
+  location?: { city?: string | null; state?: string | null; country?: string | null } | null;
+  rating: number;
+  ratingCount: number;
+  verified: boolean;
+  url: string;
+  skills?: string[];
+  nextAvailable?: string | null;
+  providerKind?: string | null;
+  deliveryModes?: string[];
+}
+
+interface RelatedBookingRow {
+  id: number;
+  productId: number;
+  serviceTitle: string;
+  slotStart: string;
+  status: string;
+  bookingUrl: string;
+}
+
+function money(value: number | null | undefined, currency = 'NGN') {
+  if (value == null) return 'Price on request';
+  return `${currency === 'NGN' ? '₦' : `${currency} `}${Number(value).toLocaleString('en-NG')}`;
+}
 
 interface CatalogVendorMatch {
   id: number;
@@ -36,6 +72,9 @@ export default function ProductCatalog({ vendorId }: { vendorId?: number }) {
   const query = catalogQuery(new URLSearchParams(queryKey), vendorId);
   const [items, setItems] = useState<Product[]>([]);
   const [matchedVendors, setMatchedVendors] = useState<CatalogVendorMatch[]>([]);
+  const [serviceGroups, setServiceGroups] = useState<{ services: DiscoveryRow[]; providers: DiscoveryRow[]; servicesTotal: number; providersTotal: number }>({ services: [], providers: [], servicesTotal: 0, providersTotal: 0 });
+  const [relatedBookings, setRelatedBookings] = useState<RelatedBookingRow[]>([]);
+  const [correctedQuery, setCorrectedQuery] = useState<string | null>(null);
   const [categories, setCategories] = useState<ProductCategory[]>([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
   const [categoriesError, setCategoriesError] = useState(false);
@@ -97,7 +136,7 @@ export default function ProductCatalog({ vendorId }: { vendorId?: number }) {
     moreControllerRef.current?.abort();
     moreControllerRef.current = null;
     inFlightMoreRef.current = false;
-    setLoading(true); setLoadingMore(false); setError(null); setToken(null); setItems([]); setMatchedVendors([]);
+    setLoading(true); setLoadingMore(false); setError(null); setToken(null); setItems([]); setMatchedVendors([]); setServiceGroups({ services: [], providers: [], servicesTotal: 0, providersTotal: 0 }); setRelatedBookings([]); setCorrectedQuery(null);
     if (imageMode) {
       try {
         const raw = JSON.parse(sessionStorage.getItem('wmpc:imageMatches') || '[]');
@@ -122,6 +161,18 @@ export default function ProductCatalog({ vendorId }: { vendorId?: number }) {
       const sampleVendors = request.q ? matchSampleFoodVendors(request.q) : [];
       const seenVendorIds = new Set(apiVendors.map((v) => v.id));
       setMatchedVendors([...apiVendors, ...sampleVendors.filter((v) => !seenVendorIds.has(v.id))]);
+      // Labelled mixed results from the SAME /search call (Session 40). The
+      // product grid above stays exactly as before; services and providers are
+      // additional groups, never a second search experience.
+      const groups = res.data.meta?.groups;
+      setServiceGroups({
+        services: Array.isArray(groups?.services?.items) ? groups.services.items : [],
+        providers: Array.isArray(groups?.providers?.items) ? groups.providers.items : [],
+        servicesTotal: Number(groups?.services?.total ?? 0),
+        providersTotal: Number(groups?.providers?.total ?? 0),
+      });
+      setRelatedBookings(Array.isArray(res.data.meta?.relatedBookings) ? res.data.meta.relatedBookings : []);
+      setCorrectedQuery(typeof res.data.meta?.correctedQuery === 'string' ? res.data.meta.correctedQuery : null);
     }).catch(() => { if (!cancelled) setError('We couldn’t load the catalog. Your filters have been kept; please retry.'); }).finally(() => { if (!cancelled) setLoading(false); });
     return () => {
       cancelled = true;
@@ -209,15 +260,29 @@ export default function ProductCatalog({ vendorId }: { vendorId?: number }) {
       setFilterError('Maximum unit price must be greater than or equal to minimum unit price.'); return;
     }
     setFilterError('');
-    update({ categoryId: categoryDraft, minPrice, maxPrice });
+    update({
+      categoryId: categoryDraft,
+      minPrice,
+      maxPrice,
+      serviceCategory: String(values.get('serviceCategory') || ''),
+      availability: String(values.get('availability') || ''),
+      deliveryMode: String(values.get('deliveryMode') || ''),
+      minRating: String(values.get('minRating') || ''),
+      verifiedOnly: values.get('verifiedOnly') ? '1' : '',
+    });
   }
   return <section aria-label={vendorId ? 'Supplier product catalog' : 'Product catalog'}>
     <form role="search" onSubmit={event => { event.preventDefault(); update({ q: text.trim() }); }} className="mb-5 flex gap-2"><label htmlFor="catalog-query" className="sr-only">Search products</label><input id="catalog-query" className={styles.searchInput} value={text} maxLength={200} onChange={event => setText(event.target.value)} placeholder={vendorId ? 'Search this supplier’s products' : 'Search products, brands and suppliers'} /><button className={styles.button}>Search</button></form>
     <div className={styles.catalog}>
-      {!imageMode && <div className={styles.filterBar}><details ref={filtersRef} className={styles.filterDetails} open={filtersOpen} onToggle={event => setFiltersOpen(event.currentTarget.open)}><summary className={styles.filterSummary}><span>Product filters</span><svg className={styles.filterChevron} viewBox="0 0 20 20" width="14" height="14" aria-hidden="true" focusable="false"><path d="M5 7.5 10 12.5 15 7.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg></summary><form className={styles.filterRow} onSubmit={event => { event.preventDefault(); applyFilters(event.currentTarget); }} key={`${query.categoryId}-${query.minPrice}-${query.maxPrice}`}>
+      {!imageMode && <div className={styles.filterBar}><details ref={filtersRef} className={styles.filterDetails} open={filtersOpen} onToggle={event => setFiltersOpen(event.currentTarget.open)}><summary className={styles.filterSummary}><span>Product filters</span><svg className={styles.filterChevron} viewBox="0 0 20 20" width="14" height="14" aria-hidden="true" focusable="false"><path d="M5 7.5 10 12.5 15 7.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg></summary><form className={styles.filterRow} onSubmit={event => { event.preventDefault(); applyFilters(event.currentTarget); }} key={`${query.categoryId}-${query.minPrice}-${query.maxPrice}-${query.serviceCategory ?? ''}-${query.availability ?? ''}-${query.deliveryMode ?? ''}-${query.minRating ?? ''}-${query.verifiedOnly ? 1 : 0}`}>
         <div className={`${styles.filterField} ${styles.filterFieldWide}`}><label htmlFor="catalog-category">Category</label><select id="catalog-category" name="categoryId" value={categoryDraft} onChange={event => setCategoryDraft(event.target.value)} disabled={categoriesLoading || categoriesError} aria-describedby="catalog-category-state"><option value="">All categories</option>{categoryDraft && !categoryOptions.some(item => String(item.id) === categoryDraft) && <option value={categoryDraft}>Current category filter (#{categoryDraft})</option>}{categoryOptions.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></div>
         <div className={styles.filterField}><label htmlFor="catalog-min">Minimum unit price</label><input id="catalog-min" name="minPrice" type="number" min="0" step="0.01" defaultValue={query.minPrice ?? ''} aria-invalid={Boolean(filterError)} aria-describedby={filterError ? 'catalog-price-error' : undefined} onChange={() => setFilterError('')} /></div>
         <div className={styles.filterField}><label htmlFor="catalog-max">Maximum unit price</label><input id="catalog-max" name="maxPrice" type="number" min="0" step="0.01" defaultValue={query.maxPrice ?? ''} aria-invalid={Boolean(filterError)} aria-describedby={filterError ? 'catalog-price-error' : undefined} onChange={() => setFilterError('')} /></div>
+        <div className={styles.filterField}><label htmlFor="catalog-service-category">Service category</label><select id="catalog-service-category" name="serviceCategory" defaultValue={query.serviceCategory ?? ''}><option value="">All service categories</option>{SERVICE_CATEGORY_OPTIONS.map(option => <option key={option.slug} value={option.slug}>{option.label}</option>)}</select></div>
+        <div className={styles.filterField}><label htmlFor="catalog-availability">Availability</label><select id="catalog-availability" name="availability" defaultValue={query.availability ?? ''}><option value="">Any time</option>{AVAILABILITY_OPTIONS.filter(option => option.value !== 'any').map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></div>
+        <div className={styles.filterField}><label htmlFor="catalog-delivery">Delivery method</label><select id="catalog-delivery" name="deliveryMode" defaultValue={query.deliveryMode ?? ''}><option value="">Any delivery method</option>{DELIVERY_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></div>
+        <div className={styles.filterField}><label htmlFor="catalog-rating">Minimum rating</label><select id="catalog-rating" name="minRating" defaultValue={query.minRating ? String(query.minRating) : ''}><option value="">Any rating</option><option value="3">3 stars &amp; up</option><option value="4">4 stars &amp; up</option><option value="4.5">4.5 stars &amp; up</option></select></div>
+        <div className={`${styles.filterField} ${styles.filterFieldWide}`}><label htmlFor="catalog-verified" className="flex items-center gap-2"><input id="catalog-verified" name="verifiedOnly" type="checkbox" defaultChecked={Boolean(query.verifiedOnly)} className="h-4 w-4" /> Verified service providers only</label></div>
         <div className={styles.filterActions}><button className={styles.button}>Apply filters</button><Link href={pathname} className="text-xs text-neutral-500 hover:underline">Clear filters</Link></div>
       </form>
         <div id="catalog-category-state" className="mt-2 text-xs leading-5">{categoriesLoading ? <p role="status">Loading categories…</p> : categoriesError ? <div role="alert"><p>Category options could not be loaded. Your current category filter is unchanged.</p><button type="button" className="mt-1 underline" onClick={() => setCategoryRevision(value => value + 1)}>Retry categories</button></div> : !categoryOptions.length ? <p>No published categories are available.</p> : null}</div>
@@ -262,6 +327,88 @@ export default function ProductCatalog({ vendorId }: { vendorId?: number }) {
                 </Link>
               ))}
             </div>
+          </section>
+        )}
+        {!loading && !error && correctedQuery && correctedQuery !== query.q && (
+          <p className="mb-3 text-xs text-neutral-600" role="status">
+            Showing results for <strong>{correctedQuery}</strong> instead of “{query.q}”.
+          </p>
+        )}
+        {!loading && !error && !vendorId && (serviceGroups.services.length > 0 || serviceGroups.providers.length > 0) && (
+          <section aria-label="Professional services and providers" className="mb-5 space-y-4">
+            {serviceGroups.services.length > 0 && (
+              <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+                <h3 className="mb-3 flex items-center justify-between gap-2 text-xs font-extrabold uppercase tracking-wider text-slate-700">
+                  <span>Professional services ({serviceGroups.servicesTotal.toLocaleString()})</span>
+                  <span className="text-[10px] font-semibold normal-case tracking-normal text-slate-500">Bookable · real prices from providers</span>
+                </h3>
+                <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {serviceGroups.services.map((row) => (
+                    <li key={`service-${row.id}`}>
+                      <Link href={row.url} className="flex h-full flex-col justify-between rounded-lg border border-neutral-200 bg-neutral-50/70 p-3 transition hover:border-orange-300 hover:bg-white hover:shadow-sm">
+                        <div>
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="text-sm font-bold text-slate-900">{row.title}</span>
+                            {row.verified && <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">✓ Verified</span>}
+                          </div>
+                          {row.subtitle && <p className="mt-1 line-clamp-2 text-xs text-slate-600">{row.subtitle}</p>}
+                          <p className="mt-1 text-xs font-semibold text-slate-900">{money(row.price, row.currency)}{row.priceUnit ? <span className="font-normal text-slate-500"> / {row.priceUnit.toLowerCase()}</span> : null}</p>
+                          <p className="mt-1 text-[11px] text-slate-500">
+                            {row.provider || row.vendorName || 'Service provider'}
+                            {row.location?.city ? ` · ${row.location.city}` : ''}
+                            {row.rating > 0 ? ` · ★ ${row.rating.toFixed(1)} (${row.ratingCount})` : ''}
+                          </p>
+                          {row.nextAvailable && <p className="mt-1 text-[11px] font-semibold text-emerald-800">Next available {new Date(row.nextAvailable).toLocaleDateString()}</p>}
+                        </div>
+                        <span className="mt-2 inline-block text-xs font-bold text-orange-800">View &amp; book →</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {serviceGroups.providers.length > 0 && (
+              <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+                <h3 className="mb-3 flex items-center justify-between gap-2 text-xs font-extrabold uppercase tracking-wider text-slate-700">
+                  <span>Service providers &amp; vendors ({serviceGroups.providersTotal.toLocaleString()})</span>
+                  <span className="text-[10px] font-semibold normal-case tracking-normal text-slate-500">Freelancers, agencies and businesses</span>
+                </h3>
+                <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {serviceGroups.providers.map((row) => (
+                    <li key={`provider-${row.id}`}>
+                      <Link href={row.url} className="flex h-full flex-col justify-between rounded-lg border border-neutral-200 bg-neutral-50/70 p-3 transition hover:border-orange-300 hover:bg-white hover:shadow-sm">
+                        <div>
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="truncate text-sm font-bold text-slate-900">🛠 {row.title}</span>
+                            {row.verified && <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">✓ Verified</span>}
+                          </div>
+                          {row.subtitle && <p className="mt-1 line-clamp-2 text-xs text-slate-600">{row.subtitle}</p>}
+                          <p className="mt-1 text-[11px] text-slate-500">
+                            {[row.providerKind?.replace(/_/g, ' '), row.location?.city, row.rating > 0 ? `★ ${row.rating.toFixed(1)}` : ''].filter(Boolean).join(' · ')}
+                          </p>
+                          {row.skills && row.skills.length > 0 && <p className="mt-1 line-clamp-1 text-[11px] text-slate-500">{row.skills.slice(0, 4).join(', ')}</p>}
+                        </div>
+                        <span className="mt-2 inline-block text-xs font-bold text-orange-800">View profile →</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </section>
+        )}
+        {!loading && !error && relatedBookings.length > 0 && (
+          <section aria-label="Your related bookings" className="mb-5 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+            <h3 className="mb-2 text-xs font-extrabold uppercase tracking-wider text-slate-700">Your related bookings</h3>
+            <ul className="divide-y divide-neutral-200">
+              {relatedBookings.map((booking) => (
+                <li key={booking.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-xs">
+                  <span className="font-semibold text-slate-900">{booking.serviceTitle}</span>
+                  <span className="text-slate-600">{new Date(booking.slotStart).toLocaleString()} · {booking.status}</span>
+                  <Link href={booking.bookingUrl} className="font-bold text-orange-800 hover:underline">Manage booking →</Link>
+                </li>
+              ))}
+            </ul>
           </section>
         )}
         {error ? <div role="alert" className={styles.panel}><p>{error}</p><button className={`${styles.secondary} mt-4`} onClick={() => setRevision(value => value + 1)}>Retry catalog</button></div> : loading ? <div className={styles.grid} role="status" aria-label="Loading products">{Array.from({ length: 10 }, (_, index) => <div key={index} className="aspect-[3/4] animate-pulse rounded-lg border border-neutral-200 bg-white" />)}</div> : <ProductGrid products={items} onProductClick={track} emptyMessage={imageMode ? 'No similar products found. Try another photo.' : 'No products match these filters'} />}
