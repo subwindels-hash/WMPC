@@ -3,6 +3,7 @@ import { withTenantId, withTenantContext, withFreshTenantContext } from '../conf
 import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { recordAdminAudit } from './adminAudit.service.js';
+import { appendRealtimeEvent } from './realtimeEvent.service.js';
 import { assertFeatureEnabled } from './platformFeatureControl.service.js';
 import { FEATURE_KEYS } from './platformFeatureControl.catalog.js';
 import { authIdentityContext } from './auth.service.js';
@@ -64,6 +65,12 @@ export const ANNOUNCEMENT_PRIORITIES = ['CRITICAL_SYSTEM', 'SECURITY', 'IMPORTAN
 
 export const PRIORITY_RANK: Record<string, number> = { CRITICAL_SYSTEM: 100, SECURITY: 90, IMPORTANT_PLATFORM: 70, PROMOTIONAL: 40, VENDOR_PROMOTION: 30, GENERAL_INFORMATION: 20 };
 function json(value: unknown): Prisma.InputJsonValue { return JSON.parse(JSON.stringify(value ?? {})); }
+function isPublicAnnouncement(row: { status: string; target_audience?: unknown; is_vendor_announcement?: boolean }): boolean {
+  if (row.status !== 'ACTIVE' || row.is_vendor_announcement) return false;
+  const audience = row.target_audience as Record<string, unknown> | null | undefined;
+  return !audience || Object.keys(audience).length === 0 || audience.allUsers === true;
+}
+
 export function deriveStatus(input: { startAt?: Date | null; endAt?: Date | null; status?: string }, now = new Date()) {
   if (input.status === 'ARCHIVED') return 'ARCHIVED';
   if (input.status === 'PAUSED') return 'PAUSED';
@@ -133,6 +140,11 @@ export async function createAnnouncement(actorId: number, input: Record<string, 
   if (channels.includes('PUSH')) await assertFeatureEnabled(FEATURE_KEYS.COMMUNICATION_HUB_PUSH_ANNOUNCEMENTS);
   const row = await prisma.announcement.create({ data: withTenantId({ title: String(input.title), message: String(input.message), type: type as never, status: status as never, priority: priority as never, image_url: input.imageUrl as string, icon: input.icon as string, cta_text: input.ctaText as string, cta_destination: input.ctaDestination as string, internal_url: input.internalUrl as string, external_url: input.externalUrl as string, coupon_code: input.couponCode as string, campaign_id: input.campaignId as number, vendor_id: isVendor ? Number(input.vendorId) : input.vendorId as number, locations: normalizeLocations(input.locations as string[]), channels, target_audience: input.targetAudience ? json(input.targetAudience) : Prisma.JsonNull, language: String(input.language || 'en'), style: input.style ? json(input.style) : undefined, start_at: startAt, end_at: endAt, display_position: String(input.displayPosition || 'TOP'), rotation_seconds: input.rotationSeconds as number, max_shown: (input.maxShown as number) ?? 1, dismissible: input.dismissible === undefined ? !isCritical(type, priority) : Boolean(input.dismissible), is_vendor_announcement: isVendor, requires_moderation: isVendor, moderation_status: isVendor ? 'PENDING' : 'APPROVED', created_by: actorId, updated_by: actorId, published_at: status === 'ACTIVE' ? new Date() : null }) });
   await audit(row.id, actorId, 'CREATE', null, row);
+  await appendRealtimeEvent(prisma, {
+    eventType: 'announcement.created', entityType: 'announcement', entityId: row.id,
+    roles: ['ADMIN', 'SUPER_ADMIN'], publicAudience: isPublicAnnouncement(row),
+    payload: { version: row.updated_at.toISOString() },
+  });
   return row;
   });}
 
@@ -152,14 +164,20 @@ export async function updateAnnouncement(actorId: number, id: number, input: Rec
   if (input.style) data.style = json(input.style);
   if (input.status) data.status = deriveStatus({ startAt: data.start_at as Date, endAt: data.end_at as Date, status: input.status as string });
   const row = await prisma.announcement.update({ where: { id }, data: data as never });
-  await audit(id, actorId, 'UPDATE', existing, row); return row;
+  await audit(id, actorId, 'UPDATE', existing, row);
+  await appendRealtimeEvent(prisma, {
+    eventType: 'announcement.updated', entityType: 'announcement', entityId: row.id,
+    roles: ['ADMIN', 'SUPER_ADMIN'], publicAudience: isPublicAnnouncement(existing) || isPublicAnnouncement(row),
+    payload: { version: row.updated_at.toISOString() },
+  });
+  return row;
   });}
 export async function setAnnouncementStatus(actorId: number, id: number, status: string) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
   return withTenantContext(announcementPlatformContext(), async (dbtx) => {
   const prisma = dbtx;
- const existing = await prisma.announcement.findUnique({ where: { id } }); if (!existing) throw createError(404, 'ANNOUNCEMENT_NOT_FOUND', 'Not found'); const row = await prisma.announcement.update({ where: { id }, data: { status: status as never, published_at: status === 'ACTIVE' ? new Date() : existing.published_at, updated_by: actorId } }); await audit(id, actorId, status, existing, row); return row;
+ const existing = await prisma.announcement.findUnique({ where: { id } }); if (!existing) throw createError(404, 'ANNOUNCEMENT_NOT_FOUND', 'Not found'); const row = await prisma.announcement.update({ where: { id }, data: { status: status as never, published_at: status === 'ACTIVE' ? new Date() : existing.published_at, updated_by: actorId } }); await audit(id, actorId, status, existing, row); await appendRealtimeEvent(prisma, { eventType: 'announcement.updated', entityType: 'announcement', entityId: row.id, roles: ['ADMIN', 'SUPER_ADMIN'], publicAudience: isPublicAnnouncement(existing) || isPublicAnnouncement(row), payload: { version: row.updated_at.toISOString() } }); return row;
   });}
 export async function listAnnouncements(query: { status?: string; location?: string; vendorId?: number; type?: string; limit?: number } = {}) {
   // Module 51 — public announcement catalog (any tenant's row must show).

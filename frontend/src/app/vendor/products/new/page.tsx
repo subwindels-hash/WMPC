@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import ProductTypeSelector from '@/components/products/ProductTypeSelector';
 import TypedProductBuilder from '@/components/products/TypedProductBuilder';
 import type { ProductType } from '@/lib/commerceTypes';
@@ -15,6 +15,14 @@ import ProtectedRoute from '@/components/auth/ProtectedRoute';
 function NewProductPageInner() {
   const [step, setStep] = useState<'select' | 'build'>('select');
   const [type, setType] = useState<ProductType | null>(null);
+
+  useEffect(() => {
+    const requestedType = new URLSearchParams(window.location.search).get('type')?.toUpperCase();
+    if (requestedType === 'SERVICE' || requestedType === 'BOOKING') {
+      setType(requestedType);
+      setStep('build');
+    }
+  }, []);
 
   return (
     <div className="p-6 max-w-6xl mx-auto space-y-6">

@@ -17,26 +17,28 @@ export default function ProductCard({ product, onClick, catalogDetails = true, s
     return () => window.removeEventListener('wmpc:prefs-changed', onPrefs);
   }, []);
   const image = product.images?.images?.[0];
+  const serviceListing = ['SERVICE', 'BOOKING'].includes(String(product.product_type).toUpperCase());
+  const listingHref = serviceListing ? `/services/${product.id}` : `/products/${product.id}`;
   const price = product.display_price ?? Number(product.price);
   const basePrice = Number(product.price);
   const discounted = basePrice > 0 && price < basePrice;
   const discountPercentage = discounted ? Math.round(((basePrice - price) / basePrice) * 100) : 0;
   return <article className={`${styles.card} ${className}`.trim()}>
-    <Link href={`/products/${product.id}`} onClick={onClick} className="block">
+    <Link href={listingHref} onClick={onClick} className="block">
       <div className={styles.cardImage}>
         <Image src={image || '/images/marketplace-fallback.png'} alt={image ? product.name : `${product.name} image coming soon`} fill sizes="(max-width: 640px) 45vw, (max-width: 1200px) 30vw, 240px" />
         {discounted && <span className="absolute left-2 top-2 rounded bg-orange-800 px-2 py-1 text-[10px] font-semibold text-white">{showDiscountPercentage ? `-${discountPercentage}%` : 'Price offer'}</span>}
-        {catalogDetails && Number(product.stock) <= 0 && <span className="absolute right-2 top-2 rounded bg-neutral-800 px-2 py-1 text-[10px] text-white">Out of stock</span>}
+        {catalogDetails && !serviceListing && Number(product.stock) <= 0 && <span className="absolute right-2 top-2 rounded bg-neutral-800 px-2 py-1 text-[10px] text-white">Out of stock</span>}
       </div>
       <div className={styles.cardBody}>
         <h3 className={`${styles.cardTitle} line-clamp-2`}>{product.name}</h3>
         <p className={styles.price}>{formatMoney(price, product.currency)}</p>
         {discounted && <p className="text-[11px] text-neutral-400 line-through">{formatMoney(product.price, product.currency)}</p>}
-        <p className="mt-1 text-[11px] text-neutral-500">{catalogDetails ? Number(product.stock) > 0 ? `${product.stock.toLocaleString()} available` : 'Currently unavailable' : 'Check listing for availability'}{product.sales_count > 0 ? ` · ${product.sales_count.toLocaleString()} sold` : ''}</p>
+        <p className="mt-1 text-[11px] text-neutral-500">{serviceListing ? 'Provider confirms service availability' : catalogDetails ? Number(product.stock) > 0 ? `${product.stock.toLocaleString()} available` : 'Currently unavailable' : 'Check listing for availability'}{product.sales_count > 0 ? ` · ${product.sales_count.toLocaleString()} sold` : ''}</p>
         {product.rating_count > 0 && <p className="mt-1 text-[11px] text-neutral-600">★ {product.average_rating} <span className="text-neutral-400">({product.rating_count} reviews)</span></p>}
       </div>
     </Link>
     {product.vendor_id > 0 && <div className="mx-3 mb-3 border-t border-neutral-100 pt-2"><Link href={`/stores/${product.vendor_id}`} className="block truncate text-[11px] text-neutral-600 hover:text-orange-800">{product.vendor?.vendor_profile?.business_name || 'View supplier'}</Link><SupplierVerificationBadge verified={product.vendor?.vendor_profile?.is_verified} /></div>}
-    <div className={styles.cardActions}>{catalogDetails ? <ProductActions product={product} layout="card" /> : <Link href={`/products/${product.id}`} className={`${styles.secondary} w-full`}>View product →</Link>}</div>
+    <div className={styles.cardActions}>{catalogDetails ? <ProductActions product={product} layout="card" /> : <Link href={listingHref} className={`${styles.secondary} w-full`}>{serviceListing ? 'View service →' : 'View product →'}</Link>}</div>
   </article>;
 }

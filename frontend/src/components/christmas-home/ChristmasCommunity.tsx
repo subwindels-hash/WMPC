@@ -254,7 +254,7 @@ export function ChristmasServices({ services, loading }: { services: EnterpriseS
               <span className="mt-1 flex items-center justify-center gap-1 text-[9px]">
                 <span className="flex text-amber-400" aria-hidden="true">★★★★★</span><b className="text-slate-700">{service.rating.toFixed(1)}</b><span className="text-slate-400">({service.reviews})</span>
               </span>
-              <Link href={service.id > 0 ? `/bookings?service=${service.id}` : '/services'} className="mt-2.5 rounded-xl bg-[#14532d] py-2 text-[10px] font-black text-white transition hover:bg-[#0b3d20]">Book Now</Link>
+              <Link href="/services" className="mt-2.5 rounded-xl bg-[#14532d] py-2 text-[10px] font-black text-white transition hover:bg-[#0b3d20]">Book Now</Link>
             </div>
           ))}
         </div>

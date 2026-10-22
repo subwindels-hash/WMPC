@@ -141,9 +141,15 @@ describe('product type engine: per-type validation (spec §27)', () => {
     expect(validateTypedProduct('COURSE', { ...base, lessons: [{ title: '' }] }).ok).toBe(false);
   });
 
+  it('SERVICE: requires a valid marketplace category', () => {
+    expect(validateTypedProduct('SERVICE', base).ok).toBe(false);
+    expect(validateTypedProduct('SERVICE', { ...base, serviceCategory: 'cleaning' }).ok).toBe(true);
+    expect(validateTypedProduct('SERVICE', { ...base, serviceCategory: 'not-a-category' }).ok).toBe(false);
+  });
+
   it('BOOKING: availability/calendar configuration required', () => {
     expect(validateTypedProduct('BOOKING', base).ok).toBe(false);
-    expect(validateTypedProduct('BOOKING', { ...base, workingDays: [1, 2, 3], slots: ['09:00', '10:00'], slotDurationMinutes: 30 }).ok).toBe(true);
+    expect(validateTypedProduct('BOOKING', { ...base, serviceCategory: 'education-coaching', workingDays: [1, 2, 3], slots: ['09:00', '10:00'], slotDurationMinutes: 30 }).ok).toBe(true);
     expect(validateTypedProduct('BOOKING', { ...base, workingDays: [1], slots: [], slotDurationMinutes: 2 }).ok).toBe(false);
   });
 
@@ -331,13 +337,14 @@ describeDb('product type engine: discovery + typed-create (DB)', () => {
   });
 
   itDb('writes the right extension row for SERVICE/COURSE/BOOKING/MEMBERSHIP/STREAM/COMMUNITY/ANIMAL', async () => {
-    const service = await createTypedProduct(VENDOR_A, 'SERVICE', { name: 'PTE Consulting', description: 'Business consulting session', price: 50000, intakeForm: { q1: 'text' }, milestones: [{ title: 'Kickoff' }] });
+    const service = await createTypedProduct(VENDOR_A, 'SERVICE', { name: 'PTE Consulting', description: 'Business consulting session', price: 50000, serviceCategory: 'professional-business', intakeForm: { q1: 'text' }, milestones: [{ title: 'Kickoff' }] });
     expect((await getTypedProduct(service.product.id)).service_extension?.product_id).toBe(service.product.id);
+    expect((await prisma.product.findUniqueOrThrow({ where: { id: service.product.id } })).tags).toContain('service-category:professional-business');
 
     const course = await createTypedProduct(VENDOR_A, 'COURSE', { name: 'PTE Course', description: 'Learn WMPC in 10 lessons', price: 20000, lessons: [{ title: 'Intro', videoUrl: 'https://cdn/l1.mp4', durationMin: 10 }], certificateEnabled: true });
     expect((await getTypedProduct(course.product.id)).course_extension?.product_id).toBe(course.product.id);
 
-    const booking = await createTypedProduct(VENDOR_A, 'BOOKING', { name: 'PTE Session', description: 'Book a coaching slot', price: 4000, workingDays: [1, 2, 3], slots: ['09:00', '10:00'], slotDurationMinutes: 30, timezone: 'Africa/Lagos' });
+    const booking = await createTypedProduct(VENDOR_A, 'BOOKING', { name: 'PTE Session', description: 'Book a coaching slot', price: 4000, serviceCategory: 'education-coaching', workingDays: [1, 2, 3], slots: ['09:00', '10:00'], slotDurationMinutes: 30, timezone: 'Africa/Lagos' });
     const bookingFull = await getTypedProduct(booking.product.id);
     expect(bookingFull.booking_extension?.timezone).toBe('Africa/Lagos');
 

@@ -85,6 +85,7 @@ export interface CatalogVendorMatch {
   is_verified?: boolean;
   store_url?: string;
   product_count?: number;
+  vendor_type?: string;
   what_are_you_selling?: string;
 }
 
@@ -152,6 +153,9 @@ export interface CatalogQuery {
   country?: string;
   state?: string;
   city?: string;
+  minRating?: number;
+  vendorType?: string;
+  availableOnly?: boolean;
 }
 
 export interface CartItem {

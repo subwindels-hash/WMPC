@@ -4,6 +4,7 @@ import { PrismaClient, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
 import { recordAdminAudit } from './adminAudit.service.js';
+import { appendWalletInvalidation } from './wallet.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -184,6 +185,7 @@ export async function createFeaturedPlacement(
           metadata: { contra: 'platform_service_revenue', product_id: input.productId, slot, days },
         }),
       });
+      await appendWalletInvalidation(tx, wallet.id);
       return tx.featuredPlacement.upsert({
         where: { product_id: input.productId },
         update: { slot, start_at: startAt, end_at: endAt, paid_amount: price, is_active: true },

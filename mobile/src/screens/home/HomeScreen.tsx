@@ -16,6 +16,7 @@ import { RefreshScrollView } from "../../components/ui/Layout";
 import { ProductSkeletonRow } from "../../components/ui/Loading";
 import { ErrorState } from "../../components/ui/EmptyState";
 import { useAsync } from "../../hooks/useAsync";
+import { matchesRealtimeTypes, useRealtimeRefresh } from "../../realtime/useRealtimeRefresh";
 import {
   getActiveHomepage,
   getPersonalizedRecommendations,
@@ -151,6 +152,7 @@ export function HomeScreen() {
         personalized,
       };
     }, [isAuthenticated]);
+  useRealtimeRefresh(refresh, matchesRealtimeTypes("product.", "inventory.", "announcement.", "featureFlag.", "settings.", "order.", "payment.", "wallet."));
 
   useFocusEffect(
     useCallback(() => {

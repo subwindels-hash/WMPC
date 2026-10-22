@@ -13,6 +13,7 @@ import { installmentInitialPayment } from './checkoutEntitlement.service.js';
 import { redactError } from '../utils/redact.js';
 import { resolveSelectedOptions, type SelectedOptions } from '../utils/variantOptions.js';
 import { ensureWallet } from './wallet.service.js';
+import { appendRealtimeEvent } from './realtimeEvent.service.js';
 export type * from '../types/payment.types.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
@@ -737,6 +738,11 @@ export async function createOrder(input: CreateOrderInput) {
           revenue: line.lineTotal,
         });
       }
+      await appendRealtimeEvent(tx, {
+        eventType: 'order.created', entityType: 'order', entityId: created.id,
+        userIds: [created.customer_id, created.vendor_id], roles: ['ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'],
+        payload: { version: created.updated_at.toISOString() },
+      });
 
       return created;
     })(dbtx);
@@ -984,6 +990,21 @@ export async function payOrderWithWallet(input: {
       }),
     });
 
+    await appendRealtimeEvent(tx, {
+      eventType: 'wallet.balance_updated', entityType: 'wallet', entityId: wallet.id,
+      userIds: [input.customerId], payload: { version: refreshed.updated_at.toISOString() },
+    });
+    await appendRealtimeEvent(tx, {
+      eventType: 'order.status_changed', entityType: 'order', entityId: input.orderId,
+      userIds: [input.customerId, input.vendorId], roles: ['ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'],
+      payload: { status: 'PAID', version: paidAt.toISOString() },
+    });
+    await appendRealtimeEvent(tx, {
+      eventType: 'payment.confirmed', entityType: 'order', entityId: input.orderId,
+      userIds: [input.customerId, input.vendorId], roles: ['ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'],
+      payload: { version: paidAt.toISOString() },
+    });
+
     // 4. Escrow hold (unique order_id → duplicate holds roll everything back)
     const autoReleaseDays = input.autoReleaseAfterDays ?? 7;
     const autoReleaseAt = new Date(paidAt);
@@ -1219,6 +1240,18 @@ export async function updateOrderStatus(
       }
     }
 
+    await appendRealtimeEvent(tx, {
+      eventType: 'order.status_changed', entityType: 'order', entityId: orderId,
+      userIds: [order.customer_id, order.vendor_id], roles: ['ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'],
+      payload: { status: newStatus, version: new Date().toISOString() },
+    });
+    if (newStatus === 'PAID') {
+      await appendRealtimeEvent(tx, {
+        eventType: 'payment.confirmed', entityType: 'order', entityId: orderId,
+        userIds: [order.customer_id, order.vendor_id], roles: ['ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'],
+        payload: { version: new Date().toISOString() },
+      });
+    }
     return tx.order.findUniqueOrThrow({ where: { id: orderId } });
   })(dbtx);
 

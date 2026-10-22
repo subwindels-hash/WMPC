@@ -6,6 +6,7 @@ import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { getNotificationQueue, NotificationJobPayload } from '../queue/queue.js';
 import { createError } from '../middleware/errorHandler.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
+import { appendRealtimeEvent } from './realtimeEvent.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -98,7 +99,7 @@ export async function notify(
     try {
       const tenantId = await resolveNotificationUserTenant(userId);
       await withTenantContext(notificationUserContext(tenantId), async (dbtx) => {
-        await dbtx.notification.create({
+        const created = await dbtx.notification.create({
           data: {
             tenant_id: tenantId,
             user_id: userId,
@@ -108,6 +109,10 @@ export async function notify(
             body: input.body ?? '',
             data: (input.data ?? {}) as never,
           },
+        });
+        await appendRealtimeEvent(dbtx, {
+          eventType: 'notification.created', entityType: 'notification', entityId: created.id,
+          userIds: [userId], payload: { version: created.created_at.toISOString() },
         });
       });
     } catch {

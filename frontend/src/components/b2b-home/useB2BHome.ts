@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import api from '@/lib/api';
 import { useWalletBalance } from '@/hooks/useWalletBalance';
+import { useRealtimeRevision } from '@/hooks/useRealtimeRevision';
 import { loadCustomerLocation } from '@/lib/cartStorage';
 import type { B2BHomeData } from './types';
 
@@ -17,6 +18,7 @@ export function useB2BHome() {
   const [liveError, setLiveError] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
   const walletBalance = useWalletBalance();
+  const realtimeRevision = useRealtimeRevision('product.', 'inventory.', 'announcement.');
   const retry = useCallback(() => setRevision(value => value + 1), []);
   useEffect(() => {
     let cancelled = false;
@@ -41,6 +43,6 @@ export function useB2BHome() {
       setLoading(false);
     });
     return () => { cancelled = true; };
-  }, [revision]);
+  }, [revision, realtimeRevision]);
   return { data: { ...data, walletBalance }, loading, error, liveError, retry };
 }

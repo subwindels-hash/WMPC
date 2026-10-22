@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import api from '@/lib/api';
 import { useWalletBalance } from '@/hooks/useWalletBalance';
+import { useRealtimeRevision } from '@/hooks/useRealtimeRevision';
 import { shuffleProducts } from '@/lib/shuffleProducts';
 import type { Product } from '@/types/product.types';
 import type { HomeAnnouncement, HomeCategory, HomeLiveStream, MarketplaceHomeData } from './types';
@@ -21,6 +22,7 @@ export function useMarketplaceHome() {
   const [loading, setLoading] = useState(true);
   const [, setPrefsTick] = useState(0);
   const walletBalance = useWalletBalance();
+  const realtimeRevision = useRealtimeRevision('product.', 'inventory.', 'announcement.');
 
   useEffect(() => {
     const onPrefs = () => setPrefsTick((t) => t + 1);
@@ -68,7 +70,7 @@ export function useMarketplaceHome() {
       }
     });
     return () => { cancelled = true; };
-  }, []);
+  }, [realtimeRevision]);
 
   return { data: { ...data, walletBalance }, loading };
 }

@@ -6,8 +6,18 @@ import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { recordAdminAudit } from './adminAudit.service.js';
 import { authIdentityContext } from './auth.service.js';
+import { appendRealtimeEvent } from './realtimeEvent.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
+
+export async function appendWalletInvalidation(tx: Prisma.TransactionClient, walletId: number) {
+  const wallet = await tx.wallet.findUnique({ where: { id: walletId }, select: { id: true, user_id: true, updated_at: true } });
+  if (!wallet || wallet.user_id <= 0) return;
+  await appendRealtimeEvent(tx, {
+    eventType: 'wallet.balance_updated', entityType: 'wallet', entityId: wallet.id,
+    userIds: [wallet.user_id], payload: { version: wallet.updated_at.toISOString() },
+  });
+}
 
 // ------------------------------------------------------------------
 // Module 25 (2026-08-12) — Wallet/escrow/payments read posture.
@@ -219,6 +229,7 @@ export async function fundWallet(
     });
     return { transaction, updatedWallet };
   })(dbtx);
+  await appendWalletInvalidation(dbtx, wallet.id);
 
   await recordAdminAudit(userId, 'wallet_fund', 'wallet', wallet.id, { amount: amount.toString()});
 
@@ -292,6 +303,7 @@ export async function withdrawFromWallet(
     });
     return { transaction, updatedWallet: refreshed };
   })(dbtx);
+  await appendWalletInvalidation(dbtx, wallet.id);
 
   // Deep Batch 2 (Session 6) — payout notification (rendered through the
   // payout_processed email template by the notification worker; the in-app
@@ -380,6 +392,7 @@ export async function payFromWallet(
     });
     return { newBalance: balanceAfter };
   })(dbtx);
+  await appendWalletInvalidation(dbtx, wallet.id);
 
   return { success: true, newBalance };
   });}
@@ -445,6 +458,7 @@ export async function debitWalletInTx(
       metadata: (opts.metadata ?? {}) as never,
     }),
   });
+  await appendWalletInvalidation(tx, walletId);
   return { balanceAfter };
 }
 
@@ -483,6 +497,7 @@ export async function creditWalletInTx(
       metadata: (opts.metadata ?? {}) as never,
     }),
   });
+  await appendWalletInvalidation(tx, walletId);
   return { balanceAfter };
 }
 
@@ -527,6 +542,7 @@ export async function creditWalletExactInTx(
       metadata: (opts.metadata ?? {}) as never,
     }),
   });
+  await appendWalletInvalidation(tx, walletId);
   return { balanceAfter: balanceAfter.toFixed(2) };
 }
 
@@ -653,6 +669,7 @@ export async function freezeWallet(
       frozen_at: new Date(),
     },
   });
+  await appendWalletInvalidation(prisma, wallet.id);
 
   await prisma.auditLog.create({
     data: withTenantId({
@@ -691,6 +708,7 @@ export async function unfreezeWallet(
       frozen_at: null,
     },
   });
+  await appendWalletInvalidation(prisma, wallet.id);
 
   await prisma.auditLog.create({
     data: withTenantId({

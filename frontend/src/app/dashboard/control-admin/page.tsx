@@ -8,6 +8,7 @@ import Badge from '@/components/ui/Badge';
 import Button from '@/components/ui/Button';
 import api from '@/lib/api';
 import { formatNaira, formatDate } from '@/lib/constants';
+import { useRealtimeRevision } from '@/hooks/useRealtimeRevision';
 
 type Tab = 'overview' | 'vendors' | 'products' | 'orders';
 
@@ -67,6 +68,7 @@ function sectionError(err: unknown, fallback: string): string {
 // queue). There are deliberately no mutation controls — status changes,
 // verification and moderation stay with ADMIN/SUPER_ADMIN.
 export default function ControlAdminDashboard() {
+  const realtimeRevision = useRealtimeRevision('product.', 'inventory.', 'order.', 'payment.', 'user.');
   const [activeTab, setActiveTab] = useState<Tab>(() => {
     if (typeof window !== 'undefined') {
       const hash = window.location.hash.replace('#', '') as Tab;
@@ -182,6 +184,14 @@ export default function ControlAdminDashboard() {
   useEffect(() => {
     void loadOverview();
   }, [loadOverview]);
+
+  useEffect(() => {
+    if (realtimeRevision === 0) return;
+    void loadOverview();
+    if (loadedTabs.current.has('vendors')) void loadVendors();
+    if (loadedTabs.current.has('products')) void loadProducts(productSearch);
+    if (loadedTabs.current.has('orders')) void loadOrders();
+  }, [realtimeRevision, loadOverview, loadVendors, loadProducts, loadOrders, productSearch]);
 
   // Lazy-load each tab's data the first time it is opened.
   useEffect(() => {

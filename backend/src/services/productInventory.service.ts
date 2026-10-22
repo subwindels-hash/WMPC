@@ -4,6 +4,7 @@ import { PrismaClient, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
 import { authIdentityContext } from './auth.service.js';
+import { appendRealtimeEvent } from './realtimeEvent.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -76,7 +77,7 @@ export async function decrementOrderStock(
   if (items.length === 0) return;
   const products = await tx.product.findMany({
     where: { id: { in: items.map((i) => i.product_id) } },
-    select: { id: true, product_type: true },
+    select: { id: true, product_type: true, vendor_id: true, status: true },
   });
   const physical = new Map<number, number>();
   for (const p of products) {
@@ -122,6 +123,12 @@ export async function decrementOrderStock(
         note: 'Stock decremented on order payment (Session 8 DB2)',
       }),
     });
+    await appendRealtimeEvent(tx, {
+      eventType: 'inventory.updated', entityType: 'product', entityId: productId,
+      userIds: [products.find((product) => product.id === productId)?.vendor_id ?? 0].filter(Boolean),
+      roles: ['ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'], publicAudience: products.find((product) => product.id === productId)?.status === 'ACTIVE',
+      payload: { version: new Date().toISOString() },
+    });
   }
 }
 
@@ -142,7 +149,7 @@ export async function restockOrder(
   if (items.length === 0) return;
   const products = await tx.product.findMany({
     where: { id: { in: items.map((i) => i.product_id) } },
-    select: { id: true, product_type: true },
+    select: { id: true, product_type: true, vendor_id: true, status: true },
   });
   for (const p of products) {
     if (p.product_type !== 'PHYSICAL') continue;
@@ -177,6 +184,11 @@ export async function restockOrder(
         reference: `ORDER-${orderId}`,
         note: 'Stock restored on order cancel/refund (Session 8 DB2)',
       }),
+    });
+    await appendRealtimeEvent(tx, {
+      eventType: 'inventory.updated', entityType: 'product', entityId: p.id,
+      userIds: [p.vendor_id], roles: ['ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'], publicAudience: p.status === 'ACTIVE',
+      payload: { version: new Date().toISOString() },
     });
   }
 }
@@ -283,7 +295,12 @@ export async function adjustInventory(productId: number, vendorId: number, input
   ]);
 
   // keep product.stock in sync (legacy field)
-  await prisma.product.update({ where: { id: productId }, data: { stock: newAvailable } });
+  const product = await prisma.product.update({ where: { id: productId }, data: { stock: newAvailable } });
+  await appendRealtimeEvent(prisma, {
+    eventType: 'inventory.updated', entityType: 'product', entityId: productId,
+    userIds: [vendorId], roles: ['ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'], publicAudience: product.status === 'ACTIVE',
+    payload: { version: product.updated_at.toISOString() },
+  });
 
   return updated;
   });}

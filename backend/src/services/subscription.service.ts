@@ -9,6 +9,7 @@ import { notify } from './notification.service.js';
 import { getSubscriptionQueue } from '../queue/queue.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 import { recordAdminAudit } from './adminAudit.service.js';
+import { appendWalletInvalidation } from './wallet.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -384,6 +385,7 @@ async function chargeFromWallet(
       status: 'COMPLETED',
     }),
   });
+  await appendWalletInvalidation(tx, wallet.id);
 }
 
 // ---- Manage ----
@@ -537,6 +539,7 @@ export async function upgradeDowngrade(userId: number, newPlanId: number) {
           status: 'COMPLETED',
         }),
       });
+      await appendWalletInvalidation(tx, wallet.id);
     }
 
     await tx.userSubscription.update({

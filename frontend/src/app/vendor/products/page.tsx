@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import api from '@/lib/api';
 import { appendUniqueProducts, useInfiniteScroll } from '@/hooks/useInfiniteScroll';
+import { useRealtimeRevision } from '@/hooks/useRealtimeRevision';
 import type { Product } from '@/types/product.types';
 import { useSelector } from 'react-redux';
 import type { RootState } from '@/store';
@@ -23,6 +24,7 @@ function VendorProductsPageInner() {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState<number | null>(null);
   const [revision, setRevision] = useState(0);
+  const realtimeRevision = useRealtimeRevision('product.', 'inventory.');
   const inFlightMoreRef = useRef(false);
   const moreControllerRef = useRef<AbortController | null>(null);
 
@@ -55,7 +57,7 @@ function VendorProductsPageInner() {
       controller.abort();
       moreControllerRef.current?.abort();
     };
-  }, [search, type, vendorId, revision]);
+  }, [search, type, vendorId, revision, realtimeRevision]);
 
   const hasMore = Boolean(vendorId) && !loading && !error && loadedPage < meta.totalPages;
 

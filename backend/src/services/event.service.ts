@@ -11,6 +11,7 @@ import { notify } from './notification.service.js';
 import { getEventQueue } from '../queue/queue.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 import { recordAdminAudit } from './adminAudit.service.js';
+import { appendWalletInvalidation } from './wallet.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -359,6 +360,8 @@ export async function purchaseTickets(userId: number, eventId: number, ticketId:
         metadata: { contra: 'customer_ticket_purchase' },
       }),
     });
+    await appendWalletInvalidation(tx, wallet.id);
+    await appendWalletInvalidation(tx, vendorWallet.id);
 
     // One TicketPurchase row per attendee (each carries its own QR)
     const purchases = [];

@@ -197,6 +197,7 @@
   "/security",
   "/sell",
   "/services",
+  "/services/[id]",
   "/services/flights",
   "/services/voice",
   "/shipping",

@@ -11,6 +11,7 @@ import api from '@/lib/api';
 import { formatNaira } from '@/lib/constants';
 import type { Homepage, HomepageTemplate } from '@/types/store.types';
 import type { Product } from '@/types/product.types';
+import { useRealtimeRevision } from '@/hooks/useRealtimeRevision';
 
 function Storefront() {
   const router = useRouter();
@@ -20,6 +21,7 @@ function Storefront() {
   const [loading, setLoading] = useState(true);
   const [activeCategory, setActiveCategory] = useState<number | undefined>();
   const [banners, setBanners] = useState<Array<{ image_url: string; target_url: string; title: string }>>([]);
+  const realtimeRevision = useRealtimeRevision('product.', 'inventory.', 'announcement.');
 
   useEffect(() => {
     Promise.all([
@@ -34,7 +36,7 @@ function Storefront() {
       if (b?.data?.data) setBanners(b.data.data);
       setLoading(false);
     });
-  }, []);
+  }, [realtimeRevision]);
 
   // Re-fetch the feed when filtering by category (weighted shuffle per category).
   useEffect(() => {
@@ -42,7 +44,7 @@ function Storefront() {
       .get('/storefront/feed', { params: { limit: 16, categoryId: activeCategory } })
       .then((res) => setFeed(res.data?.data ?? []))
       .catch(() => setFeed([]));
-  }, [activeCategory]);
+  }, [activeCategory, realtimeRevision]);
 
   const template = homepage?.template ?? 'MARKETPLACE';
 

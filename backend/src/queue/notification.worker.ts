@@ -6,6 +6,7 @@ import { env } from '../config/env.js';
 import { withTenantContext, getServiceContext, tenantContextStorage } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { maskPhone, redactError } from '../utils/redact.js';
+import { appendRealtimeEvent } from '../services/realtimeEvent.service.js';
 
 // ------------------------------------------------------------------
 // FORCE-RLS phase 5a (2026-08-12): queue workers have NO request ALS
@@ -152,7 +153,7 @@ export function startNotificationWorker(): Worker<NotificationJobPayload> {
               select: { id: true },
             });
             if (!existing) {
-              await prisma.notification.create({
+              const created = await prisma.notification.create({
                 data: {
                   tenant_id: user.tenant_id ?? undefined,
                   user_id: userId,
@@ -162,6 +163,10 @@ export function startNotificationWorker(): Worker<NotificationJobPayload> {
                   body,
                   data: { ...(data ?? {}), _dedupeKey: dedupeKey } as Prisma.InputJsonValue,
                 },
+              });
+              await appendRealtimeEvent(prisma, {
+                eventType: 'notification.created', entityType: 'notification', entityId: created.id,
+                userIds: [userId], payload: { version: created.created_at.toISOString() },
               });
             }
           },

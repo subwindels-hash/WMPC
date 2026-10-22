@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import api from '@/lib/api';
+import { useRealtimeRevision } from '@/hooks/useRealtimeRevision';
 import { usePathname } from 'next/navigation';
 
 interface Announcement {
@@ -47,12 +48,13 @@ export default function AnnouncementBar() {
   const [items, setItems] = useState<Announcement[]>([]);
   const [index, setIndex] = useState(0);
   const [dismissed, setDismissed] = useState<Set<number>>(new Set());
+  const realtimeRevision = useRealtimeRevision('announcement.');
 
   useEffect(() => {
     api.get('/announcements/bar', { params: { location } })
       .then((res) => setItems(res.data?.data ?? []))
       .catch(() => setItems([]));
-  }, [location]);
+  }, [location, realtimeRevision]);
 
   const visible = useMemo(() => items.filter((a) => !dismissed.has(a.id)), [items, dismissed]);
 

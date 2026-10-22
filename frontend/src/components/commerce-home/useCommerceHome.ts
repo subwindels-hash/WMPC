@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import api from '@/lib/api';
 import { useWalletBalance } from '@/hooks/useWalletBalance';
+import { useRealtimeRevision } from '@/hooks/useRealtimeRevision';
 import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 import { loadCustomerLocation } from '@/lib/cartStorage';
 import type { Product } from '@/types/product.types';
@@ -60,6 +61,7 @@ export function useCommerceHome() {
   const [loading, setLoading] = useState(true);
   const walletBalance = useWalletBalance();
   const isAuthenticated = useIsAuthenticated();
+  const realtimeRevision = useRealtimeRevision('product.', 'inventory.', 'announcement.');
 
   useEffect(() => {
     let cancelled = false;
@@ -161,7 +163,7 @@ export function useCommerceHome() {
       }
     });
     return () => { cancelled = true; };
-  }, [isAuthenticated]);
+  }, [isAuthenticated, realtimeRevision]);
 
   return { data: { ...data, walletBalance, recentlyViewed: isAuthenticated ? data.recentlyViewed : [], buyAgain: isAuthenticated ? data.buyAgain : [] }, loading };
 }
