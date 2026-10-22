@@ -7,8 +7,8 @@ import { createError } from '../middleware/errorHandler.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 import { enrichWithFlashSales, catalogPlatformContext } from './storefront.service.js';
 import { scheduleVisualIndex } from './imageSearch.service.js';
+import { appendRealtimeEvent } from './realtimeEvent.service.js';
 import type { VariantOptions } from '../utils/variantOptions.js';
-import { publishRealtime } from '../realtime/outbox.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 // ---- Search-backend indexing hooks (best-effort, post-commit) ----
@@ -168,32 +168,16 @@ export async function createProduct(input: CreateProductInput) {
       status: input.status ?? (input.productType === 'ANIMAL' ? 'DRAFT' : 'ACTIVE'),
     }),
   });
+  await appendRealtimeEvent(prisma, {
+    eventType: 'product.created', entityType: 'product', entityId: created.id,
+    userIds: [input.vendorId], roles: ['ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'], publicAudience: created.status === 'ACTIVE',
+    payload: { version: created.updated_at.toISOString() },
+  });
   scheduleSearchIndex(() => reindexProduct(productIndexDoc(created as never)));
   // Session 36 Module 3 (§18) — keep the visual-search index warm on create
   // (post-commit, best-effort, same contract as the search-index hooks).
   scheduleVisualIndex(created.id, input.images);
   return created;
-  }).then(async (created) => {
-    // Real-time fan-out happens only after the product transaction commits.
-    await publishRealtime({
-      type: 'product.created',
-      aggregateType: 'product',
-      aggregateId: created.id,
-      tenantId: created.tenant_id ?? null,
-      payload: {
-        id: created.id,
-        name: created.name,
-        slug: created.slug,
-        price: String(created.price),
-        stock: created.stock,
-        status: created.status,
-        vendorId: created.vendor_id,
-        categoryId: created.category_id,
-        images: (created.images as { images?: string[] } | null)?.images ?? [],
-        productType: created.product_type,
-      },
-    });
-    return created;
   });}
 
 export async function updateProduct(productId: number, vendorId: number, data: Partial<CreateProductInput>) {
@@ -230,40 +214,13 @@ export async function updateProduct(productId: number, vendorId: number, data: P
       ...(data.status !== undefined ? { status: data.status } : {}),
     },
   });
+  await appendRealtimeEvent(prisma, {
+    eventType: 'product.updated', entityType: 'product', entityId: updated.id,
+    userIds: [vendorId], roles: ['ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'], publicAudience: product.status === 'ACTIVE' || updated.status === 'ACTIVE',
+    payload: { version: updated.updated_at.toISOString() },
+  });
   scheduleSearchIndex(() => reindexProduct(productIndexDoc(updated as never)));
   return updated;
-  }).then(async (updated) => {
-    await publishRealtime({
-      type: 'product.updated',
-      aggregateType: 'product',
-      aggregateId: updated.id,
-      tenantId: updated.tenant_id ?? null,
-      payload: {
-        id: updated.id,
-        name: updated.name,
-        slug: updated.slug,
-        price: String(updated.price),
-        stock: updated.stock,
-        status: updated.status,
-        vendorId: updated.vendor_id,
-        categoryId: updated.category_id,
-        images: (updated.images as { images?: string[] } | null)?.images ?? [],
-        // Cache-busting hint: clients append a revision to image URLs.
-        revision: updated.updated_at ? new Date(updated.updated_at).getTime() : Date.now(),
-      },
-      // Every distinct product state needs its own outbox key, otherwise a
-      // second edit would collide with the first and never be announced.
-      discriminator: updated.updated_at ? new Date(updated.updated_at).getTime() : Date.now(),
-    });
-    await publishRealtime({
-      type: 'inventory.updated',
-      aggregateType: 'product',
-      aggregateId: updated.id,
-      tenantId: updated.tenant_id ?? null,
-      payload: { id: updated.id, stock: updated.stock, vendorId: updated.vendor_id },
-      discriminator: updated.updated_at ? new Date(updated.updated_at).getTime() : Date.now(),
-    });
-    return updated;
   });}
 
 export async function deleteProduct(productId: number, vendorId: number) {
@@ -274,19 +231,14 @@ export async function deleteProduct(productId: number, vendorId: number) {
     if (product.vendor_id !== vendorId) {
       throw createError(403, 'FORBIDDEN', 'You can only manage your own products');
     }
-    await dbtx.product.update({ where: { id: productId }, data: { status: 'INACTIVE' } });
-    scheduleSearchIndex(() => unindexProduct(productId));
-    return { deleted: true, id: productId, tenantId: product.tenant_id ?? null, vendorId };
-  }).then(async (result) => {
-    // Fan out only after the soft-delete commits.
-    await publishRealtime({
-      type: 'product.deleted',
-      aggregateType: 'product',
-      aggregateId: result.id,
-      tenantId: result.tenantId,
-      payload: { id: result.id, vendorId: result.vendorId, deleted: true },
+    const updated = await dbtx.product.update({ where: { id: productId }, data: { status: 'INACTIVE' } });
+    await appendRealtimeEvent(dbtx, {
+      eventType: 'product.deleted', entityType: 'product', entityId: productId,
+      userIds: [vendorId], roles: ['ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'], publicAudience: product.status === 'ACTIVE',
+      payload: { version: updated.updated_at.toISOString() },
     });
-    return result;
+    scheduleSearchIndex(() => unindexProduct(productId));
+    return { deleted: true };
   });
 }
 

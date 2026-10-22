@@ -3,6 +3,7 @@ import { PrismaClient, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
 import { authIdentityContext } from './auth.service.js';
+import { appendWalletInvalidation } from './wallet.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -155,6 +156,7 @@ export async function installListing(listingId: number, tenantId: number | undef
           status: 'COMPLETED',
         }),
       });
+      await appendWalletInvalidation(prisma, buyerWallet.id);
       if (listing.publisher_id && settlement.split.publisher > 0) {
         const pubWallet = await prisma.wallet.findUnique({ where: { user_id: listing.publisher_id } });
         if (pubWallet) {
@@ -174,6 +176,7 @@ export async function installListing(listingId: number, tenantId: number | undef
               status: 'COMPLETED',
             }),
           });
+          await appendWalletInvalidation(prisma, pubWallet.id);
         }
       }
     }

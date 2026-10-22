@@ -1,6 +1,7 @@
 'use client';
 
 import { Suspense, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import ServiceAccessGate from '@/components/layout/ServiceAccessGate';
 import Card from '@/components/ui/Card';
@@ -10,6 +11,7 @@ import Alert from '@/components/ui/Alert';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
 import { formatNaira, formatDate } from '@/lib/constants';
+import ProfessionalServicesDirectory from '@/components/services/ProfessionalServicesDirectory';
 
 interface CatalogProduct { code: string; label?: string; amount?: number }
 interface CatalogConfig {
@@ -293,11 +295,12 @@ function Services() {
 
   return (
     <div className="space-y-6">
+      <ProfessionalServicesDirectory />
       <div>
         <h2 className="text-2xl font-black text-slate-900">Service orders</h2>
       <div className="mt-2 flex flex-wrap gap-2 text-xs">
-        <a href="/services/flights" className="rounded-lg bg-primary-700 px-3 py-1.5 font-bold text-white hover:bg-primary-700">✈️ Flight booking</a>
-        <a href="/services/voice" className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-bold text-slate-700 hover:bg-slate-50">📞 WMPC voice</a>
+        <Link href="/services/flights" className="rounded-lg bg-primary-700 px-3 py-1.5 font-bold text-white hover:bg-primary-700">✈️ Flight booking</Link>
+        <Link href="/services/voice" className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-bold text-slate-700 hover:bg-slate-50">📞 WMPC voice</Link>
       </div>
         <p className="mt-1 text-sm text-slate-600">Airtime, data, eSIM, utilities, education, identity, travel and communication services through one secure WMPC checkout.</p>
       </div>

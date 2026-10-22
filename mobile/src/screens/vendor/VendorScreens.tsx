@@ -38,6 +38,7 @@ import { EmptyState, ErrorState } from "../../components/ui/EmptyState";
 import { ListSkeleton, ProductSkeletonRow } from "../../components/ui/Loading";
 import { StatTile } from "../../components/ui/Card";
 import { useAsync } from "../../hooks/useAsync";
+import { matchesRealtimeTypes, useRealtimeRefresh } from "../../realtime/useRealtimeRefresh";
 import { useToast } from "../../components/feedback/Toast";
 import { apiErrorMessage } from "../../api/client";
 import {
@@ -169,6 +170,8 @@ export function VendorHomeScreen({ navigation }: HomeProps) {
     [user?.id],
     { skip: !user?.id },
   );
+  useRealtimeRefresh(dashboard.refresh, matchesRealtimeTypes("order.", "payment.", "wallet."));
+  useRealtimeRefresh(products.refresh, matchesRealtimeTypes("product.", "inventory."));
 
   const sections = vendorSections(
     navigation as never,
@@ -409,6 +412,7 @@ export function VendorProductsScreen({ navigation }: ProductsProps) {
     [user?.id, query],
     { skip: !user?.id },
   );
+  useRealtimeRefresh(refresh, matchesRealtimeTypes("product.", "inventory."));
   const sections = vendorSections(
     navigation as never,
     () => setMenuOpen(true),

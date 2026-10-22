@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { relevanceScore, sortByRelevance } from '../src/services/search.service.js';
+import { expandMarketplaceQuery, levenshteinAtMostOne, relevanceScore, sortByRelevance } from '../src/services/search.service.js';
 
 const base = {
   tags: [],
@@ -29,6 +29,13 @@ describe('Search relevance boosting', () => {
     const categorized = { ...base, name: 'Mystery Item', description: '', tags: [], category: { name: 'Sneakers' } };
     expect(relevanceScore(tagged, 'sneakers')).toBeGreaterThan(0);
     expect(relevanceScore(categorized, 'sneakers')).toBeGreaterThan(0);
+  });
+
+  it('expands natural service intent with server-side synonyms and tolerates a one-character autocomplete typo', () => {
+    expect(expandMarketplaceQuery('someone to build my online shop')).toContain('ecommerce development');
+    expect(expandMarketplaceQuery('plumbers near me')).toContain('plumbing');
+    expect(levenshteinAtMostOne('photographer', 'photograper')).toBe(true);
+    expect(levenshteinAtMostOne('photographer', 'electrician')).toBe(false);
   });
 
   it('sorts by score, rating, sales, recency', () => {

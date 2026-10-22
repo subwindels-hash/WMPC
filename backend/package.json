@@ -1,7 +1,7 @@
 {
   "name": "wmpc-backend",
   "version": "1.0.0",
-  "description": "WINDELS MarketPlace Community \u2014 Backend API",
+  "description": "WINDELS MarketPlace Community — Backend API",
   "main": "dist/index.js",
   "scripts": {
     "dev": "tsx watch src/index.ts",
@@ -46,18 +46,16 @@
     "dev:local": "node --env-file=.env.local --import tsx src/index.ts",
     "db:local:reference": "node --env-file=.env.local --import tsx prisma/seed.ts --reference-only",
     "db:seed:demo": "node --env-file=.env.local --import tsx scripts/seed-demo-accounts.mjs",
-    "db:seed:services": "node --env-file=.env.local --import tsx scripts/seed-professional-services.ts",
     "dev:demo": "npm run db:seed:demo && echo 'Demo accounts ready. See dashboard via /login'",
     "api-reference:generate": "node scripts/generate-public-api-reference.mjs",
-    "api-reference:check": "node scripts/generate-public-api-reference.mjs --check",
-    "prisma:generate:offline": "node scripts/prisma-generate-offline.cjs",
-    "test:e2e:realtime": "node --env-file=.env.local --import tsx scripts/realtime-e2e.mjs"
+    "api-reference:check": "node scripts/generate-public-api-reference.mjs --check"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1141.0",
     "@embedded-postgres/linux-x64": "^17.10.0-beta.17",
     "@prisma/adapter-pg": "^6.19.3",
     "@prisma/client": "^6.19.3",
+    "@socket.io/redis-adapter": "^8.3.0",
     "bcryptjs": "^2.4.3",
     "bullmq": "^6.0.6",
     "bwip-js": "^4.11.2",

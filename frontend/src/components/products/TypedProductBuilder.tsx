@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import VariantOptionsEditor, { draftToOptions, emptyVariantDraft, type VariantDraft } from '@/components/products/VariantOptionsEditor';
 import AnimalSellerEligibilityPanel from '@/components/products/AnimalSellerEligibilityPanel';
 import ProductMediaInput, { type ProductMediaDraft } from '@/components/products/ProductMediaInput';
+import { SERVICE_CATEGORIES } from '@/lib/serviceCategories';
 import api from '@/lib/api';
 
 interface WorkflowField {
@@ -207,7 +208,7 @@ export default function TypedProductBuilder({ type, onBack, onCreated }: Props) 
         <select id={id} className={baseCls} value={v ?? ''} onChange={(e) => set(f.key, e.target.value)}>
           <option value="">Select…</option>
           {(f.options ?? []).map((o) => (
-            <option key={o} value={o}>{o}</option>
+            <option key={o} value={o}>{f.key === 'serviceCategory' ? SERVICE_CATEGORIES.find((category) => category.slug === o)?.label ?? o : o}</option>
           ))}
         </select>
       );

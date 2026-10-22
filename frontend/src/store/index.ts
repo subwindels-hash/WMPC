@@ -4,8 +4,6 @@ import userReducer from './userSlice';
 import walletReducer from './walletSlice';
 import orderReducer from './orderSlice';
 import cartReducer from './cartSlice';
-import realtimeReducer from './realtimeSlice';
-import { realtimeMiddleware } from './realtimeMiddleware';
 import {
   productReducer,
   wishlistReducer,
@@ -42,17 +40,7 @@ export const store = configureStore({
     search: searchReducer,
     reviews: reviewReducer,
     analytics: analyticsReducer,
-    realtime: realtimeReducer,
   },
-  middleware: (getDefaultMiddleware) =>
-    getDefaultMiddleware({
-      // Envelopes are plain JSON from the server; keep the default checks but
-      // allow the real-time signal to carry arbitrary (already sanitized)
-      // payloads without a dev-mode warning storm.
-      serializableCheck: {
-        ignoredActionPaths: ['payload.envelope.payload', 'meta.arg'],
-      },
-    }).concat(realtimeMiddleware),
   devTools: process.env.NODE_ENV !== 'production',
 });
 

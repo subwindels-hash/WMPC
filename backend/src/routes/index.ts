@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { authRoutes } from './auth.routes.js';
+import { realtimeRoutes } from './realtime.routes.js';
 import { userRoutes } from './user.routes.js';
 import { adminRoutes } from './admin.routes.js';
 import { apiGatewayRoutes } from './apiGateway.routes.js';
@@ -44,7 +45,6 @@ import { shipmentRoutes } from './shipment.routes.js';
 import { commissionRoutes } from './commission.routes.js';
 import { securityRoutes } from './security.routes.js';
 import { searchRoutes } from './search.routes.js';
-import { professionalServiceRoutes } from './professionalService.routes.js';
 import { storefrontRoutes } from './storefront.routes.js';
 import { storeRoutes } from './store.routes.js';
 import { foodRoutes } from './food.routes.js';
@@ -99,7 +99,6 @@ import { aiRecommendationRoutes } from './aiRecommendation.routes.js';
 import { returnRequestRoutes } from './returnRequest.routes.js';
 import { vendorSuccessRoutes } from './vendorSuccess.routes.js';
 import { aiAgentRoutes } from './aiAgent.routes.js';
-import { aiAssistantRoutes } from './aiAssistant.routes.js';
 import { biReportingRoutes } from './biReporting.routes.js';
 import { omnichannelRoutes } from './omnichannel.routes.js';
 import { cmsRoutes } from './cms.routes.js';
@@ -180,6 +179,8 @@ import { documentationArchitectureRoutes } from './documentationArchitecture.rou
 import { commerceAssistantRoutes } from './commerceAssistant.routes.js';
 import { productDiscoveryRoutes } from './productDiscovery.routes.js';
 import { discoveryAdminRoutes } from './discoveryAdmin.routes.js';
+import { professionalServiceRoutes } from './professionalService.routes.js';
+import { aiAssistantRoutes } from './aiAssistant.routes.js';
 import { certificationFrameworkRoutes } from './certificationFramework.routes.js';
 import { maturityModelRoutes } from './maturityModel.routes.js';
 import { governanceCharterRoutes } from './governanceCharter.routes.js';
@@ -208,13 +209,13 @@ import { currencyRoutes } from './currency.routes.js';
 import { observabilityRoutes } from './observability.routes.js';
 import { animalMarketplaceRoutes } from './animalMarketplace.routes.js';
 import { announcementRoutes } from './announcement.routes.js';
-import { realtimeRoutes } from './realtime.routes.js';
 import { giftCardTradingRoutes } from './giftCardTrading.routes.js';
 
 export const router = Router();
 
 // API v1 routes
 router.use('/auth', authRoutes);
+router.use('/realtime', realtimeRoutes);
 router.use('/users', userRoutes);
 router.use('/admin', adminRoutes);
 router.use('/api-gateways', apiGatewayRoutes);
@@ -263,7 +264,6 @@ router.use('/wishlist', wishlistRoutes);
 router.use('/affiliate', affiliateRoutes);
 router.use('/events', eventRoutes);
 router.use('/notifications', notificationRoutes);
-router.use('/realtime', realtimeRoutes);
 router.use('/analytics', analyticsRoutes);
 router.use('/ab-tests', abTestRoutes);
 router.use('/payments', paymentRoutes);
@@ -277,6 +277,7 @@ router.use('/shipments', shipmentRoutes);
 router.use('/commissions', commissionRoutes);
 router.use('/security', securityRoutes);
 router.use('/search', searchRoutes);
+// Session 40 — professional services discovery (grounded search + booking)
 router.use('/professional-services', professionalServiceRoutes);
 
 // Session 4 routes — storefront + vendor store settings
@@ -338,7 +339,6 @@ router.use('/recommendations', aiRecommendationRoutes);
 router.use('/returns', returnRequestRoutes);
 router.use('/vendor-success', vendorSuccessRoutes);
 router.use('/ai-agent', aiAgentRoutes);
-router.use('/ai/assistant', aiAssistantRoutes);
 router.use('/bi', biReportingRoutes);
 router.use('/omnichannel', omnichannelRoutes);
 router.use('/cms', cmsRoutes);
@@ -425,6 +425,8 @@ router.use('/documentation', documentationArchitectureRoutes);
 router.use('/ai-commerce-assistant', commerceAssistantRoutes);
 router.use('/products', productDiscoveryRoutes);
 router.use('/discovery', discoveryAdminRoutes);
+// Session 40 — platform AI assistant (read / recommend / prepare / execute / escalate)
+router.use('/ai/assistant', aiAssistantRoutes);
 router.use('/certifications', certificationFrameworkRoutes);
 router.use('/maturity', maturityModelRoutes);
 router.use('/governance-charter', governanceCharterRoutes);

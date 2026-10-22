@@ -1,45 +1,23 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
-import { useSelector } from 'react-redux';
-import type { RootState } from '@/store';
-import type { RealtimeDomain } from '@/store/realtimeSlice';
+import { useEffect, useState } from 'react';
 
-/**
- * Re-run a page's own loader when its domain changes on the server.
- *
- * Pages keep their existing fetch logic; they only opt in to being refreshed:
- *
- *   useRealtimeRevision('catalog', () => loadProducts());
- *
- * This is the escape hatch for views the generic middleware does not know
- * about (vendor dashboards, admin settings, …) without redesigning anything.
- */
-export function useRealtimeRevision(domain: RealtimeDomain, onChange: () => void): number {
-  const revision = useSelector((state: RootState) => state.realtime.revisions[domain]);
-  const mounted = useRef(false);
-  const handler = useRef(onChange);
-  handler.current = onChange;
+type RealtimeDetail = { eventType?: string };
 
+/** Returns a revision counter for local API-backed views to refresh in place. */
+export function useRealtimeRevision(...prefixes: string[]): number {
+  const [revision, setRevision] = useState(0);
+  const filter = prefixes.join('|');
   useEffect(() => {
-    if (!mounted.current) {
-      mounted.current = true;
-      return; // the page has just loaded; no need to refetch immediately
-    }
-    handler.current();
-  }, [revision]);
-
+    const allowed = filter ? filter.split('|') : [];
+    const onEvent = (raw: Event) => {
+      const eventType = (raw as CustomEvent<RealtimeDetail>).detail?.eventType ?? '';
+      if (eventType === 'realtime.reconcile' || allowed.some((prefix) => eventType.startsWith(prefix))) {
+        setRevision((value) => value + 1);
+      }
+    };
+    window.addEventListener('wmpc:realtime', onEvent);
+    return () => window.removeEventListener('wmpc:realtime', onEvent);
+  }, [filter]);
   return revision;
 }
-
-/** Current connection state, for badges/tooltips that already exist. */
-export function useRealtimeStatus() {
-  return useSelector((state: RootState) => ({
-    status: state.realtime.status,
-    transport: state.realtime.transport,
-    cursor: state.realtime.cursor,
-    lastEventAt: state.realtime.lastEventAt,
-  }));
-}
-
-export default useRealtimeRevision;

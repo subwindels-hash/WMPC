@@ -14,6 +14,7 @@ import { BottomSheet } from "../../components/ui/Sheet";
 import { Segmented } from "../../components/ui/Segmented";
 import { ScreenFooter } from "../../components/footer/ScreenFooter";
 import { usePagedList } from "../../hooks/usePagedList";
+import { matchesRealtimeTypes, useRealtimeRefresh } from "../../realtime/useRealtimeRefresh";
 import {
   searchCatalog,
   CATALOG_SORTS,
@@ -73,6 +74,7 @@ export function ProductListScreen({ navigation, route }: Props) {
       inStockOnly,
     ],
   );
+  useRealtimeRefresh(list.refresh, matchesRealtimeTypes("product.", "inventory."));
 
   const activeFilterCount = useMemo(() => {
     let count = 0;

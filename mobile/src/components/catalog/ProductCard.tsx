@@ -52,11 +52,15 @@ function ProductCardInner({
     product.display_price ?? product.flash_sale?.price ?? product.price ?? 0,
   );
   const basePrice = Number(product.price ?? 0);
-  const discounted = price < basePrice;
+  const discounted = basePrice > 0 && price < basePrice;
+  const discountPercentage = discounted
+    ? Math.round(((basePrice - price) / basePrice) * 100)
+    : 0;
   const inStock = Number(product.stock) > 0;
   const rating = Number(product.average_rating ?? 0);
+  const reviewCount = Number(product.rating_count ?? 0);
   const vendorName =
-    product.vendor?.vendor_profile?.business_name ?? "Verified WMPC vendor";
+    product.vendor?.vendor_profile?.business_name ?? "WMPC vendor";
 
   async function toggleWishlist() {
     if (!isAuthenticated) {
@@ -130,7 +134,7 @@ function ProductCardInner({
             <View
               style={[styles.flag, { backgroundColor: colors.chrome[900] }]}
             >
-              <Text style={styles.flagText}>PRICE OFFER</Text>
+              <Text style={styles.flagText}>-{discountPercentage}%</Text>
             </View>
           ) : null}
           {!inStock ? (
@@ -149,18 +153,17 @@ function ProductCardInner({
               {formatMoney(basePrice, currency)}
             </Text>
           ) : null}
-          <View style={styles.ratingRow}>
-            <Ionicons name="star" size={11} color={colors.accent[500]} />
-            <Text style={styles.ratingText}>
-              {rating > 0 ? rating.toFixed(1) : "New"}
-            </Text>
-            {product.rating_count ? (
-              <Text style={styles.reviewCount}>({product.rating_count})</Text>
-            ) : null}
-          </View>
+          {reviewCount > 0 ? (
+            <View style={styles.ratingRow}>
+              <Ionicons name="star" size={11} color={colors.accent[500]} />
+              <Text style={styles.ratingText}>{rating.toFixed(1)}</Text>
+              <Text style={styles.reviewCount}>({reviewCount})</Text>
+            </View>
+          ) : null}
           <Text style={styles.vendor} numberOfLines={1}>
             {vendorName}
           </Text>
+          <Text style={styles.stockText}>{inStock ? `${Number(product.stock)} available` : "Currently unavailable"}</Text>
         </View>
       </Pressable>
       {/*
@@ -302,4 +305,5 @@ const styles = StyleSheet.create({
   },
   reviewCount: { ...typography.small, color: colors.text.faint },
   vendor: { ...typography.small, color: colors.text.faint, marginTop: 1 },
+  stockText: { ...typography.small, color: colors.text.faint, fontSize: 9, marginTop: 1 },
 });

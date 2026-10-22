@@ -283,9 +283,6 @@ CREATE TYPE "BankAccountVerificationStatus" AS ENUM ('PENDING', 'VERIFIED', 'FAI
 -- Enum: WalletWithdrawalStatus
 CREATE TYPE "WalletWithdrawalStatus" AS ENUM ('PENDING', 'PROCESSING', 'COMPLETED', 'FAILED', 'REVERSED');
 
--- Enum: RealtimeEventStatus
-CREATE TYPE "RealtimeEventStatus" AS ENUM ('PENDING', 'DISPATCHED', 'FAILED', 'DEAD');
-
 -- Table: Role
 CREATE TABLE "roles" (
   "id" SERIAL NOT NULL,
@@ -11419,18 +11416,20 @@ CREATE TABLE "wallet_withdrawal_webhook_events" (
 -- Table: RealtimeEvent
 CREATE TABLE "realtime_events" (
   "id" BIGSERIAL NOT NULL,
-  "event_key" TEXT NOT NULL,
-  "type" TEXT NOT NULL,
+  "event_id" UUID NOT NULL,
   "tenant_id" INTEGER,
-  "aggregate_type" TEXT,
-  "aggregate_id" TEXT,
-  "audience" JSONB NOT NULL DEFAULT '{}',
+  "event_type" TEXT NOT NULL,
+  "entity_type" TEXT NOT NULL,
+  "entity_id" INTEGER,
+  "target_user_ids" INTEGER[] NOT NULL DEFAULT ARRAY[]::INTEGER[],
+  "target_roles" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+  "target_tenant" BOOLEAN NOT NULL DEFAULT false,
+  "is_public" BOOLEAN NOT NULL DEFAULT false,
   "payload" JSONB NOT NULL DEFAULT '{}',
-  "status" "RealtimeEventStatus" NOT NULL DEFAULT 'PENDING',
   "attempts" INTEGER NOT NULL DEFAULT 0,
   "last_error" TEXT,
-  "next_attempt_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "dispatched_at" TIMESTAMP(3),
+  "locked_until" TIMESTAMP(3),
+  "published_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "realtime_events_pkey" PRIMARY KEY ("id")
 );
@@ -15231,13 +15230,15 @@ CREATE INDEX "wallet_withdrawal_webhook_events_processing_status_created_at_idx"
 
 CREATE INDEX "wallet_withdrawal_webhook_events_tenant_id_idx" ON "wallet_withdrawal_webhook_events" ("tenant_id");
 
-CREATE UNIQUE INDEX "realtime_events_event_key_key" ON "realtime_events" ("event_key");
-
-CREATE INDEX "realtime_events_status_next_attempt_at_id_idx" ON "realtime_events" ("status", "next_attempt_at", "id");
-
-CREATE INDEX "realtime_events_type_created_at_idx" ON "realtime_events" ("type", "created_at");
+CREATE UNIQUE INDEX "realtime_events_event_id_key" ON "realtime_events" ("event_id");
 
 CREATE INDEX "realtime_events_tenant_id_id_idx" ON "realtime_events" ("tenant_id", "id");
+
+CREATE INDEX "realtime_events_published_at_locked_until_id_idx" ON "realtime_events" ("published_at", "locked_until", "id");
+
+CREATE INDEX "realtime_events_target_user_ids_idx" ON "realtime_events" ("target_user_ids");
+
+CREATE INDEX "realtime_events_target_roles_idx" ON "realtime_events" ("target_roles");
 
 ALTER TABLE "permissions" ADD CONSTRAINT "permissions_role_id_fkey" FOREIGN KEY ("role_id") REFERENCES "roles" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 

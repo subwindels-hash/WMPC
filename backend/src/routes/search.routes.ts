@@ -5,7 +5,10 @@ import { requirePermission, requireRoles } from '../middleware/rbac.middleware.j
 
 const router = Router();
 
-// Public search
+// Public, mixed product/service/vendor discovery reuses the catalog search service.
+router.get('/unified', optionalAuthenticate, searchController.unifiedSearch);
+
+// Public search (existing response contract retained)
 router.get('/', optionalAuthenticate, searchController.search);
 router.get('/autocomplete', searchController.autocomplete);
 router.get('/trending', searchController.trending);

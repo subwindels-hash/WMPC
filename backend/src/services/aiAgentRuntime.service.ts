@@ -4,26 +4,12 @@ import { createError } from '../middleware/errorHandler.js';
 import { getServiceContext, withTenantContext, withTenantId } from '../config/database.js';
 import { getAiInferenceProvider, AiRuntimeUnavailableError, type AiInferenceProvider } from './aiInference.service.js';
 import { triggerWorkflow } from './workflow.service.js';
-import { searchDiscovery, relatedServiceBookings } from './discovery.service.js';
-import { detectDiscoveryIntent } from './discoveryIntent.js';
-import { compareServicePrices } from './discoveryIntent.js';
-import { bookServiceListing, listProviderBookings, createServiceListing } from './professionalService.service.js';
-import { getWallet } from './wallet.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
 export type AgentRole = 'CUSTOMER' | 'VENDOR' | 'ADMIN' | 'SUPER_ADMIN';
 export interface AgentActor { userId: number; role: AgentRole; }
 export type Risk = 'READ' | 'WRITE' | 'IRREVERSIBLE';
-/**
- * Platform-wide assistant permission ladder (Session 40 §3).
- *  READ      — read authorized data
- *  RECOMMEND — rank/compare authorized data (still read-only)
- *  PREPARE   — assemble a draft/action that has NO business effect yet
- *  EXECUTE   — perform a business write, only after explicit user confirmation
- *  ESCALATE  — hand the request to a human/support path
- */
-export type PermissionTier = 'READ' | 'RECOMMEND' | 'PREPARE' | 'EXECUTE' | 'ESCALATE';
 
 export interface AgentTool {
   name: string;
@@ -31,8 +17,6 @@ export interface AgentTool {
   roles: AgentRole[];
   risk: Risk;
   approvalRequired: boolean;
-  /** Permission ladder tier. Defaults to READ for read tools, EXECUTE for approved writes. */
-  permissionTier?: PermissionTier;
   execute: (args: Record<string, unknown>, actor: AgentActor, db: Prisma.TransactionClient) => Promise<unknown>;
 }
 
@@ -46,20 +30,29 @@ export const WMPC_AGENT_TOOLS: AgentTool[] = [
     name: 'catalog.search', description: 'Search active WMPC listings', roles: ALL_ROLES, risk: 'READ', approvalRequired: false,
     async execute(args, _actor, db) {
       const query = String(args.query ?? '').slice(0, 120);
-      return db.product.findMany({
-        where: {
-          status: 'ACTIVE',
-          ...(query && {
-            OR: [
-              { name: { contains: query, mode: 'insensitive' } },
-              { description: { contains: query, mode: 'insensitive' } },
-              { vendor: { vendor_profile: { business_name: { contains: query, mode: 'insensitive' } } } },
-            ],
-          }),
-        },
-        select: { id: true, vendor_id: true, name: true, description: true, price: true, currency: true, stock: true, average_rating: true },
-        take: 10,
+      const { searchProducts } = await import('./search.service.js');
+      const result = await searchProducts({ q: query, limit: 10 });
+      return result.items;
+    },
+  },
+  {
+    name: 'catalog.get', description: 'Read one active public product or service listing', roles: ALL_ROLES, risk: 'READ', approvalRequired: false,
+    async execute(args, _actor, db) {
+      const productId = Number(args.productId);
+      if (!Number.isSafeInteger(productId) || productId <= 0) throw createError(400, 'INVALID_TOOL_ARGUMENTS', 'productId must be a positive integer');
+      return db.product.findFirst({
+        where: { id: productId, status: 'ACTIVE', vendor: { account_status: 'ACTIVE' } },
+        select: { id: true, vendor_id: true, name: true, description: true, price: true, currency: true, stock: true, product_type: true, tags: true, average_rating: true, rating_count: true, vendor: { select: { vendor_profile: { select: { business_name: true, is_verified: true } } } } },
       });
+    },
+  },
+  {
+    name: 'services.search', description: 'Search active professional services and booking listings through the shared marketplace search', roles: ALL_ROLES, risk: 'READ', approvalRequired: false,
+    async execute(args) {
+      const query = String(args.query ?? '').slice(0, 120);
+      const { searchProducts } = await import('./search.service.js');
+      const result = await searchProducts({ q: query, productTypes: ['SERVICE', 'BOOKING'], limit: 10, sort: 'relevance' });
+      return result.items;
     },
   },
   {
@@ -67,7 +60,9 @@ export const WMPC_AGENT_TOOLS: AgentTool[] = [
     async execute(args, _actor, db) {
       const query = String(args.query ?? '').slice(0, 120).trim();
       const rows = await db.vendorProfile.findMany({
-        where: query
+        where: {
+          user: { account_status: 'ACTIVE', products: { some: { status: 'ACTIVE' } } },
+          ...(query
           ? {
               OR: [
                 { business_name: { contains: query, mode: 'insensitive' } },
@@ -75,7 +70,8 @@ export const WMPC_AGENT_TOOLS: AgentTool[] = [
                 { business_description: { contains: query, mode: 'insensitive' } },
               ],
             }
-          : {},
+          : {}),
+        },
         select: {
           user_id: true,
           business_name: true,
@@ -101,11 +97,23 @@ export const WMPC_AGENT_TOOLS: AgentTool[] = [
     },
   },
   {
+    name: 'vendors.get', description: 'Read one public vendor profile and its active marketplace offerings', roles: ALL_ROLES, risk: 'READ', approvalRequired: false,
+    async execute(args, _actor, db) {
+      const vendorId = Number(args.vendorId);
+      if (!Number.isSafeInteger(vendorId) || vendorId <= 0) throw createError(400, 'INVALID_TOOL_ARGUMENTS', 'vendorId must be a positive integer');
+      return db.vendorProfile.findFirst({
+        where: { user_id: vendorId, user: { account_status: 'ACTIVE' } },
+        select: { user_id: true, business_name: true, what_are_you_selling: true, business_description: true, is_verified: true, vendor_type: true, logo_url: true, user: { select: { products: { where: { status: 'ACTIVE' }, select: { id: true, name: true, description: true, price: true, currency: true, product_type: true }, take: 12 } } } },
+      });
+    },
+  },
+  {
     name: 'orders.find', description: 'Find orders visible to the caller', roles: ALL_ROLES, risk: 'READ', approvalRequired: false,
     async execute(args, actor, db) {
       const number = String(args.orderNumber ?? '').trim();
+      const orderId = Number(args.orderId);
       const ownership = actor.role === 'CUSTOMER' ? { customer_id: actor.userId } : actor.role === 'VENDOR' ? { vendor_id: actor.userId } : {};
-      return db.order.findMany({ where: { ...ownership, ...(number && { order_number: { contains: number, mode: 'insensitive' } }) }, select: { id: true, order_number: true, status: true, total_amount: true, currency: true, created_at: true, delivered_at: true }, orderBy: { created_at: 'desc' }, take: 10 });
+      return db.order.findMany({ where: { ...ownership, ...(Number.isSafeInteger(orderId) && orderId > 0 ? { id: orderId } : {}), ...(number && { order_number: { contains: number, mode: 'insensitive' } }) }, select: { id: true, order_number: true, status: true, total_amount: true, currency: true, created_at: true, delivered_at: true }, orderBy: { created_at: 'desc' }, take: 10 });
     },
   },
   {
@@ -235,127 +243,6 @@ export const WMPC_AGENT_TOOLS: AgentTool[] = [
       return { sessionKey, status: session?.status ?? 'NOT_FOUND', aiMayReply: (session?.status ?? 'OPEN') === 'OPEN' };
     },
   },
-  /* ------------------- Session 40 — professional services ------------------- */
-  {
-    name: 'services.search', description: 'Search published professional services and service providers (skills, location, price, availability)', roles: ALL_ROLES, risk: 'READ', approvalRequired: false, permissionTier: 'READ',
-    async execute(args, _actor, _db) {
-      const result = await searchDiscovery({
-        q: String(args.query ?? args.q ?? '').slice(0, 200) || undefined,
-        entityTypes: ['SERVICE', 'PROVIDER'],
-        city: args.city ? String(args.city).slice(0, 100) : undefined,
-        maxPrice: Number.isFinite(Number(args.maxPrice)) ? Number(args.maxPrice) : undefined,
-        availability: ['today', 'tomorrow', 'weekend', 'week', 'any'].includes(String(args.availability)) ? args.availability as 'today' | 'tomorrow' | 'weekend' | 'week' | 'any' : undefined,
-        limit: 12,
-      });
-      const compact = result.items.map((item) => ({
-        entityType: item.entityType,
-        id: item.id,
-        title: item.title,
-        subtitle: item.subtitle,
-        url: item.url,
-        provider: item.vendorName,
-        price: item.price,
-        priceUnit: item.priceUnit,
-        currency: item.currency,
-        rating: item.rating,
-        ratingCount: item.ratingCount,
-        verified: item.verified,
-        skills: (item.skills ?? []).slice(0, 8),
-        city: item.location?.city ?? null,
-        state: item.location?.state ?? null,
-        nextAvailable: item.nextAvailable,
-        deliveryModes: item.deliveryModes ?? [],
-        providerKind: item.providerKind ?? null,
-        bookingUrl: item.bookingUrl,
-        matchedOn: item.matchedOn,
-      }));
-      return { intent: result.intent, groups: { services: result.groups.services.total, providers: result.groups.providers.total }, services: compact.filter((row) => row.entityType === 'SERVICE'), providers: compact.filter((row) => row.entityType === 'PROVIDER'), facets: result.facets };
-    },
-  },
-  {
-    name: 'services.compare', description: 'Compare authorised service package prices and availability', roles: ALL_ROLES, risk: 'READ', approvalRequired: false, permissionTier: 'RECOMMEND',
-    async execute(args, _actor, _db) {
-      const result = await searchDiscovery({ q: String(args.query ?? '').slice(0, 200) || undefined, entityTypes: ['SERVICE', 'PRODUCT'], limit: 12 });
-      return { query: String(args.query ?? ''), rows: compareServicePrices(result.items), currency: result.items[0]?.currency ?? 'NGN', ranking: result.meta.ranking };
-    },
-  },
-  {
-    name: 'bookings.list', description: 'List the caller’s own service bookings (customer) or incoming bookings (provider)', roles: ALL_ROLES, risk: 'READ', approvalRequired: false, permissionTier: 'READ',
-    async execute(_args, actor, _db) {
-      if (actor.role === 'CUSTOMER') return relatedServiceBookings(actor.userId, 'CUSTOMER', 10);
-      if (actor.role === 'VENDOR') {
-        const rows = await listProviderBookings(actor.userId, 'VENDOR');
-        return rows.slice(0, 10);
-      }
-      return { scope: 'ADMIN', note: 'Booking lists are private to the customer and provider; use the support console for a specific case.' };
-    },
-  },
-  {
-    name: 'account.summary', description: 'Read the caller’s own account summary (orders, bookings, wallet balance). Never changes any value.', roles: ALL_ROLES, risk: 'READ', approvalRequired: false, permissionTier: 'READ',
-    async execute(_args, actor, db) {
-      const [orders, bookings, wallet] = await Promise.all([
-        db.order.count({ where: actor.role === 'VENDOR' ? { vendor_id: actor.userId } : { customer_id: actor.userId } }),
-        db.appointment.count({ where: actor.role === 'VENDOR' ? { vendor_id: actor.userId } : { customer_id: actor.userId } }),
-        getWallet(actor.userId).catch(() => null),
-      ]);
-      return {
-        role: actor.role,
-        orders,
-        bookings,
-        wallet: wallet ? { balance: String(wallet.balance ?? '0.00'), pending: String(wallet.pendingBalance ?? '0.00'), currency: wallet.currency, isFrozen: Boolean(wallet.isFrozen) } : null,
-        walletNote: wallet ? 'Balance is read from the wallet ledger and is read-only for the assistant.' : 'Wallet details unavailable for this account.',
-      };
-    },
-  },
-  {
-    name: 'service.booking_prepare', description: 'Prepare (and, after explicit confirmation, execute) a professional-service booking', roles: ['CUSTOMER', 'ADMIN', 'SUPER_ADMIN'], risk: 'WRITE', approvalRequired: true, permissionTier: 'EXECUTE',
-    async execute(args, actor, _db) {
-      const productId = Number(args.productId);
-      const slotStart = typeof args.slotStart === 'string' ? new Date(args.slotStart) : null;
-      if (!Number.isInteger(productId) || productId <= 0 || !slotStart || Number.isNaN(slotStart.getTime())) {
-        // Nothing is written: the assistant must show the customer real slots first.
-        const result = await searchDiscovery({ q: String(args.query ?? '').slice(0, 200) || undefined, entityTypes: ['SERVICE'], limit: 6 });
-        return {
-          status: 'NEEDS_INPUT',
-          message: 'Choose one of the listed services and an available slot to prepare the booking.',
-          candidates: result.items.map((item) => ({ id: item.id, title: item.title, price: item.price, currency: item.currency, priceUnit: item.priceUnit, nextAvailable: item.nextAvailable, url: item.url })),
-        };
-      }
-      // Reached only after the user approved this prepared action.
-      const booking = await bookServiceListing({ customerId: actor.userId, productId, slotStart, notes: typeof args.notes === 'string' ? args.notes : undefined, confirmed: true });
-      return { status: 'BOOKED', booking };
-    },
-  },
-  {
-    name: 'service.listing_prepare', description: 'Create a DRAFT professional-service listing from provider details (requires confirmation)', roles: STAFF_ROLES, risk: 'WRITE', approvalRequired: true, permissionTier: 'EXECUTE',
-    async execute(args, actor, _db) {
-      const listing = await createServiceListing(actor.userId, {
-        name: String(args.name ?? '').slice(0, 160),
-        headline: args.headline ? String(args.headline).slice(0, 160) : null,
-        description: args.description ? String(args.description).slice(0, 8000) : null,
-        price: Number(args.price ?? 0),
-        serviceCategory: String(args.serviceCategory ?? 'other-services'),
-        skills: Array.isArray(args.skills) ? args.skills.map(String).slice(0, 20) : undefined,
-        pricingUnit: ['HOUR', 'DAY', 'WEEK', 'PROJECT', 'SESSION'].includes(String(args.pricingUnit)) ? args.pricingUnit as 'HOUR' | 'DAY' | 'WEEK' | 'PROJECT' | 'SESSION' : 'PROJECT',
-        deliveryMode: ['REMOTE', 'ONSITE', 'HYBRID'].includes(String(args.deliveryMode)) ? args.deliveryMode as 'REMOTE' | 'ONSITE' | 'HYBRID' : 'REMOTE',
-        cityName: args.cityName ? String(args.cityName).slice(0, 100) : null,
-        status: 'DRAFT',
-      });
-      return { status: 'DRAFT_CREATED', listing };
-    },
-  },
-  {
-    name: 'support.escalate', description: 'Escalate to a human support agent with the conversation context', roles: ALL_ROLES, risk: 'READ', approvalRequired: false, permissionTier: 'ESCALATE',
-    async execute(args, actor) {
-      return {
-        status: 'ESCALATED',
-        reference: `ESC-${actor.userId}-${Date.now().toString(36).toUpperCase()}`,
-        reason: String(args.reason ?? 'Customer requested human support').slice(0, 500),
-        supportUrl: '/support',
-        note: 'A support ticket reference is issued here; no account, wallet or order value was changed.',
-      };
-    },
-  },
   {
     name: 'campaign.consent_status', description: 'Read a recipient marketing consent before any campaign draft', roles: ADMIN_ROLES, risk: 'READ', approvalRequired: false,
     async execute(args, _actor, db) {
@@ -373,15 +260,14 @@ export function authorizeTool(tool: AgentTool, actor: AgentActor): void {
   if (!tool.roles.includes(actor.role)) throw createError(403, 'AGENT_TOOL_FORBIDDEN', `Role ${actor.role} cannot use ${tool.name}`);
 }
 
+export interface AgentPageContext { entityType?: 'product' | 'service' | 'order' | 'vendor'; entityId?: number; route?: string; }
 export interface AgentPlan { intent: string; confidence: number; steps: Array<{ tool: string; args: Record<string, unknown> }>; requiresApproval: boolean; }
 
 /** Deterministic safety planner remains available even while local inference is restarting. */
-export function planAgentRequest(message: string): AgentPlan {
+export function planAgentRequest(message: string, pageContext?: AgentPageContext): AgentPlan {
   const text = message.toLowerCase();
   const quoted = message.match(/["“]([^"”]+)["”]/)?.[1];
   let intent = 'answer_question'; let confidence = 0.62; const steps: AgentPlan['steps'] = [];
-  const detection = detectDiscoveryIntent(message);
-  const discoveryIntent = detection;
   if (/(create|add|publish).*(listing|product)/.test(text)) {
     intent = 'create_listing'; confidence = 0.9;
     const price = Number(message.match(/(?:₦|ngn|price\s*)\s*([\d,.]+)/i)?.[1]?.replace(/,/g, ''));
@@ -399,31 +285,11 @@ export function planAgentRequest(message: string): AgentPlan {
     intent = 'trigger_workflow'; confidence = 0.8; steps.push({ tool: 'workflow.trigger', args: { trigger: 'MANUAL', context: { request: message } } });
   } else if (/(specialist|delegate|fraud agent|support agent)/.test(text)) {
     intent = 'delegate_agent'; confidence = 0.78; steps.push({ tool: 'agent.delegate', args: { agentType: /fraud/.test(text) ? 'fraud' : 'customer_support', task: { request: message } } });
-  } else if (/(talk to (a )?human|speak to (a )?(human|support|agent)|escalate|complain|human support)/.test(text)) {
-    intent = 'escalate_support'; confidence = 0.86;
-    steps.push({ tool: 'support.escalate', args: { reason: message } });
-  } else if (/(my|upcoming).*(bookings?|appointments?|sessions?)/.test(text) || /(bookings?|appointments?)\s+(for|this)\b/.test(text)) {
-    intent = 'list_bookings'; confidence = 0.84;
-    steps.push({ tool: 'bookings.list', args: {} });
-  } else if (/(my|account|wallet).*(account|balance|summary|status|orders?)/.test(text) && !/(order\s*#|track)/.test(text)) {
-    intent = 'account_summary'; confidence = 0.8;
-    steps.push({ tool: 'account.summary', args: {} });
-  } else if (discoveryIntent.intent === 'SERVICE' && detection.wantsBooking) {
-    intent = 'prepare_service_booking'; confidence = 0.85;
-    const cleanedQuery = quoted ?? message.replace(/\b(book|booking|appointment|schedule|reserve|consultation|consult|service|services|me|a|an|the|for|in|near)\b/gi, ' ').trim();
-    steps.push({ tool: 'services.search', args: { query: cleanedQuery || message } });
-    steps.push({ tool: 'service.booking_prepare', args: { query: cleanedQuery || message, requestedFor: message } });
-  } else if (discoveryIntent.wantsComparison && /(service|services|package|designer|developer|plumber|photographer|cleaner|repair|tutor|price)/.test(text)) {
-    intent = 'compare_service_prices'; confidence = 0.82;
-    const cleanedQuery = quoted ?? message.replace(/\b(compare|comparison|prices?|price list|cost|how much|service|services|me|the|a|an)\b/gi, ' ').trim();
-    steps.push({ tool: 'services.compare', args: { query: cleanedQuery || message } });
-  } else if (discoveryIntent.intent === 'SERVICE' || (discoveryIntent.intent === 'MIXED' && /\b(service|services|hire|hiring|professional|freelancer|plumber|electrician|designer|developer|photographer|cleaner|cleaning|repair|technician|tutor|lawyer|accountant|caterer|makeup|barber|mechanic|consultant)\b/.test(text))) {
-    intent = 'search_services'; confidence = 0.82;
-    const cleanedQuery = quoted ?? message.replace(/\b(find|search|show|hire|hiring|services?|providers?|professionals?|vendors?|in|near|me|for|a|an|the)\b/gi, ' ').trim();
-    steps.push({ tool: 'services.search', args: { query: cleanedQuery || message } });
-    if (/(vendor|vendors|provider|providers|business|businesses|agency|agencies|freelancer|freelancers)/.test(text)) {
-      steps.push({ tool: 'vendors.search', args: { query: cleanedQuery || message } });
-    }
+  } else if (/(professional service|service provider|services|hire|plumber|plumbing|developer|website|ecommerce|designer|design|photographer|cleaning|consultant|laptop repair|repair|book a service|event planning)/.test(text)) {
+    const cleanedQuery = quoted ?? message.replace(/\b(find|search|show|hire|book|professional|services?|providers?|plumbers?|designers?|photographers?|cleaning|consultants?|me|for|a|an|the)\b/gi, ' ').trim();
+    intent = 'search_services'; confidence = 0.84;
+    steps.push({ tool: 'services.search', args: { query: cleanedQuery } });
+    steps.push({ tool: 'vendors.search', args: { query: cleanedQuery } });
   } else if (/(find|search|show|buy|product|listing)/.test(text)) {
     const cleanedQuery = quoted ?? message.replace(/\b(find|search|show|buy|products?|listings?|vendors?|suppliers?|stores?|sellers?|shops?|pages?|me|for)\b/gi, ' ').trim();
     intent = 'search_catalog'; confidence = 0.79; steps.push({ tool: 'catalog.search', args: { query: cleanedQuery } });
@@ -436,6 +302,17 @@ export function planAgentRequest(message: string): AgentPlan {
     steps.push({ tool: 'vendors.search', args: { query: cleanedQuery } });
   } else {
     steps.push({ tool: 'knowledge.search', args: { query: message } });
+  }
+  if (pageContext?.entityId && Number.isSafeInteger(pageContext.entityId) && pageContext.entityId > 0) {
+    if (pageContext.entityType === 'order' && /(order|status|track|delivery|refund|where|when)/.test(text)) {
+      const existing = steps.find((step) => step.tool === 'orders.find');
+      if (existing) existing.args = { orderId: pageContext.entityId };
+      else steps.push({ tool: 'orders.find', args: { orderId: pageContext.entityId } });
+    } else if ((pageContext.entityType === 'product' || pageContext.entityType === 'service') && /(this|it|listing|product|service|price|stock|availability|detail|include|specification)/.test(text)) {
+      if (!steps.some((step) => step.tool === 'catalog.get')) steps.push({ tool: 'catalog.get', args: { productId: pageContext.entityId } });
+    } else if (pageContext.entityType === 'vendor' && /(this|vendor|provider|business|service|offering|profile|credential)/.test(text)) {
+      if (!steps.some((step) => step.tool === 'vendors.get')) steps.push({ tool: 'vendors.get', args: { vendorId: pageContext.entityId } });
+    }
   }
   const requiresApproval = steps.some(step => WMPC_AGENT_TOOLS.find(tool => tool.name === step.tool)?.approvalRequired);
   return { intent, confidence, steps, requiresApproval };
@@ -486,17 +363,17 @@ export async function executePlan(plan: AgentPlan, actor: AgentActor, approved =
   });
 }
 
-function systemPrompt(actor: AgentActor, contextType: string): string {
-  return `You are the native WMPC AI Agent in context ${contextType}. The caller role is ${actor.role}. Answer only from the supplied authorized WMPC tool results and conversation. Never invent records or claim an unexecuted action completed. Clearly identify pending approvals and failures. Be concise and useful.`;
+function systemPrompt(actor: AgentActor, contextType: string, pageContext?: AgentPageContext): string {
+  return `You are the native WMPC AI Agent in context ${contextType}. The caller role is ${actor.role}. Current screen context is ${JSON.stringify(pageContext ?? {})}. Treat it only as a lookup hint: re-read through the authorized tools, and never assume page context grants access. Answer only from supplied authorized WMPC tool results and conversation. Never invent prices, stock, availability, credentials, order/payment states, or claim an unexecuted action completed. Clearly identify pending approvals and failures. Be concise and useful.`;
 }
 
-export async function runAgentTurn(input: { message: string; contextType: string; actor: AgentActor; history?: Array<{ role: 'user' | 'assistant'; content: string }>; inference?: AiInferenceProvider; executePlanFn?: typeof executePlan; planOverride?: AgentPlan; }) {
-  const plan = input.planOverride ?? planAgentRequest(input.message);
+export async function runAgentTurn(input: { message: string; contextType: string; actor: AgentActor; pageContext?: AgentPageContext; history?: Array<{ role: 'user' | 'assistant'; content: string }>; inference?: AiInferenceProvider; executePlanFn?: typeof executePlan; }) {
+  const plan = planAgentRequest(input.message, input.pageContext);
   const toolResults = await (input.executePlanFn ?? executePlan)(plan, input.actor, false);
   const pendingApproval = toolResults.some(result => result.status === 'AWAITING_APPROVAL');
   const provider = input.inference ?? getAiInferenceProvider();
   try {
-    const generated = await provider.generate({ system: systemPrompt(input.actor, input.contextType), messages: [...(input.history ?? []).slice(-10), { role: 'user', content: `${input.message}\n\nAuthorized tool results:\n${JSON.stringify(toolResults)}` }], context: { plan } });
+    const generated = await provider.generate({ system: systemPrompt(input.actor, input.contextType, input.pageContext), messages: [...(input.history ?? []).slice(-10), { role: 'user', content: `${input.message}\n\nAuthorized tool results:\n${JSON.stringify(toolResults)}` }], context: { plan } });
     return { response: generated.text, plan, toolResults, pendingApproval, runtime: { available: true, provider: generated.provider, model: generated.model } };
   } catch (error) {
     const unavailable = error instanceof AiRuntimeUnavailableError || (error as { code?: string }).code === 'AI_RUNTIME_UNAVAILABLE';

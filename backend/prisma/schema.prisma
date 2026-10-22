@@ -4766,12 +4766,7 @@ model ProductAttribute {
   @@map("product_attributes")
 
 }
-// ---- Professional services discovery (Session 40) --------------------------
-// A professional service LISTING is still a catalogue Product with
-// product_type = SERVICE (so cart/checkout/orders/reviews/RLS are reused);
-// ServiceProduct carries the service-specific commerce fields. The provider's
-// professional identity (skills, credentials, portfolio, availability,
-// location) lives on ProfessionalServiceProfile — one row per provider user.
+// ---- 6 genuinely-new product-type extension tables (1:1 with Product) ----
 
 enum ServicePricingUnit {
   HOUR
@@ -16251,47 +16246,29 @@ model WalletWithdrawalWebhookEvent {
   @@map("wallet_withdrawal_webhook_events")
 }
 
-// ============================================================
-// Real-time platform synchronization (web ⇄ mobile)
-//
-// Transactional outbox: a business change and its real-time event are written
-// in the SAME database transaction, so a committed change can never be
-// silently dropped when socket delivery fails. A dispatcher claims PENDING
-// rows, broadcasts them to authorized rooms and records delivery, retrying
-// with exponential backoff and dead-lettering after MAX_ATTEMPTS.
-//
-// `id` is the global sequence cursor: clients that reconnect ask for
-// `?since=<last id>` and receive exactly the events they missed. `event_key`
-// makes publishing idempotent, so a retried request cannot fan out twice.
-// ============================================================
-
-enum RealtimeEventStatus {
-  PENDING
-  DISPATCHED
-  FAILED
-  DEAD
-}
-
+// Durable cross-client event log + transactional outbox. Payloads contain
+// invalidation metadata only; clients re-read authoritative records over API.
 model RealtimeEvent {
-  id            BigInt              @id @default(autoincrement())
-  event_key     String              @unique @map("event_key") // idempotency key
-  type          String              @map("type") // product.updated, order.created, …
-  tenant_id     Int?                @map("tenant_id")
-  aggregate_type String?            @map("aggregate_type") // product|order|wallet|vendor|user|settings
-  aggregate_id  String?             @map("aggregate_id")
-  /// Who may receive it: { scope: 'PUBLIC'|'ROLE'|'USER'|'VENDOR'|'TENANT', roles[], userIds[], vendorIds[], topics[] }
-  audience      Json                @default("{}")
-  /// Sanitized event body. Never contains tokens, secrets, card or KYC data.
-  payload       Json                @default("{}")
-  status        RealtimeEventStatus @default(PENDING)
-  attempts      Int                 @default(0)
-  last_error    String?             @map("last_error")
-  next_attempt_at DateTime          @default(now()) @map("next_attempt_at")
-  dispatched_at DateTime?           @map("dispatched_at")
-  created_at    DateTime            @default(now()) @map("created_at")
+  id               BigInt    @id @default(autoincrement())
+  event_id         String    @unique @default(uuid()) @db.Uuid @map("event_id")
+  tenant_id        Int?      @map("tenant_id")
+  event_type       String    @map("event_type")
+  entity_type      String    @map("entity_type")
+  entity_id        Int?      @map("entity_id")
+  target_user_ids  Int[]     @default([]) @map("target_user_ids")
+  target_roles     String[]  @default([]) @map("target_roles")
+  target_tenant    Boolean   @default(false) @map("target_tenant")
+  is_public        Boolean   @default(false) @map("is_public")
+  payload          Json      @default("{}")
+  attempts         Int       @default(0)
+  last_error       String?   @map("last_error")
+  locked_until     DateTime? @map("locked_until")
+  published_at     DateTime? @map("published_at")
+  created_at       DateTime  @default(now()) @map("created_at")
 
-  @@index([status, next_attempt_at, id])
-  @@index([type, created_at])
   @@index([tenant_id, id])
+  @@index([published_at, locked_until, id])
+  @@index([target_user_ids], type: Gin)
+  @@index([target_roles], type: Gin)
   @@map("realtime_events")
 }

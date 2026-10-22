@@ -56,11 +56,32 @@ export default function ChatWindow({ recipientId }: { recipientId?: number | nul
       setTyping((prev) => ({ ...prev, [data.conversationId]: data.typing }));
     };
 
+    const onConnect = () => {
+      dispatch(fetchConversations() as never);
+      if (activeId.current) {
+        socket.emit('conversation:join', activeId.current);
+        socket.emit('message:read', activeId.current);
+        dispatch(fetchMessages(activeId.current));
+      }
+    };
+    const onDurableEvent = (event: CustomEvent<{ eventType?: string; entityId?: number | null }>) => {
+      if (!event.detail?.eventType?.startsWith('message.')) return;
+      dispatch(fetchConversations() as never);
+      if (!activeId.current || event.detail.entityId === activeId.current) {
+        if (activeId.current) dispatch(fetchMessages(activeId.current));
+      }
+    };
+
     socket.on('message:new', onMessage);
     socket.on('typing', onTyping);
+    socket.on('connect', onConnect);
+    window.addEventListener('wmpc:realtime', onDurableEvent as EventListener);
+    if (socket.connected) onConnect();
     return () => {
       socket.off('message:new', onMessage);
       socket.off('typing', onTyping);
+      socket.off('connect', onConnect);
+      window.removeEventListener('wmpc:realtime', onDurableEvent as EventListener);
     };
   }, [dispatch, active]);
 

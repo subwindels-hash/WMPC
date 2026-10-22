@@ -6,6 +6,7 @@ import { authIdentityContext } from './auth.service.js';
 import { createError } from '../middleware/errorHandler.js';
 import { notify } from './notification.service.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
+import { appendWalletInvalidation } from './wallet.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -165,6 +166,7 @@ export async function settleCommissionForOrder(orderId: number) {
           metadata: { contra: 'platform_commission_revenue' },
         }),
       });
+      await appendWalletInvalidation(tx, wallet.id);
       return true;
     })(dbtx);
     if (result) settled.push(record.id);

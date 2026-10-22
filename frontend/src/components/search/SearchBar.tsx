@@ -11,7 +11,7 @@ import Link from 'next/link';
 export default function SearchBar() {
   const router = useRouter();
   const dispatch = useDispatch();
-  const { suggestions, tags } = useSelector((state: RootState) => state.search);
+  const { suggestions, tags, vendors } = useSelector((state: RootState) => state.search);
   const [q, setQ] = useState('');
   const [open, setOpen] = useState(false);
   const [listening, setListening] = useState(false);
@@ -106,7 +106,7 @@ export default function SearchBar() {
           value={q}
           onChange={(e) => { setQ(e.target.value); setOpen(true); }}
           onFocus={() => setOpen(true)}
-          placeholder="Search products, services, vendors…"
+          placeholder="Search products, services, providers and businesses…"
           className="flex-1 bg-transparent text-sm focus:outline-none"
         />
         <button type="button" onClick={toggleVoice} className={`text-sm ${listening ? 'text-rose-500 animate-pulse' : 'text-gray-400 hover:text-gray-600'}`} title="Voice search">
@@ -123,14 +123,15 @@ export default function SearchBar() {
           {suggestions.map((s) => (
             <Link
               key={`${s.type}-${s.id ?? s.label}`}
-              href={s.type === 'tag' ? `/search?q=${encodeURIComponent(s.label)}` : `/products/${s.id}`}
+              href={s.type === 'tag' ? `/search?q=${encodeURIComponent(s.label)}` : s.type === 'service' ? `/services/${s.id}` : `/products/${s.id}`}
               onClick={() => setOpen(false)}
               className="flex items-center gap-3 p-3 hover:bg-gray-50 border-b border-gray-50 last:border-0"
             >
-              {s.type === 'product' ? (
+              {s.type === 'product' || s.type === 'service' ? (
                 <>
-                  <span className="text-lg">🛍️</span>
+                  <span className="text-lg">{s.type === 'service' ? '🛠️' : '🛍️'}</span>
                   <span className="text-sm">{s.label}</span>
+                  <span className="text-[10px] font-bold uppercase text-slate-500">{s.type === 'service' ? 'Service' : 'Product'}</span>
                   {s.price && <span className="ml-auto text-xs text-gray-500">₦{Number(s.price).toLocaleString()}</span>}
                 </>
               ) : (
@@ -147,7 +148,12 @@ export default function SearchBar() {
               <span className="text-sm text-primary-700">{t.label}</span>
             </Link>
           ))}
-          {suggestions.length === 0 && tags.length === 0 && (
+          {vendors.map((vendor) => (
+            <Link key={`vendor-${vendor.id}`} href={vendor.store_url || `/stores/${vendor.id}`} onClick={() => setOpen(false)} className="flex items-center gap-3 border-b border-gray-50 p-3 hover:bg-gray-50 last:border-0">
+              <span className="text-lg">🏪</span><span className="min-w-0 truncate text-sm">{vendor.label}</span><span className="text-[10px] font-bold uppercase text-slate-500">{vendor.vendor_type === 'SERVICE' ? 'Service provider' : 'Vendor'}{vendor.is_verified ? ' · Verified' : ''}</span>
+            </Link>
+          ))}
+          {suggestions.length === 0 && tags.length === 0 && vendors.length === 0 && (
             <button onClick={submit} className="w-full text-left p-3 text-sm text-gray-600 hover:bg-gray-50">
               Search for “{q}” →
             </button>

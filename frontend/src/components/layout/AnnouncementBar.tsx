@@ -17,10 +17,10 @@ const DEFAULT_MESSAGES: string[] = [
 ];
 
 const SEPARATOR = '•';
-const CONTROL_CLASSES = 'mr-6 shrink-0 rounded border border-gray-300 px-2 py-1 text-[10px] font-bold text-gray-900';
+const CONTROL_CLASSES = 'mr-6 shrink-0 rounded border border-[#85868A] px-2 py-1 text-[10px] font-bold text-[#242424] transition-colors hover:bg-[#F5F5F5]/60';
 
 /**
- * Global moving (marquee) announcement bar — black text on a white background.
+ * Global moving (marquee) announcement bar — charcoal text on polished silver.
  *
  * Pinned to the top of the viewport on every route and always visible: there is
  * no dismiss control, so page-level sticky headers must sit below it. They do
@@ -46,7 +46,7 @@ export default function AnnouncementBar({
 
   return (
     <div
-      className="wmpc-announcement sticky top-0 z-[100] w-full border-b border-gray-200 bg-white text-black"
+      className="wmpc-announcement wmpc-announcement-silver sticky top-0 z-[100] w-full"
       role="region"
       aria-label="Site announcements"
     >
@@ -56,7 +56,7 @@ export default function AnnouncementBar({
       >
         <div className="wmpc-marquee__track" style={paused ? { animationPlayState: 'paused' } : undefined}>
           <div className="wmpc-marquee__group">
-            <button type="button" className={`${CONTROL_CLASSES} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700`} onClick={() => setPaused(value => !value)} aria-pressed={paused} aria-label={paused ? 'Resume announcements' : 'Pause announcements'}>{paused ? 'Resume' : 'Pause'}</button>
+            <button type="button" className={`${CONTROL_CLASSES} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#242424]`} onClick={() => setPaused(value => !value)} aria-pressed={paused} aria-label={paused ? 'Resume announcements' : 'Pause announcements'}>{paused ? 'Resume' : 'Pause'}</button>
             {items.map((message, index) => (
               <span key={`${index}-${message}`} className="wmpc-marquee__item">
                 <span>{message}</span>

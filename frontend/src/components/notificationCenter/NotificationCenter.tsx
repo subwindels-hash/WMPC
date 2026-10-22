@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 import api from '@/lib/api';
+import { useRealtimeRevision } from '@/hooks/useRealtimeRevision';
 
 interface Notification {
   notification_id: number | string;
@@ -30,6 +31,7 @@ export default function NotificationCenter() {
   const [inbox, setInbox] = useState<Notification[]>([]);
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
   const [loading, setLoading] = useState(false);
+  const realtimeRevision = useRealtimeRevision('notification.');
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -42,7 +44,7 @@ export default function NotificationCenter() {
       .then((response) => setInbox(response.data?.data ?? []))
       .catch(() => setInbox([]))
       .finally(() => setLoading(false));
-  }, [isAuthenticated]);
+  }, [isAuthenticated, realtimeRevision]);
 
   const visible = useMemo(() => (filter === 'unread' ? inbox.filter((item) => !item.is_read) : inbox), [inbox, filter]);
   const unread = inbox.filter((item) => !item.is_read).length;

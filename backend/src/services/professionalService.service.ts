@@ -20,11 +20,48 @@ import { createError } from '../middleware/errorHandler.js';
 import { searchPlatformContext } from './search.service.js';
 import { productVendorContext, resolveProductVendor } from './product.service.js';
 import { bookAppointment, detectAppointmentConflict, listVendorAppointments } from './appointment.service.js';
-import { publishRealtime } from '../realtime/outbox.service.js';
+import { appendRealtimeEvent } from './realtimeEvent.service.js';
 import { indexEntity } from './searchIntelligence.service.js';
 import { SERVICE_CATEGORIES, nextAvailableDate, parseSchedule, worksOnDay, type ServiceSchedule } from './discoveryIntent.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
+
+/**
+ * Audience adapter over the platform's realtime outbox (main).
+ * Professional-service writes publish the same `RealtimeEvent` rows every other
+ * marketplace write publishes — the dispatcher, Socket.IO fan-out and the
+ * SSE/polling fallback therefore work without a second realtime stack.
+ */
+type RealtimeAudience = {
+  scope?: 'USER' | 'VENDOR' | 'TENANT' | 'PUBLIC';
+  userIds?: number[];
+  vendorIds?: number[];
+  roles?: string[];
+};
+
+type RealtimePublishInput = {
+  type: string;
+  aggregateType: string;
+  aggregateId: number | null;
+  tenantId: number | null;
+  audience?: RealtimeAudience;
+  payload: Record<string, unknown>;
+  discriminator?: number;
+};
+
+async function publishRealtime(input: RealtimePublishInput) {
+  const audience = input.audience;
+  return appendRealtimeEvent(prisma, {
+    eventType: input.type,
+    entityType: input.aggregateType,
+    entityId: input.aggregateId ?? null,
+    userIds: [...(audience?.userIds ?? []), ...(audience?.vendorIds ?? [])],
+    roles: audience?.roles ?? [],
+    tenantAudience: !audience || audience.scope === 'TENANT',
+    publicAudience: audience?.scope === 'PUBLIC',
+    payload: input.payload,
+  });
+}
 
 const DEFAULT_SLOTS = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00'];
 const MAX_HORIZON_DAYS = 90;

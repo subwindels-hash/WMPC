@@ -78,6 +78,29 @@ describe('WMPC Agent Runtime', () => {
     expect(write.steps[0]).toMatchObject({ tool: 'listing.create' });
   });
 
+  it('routes service discovery and page-context lookups through registered read tools', () => {
+    const servicePlan = planAgentRequest('Find a plumber in Abuja');
+    expect(servicePlan.intent).toBe('search_services');
+    expect(servicePlan.steps.map((step) => step.tool)).toEqual(['services.search', 'vendors.search']);
+    expect(servicePlan.requiresApproval).toBe(false);
+
+    const productPlan = planAgentRequest('What is the price of this?', { entityType: 'product', entityId: 42, route: '/products/42' });
+    expect(productPlan.steps).toContainEqual({ tool: 'catalog.get', args: { productId: 42 } });
+    expect(productPlan.requiresApproval).toBe(false);
+
+    const orderPlan = planAgentRequest('Where is this order?', { entityType: 'order', entityId: 71, route: '/orders/71' });
+    expect(orderPlan.steps).toContainEqual({ tool: 'orders.find', args: { orderId: 71 } });
+    expect(orderPlan.requiresApproval).toBe(false);
+  });
+
+  it('keeps read, write and role scopes distinct', () => {
+    const search = WMPC_AGENT_TOOLS.find((tool) => tool.name === 'services.search')!;
+    const create = WMPC_AGENT_TOOLS.find((tool) => tool.name === 'listing.create')!;
+    expect(search).toMatchObject({ risk: 'READ', approvalRequired: false });
+    expect(create).toMatchObject({ risk: 'WRITE', approvalRequired: true });
+    expect(() => authorizeTool(create, { userId: 4, role: 'CUSTOMER' })).toThrow(/cannot use/);
+  });
+
   it('publishes only tool metadata, never executor functions', () => {
     expect(toolMetadata().length).toBeGreaterThanOrEqual(7);
     expect(toolMetadata()[0]).not.toHaveProperty('execute');

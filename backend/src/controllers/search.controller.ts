@@ -15,7 +15,7 @@ const searchSchema = z.object({
   maxPrice: z.coerce.number().optional(),
   vendorId: z.coerce.number().int().optional(),
   tags: z.string().optional(),
-  sort: z.enum(['relevance', 'price_asc', 'price_desc', 'rating', 'newest', 'distance', 'availability']).optional(),
+  sort: z.enum(['relevance', 'price_asc', 'price_desc', 'rating', 'newest']).optional(),
   page: z.coerce.number().int().min(1).optional(),
   limit: z.coerce.number().int().min(1).max(100).optional(),
   lat: z.coerce.number().optional(),
@@ -30,18 +30,11 @@ const searchSchema = z.object({
   country: z.string().max(100).optional(),
   state: z.string().max(100).optional(),
   city: z.string().max(100).optional(),
-  // ---- Professional-services discovery (Session 40) ---------------------
-  // All optional and additive: an existing caller (`?q=&categoryId=`) gets the
-  // exact same product response as before, now with `meta.groups` attached.
-  productType: z.string().max(40).optional(),
-  serviceCategory: z.string().max(60).optional(),
+  productType: z.enum(['PHYSICAL', 'DIGITAL', 'EVENT_TICKET', 'SUBSCRIPTION', 'SERVICE', 'COURSE', 'BOOKING', 'BUNDLE', 'MEMBERSHIP', 'STREAM', 'INSTALLMENT', 'COMMUNITY', 'ANIMAL', 'GIFT_CARD']).optional(),
+  vendorType: z.enum(['GENERAL', 'FOOD', 'DIGITAL', 'SERVICE']).optional(),
   minRating: z.coerce.number().min(0).max(5).optional(),
-  // Query strings are strings: "0"/"false" must mean false, not Boolean("false").
-  verifiedOnly: z.enum(['0', '1', 'true', 'false']).transform((value) => value === '1' || value === 'true').optional(),
-  availability: z.enum(['today', 'tomorrow', 'weekend', 'week', 'any']).optional(),
-  deliveryMode: z.enum(['REMOTE', 'ONSITE', 'HYBRID']).optional(),
-  providerKind: z.enum(['FREELANCER', 'BUSINESS', 'AGENCY']).optional(),
-  entityTypes: z.string().max(80).optional(),
+  availableOnly: z.union([z.boolean(), z.enum(['true', 'false']).transform((value) => value === 'true')]).optional(),
+  entityType: z.enum(['all', 'product', 'service', 'vendor']).optional(),
 });
 
 export async function search(req: Request, res: Response, next: NextFunction) {
@@ -57,37 +50,10 @@ export async function search(req: Request, res: Response, next: NextFunction) {
       ipAddress: req.ip,
     }).catch(() => null);
 
-    // Product ordering only understands the catalogue sorts; service-only sorts
-    // (distance/availability) still order the service/provider groups below.
-    const productSort = query.sort === 'distance' || query.sort === 'availability' ? 'relevance' : query.sort;
     const result = await searchService.searchProducts({
       ...query,
-      sort: productSort,
       tags: query.tags?.split(',').filter(Boolean),
     });
-
-    // ---- Professional-services discovery (Session 40) -------------------
-    // The main search bar returns products (above, unchanged) PLUS labelled
-    // professional services and providers where they match. Same engine,
-    // same URL, same response `data`; the mixed groups ride in `meta.groups`.
-    const requestedEntityTypes = query.entityTypes
-      ? query.entityTypes.split(',').map((value) => value.trim().toUpperCase()).filter((value) => ['PRODUCT', 'SERVICE', 'PROVIDER'].includes(value))
-      : [];
-    const wantsServices = requestedEntityTypes.length === 0 || requestedEntityTypes.includes('SERVICE') || requestedEntityTypes.includes('PROVIDER');
-    const wantsProviders = requestedEntityTypes.length === 0 || requestedEntityTypes.includes('PROVIDER');
-    let discovery: Awaited<ReturnType<typeof import('../services/discovery.service.js').searchDiscovery>> | null = null;
-    if (wantsServices) {
-      const { searchDiscovery } = await import('../services/discovery.service.js');
-      discovery = await searchDiscovery({
-        ...query,
-        entityTypes: [
-          ...(requestedEntityTypes.includes('SERVICE') || requestedEntityTypes.length === 0 ? ['SERVICE' as const] : []),
-          ...(wantsProviders ? ['PROVIDER' as const] : []),
-        ],
-        userId: req.user?.userId ?? null,
-        role: req.user?.roleName ?? null,
-      }).catch(() => null);
-    }
     const { recordSearchMeasurement } = await import('../services/searchMeasurement.service.js');
     const searchTrackingToken = await recordSearchMeasurement({
       query: query.q ?? '',
@@ -103,24 +69,37 @@ export async function search(req: Request, res: Response, next: NextFunction) {
         ...(query.city ? { city: query.city } : {}),
       },
     }).catch(() => null);
-    const mixedMeta = discovery
-      ? {
-          groups: {
-            products: { label: 'Products', total: result.meta.pagination.total, items: result.items.slice(0, 8) },
-            services: discovery.groups.services,
-            providers: discovery.groups.providers,
-          },
-          services: discovery.groups.services.items,
-          providers: discovery.groups.providers.items,
-          facets: discovery.facets,
-          intent: discovery.intent,
-          appliedFilters: discovery.appliedFilters,
-          correctedQuery: discovery.correctedQuery,
-          relatedBookings: discovery.relatedBookings,
-          discovery: { ranking: discovery.meta.ranking, tookMs: discovery.meta.tookMs, entityTypes: discovery.meta.entityTypes, labels: discovery.meta.labels },
-        }
-      : {};
-    successResponse(res, result.items, 200, { ...result.meta, ...mixedMeta, ...(searchTrackingToken ? { searchTrackingToken } : {}) });
+    successResponse(res, result.items, 200, { ...result.meta, ...(searchTrackingToken ? { searchTrackingToken } : {}) });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function unifiedSearch(req: Request, res: Response, next: NextFunction) {
+  const startedAt = Date.now();
+  try {
+    const query = searchSchema.parse(req.query);
+    const result = await searchService.searchUnified({
+      ...query,
+      tags: query.tags?.split(',').filter(Boolean),
+    });
+    await analyticsService.trackEvent({
+      userId: req.user?.userId ?? null,
+      eventType: 'SEARCH',
+      metadata: { q: query.q ?? '', mode: 'unified', entityType: query.entityType ?? 'all' },
+      ipAddress: req.ip,
+    }).catch(() => null);
+    const { recordSearchMeasurement } = await import('../services/searchMeasurement.service.js');
+    const resultIds = [...result.products, ...result.services]
+      .map((item) => Number((item as { id: unknown }).id))
+      .filter((id) => Number.isSafeInteger(id) && id > 0);
+    const searchTrackingToken = await recordSearchMeasurement({
+      query: query.q ?? '', userId: req.user?.userId,
+      resultsCount: result.meta.total, durationMs: Date.now() - startedAt,
+      resultIds,
+      filters: { entityType: query.entityType ?? 'all', ...(query.vendorType ? { vendorType: query.vendorType } : {}) },
+    }).catch(() => null);
+    successResponse(res, result, 200, { ...(searchTrackingToken ? { searchTrackingToken } : {}) });
   } catch (error) {
     next(error);
   }
@@ -147,20 +126,8 @@ export async function measurementSummary(req: Request, res: Response, next: Next
 export async function autocomplete(req: Request, res: Response, next: NextFunction) {
   try {
     const data = z.object({ q: z.string().max(100) }).parse(req.query);
-    const [result, discovery] = await Promise.all([
-      searchService.autocomplete(data.q),
-      import('../services/discovery.service.js')
-        .then(({ discoveryAutocomplete }) => discoveryAutocomplete(data.q))
-        .catch(() => ({ suggestions: [], corrected: null })),
-    ]);
-    // Additive: the original product/tag/vendor arrays are untouched; services,
-    // providers and typo correction are appended for the same search bar.
-    successResponse(res, {
-      ...result,
-      services: discovery.suggestions.filter((suggestion) => suggestion.type === 'service' || suggestion.type === 'category'),
-      providers: discovery.suggestions.filter((suggestion) => suggestion.type === 'provider'),
-      corrected: discovery.corrected,
-    });
+    const result = await searchService.autocomplete(data.q);
+    successResponse(res, result);
   } catch (error) {
     next(error);
   }

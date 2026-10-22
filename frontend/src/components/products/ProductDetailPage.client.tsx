@@ -22,12 +22,14 @@ import DiscoveryRail from '@/components/products/DiscoveryRail';
 import InfiniteProductFeed from '@/components/products/InfiniteProductFeed';
 import LocationIndicator from '@/components/storefront/LocationIndicator';
 import JsonLd from '@/components/seo/JsonLd';
-import api from '@/lib/api';
+import api, { getAccessToken } from '@/lib/api';
+import { rememberLocalProductView } from '@/lib/browsingHistory';
 import toast from 'react-hot-toast';
 import SupplierCard from '@/components/marketplace/SupplierCard';
 import AuctionProductBanner from '@/components/auctions/AuctionProductBanner';
 import ShareProduct from '@/components/marketplace/ShareProduct';
 import { formatMoney } from '@/components/marketplace/formatMoney';
+import { useRealtimeRevision } from '@/hooks/useRealtimeRevision';
 import styles from '@/components/marketplace/marketplace.module.css';
 
 /**
@@ -74,6 +76,7 @@ export default function ProductDetailPageClient() {
   const [isFetching, setIsFetching] = useState(true);
   const [loadedProductId, setLoadedProductId] = useState<number | null>(null);
   const [revision, setRevision] = useState(0);
+  const realtimeRevision = useRealtimeRevision('product.', 'inventory.');
   // Store-builder product tiles deep-link here with ?add=1 / ?buy=1. The
   // intent is captured once on arrival and consumed after the product loads.
   const pendingAction = useRef<{ productId: number; intent: 'add' | 'buy' } | null>(null);
@@ -100,9 +103,14 @@ export default function ProductDetailPageClient() {
       setIsFetching(false);
     });
     const reviewsRequest = dispatch(fetchProductReviews(productId));
-    api.post(`/storefront/products/${productId}/view`).catch(() => undefined);
+    if (getAccessToken()) {
+      api.post(`/storefront/products/${productId}/view`).catch(() => undefined);
+    } else {
+      // No-op until the guest explicitly opts in on the recommendations rail.
+      rememberLocalProductView(productId);
+    }
     return () => { cancelled = true; detailRequest.abort(); reviewsRequest.abort(); };
-  }, [dispatch, productId, revision]);
+  }, [dispatch, productId, revision, realtimeRevision]);
 
   // The full-size product view is a modal: Escape must dismiss it.
   useEffect(() => {

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
@@ -19,16 +19,22 @@ import { apiErrorMessage } from "../../api/client";
 import {
   autocomplete,
   clearSearchHistory,
+  listCategories,
   searchByImage,
-  searchCatalog,
+  searchUnifiedCatalog,
   searchHistory,
   trendingSearches,
 } from "../../services/catalog.service";
 import { colors, radius, spacing, typography } from "../../theme/tokens";
 import type { RootStackParamList } from "../../navigation/types";
-import type { CatalogVendorMatch, DiscoveryItem, Product } from "../../types";
+import type { CatalogVendorMatch, Product, ProductCategory } from "../../types";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Search">;
+
+function optionalPrice(value: string): number | undefined {
+  const parsed = Number(value);
+  return value.trim() && Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined;
+}
 
 export function SearchScreen({ navigation, route }: Props) {
   const toast = useToast();
@@ -43,22 +49,34 @@ export function SearchScreen({ navigation, route }: Props) {
   const [trending, setTrending] = useState<string[]>([]);
   const [history, setHistory] = useState<string[]>([]);
   const [results, setResults] = useState<Product[] | null>(null);
-  const [services, setServices] = useState<DiscoveryItem[]>([]);
-  const [providers, setProviders] = useState<DiscoveryItem[]>([]);
-  const [corrected, setCorrected] = useState<string | null>(null);
+  const [serviceResults, setServiceResults] = useState<Product[]>([]);
+  const [vendorResults, setVendorResults] = useState<CatalogVendorMatch[]>([]);
+  const [entityType, setEntityType] = useState<'all' | 'product' | 'service' | 'vendor'>('all');
+  const [filterPanelOpen, setFilterPanelOpen] = useState(false);
+  const [categories, setCategories] = useState<ProductCategory[]>([]);
+  const [categoryId, setCategoryId] = useState<number | undefined>();
+  const [minPrice, setMinPrice] = useState('');
+  const [maxPrice, setMaxPrice] = useState('');
+  const [city, setCity] = useState('');
+  const [minRating, setMinRating] = useState<number | undefined>();
+  const [vendorType, setVendorType] = useState<string | undefined>();
+  const [availableOnly, setAvailableOnly] = useState(false);
+  const [sort, setSort] = useState<'relevance' | 'price_asc' | 'rating'>('relevance');
   const [searching, setSearching] = useState(false);
   const [imageSearching, setImageSearching] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const debounce = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const loadMeta = useCallback(async () => {
-    const [trendingResult, historyResult] = await Promise.allSettled([
+    const [trendingResult, historyResult, categoryResult] = await Promise.allSettled([
       trendingSearches(),
       searchHistory(),
+      listCategories(),
     ]);
     if (trendingResult.status === "fulfilled")
       setTrending(trendingResult.value);
     if (historyResult.status === "fulfilled") setHistory(historyResult.value);
+    if (categoryResult.status === "fulfilled") setCategories(categoryResult.value);
   }, []);
 
   useEffect(() => {
@@ -90,27 +108,28 @@ export function SearchScreen({ navigation, route }: Props) {
     };
   }, [query]);
 
-  async function runSearch(term?: string) {
+  async function runSearch(term?: string, kind: 'all' | 'product' | 'service' | 'vendor' = entityType) {
     const value = (term ?? query).trim();
     if (!value) return;
     setQuery(value);
     setSearching(true);
     setError(null);
+    setServiceResults([]);
+    setVendorResults([]);
     setSuggestions({ vendors: [], suggestions: [] });
     try {
-      const result = await searchCatalog({ q: value, limit: 30 });
+      const result = await searchUnifiedCatalog({
+        q: value, limit: 30, entityType: kind, categoryId, city: city.trim() || undefined,
+        minPrice: optionalPrice(minPrice),
+        maxPrice: optionalPrice(maxPrice),
+        minRating, vendorType, availableOnly: availableOnly || undefined, sort,
+      });
       setResults(result.products);
-      // Labelled mixed results from the SAME /search call — the product grid
-      // above is unchanged, services/providers are additional groups.
-      setServices(result.services);
-      setProviders(result.providers);
-      setCorrected(result.correctedQuery);
+      setServiceResults(result.services);
+      setVendorResults(result.vendors);
     } catch (err) {
       setError(apiErrorMessage(err, "Search failed"));
       setResults([]);
-      setServices([]);
-      setProviders([]);
-      setCorrected(null);
     } finally {
       setSearching(false);
     }
@@ -138,9 +157,8 @@ export function SearchScreen({ navigation, route }: Props) {
         asset.mimeType ?? "image/jpeg",
       );
       setResults(products);
-      setServices([]);
-      setProviders([]);
-      setCorrected(null);
+      setServiceResults([]);
+      setVendorResults([]);
       setQuery("");
       if (!products.length) toast.info("No matching products for that image");
     } catch (err) {
@@ -167,14 +185,45 @@ export function SearchScreen({ navigation, route }: Props) {
           onClear={() => {
             setQuery("");
             setResults(null);
-            setServices([]);
-            setProviders([]);
-            setCorrected(null);
+            setServiceResults([]);
+            setVendorResults([]);
             setError(null);
           }}
           onImageSearch={pickImage}
           autoFocus={!route.params?.mode}
         />
+        <View style={styles.typeFilters} accessibilityLabel="Filter search by listing type">
+          {([{ id: 'all', label: 'Everything' }, { id: 'product', label: 'Products' }, { id: 'service', label: 'Services' }, { id: 'vendor', label: 'Vendors' }] as const).map((item) => (
+            <Pressable key={item.id} onPress={() => { setEntityType(item.id); if (query.trim()) void runSearch(query, item.id); }} accessibilityRole="button" accessibilityState={{ selected: entityType === item.id }} style={[styles.typeChip, entityType === item.id && styles.typeChipSelected]}>
+              <Text style={[styles.typeChipText, entityType === item.id && styles.typeChipTextSelected]}>{item.label}</Text>
+            </Pressable>
+          ))}
+        </View>
+        <Pressable onPress={() => setFilterPanelOpen((value) => !value)} style={styles.filterToggle} accessibilityRole="button" accessibilityState={{ expanded: filterPanelOpen }}>
+          <Ionicons name="options-outline" size={17} color={colors.primary[700]} />
+          <Text style={styles.filterToggleText}>{filterPanelOpen ? 'Hide filters' : 'Location, price, rating & more'}</Text>
+          <Ionicons name={filterPanelOpen ? 'chevron-up' : 'chevron-down'} size={15} color={colors.text.muted} />
+        </Pressable>
+        {filterPanelOpen ? <View style={styles.filterPanel}>
+          <View style={styles.inputRow}>
+            <TextInput value={minPrice} onChangeText={setMinPrice} keyboardType="decimal-pad" placeholder="Min price" accessibilityLabel="Minimum price" style={styles.filterInput} />
+            <TextInput value={maxPrice} onChangeText={setMaxPrice} keyboardType="decimal-pad" placeholder="Max price" accessibilityLabel="Maximum price" style={styles.filterInput} />
+          </View>
+          <TextInput value={city} onChangeText={setCity} placeholder="City or town" accessibilityLabel="Filter by city" style={styles.filterInput} />
+          <Text style={styles.filterLabel}>Category</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterChips}>
+            {[{ id: undefined, name: 'All' }, ...categories.filter((item) => item.parent_id == null).slice(0, 12)].map((item) => <Pressable key={item.id ?? 'all-category'} onPress={() => setCategoryId(item.id)} style={[styles.filterChip, categoryId === item.id && styles.filterChipSelected]}><Text style={[styles.filterChipText, categoryId === item.id && styles.filterChipTextSelected]}>{item.name}</Text></Pressable>)}
+          </ScrollView>
+          <Text style={styles.filterLabel}>Minimum rating</Text>
+          <View style={styles.filterChips}>{[undefined, 3, 4, 4.5].map((value) => <Pressable key={value ?? 'any-rating'} onPress={() => setMinRating(value)} style={[styles.filterChip, minRating === value && styles.filterChipSelected]}><Text style={[styles.filterChipText, minRating === value && styles.filterChipTextSelected]}>{value === undefined ? 'Any' : `${value}+ ★`}</Text></Pressable>)}</View>
+          <Text style={styles.filterLabel}>Vendor type</Text>
+          <View style={styles.filterChips}>{[{ value: undefined, label: 'Any' }, { value: 'GENERAL', label: 'General' }, { value: 'FOOD', label: 'Food' }, { value: 'SERVICE', label: 'Service' }, { value: 'DIGITAL', label: 'Digital' }].map((item) => <Pressable key={item.value ?? 'any-vendor'} onPress={() => setVendorType(item.value)} style={[styles.filterChip, vendorType === item.value && styles.filterChipSelected]}><Text style={[styles.filterChipText, vendorType === item.value && styles.filterChipTextSelected]}>{item.label}</Text></Pressable>)}</View>
+          <View style={styles.filterActionRow}>
+            <Pressable onPress={() => setAvailableOnly((value) => !value)} style={[styles.filterChip, availableOnly && styles.filterChipSelected]} accessibilityRole="checkbox" accessibilityState={{ checked: availableOnly }}><Text style={[styles.filterChipText, availableOnly && styles.filterChipTextSelected]}>{availableOnly ? '✓ ' : ''}In stock</Text></Pressable>
+            <View style={styles.filterChips}>{[{ value: 'relevance' as const, label: 'Relevant' }, { value: 'price_asc' as const, label: 'Price ↑' }, { value: 'rating' as const, label: 'Rating' }].map((item) => <Pressable key={item.value} onPress={() => setSort(item.value)} style={[styles.filterChip, sort === item.value && styles.filterChipSelected]}><Text style={[styles.filterChipText, sort === item.value && styles.filterChipTextSelected]}>{item.label}</Text></Pressable>)}</View>
+          </View>
+          <Pressable onPress={() => { setFilterPanelOpen(false); if (query.trim()) void runSearch(); }} style={styles.applyFilters}><Text style={styles.applyFiltersText}>Apply filters</Text></Pressable>
+        </View> : null}
       </View>
 
       <ScrollView
@@ -316,17 +365,6 @@ export function SearchScreen({ navigation, route }: Props) {
                   last
                 />
                 <ListRow
-                  icon="sparkles-outline"
-                  title="Ask the WMPC assistant"
-                  subtitle="Products, services, vendors and bookings in plain words"
-                  onPress={() =>
-                    navigation.navigate("Assistant", {
-                      screen: "SEARCH",
-                      initialQuery: query.trim() || undefined,
-                    })
-                  }
-                />
-                <ListRow
                   icon="grid-outline"
                   title="Browse by category"
                   subtitle="Explore the full marketplace tree"
@@ -346,7 +384,7 @@ export function SearchScreen({ navigation, route }: Props) {
           />
         ) : null}
 
-        {!searching && results !== null && results.length === 0 && !error ? (
+        {!searching && results !== null && results.length === 0 && serviceResults.length === 0 && vendorResults.length === 0 && !error ? (
           <EmptyState
             icon="sad-outline"
             title={`No results for “${query}”`}
@@ -358,95 +396,14 @@ export function SearchScreen({ navigation, route }: Props) {
           />
         ) : null}
 
-        {!searching && !imageSearching && corrected && corrected !== query ? (
-          <Text style={[styles.resultCount, { paddingTop: spacing.md }]}>
-            Showing results for “{corrected}” instead of “{query}”.
-          </Text>
-        ) : null}
-
-        {!searching && !imageSearching && services.length > 0 ? (
-          <View style={{ paddingTop: spacing.md }}>
-            <SectionHeader
-              title={`Professional services (${services.length})`}
-              subtitle="Bookable · real provider prices"
-            />
-            <Panel padded={false} style={{ marginHorizontal: spacing.lg }}>
-              {services.slice(0, 6).map((service, index) => (
-                <ListRow
-                  key={`svc-${service.id}`}
-                  icon="construct-outline"
-                  title={service.title}
-                  subtitle={[
-                    service.price != null
-                      ? `${service.currency === "NGN" ? "₦" : `${service.currency} `}${Number(service.price).toLocaleString()}${service.priceUnit ? ` / ${service.priceUnit.toLowerCase()}` : ""}`
-                      : "Price on request",
-                    service.location?.city ?? null,
-                    service.nextAvailable
-                      ? `next ${new Date(service.nextAvailable).toDateString()}`
-                      : null,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                  onPress={() =>
-                    navigation.navigate("ServiceListing", { id: service.id })
-                  }
-                  last={index === Math.min(services.length, 6) - 1}
-                />
-              ))}
-            </Panel>
-          </View>
-        ) : null}
-
-        {!searching && !imageSearching && providers.length > 0 ? (
-          <View style={{ paddingTop: spacing.md }}>
-            <SectionHeader
-              title={`Service providers (${providers.length})`}
-              subtitle="Freelancers, agencies and businesses"
-            />
-            <Panel padded={false} style={{ marginHorizontal: spacing.lg }}>
-              {providers.slice(0, 6).map((provider, index) => (
-                <ListRow
-                  key={`prov-${provider.id}`}
-                  icon="person-outline"
-                  title={provider.title}
-                  subtitle={[
-                    provider.providerKind?.replace(/_/g, " ").toLowerCase(),
-                    provider.location?.city ?? null,
-                    provider.verified ? "✓ Verified" : null,
-                    provider.rating ? `★ ${Number(provider.rating).toFixed(1)}` : null,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                  onPress={() =>
-                    navigation.navigate("VendorStore", {
-                      id: provider.vendorId ?? provider.id,
-                      name: provider.title,
-                    })
-                  }
-                  last={index === Math.min(providers.length, 6) - 1}
-                />
-              ))}
-            </Panel>
-          </View>
-        ) : null}
-
-        {!searching && results?.length ? (
-          <View style={{ paddingTop: spacing.md }}>
+        {!searching && results !== null && (results.length > 0 || serviceResults.length > 0 || vendorResults.length > 0) ? (
+          <View style={{ paddingTop: spacing.md, gap: spacing.lg }}>
             <Text style={styles.resultCount}>
-              {results.length} results for “{query || "your image"}”
+              {results.length + serviceResults.length + vendorResults.length} results for “{query || "your image"}”
             </Text>
-            <View style={styles.grid}>
-              {results.map((product) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  width="48%"
-                  onPress={() =>
-                    navigation.navigate("Product", { id: product.id })
-                  }
-                />
-              ))}
-            </View>
+            {vendorResults.length > 0 ? <View style={{ paddingHorizontal: spacing.lg }}><SectionHeader title="Vendors and providers"/><Panel padded={false}>{vendorResults.map((vendor, index) => <ListRow key={vendor.id} icon="storefront-outline" title={vendor.name ?? vendor.label} subtitle={`${vendor.vendor_type ?? 'Vendor'}${vendor.product_count ? ` · ${vendor.product_count} listings` : ''}${vendor.is_verified ? ' · Verified' : ''}`} onPress={() => navigation.navigate('VendorStore', { id: vendor.id, name: vendor.name ?? vendor.label })} last={index === vendorResults.length - 1}/>)}</Panel></View> : null}
+            {serviceResults.length > 0 ? <View><Text style={[styles.resultHeading, { paddingHorizontal: spacing.lg }]}>Professional services and bookings</Text><View style={styles.grid}>{serviceResults.map((service) => <ProductCard key={`service-${service.id}`} product={service} width="48%" showCart={false} onPress={() => navigation.navigate('Product', { id: service.id })}/>)}</View></View> : null}
+            {results.length > 0 ? <View><Text style={[styles.resultHeading, { paddingHorizontal: spacing.lg }]}>Products</Text><View style={styles.grid}>{results.map((product) => <ProductCard key={`product-${product.id}`} product={product} width="48%" onPress={() => navigation.navigate('Product', { id: product.id })}/>)}</View></View> : null}
           </View>
         ) : null}
       </ScrollView>
@@ -455,6 +412,26 @@ export function SearchScreen({ navigation, route }: Props) {
 }
 
 const styles = StyleSheet.create({
+  typeFilters: { flexDirection: 'row', gap: spacing.sm, paddingTop: spacing.sm },
+  typeChip: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, borderRadius: radius.full, paddingHorizontal: spacing.md, paddingVertical: 7 },
+  typeChipSelected: { borderColor: colors.primary[700], backgroundColor: colors.primary[700] },
+  typeChipText: { ...typography.caption, color: colors.text.secondary, fontWeight: '700' },
+  typeChipTextSelected: { color: '#ffffff' },
+  filterToggle: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.md },
+  filterToggleText: { ...typography.caption, color: colors.primary[700], fontWeight: '700', flex: 1 },
+  filterPanel: { gap: spacing.sm, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, backgroundColor: colors.surface, padding: spacing.md, marginBottom: spacing.md },
+  inputRow: { flexDirection: 'row', gap: spacing.sm },
+  filterInput: { minHeight: 42, flex: 1, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background, borderRadius: radius.md, paddingHorizontal: spacing.md, color: colors.text.primary, ...typography.caption },
+  filterLabel: { ...typography.small, color: colors.text.secondary, fontWeight: '700', marginTop: 2 },
+  filterChips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  filterChip: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background, borderRadius: radius.full, paddingHorizontal: spacing.sm, paddingVertical: 6 },
+  filterChipSelected: { backgroundColor: colors.primary[700], borderColor: colors.primary[700] },
+  filterChipText: { ...typography.small, color: colors.text.secondary, fontWeight: '600' },
+  filterChipTextSelected: { color: '#ffffff' },
+  filterActionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  applyFilters: { alignItems: 'center', borderRadius: radius.md, backgroundColor: colors.primary[700], paddingVertical: spacing.sm },
+  applyFiltersText: { ...typography.caption, color: '#ffffff', fontWeight: '800' },
+  resultHeading: { ...typography.small, color: colors.text.primary, fontWeight: '800', marginBottom: spacing.sm },
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   pill: {
     flexDirection: "row",

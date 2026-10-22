@@ -14,6 +14,7 @@ import { Segmented } from "../../components/ui/Segmented";
 import { EmptyState, ErrorState } from "../../components/ui/EmptyState";
 import { ListSkeleton } from "../../components/ui/Loading";
 import { usePagedList } from "../../hooks/usePagedList";
+import { matchesRealtimeTypes, useRealtimeRefresh } from "../../realtime/useRealtimeRefresh";
 import { listOrders } from "../../services/orders.service";
 import { useAppSelector } from "../../store";
 import { formatMoney, formatDate } from "../../theme/format";
@@ -68,6 +69,7 @@ export function OrdersScreen({ navigation }: Props) {
     [filter],
     { enabled: isAuthenticated },
   );
+  useRealtimeRefresh(list.refresh, matchesRealtimeTypes("order.", "payment."));
 
   if (!isAuthenticated) {
     return (

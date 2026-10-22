@@ -3,6 +3,7 @@ import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
+import { appendWalletInvalidation } from './wallet.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -133,6 +134,7 @@ export async function installApp(appId: number, userId: number, tenantId?: numbe
           status: 'COMPLETED',
         }),
       });
+      await appendWalletInvalidation(prisma, wallet.id);
     }
   }
   await prisma.appStoreApp.update({ where: { id: appId }, data: { install_count: { increment: 1 } } }).catch(() => undefined);

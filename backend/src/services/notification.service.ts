@@ -6,7 +6,7 @@ import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { getNotificationQueue, NotificationJobPayload } from '../queue/queue.js';
 import { createError } from '../middleware/errorHandler.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
-import { publishRealtime } from '../realtime/outbox.service.js';
+import { appendRealtimeEvent } from './realtimeEvent.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -99,7 +99,7 @@ export async function notify(
     try {
       const tenantId = await resolveNotificationUserTenant(userId);
       await withTenantContext(notificationUserContext(tenantId), async (dbtx) => {
-        await dbtx.notification.create({
+        const created = await dbtx.notification.create({
           data: {
             tenant_id: tenantId,
             user_id: userId,
@@ -109,6 +109,10 @@ export async function notify(
             body: input.body ?? '',
             data: (input.data ?? {}) as never,
           },
+        });
+        await appendRealtimeEvent(dbtx, {
+          eventType: 'notification.created', entityType: 'notification', entityId: created.id,
+          userIds: [userId], payload: { version: created.created_at.toISOString() },
         });
       });
     } catch {
@@ -133,27 +137,6 @@ export async function notify(
         status: 'SENT',
       });
     }
-  } catch { /* non-fatal */ }
-
-  // Real-time: bump the recipient's badge on every connected device (web and
-  // mobile) without a refresh. Best-effort — never blocks the caller.
-  try {
-    const tenantId = await resolveNotificationUserTenant(userId);
-    await publishRealtime({
-      type: 'notification.created',
-      aggregateType: 'notification',
-      aggregateId: `${userId}:${input.type}:${String(rawEventKey ?? Date.now())}`,
-      tenantId,
-      audience: { scope: 'USER', userIds: [userId] },
-      payload: {
-        userId,
-        title: input.title,
-        body: input.body ?? '',
-        notificationType: input.type,
-        entityType: input.data?.entityType,
-        entityId: input.data?.entityId,
-      },
-    });
   } catch { /* non-fatal */ }
 }
 

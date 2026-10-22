@@ -93,6 +93,8 @@ import { LiveScreen, LivePlayerScreen } from "../screens/content/LiveScreens";
 import { FoodScreen, FoodVendorScreen } from "../screens/content/FoodScreens";
 import { AccessDeniedScreen } from "../screens/system/AccessDeniedScreen";
 import { infoPageFor } from "./linkRouter";
+import { rootNavigationRef } from "./navigationRef";
+import { GlobalAiAssistant } from "../ai/GlobalAiAssistant";
 
 import {
   VendorHomeScreen,
@@ -495,6 +497,7 @@ export function RootNavigator() {
 
   return (
     <NavigationContainer
+      ref={rootNavigationRef}
       theme={navTheme}
       linking={linking}
       fallback={<ActivityIndicator color={colors.primary[600]} />}
@@ -607,6 +610,7 @@ export function RootNavigator() {
         <RootStack.Screen name="AdminWorkspace" component={AdminNavigator} />
         <RootStack.Screen name="AccessDenied" component={AccessDeniedScreen} />
       </RootStack.Navigator>
+      <GlobalAiAssistant />
     </NavigationContainer>
   );
 }

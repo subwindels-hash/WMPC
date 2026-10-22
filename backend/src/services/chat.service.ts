@@ -6,6 +6,7 @@ import { authIdentityContext } from './auth.service.js';
 import { createError } from '../middleware/errorHandler.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 import { recordAdminAudit } from './adminAudit.service.js';
+import { appendRealtimeEvent } from './realtimeEvent.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -244,6 +245,14 @@ export async function sendMessage(input: {
     where: { id: input.conversationId },
     data: { updated_at: new Date() },
   });
+  const participantIds = await prisma.conversationParticipant.findMany({
+    where: { conversation_id: input.conversationId }, select: { user_id: true },
+  });
+  await appendRealtimeEvent(prisma, {
+    eventType: 'message.created', entityType: 'conversation', entityId: input.conversationId,
+    userIds: participantIds.map((participant) => participant.user_id),
+    payload: { messageId: message.id, version: message.created_at.toISOString() },
+  });
 
   return message;
   });}
@@ -286,11 +295,20 @@ export async function markConversationRead(conversationId: number, userId: numbe
   });
   if (!participant) throw createError(403, 'NOT_PARTICIPANT', 'You are not a participant of this conversation');
 
+  const readAt = new Date();
   await prisma.conversationParticipant.update({
     where: { conversation_id_user_id: { conversation_id: conversationId, user_id: userId } },
-    data: { last_read_at: new Date(), unread_count: 0 },
+    data: { last_read_at: readAt, unread_count: 0 },
   });
-  return { readAt: new Date().toISOString() };
+  const participantIds = await prisma.conversationParticipant.findMany({
+    where: { conversation_id: conversationId }, select: { user_id: true },
+  });
+  await appendRealtimeEvent(prisma, {
+    eventType: 'message.read', entityType: 'conversation', entityId: conversationId,
+    userIds: participantIds.map((participant) => participant.user_id),
+    payload: { userId, version: readAt.toISOString() },
+  });
+  return { readAt: readAt.toISOString() };
   });}
 
 export async function getConversationForUser(conversationId: number, userId: number) {
@@ -354,6 +372,12 @@ export async function flagMessage(messageId: number, flaggerId: number, reason?:
     data: { moderation_status: 'FLAGGED', flagged_by: flaggerId },
   });
   await recordAdminAudit(flaggerId, 'chat_message_flagged', 'chat_message', messageId, { reason});
+  const participants = await prisma.conversationParticipant.findMany({ where: { conversation_id: message.conversation_id }, select: { user_id: true } });
+  await appendRealtimeEvent(prisma, {
+    eventType: 'message.moderation_updated', entityType: 'conversation', entityId: message.conversation_id,
+    userIds: [...participants.map((participant) => participant.user_id), flaggerId], roles: ['ADMIN', 'SUPER_ADMIN'],
+    payload: { messageId, version: updated.created_at.toISOString() },
+  });
 
   return updated;
   });}
@@ -368,7 +392,7 @@ export async function hideMessage(messageId: number, moderatorId: number) {
 
   const message = await prisma.chatMessage.findUnique({ where: { id: messageId } });
   if (!message) throw createError(404, 'NOT_FOUND', 'Message not found');
-  await prisma.chatMessage.update({
+  const updated = await prisma.chatMessage.update({
     where: { id: messageId },
     data: { moderation_status: 'HIDDEN' },
   });
@@ -379,6 +403,12 @@ export async function hideMessage(messageId: number, moderatorId: number) {
       entity_type: 'chat_message',
       entity_id: messageId,
     }),
+  });
+  const participants = await prisma.conversationParticipant.findMany({ where: { conversation_id: message.conversation_id }, select: { user_id: true } });
+  await appendRealtimeEvent(prisma, {
+    eventType: 'message.moderation_updated', entityType: 'conversation', entityId: message.conversation_id,
+    userIds: [...participants.map((participant) => participant.user_id), moderatorId], roles: ['ADMIN', 'SUPER_ADMIN'],
+    payload: { messageId, version: updated.created_at.toISOString() },
   });
   return { hidden: true };
   });}

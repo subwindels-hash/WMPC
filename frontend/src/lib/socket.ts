@@ -28,9 +28,11 @@ export function getSocket(): Socket | null {
 
   socketToken = currentToken;
   socket = io(resolveBaseUrl(), {
-    auth: { token: currentToken },
+    auth: (callback) => callback({ token: getAccessToken() }),
     transports: ['websocket', 'polling'],
-    reconnectionAttempts: 5,
+    reconnectionAttempts: Infinity,
+    reconnectionDelay: 1000,
+    reconnectionDelayMax: 30000,
   });
 
   socket.on('connect_error', (err) => {

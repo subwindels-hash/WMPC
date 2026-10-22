@@ -8,6 +8,7 @@ import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import api from '@/lib/api';
 import { useEscapeToClose } from '@/hooks/useEscapeToClose';
+import { useRealtimeRevision } from '@/hooks/useRealtimeRevision';
 import toast from 'react-hot-toast';
 
 // ============================================================
@@ -81,6 +82,7 @@ function Badge({ status }: { status: FeatureStatus }) {
 }
 
 function Manager() {
+  const realtimeRevision = useRealtimeRevision('settings.', 'featureFlag.');
   const [env, setEnv] = useState<Environment>('development');
   const [features, setFeatures] = useState<FeatureRow[]>([]);
   const [modules, setModules] = useState<Array<{ key: string; name: string }>>([]);
@@ -126,7 +128,7 @@ function Manager() {
 
   useEffect(() => {
     load();
-  }, [load]);
+  }, [load, realtimeRevision]);
 
   const filtered = useMemo(() => {
     return features.filter((f) => {

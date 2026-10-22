@@ -30,6 +30,7 @@ import {
 import { SectionSwitcher } from "../../components/nav/SectionSwitcher";
 import { useAsync } from "../../hooks/useAsync";
 import { usePagedList } from "../../hooks/usePagedList";
+import { matchesRealtimeTypes, useRealtimeRefresh } from "../../realtime/useRealtimeRefresh";
 import { useToast } from "../../components/feedback/Toast";
 import { apiErrorMessage } from "../../api/client";
 import {
@@ -189,6 +190,7 @@ export function VendorOrdersScreen({ navigation }: OrdersProps) {
     },
     [status],
   );
+  useRealtimeRefresh(list.refresh, matchesRealtimeTypes("order.", "payment."));
 
   async function update() {
     if (!target) return;

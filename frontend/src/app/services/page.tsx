@@ -5,9 +5,9 @@ import FaqSection from '@/components/seo/FaqSection';
 import { breadcrumbSchema, buildMetadata, serviceSchema } from '@/lib/seo';
 
 export const metadata: Metadata = buildMetadata({
-  title: 'Services — Flights, Bills, Digital Services and more — WMPC',
+  title: 'Services — Find and post professional services on WMPC',
   description:
-    'Book flights, pay bills, access digital services and everyday essentials — all from verified providers on WMPC.',
+    'Browse professional service categories, find trusted providers, post your service, book flights, pay bills and access digital services on WMPC.',
   path: '/services',
   type: 'website',
   keywords: ['services Nigeria', 'flights', 'bill payment', 'airtime', 'digital services', 'WMPC services'],

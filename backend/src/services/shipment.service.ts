@@ -49,6 +49,7 @@ export async function resolveShipmentUserTenant(userId: number): Promise<number 
 
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 import { isShippingAllowed, resolveShippingRate, type ShippingRule, type VendorShippingDefault } from './locationEngine.js';
+import { appendWalletInvalidation } from './wallet.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -218,6 +219,7 @@ async function creditDeliveryEarning(tx: any, driverId: number, orderId: number,
       status: 'COMPLETED',
     }),
   });
+  await appendWalletInvalidation(tx, wallet.id);
 }
 
 // ---- Assign driver ----
