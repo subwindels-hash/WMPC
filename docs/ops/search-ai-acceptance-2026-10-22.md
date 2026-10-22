@@ -138,8 +138,13 @@ Docs — new: `docs/development/professional-services-discovery.md`,
 - No streaming for assistant answers; the panel waits for the grounded turn.
 - Vendor listing drafts are produced by the assistant but publishing stays in the
   vendor dashboard (listing API validates price/category).
-- `frontendStaticPages` in `docs/ops/production-status.json` was not re-measured in
-  this run (a `next build` log is required by `verify-inventory.mjs`).
+- When an order retry hits the idempotency unique index, the producer logs
+  `[realtime] publish failed (non-fatal): current transaction is aborted` on the
+  duplicate attempt. Nothing is lost (the original order's events were already
+  published and the retry returns the original order), but the producer should skip
+  publishing once its transaction is aborted; tracked as a follow-up.
+- `distance` sorting needs the customer's resolved coordinates; otherwise the engine
+  falls back to city/state matching.
 
 ## Deployment
 
