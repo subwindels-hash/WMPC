@@ -1,11 +1,11 @@
 import React, { useCallback, useMemo, useRef } from "react";
 import {
   ActivityIndicator,
-  Dimensions,
   ScrollView,
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from "react-native";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -30,7 +30,7 @@ import { getWallet } from "../../services/account.service";
 import { useAppSelector } from "../../store";
 import type { RootStackParamList } from "../../navigation/types";
 import { openPath } from "../../navigation/linkRouter";
-import { colors, spacing, typography } from "../../theme/tokens";
+import { colors, radius, spacing, typography } from "../../theme/tokens";
 import { shuffleProducts } from "../../utils/shuffle";
 import type {
   EventSummary,
@@ -99,7 +99,7 @@ export function HomeScreen() {
   const scrollRef = useRef<ScrollView>(null);
   const isAuthenticated = useAppSelector((state) => state.auth.isAuthenticated);
   const currency = useAppSelector((state) => state.prefs.currency);
-  const windowWidth = Dimensions.get("window").width;
+  const { width: windowWidth } = useWindowDimensions();
   const wideHero = windowWidth >= 768;
   const adColumnWidth = Math.min(
     360,
@@ -124,15 +124,15 @@ export function HomeScreen() {
         wallet,
         personalized,
       ] = await Promise.all([
-        getActiveHomepage(),
-        listCategories(),
-        getStorefrontFeed(24),
-        listLiveStreams(8),
-        listAnnouncements(6),
-        listAnnouncementBar(),
-        listUpcomingEvents(4),
+        getActiveHomepage().catch(() => null),
+        listCategories().catch(() => [] as ProductCategory[]),
+        getStorefrontFeed(24).catch(() => [] as Product[]),
+        listLiveStreams(8).catch(() => []),
+        listAnnouncements(6).catch(() => []),
+        listAnnouncementBar().catch(() => []),
+        listUpcomingEvents(4).catch(() => []),
         listFoodVendors().catch(() => [] as FoodVendor[]),
-        isAuthenticated ? getWallet() : Promise.resolve(null),
+        isAuthenticated ? getWallet().catch(() => null) : Promise.resolve(null),
         isAuthenticated
           ? getPersonalizedRecommendations(12).catch(() => [] as Product[])
           : Promise.resolve([] as Product[]),
@@ -207,10 +207,8 @@ export function HomeScreen() {
         : pickProductsForYou(products, products.length);
     return shuffleProducts(source).slice(0, 12);
   }, [data?.personalized, products]);
-  const moreProducts = useMemo(
-    () => shuffleProducts(newestProducts(products, products.length)).slice(0, 12),
-    [products],
-  );
+  // More products should preserve chronological order (newest first), not shuffled randomness — mirrors web MoreProducts
+  const moreProducts = useMemo(() => newestProducts(products, 12), [products]);
 
   const goProduct = useCallback(
     (product: Product) => navigation.navigate("Product", { id: product.id }),
@@ -639,15 +637,21 @@ const styles = StyleSheet.create({
   },
   offlineBar: {
     position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
+    bottom: 82,
+    left: spacing.md,
+    right: spacing.md,
+    borderRadius: radius.lg,
     backgroundColor: colors.chrome[900],
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
     paddingHorizontal: spacing.md,
-    paddingVertical: 6,
+    paddingVertical: 8,
+    shadowColor: "#000",
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 4,
   },
   offlineText: { ...typography.small, color: "#ffffff", flex: 1 },
   refreshPill: {

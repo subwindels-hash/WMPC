@@ -1,11 +1,11 @@
 import React, { useMemo } from "react";
 import {
-  Dimensions,
   Image,
   Pressable,
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
@@ -44,7 +44,8 @@ import {
 
 /** Two sponsored banners that sit beside the slider on web (stacked on phones). */
 export function HeroAdBanners({ onOpen }: { onOpen: (url: string) => void }) {
-  const cardHeight = Dimensions.get("window").width >= 640 ? 150 : 118;
+  const { width } = useWindowDimensions();
+  const cardHeight = width >= 640 ? 150 : 118;
   return (
     <View style={styles.adRow}>
       {HERO_ADS.map((ad) => (
@@ -108,7 +109,7 @@ export function OtherServicesRail({
   onOpen: (service: ServiceTile) => void;
   onSeeAll: () => void;
 }) {
-  const width = Dimensions.get("window").width;
+  const { width } = useWindowDimensions();
   const tileWidth = Math.max(72, (width - spacing.md * 2 - spacing.md * 2 - spacing.sm * 3) / 4);
   return (
     <HomeCard>
@@ -625,7 +626,7 @@ export function HomeFooter({
         <View style={styles.footerBrandRow}>
           <View style={styles.footerBrandLogoWrap}>
             <Image
-              source={require("../../../assets/brand-logo.png")}
+              source={require("../../../../assets/brand-logo.png")}
               style={styles.footerBrandLogo}
               resizeMode="contain"
               accessibilityLabel="WINDELS Marketplace Community"

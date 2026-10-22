@@ -61,11 +61,15 @@ export interface CatalogResult {
 
 /** Categories (active, with children) — the same tree the web catalogue uses. */
 export async function listCategories(): Promise<ProductCategory[]> {
-  const data = await getData<ProductCategory[] | { items?: ProductCategory[] }>(
-    "/products/categories",
-  );
-  if (Array.isArray(data)) return data;
-  return data?.items ?? [];
+  try {
+    const data = await getData<ProductCategory[] | { items?: ProductCategory[] }>(
+      "/products/categories",
+    );
+    if (Array.isArray(data)) return data;
+    return data?.items ?? [];
+  } catch {
+    return [];
+  }
 }
 
 /** Server-filtered catalogue search (`GET /search`). */
@@ -349,13 +353,17 @@ export async function getStorefrontFeed(
   limit = 20,
   categoryId?: number,
 ): Promise<Product[]> {
-  const res = await api.get("/storefront/feed", {
-    params: { limit, ...(categoryId ? { categoryId } : {}) },
-  });
-  const data = res.data?.data;
-  return Array.isArray(data)
-    ? (data as Product[])
-    : ((data?.items ?? []) as Product[]);
+  try {
+    const res = await api.get("/storefront/feed", {
+      params: { limit, ...(categoryId ? { categoryId } : {}) },
+    });
+    const data = res.data?.data;
+    return Array.isArray(data)
+      ? (data as Product[])
+      : ((data?.items ?? []) as Product[]);
+  } catch {
+    return [];
+  }
 }
 
 /** Every live banner for the homepage, in server priority order. */
