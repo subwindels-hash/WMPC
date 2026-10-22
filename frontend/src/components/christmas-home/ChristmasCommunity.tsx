@@ -184,7 +184,7 @@ export function ChristmasCommunity({ posts, loading }: { posts: ChristmasCommuni
           <h2 className="text-lg font-black tracking-tight sm:text-2xl">❤️ Celebrate Christmas With The WMPC Community</h2>
           <p className="mt-0.5 text-[11px] text-red-100/85">Posts, Christmas photos, creator content, vendor stories, deals and community events.</p>
         </div>
-        <Link href="/community" className="shrink-0 rounded-xl bg-amber-300 px-4 py-2.5 text-[11px] font-black text-[#5c0a13] transition hover:bg-amber-200">Join the Community →</Link>
+        <Link href="/community-platform" className="shrink-0 rounded-xl bg-amber-300 px-4 py-2.5 text-[11px] font-black text-[#5c0a13] transition hover:bg-amber-200">Join the Community →</Link>
       </div>
       {loading ? (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{Array.from({ length: 4 }).map((_, index) => <div key={index} className="h-56 animate-pulse rounded-2xl bg-white/10" />)}</div>

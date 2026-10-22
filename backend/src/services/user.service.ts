@@ -289,17 +289,23 @@ export async function updateUserStatus(
   return withTenantContext(getServiceContext('user.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  const user = await prisma.user.findUnique({ where: { id: userId } });
+  const user = await prisma.user.findUnique({ where: { id: userId }, include: { role: true } });
   if (!user) {
     throw createError(404, 'USER_NOT_FOUND', 'User not found');
   }
 
-  // Prevent modifying super admins unless by another super admin
-  if (user.role_id === 1) {
-    const admin = await prisma.user.findUnique({ where: { id: adminId } });
-    if (admin?.role_id !== 1) {
+  // The SUPER_ADMIN role id is deployment data, not a constant: the seed can
+  // create the role rows in any order (CONTROL_ADMIN is id 1 on a fresh local
+  // database). Comparing against role_id === 1 let an ADMIN suspend the Super
+  // Admin account. Compare the role NAME instead.
+  if (user.role.name === 'SUPER_ADMIN') {
+    const admin = await prisma.user.findUnique({ where: { id: adminId }, include: { role: true } });
+    if (admin?.role.name !== 'SUPER_ADMIN') {
       throw createError(403, 'FORBIDDEN', 'Cannot modify Super Admin accounts');
     }
+  }
+  if (userId === adminId && status !== 'ACTIVE') {
+    throw createError(400, 'SELF_LOCKOUT', 'You cannot suspend or deactivate your own account');
   }
 
   const updated = await prisma.user.update({
@@ -338,9 +344,20 @@ export async function updateUserRole(
     throw createError(400, 'INVALID_ROLE', `Role ${newRoleName} does not exist`);
   }
 
-  const user = await prisma.user.findUnique({ where: { id: userId } });
+  const user = await prisma.user.findUnique({ where: { id: userId }, include: { role: true } });
   if (!user) {
     throw createError(404, 'USER_NOT_FOUND', 'User not found');
+  }
+
+  // Keep the platform recoverable: the last active Super Admin cannot be
+  // demoted (previously the role could be changed with no guard at all).
+  if (user.role.name === 'SUPER_ADMIN' && newRoleName !== 'SUPER_ADMIN') {
+    const remaining = await prisma.user.count({
+      where: { role: { name: 'SUPER_ADMIN' }, account_status: 'ACTIVE', id: { not: userId } },
+    });
+    if (remaining === 0) {
+      throw createError(409, 'LAST_SUPER_ADMIN', 'At least one active Super Admin must remain');
+    }
   }
 
   const oldRoleId = user.role_id;

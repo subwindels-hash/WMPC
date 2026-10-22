@@ -213,7 +213,7 @@ export async function login(input: LoginInput): Promise<LoginResult> {
   // Verify password
   const valid = await verifyPassword(password, user.password_hash);
   if (!valid) {
-    await logLoginActivity(user.id, 'failed_login', ipAddress, deviceInfo, false);
+    await logLoginActivity(user.id, 'failed_login', ipAddress, deviceInfo, false, user.tenant_id);
     throw createError(401, 'INVALID_CREDENTIALS', 'Invalid email or password');
   }
 
@@ -226,7 +226,7 @@ export async function login(input: LoginInput): Promise<LoginResult> {
   // required before tokens are issued. The client then calls
   // POST /auth/2fa/verify with the code.
   if (user.two_factor_enabled) {
-    await logLoginActivity(user.id, 'two_factor_challenge', ipAddress, deviceInfo, true);
+    await logLoginActivity(user.id, 'two_factor_challenge', ipAddress, deviceInfo, true, user.tenant_id);
     return {
       twoFactorRequired: true,
       twoFactorUserId: user.id,
@@ -282,7 +282,7 @@ export async function login(input: LoginInput): Promise<LoginResult> {
   });
 
   // Log successful login
-  await logLoginActivity(user.id, 'login', ipAddress, deviceInfo, true);
+  await logLoginActivity(user.id, 'login', ipAddress, deviceInfo, true, user.tenant_id);
 
   return {
     accessToken,
@@ -327,7 +327,7 @@ export async function loginWithTwoFactor(input: {
   // TOTP verify with ±2 step window
   const { verifyTotp } = await import('./twoFactor.service.js');
   if (!verifyTotp(user.two_factor_secret, token)) {
-    await logLoginActivity(user.id, 'failed_two_factor', ipAddress, deviceInfo, false);
+    await logLoginActivity(user.id, 'failed_two_factor', ipAddress, deviceInfo, false, user.tenant_id);
     throw createError(401, 'INVALID_2FA_CODE', 'Invalid or expired authentication code');
   }
 
@@ -367,7 +367,7 @@ export async function loginWithTwoFactor(input: {
     data: { last_login_at: new Date() },
   });
 
-  await logLoginActivity(user.id, 'login', ipAddress, deviceInfo, true);
+  await logLoginActivity(user.id, 'login', ipAddress, deviceInfo, true, user.tenant_id);
 
   return {
     accessToken,
@@ -632,21 +632,34 @@ async function logLoginActivity(
   action: string,
   ipAddress?: string,
   deviceInfo?: string,
-  success = true
+  success = true,
+  tenantId: number | null = null,
 ) {
-  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('auth.service'), async (dbtx) => {
-  const prisma = dbtx;
-
   if (!userId) return;
-  await prisma.loginActivity.create({
-    data: withTenantId({
-      user_id: userId,
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside the resolved USER's
+  // tenant scope. A failed sign-in has no ambient request context, and the old
+  // `getServiceContext()` fallback left `app.tenant_id` unset — the RLS policy
+  // rejected the insert and every wrong password answered 500 instead of 401.
+  try {
+    await withTenantContext(authUserWriteContext(tenantId), async (dbtx) => {
+      const prisma = dbtx;
+      await prisma.loginActivity.create({
+        data: withTenantId({
+          user_id: userId,
+          action,
+          ip_address: ipAddress,
+          device_info: deviceInfo,
+          success,
+        }),
+      });
+    });
+  } catch (error) {
+    // Auditing a failed attempt must never turn "invalid credentials" into a
+    // 500, nor block a successful sign-in if the audit table is unavailable.
+    console.warn('[auth] login_activity write failed', {
+      userId,
       action,
-      ip_address: ipAddress,
-      device_info: deviceInfo,
-      success,
-    }),
-  });
-  });}
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+}

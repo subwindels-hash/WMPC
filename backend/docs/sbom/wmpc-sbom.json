@@ -2,7 +2,7 @@
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
   "version": 1,
-  "serialNumber": "urn:uuid:830c9c8678af",
+  "serialNumber": "urn:uuid:6cd396137bf0",
   "metadata": {
     "component": {
       "type": "application",
@@ -15553,18 +15553,6 @@
     },
     {
       "type": "library",
-      "name": "@expo/server",
-      "version": "0.4.4",
-      "purl": "pkg:npm/%40expo/server@0.4.4",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
       "name": "@expo/spawn-async",
       "version": "1.8.0",
       "purl": "pkg:npm/%40expo/spawn-async@1.8.0",
@@ -16141,30 +16129,6 @@
     },
     {
       "type": "library",
-      "name": "@radix-ui/react-compose-refs",
-      "version": "1.0.0",
-      "purl": "pkg:npm/%40radix-ui/react-compose-refs@1.0.0",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
-      "name": "@radix-ui/react-slot",
-      "version": "1.0.1",
-      "purl": "pkg:npm/%40radix-ui/react-slot@1.0.1",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
       "name": "@react-native-async-storage/async-storage",
       "version": "1.23.1",
       "purl": "pkg:npm/%40react-native-async-storage/async-storage@1.23.1",
@@ -16729,6 +16693,18 @@
     },
     {
       "type": "library",
+      "name": "@react-native/normalize-color",
+      "version": "2.1.0",
+      "purl": "pkg:npm/%40react-native/normalize-color@2.1.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
       "name": "@react-native/normalize-colors",
       "version": "0.74.85",
       "purl": "pkg:npm/%40react-native/normalize-colors@0.74.85",
@@ -16801,18 +16777,6 @@
     },
     {
       "type": "library",
-      "name": "@react-navigation/bottom-tabs",
-      "version": "6.5.20",
-      "purl": "pkg:npm/%40react-navigation/bottom-tabs@6.5.20",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
       "name": "@react-navigation/core",
       "version": "6.4.17",
       "purl": "pkg:npm/%40react-navigation/core@6.4.17",
@@ -16861,18 +16825,6 @@
     },
     {
       "type": "library",
-      "name": "@react-navigation/native-stack",
-      "version": "6.9.26",
-      "purl": "pkg:npm/%40react-navigation/native-stack@6.9.26",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
       "name": "@react-navigation/routers",
       "version": "6.1.9",
       "purl": "pkg:npm/%40react-navigation/routers@6.1.9",
@@ -16888,102 +16840,6 @@
       "name": "@reduxjs/toolkit",
       "version": "2.12.0",
       "purl": "pkg:npm/%40reduxjs/toolkit@2.12.0",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
-      "name": "@remix-run/node",
-      "version": "2.17.5",
-      "purl": "pkg:npm/%40remix-run/node@2.17.5",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
-      "name": "@remix-run/router",
-      "version": "1.23.3",
-      "purl": "pkg:npm/%40remix-run/router@1.23.3",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
-      "name": "@remix-run/server-runtime",
-      "version": "2.17.5",
-      "purl": "pkg:npm/%40remix-run/server-runtime@2.17.5",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
-      "name": "@remix-run/web-blob",
-      "version": "3.1.0",
-      "purl": "pkg:npm/%40remix-run/web-blob@3.1.0",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
-      "name": "@remix-run/web-fetch",
-      "version": "4.4.2",
-      "purl": "pkg:npm/%40remix-run/web-fetch@4.4.2",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
-      "name": "@remix-run/web-file",
-      "version": "3.1.0",
-      "purl": "pkg:npm/%40remix-run/web-file@3.1.0",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
-      "name": "@remix-run/web-form-data",
-      "version": "3.1.0",
-      "purl": "pkg:npm/%40remix-run/web-form-data@3.1.0",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
-      "name": "@remix-run/web-stream",
-      "version": "1.1.0",
-      "purl": "pkg:npm/%40remix-run/web-stream@1.1.0",
       "licenses": [
         {
           "license": "MIT"
@@ -17192,18 +17048,6 @@
     },
     {
       "type": "library",
-      "name": "@types/cookie",
-      "version": "0.6.0",
-      "purl": "pkg:npm/%40types/cookie@0.6.0",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
       "name": "@types/graceful-fs",
       "version": "4.1.9",
       "purl": "pkg:npm/%40types/graceful-fs@4.1.9",
@@ -17300,18 +17144,6 @@
     },
     {
       "type": "library",
-      "name": "@types/json-schema",
-      "version": "7.0.15",
-      "purl": "pkg:npm/%40types/json-schema@7.0.15",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
       "name": "@types/json5",
       "version": "0.0.29",
       "purl": "pkg:npm/%40types/json5@0.0.29",
@@ -17375,6 +17207,18 @@
       "name": "@types/react",
       "version": "18.2.79",
       "purl": "pkg:npm/%40types/react@18.2.79",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "@types/react-test-renderer",
+      "version": "18.3.1",
+      "purl": "pkg:npm/%40types/react-test-renderer@18.3.1",
       "licenses": [
         {
           "license": "MIT"
@@ -17888,36 +17732,12 @@
     },
     {
       "type": "library",
-      "name": "@web3-storage/multipart-parser",
-      "version": "1.0.0",
-      "purl": "pkg:npm/%40web3-storage/multipart-parser@1.0.0",
-      "licenses": [
-        {
-          "license": "(Apache-2.0 AND MIT)"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
       "name": "@xmldom/xmldom",
       "version": "0.9.12",
       "purl": "pkg:npm/%40xmldom/xmldom@0.9.12",
       "licenses": [
         {
           "license": "MIT"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
-      "name": "@zxing/text-encoding",
-      "version": "0.9.0",
-      "purl": "pkg:npm/%40zxing/text-encoding@0.9.0",
-      "licenses": [
-        {
-          "license": "(Unlicense OR Apache-2.0)"
         }
       ],
       "group": "wmpc-mobile"
@@ -18069,44 +17889,8 @@
     {
       "type": "library",
       "name": "ajv",
-      "version": "8.20.0",
-      "purl": "pkg:npm/ajv@8.20.0",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
-      "name": "ajv",
       "version": "6.15.0",
       "purl": "pkg:npm/ajv@6.15.0",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
-      "name": "ajv-formats",
-      "version": "2.1.1",
-      "purl": "pkg:npm/ajv-formats@2.1.1",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
-      "name": "ajv-keywords",
-      "version": "5.1.0",
-      "purl": "pkg:npm/ajv-keywords@5.1.0",
       "licenses": [
         {
           "license": "MIT"
@@ -20072,30 +19856,6 @@
     },
     {
       "type": "library",
-      "name": "cookie",
-      "version": "0.7.2",
-      "purl": "pkg:npm/cookie@0.7.2",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
-      "name": "cookie-signature",
-      "version": "1.2.2",
-      "purl": "pkg:npm/cookie-signature@1.2.2",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
       "name": "core-js-compat",
       "version": "3.50.0",
       "purl": "pkg:npm/core-js-compat@3.50.0",
@@ -20228,6 +19988,18 @@
     },
     {
       "type": "library",
+      "name": "css-in-js-utils",
+      "version": "3.1.0",
+      "purl": "pkg:npm/css-in-js-utils@3.1.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
       "name": "cssom",
       "version": "0.5.0",
       "purl": "pkg:npm/cssom@0.5.0",
@@ -20279,18 +20051,6 @@
       "name": "dag-map",
       "version": "1.0.2",
       "purl": "pkg:npm/dag-map@1.0.2",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
-      "name": "data-uri-to-buffer",
-      "version": "3.0.1",
-      "purl": "pkg:npm/data-uri-to-buffer@3.0.1",
       "licenses": [
         {
           "license": "MIT"
@@ -20507,18 +20267,6 @@
       "name": "debug",
       "version": "2.6.9",
       "purl": "pkg:npm/debug@2.6.9",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
-      "name": "debug",
-      "version": "4.3.4",
-      "purl": "pkg:npm/debug@4.3.4",
       "licenses": [
         {
           "license": "MIT"
@@ -21512,18 +21260,6 @@
     },
     {
       "type": "library",
-      "name": "event-target-shim",
-      "version": "6.0.2",
-      "purl": "pkg:npm/event-target-shim@6.0.2",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
       "name": "execa",
       "version": "5.1.1",
       "purl": "pkg:npm/execa@5.1.1",
@@ -21831,6 +21567,18 @@
     },
     {
       "type": "library",
+      "name": "expo-linear-gradient",
+      "version": "13.0.2",
+      "purl": "pkg:npm/expo-linear-gradient@13.0.2",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
       "name": "expo-linking",
       "version": "6.3.1",
       "purl": "pkg:npm/expo-linking@6.3.1",
@@ -21903,18 +21651,6 @@
     },
     {
       "type": "library",
-      "name": "expo-router",
-      "version": "3.5.24",
-      "purl": "pkg:npm/expo-router@3.5.24",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
       "name": "expo-secure-store",
       "version": "13.0.2",
       "purl": "pkg:npm/expo-secure-store@13.0.2",
@@ -21939,9 +21675,9 @@
     },
     {
       "type": "library",
-      "name": "expo-splash-screen",
-      "version": "0.27.7",
-      "purl": "pkg:npm/expo-splash-screen@0.27.7",
+      "name": "expo-status-bar",
+      "version": "1.12.1",
+      "purl": "pkg:npm/expo-status-bar@1.12.1",
       "licenses": [
         {
           "license": "MIT"
@@ -21951,9 +21687,9 @@
     },
     {
       "type": "library",
-      "name": "expo-status-bar",
-      "version": "1.12.1",
-      "purl": "pkg:npm/expo-status-bar@1.12.1",
+      "name": "expo-web-browser",
+      "version": "13.0.3",
+      "purl": "pkg:npm/expo-web-browser@13.0.3",
       "licenses": [
         {
           "license": "MIT"
@@ -22023,12 +21759,12 @@
     },
     {
       "type": "library",
-      "name": "fast-uri",
-      "version": "3.1.8",
-      "purl": "pkg:npm/fast-uri@3.1.8",
+      "name": "fast-loops",
+      "version": "1.1.4",
+      "purl": "pkg:npm/fast-loops@1.1.4",
       "licenses": [
         {
-          "license": "BSD-3-Clause"
+          "license": "MIT"
         }
       ],
       "group": "wmpc-mobile"
@@ -23487,6 +23223,18 @@
     },
     {
       "type": "library",
+      "name": "hyphenate-style-name",
+      "version": "1.1.0",
+      "purl": "pkg:npm/hyphenate-style-name@1.1.0",
+      "licenses": [
+        {
+          "license": "BSD-3-Clause"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
       "name": "iconv-lite",
       "version": "0.7.3",
       "purl": "pkg:npm/iconv-lite@0.7.3",
@@ -23673,6 +23421,18 @@
       "licenses": [
         {
           "license": "ISC"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "inline-style-prefixer",
+      "version": "6.0.4",
+      "purl": "pkg:npm/inline-style-prefixer@6.0.4",
+      "licenses": [
+        {
+          "license": "MIT"
         }
       ],
       "group": "wmpc-mobile"
@@ -25311,18 +25071,6 @@
     },
     {
       "type": "library",
-      "name": "json-schema-traverse",
-      "version": "1.0.0",
-      "purl": "pkg:npm/json-schema-traverse@1.0.0",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
       "name": "json-stable-stringify-without-jsonify",
       "version": "1.0.1",
       "purl": "pkg:npm/json-stable-stringify-without-jsonify@1.0.1",
@@ -26070,6 +25818,18 @@
       "name": "memoize-one",
       "version": "5.2.1",
       "purl": "pkg:npm/memoize-one@5.2.1",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "memoize-one",
+      "version": "6.0.0",
+      "purl": "pkg:npm/memoize-one@6.0.0",
       "licenses": [
         {
           "license": "MIT"
@@ -26943,18 +26703,6 @@
     },
     {
       "type": "library",
-      "name": "mrmime",
-      "version": "1.0.1",
-      "purl": "pkg:npm/mrmime@1.0.1",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
       "name": "ms",
       "version": "2.0.0",
       "purl": "pkg:npm/ms@2.0.0",
@@ -27054,18 +26802,6 @@
       "name": "ms",
       "version": "2.1.3",
       "purl": "pkg:npm/ms@2.1.3",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
-      "name": "ms",
-      "version": "2.1.2",
-      "purl": "pkg:npm/ms@2.1.2",
       "licenses": [
         {
           "license": "MIT"
@@ -28623,6 +28359,18 @@
     },
     {
       "type": "library",
+      "name": "postcss-value-parser",
+      "version": "4.2.0",
+      "purl": "pkg:npm/postcss-value-parser@4.2.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
       "name": "prelude-ls",
       "version": "1.2.1",
       "purl": "pkg:npm/prelude-ls@1.2.1",
@@ -29014,9 +28762,9 @@
     },
     {
       "type": "library",
-      "name": "react-fast-compare",
-      "version": "3.2.2",
-      "purl": "pkg:npm/react-fast-compare@3.2.2",
+      "name": "react-dom",
+      "version": "18.2.0",
+      "purl": "pkg:npm/react-dom@18.2.0",
       "licenses": [
         {
           "license": "MIT"
@@ -29158,18 +28906,6 @@
     },
     {
       "type": "library",
-      "name": "react-native-helmet-async",
-      "version": "2.0.4",
-      "purl": "pkg:npm/react-native-helmet-async@2.0.4",
-      "licenses": [
-        {
-          "license": "Apache-2.0"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
       "name": "react-native-reanimated",
       "version": "3.10.1",
       "purl": "pkg:npm/react-native-reanimated@3.10.1",
@@ -29206,9 +28942,9 @@
     },
     {
       "type": "library",
-      "name": "react-native-webrtc",
-      "version": "118.0.7",
-      "purl": "pkg:npm/react-native-webrtc@118.0.7",
+      "name": "react-native-web",
+      "version": "0.19.10",
+      "purl": "pkg:npm/react-native-web@0.19.10",
       "licenses": [
         {
           "license": "MIT"
@@ -29910,6 +29646,18 @@
     {
       "type": "library",
       "name": "scheduler",
+      "version": "0.23.2",
+      "purl": "pkg:npm/scheduler@0.23.2",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "scheduler",
       "version": "0.27.0",
       "purl": "pkg:npm/scheduler@0.27.0",
       "licenses": [
@@ -29936,18 +29684,6 @@
       "name": "scheduler",
       "version": "0.24.0-canary-efb381bbf-20230505",
       "purl": "pkg:npm/scheduler@0.24.0-canary-efb381bbf-20230505",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
-      "name": "schema-utils",
-      "version": "4.3.3",
-      "purl": "pkg:npm/schema-utils@4.3.3",
       "licenses": [
         {
           "license": "MIT"
@@ -30293,18 +30029,6 @@
     },
     {
       "type": "library",
-      "name": "set-cookie-parser",
-      "version": "2.7.2",
-      "purl": "pkg:npm/set-cookie-parser@2.7.2",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
       "name": "set-function-length",
       "version": "1.2.2",
       "purl": "pkg:npm/set-function-length@1.2.2",
@@ -30368,18 +30092,6 @@
       "name": "shallow-clone",
       "version": "3.0.1",
       "purl": "pkg:npm/shallow-clone@3.0.1",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
-      "name": "shallowequal",
-      "version": "1.1.0",
-      "purl": "pkg:npm/shallowequal@1.1.0",
       "licenses": [
         {
           "license": "MIT"
@@ -30965,18 +30677,6 @@
     },
     {
       "type": "library",
-      "name": "stream-slice",
-      "version": "0.1.2",
-      "purl": "pkg:npm/stream-slice@0.1.2",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
       "name": "strict-uri-encode",
       "version": "2.0.0",
       "purl": "pkg:npm/strict-uri-encode@2.0.0",
@@ -31328,6 +31028,18 @@
       "name": "structured-headers",
       "version": "0.4.1",
       "purl": "pkg:npm/structured-headers@0.4.1",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "styleq",
+      "version": "0.1.3",
+      "purl": "pkg:npm/styleq@0.1.3",
       "licenses": [
         {
           "license": "MIT"
@@ -31781,18 +31493,6 @@
     },
     {
       "type": "library",
-      "name": "turbo-stream",
-      "version": "3.2.1",
-      "purl": "pkg:npm/turbo-stream@3.2.1",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
       "name": "type-check",
       "version": "0.4.0",
       "purl": "pkg:npm/type-check@0.4.0",
@@ -31988,18 +31688,6 @@
       "name": "unbox-primitive",
       "version": "1.1.0",
       "purl": "pkg:npm/unbox-primitive@1.1.0",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
-      "name": "undici",
-      "version": "6.29.1",
-      "purl": "pkg:npm/undici@6.29.1",
       "licenses": [
         {
           "license": "MIT"
@@ -32487,30 +32175,6 @@
       "name": "wcwidth",
       "version": "1.0.1",
       "purl": "pkg:npm/wcwidth@1.0.1",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
-      "name": "web-encoding",
-      "version": "1.1.5",
-      "purl": "pkg:npm/web-encoding@1.1.5",
-      "licenses": [
-        {
-          "license": "MIT"
-        }
-      ],
-      "group": "wmpc-mobile"
-    },
-    {
-      "type": "library",
-      "name": "web-streams-polyfill",
-      "version": "3.3.3",
-      "purl": "pkg:npm/web-streams-polyfill@3.3.3",
       "licenses": [
         {
           "license": "MIT"

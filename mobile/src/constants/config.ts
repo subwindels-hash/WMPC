@@ -1,22 +1,42 @@
+import { Platform } from "react-native";
 import Constants from "expo-constants";
 
 /**
  * Runtime config for the WMPC mobile client.
  * Always points at the SAME backend as web / Telegram / WhatsApp.
+ *
+ * On web the app is served by whatever host publishes the bundle (the Expo dev
+ * server, the design-preview server, or the built web export), so the default
+ * must be SAME-ORIGIN `/api/v1`. A hard-coded `http://localhost:5000` made the
+ * browser call the visitor's own machine: every request failed with "You
+ * appear to be offline" whenever the page was not opened from localhost.
+ * Native builds keep the absolute dev default and use EXPO_PUBLIC_API_URL in
+ * every deployed environment.
  */
 const extra = (Constants.expoConfig?.extra ?? {}) as Record<string, string>;
+const isWeb = Platform.OS === "web";
+const webOrigin =
+  isWeb && typeof window !== "undefined" && window.location?.origin
+    ? window.location.origin
+    : "";
 
-export const API_URL =
-  process.env.EXPO_PUBLIC_API_URL ||
-  extra.apiUrl ||
-  "http://localhost:5000/api/v1";
+export const API_URL = process.env.EXPO_PUBLIC_API_URL
+  ? process.env.EXPO_PUBLIC_API_URL
+  : isWeb
+    ? "/api/v1"
+    : extra.apiUrl || "http://localhost:5000/api/v1";
 
-export const WEB_BASE_URL =
-  process.env.EXPO_PUBLIC_WEB_BASE_URL ||
-  extra.webBaseUrl ||
-  "http://localhost:3000";
+export const WEB_BASE_URL = process.env.EXPO_PUBLIC_WEB_BASE_URL
+  ? process.env.EXPO_PUBLIC_WEB_BASE_URL
+  : isWeb && webOrigin
+    ? webOrigin
+    : extra.webBaseUrl || "http://localhost:3000";
 
-export const WS_URL = process.env.EXPO_PUBLIC_WS_URL || "http://localhost:5000";
+export const WS_URL = process.env.EXPO_PUBLIC_WS_URL
+  ? process.env.EXPO_PUBLIC_WS_URL
+  : isWeb && webOrigin
+    ? webOrigin
+    : "http://localhost:5000";
 
 export const DEEP_LINK_SCHEME = "wmpc";
 export const TOKEN_KEY = "wmpc_access_token";

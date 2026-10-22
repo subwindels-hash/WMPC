@@ -31,7 +31,13 @@ interface Experiment {
 
 function EditorScreen() {
   const params = useParams();
-  const documentId = Number(params.id);
+  // A dynamic route can be opened without a usable id (the dashboard links here
+  // from a builder list that may still be loading). `Number(params.id)` is NaN
+  // in that case, which used to fire `/builder/documents/NaN` and surface the
+  // API's "Invalid request data" alert. Treat it as a missing document instead.
+  const rawId = Array.isArray(params?.id) ? params.id[0] : params?.id;
+  const documentId = rawId !== undefined && /^\d+$/.test(String(rawId)) ? Number(rawId) : Number.NaN;
+  const hasValidId = Number.isFinite(documentId) && documentId > 0;
   const { user } = useAuth();
   const [document, setDocument] = useState<DocumentDetail | null>(null);
   const [widgets, setWidgets] = useState<WidgetDefinition[]>([]);
@@ -83,7 +89,13 @@ function EditorScreen() {
     if (e?.data?.data) setExperiments(e.data.data);
   }, [documentId]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    if (!hasValidId) {
+      setLoadError('This builder link is missing a page id. Open the page from the Store Builder list.');
+      return;
+    }
+    load();
+  }, [hasValidId, load]);
 
   function failure(err: unknown, fallback: string) {
     const response = (err as { response?: { data?: { error?: { message?: string; details?: Issue[] } } } })?.response?.data?.error;
@@ -176,7 +188,7 @@ function EditorScreen() {
           <div className="mx-auto max-w-lg p-8 text-center">
             <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{loadError}</p>
             <div className="mt-4 flex items-center justify-center gap-3">
-              <Button size="sm" variant="secondary" onClick={() => void load()}>Retry</Button>
+              {hasValidId && <Button size="sm" variant="secondary" onClick={() => void load()}>Retry</Button>}
               <Link href="/dashboard/store-builder" className="text-sm font-medium text-primary-700 hover:underline">← Back to Store Builder</Link>
             </div>
           </div>
