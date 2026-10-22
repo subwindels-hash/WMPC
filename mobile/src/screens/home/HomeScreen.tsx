@@ -1,7 +1,8 @@
-import React, { useCallback, useMemo } from "react";
+import React, { useCallback, useMemo, useRef } from "react";
 import {
   ActivityIndicator,
   Dimensions,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -95,6 +96,7 @@ type SectionNode = {
 
 export function HomeScreen() {
   const navigation = useNavigation<RootNav>();
+  const scrollRef = useRef<ScrollView>(null);
   const isAuthenticated = useAppSelector((state) => state.auth.isAuthenticated);
   const currency = useAppSelector((state) => state.prefs.currency);
   const windowWidth = Dimensions.get("window").width;
@@ -590,6 +592,7 @@ export function HomeScreen() {
       />
 
       <RefreshScrollView
+        ref={scrollRef}
         refreshing={refreshing}
         onRefresh={refresh}
         contentContainerStyle={styles.scrollBody}
@@ -599,7 +602,12 @@ export function HomeScreen() {
             <View key={section.key}>{section.node}</View>
           ))}
 
-          <HomeFooter onOpen={open} />
+          <HomeFooter
+            onOpen={open}
+            onBackToTop={() =>
+              scrollRef.current?.scrollTo({ y: 0, animated: true })
+            }
+          />
         </View>
       </RefreshScrollView>
 

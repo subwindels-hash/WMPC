@@ -354,19 +354,20 @@ export function Badge({
 }
 
 /** Pull-to-refresh scroll container used by long content screens. */
-export function RefreshScrollView({
-  children,
-  refreshing,
-  onRefresh,
-  contentContainerStyle,
-  ...rest
-}: ScrollViewProps & {
-  refreshing: boolean;
-  onRefresh: () => void;
-  children: ReactNode;
-}) {
+export const RefreshScrollView = React.forwardRef<
+  ScrollView,
+  ScrollViewProps & {
+    refreshing: boolean;
+    onRefresh: () => void;
+    children: ReactNode;
+  }
+>(function RefreshScrollView(
+  { children, refreshing, onRefresh, contentContainerStyle, ...rest },
+  ref,
+) {
   return (
     <ScrollView
+      ref={ref}
       contentContainerStyle={[
         { paddingBottom: spacing.xxxl },
         contentContainerStyle,
@@ -385,7 +386,7 @@ export function RefreshScrollView({
       {children}
     </ScrollView>
   );
-}
+});
 
 export function Divider({ style }: { style?: ViewStyle }) {
   return (
