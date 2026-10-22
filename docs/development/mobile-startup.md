@@ -5,7 +5,7 @@ _Last verified: 2026-10-22 · commit `7b0e942`_
 This note records why the Expo/React Native client stopped starting, what was
 changed, and how to verify the fix. It is the companion to
 [mobile/parity-audit.md](../mobile/parity-audit.md) (feature parity) and
-[realtime-web-mobile-sync.md](./realtime-web-mobile-sync.md) (live sync).
+`backend/docs/realtime-sync-operations.md` (live sync, maintained on `main`).
 
 ## Symptom
 

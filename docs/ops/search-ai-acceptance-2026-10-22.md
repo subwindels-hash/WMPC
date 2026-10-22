@@ -27,7 +27,7 @@ Nothing in these flows is mocked:
 | Discovery engine | `npx vitest run tests/discoveryIntent.test.ts` | **20 / 20** |
 | Assistant policy | `npx vitest run tests/aiPlatformAssistant.test.ts` | **25 / 25** |
 | Discovery + assistant on PostgreSQL | `WMPC_RUN_DB_TESTS=1 npx vitest run tests/professionalServicesDiscoveryDb.test.ts` | **9 / 9** |
-| Realtime (already shipped) | `node scripts/realtime-e2e.mjs` | **33 / 33** |
+| Realtime outbox (delivered on `main`) | `npx vitest run tests/realtimeOutbox.test.ts` | **3 / 3** |
 
 The 2 backend failures are pre-existing at `eaacc0a` and unrelated to search/AI:
 `tenantIsolationTenantContextAdoption` asserts 5 `authUserWriteContext` call sites in

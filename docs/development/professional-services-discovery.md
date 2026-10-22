@@ -1,7 +1,8 @@
 # Professional services discovery (Session 40)
 
-Status: implemented and verified on `arena/f15fdbde-wmpc`. Realtime sync (Session 39)
-is a separate deliverable documented in [`realtime-web-mobile-sync.md`](./realtime-web-mobile-sync.md).
+Status: implemented and verified on `arena/f15fdbde-wmpc`. Realtime sync is delivered by
+`main`'s transactional outbox; see `backend/docs/realtime-sync-operations.md`. Professional
+services publish through that same outbox (`appendRealtimeEvent`).
 
 ## What changed, in one paragraph
 
