@@ -66,7 +66,11 @@ export default function UnifiedSearchResults() {
   const [moreLoading, setMoreLoading] = useState(false);
   const [error, setError] = useState('');
 
-  useEffect(() => { setQuery(params.get('q') ?? ''); }, [queryString, params]);
+  useEffect(() => {
+    setQuery(params.get('q') ?? '');
+    setEntityType((params.get('entityType') as EntityType) || 'all');
+    setSort(params.get('sort') || 'relevance');
+  }, [queryString, params]);
   useEffect(() => {
     let active = true;
     void api.get('/products/categories').then((response) => {

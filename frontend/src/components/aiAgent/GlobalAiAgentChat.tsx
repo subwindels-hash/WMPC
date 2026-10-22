@@ -28,7 +28,9 @@ const STARTERS = ['Find professional services', 'Help me find products', 'Find a
 function pageContextForPath(pathname: string) {
   const product = pathname.match(/^\/products\/(\d+)$/);
   const service = pathname.match(/^\/services\/(\d+)$/);
-  const order = pathname.match(/^\/orders\/(\d+)$/);
+  const orderPath = pathname.match(/^\/orders\/(\d+)$/);
+  const orderQueryId = typeof window !== 'undefined' && pathname === '/orders' ? Number(new URLSearchParams(window.location.search).get('id')) : NaN;
+  const order = orderPath ?? (Number.isSafeInteger(orderQueryId) && orderQueryId > 0 ? [String(orderQueryId), String(orderQueryId)] as RegExpMatchArray : null);
   const vendor = pathname.match(/^\/stores\/(\d+)$/);
   const match = product ?? service ?? order ?? vendor;
   if (!match) return { route: pathname.slice(0, 160) };
