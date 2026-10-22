@@ -1,143 +1,347 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Dimensions,
   ImageBackground,
-  NativeScrollEvent,
-  NativeSyntheticEvent,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
-} from 'react-native';
-import { colors, radius, spacing, typography } from '../../theme/tokens';
-import { Button } from '../ui/Button';
+} from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { Ionicons } from "@expo/vector-icons";
+import type { Homepage } from "../../services/catalog.service";
+import {
+  colors,
+  goldGradient,
+  metallicSilver,
+  radius,
+  spacing,
+  typography,
+} from "../../theme/tokens";
 
 export interface HeroSlide {
-  id: string;
-  eyebrow?: string;
+  eyebrow: string;
   heading: string;
-  description?: string;
-  ctaText?: string;
+  description: string;
+  ctaText: string;
+  ctaUrl: string;
   image?: string;
 }
 
-const DEFAULT_SLIDES: HeroSlide[] = [
+/** Brand-safe promotional slides — no invented products, prices or vendors. */
+const FALLBACK_SLIDES: HeroSlide[] = [
   {
-    id: '1',
-    eyebrow: 'MEGA DEALS',
-    heading: 'Big Deals. Bigger Savings.',
-    description: 'Shop top products from trusted vendors and save more today.',
-    ctaText: 'Shop Now',
-    image: 'https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?w=1200',
+    eyebrow: "WELCOME TO WMPC",
+    heading: "Shop. Sell.\nSucceed.",
+    description:
+      "Verified vendors, secure payments and tracked delivery across Nigeria and worldwide.",
+    ctaText: "Start shopping",
+    ctaUrl: "/products",
   },
   {
-    id: '2',
-    eyebrow: 'LIVE COMMERCE',
-    heading: 'Watch. Shop. Save.',
-    description: 'Join live streams and buy exclusive drops in real time.',
-    ctaText: 'Watch Live',
-    image: 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=1200',
+    eyebrow: "SELL ON WMPC",
+    heading: "Open your\nstorefront.",
+    description:
+      "List physical goods, digital products, services, courses and food from one dashboard.",
+    ctaText: "Start selling",
+    ctaUrl: "/vendor/onboarding",
   },
   {
-    id: '3',
-    eyebrow: 'NEW ARRIVALS',
-    heading: 'Fresh drops this week',
-    description: 'Discover the latest from verified WMPC vendors.',
-    ctaText: 'Explore',
-    image: 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1200',
+    eyebrow: "LIVE SHOPPING",
+    heading: "Watch. Ask.\nBuy.",
+    description:
+      "Join live shows from WMPC vendors and shop the products while you watch.",
+    ctaText: "See live shows",
+    ctaUrl: "/live",
   },
 ];
 
-const WIDTH = Dimensions.get('window').width - spacing.lg * 2;
+function slideIsLive(slide: {
+  active?: boolean;
+  startAt?: string;
+  endAt?: string;
+}): boolean {
+  if (slide.active === false) return false;
+  const now = Date.now();
+  if (slide.startAt && new Date(slide.startAt).getTime() > now) return false;
+  if (slide.endAt && new Date(slide.endAt).getTime() < now) return false;
+  return true;
+}
 
+export function slidesFromHomepage(homepage: Homepage | null): HeroSlide[] {
+  const hero = homepage?.config?.hero;
+  if (hero?.slides?.length) {
+    const live = hero.slides.filter(slideIsLive).map((slide) => ({
+      eyebrow: slide.eyebrow || "WMPC",
+      heading: slide.heading || "Shop. Sell. Succeed.",
+      description: slide.description || "",
+      ctaText: slide.ctaText || "Shop now",
+      ctaUrl: slide.ctaUrl || "/products",
+      image: slide.image,
+    }));
+    if (live.length) return live;
+  }
+  if (hero?.heading) {
+    return [
+      {
+        eyebrow: hero.eyebrow || "WMPC",
+        heading: hero.heading,
+        description: hero.description || "",
+        ctaText: hero.ctaText || "Shop now",
+        ctaUrl: hero.ctaUrl || "/products",
+        image: hero.image,
+      },
+      ...FALLBACK_SLIDES.slice(1),
+    ];
+  }
+  return FALLBACK_SLIDES;
+}
+
+/**
+ * Metallic-silver promotional carousel — mirrors the web `MarketplaceHero`
+ * treatment (silver gradient field, dark headline, white CTA, dot pagination).
+ */
 export function HeroCarousel({
-  slides = DEFAULT_SLIDES,
-  onCta,
+  slides,
+  onPressCta,
 }: {
-  slides?: HeroSlide[];
-  onCta?: (slide: HeroSlide) => void;
+  slides: HeroSlide[];
+  onPressCta: (url: string) => void;
 }) {
+  const width = Dimensions.get("window").width;
+  const cardWidth = width - spacing.md * 2;
+  const scrollRef = useRef<ScrollView>(null);
   const [index, setIndex] = useState(0);
-  const ref = useRef<ScrollView>(null);
-  const list = slides.length ? slides : DEFAULT_SLIDES;
+  const data = useMemo(
+    () => (slides.length ? slides : FALLBACK_SLIDES),
+    [slides],
+  );
 
   useEffect(() => {
-    const t = setInterval(() => {
-      setIndex((i) => {
-        const next = (i + 1) % list.length;
-        ref.current?.scrollTo({ x: next * WIDTH, animated: true });
+    if (data.length <= 1) return;
+    const timer = setInterval(() => {
+      setIndex((current) => {
+        const next = (current + 1) % data.length;
+        scrollRef.current?.scrollTo({ x: next * cardWidth, animated: true });
         return next;
       });
-    }, 5000);
-    return () => clearInterval(t);
-  }, [list.length]);
-
-  function onScroll(e: NativeSyntheticEvent<NativeScrollEvent>) {
-    const i = Math.round(e.nativeEvent.contentOffset.x / WIDTH);
-    if (i !== index) setIndex(i);
-  }
+    }, 7000);
+    return () => clearInterval(timer);
+  }, [data.length, cardWidth]);
 
   return (
-    <View style={styles.wrap}>
+    <View>
       <ScrollView
-        ref={ref}
+        ref={scrollRef}
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
-        onMomentumScrollEnd={onScroll}
-        decelerationRate="fast"
-        snapToInterval={WIDTH}
+        onMomentumScrollEnd={(event) =>
+          setIndex(Math.round(event.nativeEvent.contentOffset.x / cardWidth))
+        }
+        contentContainerStyle={{ paddingHorizontal: spacing.md }}
+        accessibilityRole="adjustable"
+        accessibilityLabel="Marketplace promotions"
       >
-        {list.map((slide) => (
-          <ImageBackground
-            key={slide.id}
-            source={{ uri: slide.image }}
-            style={[styles.slide, { width: WIDTH }]}
-            imageStyle={styles.image}
+        {data.map((slide, slideIndex) => (
+          <View
+            key={`${slide.heading}-${slideIndex}`}
+            style={{ width: cardWidth }}
           >
-            <View style={styles.overlay}>
-              {slide.eyebrow ? <Text style={styles.eyebrow}>{slide.eyebrow}</Text> : null}
-              <Text style={styles.heading}>{slide.heading}</Text>
-              {slide.description ? <Text style={styles.desc}>{slide.description}</Text> : null}
-              <Button
-                title={slide.ctaText ?? 'Shop Now'}
-                size="sm"
-                variant="accent"
-                onPress={() => onCta?.(slide)}
-                style={{ alignSelf: 'flex-start', marginTop: spacing.sm }}
+            <View style={styles.slide}>
+              {slide.image ? (
+                <ImageBackground
+                  source={{ uri: slide.image }}
+                  style={StyleSheet.absoluteFill}
+                  imageStyle={{ borderRadius: radius.xl }}
+                  resizeMode="cover"
+                >
+                  <View style={[StyleSheet.absoluteFill, styles.overlay]} />
+                </ImageBackground>
+              ) : (
+                <LinearGradient
+                  colors={[...metallicSilver]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={[StyleSheet.absoluteFill, { borderRadius: radius.xl }]}
+                />
+              )}
+              <LinearGradient
+                colors={
+                  slide.image
+                    ? [
+                        "rgba(229,231,235,0.94)",
+                        "rgba(192,192,192,0.55)",
+                        "rgba(192,192,192,0.1)",
+                      ]
+                    : ["rgba(248,250,252,0.35)", "rgba(248,250,252,0)"]
+                }
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={[StyleSheet.absoluteFill, { borderRadius: radius.xl }]}
               />
+              <View style={styles.slideContent}>
+                <Text style={styles.eyebrow}>{slide.eyebrow}</Text>
+                <Text style={styles.heading}>{slide.heading}</Text>
+                {slide.description ? (
+                  <Text style={styles.description}>{slide.description}</Text>
+                ) : null}
+                <Pressable
+                  onPress={() => onPressCta(slide.ctaUrl)}
+                  accessibilityRole="button"
+                  accessibilityLabel={slide.ctaText}
+                  style={styles.cta}
+                >
+                  <Text style={styles.ctaText}>{slide.ctaText}</Text>
+                  <Ionicons
+                    name="arrow-forward"
+                    size={14}
+                    color={colors.primary[900]}
+                  />
+                </Pressable>
+              </View>
             </View>
-          </ImageBackground>
+          </View>
         ))}
       </ScrollView>
-      <View style={styles.dots}>
-        {list.map((s, i) => (
-          <View key={s.id} style={[styles.dot, i === index && styles.dotActive]} />
+      <View style={styles.dots} accessibilityRole="tablist">
+        {data.map((slide, dotIndex) => (
+          <Pressable
+            key={`dot-${dotIndex}`}
+            onPress={() => {
+              setIndex(dotIndex);
+              scrollRef.current?.scrollTo({
+                x: dotIndex * cardWidth,
+                animated: true,
+              });
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={`Show promotion ${dotIndex + 1}: ${slide.eyebrow}`}
+            hitSlop={6}
+            style={[styles.dot, dotIndex === index && styles.dotActive]}
+          />
         ))}
       </View>
     </View>
   );
 }
 
+/** Gold panel promoting vendor subscriptions (web `VendorSubscriptions`). */
+export function SubscriptionPromo({ onPress }: { onPress: () => void }) {
+  return (
+    <LinearGradient
+      colors={[...goldGradient]}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
+      style={styles.gold}
+    >
+      <Text style={styles.goldEyebrow}>VENDOR SUBSCRIPTIONS</Text>
+      <Text style={styles.goldTitle}>Support. Save. Succeed.</Text>
+      <Text style={styles.goldBody}>
+        Subscribe to your favourite vendors and unlock exclusive products,
+        discounts and community perks.
+      </Text>
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel="Explore subscriptions"
+        style={styles.goldCta}
+      >
+        <Text style={styles.goldCtaText}>Explore subscriptions</Text>
+      </Pressable>
+      <Text style={styles.goldMark}>♛</Text>
+    </LinearGradient>
+  );
+}
+
 const styles = StyleSheet.create({
-  wrap: { marginHorizontal: spacing.lg },
   slide: {
-    height: 180,
-    borderRadius: radius.lg,
-    overflow: 'hidden',
-    justifyContent: 'flex-end',
+    height: 208,
+    borderRadius: radius.xl,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "#9CA3AF",
+    justifyContent: "center",
+    backgroundColor: colors.silver[200],
   },
-  image: { borderRadius: radius.lg },
-  overlay: {
-    backgroundColor: 'rgba(15,23,42,0.55)',
+  overlay: { backgroundColor: "rgba(19,26,34,0.18)", borderRadius: radius.xl },
+  slideContent: {
     padding: spacing.lg,
-    borderBottomLeftRadius: radius.lg,
-    borderBottomRightRadius: radius.lg,
+    paddingRight: spacing.xxl,
+    gap: 6,
+    maxWidth: "92%",
   },
-  eyebrow: { ...typography.label, color: colors.accent[400], marginBottom: 4 },
-  heading: { ...typography.title, color: '#fff' },
-  desc: { ...typography.caption, color: 'rgba(255,255,255,0.9)', marginTop: 4 },
-  dots: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginTop: spacing.sm },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.border },
-  dotActive: { backgroundColor: colors.primary[600], width: 16 },
+  eyebrow: {
+    ...typography.micro,
+    color: colors.silver[800],
+    letterSpacing: 1.4,
+  },
+  heading: { ...typography.display, color: colors.silver[900], lineHeight: 30 },
+  description: {
+    ...typography.caption,
+    color: colors.silver[800],
+    lineHeight: 17,
+  },
+  cta: {
+    marginTop: spacing.sm,
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "#ffffff",
+    paddingHorizontal: spacing.lg,
+    paddingVertical: 10,
+    borderRadius: radius.md,
+  },
+  ctaText: {
+    ...typography.caption,
+    fontWeight: "800",
+    color: colors.primary[900],
+  },
+  dots: {
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: 5,
+    paddingTop: spacing.sm,
+  },
+  dot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: colors.silver[400],
+  },
+  dotActive: { width: 18, backgroundColor: colors.chrome[900] },
+  gold: {
+    borderRadius: radius.xl,
+    padding: spacing.lg,
+    borderWidth: 1,
+    borderColor: "rgba(184,134,11,0.6)",
+    overflow: "hidden",
+  },
+  goldEyebrow: { ...typography.micro, color: "#3b2a05", letterSpacing: 1.3 },
+  goldTitle: { ...typography.hero, color: "#2b1f06", marginTop: 6 },
+  goldBody: {
+    ...typography.caption,
+    color: "#3b2a05",
+    marginTop: 6,
+    maxWidth: "78%",
+    lineHeight: 17,
+  },
+  goldCta: {
+    marginTop: spacing.md,
+    alignSelf: "flex-start",
+    backgroundColor: "#2b1f06",
+    paddingHorizontal: spacing.lg,
+    paddingVertical: 9,
+    borderRadius: radius.md,
+  },
+  goldCtaText: { ...typography.small, fontWeight: "800", color: "#f7e084" },
+  goldMark: {
+    position: "absolute",
+    right: spacing.md,
+    bottom: -14,
+    fontSize: 78,
+    color: "rgba(43,31,6,0.16)",
+  },
 });

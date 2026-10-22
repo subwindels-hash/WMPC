@@ -233,11 +233,36 @@ export function serializeDeadLetterJob(job: {
   };
 }
 
+// Redis is optional in local/CI environments and `maxRetriesPerRequest: null`
+// (required by BullMQ workers) means a command issued while the server is down
+// is queued forever instead of failing. Without this deadline the admin
+// operations dashboard and the queue page hung on a pending HTTP request
+// instead of reporting the queue as unavailable.
+const QUEUE_COMMAND_TIMEOUT_MS = Number(process.env.QUEUE_COMMAND_TIMEOUT_MS ?? 2500);
+
+function withDeadline<T>(promise: Promise<T>, label: string, timeoutMs = QUEUE_COMMAND_TIMEOUT_MS): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new Error(`${label} timed out after ${timeoutMs}ms`)),
+      timeoutMs,
+    );
+    if (typeof timer.unref === 'function') timer.unref();
+    promise.then(
+      (value) => { clearTimeout(timer); resolve(value); },
+      (error) => { clearTimeout(timer); reject(error); },
+    );
+  });
+}
+
 export async function getQueueOperationsSnapshot() {
+  await withDeadline(getRedisConnection().ping(), 'redis ping');
   const entries = await Promise.all(QUEUE_KEYS.map(async (key) => {
     const queue = getQueue(key);
-    const counts = await queue.getJobCounts('active', 'waiting', 'delayed', 'failed', 'completed');
-    const oldestWaiting = (await queue.getJobs(['waiting', 'delayed'], 0, 0, true))[0];
+    const counts = await withDeadline(
+      queue.getJobCounts('active', 'waiting', 'delayed', 'failed', 'completed'),
+      `job counts for ${key}`,
+    );
+    const oldestWaiting = (await withDeadline(queue.getJobs(['waiting', 'delayed'], 0, 0, true), `waiting jobs for ${key}`))[0];
     return [key, {
       name: QUEUES[key],
       counts,
@@ -248,16 +273,19 @@ export async function getQueueOperationsSnapshot() {
 }
 
 export async function listDeadLetterJobs(queueKey: QueueKey, limit = 50): Promise<DeadLetterJob[]> {
-  const jobs = await getQueue(queueKey).getJobs(['failed'], 0, Math.max(0, limit - 1), false);
+  const jobs = await withDeadline(
+    getQueue(queueKey).getJobs(['failed'], 0, Math.max(0, limit - 1), false),
+    `dead-letter jobs for ${queueKey}`,
+  );
   return jobs.map(serializeDeadLetterJob);
 }
 
 export async function replayDeadLetterJob(queueKey: QueueKey, jobId: string): Promise<DeadLetterJob> {
-  const job = await getQueue(queueKey).getJob(jobId);
+  const job = await withDeadline(getQueue(queueKey).getJob(jobId), `job ${jobId}`);
   if (!job) throw new Error('QUEUE_JOB_NOT_FOUND');
-  const state = await job.getState();
+  const state = await withDeadline(job.getState(), `job state ${jobId}`);
   if (state !== 'failed') throw new Error(`QUEUE_JOB_NOT_FAILED:${state}`);
-  await job.retry('failed');
+  await withDeadline(job.retry('failed'), `job retry ${jobId}`);
   return serializeDeadLetterJob(job);
 }
 

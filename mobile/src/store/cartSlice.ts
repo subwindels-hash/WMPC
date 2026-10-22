@@ -1,6 +1,6 @@
-import { createAsyncThunk, createSlice, PayloadAction } from '@reduxjs/toolkit';
-import { clearCartStorage, loadCartJson, saveCartJson } from '../api/storage';
-import type { CartItem } from '../types';
+import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
+import { clearCartStorage, loadCartJson, saveCartJson } from "../api/storage";
+import type { CartItem, SelectedOptions } from "../types";
 
 interface CartState {
   items: CartItem[];
@@ -16,7 +16,14 @@ async function persist(items: CartItem[]) {
   await saveCartJson(JSON.stringify(items));
 }
 
-export const hydrateCart = createAsyncThunk('cart/hydrate', async () => {
+function optionsKey(options?: SelectedOptions): string {
+  if (!options) return "";
+  return [options.color ?? "", options.size ?? "", options.weight ?? ""].join(
+    "|",
+  );
+}
+
+export const hydrateCart = createAsyncThunk("cart/hydrate", async () => {
   const raw = await loadCartJson();
   if (!raw) return [] as CartItem[];
   try {
@@ -28,7 +35,7 @@ export const hydrateCart = createAsyncThunk('cart/hydrate', async () => {
 });
 
 const cartSlice = createSlice({
-  name: 'cart',
+  name: "cart",
   initialState,
   reducers: {
     addToCart(
@@ -43,10 +50,15 @@ const cartSlice = createSlice({
         image?: string;
         maxStock?: number;
         quantity?: number;
-      }>
+        options?: SelectedOptions;
+      }>,
     ) {
-      const { productId, quantity = 1, maxStock } = action.payload;
-      const existing = state.items.find((i) => i.productId === productId);
+      const { productId, quantity = 1, maxStock, options } = action.payload;
+      const existing = state.items.find(
+        (item) =>
+          item.productId === productId &&
+          optionsKey(item.options) === optionsKey(options),
+      );
       if (existing) {
         const next = existing.quantity + quantity;
         existing.quantity = maxStock ? Math.min(maxStock, next) : next;
@@ -59,17 +71,31 @@ const cartSlice = createSlice({
           slug: action.payload.slug,
           price: action.payload.price,
           image: action.payload.image,
-          maxStock: action.payload.maxStock,
-          quantity,
+          maxStock,
+          quantity: maxStock ? Math.min(maxStock, quantity) : quantity,
+          ...(options && Object.values(options).some(Boolean)
+            ? { options }
+            : {}),
         });
       }
       void persist(state.items);
     },
-    setQuantity(state, action: PayloadAction<{ productId: number; quantity: number }>) {
-      const item = state.items.find((i) => i.productId === action.payload.productId);
+    setQuantity(
+      state,
+      action: PayloadAction<{
+        productId: number;
+        options?: SelectedOptions;
+        quantity: number;
+      }>,
+    ) {
+      const item = state.items.find(
+        (line) =>
+          line.productId === action.payload.productId &&
+          optionsKey(line.options) === optionsKey(action.payload.options),
+      );
       if (!item) return;
       if (action.payload.quantity <= 0) {
-        state.items = state.items.filter((i) => i.productId !== action.payload.productId);
+        state.items = state.items.filter((line) => line !== item);
       } else {
         item.quantity = item.maxStock
           ? Math.min(item.maxStock, action.payload.quantity)
@@ -77,8 +103,24 @@ const cartSlice = createSlice({
       }
       void persist(state.items);
     },
-    removeFromCart(state, action: PayloadAction<number>) {
-      state.items = state.items.filter((i) => i.productId !== action.payload);
+    removeFromCart(
+      state,
+      action: PayloadAction<
+        number | { productId: number; options?: SelectedOptions }
+      >,
+    ) {
+      const payload = action.payload;
+      if (typeof payload === "number") {
+        state.items = state.items.filter((item) => item.productId !== payload);
+      } else {
+        state.items = state.items.filter(
+          (item) =>
+            !(
+              item.productId === payload.productId &&
+              optionsKey(item.options) === optionsKey(payload.options)
+            ),
+        );
+      }
       void persist(state.items);
     },
     clearCart(state) {
@@ -91,27 +133,21 @@ const cartSlice = createSlice({
       state.items = action.payload;
       state.hydrated = true;
     });
+    builder.addCase(hydrateCart.rejected, (state) => {
+      state.hydrated = true;
+    });
   },
 });
 
-export const { addToCart, setQuantity, removeFromCart, clearCart } = cartSlice.actions;
+export const { addToCart, setQuantity, removeFromCart, clearCart } =
+  cartSlice.actions;
 
 export function selectCartTotal(items: CartItem[]): number {
-  return items.reduce((s, i) => s + i.price * i.quantity, 0);
+  return items.reduce((sum, item) => sum + item.price * item.quantity, 0);
 }
 
 export function selectCartCount(items: CartItem[]): number {
-  return items.reduce((s, i) => s + i.quantity, 0);
-}
-
-export function groupCartByVendor(items: CartItem[]): { vendorId: number; vendorName: string; items: CartItem[] }[] {
-  const map = new Map<number, { vendorId: number; vendorName: string; items: CartItem[] }>();
-  for (const it of items) {
-    const g = map.get(it.vendorId) ?? { vendorId: it.vendorId, vendorName: it.vendorName, items: [] };
-    g.items.push(it);
-    map.set(it.vendorId, g);
-  }
-  return Array.from(map.values());
+  return items.reduce((sum, item) => sum + item.quantity, 0);
 }
 
 export default cartSlice.reducer;

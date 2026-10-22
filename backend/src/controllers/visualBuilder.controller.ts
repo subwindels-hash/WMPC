@@ -16,7 +16,11 @@ import { BUILDER_DOCUMENT_KINDS, WIDGET_REGISTRY, WIDGET_GROUPS } from '../servi
 
 async function actor(req: Request) {
   if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
-  return builder.resolveActor(req.user.userId, (req.user as { role?: string }).role ?? 'CUSTOMER');
+  // The JWT/request user carries `roleName`; reading a non-existent `role`
+  // property silently made every caller a CUSTOMER, so an ADMIN or SUPER_ADMIN
+  // was refused PAGE documents and merchant rules were applied to admins.
+  const roleName = req.user.roleName ?? (req.user as { role?: string }).role ?? 'CUSTOMER';
+  return builder.resolveActor(req.user.userId, String(roleName));
 }
 
 const idParam = z.coerce.number().int().positive();
@@ -213,7 +217,7 @@ export async function renderPublished(req: Request, res: Response, next: NextFun
       categoryId: input.categoryId,
       context: {
         authenticated: !!req.user,
-        role: (req.user as { role?: string } | undefined)?.role ?? null,
+        role: req.user?.roleName ?? null,
         device: input.device ?? 'desktop',
         country: input.country ?? null,
       },
@@ -326,7 +330,7 @@ export async function listPopups(req: Request, res: Response, next: NextFunction
     const vendorId = req.query.vendorId ? Number(req.query.vendorId) : null;
     successResponse(res, await builder.listActivePopups(vendorId, {
       authenticated: !!req.user,
-      role: (req.user as { role?: string } | undefined)?.role ?? null,
+      role: req.user?.roleName ?? null,
       device: typeof req.query.device === 'string' ? req.query.device as 'desktop' : 'desktop',
       country: typeof req.query.country === 'string' ? req.query.country : null,
     }));

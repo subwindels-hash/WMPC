@@ -1,181 +1,389 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import type { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { Ionicons } from "@expo/vector-icons";
+import * as ImagePicker from "expo-image-picker";
 import {
-  Alert,
-  FlatList,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
-import { useNavigation, useRoute } from '@react-navigation/native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as ImagePicker from 'expo-image-picker';
-import { ProductCard } from '../../components/product/ProductCard';
-import { SearchBar } from '../../components/home/SearchBar';
-import { Loading } from '../../components/ui/Loading';
-import { EmptyState } from '../../components/ui/EmptyState';
-import { imageSearch, searchProducts, trackAnalytics, voiceSearch } from '../../services/wmpc.service';
-import type { Product } from '../../types';
-import { colors, spacing, typography } from '../../theme/tokens';
-import { useAppSelector } from '../../store';
-import { isFeatureEnabled } from '../../store/featuresSlice';
+  AppHeader,
+  Screen,
+  SectionHeader,
+  Panel,
+  ListRow,
+  InlineSpinner,
+} from "../../components/ui/Layout";
+import { SearchInput } from "../../components/catalog/SearchInput";
+import { ProductCard } from "../../components/catalog/ProductCard";
+import { EmptyState, ErrorState } from "../../components/ui/EmptyState";
+import { useToast } from "../../components/feedback/Toast";
+import { apiErrorMessage } from "../../api/client";
+import {
+  autocomplete,
+  clearSearchHistory,
+  searchByImage,
+  searchCatalog,
+  searchHistory,
+  trendingSearches,
+} from "../../services/catalog.service";
+import { colors, radius, spacing, typography } from "../../theme/tokens";
+import type { RootStackParamList } from "../../navigation/types";
+import type { CatalogVendorMatch, Product } from "../../types";
 
-export function SearchScreen() {
-  const insets = useSafeAreaInsets();
-  const navigation = useNavigation<any>();
-  const route = useRoute<any>();
-  const features = useAppSelector((s) => s.features.features);
-  const [q, setQ] = useState(String(route.params?.q ?? ''));
-  const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [transcript, setTranscript] = useState<string | null>(null);
-  const mode = route.params?.mode as 'image' | 'voice' | undefined;
+type Props = NativeStackScreenProps<RootStackParamList, "Search">;
+
+export function SearchScreen({ navigation, route }: Props) {
+  const toast = useToast();
+  const [query, setQuery] = useState(route.params?.initialQuery ?? "");
+  const [suggestions, setSuggestions] = useState<{
+    vendors: CatalogVendorMatch[];
+    suggestions: string[];
+  }>({
+    vendors: [],
+    suggestions: [],
+  });
+  const [trending, setTrending] = useState<string[]>([]);
+  const [history, setHistory] = useState<string[]>([]);
+  const [results, setResults] = useState<Product[] | null>(null);
+  const [searching, setSearching] = useState(false);
+  const [imageSearching, setImageSearching] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const debounce = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const loadMeta = useCallback(async () => {
+    const [trendingResult, historyResult] = await Promise.allSettled([
+      trendingSearches(),
+      searchHistory(),
+    ]);
+    if (trendingResult.status === "fulfilled")
+      setTrending(trendingResult.value);
+    if (historyResult.status === "fulfilled") setHistory(historyResult.value);
+  }, []);
 
   useEffect(() => {
-    if (route.params?.q) void runText(String(route.params.q));
-    if (mode === 'image') void runImage();
-    if (mode === 'voice') void runVoice();
+    void loadMeta();
+  }, [loadMeta]);
+
+  useEffect(() => {
+    if (route.params?.mode === "image") {
+      void pickImage();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function runText(query = q) {
-    if (!query.trim()) return;
-    setLoading(true);
-    setTranscript(null);
-    try {
-      const items = await searchProducts(query.trim());
-      setProducts(items);
-      void trackAnalytics('SEARCH', { q: query, results: items.length, mode: 'text' });
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function runImage() {
-    if (!isFeatureEnabled(features, 'search.image')) {
-      Alert.alert('Unavailable', 'Image search is disabled by Super Admin.');
+  useEffect(() => {
+    if (debounce.current) clearTimeout(debounce.current);
+    if (query.trim().length < 2) {
+      setSuggestions({ vendors: [], suggestions: [] });
       return;
     }
-    const perm = await ImagePicker.requestCameraPermissionsAsync();
-    if (!perm.granted) {
-      const lib = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!lib.granted) {
-        Alert.alert('Permission needed', 'Allow camera or photos for image search.');
-        return;
+    debounce.current = setTimeout(async () => {
+      try {
+        setSuggestions(await autocomplete(query.trim()));
+      } catch {
+        setSuggestions({ vendors: [], suggestions: [] });
       }
-    }
-    Alert.alert('Image search', 'Choose a source', [
-      {
-        text: 'Camera',
-        onPress: async () => {
-          const shot = await ImagePicker.launchCameraAsync({ base64: true, quality: 0.6 });
-          if (!shot.canceled && shot.assets[0]?.base64) await doImage(shot.assets[0].base64);
-        },
-      },
-      {
-        text: 'Gallery',
-        onPress: async () => {
-          const pick = await ImagePicker.launchImageLibraryAsync({ base64: true, quality: 0.6 });
-          if (!pick.canceled && pick.assets[0]?.base64) await doImage(pick.assets[0].base64);
-        },
-      },
-      { text: 'Cancel', style: 'cancel' },
-    ]);
-  }
+    }, 260);
+    return () => {
+      if (debounce.current) clearTimeout(debounce.current);
+    };
+  }, [query]);
 
-  async function doImage(base64: string) {
-    setLoading(true);
+  async function runSearch(term?: string) {
+    const value = (term ?? query).trim();
+    if (!value) return;
+    setQuery(value);
+    setSearching(true);
+    setError(null);
+    setSuggestions({ vendors: [], suggestions: [] });
     try {
-      const items = await imageSearch(base64);
-      setProducts(items);
-      setTranscript('Image search results from WMPC visual index');
-      void trackAnalytics('SEARCH', { mode: 'image', results: items.length });
+      const result = await searchCatalog({ q: value, limit: 30 });
+      setResults(result.products);
+    } catch (err) {
+      setError(apiErrorMessage(err, "Search failed"));
+      setResults([]);
     } finally {
-      setLoading(false);
+      setSearching(false);
     }
   }
 
-  async function runVoice() {
-    if (!isFeatureEnabled(features, 'search.voice')) {
-      Alert.alert('Unavailable', 'Voice search is disabled by Super Admin.');
+  async function pickImage() {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      toast.info("Camera roll access is needed to search by image");
       return;
     }
-    // Routes through WMPC voice/search pipeline. When native audio capture is
-    // unavailable in a given build, fall back to the current text query as NL input.
-    setLoading(true);
+    const picked = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      quality: 0.7,
+      allowsEditing: true,
+    });
+    if (picked.canceled || !picked.assets?.length) return;
+    const asset = picked.assets[0];
+    setImageSearching(true);
+    setError(null);
     try {
-      const sample = q || 'black leather handbag under 100000';
-      const b64 =
-        typeof globalThis.btoa === 'function'
-          ? globalThis.btoa(sample)
-          : sample;
-      const result = await voiceSearch(b64);
-      setTranscript(result.transcript || sample);
-      setQ(result.transcript || sample);
-      setProducts(result.products.length ? result.products : await searchProducts(sample));
-      void trackAnalytics('SEARCH', { mode: 'voice', results: result.products.length });
+      const products = await searchByImage(
+        asset.uri,
+        asset.fileName ?? "search.jpg",
+        asset.mimeType ?? "image/jpeg",
+      );
+      setResults(products);
+      setQuery("");
+      if (!products.length) toast.info("No matching products for that image");
+    } catch (err) {
+      setError(apiErrorMessage(err, "Image search failed"));
     } finally {
-      setLoading(false);
+      setImageSearching(false);
     }
   }
+
+  const hasSuggestions =
+    suggestions.suggestions.length + suggestions.vendors.length > 0;
 
   return (
-    <View style={[styles.root, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Search</Text>
-        <SearchBar
-          value={q}
-          onChangeText={setQ}
-          onSubmit={() => runText()}
-          onImageSearch={runImage}
-          onVoiceSearch={runVoice}
-          imageEnabled={isFeatureEnabled(features, 'search.image')}
-          voiceEnabled={isFeatureEnabled(features, 'search.voice')}
+    <Screen edges={false}>
+      <AppHeader
+        title="Search"
+        onBack={navigation.canGoBack() ? () => navigation.goBack() : undefined}
+      />
+      <View style={{ paddingHorizontal: spacing.lg }}>
+        <SearchInput
+          value={query}
+          onChangeText={setQuery}
+          onSubmit={() => runSearch()}
+          onClear={() => {
+            setQuery("");
+            setResults(null);
+            setError(null);
+          }}
+          onImageSearch={pickImage}
+          autoFocus={!route.params?.mode}
         />
-        {transcript ? <Text style={styles.transcript}>“{transcript}”</Text> : null}
       </View>
-      {loading ? (
-        <Loading label="Searching WMPC…" />
-      ) : (
-        <FlatList
-          data={products}
-          keyExtractor={(p) => String(p.id)}
-          numColumns={2}
-          columnWrapperStyle={{ gap: spacing.md, paddingHorizontal: spacing.lg }}
-          contentContainerStyle={{ gap: spacing.md, paddingVertical: spacing.lg, paddingBottom: 100 }}
-          ListEmptyComponent={
-            <EmptyState
-              icon="🔎"
-              title="Search the marketplace"
-              message="Try text, image, or voice — all powered by the same WMPC catalog."
-            />
-          }
-          renderItem={({ item }) => (
-            <ProductCard
-              product={item}
-              width={(require('react-native').Dimensions.get('window').width - spacing.lg * 2 - spacing.md) / 2}
-              onPress={() => navigation.navigate('Product', { id: item.id })}
-            />
-          )}
-        />
-      )}
-    </View>
+
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingBottom: 60 }}
+      >
+        {imageSearching ? (
+          <View style={{ padding: spacing.xxl }}>
+            <InlineSpinner label="Searching by image…" />
+          </View>
+        ) : null}
+
+        {searching ? (
+          <View style={{ padding: spacing.xxl }}>
+            <InlineSpinner label={`Searching for “${query}”`} />
+          </View>
+        ) : null}
+
+        {!searching && !imageSearching && hasSuggestions ? (
+          <Panel padded={false} style={{ margin: spacing.lg }}>
+            {suggestions.suggestions.slice(0, 6).map((suggestion, index) => (
+              <ListRow
+                key={`s-${suggestion}`}
+                icon="search-outline"
+                title={suggestion}
+                onPress={() => runSearch(suggestion)}
+                last={false}
+                chevron={false}
+                right={
+                  <Ionicons
+                    name="arrow-up-outline"
+                    size={15}
+                    color={colors.text.faint}
+                    style={{ transform: [{ rotate: "45deg" }] }}
+                  />
+                }
+              />
+            ))}
+            {suggestions.vendors.slice(0, 4).map((vendor, index) => (
+              <ListRow
+                key={`v-${vendor.id}`}
+                icon="storefront-outline"
+                title={vendor.name ?? vendor.label}
+                subtitle={
+                  vendor.product_count
+                    ? `${vendor.product_count} products`
+                    : "Vendor store"
+                }
+                onPress={() =>
+                  navigation.navigate("VendorStore", {
+                    id: vendor.id,
+                    name: vendor.name ?? vendor.label,
+                  })
+                }
+                last={index === Math.min(suggestions.vendors.length, 4) - 1}
+              />
+            ))}
+          </Panel>
+        ) : null}
+
+        {!searching && results === null ? (
+          <View style={{ padding: spacing.lg, gap: spacing.xl }}>
+            {history.length ? (
+              <View>
+                <SectionHeader
+                  title="Recent searches"
+                  actionLabel="Clear"
+                  onAction={async () => {
+                    await clearSearchHistory().catch(() => undefined);
+                    setHistory([]);
+                  }}
+                />
+                <View style={styles.wrap}>
+                  {history.slice(0, 10).map((term) => (
+                    <Pressable
+                      key={term}
+                      onPress={() => runSearch(term)}
+                      style={styles.pill}
+                      accessibilityRole="button"
+                    >
+                      <Ionicons
+                        name="time-outline"
+                        size={13}
+                        color={colors.text.muted}
+                      />
+                      <Text style={styles.pillText}>{term}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </View>
+            ) : null}
+            <View>
+              <SectionHeader
+                title="Trending on WMPC"
+                subtitle="What shoppers are searching today"
+              />
+              <View style={styles.wrap}>
+                {trending.slice(0, 12).map((term) => (
+                  <Pressable
+                    key={term}
+                    onPress={() => runSearch(term)}
+                    style={styles.pill}
+                    accessibilityRole="button"
+                  >
+                    <Ionicons
+                      name="trending-up-outline"
+                      size={13}
+                      color={colors.primary[700]}
+                    />
+                    <Text style={styles.pillText}>{term}</Text>
+                  </Pressable>
+                ))}
+                {!trending.length ? (
+                  <Text style={styles.hint}>
+                    Trending searches appear here once shoppers start searching.
+                    Try a product, brand or vendor name.
+                  </Text>
+                ) : null}
+              </View>
+            </View>
+            <View>
+              <SectionHeader title="Search tools" />
+              <Panel padded={false}>
+                <ListRow
+                  icon="camera-outline"
+                  title="Search by image"
+                  subtitle="Snap or upload a photo to find similar products"
+                  onPress={pickImage}
+                />
+                <ListRow
+                  icon="mic-outline"
+                  title="Voice search"
+                  subtitle="Voice search needs microphone access and the WMPC speech service"
+                  onPress={() =>
+                    toast.info(
+                      "Voice search is not available in this build yet",
+                    )
+                  }
+                  last
+                />
+                <ListRow
+                  icon="grid-outline"
+                  title="Browse by category"
+                  subtitle="Explore the full marketplace tree"
+                  onPress={() => navigation.navigate("Categories")}
+                  last
+                />
+              </Panel>
+            </View>
+          </View>
+        ) : null}
+
+        {error && !searching ? (
+          <ErrorState
+            title="Search unavailable"
+            message={error}
+            onRetry={() => runSearch()}
+          />
+        ) : null}
+
+        {!searching && results !== null && results.length === 0 && !error ? (
+          <EmptyState
+            icon="sad-outline"
+            title={`No results for “${query}”`}
+            message="Check the spelling, use fewer words, or browse categories instead."
+            actionLabel="Browse categories"
+            onAction={() => navigation.navigate("Categories")}
+            secondaryLabel="Search by image"
+            onSecondary={pickImage}
+          />
+        ) : null}
+
+        {!searching && results?.length ? (
+          <View style={{ paddingTop: spacing.md }}>
+            <Text style={styles.resultCount}>
+              {results.length} results for “{query || "your image"}”
+            </Text>
+            <View style={styles.grid}>
+              {results.map((product) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  width="48%"
+                  onPress={() =>
+                    navigation.navigate("Product", { id: product.id })
+                  }
+                />
+              ))}
+            </View>
+          </View>
+        ) : null}
+      </ScrollView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.background },
-  header: {
+  wrap: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
+  pill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    borderWidth: 1,
+    borderColor: colors.border,
     backgroundColor: colors.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-    paddingBottom: spacing.md,
-    gap: spacing.sm,
+    borderRadius: radius.full,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 8,
   },
-  title: { ...typography.title, paddingHorizontal: spacing.lg, paddingTop: spacing.md },
-  transcript: {
+  pillText: {
     ...typography.caption,
-    color: colors.primary[700],
+    color: colors.text.secondary,
+    fontWeight: "600",
+  },
+  hint: { ...typography.caption, color: colors.text.muted, lineHeight: 18 },
+  grid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: spacing.md,
     paddingHorizontal: spacing.lg,
-    fontStyle: 'italic',
+    justifyContent: "space-between",
+  },
+  resultCount: {
+    ...typography.small,
+    color: colors.text.muted,
+    paddingHorizontal: spacing.lg,
+    marginBottom: spacing.sm,
   },
 });

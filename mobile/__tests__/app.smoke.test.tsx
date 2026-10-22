@@ -1,0 +1,52 @@
+import React from "react";
+import TestRenderer, { act } from "react-test-renderer";
+
+jest.mock("react-native/Libraries/Animated/NativeAnimatedHelper");
+
+function textsOf(node: unknown, out: string[] = []): string[] {
+  if (!node) return out;
+  if (typeof node === "string") {
+    out.push(node);
+    return out;
+  }
+  if (Array.isArray(node)) {
+    node.forEach((child) => textsOf(child, out));
+    return out;
+  }
+  const children = (node as { children?: unknown }).children;
+  if (children) textsOf(children, out);
+  return out;
+}
+
+/**
+ * Shell smoke test: mounts the real App (Provider → SafeArea → Navigation →
+ * tabs → Home) under jest-expo. It proves the navigation tree, Redux store,
+ * theme and tab screens can render together, and that a backend outage lands
+ * on the retry state instead of a crash.
+ */
+describe("WMPC app shell", () => {
+  it("renders the customer tab shell and survives an offline backend", async () => {
+    const App = require("../App").default;
+    let tree: TestRenderer.ReactTestRenderer | undefined;
+
+    await act(async () => {
+      tree = TestRenderer.create(<App />);
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    });
+
+    expect(tree).toBeTruthy();
+    const texts = textsOf(tree!.toJSON());
+
+    expect(texts).toEqual(expect.arrayContaining(["Home", "Shop", "Search", "Cart", "Account"]));
+    expect(texts).toEqual(expect.arrayContaining(["Deliver to"]));
+    // Network is unavailable in the test sandbox, so the home feed must show
+    // its recoverable error state (never blank or fabricated data).
+    expect(texts.join(" ")).toMatch(/offline|unavailable|Try again/i);
+
+    await act(async () => {
+      tree!.unmount();
+    });
+  });
+});

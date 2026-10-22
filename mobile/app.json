@@ -2,43 +2,60 @@
   "expo": {
     "name": "WMPC",
     "slug": "wmpc-mobile",
-    "version": "1.0.0",
+    "version": "2.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "wmpc",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "light",
     "splash": {
       "image": "./assets/splash.png",
       "resizeMode": "contain",
-      "backgroundColor": "#4f46e5"
+      "backgroundColor": "#ffffff"
     },
-    "assetBundlePatterns": ["**/*"],
+    "assetBundlePatterns": [
+      "**/*"
+    ],
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.windels.wmpc",
-      "associatedDomains": ["applinks:wmpc.windels.com", "applinks:www.windels.com"],
+      "buildNumber": "1",
+      "associatedDomains": [
+        "applinks:wmpc.windels.com",
+        "applinks:www.windels.com"
+      ],
       "infoPlist": {
-        "NSCameraUsageDescription": "WMPC uses the camera for image search and 360° product capture.",
-        "NSPhotoLibraryUsageDescription": "WMPC uses your photos for image search and product media.",
-        "NSMicrophoneUsageDescription": "WMPC uses the microphone for voice search.",
+        "NSCameraUsageDescription": "WMPC uses the camera to add product photos, image search and delivery proof of delivery.",
+        "NSPhotoLibraryUsageDescription": "WMPC uses your photos to add product images and run image search.",
+        "NSMicrophoneUsageDescription": "WMPC uses the microphone for voice search and live shopping.",
         "NSLocationWhenInUseUsageDescription": "WMPC uses your location to show delivery options near you."
       }
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#4f46e5"
+        "backgroundColor": "#e67817"
       },
       "package": "com.windels.wmpc",
+      "versionCode": 1,
+      "edgeToEdgeEnabled": false,
       "intentFilters": [
         {
           "action": "VIEW",
           "autoVerify": true,
           "data": [
-            { "scheme": "https", "host": "wmpc.windels.com", "pathPrefix": "/" },
-            { "scheme": "wmpc" }
+            {
+              "scheme": "https",
+              "host": "wmpc.windels.com",
+              "pathPrefix": "/"
+            },
+            {
+              "scheme": "wmpc"
+            }
           ],
-          "category": ["BROWSABLE", "DEFAULT"]
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
         }
       ],
       "permissions": [
@@ -52,32 +69,34 @@
       ]
     },
     "plugins": [
-      "expo-router",
       "expo-secure-store",
       [
         "expo-image-picker",
         {
-          "photosPermission": "Allow WMPC to access photos for image search.",
-          "cameraPermission": "Allow WMPC to use the camera for image search and product capture."
+          "photosPermission": "Allow WMPC to access photos for product media and image search.",
+          "cameraPermission": "Allow WMPC to use the camera for product media and image search."
         }
       ],
       [
         "expo-notifications",
         {
           "icon": "./assets/notification-icon.png",
-          "color": "#4f46e5"
+          "color": "#e67817"
         }
       ]
     ],
     "extra": {
-      "eas": {
-        "projectId": "wmpc-mobile"
-      },
       "apiUrl": "http://localhost:5000/api/v1",
       "webBaseUrl": "http://localhost:3000"
     },
-    "experiments": {
-      "typedRoutes": true
-    }
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ]
   }
 }

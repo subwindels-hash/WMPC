@@ -1,6 +1,8 @@
 # WMPC Official Mobile Application (Session 36)
 
 > The mobile app is a **first-class client of the existing WINDELS MarketPlace Community (WMPC)** — not a second marketplace, not a simplified fork, and not a parallel backend.
+>
+> **Build status (2026-10-22):** full redesign against the current web app. Evidence, test results and gaps: [`docs/mobile/redesign-report.md`](docs/mobile/redesign-report.md). Route-by-route web↔mobile audit: [`docs/mobile/parity-audit.md`](docs/mobile/parity-audit.md). Key-screen design reference: [`docs/mobile/previews/index.html`](docs/mobile/previews/index.html).
 
 ```
 ┌──────────────┐   ┌──────────────┐   ┌──────────────┐   ┌──────────────┐
@@ -46,7 +48,7 @@
 - **Deep links**: `wmpc://` + HTTPS universal/app links
 - **Image search**: `expo-image-picker` → `/search/image`
 - **Voice search**: routes through `/search/voice`
-- **Push**: `expo-notifications` wired for existing notification center
+- **Push**: in-app notification centre is live (`/notifications`, read/archive); OS push registration is on the roadmap — `expo-notifications` is not wired yet
 
 ## Project layout
 
@@ -174,6 +176,25 @@ npx expo start
 
 Then press `i` (iOS simulator), `a` (Android emulator), or scan the QR with Expo Go.
 
+### Click through it in a browser (no database required)
+
+`tools/preview` serves a same-origin fixture API and proxies the Expo web
+bundler, so the whole app can be reviewed without Postgres or the production
+API. Nothing in that folder ships with the app.
+
+```bash
+cd mobile
+npm ci
+EXPO_OFFLINE=1 BROWSER=none CI=1 EXPO_PUBLIC_API_URL=/api/v1 \
+  npx expo start --web --port 8081 --host lan
+
+# second terminal, from the repo root
+node tools/preview/server.mjs   # http://localhost:8080
+```
+
+Demo sign-in (any password): `customer@wmpc.demo`, `vendor@wmpc.demo`,
+`delivery@wmpc.demo`, `admin@wmpc.demo`. Details: `tools/preview/README.md`.
+
 ## Development sequence (mapped)
 
 | Sessions (spec) | Status in this delivery |
@@ -191,7 +212,7 @@ Then press `i` (iOS simulator), `a` (Android emulator), or scan the QR with Expo
 | 18 Live | ✅ Live Now row + live screen + interactive LivePlayerScreen |
 | 19–23 Subscriptions…affiliate | ✅ full native screens wired to authoritative OpenAPI endpoints |
 | 24–26 Vendor center | ✅ vendor dashboard + products, inventory, orders, settlement, live, 360° media, affiliate & analytics screens |
-| 27 Notifications | ✅ NotificationsScreen (`/notifications`, `/notifications/read-all`) + push plugin |
+| 27 Notifications | ✅ NotificationsScreen (`/notifications`, `/notifications/read-all`); OS push is roadmap |
 | 28 Telegram/WhatsApp deep links | ✅ scheme + ChannelsScreen |
 | 29 Super Admin mobile | ✅ AdminScreen (`/admin/operations-overview`, `/admin/features`) |
 | 30–35 Security, offline, analytics, perf, QA | ✅ SettingsScreen (`/security/2fa/status`, `/security/devices`), AccountScreen (`/users/profile`), OrderDetailScreen, VendorStoreScreen |

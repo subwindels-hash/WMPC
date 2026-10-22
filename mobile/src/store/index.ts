@@ -1,18 +1,21 @@
-import { configureStore } from '@reduxjs/toolkit';
-import { TypedUseSelectorHook, useDispatch, useSelector } from 'react-redux';
-import authReducer from './authSlice';
-import cartReducer from './cartSlice';
-import locationReducer from './locationSlice';
-import featuresReducer from './featuresSlice';
+import { configureStore } from "@reduxjs/toolkit";
+import { useDispatch, useSelector, TypedUseSelectorHook } from "react-redux";
+import authReducer from "./authSlice";
+import cartReducer from "./cartSlice";
+import featuresReducer from "./featuresSlice";
+import locationReducer from "./locationSlice";
+import prefsReducer from "./prefsSlice";
 
 export const store = configureStore({
   reducer: {
     auth: authReducer,
     cart: cartReducer,
-    location: locationReducer,
     features: featuresReducer,
+    location: locationReducer,
+    prefs: prefsReducer,
   },
-  middleware: (getDefault) => getDefault({ serializableCheck: false }),
+  middleware: (getDefaultMiddleware) =>
+    getDefaultMiddleware({ serializableCheck: false, immutableCheck: false }),
 });
 
 export type RootState = ReturnType<typeof store.getState>;

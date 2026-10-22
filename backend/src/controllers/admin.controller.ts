@@ -256,8 +256,13 @@ export async function getQueueStatus(req: Request, res: Response, next: NextFunc
   try {
     requireAdmin(req);
     const { getQueueOperationsSnapshot } = await import('../queue/queue.js');
-    const queues = await getQueueOperationsSnapshot();
-    successResponse(res, { queues });
+    try {
+      const queues = await getQueueOperationsSnapshot();
+      successResponse(res, { queues });
+    } catch (error) {
+      // Redis is optional outside production; say so instead of a generic 500.
+      throw createError(503, 'QUEUE_UNAVAILABLE', `Queue telemetry is unavailable: ${(error as Error).message}`);
+    }
   } catch (e) { next(e); }
 }
 
