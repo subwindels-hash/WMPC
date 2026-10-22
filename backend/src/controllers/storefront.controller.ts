@@ -176,7 +176,9 @@ export async function recordView(req: Request, res: Response, next: NextFunction
   try {
     const productId = Number(req.params.id);
     if (!Number.isFinite(productId) || productId < 1) throw createError(400, 'INVALID_INPUT', 'Invalid product ID');
-    const sessionId = typeof req.query.sessionId === 'string' ? req.query.sessionId : null;
+    const sessionId = typeof req.body?.sessionId === 'string'
+      ? req.body.sessionId.slice(0, 128)
+      : typeof req.query.sessionId === 'string' ? req.query.sessionId.slice(0, 128) : null;
     await storefrontService.recordProductView(productId, req.user?.userId ?? null, sessionId);
     successResponse(res, { recorded: true });
   } catch (error) {

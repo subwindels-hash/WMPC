@@ -674,6 +674,10 @@ export async function getPersonalizedRecommendations(userId: number, limit = 8) 
 
 /** Record a product view ("customers also viewed" + personalization signal). Best-effort. */
 export async function recordProductView(productId: number, userId: number | null, sessionId?: string | null) {
+  // Anonymous, session-less hits carry no lawful/useful history identity.
+  // Guests use an explicitly consented local id list instead of accumulating
+  // unattributable server rows.
+  if (!userId && !sessionId) return;
   // Module 13 — views are attributed to the PRODUCT's own tenant
   // (record-derived, phase-5a doctrine). Under the previous ambient
   // context the create stamped tenant_id NULL, and the tenant_isolation

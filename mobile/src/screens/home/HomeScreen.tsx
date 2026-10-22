@@ -56,6 +56,7 @@ import {
   PopularCategoriesCard,
   VendorSubscriptionCard,
 } from "../../components/home/sections/discovery";
+import { BrowsingHistoryRecommendationsCard } from "../../components/home/sections/browsingHistory";
 import {
   CategoryShowcase,
   DiscoverBestSellersCard,
@@ -478,6 +479,14 @@ export function HomeScreen() {
       ),
     });
   }
+
+  nodes.push({
+    key: "browsingHistoryRecommendations",
+    // Keep this rail immediately below More products to explore on every
+    // homepage configuration, just like the web marketplace.
+    order: sections.order("moreProducts", 45) + 0.01,
+    node: <BrowsingHistoryRecommendationsCard onSelect={goProduct} />,
+  });
 
   if (sections.enabled("promotions")) {
     nodes.push({

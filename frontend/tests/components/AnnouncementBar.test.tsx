@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import postcss from 'postcss';
 import AnnouncementBar from '@/components/layout/AnnouncementBar';
 
 // ============================================================

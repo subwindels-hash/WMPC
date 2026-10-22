@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import * as storefrontController from '../controllers/storefront.controller.js';
-import { authenticate } from '../middleware/auth.middleware.js';
+import * as browsingHistoryController from '../controllers/browsingHistoryRecommendation.controller.js';
+import { authenticate, optionalAuthenticate } from '../middleware/auth.middleware.js';
 import { requireRoles } from '../middleware/rbac.middleware.js';
 
 const router = Router();
@@ -13,11 +14,17 @@ router.get('/products/:id/recommendations', storefrontController.getRecommendati
 router.get('/recently-viewed', authenticate, storefrontController.getRecentlyViewed);
 router.get('/products/:id/frequently-bought', storefrontController.getFrequentlyBought);
 router.get('/products/:id/also-viewed', storefrontController.getAlsoViewed);
-router.post('/products/:id/view', storefrontController.recordView); // best-effort view tracking
+// Optional auth attributes account history when a valid token is present.
+// Guests remain device-local unless they explicitly consent to a session id.
+router.post('/products/:id/view', optionalAuthenticate, storefrontController.recordView); // best-effort view tracking
 
 // Authenticated recommendation endpoints
 router.get('/recommendations/personalized', authenticate, storefrontController.getPersonalized);
 router.post('/recommendations/feedback', authenticate, storefrontController.recordFeedback);
+// Homepage history rail: account history for authenticated shoppers, explicitly
+// consented bounded device ids for guests, popular catalog fallback otherwise.
+router.post('/recommendations/browsing-history', optionalAuthenticate, browsingHistoryController.getBrowsingHistoryRail);
+router.delete('/browsing-history', authenticate, browsingHistoryController.clearBrowsingHistory);
 
 // Admin-only template switching (multi-homepage system)
 router.put(
