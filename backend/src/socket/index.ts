@@ -1,6 +1,12 @@
 import { Server as HttpServer } from 'http';
 import { Server, Socket } from 'socket.io';
+import { createAdapter } from '@socket.io/redis-adapter';
+import { getRedisConnection } from '../queue/queue.js';
+import { env } from '../config/env.js';
 import { verifyAccessToken } from '../utils/token.js';
+import { authIdentityContext } from '../services/auth.service.js';
+import { withTenantContext } from '../config/database.js';
+import { startRealtimeOutbox } from './realtimeOutbox.js';
 import * as chatService from '../services/chat.service.js';
 
 // ---- Step 19 — Socket.io real-time layer ----
@@ -38,35 +44,87 @@ export function initSocketServer(httpServer: HttpServer): Server {
   const io = new Server(httpServer, {
     cors: { origin: true, credentials: true },
   });
+  if (env.REDIS_URL) {
+    const baseConnection = getRedisConnection();
+    const pubClient = baseConnection.duplicate();
+    const subClient = baseConnection.duplicate();
+    pubClient.on('error', (error) => console.warn('[realtime] Redis pub adapter error:', error.message));
+    subClient.on('error', (error) => console.warn('[realtime] Redis sub adapter error:', error.message));
+    io.adapter(createAdapter(pubClient, subClient));
+  }
 
   io.use((socket: Socket, next) => {
-    try {
-      const auth = socket.handshake.auth as ClientAuth;
-      const token = auth?.token || (socket.handshake.query.token as string | undefined);
-      if (!token) {
-        if (auth?.viewerOnly) {
-          socket.data.userId = null;
-          socket.data.viewerOnly = true;
-          return next();
+    void (async () => {
+      try {
+        const auth = socket.handshake.auth as ClientAuth;
+        const token = auth?.token || (socket.handshake.query.token as string | undefined);
+        if (!token) {
+          if (auth?.viewerOnly) {
+            socket.data.userId = null;
+            socket.data.viewerOnly = true;
+            return next();
+          }
+          return next(new Error('Authentication required'));
         }
-        return next(new Error('Authentication required'));
+        const payload = verifyAccessToken(token);
+        const identity = await withTenantContext(authIdentityContext(), (tx) => tx.user.findUnique({
+          where: { id: payload.userId },
+          select: { id: true, account_status: true, tenant_id: true, role: { select: { name: true } } },
+        }));
+        if (!identity || identity.account_status !== 'ACTIVE') return next(new Error('Account inactive'));
+        // Resolve roles/tenant from the database on every handshake. JWT claims
+        // alone can outlive a role change or suspension and must not authorize rooms.
+        socket.data.userId = identity.id;
+        socket.data.roleName = identity.role.name;
+        socket.data.tenantId = identity.tenant_id ?? null;
+        socket.data.accessToken = token;
+        next();
+      } catch {
+        next(new Error('Invalid or expired token'));
       }
-      const payload = verifyAccessToken(token);
-      socket.data.userId = payload.userId;
-      next();
-    } catch {
-      next(new Error('Invalid token'));
-    }
+    })();
   });
 
   io.on('connection', (socket: Socket) => {
     const userId: number | null = socket.data.userId ?? null;
+    const accessToken: string | undefined = socket.data.accessToken;
+    const roleName: string | undefined = socket.data.roleName;
+    const tenantId: number | null = socket.data.tenantId ?? null;
+    void socket.join('audience:public');
 
-    // Track socket per user for cross-socket targeting
+    // Private rooms are server-assigned only; clients cannot request arbitrary
+    // user, tenant or role rooms. The shared mobile/web stream uses these rooms.
     if (userId) {
+      void socket.join(`user:${userId}`);
+      if (tenantId !== null) void socket.join(`tenant:${tenantId}`);
+      if (roleName) {
+        // A global role room receives only platform-scoped events (tenant_id NULL).
+        // Tenant-specific admin events use the tenant-qualified room below.
+        void socket.join(`role:${roleName}`);
+        if (tenantId !== null) void socket.join(`tenant:${tenantId}:role:${roleName}`);
+      }
       if (!userSockets.has(userId)) userSockets.set(userId, new Set());
       userSockets.get(userId)!.add(socket.id);
     }
+
+    // Revalidate suspension/role/tenant and token expiry for long-lived sockets.
+    // Any security change closes the connection; reconnect authenticates against
+    // current server state before room access is restored.
+    const identityTimer = userId && accessToken ? setInterval(() => {
+      void (async () => {
+        try {
+          const tokenPayload = verifyAccessToken(accessToken);
+          const identity = await withTenantContext(authIdentityContext(), (tx) => tx.user.findUnique({
+            where: { id: tokenPayload.userId },
+            select: { account_status: true, tenant_id: true, role: { select: { name: true } } },
+          }));
+          if (!identity || identity.account_status !== 'ACTIVE' || identity.role.name !== roleName || (identity.tenant_id ?? null) !== tenantId) socket.disconnect(true);
+        } catch {
+          socket.disconnect(true);
+        }
+      })();
+    }, 60_000) : null;
+    identityTimer?.unref?.();
 
     // ---- Join a conversation room ----
     socket.on('conversation:join', async (conversationId: number, ack?: (res: { ok: boolean; error?: string }) => void) => {
@@ -362,6 +420,7 @@ export function initSocketServer(httpServer: HttpServer): Server {
     });
 
     socket.on('disconnect', () => {
+      if (identityTimer) clearInterval(identityTimer);
       if (userId) {
         const sockets = userSockets.get(userId);
         if (sockets) {
@@ -379,6 +438,7 @@ export function initSocketServer(httpServer: HttpServer): Server {
   });
 
   ioInstance = io;
+  startRealtimeOutbox(io);
   return io;
 }
 

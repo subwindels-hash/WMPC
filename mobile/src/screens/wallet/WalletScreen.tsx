@@ -38,6 +38,7 @@ import {
   typography,
 } from "../../theme/tokens";
 import { useAsync } from "../../hooks/useAsync";
+import { matchesRealtimeTypes, useRealtimeRefresh } from "../../realtime/useRealtimeRefresh";
 import type { RootStackParamList } from "../../navigation/types";
 import type { WalletTransaction } from "../../types";
 
@@ -76,6 +77,8 @@ export function WalletScreen({ navigation }: Props) {
     [isAuthenticated],
     { enabled: isAuthenticated },
   );
+  useRealtimeRefresh(wallet.refresh, matchesRealtimeTypes("wallet.", "payment."));
+  useRealtimeRefresh(transactions.refresh, matchesRealtimeTypes("wallet.", "payment."));
 
   if (!isAuthenticated) {
     return (

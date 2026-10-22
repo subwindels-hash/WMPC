@@ -55,6 +55,7 @@
     "@embedded-postgres/linux-x64": "^17.10.0-beta.17",
     "@prisma/adapter-pg": "^6.19.3",
     "@prisma/client": "^6.19.3",
+    "@socket.io/redis-adapter": "^8.3.0",
     "bcryptjs": "^2.4.3",
     "bullmq": "^6.0.6",
     "bwip-js": "^4.11.2",

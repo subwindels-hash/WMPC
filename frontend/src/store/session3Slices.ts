@@ -513,10 +513,11 @@ const commissionSlice = createSlice({
 interface SearchState {
   suggestions: SearchSuggestion[];
   tags: Array<{ type: string; label: string }>;
+  vendors: SearchSuggestion[];
   loading: boolean;
 }
 
-const initialSearchState: SearchState = { suggestions: [], tags: [], loading: false };
+const initialSearchState: SearchState = { suggestions: [], tags: [], vendors: [], loading: false };
 
 export const fetchAutocomplete = createAsyncThunk('search/autocomplete', async (q: string, { rejectWithValue }) => {
   try {
@@ -538,6 +539,7 @@ const searchSlice = createSlice({
         state.loading = false;
         state.suggestions = action.payload.suggestions ?? [];
         state.tags = action.payload.tags ?? [];
+        state.vendors = action.payload.vendors ?? [];
       });
   },
 });

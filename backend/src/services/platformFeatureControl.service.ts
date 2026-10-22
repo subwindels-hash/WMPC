@@ -2,6 +2,7 @@ import { withTenantId, withTenantContext, getServiceContext } from '../config/da
 import { PrismaClient, PlatformFeatureStatus, PlatformFeatureLevel } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
+import { appendRealtimeEvent } from './realtimeEvent.service.js';
 import { FEATURE_CATALOG, FEATURE_KEYS, type CatalogEntry, type FeatureLevel, type FeatureStatus } from './platformFeatureControl.catalog.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
@@ -646,6 +647,11 @@ export async function setFeatureStatus(
       },
     });
 
+  await appendRealtimeEvent(prisma, {
+    eventType: 'settings.updated', entityType: 'feature_flag', entityId: feature.id,
+    roles: ['SUPER_ADMIN'], publicAudience: false,
+    payload: { key, environment: env, status },
+  });
   await prisma.platformFeatureAudit.create({
       data: {
         feature_id: feature.id,

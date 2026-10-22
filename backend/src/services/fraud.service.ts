@@ -5,6 +5,7 @@ import type { RequestContext } from '../config/database.js';
 import { authIdentityContext } from './auth.service.js';
 import { createError } from '../middleware/errorHandler.js';
 import { recordAdminAudit } from './adminAudit.service.js';
+import { appendWalletInvalidation } from './wallet.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -516,6 +517,7 @@ export async function resolveFraudAlert(
           frozen_at: new Date(),
         },
       });
+      await appendWalletInvalidation(prisma, wallet.id);
     }
   }
 

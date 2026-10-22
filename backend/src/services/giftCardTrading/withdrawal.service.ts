@@ -7,7 +7,7 @@ import type { RequestContext } from '../../config/database.js';
 import { createError } from '../../middleware/errorHandler.js';
 import { recordAdminAudit } from '../adminAudit.service.js';
 import { notify } from '../notification.service.js';
-import { creditWalletExactInTx } from '../wallet.service.js';
+import { appendWalletInvalidation, creditWalletExactInTx } from '../wallet.service.js';
 import { assertGiftCardTradingReleaseEnabled } from './releaseGate.js';
 import { compareMoney2, formatMinor2, parsePositiveMinor2 } from './decimalMoney.js';
 import {
@@ -207,6 +207,7 @@ async function reserveWithdrawalInTx(
     throw createError(400, 'INSUFFICIENT_BALANCE', 'Available WMPC Wallet funds are insufficient for this withdrawal');
   }
   await tx.wallet.update({ where: { id: walletId }, data: { frozen_balance: { increment: amount } } });
+  await appendWalletInvalidation(tx, walletId);
 }
 
 async function releaseWithdrawalHold(
@@ -215,10 +216,11 @@ async function releaseWithdrawalHold(
   totalDebit: string,
 ): Promise<void> {
   const amount = new Prisma.Decimal(totalDebit);
-  await tx.wallet.updateMany({
+  const released = await tx.wallet.updateMany({
     where: { id: walletId, frozen_balance: { gte: amount } },
     data: { frozen_balance: { decrement: amount } },
   });
+  if (released.count) await appendWalletInvalidation(tx, walletId);
 }
 
 async function applyWithdrawalOutcome(input: {
@@ -291,6 +293,7 @@ async function applyWithdrawalOutcome(input: {
           },
         }),
       });
+      await appendWalletInvalidation(tx, withdrawal.wallet_id);
       return tx.walletWithdrawal.update({
         where: { id: withdrawal.id },
         data: {

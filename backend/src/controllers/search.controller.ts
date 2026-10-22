@@ -30,6 +30,11 @@ const searchSchema = z.object({
   country: z.string().max(100).optional(),
   state: z.string().max(100).optional(),
   city: z.string().max(100).optional(),
+  productType: z.enum(['PHYSICAL', 'DIGITAL', 'EVENT_TICKET', 'SUBSCRIPTION', 'SERVICE', 'COURSE', 'BOOKING', 'BUNDLE', 'MEMBERSHIP', 'STREAM', 'INSTALLMENT', 'COMMUNITY', 'ANIMAL', 'GIFT_CARD']).optional(),
+  vendorType: z.enum(['GENERAL', 'FOOD', 'DIGITAL', 'SERVICE']).optional(),
+  minRating: z.coerce.number().min(0).max(5).optional(),
+  availableOnly: z.union([z.boolean(), z.enum(['true', 'false']).transform((value) => value === 'true')]).optional(),
+  entityType: z.enum(['all', 'product', 'service', 'vendor']).optional(),
 });
 
 export async function search(req: Request, res: Response, next: NextFunction) {
@@ -65,6 +70,36 @@ export async function search(req: Request, res: Response, next: NextFunction) {
       },
     }).catch(() => null);
     successResponse(res, result.items, 200, { ...result.meta, ...(searchTrackingToken ? { searchTrackingToken } : {}) });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function unifiedSearch(req: Request, res: Response, next: NextFunction) {
+  const startedAt = Date.now();
+  try {
+    const query = searchSchema.parse(req.query);
+    const result = await searchService.searchUnified({
+      ...query,
+      tags: query.tags?.split(',').filter(Boolean),
+    });
+    await analyticsService.trackEvent({
+      userId: req.user?.userId ?? null,
+      eventType: 'SEARCH',
+      metadata: { q: query.q ?? '', mode: 'unified', entityType: query.entityType ?? 'all' },
+      ipAddress: req.ip,
+    }).catch(() => null);
+    const { recordSearchMeasurement } = await import('../services/searchMeasurement.service.js');
+    const resultIds = [...result.products, ...result.services]
+      .map((item) => Number((item as { id: unknown }).id))
+      .filter((id) => Number.isSafeInteger(id) && id > 0);
+    const searchTrackingToken = await recordSearchMeasurement({
+      query: query.q ?? '', userId: req.user?.userId,
+      resultsCount: result.meta.total, durationMs: Date.now() - startedAt,
+      resultIds,
+      filters: { entityType: query.entityType ?? 'all', ...(query.vendorType ? { vendorType: query.vendorType } : {}) },
+    }).catch(() => null);
+    successResponse(res, result, 200, { ...(searchTrackingToken ? { searchTrackingToken } : {}) });
   } catch (error) {
     next(error);
   }

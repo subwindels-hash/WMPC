@@ -244,7 +244,7 @@ afterAllDb(async () => {  await withTenantContext(TEST_SUPER_CONTEXT, async (tx)
 
   itDb('BOOKING: paid order → appointment confirmed at the next available slot (order-linked, once)', async () => {
     const booking = await createTypedProduct(VENDOR, 'BOOKING', {
-      name: 'CET Session', description: 'Book a coaching slot', price: 4000,
+      name: 'CET Session', description: 'Book a coaching slot', price: 4000, serviceCategory: 'education-coaching',
       workingDays: [1, 2, 3, 4, 5], slots: ['09:00', '10:00'], slotDurationMinutes: 30, timezone: 'Africa/Lagos',
     });
     const orderId = await insertPaidOrder(booking.product.id, 1, 4000);
@@ -322,7 +322,7 @@ afterAllDb(async () => {  await withTenantContext(TEST_SUPER_CONTEXT, async (tx)
     expect((await prisma.order.findUniqueOrThrow({ where: { id: streamOrderId } })).entitlement_status).toBe('DISPATCHED');
 
     const service = await createTypedProduct(VENDOR, 'SERVICE', {
-      name: 'CET Consulting', description: 'Business consulting', price: 50000, intakeForm: { q1: 'text' },
+      name: 'CET Consulting', description: 'Business consulting', price: 50000, serviceCategory: 'professional-business', intakeForm: { q1: 'text' },
     });
     const serviceOrderId = await insertPaidOrder(service.product.id, 1, 50000);
     const serviceR = await dispatchOrderEntitlements(serviceOrderId, { tenantId: 1, customerId: CUSTOMER });

@@ -116,6 +116,23 @@ export async function searchCatalog(
   };
 }
 
+export interface UnifiedCatalogResult {
+  products: Product[];
+  services: Product[];
+  vendors: CatalogVendorMatch[];
+  meta: {
+    products: { page: number; limit: number; total: number; totalPages: number };
+    services: { page: number; limit: number; total: number; totalPages: number };
+    total: number;
+  };
+}
+
+/** Mixed product/service/vendor search using the same backend catalog API as web. */
+export async function searchUnifiedCatalog(query: CatalogQuery & { entityType?: 'all' | 'product' | 'service' | 'vendor'; minRating?: number; vendorType?: string; availableOnly?: boolean }): Promise<UnifiedCatalogResult> {
+  const response = await api.get('/search/unified', { params: query });
+  return response.data?.data as UnifiedCatalogResult;
+}
+
 /** Vendor-owned product list (`GET /products?vendorId=…`). */
 export async function listVendorProducts(
   vendorId: number,

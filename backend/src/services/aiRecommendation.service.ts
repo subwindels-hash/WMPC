@@ -138,9 +138,17 @@ export interface AssistantVendorMatch {
   reason: string;
 }
 
+export interface AssistantServiceMatch extends AssistantMatch {
+  product_type: 'SERVICE' | 'BOOKING';
+  vendor_id: number;
+  vendor_name: string;
+  is_verified_vendor: boolean;
+}
+
 export interface AssistantSearchResult {
   query: string;
   matches: AssistantMatch[];
+  services: AssistantServiceMatch[];
   vendors: AssistantVendorMatch[];
   total: number;
 }
@@ -151,6 +159,7 @@ interface SearchRow {
   vendor_id?: number;
   name: string;
   tags?: string[];
+  product_type?: string;
   description?: string | null;
   price?: unknown;
   currency?: string;
@@ -187,32 +196,29 @@ export async function assistantSearch(query: string, opts: { limit?: number } = 
     ? (meta!.vendors as Array<Record<string, unknown>>)
     : [];
 
-  const scored = generateAssistantRecommendations(
-    q,
-    rows.map((p) => ({
-      id: p.id,
-      name: `${p.name} ${p.vendor?.vendor_profile?.business_name ?? ''}`.trim(),
-      tags: p.tags ?? [],
-    })),
-  );
-
-  const matches: AssistantMatch[] = [];
-  for (const r of scored.slice(0, limit)) {
-    const product = rows.find((p) => p.id === r.product_id);
-    if (!product) continue; // never fabricate — skip orphans
-    matches.push({
-      product_id: product.id,
-      name: product.name,
-      price: String(product.price ?? 0),
-      currency: product.currency ?? 'NGN',
-      average_rating: Number(product.average_rating ?? 0) || 0,
-      rating_count: Number(product.rating_count ?? 0) || 0,
-      sales_count: Number(product.sales_count ?? 0) || 0,
-      image: product.images?.images?.[0] ?? null,
-      score: r.score,
-      reason: r.reason,
-    });
-  }
+  const productRows = rows.filter((row) => !['SERVICE', 'BOOKING'].includes(String(row.product_type).toUpperCase()));
+  const serviceRows = rows.filter((row) => ['SERVICE', 'BOOKING'].includes(String(row.product_type).toUpperCase()));
+  const resultReason = 'Matched the published listing title, description, category, tags, or provider details.';
+  const toMatch = (product: SearchRow, index: number): AssistantMatch => ({
+    product_id: product.id,
+    name: product.name,
+    price: String(product.price ?? 0),
+    currency: product.currency ?? 'NGN',
+    average_rating: Number(product.average_rating ?? 0) || 0,
+    rating_count: Number(product.rating_count ?? 0) || 0,
+    sales_count: Number(product.sales_count ?? 0) || 0,
+    image: product.images?.images?.[0] ?? null,
+    score: Math.max(1, 100 - index),
+    reason: resultReason,
+  });
+  const matches = productRows.slice(0, limit).map(toMatch);
+  const services: AssistantServiceMatch[] = serviceRows.slice(0, limit).map((product, index) => ({
+    ...toMatch(product, index),
+    product_type: String(product.product_type).toUpperCase() as 'SERVICE' | 'BOOKING',
+    vendor_id: Number(product.vendor_id ?? product.vendor?.id),
+    vendor_name: String(product.vendor?.vendor_profile?.business_name ?? 'WMPC service provider'),
+    is_verified_vendor: Boolean(product.vendor?.vendor_profile?.is_verified),
+  }));
 
   const vendorMap = new Map<number, AssistantVendorMatch>();
   for (const v of metaVendors) {
@@ -254,7 +260,8 @@ export async function assistantSearch(query: string, opts: { limit?: number } = 
   return {
     query: q,
     matches,
+    services,
     vendors: [...vendorMap.values()].slice(0, 8),
-    total: matches.length,
+    total: matches.length + services.length,
   };
 }

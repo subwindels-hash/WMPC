@@ -16149,3 +16149,30 @@ model WalletWithdrawalWebhookEvent {
   @@index([tenant_id])
   @@map("wallet_withdrawal_webhook_events")
 }
+
+// Durable cross-client event log + transactional outbox. Payloads contain
+// invalidation metadata only; clients re-read authoritative records over API.
+model RealtimeEvent {
+  id               BigInt    @id @default(autoincrement())
+  event_id         String    @unique @default(uuid()) @db.Uuid @map("event_id")
+  tenant_id        Int?      @map("tenant_id")
+  event_type       String    @map("event_type")
+  entity_type      String    @map("entity_type")
+  entity_id        Int?      @map("entity_id")
+  target_user_ids  Int[]     @default([]) @map("target_user_ids")
+  target_roles     String[]  @default([]) @map("target_roles")
+  target_tenant    Boolean   @default(false) @map("target_tenant")
+  is_public        Boolean   @default(false) @map("is_public")
+  payload          Json      @default("{}")
+  attempts         Int       @default(0)
+  last_error       String?   @map("last_error")
+  locked_until     DateTime? @map("locked_until")
+  published_at     DateTime? @map("published_at")
+  created_at       DateTime  @default(now()) @map("created_at")
+
+  @@index([tenant_id, id])
+  @@index([published_at, locked_until, id])
+  @@index([target_user_ids], type: Gin)
+  @@index([target_roles], type: Gin)
+  @@map("realtime_events")
+}

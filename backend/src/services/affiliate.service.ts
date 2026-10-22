@@ -7,6 +7,7 @@ import { authIdentityContext } from './auth.service.js';
 import { createError } from '../middleware/errorHandler.js';
 import { notify } from './notification.service.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
+import { appendWalletInvalidation } from './wallet.service.js';
 
 function auditSnapshot<T>(value: T): T {
   return JSON.parse(JSON.stringify(value, (_key, item) => typeof item === 'bigint' ? item.toString() : item)) as T;
@@ -444,6 +445,7 @@ export async function adminApproveReferral(referralId: number, actorId: number) 
         metadata: { contra: 'platform_affiliate_liability' },
       }),
     });
+    await appendWalletInvalidation(tx, wallet.id);
     await tx.auditLog.create({ data: withTenantId({ user_id: actorId, role: 'ADMIN', action_type: 'affiliate_commission_approved', entity_type: 'affiliate_referral', entity_id: referralId, metadata: auditSnapshot({ status: 'APPROVED', orderId: referral.order_id, productId: referral.product_id, commissionAmount: referral.commission_amount, commissionRate: referral.commission_rate, calculationMethod: referral.calculation_method }) }) });
 
     return tx.affiliateReferral.findUniqueOrThrow({ where: { id: referralId } });

@@ -28,6 +28,7 @@ import SupplierCard from '@/components/marketplace/SupplierCard';
 import AuctionProductBanner from '@/components/auctions/AuctionProductBanner';
 import ShareProduct from '@/components/marketplace/ShareProduct';
 import { formatMoney } from '@/components/marketplace/formatMoney';
+import { useRealtimeRevision } from '@/hooks/useRealtimeRevision';
 import styles from '@/components/marketplace/marketplace.module.css';
 
 /**
@@ -74,6 +75,7 @@ export default function ProductDetailPageClient() {
   const [isFetching, setIsFetching] = useState(true);
   const [loadedProductId, setLoadedProductId] = useState<number | null>(null);
   const [revision, setRevision] = useState(0);
+  const realtimeRevision = useRealtimeRevision('product.', 'inventory.');
   // Store-builder product tiles deep-link here with ?add=1 / ?buy=1. The
   // intent is captured once on arrival and consumed after the product loads.
   const pendingAction = useRef<{ productId: number; intent: 'add' | 'buy' } | null>(null);
@@ -102,7 +104,7 @@ export default function ProductDetailPageClient() {
     const reviewsRequest = dispatch(fetchProductReviews(productId));
     api.post(`/storefront/products/${productId}/view`).catch(() => undefined);
     return () => { cancelled = true; detailRequest.abort(); reviewsRequest.abort(); };
-  }, [dispatch, productId, revision]);
+  }, [dispatch, productId, revision, realtimeRevision]);
 
   // The full-size product view is a modal: Escape must dismiss it.
   useEffect(() => {

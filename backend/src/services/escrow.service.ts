@@ -4,6 +4,7 @@ import { withTenantId, withTenantContext, getServiceContext } from '../config/da
 import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { recordAdminAudit } from './adminAudit.service.js';
+import { appendWalletInvalidation } from './wallet.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -205,13 +206,18 @@ export async function releaseEscrow(
         metadata: { escrow_id: escrowId, contra: 'escrow_payable_settled' },
       }),
     });
+    await appendWalletInvalidation(tx, vendorWallet.id);
 
     // Deduct from customer's pending_balance (if using wallet)
     if (escrow.order.payment_method === 'WALLET') {
-      await tx.wallet.updateMany({
+      const pending = await tx.wallet.updateMany({
         where: { user_id: escrow.order.customer_id, pending_balance: { gte: amountToRelease } },
         data: { pending_balance: { decrement: amountToRelease } },
       });
+      if (pending.count) {
+        const customerWallet = await tx.wallet.findUnique({ where: { user_id: escrow.order.customer_id }, select: { id: true } });
+        if (customerWallet) await appendWalletInvalidation(tx, customerWallet.id);
+      }
     }
 
     return tx.escrowLedger.findUniqueOrThrow({ where: { id: escrowId } });
@@ -310,6 +316,7 @@ export async function refundEscrow(
           metadata: { escrow_id: escrowId, contra: 'escrow_payable_voided' },
         }),
       });
+      await appendWalletInvalidation(tx, customerWallet.id);
     }
 
     // Update order status to REFUNDED
