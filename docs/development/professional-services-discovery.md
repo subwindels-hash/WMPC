@@ -76,6 +76,7 @@ meta.relatedBookings, meta.discovery { ranking, tookMs, entityTypes, labels }
 | POST | `/professional-services/listings/:id/book` | customer | creates a real appointment (slot re-checked) |
 | GET | `/professional-services/bookings` | auth | the caller's own bookings (customer or provider view) |
 | GET/PUT | `/professional-services/profile` | provider | profile read/update (`products:create`) |
+| GET | `/professional-services/my-listings` | provider | the caller's own listings, including drafts/paused |
 | POST/PATCH | `/professional-services/listings[/:id]` | provider | create/update listings (`products:*`) |
 | POST | `/professional-services/reindex` | ADMIN+ | re-index service listings |
 
@@ -87,10 +88,16 @@ and `service.profile_updated`, so both clients converge without polling.
 
 - **Web** – `ProductCatalog` renders the labelled groups under the (unchanged) product
   grid, plus related bookings and a "did you mean" line when the query was corrected.
+  It also re-runs its own query when the platform publishes `product.*`, `inventory.*`,
+  `service.*` or `promotion.*` events (the `wmpc:realtime` DOM event emitted by the
+  Session-39 client), so a price or listing change lands without a refresh.
   Filters gained service category, availability, delivery method, minimum rating and
   verified-only; existing filter URLs are untouched (empty values are not written).
   New pages: `/services/listings/[id]` (detail + real slot picker + booking) and
   `/services/providers/[userId]` (profile, credentials, portfolio, packages).
+- **Vendor dashboard** – `/dashboard/vendor/services` creates/updates the provider
+  profile and publishes or pauses listings through the same API, so a new listing is
+  searchable (web + mobile) as soon as it is ACTIVE.
 - **Mobile** – `SearchScreen` shows the same labelled service/provider sections from the
   same response; `ServiceListingScreen` books through the same endpoint.
 

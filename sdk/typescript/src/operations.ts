@@ -7197,6 +7197,11 @@ export class WmpcOperations {
     return this.client.request('/api/v1/professional-services/listings/{id}/book', { method: 'POST', pathParams: { id }, body });
   }
 
+  /** GET /api/v1/professional-services/my-listings · operationId: professionalService_myListings · requires bearer JWT (tenant scoping server-side via RLS) */
+  async professionalService_myListings(): Promise<unknown> {
+    return this.client.request('/api/v1/professional-services/my-listings', { method: 'GET' });
+  }
+
   /** GET /api/v1/professional-services/profile · operationId: professionalService_getMyProfile · requires bearer JWT (tenant scoping server-side via RLS) */
   async professionalService_getMyProfile(): Promise<unknown> {
     return this.client.request('/api/v1/professional-services/profile', { method: 'GET' });

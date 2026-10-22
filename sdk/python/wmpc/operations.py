@@ -5765,6 +5765,10 @@ class WmpcOperations:
         """POST /api/v1/professional-services/listings/{id}/book · operationId: professionalService_book · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/professional-services/listings/{id}/book", path_params={"id": id}, body=body)
 
+    def professionalService_myListings(self) -> object:
+        """GET /api/v1/professional-services/my-listings · operationId: professionalService_myListings · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/professional-services/my-listings")
+
     def professionalService_getMyProfile(self) -> object:
         """GET /api/v1/professional-services/profile · operationId: professionalService_getMyProfile · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/professional-services/profile")

@@ -5770,6 +5770,10 @@ public sealed class WmpcOperations
     public Task<object?> ProfessionalServiceBook(string id, object? body) =>
         _client.Request("POST", "/api/v1/professional-services/listings/{id}/book", new Dictionary<string, object?> { ["id"] = id }, body: body);
 
+    /// <summary>GET /api/v1/professional-services/my-listings · operationId: professionalService_myListings · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ProfessionalServiceMyListings() =>
+        _client.Request("GET", "/api/v1/professional-services/my-listings");
+
     /// <summary>GET /api/v1/professional-services/profile · operationId: professionalService_getMyProfile · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> ProfessionalServiceGetMyProfile() =>
         _client.Request("GET", "/api/v1/professional-services/profile");

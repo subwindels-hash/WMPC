@@ -94,6 +94,21 @@ export default function ProductCatalog({ vendorId }: { vendorId?: number }) {
   const moreControllerRef = useRef<AbortController | null>(null);
 
   useEffect(() => { setFiltersOpen(window.innerWidth >= 768); }, []);
+  // Live results: when a product, price, stock level or service listing changes
+  // anywhere (another tab, the mobile app, a vendor dashboard) the same query is
+  // re-run against the API. Nothing is merged client-side — the server stays
+  // authoritative — and the listener is a plain DOM event so this component keeps
+  // working in tests and outside the redux provider.
+  useEffect(() => {
+    function onRealtime(event: Event) {
+      const type = String((event as CustomEvent<{ type?: string }>).detail?.type ?? '');
+      if (type.startsWith('product.') || type.startsWith('inventory.') || type.startsWith('service.') || type.startsWith('promotion.')) {
+        setRevision((value) => value + 1);
+      }
+    }
+    window.addEventListener('wmpc:realtime', onRealtime);
+    return () => window.removeEventListener('wmpc:realtime', onRealtime);
+  }, []);
   function closeFilters() {
     // Collapse the bar and return focus to the filter toggle so keyboard users are not stranded.
     setFiltersOpen(false);

@@ -77,6 +77,19 @@ export default function ServiceListingPage() {
   const [submitting, setSubmitting] = useState(false);
   const signedIn = useMemo(() => typeof window !== 'undefined' && Boolean(getAccessToken()), []);
 
+  // Availability changes made by the provider (or by another customer) refresh
+  // this page through the platform's real-time signal — same server data, re-read.
+  useEffect(() => {
+    function onRealtime(event: Event) {
+      const type = String((event as CustomEvent<{ type?: string }>).detail?.type ?? '');
+      if (type.startsWith('service.') || type.startsWith('booking.') || type.startsWith('product.')) {
+        setRevision((value) => value + 1);
+      }
+    }
+    window.addEventListener('wmpc:realtime', onRealtime);
+    return () => window.removeEventListener('wmpc:realtime', onRealtime);
+  }, []);
+
   useEffect(() => {
     if (!Number.isSafeInteger(id) || id <= 0) { setError('This service link is not valid.'); setLoading(false); return; }
     let cancelled = false;

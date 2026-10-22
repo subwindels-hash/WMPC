@@ -6,6 +6,7 @@ import {
   getServiceAvailability,
   getServiceListing,
   bookServiceListing,
+  listMyServiceListings,
   upsertProviderProfile,
   updateServiceListing,
 } from '../src/services/professionalService.service.js';
@@ -164,6 +165,9 @@ describeDb('professional services discovery (real PostgreSQL, FORCE RLS)', () =>
     await updateServiceListing(target!.id, VENDOR, { status: 'INACTIVE' });
     const hidden = await searchDiscovery({ q: LISTING_NAME, limit: 10 });
     expect(hidden.groups.services.items.some((row) => row.title.includes('Mathematics tutoring'))).toBe(false);
+    // The provider still sees what they paused (public search does not).
+    const own = await listMyServiceListings(VENDOR);
+    expect(own.find((row) => row.id === target!.id)?.status).toBe('INACTIVE');
     await updateServiceListing(target!.id, VENDOR, { status: 'ACTIVE' });
 
     const profile = await getProviderProfile(VENDOR);

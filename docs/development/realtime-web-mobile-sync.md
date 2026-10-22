@@ -1,344 +1,196 @@
 # Real-time web ⇄ mobile synchronization
 
-**Status:** implemented and verified against PostgreSQL + two live Socket.IO clients
-**Scope:** one backend, one database, one event bus for the web app, the mobile app and any other client (Telegram/WhatsApp bots, partner API).
-**Owner:** platform (backend) / web + mobile clients.
+Status: **implemented, tested and documented** on `arena/f15fdbde-wmpc`
+(commit `eaacc0a`, extended by the Session-40 search/AI work). This is the
+architecture record for section 1 of the sync/search/AI specification.
 
----
+## 1. What existed before, and what was reused
 
-## 1. What problem this solves
+The platform already had one backend, one PostgreSQL database, one JWT/tenant auth
+model, one RBAC permission graph, one Socket.IO server (`backend/src/socket/index.ts`)
+and row-level security on every tenant-bound table. The delivery therefore **adds a
+sync layer** instead of a second data path:
 
-Web and mobile already talked to the same API and the same PostgreSQL database,
-so data was consistent *after a reload*. The gap was **notification** and
-**convergence**:
-
-* an admin/vendor change on the web did not reach a phone that was already open;
-* a stock or order-status change on the phone did not reach an open dashboard;
-* a dropped connection silently left a screen stale;
-* there was no durable record of "what changed", so nothing could catch up.
-
-The fix is a transactional outbox + Socket.IO fan-out, with every client
-implementing the same contract. No screen was redesigned, no endpoint was
-replaced, and no business data was duplicated into the client stores.
-
----
-
-## 2. Code audit (what existed, what was reused, what was added)
-
-### Reused as-is
-
-| Concern | Existing implementation | Reuse decision |
-| --- | --- | --- |
-| Auth | `src/middleware/auth.middleware.ts` (`authenticate`, `optionalAuthenticate`) | Same JWT, same roles. Sockets verify the same access token. |
-| Tenant / RLS | `src/config/database.ts` (`withTenantContext`, `getServiceContext`), 718 tables with `tenant_isolation` | Every outbox read/write obeys the same GUC contract as the rest of the app. |
-| Socket server | `src/socket/index.ts` (chat, WebRTC, streams, auctions, `realtime:subscribe`) | The platform bus mounts **into** the existing server; no second listener, no second port. |
-| DB schema | `backend/prisma/schema.prisma` (737 models) | One new table (`realtime_events`); no existing table changed. |
-| Web data layer | `frontend/src/store/*` (Redux Toolkit slices + thunks) | Events re-run the existing thunks; no second cache. |
-| Mobile data layer | `mobile/src/store/*` + `src/services/*` | Same; screens opt in with `useRealtimeRevision`. |
-| Idempotency | `Idempotency-Key` on `POST /orders`, checkout keys on mobile | Unchanged; the acceptance run proves a replayed checkout creates one order. |
-
-### Added
-
-| File | Purpose |
+| Reused as-is | Why it matters |
 | --- | --- |
-| `backend/src/realtime/eventCatalog.ts` | Event names, aliases, audience rules, room names, payload sanitisation (pure, no I/O). |
-| `backend/src/realtime/outbox.service.ts` | `publishRealtimeInTx` / `publishRealtime`, claim/ack/fail, replay query, health. |
-| `backend/src/realtime/dispatcher.ts` | One dispatch tick: claim → resolve rooms → broadcast → ack, with dead-lettering. |
-| `backend/src/realtime/retryPolicy.ts` | Attempt ceiling + exponential backoff (pure, unit-tested). |
-| `backend/src/realtime/index.ts` | Dispatcher loop lifecycle, stats, hub wiring. |
-| `backend/src/routes/realtime.routes.ts` | `GET /realtime/events` (catch-up), `GET /realtime/stream` (SSE), `GET /realtime/health`. |
-| `backend/prisma/migrations/20261022120000_realtime_platform_sync/` | `realtime_events` + enum + indexes + FORCE RLS + grants. |
-| `frontend/src/lib/realtime.ts` | Web transport: socket → SSE → polling, cursor, de-duplication, lifecycle resume. |
-| `frontend/src/store/realtimeSlice.ts` | Connection state + per-domain revisions. |
-| `frontend/src/store/realtimeMiddleware.ts` | Turns an event into one coalesced re-read of the existing thunks. |
-| `frontend/src/hooks/useRealtime*.ts`, `components/realtime/RealtimeSync.tsx` | Store wiring + page opt-in (`useRealtimeRevision`). |
-| `mobile/src/services/realtime.service.ts` | The same contract with `AppState` resume and `AsyncStorage` cursor. |
-| `mobile/src/store/realtime*.ts`, `hooks/useRealtime*.ts`, `components/RealtimeBridge.tsx` | Mobile wiring. |
-| `backend/tests/realtimeSync.test.ts` | 21 pure tests: catalogue, authorization, replay ACL, sanitisation, dispatcher, two-client sync. |
-| `frontend/tests/store/realtimeSync.test.ts` | 13 tests: routing, reducer, rooms, coalescing. |
-| `mobile/__tests__/realtimeSync.test.ts` | 12 tests: routing, reducer, rooms, cursor monotonicity. |
-| `backend/scripts/realtime-e2e.mjs` | 33–34-check acceptance run against the real API + DB + sockets. |
+| `withTenantContext()` + GUCs | every event row and every replay read is tenant-scoped by the database, not by application filters |
+| JWT auth (`authenticate`) + `X-Tenant-ID` | Socket.IO handshakes use the *same* access token and tenant header as REST |
+| `requirePermission` / role model | room subscription is authorised server-side against the caller's role |
+| existing REST services | clients never merge event payloads into state; they re-read the API that owns the data |
+| wallet ledger + order transactions | money and orders stay server-authoritative; no balance or status is ever taken from an event |
 
-### Modified (producers only add a publish call after commit)
+New infrastructure (only what did not exist): a transactional outbox table, a
+catalogue of event names/audiences, a dispatcher with retries and a dead-letter
+state, a room-authorising socket layer, and one sync client per app.
 
-`services/product.service.ts`, `order.service.ts`, `wallet.service.ts`,
-`notification.service.ts`, `announcement.service.ts`,
-`platformFeatureControl.service.ts`, `routes/index.ts`, `index.ts`,
-`socket/index.ts`, `prisma/schema.prisma`, `package.json`.
+## 2. Architecture
 
-Nothing in those services changed its business logic: each hook publishes
-*after* the transaction commits (or inside it, for wallet, so the event and the
-ledger row cannot disagree).
-
----
-
-## 3. Shared models, APIs and features
-
-### 3.1 The one new model
-
-```prisma
-enum RealtimeEventStatus { PENDING FAILED DISPATCHED DEAD }
-
-model RealtimeEvent {
-  id              BigInt   @id @default(autoincrement())   // cursor
-  event_key       String   @unique                          // idempotent publish
-  type            String
-  tenant_id       Int?
-  aggregate_type  String?
-  aggregate_id    String?
-  audience        Json                                      // who may see it
-  payload         Json                                      // sanitised, data-free hints
-  status          RealtimeEventStatus @default(PENDING)
-  attempts        Int      @default(0)
-  next_attempt_at DateTime @default(now())
-  dispatched_at   DateTime?
-  last_error      String?
-  created_at      DateTime @default(now())
-}
+```
+business transaction (product / order / wallet / notification / announcement / feature)
+        │  same DB transaction
+        ▼
+realtime_events  (id, type, audience, tenant_id, aggregate, payload, event_key UNIQUE, attempts…)
+        │  post-commit wake-up (onPostCommit) + 1s poll safety net
+        ▼
+dispatcher  ── sanitise → roomsForAudience() → hub.broadcast()
+        │                                   ├── Socket.IO rooms
+        │                                   └── replay cursor (monotonic id)
+        ▼
+clients (web + mobile)
+   socket → SSE (web) → polling fallback
+   de-duplicate on envelope.id, persist cursor, catch up with GET /realtime/events?since=
+   never trust payload: re-read the owning API
 ```
 
-`id` is the synchronization cursor. `event_key` makes a retried producer
-idempotent instead of duplicated; when an aggregate can change more than once,
-the producer passes a `discriminator` (product `updated_at`, wallet ledger id,
-order `from->to` status) so each state gets its own key.
+Key files:
 
-### 3.2 Event catalogue
+| File | Role |
+| --- | --- |
+| `backend/src/realtime/eventCatalog.ts` | pure catalogue: names, aliases, audiences, rooms, sanitisation |
+| `backend/src/realtime/outbox.service.ts` | `publishRealtime` / `publishRealtimeInTx`, `markDispatched`, cursor helpers |
+| `backend/src/realtime/dispatcher.ts` | claim → broadcast → mark, exponential backoff, dead-letter after 8 attempts |
+| `backend/src/realtime/retryPolicy.ts` | `MAX_ATTEMPTS`, `backoffMs(n) = min(2000·2ⁿ⁻¹, 300000)` |
+| `backend/src/routes/realtime.routes.ts` | `/realtime/health`, `/realtime/events?since=&limit=` (authorised replay) |
+| `backend/src/socket/index.ts` | authenticated handshake, room join, `realtime:subscribe` authorisation |
+| `backend/prisma/migrations/20261022120000_realtime_platform_sync/` | table, enum, indexes, RLS + FORCE |
+| `frontend/src/lib/realtime.ts` | one client: socket → SSE → polling, dedupe, cursor, resync |
+| `frontend/src/store/{realtimeSlice,realtimeMiddleware}.ts` | domain revisions + coalesced refetch |
+| `mobile/src/services/realtime.service.ts` | same contract, AppState-aware (background ↔ foreground) |
+| `backend/scripts/realtime-e2e.mjs` | four-device acceptance run against PostgreSQL |
+
+## 3. Event catalogue (audience and rooms)
 
 | Event | Default audience | Rooms |
 | --- | --- | --- |
 | `product.created` / `.updated` / `.deleted` | public catalogue | `topic:catalog` |
-| `inventory.updated` | public catalogue | `topic:catalog` |
-| `order.created` / `.status_changed` / `.cancelled` | customer + vendor + back office | `user:<id>`, `role:ADMIN`, `role:SUPER_ADMIN` |
+| `inventory.updated` | public catalogue + vendor | `topic:catalog`, `vendor:<id>` |
+| `promotion.updated` | public | `topic:promotions` |
+| `order.created` / `.status_changed` / `.cancelled` | customer + vendor + **back office** | `user:<id>` (both parties), `role:ADMIN`, `role:SUPER_ADMIN` |
 | `payment.confirmed` / `payment.refunded` | owner + admins | `user:<id>`, `role:ADMIN` |
 | `wallet.balance_updated` / `wallet.transaction_created` | owner only | `user:<id>` |
-| `notification.created`, `message.created`, `cart.updated` | owner only | `user:<id>` |
-| `vendor.profile_updated` | public vendors | `topic:vendors` |
-| `announcement.published` | public content | `topic:content` |
-| `settings.updated`, `feature.updated` | public platform | `topic:platform` |
-| `user.role_updated`, `user.suspended` | super admins | `role:SUPER_ADMIN` |
-| `service.listing_created`, `promotion.updated`, `support.updated`, `subscription.updated`, `booking.updated` | as above | topic / role / owner |
+| `notification.created` / `notification.read` | owner only | `user:<id>` |
+| `message.created` | conversation members | `user:<id>` |
+| `announcement.published` | public | `topic:content` |
+| `feature.updated` / `settings.updated` | public | `topic:platform` |
+| `service.listing_created` / `_updated` / `_paused`, `service.profile_updated` | public catalogue | `topic:services`, `topic:catalog` |
+| `booking.created` / `booking.updated` | customer + provider | `user:<id>` (both parties) |
 
-Aliases are accepted for producers that used different names
-(`product.price_changed`, `payment.succeeded`, `order.updated`, …) and are
-normalised to the canonical type before storage.
+Rules enforced in `eventCatalog.ts`:
 
-### 3.3 APIs (mounted at `/api/v1/realtime`, additive)
+- **USER-scope events never fan out to a tenant room.** Only explicitly tenant-scoped
+  events reach `tenant:<id>`; a super admin may inspect a tenant feed explicitly.
+- Order/payment/booking events carry `backOffice: true`, which adds the admin rooms —
+  the back office sees operational events without receiving customer wallet traffic.
+- Payloads are allow-listed per event and sanitised again before broadcast
+  (`password`, `token`, `secret`, `card`, `cvv`, `kyc`, `authorization` never leave the
+  backend; the E2E run asserts this on the wire).
 
-| Endpoint | Auth | Purpose |
+## 4. Client contract (identical on web and mobile)
+
+1. **Connect** with the access token and tenant header; the server joins the caller's
+   own rooms. Extra rooms go through `realtime:subscribe`, which the server validates
+   (`canJoinRoom`) and rejects unauthorised rooms.
+2. **Receive** an envelope `{ id, type, at, aggregateType, aggregateId, payload }`.
+3. **De-duplicate** on `id` (at-least-once delivery: reconnect, replay and retry can
+   all repeat an envelope).
+4. **Persist the cursor** (`localStorage` on web, `AsyncStorage` on mobile) and, on
+   reconnect or app foreground, call `GET /realtime/events?since=<cursor>` to replay
+   everything missed. Replay is authorised per event with the same audience rules.
+5. **Invalidate, never merge**: bump a domain revision, let the existing loader re-hit
+   the authoritative API. `sync.required` (cursor too old / gap) triggers a full
+   refresh of every domain.
+6. **Fallback**: if sockets are blocked, the client polls the replay endpoint; if the
+   API itself is unreachable, screens keep their last data and show their normal error
+   state (no fake state is fabricated offline).
+
+Background handling on mobile uses `AppState` (disconnect while backgrounded, immediate
+catch-up on resume). Order/payment/bookings always carry an **idempotency key**; the
+E2E run proves a retried order returns the original order and creates exactly one row.
+
+## 5. Security model
+
+- Authentication on connect; an invalid token closes the connection.
+- Room authorisation server-side (`canJoinRoom`), including role rooms and tenant rooms.
+- Replay authorisation per event (`canReceiveEvent`) — `GET /realtime/events` never
+  returns another user's private events (verified: the stranger device receives
+  113 public events and zero private ones).
+- Tenant isolation in the database: `realtime_events` is `FORCE ROW LEVEL SECURITY`
+  with the standard `tenant_isolation` policy; platform-global rows are written under
+  the platform identity (`SUPER_ADMIN`), never with a NULL GUC.
+- Payload sanitisation (allow-list + secret scrubbing) and no PII in logs.
+- Clients never trust payloads for authorisation or money: wallet balances come from
+  the ledger, order status from the order API, permissions from the server on every
+  request.
+
+## 6. Conflict handling
+
+- Records are **versioned** (`updated_at`, `revision` in event payloads); the client
+  discards stale envelopes (`id` ≤ cursor) and re-reads the record.
+- **Catalogue writes are last-write-wins** with optimistic concurrency on the record's
+  `updated_at` (E2E: two edits → final price ₦3,600, and a client-supplied wallet
+  balance is ignored — the ledger stays at ₦30,000).
+- **Money and bookings are never last-write-wins**: they run in DB transactions with
+  idempotency keys and ledger rows; a conflict surfaces as a normal API error, never as
+  a silent overwrite.
+
+## 7. Testing and evidence
+
+| Layer | Command | Result |
 | --- | --- | --- |
-| `GET /realtime/events?since=<id>&limit=<n>` | optional | Catch-up replay. The caller only ever sees rows `canReceiveEvent` allows. `meta.latest` is the new cursor, `meta.fullSyncRequired` asks for a full re-read. |
-| `GET /realtime/stream?since=<id>` | optional | Server-Sent Events fallback (one-way) with heartbeat and `retry: 3000`. |
-| `GET /realtime/health` | admin | Outbox depth (`pending`, `failed`, `dead`, `latestEventId`) + dispatcher counters. |
+| Backend unit/integration (catalogue, rooms, sanitisation, dispatcher) | `npx vitest run tests/realtimeSync.test.ts` | **21 passed** |
+| Web client (dedupe, cursor, domains, middleware coercion) | `npx vitest run tests/store/realtimeSync.test.ts` | **13 passed** |
+| Mobile client (same contract, AppState, catch-up) | `npx jest __tests__/realtimeSync.test.ts` | **12 passed** |
+| End-to-end, real PostgreSQL + real sockets | `npm run test:e2e:realtime` | **33 / 33 checks** |
 
-Live delivery uses the existing Socket.IO server:
+Full transcript: [`docs/ops/realtime-acceptance-2026-10-22.md`](../ops/realtime-acceptance-2026-10-22.md).
 
-* server → client event `realtime:event` with
-  `{ id, type, at, aggregateType, aggregateId, payload }`;
-* client → server `realtime:subscribe` / `realtime:unsubscribe` (max 50 rooms
-  per request, every room authorised server-side).
+Acceptance criteria → evidence:
 
-### 3.4 Feature coverage
-
-Catalogue, vendors, carts/orders, payments/wallet, accounts, messages and
-notifications, promotions/announcements, settings/permissions and the
-service/booking/subscription/ticket families all publish. Media changes ride on
-`product.updated` with a `revision` (the updated-at epoch) that clients append
-to image URLs — the file itself is stored by the existing object storage, and
-the event only says "re-fetch this row".
-
----
-
-## 4. Architecture
-
-```
-write (HTTP)                                   read (HTTP)
-   │                                                ▲
-   ├─ BEGIN                                        │  authoritative data
-   │   business row  ────────────────────────────► │
-   │   realtime_events row  (same tx, sanitised)   │
-   └─ COMMIT                                       │
-        │                                          │
-        ▼                                          │
-  dispatcher (1s tick) ── claim PENDING ──► rooms ──┴─► Socket.IO ─► web / mobile
-        │                                    │              └─► replay + dedupe
-        └─ ack (DISPATCHED) / retry (FAILED) / dead-letter (DEAD)
-```
-
-* **Atomic publish.** The event row commits or rolls back with the business
-  write, so a UI never announces a change the server refused.
-* **At-least-once.** A crash between broadcast and ack re-delivers the same
-  `id`; clients de-duplicate, and money is always re-read from the API.
-* **Ordered.** `id` ascending; the cursor doubles as the resume point.
-* **Bounded fan-out.** Only rooms are used, never a global broadcast; a
-  tenant-scoped event never lands in another tenant's room.
-
-### 4.1 Client contract (identical on web and mobile)
-
-1. Connect (socket) and subscribe to `topic:catalog|content|platform` plus your
-   own `user:<id>`, `role:<ROLE>`, `vendor:<id>`, `tenant:<id>`.
-2. On every `realtime:event`: ignore an `id` already seen; advance the cursor;
-   emit an invalidation, never a business value.
-3. On connect/reconnect, tab focus or `AppState` resume: `GET /realtime/events?since=<cursor>`.
-4. If sockets fail, fall back to SSE (web) or polling (mobile); if the replay
-   says `fullSyncRequired`, re-read the bounded lists instead of replaying
-   forever.
-5. Never write money from an event. `wallet.balance_updated` is a hint;
-   `GET /wallet` is the answer.
-
-### 4.2 Why the client stores stay small
-
-An event bumps `state.realtime.revisions[domain]`. The middleware then re-runs
-the thunk the page already uses (`fetchProducts`, `fetchOrders`, `fetchWallet`,
-`fetchNotifications`, `fetchProfile`, …), coalesced per domain (≈1.2–2 s). Pages
-with bespoke loaders call `useRealtimeRevision('vendors', load)`.
-
----
-
-## 5. Migration
-
-```bash
-cd backend
-npx prisma migrate deploy                 # or: npm run db:local:migrate for the embedded dev DB
-npx prisma generate                       # offline sandbox: node scripts/prisma-generate-offline.cjs
-```
-
-`20261022120000_realtime_platform_sync/migration.sql` creates `realtime_events`
-(BIGSERIAL, unique `event_key`, indexes on `status+next_attempt_at`,
-`tenant_id`, `created_at`), enables **and forces** RLS with the standard
-`tenant_isolation` policy, and grants to `wmpc_runtime`.
-
-Rollback is a single, additive `DROP TABLE realtime_events;` — no existing table
-is touched, and the clients degrade to "no live updates" without erroring.
-
----
-
-## 6. Security
-
-| Risk | Control |
-| --- | --- |
-| Reading another account's events | Rooms are authorised on every `realtime:subscribe`; `canReceiveEvent` applies the *same* rules to replay, so guessing a cursor or room yields nothing. |
-| Cross-tenant leakage | `tenant:<id>` is used only for tenant-scoped events; user-scoped events never fan into a tenant room. Super admins may inspect a tenant explicitly. |
-| Role change / suspension | The socket re-resolves the user on connect; the REST layer revalidates permissions per request, and `user.role_updated` makes clients re-read the profile, so a demoted admin loses the UI immediately. |
-| Secrets in payloads | `sanitizeRealtimePayload` deep-strips passwords, tokens, card data, KYC/bank identifiers at every level before the row is written. |
-| Admin actions | `feature.updated` / `settings.updated` are published without admin notes, IPs or actor PII; the existing audit tables remain the record of who did what. |
-| Financial tampering | Events are hints only; no balance, price or status is ever accepted from a payload. Wallet writes stay in the ledger transaction with idempotency keys. |
-
-Verified in the acceptance run: a stranger account receives zero
-`order.*`/`wallet.*` events, and its replay contains only public rows; a
-subscription attempt to `user:<other>` and `role:SUPER_ADMIN` is denied by the
-server.
-
----
-
-## 7. Conflict and idempotency rules
-
-* **Catalogue / inventory** — last write wins at the row level, and each write
-  produces its own event (keyed by revision), so the latest value is the one
-  every device converges on. Two devices editing the same product end at the
-  same price; the run asserts the final value is the last accepted write.
-* **Orders** — a retried checkout with the same `Idempotency-Key` returns the
-  same order and emits no second `order.created` (asserted).
-* **Payments / wallet** — append-only ledger, atomic increments, per-transaction
-  idempotency; an event can never overwrite a balance. A conflicting client
-  value is ignored because the client never sends one.
-* **Order status** — transitions are keyed `${from}->${to}`; a repeated
-  transition is deduplicated, two different transitions both notify.
-
----
-
-## 8. Tests and evidence
-
-```bash
-cd backend  && npx vitest run tests/realtimeSync.test.ts     # 21 passed
-cd frontend && npx vitest run tests/store/realtimeSync.test.ts # 13 passed
-cd mobile   && npx jest __tests__/realtimeSync.test.ts        # 12 passed
-
-# full suites
-cd backend  && npx vitest run            # 2997 passed, 2 pre-existing census failures
-cd frontend && npx vitest run            # 782 passed / 98 files
-cd mobile   && npx jest                  # 135 passed
-
-# end-to-end: real API, real PostgreSQL, four live devices
-cd backend && npm run db:local && npm run db:local:migrate \
-           && npm run db:local:reference && npm run db:seed:demo
-npm run dev:local                        # terminal 2
-node --env-file=.env.local --import tsx scripts/realtime-e2e.mjs
-```
-
-The acceptance script drives the running server over HTTP and Socket.IO and
-prints one line per check. Latest run: **33/33 checks passed**
-(transcript: [`docs/ops/realtime-acceptance-2026-10-22.md`](../ops/realtime-acceptance-2026-10-22.md)), including
-product create/update reaching the phone, vendor stock reaching the web, order
-notification to vendor **and** admin but not to an unrelated customer, wallet
-credit + ledger entry, announcement publication, a Super-Admin feature toggle
-still blocking the feature, offline replay without duplicates, deterministic
-conflict resolution, a retried checkout producing one order, and a drained
-outbox.
-
-### Acceptance criteria → evidence
-
-| # | Criterion | Where it is proven |
+| # | Criterion | Evidence |
 | --- | --- | --- |
-| 1 | Product created by the back office appears on mobile | e2e check 1 (`product.created` on the mobile socket; RBAC note below) |
-| 2 | Price change appears live | e2e check 2 (`product.updated` with the new price + `inventory.updated`) |
-| 3 | Mobile vendor stock change appears on web | e2e check 3 |
-| 4 | New order notifies vendor + admin | e2e check 4 (and negative check for a stranger) |
-| 5 | Payment updates order + wallet everywhere | e2e check 5 (balance event + ledger event + API agreement) |
-| 6 | Announcement on web → mobile notification | e2e check 6 |
-| 7 | Super Admin toggle respected, feature still blocked | e2e check 7 (event on mobile + `state DISABLED` from the API) |
-| 8 | Disconnect/reconnect without duplicates | e2e check 8 + unit dedupe tests (web/mobile/backend) |
-| 9 | Conflicting edits resolved | e2e check 9 + `wallet` conflict assertions |
-| 10 | Unauthorized users get no private events | e2e check 10 (live + replay + room denial) + 9 unit authorization tests |
-| 11 | Changes persist across restarts | e2e check 12 (durable cursor replayed by a fresh client) |
-| 12 | Existing designs intact | No component style, layout or copy changed; the web bridge and the mobile bridge render `null` |
+| 1 | Product added on web → appears on mobile | E2E 1 (`product.created` on `topic:catalog`, no reload) |
+| 2 | Price changed on mobile → web updates | E2E 2–3 (`product.updated` + `inventory.updated`, stock 7) |
+| 3 | Service availability edited on both | Session 40: `service.listing_updated` / `booking.*` events + DB suite |
+| 4 | Order visible identically on web/mobile | E2E 4 + 11 (same order id on both, one row per idempotency key) |
+| 5 | Wallet balance ledger-derived on both | E2E 5 (balance 30,000 from `wallet.transaction_created`, API re-read) |
+| 6 | Disconnect/reconnect catch-up | E2E 8 (2 missed updates replayed from cursor, no duplicates) |
+| 7 | Simultaneous edits: deterministic outcome | E2E 9 (last write cost ₦3,600; wallet value rejected) |
+| 8 | Duplicate/reconnect/delayed message: no duplicates | E2E 8 + 11 (dedupe on `id`, idempotency key) |
+| 9 | No cross-user access | E2E 4, 5, 10 (stranger: 0 private events; unauthorised room denied) |
+| 10 | Authorisation on every subscription | `canJoinRoom` unit tests + E2E 10 |
+| 11 | Private events never leak | `canReceiveEvent` replay tests + E2E 10 |
+| 12 | No secrets/PII in events | 6 sanitisation unit tests + E2E 1 assertion |
 
----
+## 8. Deployment
 
-## 9. Known limitations and exclusions
+1. Apply migration `20261022120000_realtime_platform_sync` (creates the table, indexes,
+   RLS policy and FORCE). It is additive; no existing table changes.
+2. Deploy the backend. The dispatcher starts with the process
+   (`[realtime] dispatcher started (every 1000ms)`); a single instance is sufficient,
+   and `claimPending` uses `FOR UPDATE SKIP LOCKED` so multiple instances are safe.
+3. Deploy web and mobile clients. They degrade gracefully when the socket layer is
+   unavailable (SSE → polling → last-known data plus the normal error state).
+4. Optional: a Redis adapter for multi-node fan-out; the outbox and cursor remain the
+   source of truth either way.
+5. Verify on staging: `npm run test:e2e:realtime` plus the monitoring queries in the
+   runbook.
 
-* **RBAC reality check.** The seeded `ADMIN` role has `products:read/update/delete`
-  but **not** `products:create`, and `product.service.updateProduct` enforces
-  `product.vendor_id === actor`. The acceptance run therefore exercises the
-  catalogue write through the owning vendor account (the same event path the
-  admin console uses once the permission is granted). Granting
-  `products:create` to `ADMIN` is a policy decision, not a code change — the
-  sync path is identical either way.
-* **Excluded by design.** Presence/typing indicators, voice/video signalling
-  (already handled by the existing chat/WebRTC layer), granular field-level
-  sync (the wire format is row-level invalidation), and offline *write* queues
-  for commerce actions — writes still require the server; only the notification
-  path is queued. Deliberate: a queued order without a round-trip would break
-  the price/stock/idempotency guarantees.
-* **Retention.** `realtime_events` is append-only today. A retention job
-  (drop `DISPATCHED` rows older than N days, keep the max id as the floor) is
-  specified in the runbook but not implemented, because the replay endpoint is
-  already capped (500 rows) and clients fall back to a full re-read.
-* **SSE token handling.** The web fallback uses `fetch` + `ReadableStream`
-  rather than `EventSource` so the bearer token never appears in a URL.
-* **Pre-existing issues found, not introduced:** two census pins in
-  `tests/tenantIsolationTenantContextAdoption.test.ts` are stale at `HEAD`
-  (1046 vs 1045 spans; 5 vs 6 `authUserWriteContext` hits) — verified against
-  `git archive HEAD`, left untouched rather than silently re-pinned. `GET /wallet`
-  returns 500/P2002 when a wallet row exists with a different tenant than the
-  request (demo fixture only) — logged for the wallet owner.
+## 9. Monitoring, retries and rollback
 
----
+See [`docs/ops/realtime-runbook.md`](../ops/realtime-runbook.md): outbox pending/dead
+counts, dispatcher duration, delivery failures, reconnect rate, replay volume, plus the
+exact SQL to inspect or re-drive a stuck event.
 
-## 10. Deployment, monitoring, rollback
+Rollback: stop the dispatcher (feature flag or process), drop the `realtime_events`
+table and the clients fall back to normal request/response. No business table was
+modified, so commerce, wallet and bookings are unaffected.
 
-See [`docs/ops/realtime-runbook.md`](../ops/realtime-runbook.md) for the
-step-by-step procedure, dashboards, alert thresholds, rollback and recovery.
+## 10. Known limitations
 
-Short version:
-
-1. Deploy the backend first (migration is additive; the dispatcher starts only
-   when `NODE_ENV !== 'test'`).
-2. Deploy web and mobile (both tolerate a missing backend: they simply show
-   static data and retry).
-3. Watch `GET /realtime/health`: `outbox.pending` should stay near zero,
-   `outbox.dead` must stay zero, `dispatcher.failed` flat.
-4. Rollback = disable the client bridge (feature flag / redeploy previous
-   bundle), then drop the table; nothing else depends on it.
-
-**Staging verification is required before production**, per the project rule;
-the acceptance script above is the staging gate.
+- Web uses SSE as the second transport and **polling** as the third; there is no
+  service-worker push. Mobile uses socket + polling on foreground resume.
+- No multi-node Redis adapter is installed by default (single-node fan-out is
+  verified; the outbox is already safe for horizontal scaling).
+- Presence/typing indicators are out of scope.
+- Replay is capped (`limit` ≤ 500 envelopes); a client far behind receives
+  `sync.required` and performs a full refresh instead of replaying thousands of rows.

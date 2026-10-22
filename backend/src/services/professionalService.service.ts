@@ -711,6 +711,39 @@ export async function indexServiceListing(productId: number): Promise<{ indexed:
   return { indexed: true };
 }
 
+/**
+ * The caller's own service listings — including drafts and paused rows.
+ * Public search only ever sees ACTIVE products; providers must still be able to
+ * find and reactivate what they paused.
+ */
+export async function listMyServiceListings(userId: number) {
+  const rows = await withFreshTenantContext(searchPlatformContext(), (dbtx) => dbtx.product.findMany({
+    where: { vendor_id: userId, product_type: 'SERVICE' },
+    include: { service_extension: true, category: { select: { id: true, name: true, slug: true } } },
+    orderBy: { created_at: 'desc' },
+    take: 100,
+  }));
+  return rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    headline: row.service_extension?.headline ?? row.name,
+    description: row.description,
+    price: Number(row.price),
+    currency: row.currency,
+    pricingUnit: row.service_extension?.pricing_unit ?? 'PROJECT',
+    deliveryMode: row.service_extension?.delivery_mode ?? 'REMOTE',
+    durationMinutes: row.service_extension?.duration_minutes ?? 60,
+    serviceCategory: row.tags.find((tag) => isServiceCategory(tag)) ?? null,
+    category: row.category ? { id: row.category.id, name: row.category.name } : null,
+    status: row.status,
+    nextAvailable: nextAvailableDate(scheduleFrom(row.service_extension?.availability)),
+    bookings: 0,
+    url: `/services/listings/${row.id}`,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  }));
+}
+
 /** Rebuild the search index for every published service listing (ops command). */
 export async function reindexServiceListings(): Promise<{ indexed: number; failed: number }> {
   const rows = await withFreshTenantContext(searchPlatformContext(), (dbtx) => dbtx.product.findMany({

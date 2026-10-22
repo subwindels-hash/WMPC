@@ -8642,6 +8642,12 @@ public final class WmpcOperations
         return client.request("POST", "/api/v1/professional-services/listings/{id}/book", WmpcClient.of("id", id), Map.of(), body);
     }
 
+    /** GET /api/v1/professional-services/my-listings · operationId: professionalService_myListings · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object professionalService_myListings()
+    {
+        return client.request("GET", "/api/v1/professional-services/my-listings", Map.of(), Map.of(), null);
+    }
+
     /** GET /api/v1/professional-services/profile · operationId: professionalService_getMyProfile · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object professionalService_getMyProfile()
     {

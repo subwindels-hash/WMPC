@@ -78,6 +78,13 @@ export async function getProfile(req: Request, res: Response, next: NextFunction
   } catch (error) { next(error); }
 }
 
+export async function myListings(req: Request, res: Response, next: NextFunction) {
+  try {
+    const user = actor(req);
+    successResponse(res, await service.listMyServiceListings(user.userId));
+  } catch (error) { next(error); }
+}
+
 export async function getMyProfile(req: Request, res: Response, next: NextFunction) {
   try {
     const user = actor(req);

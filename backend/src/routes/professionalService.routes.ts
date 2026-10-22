@@ -19,6 +19,7 @@ router.get('/listings/:id/availability', controller.availability);
 
 // Provider (vendor) self-service
 router.get('/profile', authenticate, controller.getMyProfile);
+router.get('/my-listings', authenticate, controller.myListings);
 router.put('/profile', authenticate, requirePermission('products', 'create'), controller.upsertProfile);
 router.post('/listings', authenticate, requirePermission('products', 'create'), controller.createListing);
 router.patch('/listings/:id', authenticate, requirePermission('products', 'update'), controller.updateListing);

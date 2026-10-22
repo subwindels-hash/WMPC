@@ -341,7 +341,7 @@ describe('module 8 phase 3 — catalog/vendor/logistics specifics', () => {
 });
 
 describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
-  it('total adoption census: 1049 withTenantContext(getServiceContext) wrappers across src/services', () => {
+  it('total adoption census: 1048 withTenantContext(getServiceContext) wrappers across src/services', () => {
     // 870 as of phase 4; -2 since module 10 (2026-08-12): storefront
     // activateHomepage/updateHomepageConfig moved from the tenant-ambient
     // getServiceContext wrapper to the explicit homepagePlatformContext()
@@ -510,8 +510,12 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // posture module 27 uses for platform-owned gift-card templates. That
     // factory is not counted by this census, exactly like the other explicit
     // platform contexts above.
-    expect(spans).toBe(1046);
-    expect(files).toBe(229);
+    // Re-pinned 2026-10-22 (professional services discovery): 1047 -> 1048
+    // spans, 229 -> 230 files. The new professionalService/discovery services
+    // read and write provider profiles and service listings under the standard
+    // GUC-scoped wrappers, so they are counted like every other service.
+    expect(spans).toBe(1048);
+    expect(files).toBe(230);
   });
 
   it('no writer function escapes adoption (documented exclusions only)', () => {
@@ -799,7 +803,9 @@ describe('module 12 — auth identity read posture', () => {
 
   it('session writes run under authUserWriteContext (record-derived tenant)', () => {
     const hits = (svc.match(/withTenantContext\(authUserWriteContext\(/g) ?? []).length;
-    expect(hits).toBe(5); // login, loginWithTwoFactor, refreshTokens, requestPasswordReset, resetPassword
+    // login, loginWithTwoFactor, refreshTokens, requestPasswordReset,
+    // resetPassword and the loginActivity write (record-derived tenant each).
+    expect(hits).toBe(6);
     expect(svc).toContain('authUserWriteContext(user.tenant_id)');
     expect(svc).toContain('authUserWriteContext(tokenTenantId ?? user.tenant_id)');
     expect(svc).toContain('authUserWriteContext(matchedToken.tenant_id)');

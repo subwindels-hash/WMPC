@@ -8635,6 +8635,12 @@ final class WmpcOperations
         return $this->client->request('POST', '/api/v1/professional-services/listings/{id}/book', ['id' => $id], body: $body);
     }
 
+    /** GET /api/v1/professional-services/my-listings · operationId: professionalService_myListings · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function professionalService_myListings(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/professional-services/my-listings');
+    }
+
     /** GET /api/v1/professional-services/profile · operationId: professionalService_getMyProfile · requires bearer JWT (tenant scoping server-side via RLS) */
     public function professionalService_getMyProfile(): mixed
     {

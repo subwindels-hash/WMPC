@@ -78,6 +78,8 @@ With the seeded providers:
 | Filters incl. worldwide country/state/city | search schema + discovery filters | DB test 2 (Abuja vs Lagos) |
 | Sorting relevance/rating/price/distance/availability | `rankDiscovery`, `sort=distance|availability` | unit tests |
 | Vendor profiles, credentials, portfolio, booking action | `/services/providers/:id`, `/services/listings/:id`, mobile screens | manual smoke |
+| Vendor authoring (listing/description/category) | `/dashboard/vendor/services` → `POST/PUT/PATCH /professional-services/*` | API + UI |
+| Live-refresh of results | `wmpc:realtime` listener in `ProductCatalog` / listing page | realtime E2E (33/33) |
 | Existing URLs/design preserved | additive query params only; product grid untouched | web 782/782, catalog tests |
 | AI entry point without replacing search | `PlatformAssistantPanel`, mobile `AssistantScreen` | manual smoke |
 | READ/RECOMMEND/PREPARE/EXECUTE/ESCALATE | `aiAgentRuntime.service.ts`, `assistantPermissions` | 25 policy tests |
@@ -110,7 +112,9 @@ generated artifacts (`docs/windels-platform.openapi.yaml`, `.graphql`, `sdk/`, `
 
 Web — new: `src/app/services/listings/[id]/page.tsx`,
 `src/app/services/providers/[userId]/page.tsx`,
-`src/components/search/PlatformAssistantPanel.tsx`. Modified:
+`src/components/search/PlatformAssistantPanel.tsx`,
+`src/app/dashboard/vendor/services/page.tsx` (provider profile + listing authoring).
+Modified:
 `src/components/marketplace/ProductCatalog.tsx`,
 `src/components/marketplace/catalogQuery.ts`, `src/app/search/page.tsx`,
 `src/components/search/SearchBar.tsx`.
