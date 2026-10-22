@@ -581,18 +581,6 @@ export function HomeFooter({
     },
   ];
 
-  const socials: {
-    icon: keyof typeof Ionicons.glyphMap;
-    label: string;
-    href: string;
-  }[] = [
-    { icon: "logo-facebook", label: "Facebook", href: "/about" },
-    { icon: "logo-instagram", label: "Instagram", href: "/about" },
-    { icon: "logo-twitter", label: "X", href: "/about" },
-    { icon: "logo-youtube", label: "YouTube", href: "/about" },
-    { icon: "logo-tiktok", label: "TikTok", href: "/about" },
-  ];
-
   const directory: { label: string; subtitle: string; href: string }[] = [
     { label: "WMPC Live", subtitle: "Shop the stream", href: "/live" },
     { label: "Auctions", subtitle: "Bid & win", href: "/auctions" },
@@ -677,33 +665,6 @@ export function HomeFooter({
           </View>
         </View>
 
-        {/* Social */}
-        <View style={styles.footerSocialRow}>
-          <Text style={styles.footerSectionLabel}>Follow WMPC</Text>
-          <View style={styles.footerSocialIcons}>
-            {socials.map((item) => (
-              <Pressable
-                key={item.label}
-                onPress={() => onOpen(item.href)}
-                accessibilityRole="link"
-                accessibilityLabel={item.label}
-                hitSlop={6}
-                style={({ pressed }) => [styles.footerSocialBtn, pressed && { opacity: 0.8 }]}
-              >
-                <Ionicons name={item.icon} size={16} color="#ffffff" />
-              </Pressable>
-            ))}
-            <Pressable
-              onPress={() => onOpen("/contact")}
-              accessibilityRole="button"
-              accessibilityLabel="Contact support"
-              hitSlop={6}
-              style={({ pressed }) => [styles.footerSocialBtnLight, pressed && { opacity: 0.85 }]}
-            >
-              <Ionicons name="mail-outline" size={15} color={colors.chrome[900]} />
-            </Pressable>
-          </View>
-        </View>
       </View>
 
       {/* Band 3 · 4-column links + payments */}
