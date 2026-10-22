@@ -17,16 +17,16 @@ function tablesIn(sql: string, regex: RegExp): string[] {
 describe('FORCE-RLS cutover artifacts (phase 5b + phase 6)', () => {
   const { enabled, forced, candidates } = census();
 
-  it('census matches reality: 719 tenant-bound tables, 47 already FORCE, 672 candidates', () => {
+  it('census matches reality: 720 tenant-bound tables, 48 already FORCE, 672 candidates', () => {
     // + 3 builder-phase-2 tables (media library, experiments, variants)
     // + 2 marketplace-applause tables (applause_counters, content_applause)
     // + 5 auction-module tables and 11 gift-card trading/payout tables,
     //   already FORCEd by their own additive migrations; candidates unchanged.
     // Realtime outbox + durable event-ticket cleanup are also FORCEd by
     // their own additive migrations, so the ENABLE-only candidate count stays flat.
-    expect(enabled.size).toBe(719);
-    expect(forced.size).toBe(47);
-    expect(candidates.length).toBe(672); // 719 enabled - 47 FORCE
+    expect(enabled.size).toBe(720);
+    expect(forced.size).toBe(48);
+    expect(candidates.length).toBe(672); // 720 enabled - 48 FORCE
   });
 
   it('covers every ENABLE-only candidate exactly once in the cutover script', () => {

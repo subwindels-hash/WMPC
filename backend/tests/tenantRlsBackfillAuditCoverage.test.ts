@@ -44,6 +44,8 @@ const NAMED_AUDIT_FILES = [
   'tenant-rls-auction-backfill-audit.sql',
   // Session 38 — third-party gift-card trading, bank beneficiaries and withdrawals
   'tenant-rls-gift-card-trading-backfill-audit.sql',
+  // Session 40 — professional services discovery (provider profiles)
+  'tenant-rls-professional-services-backfill-audit.sql',
   // Durable event-ticket retention schedules and cleanup outcomes
   'tenant-rls-event-ticket-cleanup-backfill-audit.sql',
   // Realtime outbox rows (the 2026-10-22 additive migration)

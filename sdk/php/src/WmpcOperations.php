@@ -1117,6 +1117,54 @@ final class WmpcOperations
         return $this->client->request('POST', '/api/v1/ai-workforce/tasks/{id}/summarize', ['id' => $id], body: $body);
     }
 
+    /** GET /api/v1/ai/assistant/health · operationId: aiAssistant_health · public endpoint (no bearer token required) */
+    public function aiAssistant_health(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/ai/assistant/health');
+    }
+
+    /** DELETE /api/v1/ai/assistant/history · operationId: aiAssistant_clearHistory · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function aiAssistant_clearHistory(): mixed
+    {
+        return $this->client->request('DELETE', '/api/v1/ai/assistant/history');
+    }
+
+    /** POST /api/v1/ai/assistant/public/turn · operationId: aiAssistant_publicTurn · public endpoint (no bearer token required) */
+    public function aiAssistant_publicTurn(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/ai/assistant/public/turn', body: $body);
+    }
+
+    /** POST /api/v1/ai/assistant/retention/purge · operationId: aiAssistant_retentionPurge · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function aiAssistant_retentionPurge(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/ai/assistant/retention/purge', body: $body);
+    }
+
+    /** GET /api/v1/ai/assistant/sessions · operationId: aiAssistant_sessions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function aiAssistant_sessions(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/ai/assistant/sessions');
+    }
+
+    /** GET /api/v1/ai/assistant/sessions/{id} · operationId: aiAssistant_sessionHistory · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function aiAssistant_sessionHistory(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/ai/assistant/sessions/{id}', ['id' => $id]);
+    }
+
+    /** POST /api/v1/ai/assistant/sessions/{id}/messages/{messageId}/confirm · operationId: aiAssistant_confirm · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function aiAssistant_confirm(string $id, string $messageId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/ai/assistant/sessions/{id}/messages/{messageId}/confirm', ['id' => $id, 'messageId' => $messageId], body: $body);
+    }
+
+    /** POST /api/v1/ai/assistant/turn · operationId: aiAssistant_turn · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function aiAssistant_turn(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/ai/assistant/turn', body: $body);
+    }
+
     /** GET /api/v1/aml-monitoring · operationId: amlTransactionMonitoring_get_ · requires bearer JWT (tenant scoping server-side via RLS) */
     public function amlTransactionMonitoring_get_(): mixed
     {
@@ -8567,6 +8615,72 @@ final class WmpcOperations
     public function product_uploadProductMedia(array $body): mixed
     {
         return $this->client->request('POST', '/api/v1/products/media-upload', body: $body);
+    }
+
+    /** GET /api/v1/professional-services/bookings · operationId: professionalService_bookings · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function professionalService_bookings(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/professional-services/bookings');
+    }
+
+    /** POST /api/v1/professional-services/listings · operationId: professionalService_createListing · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function professionalService_createListing(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/professional-services/listings', body: $body);
+    }
+
+    /** GET /api/v1/professional-services/listings/{id} · operationId: professionalService_getListing · public endpoint (no bearer token required) */
+    public function professionalService_getListing(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/professional-services/listings/{id}', ['id' => $id]);
+    }
+
+    /** PATCH /api/v1/professional-services/listings/{id} · operationId: professionalService_updateListing · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function professionalService_updateListing(string $id, array $body): mixed
+    {
+        return $this->client->request('PATCH', '/api/v1/professional-services/listings/{id}', ['id' => $id], body: $body);
+    }
+
+    /** GET /api/v1/professional-services/listings/{id}/availability · operationId: professionalService_availability · public endpoint (no bearer token required) */
+    public function professionalService_availability(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/professional-services/listings/{id}/availability', ['id' => $id]);
+    }
+
+    /** POST /api/v1/professional-services/listings/{id}/book · operationId: professionalService_book · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function professionalService_book(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/professional-services/listings/{id}/book', ['id' => $id], body: $body);
+    }
+
+    /** GET /api/v1/professional-services/my-listings · operationId: professionalService_myListings · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function professionalService_myListings(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/professional-services/my-listings');
+    }
+
+    /** GET /api/v1/professional-services/profile · operationId: professionalService_getMyProfile · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function professionalService_getMyProfile(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/professional-services/profile');
+    }
+
+    /** PUT /api/v1/professional-services/profile · operationId: professionalService_upsertProfile · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function professionalService_upsertProfile(array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/professional-services/profile', body: $body);
+    }
+
+    /** GET /api/v1/professional-services/profiles/{userId} · operationId: professionalService_getProfile · public endpoint (no bearer token required) */
+    public function professionalService_getProfile(string $userId): mixed
+    {
+        return $this->client->request('GET', '/api/v1/professional-services/profiles/{userId}', ['userId' => $userId]);
+    }
+
+    /** POST /api/v1/professional-services/reindex · operationId: professionalService_reindex · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function professionalService_reindex(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/professional-services/reindex', body: $body);
     }
 
     /** GET /api/v1/promotions · operationId: promotion_listPromotions · requires bearer JWT (tenant scoping server-side via RLS) */

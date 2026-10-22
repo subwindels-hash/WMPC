@@ -4,6 +4,7 @@ erDiagram
     PERMISSION ||--|| ROLE : "role"
     USER ||--|| ROLE : "role"
     USER ||--o| VENDORPROFILE : "vendor_profile"
+    USER ||--o| PROFESSIONALSERVICEPROFILE : "professional_service_profile"
     USER ||--o{ REFRESHTOKEN : "refresh_tokens"
     USER ||--o{ PASSWORDRESETTOKEN : "password_resets"
     USER ||--o{ LOGINACTIVITY : "login_activities"
@@ -378,6 +379,7 @@ erDiagram
     PRODUCTVARIATION ||--|| PRODUCT : "product"
     PRODUCTVARIATION ||--o{ PRODUCTVARIATIONOPTION : "options"
     PRODUCTATTRIBUTE ||--|| PRODUCT : "product"
+    PROFESSIONALSERVICEPROFILE ||--|| USER : "user"
     SERVICEPRODUCT ||--|| PRODUCT : "product"
     COURSEPRODUCT ||--|| PRODUCT : "product"
     BOOKINGPRODUCT ||--|| PRODUCT : "product"
@@ -2694,12 +2696,65 @@ erDiagram
         Boolean is_filterable
         DateTime created_at
     }
+    PROFESSIONALSERVICEPROFILE {
+        Int id
+        Int tenant_id
+        Int user_id
+        String display_name
+        String headline
+        String bio
+        String categories[]
+        String skills[]
+        String languages[]
+        Int years_experience
+        Decimal hourly_rate
+        String currency
+        ProviderKind provider_kind
+        ServiceDeliveryMode delivery_modes[]
+        Int country_id
+        Int state_id
+        Int city_id
+        String country_name
+        String state_name
+        String city_name
+        Int service_radius_km
+        Json credentials
+        Json portfolio
+        Json availability
+        Int response_time_hours
+        Boolean is_verified
+        String verification_status
+        Decimal rating_average
+        Int rating_count
+        Int completed_jobs
+        ProfessionalServiceStatus status
+        DateTime created_at
+        DateTime updated_at
+    }
     SERVICEPRODUCT {
         Int id
         Int tenant_id
         Int product_id
         Json intake_form
         Json milestones
+        String headline
+        String skills[]
+        String languages[]
+        ServicePricingUnit pricing_unit
+        ServiceDeliveryMode delivery_mode
+        Int duration_minutes
+        Int country_id
+        Int state_id
+        Int city_id
+        String country_name
+        String state_name
+        String city_name
+        Int service_radius_km
+        Json availability
+        Json credentials
+        Json portfolio
+        String contact_action
+        Int booking_horizon_days
         DateTime created_at
     }
     COURSEPRODUCT {

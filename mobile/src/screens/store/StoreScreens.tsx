@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   FlatList,
   Image,
@@ -33,6 +33,7 @@ import {
   listVendorProducts,
 } from "../../services/catalog.service";
 import { startVendorConversation } from "../../services/account.service";
+import { ScreenFooter } from "../../components/footer/ScreenFooter";
 import { initials } from "../../theme/format";
 import {
   colors,
@@ -52,6 +53,7 @@ type VendorStoreProps = NativeStackScreenProps<
 
 export function StoreListScreen({ navigation }: StoreListProps) {
   const [query, setQuery] = useState("");
+  const listRef = useRef<FlatList<{ id: number; name: string; productCount: number }>>(null);
   const { data, loading, error, reload, refreshing, refresh } = useAsync(
     getVendorDirectory,
     [],
@@ -86,6 +88,7 @@ export function StoreListScreen({ navigation }: StoreListProps) {
         />
       ) : (
         <FlatList
+          ref={listRef}
           data={vendors}
           keyExtractor={(item) => String(item.id)}
           contentContainerStyle={{
@@ -148,6 +151,15 @@ export function StoreListScreen({ navigation }: StoreListProps) {
               }
             />
           }
+          ListFooterComponent={
+            <ScreenFooter
+              navigation={navigation}
+              onBackToTop={() =>
+                listRef.current?.scrollToOffset({ offset: 0, animated: true })
+              }
+              style={{ marginHorizontal: -spacing.lg, marginTop: spacing.md }}
+            />
+          }
         />
       )}
     </Screen>
@@ -156,6 +168,7 @@ export function StoreListScreen({ navigation }: StoreListProps) {
 
 export function VendorStoreScreen({ navigation, route }: VendorStoreProps) {
   const { id } = route.params;
+  const scrollRef = useRef<ScrollView>(null);
   const guard = useAuthGuard();
   const toast = useToast();
   const [tab, setTab] = useState<"products" | "about">("products");
@@ -199,7 +212,7 @@ export function VendorStoreScreen({ navigation, route }: VendorStoreProps) {
         subtitle="Vendor store"
         onBack={navigation.canGoBack() ? () => navigation.goBack() : undefined}
       />
-      <ScrollView contentContainerStyle={{ paddingBottom: 60 }}>
+      <ScrollView ref={scrollRef} contentContainerStyle={{ paddingBottom: 60 }}>
         <View style={styles.cover}>
           {profile.data?.cover_url ? (
             <Image
@@ -367,6 +380,12 @@ export function VendorStoreScreen({ navigation, route }: VendorStoreProps) {
             />
           </View>
         )}
+
+        <ScreenFooter
+          navigation={navigation}
+          onBackToTop={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}
+          style={{ marginTop: spacing.md }}
+        />
       </ScrollView>
     </Screen>
   );

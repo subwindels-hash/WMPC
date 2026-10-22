@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Ionicons } from "@expo/vector-icons";
@@ -15,6 +15,7 @@ import { categoryIcon } from "../../components/catalog/CategoryStrip";
 import { ErrorState, EmptyState } from "../../components/ui/EmptyState";
 import { ListSkeleton } from "../../components/ui/Loading";
 import { RefreshScrollView } from "../../components/ui/Layout";
+import { ScreenFooter } from "../../components/footer/ScreenFooter";
 import { useAsync } from "../../hooks/useAsync";
 import { listCategories } from "../../services/catalog.service";
 import { colors, radius, spacing, typography } from "../../theme/tokens";
@@ -58,6 +59,7 @@ const DEPARTMENTS = [
 
 export function CategoriesScreen({ navigation }: Props) {
   const [query, setQuery] = useState("");
+  const scrollRef = useRef<React.ElementRef<typeof RefreshScrollView>>(null);
   const { data, loading, refreshing, error, refresh, reload } = useAsync(
     listCategories,
     [],
@@ -113,6 +115,7 @@ export function CategoriesScreen({ navigation }: Props) {
         />
       ) : (
         <RefreshScrollView
+          ref={scrollRef}
           refreshing={refreshing}
           onRefresh={refresh}
           contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}
@@ -204,6 +207,12 @@ export function CategoriesScreen({ navigation }: Props) {
               </View>
             )}
           </View>
+
+          <ScreenFooter
+            navigation={navigation}
+            onBackToTop={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}
+            style={{ marginHorizontal: -spacing.lg, marginTop: spacing.sm }}
+          />
         </RefreshScrollView>
       )}
     </Screen>

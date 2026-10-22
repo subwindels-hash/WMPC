@@ -256,6 +256,18 @@ CREATE TYPE "AgentStatus" AS ENUM ('SPAWNED', 'ACTIVE', 'RETIRED');
 -- Enum: ThreatFeedStatus
 CREATE TYPE "ThreatFeedStatus" AS ENUM ('ACTIVE', 'PAUSED', 'ERROR');
 
+-- Enum: ServicePricingUnit
+CREATE TYPE "ServicePricingUnit" AS ENUM ('HOUR', 'DAY', 'WEEK', 'PROJECT', 'SESSION');
+
+-- Enum: ServiceDeliveryMode
+CREATE TYPE "ServiceDeliveryMode" AS ENUM ('REMOTE', 'ONSITE', 'HYBRID');
+
+-- Enum: ProviderKind
+CREATE TYPE "ProviderKind" AS ENUM ('FREELANCER', 'BUSINESS', 'AGENCY');
+
+-- Enum: ProfessionalServiceStatus
+CREATE TYPE "ProfessionalServiceStatus" AS ENUM ('DRAFT', 'ACTIVE', 'PAUSED', 'SUSPENDED');
+
 -- Enum: WorkflowTrigger
 CREATE TYPE "WorkflowTrigger" AS ENUM ('ORDER_CREATED', 'ORDER_PAID', 'ORDER_DELIVERED', 'PRODUCT_CREATED', 'USER_REGISTERED', 'FRAUD_DETECTED', 'MANUAL', 'SCHEDULED');
 
@@ -2747,6 +2759,44 @@ CREATE TABLE "product_attributes" (
   CONSTRAINT "product_attributes_pkey" PRIMARY KEY ("id")
 );
 
+-- Table: ProfessionalServiceProfile
+CREATE TABLE "professional_service_profiles" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "user_id" INTEGER NOT NULL,
+  "display_name" TEXT NOT NULL,
+  "headline" TEXT NOT NULL,
+  "bio" TEXT,
+  "categories" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+  "skills" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+  "languages" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+  "years_experience" INTEGER NOT NULL DEFAULT 0,
+  "hourly_rate" DECIMAL(12, 2),
+  "currency" CHAR(3) NOT NULL DEFAULT 'NGN',
+  "provider_kind" "ProviderKind" NOT NULL DEFAULT 'FREELANCER',
+  "delivery_modes" "ServiceDeliveryMode"[] NOT NULL DEFAULT ARRAY['REMOTE']::"ServiceDeliveryMode"[],
+  "country_id" INTEGER,
+  "state_id" INTEGER,
+  "city_id" INTEGER,
+  "country_name" TEXT,
+  "state_name" TEXT,
+  "city_name" TEXT,
+  "service_radius_km" INTEGER NOT NULL DEFAULT 0,
+  "credentials" JSONB NOT NULL DEFAULT '[]',
+  "portfolio" JSONB NOT NULL DEFAULT '[]',
+  "availability" JSONB NOT NULL DEFAULT '{}',
+  "response_time_hours" INTEGER NOT NULL DEFAULT 24,
+  "is_verified" BOOLEAN NOT NULL DEFAULT false,
+  "verification_status" TEXT NOT NULL DEFAULT 'UNVERIFIED',
+  "rating_average" DECIMAL(3, 2) NOT NULL DEFAULT 0,
+  "rating_count" INTEGER NOT NULL DEFAULT 0,
+  "completed_jobs" INTEGER NOT NULL DEFAULT 0,
+  "status" "ProfessionalServiceStatus" NOT NULL DEFAULT 'ACTIVE',
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "professional_service_profiles_pkey" PRIMARY KEY ("id")
+);
+
 -- Table: ServiceProduct
 CREATE TABLE "service_products" (
   "id" SERIAL NOT NULL,
@@ -2754,6 +2804,24 @@ CREATE TABLE "service_products" (
   "product_id" INTEGER NOT NULL,
   "intake_form" JSONB NOT NULL DEFAULT '{}',
   "milestones" JSONB NOT NULL DEFAULT '[]',
+  "headline" TEXT,
+  "skills" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+  "languages" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+  "pricing_unit" "ServicePricingUnit" NOT NULL DEFAULT 'PROJECT',
+  "delivery_mode" "ServiceDeliveryMode" NOT NULL DEFAULT 'REMOTE',
+  "duration_minutes" INTEGER NOT NULL DEFAULT 60,
+  "country_id" INTEGER,
+  "state_id" INTEGER,
+  "city_id" INTEGER,
+  "country_name" TEXT,
+  "state_name" TEXT,
+  "city_name" TEXT,
+  "service_radius_km" INTEGER NOT NULL DEFAULT 0,
+  "availability" JSONB NOT NULL DEFAULT '{}',
+  "credentials" JSONB NOT NULL DEFAULT '[]',
+  "portfolio" JSONB NOT NULL DEFAULT '[]',
+  "contact_action" TEXT NOT NULL DEFAULT 'MESSAGE',
+  "booking_horizon_days" INTEGER NOT NULL DEFAULT 30,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "service_products_pkey" PRIMARY KEY ("id")
 );
@@ -12377,9 +12445,23 @@ CREATE INDEX "product_attributes_name_is_filterable_idx" ON "product_attributes"
 
 CREATE INDEX "product_attributes_tenant_id_idx" ON "product_attributes" ("tenant_id");
 
+CREATE UNIQUE INDEX "professional_service_profiles_user_id_key" ON "professional_service_profiles" ("user_id");
+
+CREATE INDEX "professional_service_profiles_tenant_id_idx" ON "professional_service_profiles" ("tenant_id");
+
+CREATE INDEX "professional_service_profiles_status_is_verified_idx" ON "professional_service_profiles" ("status", "is_verified");
+
+CREATE INDEX "professional_service_profiles_city_name_idx" ON "professional_service_profiles" ("city_name");
+
+CREATE INDEX "professional_service_profiles_provider_kind_idx" ON "professional_service_profiles" ("provider_kind");
+
 CREATE UNIQUE INDEX "service_products_product_id_key" ON "service_products" ("product_id");
 
 CREATE INDEX "service_products_tenant_id_idx" ON "service_products" ("tenant_id");
+
+CREATE INDEX "service_products_city_name_idx" ON "service_products" ("city_name");
+
+CREATE INDEX "service_products_pricing_unit_idx" ON "service_products" ("pricing_unit");
 
 CREATE UNIQUE INDEX "course_products_product_id_key" ON "course_products" ("product_id");
 
@@ -15542,6 +15624,8 @@ ALTER TABLE "product_region_pricing" ADD CONSTRAINT "product_region_pricing_city
 ALTER TABLE "product_variations" ADD CONSTRAINT "product_variations_product_id_fkey" FOREIGN KEY ("product_id") REFERENCES "products" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "product_attributes" ADD CONSTRAINT "product_attributes_product_id_fkey" FOREIGN KEY ("product_id") REFERENCES "products" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "professional_service_profiles" ADD CONSTRAINT "professional_service_profiles_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "service_products" ADD CONSTRAINT "service_products_product_id_fkey" FOREIGN KEY ("product_id") REFERENCES "products" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 

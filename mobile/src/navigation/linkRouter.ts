@@ -61,6 +61,8 @@ export function openPath(
     return nav.navigate("VendorStore", { id: Number(storeMatch[1]) });
   if (clean === "/store") return nav.navigate("StoreList");
   if (clean === "/cart") return nav.navigate("Cart");
+  if (clean === "/location") return nav.navigate("Location");
+  if (clean === "/settings") return nav.navigate("Settings");
   if (clean === "/checkout") return nav.navigate("Checkout");
   if (clean === "/orders") return nav.navigate("Orders");
   const orderMatch = clean.match(/^\/orders\/(\d+)$/);
@@ -76,6 +78,10 @@ export function openPath(
   if (clean === "/security") return nav.navigate("Security");
   if (clean === "/subscriptions" || clean === "/plans")
     return nav.navigate("Subscriptions");
+  if (clean === "/service-categories" || clean === "/services/professionals")
+    return nav.navigate("ServiceCategory");
+  if (clean === "/services/post" || clean === "/post-service")
+    return nav.navigate("PostService");
   if (clean === "/services")
     return nav.navigate("Services", {
       type: params.get("type") ?? undefined,
@@ -161,6 +167,9 @@ export function infoPageFor(path: string): InfoPageKey | null {
       return "privacy";
     case "/policies":
       return "policies";
+    case "/payment-information":
+    case "/payments":
+      return "payments";
     case "/shipping":
       return "shipping";
     case "/returns":

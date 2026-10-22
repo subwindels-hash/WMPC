@@ -59,7 +59,6 @@ export function BrowsingHistoryRecommendationsCard({
       });
     },
     [isAuthenticated, consent, revision],
-    { syncTopics: ["catalog", "recommendations"] },
   );
 
   useFocusEffect(

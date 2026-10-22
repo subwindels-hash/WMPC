@@ -29,6 +29,7 @@ import { tenantMiddleware } from './middleware/tenant.middleware.js';
 import { databaseContextMiddleware } from './middleware/databaseContext.middleware.js';
 import { getStorageDir, serveUpload } from './middleware/upload.middleware.js';
 import { initSocketServer } from './socket/index.js';
+import { startRealtimeDispatcher } from './realtime/index.js';
 import { startWorkers } from './queue/queue.js';
 
 const app = express();
@@ -135,6 +136,12 @@ if (env.NODE_ENV !== 'test' && env.PROCESS_ROLE === 'all') {
   void startWorkers().catch((error) => {
     console.error('[queue] worker startup failed:', (error as Error).message);
   });
+}
+
+// ---- Real-time platform sync dispatcher (outbox → sockets) ----
+// Push is an optimisation: clients also converge through GET /realtime/events.
+if (env.NODE_ENV !== 'test') {
+  startRealtimeDispatcher();
 }
 
 // ---- Platform Feature Control System — sync registry, run schedule materializer ----

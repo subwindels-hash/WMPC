@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Ionicons } from "@expo/vector-icons";
@@ -14,6 +14,7 @@ import {
 import { Button } from "../../components/ui/Button";
 import { BottomSheet } from "../../components/ui/Sheet";
 import { EmptyState } from "../../components/ui/EmptyState";
+import { ScreenFooter } from "../../components/footer/ScreenFooter";
 import { useAppDispatch, useAppSelector } from "../../store";
 import { logout } from "../../store/authSlice";
 import { setCurrency } from "../../store/prefsSlice";
@@ -26,6 +27,7 @@ type Props = NativeStackScreenProps<RootStackParamList, "Account">;
 
 export function AccountScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
+  const scrollRef = useRef<ScrollView>(null);
   const dispatch = useAppDispatch();
   const user = useAppSelector((s) => s.auth.user);
   const currency = useAppSelector((s) => s.prefs.currency);
@@ -89,6 +91,7 @@ export function AccountScreen({ navigation }: Props) {
         onBack={navigation.canGoBack() ? () => navigation.goBack() : undefined}
       />
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={{
           padding: spacing.lg,
           paddingBottom: insets.bottom + 80,
@@ -314,6 +317,12 @@ export function AccountScreen({ navigation }: Props) {
         <Text style={styles.version}>
           WMPC mobile · v2.0.0 · Shop. Sell. Succeed.
         </Text>
+
+        <ScreenFooter
+          navigation={navigation}
+          onBackToTop={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}
+          style={{ marginHorizontal: -spacing.lg, marginTop: spacing.sm }}
+        />
       </ScrollView>
 
       <BottomSheet

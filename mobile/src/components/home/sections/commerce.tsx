@@ -12,7 +12,8 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import type { Product } from "../../../types";
 import { ProductCard } from "../../catalog/ProductCard";
-import { colors, radius, spacing, typography } from "../../../theme/tokens";
+import { colors, promoFinishes, radius, spacing, typography } from "../../../theme/tokens";
+import type { PromoFinish } from "../../../theme/tokens";
 import { CardHeader, EmptyNote, HomeCard, Pill, Rail } from "./primitives";
 import { PROMO_CARDS, SHOWCASE_GROUPS } from "./data";
 
@@ -319,6 +320,33 @@ export function CategoryShowcase({ onSearch }: { onSearch: (query: string) => vo
 
 /* ---------------------------------------------------------- promo cards */
 
+/**
+ * Premium material finish behind a promo card — layered static gradients
+ * (body, facet, warmth, bloom, sheen) built from `promoFinishes` tokens.
+ *
+ * Inert by design: `pointerEvents="none"` keeps the card's CTA pressable and
+ * the layer is hidden from assistive tech, so nothing about the card's content,
+ * layout, links or semantics changes. Pure gradients only — no animation, no
+ * images, no WebGL — so `prefers-reduced-motion` is honoured by construction
+ * and low-end devices composite it cheaply.
+ */
+function PromoFinishLayer({ finish }: { finish: PromoFinish }) {
+  return (
+    <View
+      style={StyleSheet.absoluteFill}
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      <LinearGradient {...finish.body} style={StyleSheet.absoluteFill} />
+      {finish.facet ? <LinearGradient {...finish.facet} style={StyleSheet.absoluteFill} /> : null}
+      {finish.warmth ? <LinearGradient {...finish.warmth} style={StyleSheet.absoluteFill} /> : null}
+      <LinearGradient {...finish.bloom} style={StyleSheet.absoluteFill} />
+      <LinearGradient {...finish.sheen} style={StyleSheet.absoluteFill} />
+    </View>
+  );
+}
+
 export function PromoCards({
   isAuthenticated,
   onOpen,
@@ -333,45 +361,71 @@ export function PromoCards({
   const cardWidth = columns === 1 ? "100%" : columns === 2 ? "48.6%" : "23.6%";
   return (
     <View style={styles.promoGrid}>
-      {promos.map((promo, index) => (
-        <LinearGradient
-          key={promo.title}
-          colors={promo.gradient}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={[styles.promoCard, { width: cardWidth }]}
-        >
-          <View style={styles.promoBody}>
-            <View style={[styles.promoEyebrow, { backgroundColor: promo.accent }]}>
-              <Text style={styles.promoEyebrowText}>{promo.eyebrow}</Text>
-            </View>
-            <Text style={styles.promoTitle} numberOfLines={2}>
-              {promo.title}
-            </Text>
-            <Text style={styles.promoText} numberOfLines={2}>
-              {promo.text}
-            </Text>
-            <Pressable
-              onPress={() => onOpen(promo.ctaUrl)}
-              accessibilityRole="button"
-              accessibilityLabel={promo.cta}
-              style={styles.promoCta}
-            >
+      {promos.map((promo, index) => {
+        const finish = promo.finish ? promoFinishes[promo.finish] : null;
+        return (
+          <View
+            key={promo.title}
+            style={[
+              styles.promoCard,
+              { width: cardWidth },
+              finish && {
+                backgroundColor: finish.backgroundColor,
+                borderColor: finish.borderColor,
+              },
+            ]}
+          >
+            {finish ? (
+              <PromoFinishLayer finish={finish} />
+            ) : (
+              <LinearGradient
+                colors={promo.gradient}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={StyleSheet.absoluteFill}
+                pointerEvents="none"
+              />
+            )}
+            <View style={styles.promoBody}>
+              <View style={[styles.promoEyebrow, { backgroundColor: promo.accent }]}>
+                <Text style={styles.promoEyebrowText}>{promo.eyebrow}</Text>
+              </View>
               <Text
-                style={[
-                  styles.promoCtaText,
-                  index === 0 && { color: "#be123c" },
-                ]}
+                style={[styles.promoTitle, finish && { color: finish.titleColor }]}
+                numberOfLines={2}
               >
-                {promo.cta}
+                {promo.title}
               </Text>
-            </Pressable>
+              <Text
+                style={[styles.promoText, finish && { color: finish.bodyColor }]}
+                numberOfLines={2}
+              >
+                {promo.text}
+              </Text>
+              <Pressable
+                onPress={() => onOpen(promo.ctaUrl)}
+                accessibilityRole="button"
+                accessibilityLabel={promo.cta}
+                style={styles.promoCta}
+              >
+                <Text
+                  style={[
+                    styles.promoCtaText,
+                    finish
+                      ? { color: finish.ctaTextColor }
+                      : index === 0 && { color: "#be123c" },
+                  ]}
+                >
+                  {promo.cta}
+                </Text>
+              </Pressable>
+            </View>
+            <Text style={styles.promoArt} accessibilityElementsHidden>
+              {promo.art}
+            </Text>
           </View>
-          <Text style={styles.promoArt} accessibilityElementsHidden>
-            {promo.art}
-          </Text>
-        </LinearGradient>
-      ))}
+        );
+      })}
     </View>
   );
 }

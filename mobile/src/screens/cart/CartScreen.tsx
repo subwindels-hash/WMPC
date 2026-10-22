@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import {
   Image,
   Pressable,
@@ -21,6 +21,7 @@ import {
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ConfirmDialog } from "../../components/ui/Sheet";
+import { ScreenFooter } from "../../components/footer/ScreenFooter";
 import { useAppDispatch, useAppSelector } from "../../store";
 import {
   clearCart,
@@ -43,6 +44,7 @@ const DELIVERY_FEE_NOTE =
 
 export function CartScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
+  const scrollRef = useRef<ScrollView>(null);
   const dispatch = useAppDispatch();
   const toast = useToast();
   const guard = useAuthGuard();
@@ -105,6 +107,7 @@ export function CartScreen({ navigation }: Props) {
         }
       />
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={{
           padding: spacing.lg,
           paddingBottom: 140,
@@ -288,6 +291,12 @@ export function CartScreen({ navigation }: Props) {
             last
           />
         </Panel>
+
+        <ScreenFooter
+          navigation={navigation}
+          onBackToTop={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}
+          style={{ marginHorizontal: -spacing.lg, marginTop: spacing.sm }}
+        />
       </ScrollView>
 
       <View

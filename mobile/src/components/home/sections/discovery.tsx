@@ -9,7 +9,6 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type {
   FoodVendor,
   HomeAnnouncement,
@@ -39,6 +38,7 @@ import {
   OTHER_SERVICES,
   ServiceTile,
 } from "./data";
+import { MobileFooter } from "../../footer/MobileFooter";
 
 /* ------------------------------------------------------------- hero ads */
 
@@ -151,7 +151,11 @@ export function OtherServicesRail({
 
 /* --------------------------------------------------- popular categories */
 
-/** White card with a 4-column grid of circular category icons (web variant). */
+/**
+ * White card with a single horizontal line of circular category icons.
+ * The categories never wrap onto a second row: on narrow screens the row
+ * scrolls sideways instead.
+ */
 export function PopularCategoriesCard({
   categories,
   onSelect,
@@ -170,7 +174,11 @@ export function PopularCategoriesCard({
         onAction={onViewAll}
       />
       {items.length ? (
-        <View style={styles.categoryGrid}>
+        <Rail
+          accessibilityLabel="Popular categories"
+          gap={spacing.sm}
+          contentStyle={styles.categoryRail}
+        >
           {items.map((category) => (
             <Pressable
               key={category.id}
@@ -191,7 +199,7 @@ export function PopularCategoriesCard({
               </Text>
             </Pressable>
           ))}
-        </View>
+        </Rail>
       ) : (
         <EmptyNote text="Categories will appear when the catalog is published." />
       )}
@@ -532,273 +540,16 @@ export function HomeFooter({
   onOpen: (path: string) => void;
   onBackToTop?: () => void;
 }) {
-  const insets = useSafeAreaInsets();
-
-  const columns: {
-    title: string;
-    icon: keyof typeof Ionicons.glyphMap;
-    links: { label: string; path: string }[];
-  }[] = [
-    {
-      title: "Shop",
-      icon: "bag-handle-outline",
-      links: [
-        { label: "All products", path: "/products" },
-        { label: "Categories", path: "/categories" },
-        { label: "Deals", path: "/deals" },
-        { label: "Live shopping", path: "/live" },
-        { label: "Food vendors", path: "/food" },
-      ],
-    },
-    {
-      title: "Sell",
-      icon: "storefront-outline",
-      links: [
-        { label: "Start selling", path: "/sell" },
-        { label: "Plans & pricing", path: "/plans" },
-        { label: "Subscriptions", path: "/subscriptions" },
-        { label: "Affiliate programme", path: "/affiliate" },
-      ],
-    },
-    {
-      title: "Support",
-      icon: "help-buoy-outline",
-      links: [
-        { label: "Help Center", path: "/help" },
-        { label: "FAQ", path: "/faq" },
-        { label: "Track order", path: "/track-order" },
-        { label: "Returns", path: "/returns" },
-      ],
-    },
-    {
-      title: "Company",
-      icon: "business-outline",
-      links: [
-        { label: "About WMPC", path: "/about" },
-        { label: "Terms", path: "/terms" },
-        { label: "Privacy", path: "/privacy" },
-        { label: "Blog", path: "/blog" },
-      ],
-    },
-  ];
-
-  const directory: { label: string; subtitle: string; href: string }[] = [
-    { label: "WMPC Live", subtitle: "Shop the stream", href: "/live" },
-    { label: "Auctions", subtitle: "Bid & win", href: "/auctions" },
-    { label: "Food Hub", subtitle: "Kitchens near you", href: "/food" },
-    { label: "Events", subtitle: "Summits & fairs", href: "/events" },
-    { label: "Services", subtitle: "Airtime & bills", href: "/services" },
-    { label: "Blog", subtitle: "Seller stories", href: "/blog" },
-    { label: "Affiliate", subtitle: "Earn with WMPC", href: "/affiliate" },
-    { label: "Gift Cards", subtitle: "Send value", href: "/gift-cards" },
-    { label: "Track Order", subtitle: "Where is it?", href: "/track-order" },
-    { label: "Subscriptions", subtitle: "Plans that save", href: "/subscriptions" },
-    { label: "Vendor Hub", subtitle: "Start selling", href: "/sell" },
-    { label: "All Pages", subtitle: "Explore everything", href: "/all-pages" },
-  ];
-
-  const legal = [
-    { label: "Accessibility", href: "/accessibility" },
-    { label: "Consent center", href: "/consent-center" },
-    { label: "Security", href: "/security" },
-    { label: "All pages", href: "/all-pages" },
-  ];
-
+  // The Amazon-style stacked footer lives in its own component so every screen
+  // (home, catalogue, product, services, storefront, cart, checkout, account)
+  // renders exactly the same footer. `HomeFooter` keeps its historical name and
+  // props for the home screen and older call sites.
   return (
-    <View style={styles.footerShell}>
-      {/* Band 1 · Back to top */}
-      <Pressable
-        onPress={onBackToTop ?? (() => onOpen("/"))}
-        accessibilityRole="button"
-        accessibilityLabel="Back to top"
-        style={({ pressed }) => [
-          styles.footerBackTop,
-          pressed && { opacity: 0.9 },
-        ]}
-      >
-        <Ionicons name="chevron-up" size={14} color="#ffffff" />
-        <Text style={styles.footerBackTopText}>Back to top</Text>
-      </Pressable>
-
-      {/* Band 2 · Brand + locale */}
-      <View style={styles.footerBandPrimary}>
-        {/* Shop logo — official WMPC lockup */}
-        <View style={styles.footerBrandRow}>
-          <View style={styles.footerBrandLogoWrap}>
-            <Image
-              source={require("../../../../assets/brand-logo.png")}
-              style={styles.footerBrandLogo}
-              resizeMode="contain"
-              accessibilityLabel="WINDELS Marketplace Community"
-            />
-          </View>
-          <View style={styles.footerFlag}>
-            <View style={[styles.footerFlagStripe, { backgroundColor: "#059669" }]} />
-            <View style={[styles.footerFlagStripe, { backgroundColor: "#ffffff" }]} />
-            <View style={[styles.footerFlagStripe, { backgroundColor: "#059669" }]} />
-          </View>
-        </View>
-        <Text style={styles.footerDesc}>
-          Trusted vendors, live shopping and fast delivery across Nigeria and worldwide. Same prices, stock and
-          checkout as wmpc.windels.com.
-        </Text>
-
-        {/* Locale pills */}
-        <View style={styles.footerLocaleRow}>
-          <Pressable
-            onPress={() => onOpen("/settings")}
-            accessibilityRole="button"
-            accessibilityLabel="Change language"
-            style={({ pressed }) => [styles.footerLocalePill, pressed && { opacity: 0.85 }]}
-          >
-            <Ionicons name="globe-outline" size={12} color={colors.chrome.muted} />
-            <Text style={styles.footerLocaleText}>EN · English</Text>
-          </Pressable>
-          <Pressable
-            onPress={() => onOpen("/settings")}
-            accessibilityRole="button"
-            accessibilityLabel="Change currency"
-            style={({ pressed }) => [styles.footerLocalePill, pressed && { opacity: 0.85 }]}
-          >
-            <Text style={styles.footerLocaleText}>₦ NGN</Text>
-          </Pressable>
-          <View style={styles.footerLocalePillMuted}>
-            <Text style={styles.footerLocaleText}>🇳🇬 Nigeria · Global</Text>
-          </View>
-        </View>
-
-      </View>
-
-      {/* Band 3 · 4-column links + payments */}
-      <View style={styles.footerBandLinks}>
-        <View style={styles.footerColumns}>
-          {columns.map((column) => (
-            <View key={column.title} style={styles.footerColumn}>
-              <View style={styles.footerColumnHead}>
-                <Ionicons name={column.icon} size={12} color="#ffffff" />
-                <Text style={styles.footerTitle}>{column.title}</Text>
-              </View>
-              {column.links.map((link) => (
-                <Pressable
-                  key={link.label}
-                  onPress={() => onOpen(link.path)}
-                  hitSlop={4}
-                  accessibilityRole="link"
-                  accessibilityLabel={link.label}
-                  style={({ pressed }) => pressed && { opacity: 0.7 }}
-                >
-                  <Text style={styles.footerLink}>{link.label}</Text>
-                </Pressable>
-              ))}
-            </View>
-          ))}
-        </View>
-
-        {/* Secure strip */}
-        <View style={styles.footerSecure}>
-          <View style={styles.footerSecureHead}>
-            <Ionicons name="shield-checkmark" size={14} color="#10b981" />
-            <Text style={styles.footerSecureTitle}>Secure & trusted</Text>
-            <Text style={styles.footerSecureDot}>·</Text>
-            <Text style={styles.footerSecureSub}>SSL · Buyer protection</Text>
-          </View>
-          <View style={styles.footerPayRow}>
-            {["VISA", "Mastercard", "Verve", "Paystack", "Flutterwave"].map((label) => (
-              <View key={label} style={styles.footerPayPill}>
-                <Text style={styles.footerPayText}>{label}</Text>
-              </View>
-            ))}
-          </View>
-          <View style={styles.footerTrustRow}>
-            <View style={styles.footerTrustBadge}>
-              <Ionicons name="checkmark-done-circle-outline" size={11} color={colors.chrome.muted} />
-              <Text style={styles.footerTrustText}>Verified vendors</Text>
-            </View>
-            <View style={styles.footerTrustBadge}>
-              <Ionicons name="bicycle-outline" size={11} color={colors.chrome.muted} />
-              <Text style={styles.footerTrustText}>Fast delivery</Text>
-            </View>
-            <View style={styles.footerTrustBadge}>
-              <Ionicons name="refresh-circle-outline" size={11} color={colors.chrome.muted} />
-              <Text style={styles.footerTrustText}>Easy returns</Text>
-            </View>
-          </View>
-        </View>
-
-        {/* Departments wrap (inline pills like GlobalFooter) */}
-        <View style={styles.footerDeptRow}>
-          {[
-            "Phones",
-            "Audio",
-            "Fashion",
-            "Home",
-            "Beauty",
-            "Food",
-            "Digital",
-            "Services",
-            "B2B Sourcing",
-            "Subscriptions",
-          ].map((label) => (
-            <Pressable
-              key={label}
-              onPress={() => onOpen(`/products?department=${encodeURIComponent(label)}`)}
-              accessibilityRole="link"
-              accessibilityLabel={label}
-              style={({ pressed }) => [styles.footerDeptPill, pressed && { opacity: 0.75 }]}
-            >
-              <Text style={styles.footerDeptText}>{label}</Text>
-            </Pressable>
-          ))}
-        </View>
-      </View>
-
-      {/* Band 4 · Ecosystem directory */}
-      <View style={styles.footerBandDirectory}>
-        <Text style={styles.footerDirectoryTitle}>More on WMPC</Text>
-        <View style={styles.footerDirectoryGrid}>
-          {directory.map((item) => (
-            <Pressable
-              key={item.href}
-              onPress={() => onOpen(item.href)}
-              accessibilityRole="link"
-              accessibilityLabel={`${item.label}. ${item.subtitle}`}
-              style={({ pressed }) => [styles.footerDirectoryItem, pressed && { opacity: 0.75 }]}
-            >
-              <Text style={styles.footerDirectoryLabel} numberOfLines={1}>
-                {item.label}
-              </Text>
-              <Text style={styles.footerDirectorySub} numberOfLines={1}>
-                {item.subtitle}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-      </View>
-
-      {/* Band 5 · Legal */}
-      <View style={[styles.footerBandLegal, { paddingBottom: insets.bottom + 16 }]}>
-        <View style={styles.footerLegalLinks}>
-          {legal.map((item) => (
-            <Pressable
-              key={item.href}
-              onPress={() => onOpen(item.href)}
-              accessibilityRole="link"
-              accessibilityLabel={item.label}
-              hitSlop={6}
-            >
-              <Text style={styles.footerLegalLink}>{item.label}</Text>
-            </Pressable>
-          ))}
-        </View>
-        <Text style={styles.footerCopy}>
-          © {new Date().getFullYear()} WINDELS Marketplace Community. All rights reserved.
-        </Text>
-        <Text style={styles.footerPowered}>
-          Proudly powered by <Text style={styles.footerPoweredStrong}>WINDELS GROUP & COMPANY</Text>
-        </Text>
-        <View style={styles.footerHandle} />
-      </View>
-    </View>
+    <MobileFooter
+      onOpen={onOpen}
+      onBackToTop={onBackToTop}
+      style={{ marginHorizontal: -spacing.md }}
+    />
   );
 }
 
@@ -881,14 +632,11 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
 
-  categoryGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-  },
+  // Single-line category rail: fixed-width cells so items never wrap.
+  categoryRail: { paddingRight: spacing.xs, paddingTop: spacing.xs },
   categoryCell: {
-    width: "25%",
+    width: 62,
     alignItems: "center",
-    paddingVertical: spacing.sm,
     gap: 5,
   },
   categoryCircle: {
@@ -1113,27 +861,14 @@ const styles = StyleSheet.create({
   footerBrandLogoWrap: {
     flex: 1,
     minWidth: 0,
-    backgroundColor: "#ffffff",
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.sm + 2,
-    paddingVertical: spacing.sm,
-    alignItems: "center",
+    alignItems: "flex-start",
     justifyContent: "center",
   },
   footerBrandLogo: {
-    height: 32,
-    width: 136,
+    height: 34,
+    width: 145,
+    borderRadius: radius.xs,
   },
-  footerFlag: {
-    width: 28,
-    height: 18,
-    borderRadius: 4,
-    overflow: "hidden",
-    flexDirection: "row",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.25)",
-  },
-  footerFlagStripe: { flex: 1 },
   footerDesc: {
     ...typography.small,
     fontSize: 11.5,

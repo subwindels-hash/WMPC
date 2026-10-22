@@ -29,6 +29,8 @@ import {
 } from "../screens/catalog/DiscoveryScreens";
 import { ProductScreen } from "../screens/product/ProductScreen";
 import { SearchScreen } from "../screens/search/SearchScreen";
+import { AssistantScreen } from "../screens/assistant/AssistantScreen";
+import { ServiceListingScreen } from "../screens/services/ServiceListingScreen";
 import { CartScreen } from "../screens/cart/CartScreen";
 import { CheckoutScreen } from "../screens/checkout/CheckoutScreen";
 import { OrdersScreen } from "../screens/orders/OrdersScreen";
@@ -77,6 +79,8 @@ import {
 } from "../screens/content/HelpScreens";
 import { InfoScreen } from "../screens/content/InfoScreen";
 import { ServicesScreen } from "../screens/content/ServicesScreen";
+import { ServiceCategoryScreen } from "../screens/services/ServiceCategoryScreen";
+import { PostServiceScreen } from "../screens/services/PostServiceScreen";
 import {
   EventsScreen,
   EventDetailScreen,
@@ -534,6 +538,8 @@ export function RootNavigator() {
         <RootStack.Screen name="Product" component={ProductScreen} />
         <RootStack.Screen name="ProductList" component={ProductListScreen} />
         <RootStack.Screen name="Search" component={SearchScreen} />
+        <RootStack.Screen name="Assistant" component={AssistantScreen} />
+        <RootStack.Screen name="ServiceListing" component={ServiceListingScreen} />
         <RootStack.Screen name="Categories" component={CategoriesScreen} />
         <RootStack.Screen name="StoreList" component={StoreListScreen} />
         <RootStack.Screen name="VendorStore" component={VendorStoreScreen} />
@@ -586,6 +592,8 @@ export function RootNavigator() {
         <RootStack.Screen name="FAQ" component={FAQScreen} />
         <RootStack.Screen name="Info" component={InfoScreen} />
         <RootStack.Screen name="Services" component={ServicesScreen} />
+        <RootStack.Screen name="ServiceCategory" component={ServiceCategoryScreen} />
+        <RootStack.Screen name="PostService" component={PostServiceScreen} />
         <RootStack.Screen
           name="RecentlyViewed"
           component={RecentlyViewedScreen}

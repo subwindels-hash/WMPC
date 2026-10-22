@@ -100,6 +100,8 @@ describe('tenant RLS migration integrity', () => {
     // 689 tables total, 19 intentionally platform-global (no tenant_id),
     // New additive product modules include the five auction tables and the
     // eleven third-party gift-card trading/payout tables.
-    expect(tenantBoundTables.size).toBe(719); // 718 before event-ticket retention + 1 durable cleanup table
+    // + 1 realtime_events (session 39, transactional outbox)
+    // + 1 professional_service_profiles (session 40, service discovery)
+    expect(tenantBoundTables.size).toBe(720); // 706 before Session 38 + 11 + 2 outbox/retention + 1 service discovery
   });
 });
