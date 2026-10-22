@@ -76,6 +76,7 @@ import {
   HelpScreen,
 } from "../screens/content/HelpScreens";
 import { InfoScreen } from "../screens/content/InfoScreen";
+import { ServicesScreen } from "../screens/content/ServicesScreen";
 import {
   EventsScreen,
   EventDetailScreen,
@@ -581,6 +582,7 @@ export function RootNavigator() {
         <RootStack.Screen name="HelpArticle" component={HelpArticleScreen} />
         <RootStack.Screen name="FAQ" component={FAQScreen} />
         <RootStack.Screen name="Info" component={InfoScreen} />
+        <RootStack.Screen name="Services" component={ServicesScreen} />
         <RootStack.Screen
           name="RecentlyViewed"
           component={RecentlyViewedScreen}

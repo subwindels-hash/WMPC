@@ -244,3 +244,41 @@ export async function clearCheckoutAddress(): Promise<void> {
     /* ignored */
   }
 }
+
+/* ---- RFQ guest drafts (device-local, mirrors the web B2B RFQ form) ---- */
+
+const RFQ_DRAFT_KEY = "wmpc:rfq_drafts";
+const RFQ_DRAFT_LIMIT = 20;
+
+export interface RfqDraft {
+  id: string;
+  productName: string;
+  description: string;
+  quantity: string;
+  targetPrice: string;
+  location: string;
+  specs: string;
+  deadline: string;
+  createdAt: string;
+}
+
+export async function loadRfqDrafts(): Promise<RfqDraft[]> {
+  try {
+    const raw = await AsyncStorage.getItem(RFQ_DRAFT_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? (parsed as RfqDraft[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Saves a draft on this device only — it is never posted automatically. */
+export async function saveRfqDraft(draft: RfqDraft): Promise<void> {
+  try {
+    const drafts = await loadRfqDrafts();
+    const next = [draft, ...drafts].slice(0, RFQ_DRAFT_LIMIT);
+    await AsyncStorage.setItem(RFQ_DRAFT_KEY, JSON.stringify(next));
+  } catch {
+    /* ignored */
+  }
+}

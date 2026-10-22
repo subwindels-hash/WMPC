@@ -358,6 +358,20 @@ export async function getStorefrontFeed(
     : ((data?.items ?? []) as Product[]);
 }
 
+/** Every live banner for the homepage, in server priority order. */
+export async function listAnnouncementBar(): Promise<HomeAnnouncement[]> {
+  try {
+    const data = await getData<HomeAnnouncement | HomeAnnouncement[]>(
+      "/announcements/bar",
+      { params: { location: "HOMEPAGE" } },
+    );
+    if (Array.isArray(data)) return data;
+    return data ? [data] : [];
+  } catch {
+    return [];
+  }
+}
+
 export async function getAnnouncementBar(): Promise<HomeAnnouncement | null> {
   try {
     const data = await getData<HomeAnnouncement | HomeAnnouncement[]>(

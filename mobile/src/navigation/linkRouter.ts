@@ -76,6 +76,10 @@ export function openPath(
   if (clean === "/security") return nav.navigate("Security");
   if (clean === "/subscriptions" || clean === "/plans")
     return nav.navigate("Subscriptions");
+  if (clean === "/services")
+    return nav.navigate("Services", {
+      type: params.get("type") ?? undefined,
+    });
   if (clean === "/library") return nav.navigate("Library");
   if (clean === "/bookings") return nav.navigate("Bookings");
   if (clean === "/events") return nav.navigate("Events");
@@ -170,6 +174,10 @@ export function infoPageFor(path: string): InfoPageKey | null {
     case "/delivery":
     case "/delivery-framework":
       return "delivery";
+    case "/customer-care":
+      return "customer-care";
+    case "/trust-reputation":
+      return "trust-reputation";
     default:
       return null;
   }

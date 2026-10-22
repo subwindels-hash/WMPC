@@ -175,9 +175,16 @@ export interface HomeAnnouncement {
   icon?: string | null;
   status?: string;
   created_at?: string;
+  start_at?: string | null;
   internal_url?: string | null;
   cta_destination?: string | null;
   action_label?: string | null;
+  cta_text?: string | null;
+  /** CRITICAL_SYSTEM | SECURITY | PROMOTIONAL | … — drives banner styling. */
+  priority?: string | null;
+  type?: string | null;
+  dismissible?: boolean;
+  rotation_seconds?: number | null;
 }
 
 export interface HomeLiveStream {

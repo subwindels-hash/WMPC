@@ -112,6 +112,8 @@ const state = {
   flashSales: [...fx.flashSales],
   reviewId: 100,
   orderSeq: 88310,
+  rfqs: [],
+  rfqSeq: 500,
 };
 
 const findProduct = (id) => state.products.find((p) => p.id === Number(id));
@@ -161,6 +163,9 @@ const isProtected = (method, apiPath) => {
   if (apiPath.startsWith("/flash-sales") && method !== "GET") return true;
   if (apiPath.startsWith("/announcements") && method !== "GET") return true;
   if (apiPath === "/coupons" && method === "POST") return true;
+  if (apiPath.startsWith("/show-love")) return true;
+  if (apiPath.startsWith("/marketplace/rfq")) return true;
+  if (apiPath.startsWith("/ng/services/purchase")) return true;
   return false;
 };
 
@@ -363,11 +368,25 @@ route("GET", /^\/storefront\/homepage$/, ({ res }) =>
           },
         ],
       },
+      // Same section keys/order the web MARKETPLACE template ships with, so the
+      // preview reproduces the storefront layout exactly.
       sections: [
-        { key: "deals", enabled: true, order: 1 },
-        { key: "live", enabled: true, order: 2 },
-        { key: "events", enabled: true, order: 3 },
-        { key: "food", enabled: true, order: 4 },
+        { key: "hero", enabled: true, order: 10 },
+        { key: "nigeriaServices", enabled: true, order: 20 },
+        { key: "announcements", enabled: true, order: 22 },
+        { key: "foodVendors", enabled: true, order: 25 },
+        { key: "popularCategories", enabled: true, order: 30 },
+        { key: "discoverBestSellers", enabled: true, order: 35 },
+        { key: "featuredProducts", enabled: true, order: 40 },
+        { key: "productPickForYou", enabled: true, order: 44 },
+        { key: "categoryShowcase", enabled: true, order: 45 },
+        { key: "moreProducts", enabled: true, order: 46 },
+        { key: "promotions", enabled: true, order: 50 },
+        { key: "upcomingEvents", enabled: true, order: 65 },
+        { key: "rfqRequest", enabled: true, order: 66 },
+        { key: "professionalServices", enabled: true, order: 67 },
+        { key: "topVendors", enabled: true, order: 1000 },
+        { key: "trust", enabled: true, order: 1100 },
       ],
     },
   }),
@@ -410,6 +429,75 @@ route("PATCH", /^\/announcements\/(\d+)\/status$/, async ({ req, res, params }) 
   ok(res, row ?? {});
 });
 route("POST", /^\/announcements\/(\d+)\/dispatch$/, ({ res }) => ok(res, { dispatched: true }));
+
+/* ---- home engagement: follows, RFQ and Nigeria services ---- */
+route("POST", /^\/show-love\/vendors\/(\d+)\/follow$/, ({ res, params }) =>
+  ok(res, { vendorId: Number(params[0]), following: true }),
+);
+route("DELETE", /^\/show-love\/vendors\/(\d+)\/follow$/, ({ res, params }) =>
+  ok(res, { vendorId: Number(params[0]), following: false }),
+);
+
+route("POST", /^\/marketplace\/rfq$/, async ({ req, res }) => {
+  const input = await body(req);
+  const rfq = {
+    rfqId: state.rfqSeq++,
+    ...input,
+    status: "OPEN",
+    matchedVendors: fx.vendors.slice(0, 3).map((v) => v.id),
+    quoteCount: 0,
+    createdAt: new Date().toISOString(),
+  };
+  state.rfqs = [rfq, ...state.rfqs];
+  created(res, rfq);
+});
+route("GET", /^\/marketplace\/rfq\/mine$/, ({ res }) => ok(res, state.rfqs));
+
+route("GET", /^\/ng\/services$/, ({ res }) => ok(res, fx.nigerianServices));
+route("POST", /^\/ng\/services\/quote$/, async ({ req, res }) => {
+  const input = await body(req);
+  const entry =
+    fx.nigerianServices.find((service) => service.id === Number(input.catalogId)) ??
+    fx.nigerianServices[0];
+  const faceValue = Number(input.amount ?? entry.config.fixedAmount ?? 0);
+  const markupPercent = Number(entry.price_markup ?? 0);
+  const markupAmount = Math.round((faceValue * markupPercent) / 100);
+  ok(res, {
+    catalogId: entry.id,
+    provider: entry.provider,
+    label: entry.label,
+    quote: {
+      serviceType: entry.service_type,
+      productCode: input.productCode ?? null,
+      faceValue,
+      markupPercent,
+      markupAmount,
+      chargeAmount: faceValue + markupAmount,
+      currency: "NGN",
+    },
+  });
+});
+route("POST", /^\/ng\/services\/purchase$/, async ({ req, res }) => {
+  const input = await body(req);
+  const entry =
+    fx.nigerianServices.find((service) => service.id === Number(input.catalogId)) ??
+    fx.nigerianServices[0];
+  const faceValue = Number(input.amount ?? entry.config.fixedAmount ?? 0);
+  const orderId = state.orderSeq++;
+  created(res, {
+    orderId,
+    status: "PENDING",
+    quote: {
+      serviceType: entry.service_type,
+      productCode: input.productCode ?? null,
+      faceValue,
+      markupPercent: Number(entry.price_markup ?? 0),
+      markupAmount: Math.round((faceValue * Number(entry.price_markup ?? 0)) / 100),
+      chargeAmount: faceValue,
+      currency: "NGN",
+    },
+  });
+});
 
 route("GET", /^\/events$/, ({ res }) => ok(res, fx.events));
 route("GET", /^\/events\/(\d+)$/, ({ res, params }) => ok(res, fx.events.find((e) => e.id === Number(params[0])) ?? fx.events[0]));

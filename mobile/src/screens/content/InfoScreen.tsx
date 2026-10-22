@@ -237,6 +237,46 @@ const PAGES: Record<InfoPageKey, PageContent> = {
     ],
     webPath: "/delivery",
   },
+  "customer-care": {
+    title: "Vendor support",
+    intro:
+      "WMPC customer care covers buyers, vendors and delivery partners from one shared support desk.",
+    sections: [
+      {
+        heading: "One support desk",
+        body: "Chat, tickets and email reach the same team that answers the website. Every conversation is attached to your account, so nothing is repeated when you switch devices.",
+      },
+      {
+        heading: "Buyer protection",
+        body: "Report a missing, damaged or misdescribed order from the order screen. Support can open a dispute, pause settlement and issue a refund under buyer protection rules.",
+      },
+      {
+        heading: "Vendor help",
+        body: "Vendors get help with listings, settlements, delivery and store settings from the vendor workspace. Escalations keep the same ticket thread.",
+      },
+    ],
+    webPath: "/customer-care",
+  },
+  "trust-reputation": {
+    title: "Trust & reputation",
+    intro:
+      "How WMPC scores vendors, verifies reviews and keeps quality guarantees honest.",
+    sections: [
+      {
+        heading: "Verified vendors",
+        body: "Vendor verification badges are issued from business documents reviewed by WMPC. Only verified vendors can claim the badge, and it is re-checked when documents expire.",
+      },
+      {
+        heading: "Reviews you can trust",
+        body: "Ratings come from completed orders. Reviews pass moderation before they are published, and vendors cannot edit or remove them.",
+      },
+      {
+        heading: "Quality guarantee",
+        body: "If an item does not match its listing, open a dispute from the order. The order timeline, messages and proof of delivery are shared with support so decisions are based on evidence both sides can see.",
+      },
+    ],
+    webPath: "/trust-reputation",
+  },
 };
 
 export function InfoScreen({ navigation, route }: Props) {

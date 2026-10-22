@@ -1658,4 +1658,122 @@ export const demoUsers = {
   },
 };
 
+/* ---- Nigeria services: the catalog the home "Other services" rail opens ---- */
+
+const serviceProducts = (codes) => codes.map((code) => ({ code }));
+
+export const nigerianServices = [
+  {
+    id: 1,
+    service_type: "AIRTIME",
+    provider: "SANDBOX",
+    label: "Airtime Top-up",
+    category: "telecom",
+    price_markup: "2.00",
+    is_enabled: true,
+    config: {
+      destinationLabel: "Phone number",
+      productCodeLabel: "Network",
+      productCodeRequired: true,
+      products: serviceProducts(["MTN", "GLO", "AIRTEL", "9MOBILE"]),
+      minAmount: 50,
+      maxAmount: 1000000,
+    },
+  },
+  {
+    id: 2,
+    service_type: "DATA",
+    provider: "SANDBOX",
+    label: "Data Bundle",
+    category: "telecom",
+    price_markup: "2.50",
+    is_enabled: true,
+    config: {
+      destinationLabel: "Phone number",
+      productCodeLabel: "Network",
+      productCodeRequired: true,
+      products: serviceProducts(["MTN", "GLO", "AIRTEL", "9MOBILE"]),
+      minAmount: 100,
+      maxAmount: 200000,
+    },
+  },
+  {
+    id: 3,
+    service_type: "ELECTRICITY",
+    provider: "SANDBOX",
+    label: "Electricity Bills",
+    category: "utilities",
+    price_markup: "1.50",
+    is_enabled: true,
+    config: {
+      destinationLabel: "Meter number",
+      productCodeLabel: "Distribution company",
+      productCodeRequired: true,
+      products: serviceProducts(["IKEDC", "EKEDC", "AEDC", "PHED"]),
+      minAmount: 1000,
+      maxAmount: 500000,
+    },
+  },
+  {
+    id: 4,
+    service_type: "CABLE_TV",
+    provider: "SANDBOX",
+    label: "Cable TV",
+    category: "utilities",
+    price_markup: "1.00",
+    is_enabled: true,
+    config: {
+      destinationLabel: "Smartcard number",
+      productCodeLabel: "Provider",
+      productCodeRequired: true,
+      products: serviceProducts(["DSTV", "GOTV", "STARTIMES"]),
+      minAmount: 1500,
+      maxAmount: 100000,
+    },
+  },
+  {
+    id: 5,
+    service_type: "FLIGHT",
+    provider: "SANDBOX",
+    label: "Flight Booking",
+    category: "travel",
+    price_markup: "3.00",
+    is_enabled: true,
+    config: {
+      destinationLabel: "Passenger name",
+      productCodeLabel: "Route",
+      productCodeRequired: true,
+      products: serviceProducts(["LOS-ABJ", "ABJ-LOS", "LOS-PHC"]),
+      minAmount: 50000,
+      maxAmount: 2000000,
+    },
+  },
+  {
+    id: 6,
+    service_type: "NIN_BVN",
+    provider: "SANDBOX",
+    label: "NIN / BVN Verification",
+    category: "identity",
+    price_markup: "5.00",
+    is_enabled: true,
+    config: {
+      destinationLabel: "NIN or BVN",
+      fixedAmount: 2500,
+    },
+  },
+  {
+    id: 7,
+    service_type: "CAC",
+    provider: "SANDBOX",
+    label: "CAC Registration",
+    category: "business",
+    price_markup: "4.00",
+    is_enabled: true,
+    config: {
+      destinationLabel: "Company name",
+      fixedAmount: 25000,
+    },
+  },
+];
+
 export const demoPassword = "demo1234";

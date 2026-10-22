@@ -63,6 +63,7 @@ export type RootStackParamList = {
   HelpArticle: { slug: string; title?: string };
   FAQ: undefined;
   Info: { page: InfoPageKey };
+  Services: { type?: string } | undefined;
   Affiliate: undefined;
   RecentlyViewed: undefined;
   Recommendations: undefined;
@@ -83,7 +84,9 @@ export type InfoPageKey =
   | "security"
   | "accessibility"
   | "contact"
-  | "delivery";
+  | "delivery"
+  | "customer-care"
+  | "trust-reputation";
 
 export type MainTabParamList = {
   WorkspaceTab: undefined;

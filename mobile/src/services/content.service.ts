@@ -75,6 +75,19 @@ export async function listEvents(
   return Array.isArray(data) ? data : (data?.items ?? []);
 }
 
+/** Upcoming events only — the same filter the web home `UpcomingEventsTickets` uses. */
+export async function listUpcomingEvents(limit = 4): Promise<EventSummary[]> {
+  try {
+    const res = await api.get("/events", {
+      params: { upcoming: true, limit },
+    });
+    const data = res.data?.data;
+    return Array.isArray(data) ? data.slice(0, limit) : (data?.items ?? []);
+  } catch {
+    return [];
+  }
+}
+
 export async function getEvent(id: number): Promise<EventSummary> {
   return getData<EventSummary>(`/events/${id}`);
 }
