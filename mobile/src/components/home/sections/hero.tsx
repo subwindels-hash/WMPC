@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Dimensions,
   Image,
   ImageBackground,
   Pressable,
@@ -9,6 +8,7 @@ import {
   Text,
   View,
   ImageSourcePropType,
+  useWindowDimensions,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
@@ -118,8 +118,8 @@ export function MarketplaceHeroSlider({
   /** Container width when the slider shares a row with the ad column. */
   width?: number;
 }) {
-  const slideWidth =
-    width ?? Dimensions.get("window").width - spacing.md * 2;
+  const { width: windowWidth } = useWindowDimensions();
+  const slideWidth = width ?? windowWidth - spacing.md * 2;
   const scrollRef = useRef<ScrollView>(null);
   const [index, setIndex] = useState(0);
   const data = useMemo(
@@ -256,9 +256,10 @@ export function SponsoredAdBanners({
   /** `auto` stacks on phones and pairs from 640px; `row`/`column` force it. */
   layout?: "auto" | "row" | "column";
 }) {
+  const { width: windowWidth2 } = useWindowDimensions();
   const row =
     layout === "row" ||
-    (layout === "auto" && Dimensions.get("window").width >= 640);
+    (layout === "auto" && windowWidth2 >= 640);
   const column = !row;
   return (
     <View style={[styles.adRow, { flexDirection: row ? "row" : "column" }]}>

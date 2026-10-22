@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Dimensions,
   ImageBackground,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
@@ -109,7 +109,7 @@ export function HeroCarousel({
   slides: HeroSlide[];
   onPressCta: (url: string) => void;
 }) {
-  const width = Dimensions.get("window").width;
+  const { width } = useWindowDimensions();
   const cardWidth = width - spacing.md * 2;
   const scrollRef = useRef<ScrollView>(null);
   const [index, setIndex] = useState(0);

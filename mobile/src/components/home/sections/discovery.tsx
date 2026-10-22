@@ -1,14 +1,15 @@
 import React, { useMemo } from "react";
 import {
-  Dimensions,
   Image,
   Pressable,
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type {
   FoodVendor,
   HomeAnnouncement,
@@ -43,7 +44,8 @@ import {
 
 /** Two sponsored banners that sit beside the slider on web (stacked on phones). */
 export function HeroAdBanners({ onOpen }: { onOpen: (url: string) => void }) {
-  const cardHeight = Dimensions.get("window").width >= 640 ? 150 : 118;
+  const { width } = useWindowDimensions();
+  const cardHeight = width >= 640 ? 150 : 118;
   return (
     <View style={styles.adRow}>
       {HERO_ADS.map((ad) => (
@@ -107,7 +109,7 @@ export function OtherServicesRail({
   onOpen: (service: ServiceTile) => void;
   onSeeAll: () => void;
 }) {
-  const width = Dimensions.get("window").width;
+  const { width } = useWindowDimensions();
   const tileWidth = Math.max(72, (width - spacing.md * 2 - spacing.md * 2 - spacing.sm * 3) / 4);
   return (
     <HomeCard>
@@ -518,18 +520,28 @@ export function VendorSubscriptionCard({
 /* ---------------------------------------------------------------- footer */
 
 /**
- * Site footer shown at the end of the web homepage. The app keeps a compact
- * four-column version of the same links so nothing on the storefront footer is
- * unreachable from the home screen.
+ * Mobile-native footer — mirrors the web GlobalFooter bands but compact and
+ * thumb-friendly: Back-to-top, brand + locale + social, 4-column links,
+ * secure-payments strip, app-badge row, ecosystem directory and legal.
+ * Dark chrome keeps the storefront reading as one product across web + app.
  */
 export function HomeFooter({
   onOpen,
+  onBackToTop,
 }: {
   onOpen: (path: string) => void;
+  onBackToTop?: () => void;
 }) {
-  const columns: { title: string; links: { label: string; path: string }[] }[] = [
+  const insets = useSafeAreaInsets();
+
+  const columns: {
+    title: string;
+    icon: keyof typeof Ionicons.glyphMap;
+    links: { label: string; path: string }[];
+  }[] = [
     {
       title: "Shop",
+      icon: "bag-handle-outline",
       links: [
         { label: "All products", path: "/products" },
         { label: "Categories", path: "/categories" },
@@ -540,6 +552,7 @@ export function HomeFooter({
     },
     {
       title: "Sell",
+      icon: "storefront-outline",
       links: [
         { label: "Start selling", path: "/sell" },
         { label: "Plans & pricing", path: "/plans" },
@@ -549,6 +562,7 @@ export function HomeFooter({
     },
     {
       title: "Support",
+      icon: "help-buoy-outline",
       links: [
         { label: "Help Center", path: "/help" },
         { label: "FAQ", path: "/faq" },
@@ -558,6 +572,7 @@ export function HomeFooter({
     },
     {
       title: "Company",
+      icon: "business-outline",
       links: [
         { label: "About WMPC", path: "/about" },
         { label: "Terms", path: "/terms" },
@@ -566,32 +581,223 @@ export function HomeFooter({
       ],
     },
   ];
+
+  const directory: { label: string; subtitle: string; href: string }[] = [
+    { label: "WMPC Live", subtitle: "Shop the stream", href: "/live" },
+    { label: "Auctions", subtitle: "Bid & win", href: "/auctions" },
+    { label: "Food Hub", subtitle: "Kitchens near you", href: "/food" },
+    { label: "Events", subtitle: "Summits & fairs", href: "/events" },
+    { label: "Services", subtitle: "Airtime & bills", href: "/services" },
+    { label: "Blog", subtitle: "Seller stories", href: "/blog" },
+    { label: "Affiliate", subtitle: "Earn with WMPC", href: "/affiliate" },
+    { label: "Gift Cards", subtitle: "Send value", href: "/gift-cards" },
+    { label: "Track Order", subtitle: "Where is it?", href: "/track-order" },
+    { label: "Subscriptions", subtitle: "Plans that save", href: "/subscriptions" },
+    { label: "Vendor Hub", subtitle: "Start selling", href: "/sell" },
+    { label: "All Pages", subtitle: "Explore everything", href: "/all-pages" },
+  ];
+
+  const legal = [
+    { label: "Accessibility", href: "/accessibility" },
+    { label: "Consent center", href: "/consent-center" },
+    { label: "Security", href: "/security" },
+    { label: "All pages", href: "/all-pages" },
+  ];
+
   return (
-    <View style={styles.footer}>
-      <Text style={styles.footerBrand}>WINDELS Marketplace Community</Text>
-      <Text style={styles.footerTagline}>Shop. Sell. Succeed.</Text>
-      <View style={styles.footerColumns}>
-        {columns.map((column) => (
-          <View key={column.title} style={styles.footerColumn}>
-            <Text style={styles.footerTitle}>{column.title}</Text>
-            {column.links.map((link) => (
-              <Pressable
-                key={link.label}
-                onPress={() => onOpen(link.path)}
-                hitSlop={4}
-                accessibilityRole="link"
-                accessibilityLabel={link.label}
-              >
-                <Text style={styles.footerLink}>{link.label}</Text>
-              </Pressable>
+    <View style={styles.footerShell}>
+      {/* Band 1 · Back to top */}
+      <Pressable
+        onPress={onBackToTop ?? (() => onOpen("/"))}
+        accessibilityRole="button"
+        accessibilityLabel="Back to top"
+        style={({ pressed }) => [
+          styles.footerBackTop,
+          pressed && { opacity: 0.9 },
+        ]}
+      >
+        <Ionicons name="chevron-up" size={14} color="#ffffff" />
+        <Text style={styles.footerBackTopText}>Back to top</Text>
+      </Pressable>
+
+      {/* Band 2 · Brand + locale */}
+      <View style={styles.footerBandPrimary}>
+        {/* Shop logo — official WMPC lockup */}
+        <View style={styles.footerBrandRow}>
+          <View style={styles.footerBrandLogoWrap}>
+            <Image
+              source={require("../../../../assets/brand-logo.png")}
+              style={styles.footerBrandLogo}
+              resizeMode="contain"
+              accessibilityLabel="WINDELS Marketplace Community"
+            />
+          </View>
+          <View style={styles.footerFlag}>
+            <View style={[styles.footerFlagStripe, { backgroundColor: "#059669" }]} />
+            <View style={[styles.footerFlagStripe, { backgroundColor: "#ffffff" }]} />
+            <View style={[styles.footerFlagStripe, { backgroundColor: "#059669" }]} />
+          </View>
+        </View>
+        <Text style={styles.footerDesc}>
+          Trusted vendors, live shopping and fast delivery across Nigeria and worldwide. Same prices, stock and
+          checkout as wmpc.windels.com.
+        </Text>
+
+        {/* Locale pills */}
+        <View style={styles.footerLocaleRow}>
+          <Pressable
+            onPress={() => onOpen("/settings")}
+            accessibilityRole="button"
+            accessibilityLabel="Change language"
+            style={({ pressed }) => [styles.footerLocalePill, pressed && { opacity: 0.85 }]}
+          >
+            <Ionicons name="globe-outline" size={12} color={colors.chrome.muted} />
+            <Text style={styles.footerLocaleText}>EN · English</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => onOpen("/settings")}
+            accessibilityRole="button"
+            accessibilityLabel="Change currency"
+            style={({ pressed }) => [styles.footerLocalePill, pressed && { opacity: 0.85 }]}
+          >
+            <Text style={styles.footerLocaleText}>₦ NGN</Text>
+          </Pressable>
+          <View style={styles.footerLocalePillMuted}>
+            <Text style={styles.footerLocaleText}>🇳🇬 Nigeria · Global</Text>
+          </View>
+        </View>
+
+      </View>
+
+      {/* Band 3 · 4-column links + payments */}
+      <View style={styles.footerBandLinks}>
+        <View style={styles.footerColumns}>
+          {columns.map((column) => (
+            <View key={column.title} style={styles.footerColumn}>
+              <View style={styles.footerColumnHead}>
+                <Ionicons name={column.icon} size={12} color="#ffffff" />
+                <Text style={styles.footerTitle}>{column.title}</Text>
+              </View>
+              {column.links.map((link) => (
+                <Pressable
+                  key={link.label}
+                  onPress={() => onOpen(link.path)}
+                  hitSlop={4}
+                  accessibilityRole="link"
+                  accessibilityLabel={link.label}
+                  style={({ pressed }) => pressed && { opacity: 0.7 }}
+                >
+                  <Text style={styles.footerLink}>{link.label}</Text>
+                </Pressable>
+              ))}
+            </View>
+          ))}
+        </View>
+
+        {/* Secure strip */}
+        <View style={styles.footerSecure}>
+          <View style={styles.footerSecureHead}>
+            <Ionicons name="shield-checkmark" size={14} color="#10b981" />
+            <Text style={styles.footerSecureTitle}>Secure & trusted</Text>
+            <Text style={styles.footerSecureDot}>·</Text>
+            <Text style={styles.footerSecureSub}>SSL · Buyer protection</Text>
+          </View>
+          <View style={styles.footerPayRow}>
+            {["VISA", "Mastercard", "Verve", "Paystack", "Flutterwave"].map((label) => (
+              <View key={label} style={styles.footerPayPill}>
+                <Text style={styles.footerPayText}>{label}</Text>
+              </View>
             ))}
           </View>
-        ))}
+          <View style={styles.footerTrustRow}>
+            <View style={styles.footerTrustBadge}>
+              <Ionicons name="checkmark-done-circle-outline" size={11} color={colors.chrome.muted} />
+              <Text style={styles.footerTrustText}>Verified vendors</Text>
+            </View>
+            <View style={styles.footerTrustBadge}>
+              <Ionicons name="bicycle-outline" size={11} color={colors.chrome.muted} />
+              <Text style={styles.footerTrustText}>Fast delivery</Text>
+            </View>
+            <View style={styles.footerTrustBadge}>
+              <Ionicons name="refresh-circle-outline" size={11} color={colors.chrome.muted} />
+              <Text style={styles.footerTrustText}>Easy returns</Text>
+            </View>
+          </View>
+        </View>
+
+        {/* Departments wrap (inline pills like GlobalFooter) */}
+        <View style={styles.footerDeptRow}>
+          {[
+            "Phones",
+            "Audio",
+            "Fashion",
+            "Home",
+            "Beauty",
+            "Food",
+            "Digital",
+            "Services",
+            "B2B Sourcing",
+            "Subscriptions",
+          ].map((label) => (
+            <Pressable
+              key={label}
+              onPress={() => onOpen(`/products?department=${encodeURIComponent(label)}`)}
+              accessibilityRole="link"
+              accessibilityLabel={label}
+              style={({ pressed }) => [styles.footerDeptPill, pressed && { opacity: 0.75 }]}
+            >
+              <Text style={styles.footerDeptText}>{label}</Text>
+            </Pressable>
+          ))}
+        </View>
       </View>
-      <Text style={styles.footerCopy}>
-        © {new Date().getFullYear()} WINDELS Marketplace Community. All rights
-        reserved.
-      </Text>
+
+      {/* Band 4 · Ecosystem directory */}
+      <View style={styles.footerBandDirectory}>
+        <Text style={styles.footerDirectoryTitle}>More on WMPC</Text>
+        <View style={styles.footerDirectoryGrid}>
+          {directory.map((item) => (
+            <Pressable
+              key={item.href}
+              onPress={() => onOpen(item.href)}
+              accessibilityRole="link"
+              accessibilityLabel={`${item.label}. ${item.subtitle}`}
+              style={({ pressed }) => [styles.footerDirectoryItem, pressed && { opacity: 0.75 }]}
+            >
+              <Text style={styles.footerDirectoryLabel} numberOfLines={1}>
+                {item.label}
+              </Text>
+              <Text style={styles.footerDirectorySub} numberOfLines={1}>
+                {item.subtitle}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      </View>
+
+      {/* Band 5 · Legal */}
+      <View style={[styles.footerBandLegal, { paddingBottom: insets.bottom + 16 }]}>
+        <View style={styles.footerLegalLinks}>
+          {legal.map((item) => (
+            <Pressable
+              key={item.href}
+              onPress={() => onOpen(item.href)}
+              accessibilityRole="link"
+              accessibilityLabel={item.label}
+              hitSlop={6}
+            >
+              <Text style={styles.footerLegalLink}>{item.label}</Text>
+            </Pressable>
+          ))}
+        </View>
+        <Text style={styles.footerCopy}>
+          © {new Date().getFullYear()} WINDELS Marketplace Community. All rights reserved.
+        </Text>
+        <Text style={styles.footerPowered}>
+          Proudly powered by <Text style={styles.footerPoweredStrong}>WINDELS GROUP & COMPANY</Text>
+        </Text>
+        <View style={styles.footerHandle} />
+      </View>
     </View>
   );
 }
@@ -862,22 +1068,388 @@ const styles = StyleSheet.create({
     color: "rgba(43,31,6,0.16)",
   },
 
-  footer: {
+  // ———————————————————  Mobile App Footer (chrome bands)  ———————————————————
+  footerShell: {
+    marginHorizontal: -spacing.md,
     marginTop: spacing.lg,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.lg,
-    gap: 2,
+    overflow: "hidden",
+    borderTopLeftRadius: radius.xxl,
+    borderTopRightRadius: radius.xxl,
+    // subtle raised shadow so it reads as a sheet above the catalog
+    shadowColor: "#131A22",
+    shadowOffset: { width: 0, height: -6 },
+    shadowOpacity: 0.14,
+    shadowRadius: 18,
+    elevation: 10,
   },
-  footerBrand: { ...typography.bodyStrong, fontWeight: "800", color: colors.text.primary },
-  footerTagline: { ...typography.small, color: colors.primary[700], fontWeight: "700" },
+  footerBackTop: {
+    backgroundColor: colors.chrome[800],
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 13,
+    paddingHorizontal: spacing.md,
+  },
+  footerBackTopText: {
+    ...typography.small,
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#ffffff",
+    letterSpacing: 0.2,
+  },
+  footerBandPrimary: {
+    backgroundColor: colors.chrome[900],
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.md,
+    gap: spacing.md,
+  },
+  footerBrandRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+  footerBrandLogoWrap: {
+    flex: 1,
+    minWidth: 0,
+    backgroundColor: "#ffffff",
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: spacing.sm,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  footerBrandLogo: {
+    height: 32,
+    width: 136,
+  },
+  footerFlag: {
+    width: 28,
+    height: 18,
+    borderRadius: 4,
+    overflow: "hidden",
+    flexDirection: "row",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.25)",
+  },
+  footerFlagStripe: { flex: 1 },
+  footerDesc: {
+    ...typography.small,
+    fontSize: 11.5,
+    lineHeight: 16,
+    color: colors.chrome.text,
+  },
+  footerLocaleRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: spacing.sm,
+  },
+  footerLocalePill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    borderWidth: 1,
+    borderColor: "#848688",
+    borderRadius: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    backgroundColor: "transparent",
+  },
+  footerLocalePillMuted: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    borderWidth: 1,
+    borderColor: colors.chrome.border,
+    borderRadius: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    backgroundColor: colors.chrome[800],
+  },
+  footerLocaleText: {
+    ...typography.micro,
+    fontSize: 10.5,
+    fontWeight: "600",
+    color: colors.chrome.text,
+    letterSpacing: 0,
+  },
+  footerAppCard: {
+    backgroundColor: "rgba(255,255,255,0.06)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.14)",
+    borderRadius: radius.xl,
+    padding: spacing.md,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+  },
+  footerAppTitle: {
+    ...typography.bodyStrong,
+    fontSize: 13,
+    fontWeight: "800",
+    color: "#ffffff",
+  },
+  footerAppSub: {
+    ...typography.micro,
+    fontSize: 10,
+    color: colors.chrome.muted,
+    marginTop: 2,
+  },
+  footerStoreRow: {
+    flexDirection: "row",
+    gap: spacing.sm,
+  },
+  footerStoreBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "#111827",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.18)",
+    borderRadius: radius.md,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+  footerStoreText: {
+    ...typography.micro,
+    fontSize: 9.5,
+    fontWeight: "800",
+    color: "#ffffff",
+    letterSpacing: 0.2,
+  },
+  footerSocialRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+    paddingTop: 2,
+  },
+  footerSectionLabel: {
+    ...typography.micro,
+    fontSize: 9,
+    fontWeight: "800",
+    color: colors.chrome.muted,
+    letterSpacing: 1,
+    textTransform: "uppercase",
+  },
+  footerSocialIcons: {
+    flexDirection: "row",
+    gap: 7,
+  },
+  footerSocialBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: radius.full,
+    backgroundColor: colors.chrome[800],
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  footerSocialBtnLight: {
+    width: 34,
+    height: 34,
+    borderRadius: radius.full,
+    backgroundColor: "#ffffff",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  footerBandLinks: {
+    backgroundColor: colors.chrome[900],
+    borderTopWidth: 1,
+    borderTopColor: colors.chrome.border,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.lg,
+    gap: spacing.lg,
+  },
   footerColumns: {
     flexDirection: "row",
     flexWrap: "wrap",
-    marginTop: spacing.md,
-    rowGap: spacing.md,
+    rowGap: spacing.lg,
+    columnGap: spacing.md,
   },
-  footerColumn: { width: "50%", gap: 4 },
-  footerTitle: { ...typography.micro, fontSize: 10, fontWeight: "800", color: colors.text.primary, letterSpacing: 0.6 },
-  footerLink: { ...typography.small, color: colors.text.muted },
-  footerCopy: { ...typography.micro, fontSize: 9, color: colors.text.faint, marginTop: spacing.lg, letterSpacing: 0 },
+  footerColumn: { width: "47%", gap: 7 },
+  footerColumnHead: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginBottom: 2,
+  },
+  footerTitle: {
+    ...typography.micro,
+    fontSize: 10.5,
+    fontWeight: "900",
+    color: "#ffffff",
+    letterSpacing: 0.9,
+    textTransform: "uppercase",
+  },
+  footerLink: {
+    ...typography.small,
+    fontSize: 12.5,
+    lineHeight: 18,
+    color: colors.chrome.text,
+  },
+  footerSecure: {
+    backgroundColor: "rgba(255,255,255,0.04)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
+    borderRadius: radius.lg,
+    padding: spacing.md,
+    gap: spacing.sm,
+  },
+  footerSecureHead: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    flexWrap: "wrap",
+  },
+  footerSecureTitle: {
+    ...typography.micro,
+    fontSize: 10.5,
+    fontWeight: "800",
+    color: "#ffffff",
+    letterSpacing: 0.3,
+  },
+  footerSecureDot: { color: colors.chrome.muted, fontSize: 10 },
+  footerSecureSub: {
+    ...typography.micro,
+    fontSize: 10,
+    color: colors.chrome.muted,
+  },
+  footerPayRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  footerPayPill: {
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.18)",
+    backgroundColor: "rgba(255,255,255,0.06)",
+    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+  },
+  footerPayText: {
+    fontSize: 9,
+    fontWeight: "800",
+    color: "#ffffff",
+    letterSpacing: 0.6,
+  },
+  footerTrustRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 2 },
+  footerTrustBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: colors.chrome[800],
+    borderRadius: radius.full,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+  },
+  footerTrustText: {
+    ...typography.micro,
+    fontSize: 9,
+    fontWeight: "700",
+    color: colors.chrome.muted,
+  },
+  footerDeptRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 7,
+  },
+  footerDeptPill: {
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.14)",
+    backgroundColor: "transparent",
+    borderRadius: radius.full,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  footerDeptText: {
+    fontSize: 10,
+    fontWeight: "700",
+    color: colors.chrome.text,
+  },
+  footerBandDirectory: {
+    backgroundColor: colors.chrome[950],
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.md,
+    gap: spacing.md,
+  },
+  footerDirectoryTitle: {
+    ...typography.micro,
+    fontSize: 9,
+    fontWeight: "800",
+    color: colors.chrome.muted,
+    letterSpacing: 1.2,
+    textTransform: "uppercase",
+  },
+  footerDirectoryGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: spacing.sm,
+  },
+  footerDirectoryItem: {
+    width: "48%",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.06)",
+    backgroundColor: "rgba(255,255,255,0.02)",
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: 9,
+  },
+  footerDirectoryLabel: {
+    fontSize: 11.5,
+    fontWeight: "800",
+    color: colors.chrome.text,
+    letterSpacing: 0,
+  },
+  footerDirectorySub: {
+    fontSize: 10,
+    color: "#8b95a3",
+    marginTop: 1,
+  },
+  footerBandLegal: {
+    backgroundColor: colors.chrome[950],
+    borderTopWidth: 1,
+    borderTopColor: "#1f2a36",
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    alignItems: "center",
+    gap: 8,
+  },
+  footerLegalLinks: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    gap: 14,
+  },
+  footerLegalLink: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: colors.chrome.text,
+    textDecorationLine: "underline",
+    textDecorationColor: "rgba(255,255,255,0.15)",
+  },
+  footerCopy: {
+    ...typography.micro,
+    fontSize: 10.5,
+    color: colors.chrome.muted,
+    textAlign: "center",
+    marginTop: 4,
+  },
+  footerPowered: {
+    fontSize: 10,
+    color: "#8b95a3",
+    textAlign: "center",
+  },
+  footerPoweredStrong: {
+    fontWeight: "800",
+    color: colors.chrome.text,
+  },
+  footerHandle: {
+    width: 36,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: "#485769",
+    marginTop: 10,
+    opacity: 0.9,
+  },
 });

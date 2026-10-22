@@ -225,10 +225,14 @@ export async function joinLiveChat(id: number): Promise<void> {
 /* ---------------- Food ---------------- */
 
 export async function listFoodVendors(): Promise<FoodVendor[]> {
-  const data = await getData<FoodVendor[] | { items?: FoodVendor[] }>(
-    "/food/vendors",
-  );
-  return Array.isArray(data) ? data : (data?.items ?? []);
+  try {
+    const data = await getData<FoodVendor[] | { items?: FoodVendor[] }>(
+      "/food/vendors",
+    );
+    return Array.isArray(data) ? data : (data?.items ?? []);
+  } catch {
+    return [];
+  }
 }
 
 export async function getVendorMenu(vendorId: number): Promise<

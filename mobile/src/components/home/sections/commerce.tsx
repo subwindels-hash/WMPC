@@ -1,12 +1,12 @@
 import React, { useMemo, useState } from "react";
 import {
-  Dimensions,
   Image,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
@@ -265,7 +265,7 @@ export function FeaturedProductsCard({
 
 export function CategoryShowcase({ onSearch }: { onSearch: (query: string) => void }) {
   // Web: one card per row on phones, two from 520px, four on wide screens.
-  const width = Dimensions.get("window").width;
+  const { width } = useWindowDimensions();
   const columns = width >= 1100 ? 4 : width >= 520 ? 2 : 1;
   const cardWidth = columns === 1 ? "100%" : columns === 2 ? "48.6%" : "23.6%";
   return (
@@ -328,7 +328,7 @@ export function PromoCards({
 }) {
   const promos = PROMO_CARDS.filter((promo) => isAuthenticated || !promo.authOnly);
   // Web: one column on phones, two from `sm` (640px), four at `xl`.
-  const width = Dimensions.get("window").width;
+  const { width } = useWindowDimensions();
   const columns = width >= 1200 ? 4 : width >= 640 ? 2 : 1;
   const cardWidth = columns === 1 ? "100%" : columns === 2 ? "48.6%" : "23.6%";
   return (

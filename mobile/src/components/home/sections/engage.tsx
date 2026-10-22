@@ -5,9 +5,9 @@ import {
   Pressable,
   StyleSheet,
   Text,
-  Dimensions,
   TextInput,
   View,
+  useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import type { EventSummary, HomeVendor } from "../../../types";
@@ -314,7 +314,8 @@ export function ProfessionalServicesCard({
   onSearch: (query: string) => void;
   onRegister: () => void;
 }) {
-  const twoColumns = Dimensions.get("window").width >= 520;
+  const { width } = useWindowDimensions();
+  const twoColumns = width >= 520;
   return (
     <CollapsibleCard
       title="Professional services"
