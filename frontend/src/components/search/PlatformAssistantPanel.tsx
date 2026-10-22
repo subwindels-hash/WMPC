@@ -1,0 +1,268 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import api, { getAccessToken } from '@/lib/api';
+
+/**
+ * Platform assistant panel — the single AI surface on the search page.
+ *
+ * It talks to POST /api/v1/ai/assistant/turn (authenticated, context-aware) or
+ * /ai/assistant/public/turn (anonymous read-only). Answers, prices, ratings,
+ * availability and credentials are rendered ONLY from the response, which the
+ * backend builds from the same authoritative search/business services the
+ * normal search bar uses. Nothing is generated client-side.
+ *
+ * Consequential actions are never auto-executed: the panel shows the prepared
+ * action and requires an explicit Confirm click, which calls the confirmation
+ * endpoint. Blocked requests (wallet top-ups, role grants, refunds) are shown as
+ * escalations, not performed.
+ */
+
+type Permission = 'READ' | 'RECOMMEND' | 'PREPARE' | 'EXECUTE' | 'ESCALATE';
+
+interface AssistantAction {
+  type: string;
+  label: string;
+  permission: Permission;
+  requiresConfirmation: boolean;
+  url: string | null;
+}
+
+interface AssistantItem {
+  id?: number;
+  title?: string;
+  subtitle?: string | null;
+  price?: number | null;
+  currency?: string | null;
+  priceUnit?: string | null;
+  url?: string | null;
+  rating?: number;
+  verified?: boolean;
+  providerKind?: string | null;
+  location?: { city?: string | null; state?: string | null } | null;
+}
+
+interface AssistantResponse {
+  sessionId: number | null;
+  messageId: number | null;
+  answer: string;
+  intent: string;
+  permission: Permission;
+  groups: {
+    products: AssistantItem[];
+    services: AssistantItem[];
+    providers: AssistantItem[];
+    bookings: AssistantItem[];
+    comparison?: Array<Record<string, unknown>>;
+  };
+  actions: AssistantAction[];
+  requiresConfirmation: boolean;
+  pendingApproval: boolean;
+  fallbackSearch: { query: string; url: string };
+  grounding: { source: string; counts: Record<string, number>; toolCalls: string[] };
+  runtime: { available: boolean; provider: string; model: string; error?: string };
+  blocked?: { reason: string; escalated: boolean };
+}
+
+const PERMISSION_STYLES: Record<Permission, string> = {
+  READ: 'bg-slate-100 text-slate-700',
+  RECOMMEND: 'bg-sky-100 text-sky-800',
+  PREPARE: 'bg-amber-100 text-amber-900',
+  EXECUTE: 'bg-emerald-100 text-emerald-800',
+  ESCALATE: 'bg-rose-100 text-rose-800',
+};
+
+function money(item: AssistantItem) {
+  if (item.price == null) return 'Price on request';
+  const currency = item.currency || 'NGN';
+  return `${currency === 'NGN' ? '₦' : `${currency} `}${Number(item.price).toLocaleString()}${item.priceUnit ? ` / ${item.priceUnit.toLowerCase()}` : ''}`;
+}
+
+function ItemRow({ item, label }: { item: AssistantItem; label: string }) {
+  const href = item.url || (label === 'product' ? `/products/${item.id}` : `/services/listings/${item.id}`);
+  return (
+    <li>
+      <Link href={href} className="flex items-start justify-between gap-3 rounded-lg border border-neutral-200 bg-neutral-50/70 p-2.5 text-xs transition hover:border-primary-300 hover:bg-white">
+        <span className="min-w-0">
+          <span className="block truncate font-bold text-slate-900">{item.title || `#${item.id}`}</span>
+          {item.subtitle && <span className="mt-0.5 block line-clamp-2 text-[11px] text-neutral-600">{item.subtitle}</span>}
+          <span className="mt-0.5 block text-[11px] text-neutral-600">
+            {money(item)}
+            {item.location?.city ? ` · ${item.location.city}` : ''}
+            {item.rating ? ` · ★ ${Number(item.rating).toFixed(1)}` : ''}
+          </span>
+        </span>
+        {item.verified && <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">✓ Verified</span>}
+      </Link>
+    </li>
+  );
+}
+
+export default function PlatformAssistantPanel({ initialQuery = '', autoRun = false }: { initialQuery?: string; autoRun?: boolean }) {
+  const [query, setQuery] = useState(initialQuery);
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<AssistantResponse | null>(null);
+  const [sessionId, setSessionId] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [confirmed, setConfirmed] = useState<string | null>(null);
+  const autoRan = useRef(false);
+
+  async function ask(message: string) {
+    const text = message.trim();
+    if (!text || busy) return;
+    setBusy(true); setError(null); setConfirmed(null);
+    try {
+      const authenticated = Boolean(getAccessToken());
+      const context = { screen: 'SEARCH' as const, query: text, pathname: typeof window !== 'undefined' ? window.location.pathname : '/search' };
+      const res = authenticated
+        ? await api.post('/ai/assistant/turn', { message: text, sessionId, context })
+        : await api.post('/ai/assistant/public/turn', { message: text });
+      const data = (res.data?.data ?? null) as AssistantResponse | null;
+      setResult(data);
+      if (data?.sessionId) setSessionId(data.sessionId);
+    } catch (err) {
+      const status = (err as { response?: { status?: number } })?.response?.status;
+      // Graceful fallback: the normal search bar always keeps working.
+      setError(status === 429 ? 'The assistant is busy right now. Use normal search below — it returns the same listings.' : 'The assistant is unavailable right now. Normal search below still works.');
+      setResult(null);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function confirm() {
+    if (!result?.sessionId || !result.messageId || confirming) return;
+    setConfirming(true); setError(null);
+    try {
+      const res = await api.post(`/ai/assistant/sessions/${result.sessionId}/messages/${result.messageId}/confirm`);
+      const data = res.data?.data ?? {};
+      setConfirmed(String(data.message ?? data.status ?? 'Action completed.'));
+      setResult({ ...result, pendingApproval: false, requiresConfirmation: false, answer: `${result.answer}\n\n${String(data.message ?? 'Confirmed.')}` });
+    } catch (err) {
+      const detail = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      setError(detail || 'That action could not be completed. Nothing was changed.');
+    } finally {
+      setConfirming(false);
+    }
+  }
+
+  // Deep links (/search?ai=1&q=…) run exactly once.
+  useEffect(() => {
+    if (!autoRun || autoRan.current) return;
+    const text = initialQuery.trim();
+    if (!text) return;
+    autoRan.current = true;
+    void ask(text);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoRun, initialQuery]);
+
+  const groups = result?.groups;
+  const hasResults = Boolean(groups && (groups.products.length || groups.services.length || groups.providers.length || groups.bookings.length));
+
+  return (
+    <section aria-label="Platform assistant" className="rounded-xl border border-gray-200 bg-white p-4">
+      <div className="mb-2 flex flex-wrap items-center gap-2">
+        <span className="text-xl" aria-hidden="true">✨</span>
+        <h2 className="text-sm font-bold text-gray-900">WMPC assistant</h2>
+        <span className="rounded-full bg-[#E5E7EB] px-2 py-0.5 text-[10px] uppercase tracking-wide text-slate-700 ring-1 ring-slate-300">products · services · vendors</span>
+        {result && <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${PERMISSION_STYLES[result.permission] ?? PERMISSION_STYLES.READ}`}>{result.permission}</span>}
+        {result && !result.runtime.available && (
+          <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-semibold text-neutral-600" title="The answer is built deterministically from live listings.">
+            grounded on live data
+          </span>
+        )}
+      </div>
+      <p className="mb-3 text-xs text-gray-500">
+        Ask in plain words — <em>“plumbers near me available this weekend”</em>, <em>“compare web development prices”</em> or <em>“book a laptop repair tomorrow”</em>. Answers use the same live catalogue and service data as search.
+      </p>
+
+      <form
+        onSubmit={(event) => { event.preventDefault(); void ask(query); }}
+        className="flex gap-2"
+      >
+        <input
+          aria-label="Ask the WMPC assistant"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Ask about products, services, vendors, bookings or your account…"
+          maxLength={1000}
+          disabled={busy}
+          className="min-w-0 flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 disabled:opacity-50"
+        />
+        <button type="submit" disabled={busy || !query.trim()} className="rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-50">
+          {busy ? 'Thinking…' : 'Ask'}
+        </button>
+      </form>
+
+      {error && <p role="alert" className="mt-3 rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</p>}
+
+      {result && (
+        <div className="mt-3 space-y-3">
+          <p className="whitespace-pre-line text-sm leading-6 text-gray-800">{result.answer}</p>
+
+          {result.blocked && (
+            <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
+              Not permitted: {result.blocked.reason}. {result.blocked.escalated ? 'This has been escalated to a human agent.' : ''}
+            </p>
+          )}
+
+          {hasResults && groups && (
+            <div className="space-y-3">
+              {groups.services.length > 0 && (
+                <div>
+                  <h3 className="mb-1 text-[11px] font-extrabold uppercase tracking-wider text-slate-700">Professional services ({groups.services.length})</h3>
+                  <ul className="space-y-1.5">{groups.services.map((item, index) => <ItemRow key={`service-${item.id ?? index}`} item={item} label="service" />)}</ul>
+                </div>
+              )}
+              {groups.providers.length > 0 && (
+                <div>
+                  <h3 className="mb-1 text-[11px] font-extrabold uppercase tracking-wider text-slate-700">Service providers ({groups.providers.length})</h3>
+                  <ul className="space-y-1.5">{groups.providers.map((item, index) => <ItemRow key={`provider-${item.id ?? index}`} item={item} label="provider" />)}</ul>
+                </div>
+              )}
+              {groups.products.length > 0 && (
+                <div>
+                  <h3 className="mb-1 text-[11px] font-extrabold uppercase tracking-wider text-slate-700">Products ({groups.products.length})</h3>
+                  <ul className="space-y-1.5">{groups.products.map((item, index) => <ItemRow key={`product-${item.id ?? index}`} item={item} label="product" />)}</ul>
+                </div>
+              )}
+              {groups.bookings.length > 0 && (
+                <div>
+                  <h3 className="mb-1 text-[11px] font-extrabold uppercase tracking-wider text-slate-700">Your bookings ({groups.bookings.length})</h3>
+                  <ul className="space-y-1.5">{groups.bookings.map((item, index) => <ItemRow key={`booking-${item.id ?? index}`} item={item} label="product" />)}</ul>
+                </div>
+              )}
+            </div>
+          )}
+
+          {result.actions.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {result.actions.map((action) => (
+                action.url
+                  ? <Link key={action.type + action.label} href={action.url} className="rounded-md border border-neutral-300 px-3 py-1.5 text-xs font-semibold">{action.label}</Link>
+                  : <span key={action.type + action.label} className="rounded-md border border-neutral-300 px-3 py-1.5 text-xs font-semibold text-neutral-600">{action.label}</span>
+              ))}
+            </div>
+          )}
+
+          {result.pendingApproval && (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3">
+              <p className="text-xs text-amber-900">This will make a real change on your account. Nothing has been executed yet.</p>
+              <button type="button" onClick={confirm} disabled={confirming} className="mt-2 rounded-md bg-amber-600 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50">
+                {confirming ? 'Confirming…' : 'Confirm action'}
+              </button>
+            </div>
+          )}
+          {confirmed && <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">{confirmed}</p>}
+
+          <p className="text-[11px] text-neutral-500">
+            Grounded in {Object.entries(result.grounding.counts).filter(([, count]) => count > 0).map(([key, count]) => `${count} ${key}`).join(', ') || 'live platform data'} · tools: {result.grounding.toolCalls.join(', ') || 'none'} ·{' '}
+            <Link href={result.fallbackSearch.url} className="font-semibold text-primary-700 hover:underline">Search normally instead</Link>
+          </p>
+        </div>
+      )}
+    </section>
+  );
+}

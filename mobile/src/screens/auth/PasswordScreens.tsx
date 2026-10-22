@@ -4,6 +4,7 @@ import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BrandLockup } from "../../components/brand/BrandLockup";
+import { openPath } from "../../navigation/linkRouter";
 import { Button } from "../../components/ui/Button";
 import { Input } from "../../components/ui/Input";
 import {
@@ -60,7 +61,10 @@ export function ForgotPasswordScreen({
       >
         <Ionicons name="chevron-back" size={22} color={colors.text.primary} />
       </Pressable>
-      <BrandLockup height={34} />
+      <BrandLockup
+        height={34}
+        onPress={() => openPath(navigation as never, "/")}
+      />
       <Text style={styles.title}>Reset your password</Text>
       <Text style={styles.subtitle}>
         Enter the email address on your WMPC account. If it exists, we will send

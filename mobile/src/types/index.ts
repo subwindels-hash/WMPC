@@ -558,3 +558,63 @@ export interface FeaturedFlag {
   is_enabled?: boolean;
   default_status?: string;
 }
+
+/* ---- Professional services & mixed discovery (Session 40) -----------------
+ * The main search bar returns products plus labelled professional services and
+ * providers. These mirror backend `DiscoveryItem` exactly; mobile never derives
+ * availability, price or verification locally. */
+
+export interface DiscoveryLocation {
+  country?: string | null;
+  state?: string | null;
+  city?: string | null;
+}
+
+export interface DiscoveryItem {
+  entityType: "PRODUCT" | "SERVICE" | "PROVIDER";
+  id: number;
+  title: string;
+  subtitle?: string | null;
+  description?: string | null;
+  category?: string | null;
+  categorySlug?: string | null;
+  price?: number | null;
+  priceUnit?: string | null;
+  currency: string;
+  rating: number;
+  ratingCount: number;
+  verified: boolean;
+  vendorId?: number | null;
+  vendorName?: string | null;
+  image?: string | null;
+  url: string;
+  location?: DiscoveryLocation | null;
+  distanceKm?: number | null;
+  deliveryModes?: string[];
+  providerKind?: "FREELANCER" | "BUSINESS" | "AGENCY" | null;
+  skills?: string[];
+  languages?: string[];
+  credentials?: Array<{ title?: string; issuer?: string | null; year?: number | null; verified?: boolean }>;
+  portfolio?: Array<{ title?: string; description?: string | null; image?: string | null; url?: string | null }>;
+  nextAvailable?: string | null;
+  bookingUrl?: string | null;
+  contactAction?: string | null;
+}
+
+export interface DiscoveryGroups {
+  products: { label: string; total: number; items: DiscoveryItem[] };
+  services: { label: string; total: number; items: DiscoveryItem[] };
+  providers: { label: string; total: number; items: DiscoveryItem[] };
+}
+
+export interface RelatedBooking {
+  id: number;
+  productId: number;
+  serviceTitle: string;
+  slotStart: string;
+  slotEnd: string;
+  status: string;
+  timezone: string;
+  role: "CUSTOMER" | "VENDOR";
+  bookingUrl: string;
+}

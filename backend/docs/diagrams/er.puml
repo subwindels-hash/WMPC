@@ -1,6 +1,6 @@
 @startuml er
 ' WMPC — Entity-Relationship diagram
-' Machine-derived from prisma/schema.prisma (738 models).
+' Machine-derived from prisma/schema.prisma (739 models).
 ' Regenerate: node scripts/generate-diagrams.mjs
 hide circle
 skinparam classAttributeIconSize 0
@@ -2021,12 +2021,65 @@ entity "product_attributes" as ProductAttribute {
   * is_filterable : Boolean
   * created_at : DateTime
 }
+entity "professional_service_profiles" as ProfessionalServiceProfile {
+  * id : Int
+  * tenant_id : Int
+  * user_id : Int
+  * display_name : String
+  * headline : String
+  * bio : String
+  * categories : String[]
+  * skills : String[]
+  * languages : String[]
+  * years_experience : Int
+  * hourly_rate : Decimal
+  * currency : String
+  * provider_kind : ProviderKind
+  * delivery_modes : ServiceDeliveryMode[]
+  * country_id : Int
+  * state_id : Int
+  * city_id : Int
+  * country_name : String
+  * state_name : String
+  * city_name : String
+  * service_radius_km : Int
+  * credentials : Json
+  * portfolio : Json
+  * availability : Json
+  * response_time_hours : Int
+  * is_verified : Boolean
+  * verification_status : String
+  * rating_average : Decimal
+  * rating_count : Int
+  * completed_jobs : Int
+  * status : ProfessionalServiceStatus
+  * created_at : DateTime
+  * updated_at : DateTime
+}
 entity "service_products" as ServiceProduct {
   * id : Int
   * tenant_id : Int
   * product_id : Int
   * intake_form : Json
   * milestones : Json
+  * headline : String
+  * skills : String[]
+  * languages : String[]
+  * pricing_unit : ServicePricingUnit
+  * delivery_mode : ServiceDeliveryMode
+  * duration_minutes : Int
+  * country_id : Int
+  * state_id : Int
+  * city_id : Int
+  * country_name : String
+  * state_name : String
+  * city_name : String
+  * service_radius_km : Int
+  * availability : Json
+  * credentials : Json
+  * portfolio : Json
+  * contact_action : String
+  * booking_horizon_days : Int
   * created_at : DateTime
 }
 entity "course_products" as CourseProduct {
@@ -8930,6 +8983,7 @@ Role ||--o{ User : "users"
 Permission ||--|| Role : "role"
 User ||--|| Role : "role"
 User ||--o| VendorProfile : "vendor_profile"
+User ||--o| ProfessionalServiceProfile : "professional_service_profile"
 User ||--o{ RefreshToken : "refresh_tokens"
 User ||--o{ PasswordResetToken : "password_resets"
 User ||--o{ LoginActivity : "login_activities"
@@ -9304,6 +9358,7 @@ ProductRegionPricing ||--o| City : "city"
 ProductVariation ||--|| Product : "product"
 ProductVariation ||--o{ ProductVariationOption : "options"
 ProductAttribute ||--|| Product : "product"
+ProfessionalServiceProfile ||--|| User : "user"
 ServiceProduct ||--|| Product : "product"
 CourseProduct ||--|| Product : "product"
 BookingProduct ||--|| Product : "product"

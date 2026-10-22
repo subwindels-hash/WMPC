@@ -31,6 +31,7 @@ import { getWallet } from "../../services/account.service";
 import { useAppSelector } from "../../store";
 import type { RootStackParamList } from "../../navigation/types";
 import { openPath } from "../../navigation/linkRouter";
+import { serviceCategoryForTile } from "../../constants/serviceCategories";
 import { colors, radius, spacing, typography } from "../../theme/tokens";
 import { shuffleProducts } from "../../utils/shuffle";
 import type {
@@ -270,9 +271,19 @@ export function HomeScreen() {
     <View style={{ gap: spacing.md }}>
       {sections.enabled("nigeriaServices") ? (
         <OtherServicesRail
-          onOpen={(service) =>
-            navigation.navigate("Services", { type: service.type })
-          }
+          onOpen={(service) => {
+            // Identity / business tiles are services providers post into a
+            // category; airtime, data and bills keep the purchase screen.
+            const category = serviceCategoryForTile(
+              service.type,
+              service.label ?? service.type,
+            );
+            if (category) {
+              navigation.navigate("ServiceCategory", { slug: category.slug });
+              return;
+            }
+            navigation.navigate("Services", { type: service.type });
+          }}
           onSeeAll={() => navigation.navigate("Services")}
         />
       ) : null}
@@ -532,8 +543,9 @@ export function HomeScreen() {
       order: sections.order("professionalServices", 67),
       node: (
         <ProfessionalServicesCard
-          onSearch={search}
-          onRegister={() => navigation.navigate("Register", { role: "VENDOR" })}
+          onOpenCategory={(slug) => navigation.navigate("ServiceCategory", { slug })}
+          onSeeAll={() => navigation.navigate("ServiceCategory")}
+          onRegister={() => navigation.navigate("PostService")}
         />
       ),
     });

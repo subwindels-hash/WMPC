@@ -99,7 +99,7 @@ const tokens = {
 /** Mutable demo state so writes behave like a real session. */
 const state = {
   orders: [...fx.orders],
-  products: [...fx.products],
+  products: [...fx.products, ...fx.serviceListings],
   wallet: { ...fx.wallet },
   walletTransactions: [...fx.walletTransactions],
   wishlist: [...fx.wishlist],
@@ -265,6 +265,13 @@ route("POST", /^\/products$/, async ({ req, res }) => {
     price: Number(input.price ?? 1000),
     stock: Number(input.stock ?? 0),
     status: input.status ?? "DRAFT",
+    product_type: input.productType ?? input.product_type ?? "PHYSICAL",
+    category_id: input.categoryId ?? input.category_id ?? null,
+    tags: Array.isArray(input.tags) ? input.tags : [],
+    slug: String(input.name ?? "new-product").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
+    average_rating: null,
+    rating_count: 0,
+    sales_count: 0,
   };
   state.products = [created_, ...state.products];
   created(res, created_);
@@ -301,8 +308,13 @@ route("POST", /^\/product-types\/([A-Z_]+)\/products$/, async ({ req, res }) => 
 /* ---- search + storefront ---- */
 route("GET", /^\/search$/, ({ req, res, query }) => {
   const q = String(query.get("q") ?? "").toLowerCase();
-  const items = q ? state.products.filter((p) => p.name.toLowerCase().includes(q) || String(p.description ?? "").toLowerCase().includes(q)) : state.products;
-  const { items: pageItems, pagination } = paginate(items.length ? items : state.products, query);
+  const productType = String(query.get("productType") ?? "").toUpperCase();
+  const categoryId = Number(query.get("categoryId") ?? 0);
+  let items = state.products;
+  if (productType) items = items.filter((p) => String(p.product_type ?? "").toUpperCase() === productType);
+  if (categoryId) items = items.filter((p) => p.category_id === categoryId);
+  items = q ? items.filter((p) => p.name.toLowerCase().includes(q) || String(p.description ?? "").toLowerCase().includes(q)) : items;
+  const { items: pageItems, pagination } = paginate(items, query);
   ok(res, pageItems, {
     pagination,
     vendors: [{ id: 9, label: "Gadget World", name: "Gadget World", is_verified: true, product_count: 12 }],

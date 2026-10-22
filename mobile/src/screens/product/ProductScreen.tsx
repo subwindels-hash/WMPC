@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Dimensions,
   FlatList,
@@ -27,6 +27,7 @@ import { BottomSheet } from "../../components/ui/Sheet";
 import { EmptyState, ErrorState } from "../../components/ui/EmptyState";
 import { Skeleton } from "../../components/ui/Loading";
 import { ProductRail } from "../../components/catalog/ProductRail";
+import { ScreenFooter } from "../../components/footer/ScreenFooter";
 import { useAsync } from "../../hooks/useAsync";
 import { useToast } from "../../components/feedback/Toast";
 import {
@@ -60,6 +61,7 @@ type Props = NativeStackScreenProps<RootStackParamList, "Product">;
 export function ProductScreen({ navigation, route }: Props) {
   const { id } = route.params;
   const insets = useSafeAreaInsets();
+  const scrollRef = useRef<ScrollView>(null);
   const dispatch = useAppDispatch();
   const toast = useToast();
   const guard = useAuthGuard();
@@ -305,6 +307,7 @@ export function ProductScreen({ navigation, route }: Props) {
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={{ paddingBottom: 120 }}
         showsVerticalScrollIndicator={false}
       >
@@ -623,6 +626,14 @@ export function ProductScreen({ navigation, route }: Props) {
             </View>
           ) : null}
         </View>
+
+        <ScreenFooter
+          navigation={navigation}
+          onBackToTop={() =>
+            scrollRef.current?.scrollTo({ y: 0, animated: true })
+          }
+          style={{ marginHorizontal: -spacing.lg, marginTop: spacing.lg }}
+        />
       </ScrollView>
 
       <View

@@ -232,6 +232,7 @@ model User {
   // Relations
   role                Role             @relation(fields: [role_id], references: [id])
   vendor_profile      VendorProfile?
+  professional_service_profile ProfessionalServiceProfile?
   refresh_tokens      RefreshToken[]
   password_resets     PasswordResetToken[]
   login_activities    LoginActivity[]
@@ -4844,17 +4845,112 @@ model ProductAttribute {
 }
 // ---- 6 genuinely-new product-type extension tables (1:1 with Product) ----
 
+enum ServicePricingUnit {
+  HOUR
+  DAY
+  WEEK
+  PROJECT
+  SESSION
+}
+
+enum ServiceDeliveryMode {
+  REMOTE
+  ONSITE
+  HYBRID
+}
+
+enum ProviderKind {
+  FREELANCER
+  BUSINESS
+  AGENCY
+}
+
+enum ProfessionalServiceStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  SUSPENDED
+}
+
+model ProfessionalServiceProfile {
+
+  id                  Int                      @id @default(autoincrement())
+  tenant_id           Int?                     @map("tenant_id")
+  user_id             Int                      @unique @map("user_id")
+  display_name        String                   @map("display_name")
+  headline            String
+  bio                 String?
+  categories          String[]                 @default([]) // service-category slugs
+  skills              String[]                 @default([])
+  languages           String[]                 @default([])
+  years_experience    Int                      @default(0) @map("years_experience")
+  hourly_rate         Decimal?                 @db.Decimal(12, 2) @map("hourly_rate")
+  currency            String                   @default("NGN") @db.Char(3)
+  provider_kind       ProviderKind             @default(FREELANCER) @map("provider_kind")
+  delivery_modes      ServiceDeliveryMode[]    @default([REMOTE]) @map("delivery_modes")
+  country_id          Int?                     @map("country_id")
+  state_id            Int?                     @map("state_id")
+  city_id             Int?                     @map("city_id")
+  country_name        String?                  @map("country_name")
+  state_name          String?                  @map("state_name")
+  city_name           String?                  @map("city_name")
+  service_radius_km   Int                      @default(0) @map("service_radius_km")
+  credentials         Json                     @default("[]") // [{ title, issuer, year, verified }]
+  portfolio           Json                     @default("[]") // [{ title, description, image, url }]
+  availability        Json                     @default("{}") @map("availability") // { days: [1..7], slots: ["09:00"], timezone }
+  response_time_hours Int                      @default(24) @map("response_time_hours")
+  is_verified         Boolean                  @default(false) @map("is_verified")
+  verification_status String                   @default("UNVERIFIED") @map("verification_status")
+  rating_average      Decimal                  @default("0.00") @db.Decimal(3, 2) @map("rating_average")
+  rating_count        Int                      @default(0) @map("rating_count")
+  completed_jobs      Int                      @default(0) @map("completed_jobs")
+  status              ProfessionalServiceStatus @default(ACTIVE)
+  created_at          DateTime                 @default(now()) @map("created_at")
+  updated_at          DateTime                 @updatedAt @map("updated_at")
+
+  user                User                     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
+  @@index([tenant_id])
+  @@index([status, is_verified])
+  @@index([city_name])
+  @@index([provider_kind])
+  @@map("professional_service_profiles")
+}
+
 model ServiceProduct {
 
-  id           Int      @id @default(autoincrement())
-  tenant_id      Int?     @map("tenant_id")
-  product_id   Int      @unique @map("product_id")
-  intake_form  Json     @default("{}") @map("intake_form") // questionnaire fields
-  milestones   Json     @default("[]") // [{ title, description }]
-  created_at   DateTime @default(now()) @map("created_at")
+  id                     Int                   @id @default(autoincrement())
+  tenant_id              Int?                  @map("tenant_id")
+  product_id             Int                   @unique @map("product_id")
+  intake_form            Json                  @default("{}") @map("intake_form") // questionnaire fields
+  milestones             Json                  @default("[]") // [{ title, description }]
+  // Session 40 — professional-services discovery fields. Additive: existing
+  // service listings keep working with the defaults below.
+  headline               String?
+  skills                 String[]              @default([])
+  languages              String[]              @default([])
+  pricing_unit           ServicePricingUnit    @default(PROJECT) @map("pricing_unit")
+  delivery_mode          ServiceDeliveryMode   @default(REMOTE) @map("delivery_mode")
+  duration_minutes       Int                   @default(60) @map("duration_minutes")
+  country_id             Int?                  @map("country_id")
+  state_id               Int?                  @map("state_id")
+  city_id                Int?                  @map("city_id")
+  country_name           String?               @map("country_name")
+  state_name             String?               @map("state_name")
+  city_name              String?               @map("city_name")
+  service_radius_km      Int                   @default(0) @map("service_radius_km")
+  availability           Json                  @default("{}") @map("availability") // { days: [1..7], slots: ["09:00"], timezone }
+  credentials            Json                  @default("[]") @map("credentials")
+  portfolio              Json                  @default("[]") @map("portfolio")
+  contact_action         String                @default("MESSAGE") @map("contact_action") // MESSAGE | CALL | BOOK
+  booking_horizon_days   Int                   @default(30) @map("booking_horizon_days")
+  created_at             DateTime              @default(now()) @map("created_at")
 
-  product      Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  product                Product               @relation(fields: [product_id], references: [id], onDelete: Cascade)
   @@index([tenant_id])
+  @@index([city_name])
+  @@index([pricing_unit])
   @@map("service_products")
 
 }

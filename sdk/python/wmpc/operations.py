@@ -753,6 +753,38 @@ class WmpcOperations:
         """POST /api/v1/ai-workforce/tasks/{id}/summarize · operationId: aiWorkforce_summarizeTask · public endpoint (no bearer token required)"""
         return self._client.request("POST", "/api/v1/ai-workforce/tasks/{id}/summarize", path_params={"id": id}, body=body)
 
+    def aiAssistant_health(self) -> object:
+        """GET /api/v1/ai/assistant/health · operationId: aiAssistant_health · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/ai/assistant/health")
+
+    def aiAssistant_clearHistory(self) -> object:
+        """DELETE /api/v1/ai/assistant/history · operationId: aiAssistant_clearHistory · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("DELETE", "/api/v1/ai/assistant/history")
+
+    def aiAssistant_publicTurn(self, body: object) -> object:
+        """POST /api/v1/ai/assistant/public/turn · operationId: aiAssistant_publicTurn · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/ai/assistant/public/turn", body=body)
+
+    def aiAssistant_retentionPurge(self, body: object) -> object:
+        """POST /api/v1/ai/assistant/retention/purge · operationId: aiAssistant_retentionPurge · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/ai/assistant/retention/purge", body=body)
+
+    def aiAssistant_sessions(self) -> object:
+        """GET /api/v1/ai/assistant/sessions · operationId: aiAssistant_sessions · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/ai/assistant/sessions")
+
+    def aiAssistant_sessionHistory(self, id: str) -> object:
+        """GET /api/v1/ai/assistant/sessions/{id} · operationId: aiAssistant_sessionHistory · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/ai/assistant/sessions/{id}", path_params={"id": id})
+
+    def aiAssistant_confirm(self, id: str, messageId: str, body: object) -> object:
+        """POST /api/v1/ai/assistant/sessions/{id}/messages/{messageId}/confirm · operationId: aiAssistant_confirm · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/ai/assistant/sessions/{id}/messages/{messageId}/confirm", path_params={"id": id, "messageId": messageId}, body=body)
+
+    def aiAssistant_turn(self, body: object) -> object:
+        """POST /api/v1/ai/assistant/turn · operationId: aiAssistant_turn · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/ai/assistant/turn", body=body)
+
     def amlTransactionMonitoring_get_(self) -> object:
         """GET /api/v1/aml-monitoring · operationId: amlTransactionMonitoring_get_ · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/aml-monitoring")
@@ -5720,6 +5752,50 @@ class WmpcOperations:
     def product_uploadProductMedia(self, body: object) -> object:
         """POST /api/v1/products/media-upload · operationId: product_uploadProductMedia · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/products/media-upload", body=body)
+
+    def professionalService_bookings(self) -> object:
+        """GET /api/v1/professional-services/bookings · operationId: professionalService_bookings · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/professional-services/bookings")
+
+    def professionalService_createListing(self, body: object) -> object:
+        """POST /api/v1/professional-services/listings · operationId: professionalService_createListing · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/professional-services/listings", body=body)
+
+    def professionalService_getListing(self, id: str) -> object:
+        """GET /api/v1/professional-services/listings/{id} · operationId: professionalService_getListing · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/professional-services/listings/{id}", path_params={"id": id})
+
+    def professionalService_updateListing(self, id: str, body: object) -> object:
+        """PATCH /api/v1/professional-services/listings/{id} · operationId: professionalService_updateListing · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PATCH", "/api/v1/professional-services/listings/{id}", path_params={"id": id}, body=body)
+
+    def professionalService_availability(self, id: str) -> object:
+        """GET /api/v1/professional-services/listings/{id}/availability · operationId: professionalService_availability · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/professional-services/listings/{id}/availability", path_params={"id": id})
+
+    def professionalService_book(self, id: str, body: object) -> object:
+        """POST /api/v1/professional-services/listings/{id}/book · operationId: professionalService_book · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/professional-services/listings/{id}/book", path_params={"id": id}, body=body)
+
+    def professionalService_myListings(self) -> object:
+        """GET /api/v1/professional-services/my-listings · operationId: professionalService_myListings · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/professional-services/my-listings")
+
+    def professionalService_getMyProfile(self) -> object:
+        """GET /api/v1/professional-services/profile · operationId: professionalService_getMyProfile · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/professional-services/profile")
+
+    def professionalService_upsertProfile(self, body: object) -> object:
+        """PUT /api/v1/professional-services/profile · operationId: professionalService_upsertProfile · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PUT", "/api/v1/professional-services/profile", body=body)
+
+    def professionalService_getProfile(self, userId: str) -> object:
+        """GET /api/v1/professional-services/profiles/{userId} · operationId: professionalService_getProfile · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/professional-services/profiles/{userId}", path_params={"userId": userId})
+
+    def professionalService_reindex(self, body: object) -> object:
+        """POST /api/v1/professional-services/reindex · operationId: professionalService_reindex · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/professional-services/reindex", body=body)
 
     def promotion_listPromotions(self) -> object:
         """GET /api/v1/promotions · operationId: promotion_listPromotions · requires bearer JWT (tenant scoping server-side via RLS)"""

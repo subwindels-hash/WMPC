@@ -1124,6 +1124,54 @@ public final class WmpcOperations
         return client.request("POST", "/api/v1/ai-workforce/tasks/{id}/summarize", WmpcClient.of("id", id), Map.of(), body);
     }
 
+    /** GET /api/v1/ai/assistant/health · operationId: aiAssistant_health · public endpoint (no bearer token required) */
+    public Object aiAssistant_health()
+    {
+        return client.request("GET", "/api/v1/ai/assistant/health", Map.of(), Map.of(), null);
+    }
+
+    /** DELETE /api/v1/ai/assistant/history · operationId: aiAssistant_clearHistory · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object aiAssistant_clearHistory()
+    {
+        return client.request("DELETE", "/api/v1/ai/assistant/history", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/ai/assistant/public/turn · operationId: aiAssistant_publicTurn · public endpoint (no bearer token required) */
+    public Object aiAssistant_publicTurn(String body)
+    {
+        return client.request("POST", "/api/v1/ai/assistant/public/turn", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/ai/assistant/retention/purge · operationId: aiAssistant_retentionPurge · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object aiAssistant_retentionPurge(String body)
+    {
+        return client.request("POST", "/api/v1/ai/assistant/retention/purge", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/ai/assistant/sessions · operationId: aiAssistant_sessions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object aiAssistant_sessions()
+    {
+        return client.request("GET", "/api/v1/ai/assistant/sessions", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/ai/assistant/sessions/{id} · operationId: aiAssistant_sessionHistory · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object aiAssistant_sessionHistory(String id)
+    {
+        return client.request("GET", "/api/v1/ai/assistant/sessions/{id}", WmpcClient.of("id", id), Map.of(), null);
+    }
+
+    /** POST /api/v1/ai/assistant/sessions/{id}/messages/{messageId}/confirm · operationId: aiAssistant_confirm · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object aiAssistant_confirm(String id, String messageId, String body)
+    {
+        return client.request("POST", "/api/v1/ai/assistant/sessions/{id}/messages/{messageId}/confirm", WmpcClient.of("id", "messageId", id, messageId), Map.of(), body);
+    }
+
+    /** POST /api/v1/ai/assistant/turn · operationId: aiAssistant_turn · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object aiAssistant_turn(String body)
+    {
+        return client.request("POST", "/api/v1/ai/assistant/turn", Map.of(), Map.of(), body);
+    }
+
     /** GET /api/v1/aml-monitoring · operationId: amlTransactionMonitoring_get_ · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object amlTransactionMonitoring_get_()
     {
@@ -8574,6 +8622,72 @@ public final class WmpcOperations
     public Object product_uploadProductMedia(String body)
     {
         return client.request("POST", "/api/v1/products/media-upload", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/professional-services/bookings · operationId: professionalService_bookings · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object professionalService_bookings()
+    {
+        return client.request("GET", "/api/v1/professional-services/bookings", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/professional-services/listings · operationId: professionalService_createListing · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object professionalService_createListing(String body)
+    {
+        return client.request("POST", "/api/v1/professional-services/listings", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/professional-services/listings/{id} · operationId: professionalService_getListing · public endpoint (no bearer token required) */
+    public Object professionalService_getListing(String id)
+    {
+        return client.request("GET", "/api/v1/professional-services/listings/{id}", WmpcClient.of("id", id), Map.of(), null);
+    }
+
+    /** PATCH /api/v1/professional-services/listings/{id} · operationId: professionalService_updateListing · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object professionalService_updateListing(String id, String body)
+    {
+        return client.request("PATCH", "/api/v1/professional-services/listings/{id}", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** GET /api/v1/professional-services/listings/{id}/availability · operationId: professionalService_availability · public endpoint (no bearer token required) */
+    public Object professionalService_availability(String id)
+    {
+        return client.request("GET", "/api/v1/professional-services/listings/{id}/availability", WmpcClient.of("id", id), Map.of(), null);
+    }
+
+    /** POST /api/v1/professional-services/listings/{id}/book · operationId: professionalService_book · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object professionalService_book(String id, String body)
+    {
+        return client.request("POST", "/api/v1/professional-services/listings/{id}/book", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** GET /api/v1/professional-services/my-listings · operationId: professionalService_myListings · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object professionalService_myListings()
+    {
+        return client.request("GET", "/api/v1/professional-services/my-listings", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/professional-services/profile · operationId: professionalService_getMyProfile · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object professionalService_getMyProfile()
+    {
+        return client.request("GET", "/api/v1/professional-services/profile", Map.of(), Map.of(), null);
+    }
+
+    /** PUT /api/v1/professional-services/profile · operationId: professionalService_upsertProfile · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object professionalService_upsertProfile(String body)
+    {
+        return client.request("PUT", "/api/v1/professional-services/profile", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/professional-services/profiles/{userId} · operationId: professionalService_getProfile · public endpoint (no bearer token required) */
+    public Object professionalService_getProfile(String userId)
+    {
+        return client.request("GET", "/api/v1/professional-services/profiles/{userId}", WmpcClient.of("userId", userId), Map.of(), null);
+    }
+
+    /** POST /api/v1/professional-services/reindex · operationId: professionalService_reindex · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object professionalService_reindex(String body)
+    {
+        return client.request("POST", "/api/v1/professional-services/reindex", Map.of(), Map.of(), body);
     }
 
     /** GET /api/v1/promotions · operationId: promotion_listPromotions · requires bearer JWT (tenant scoping server-side via RLS) */

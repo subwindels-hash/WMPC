@@ -26,6 +26,7 @@ import { useToast } from "../../components/feedback/Toast";
 import { useNavigation } from "@react-navigation/native";
 import type { RootStackParamList } from "../../navigation/types";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { openPath } from "../../navigation/linkRouter";
 
 export type SignInVariant = "customer" | "vendor" | "delivery" | "admin";
 
@@ -195,7 +196,10 @@ export function SignInScreen({ variant }: { variant: SignInVariant }) {
         </Pressable>
 
         <View style={styles.brandBlock}>
-          <BrandLockup height={44} />
+          <BrandLockup
+            height={44}
+            onPress={() => openPath(navigation as never, "/")}
+          />
           <View
             style={[
               styles.badge,

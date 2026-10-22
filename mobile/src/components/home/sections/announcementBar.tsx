@@ -109,9 +109,8 @@ function isUrgent(item: HomeAnnouncement) {
 }
 
 const styles = StyleSheet.create({
-  frame: {
-    padding: 2,
-  },
+  // 1px champagne-gold frame behind the announcement bar.
+  frame: { paddingBottom: 1 },
   bar: {
     borderBottomWidth: 1,
     borderBottomColor: "rgba(156,163,175,0.6)",

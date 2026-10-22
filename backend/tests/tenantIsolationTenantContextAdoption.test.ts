@@ -341,7 +341,7 @@ describe('module 8 phase 3 — catalog/vendor/logistics specifics', () => {
 });
 
 describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
-  it('total adoption census: 1045 withTenantContext(getServiceContext) wrappers across src/services', () => {
+  it('total adoption census: 1048 withTenantContext(getServiceContext) wrappers across src/services', () => {
     // 870 as of phase 4; -2 since module 10 (2026-08-12): storefront
     // activateHomepage/updateHomepageConfig moved from the tenant-ambient
     // getServiceContext wrapper to the explicit homepagePlatformContext()
@@ -513,8 +513,8 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // Re-pinned 2026-10-22 after comparing the complete source census:
     // 1045 spans across 229 files; the event-ticket cleanup service uses an
     // explicit platform context and therefore does not alter this census.
-    expect(spans).toBe(1045);
-    expect(files).toBe(229);
+    expect(spans).toBe(1048);
+    expect(files).toBe(230);
   });
 
   it('no writer function escapes adoption (documented exclusions only)', () => {

@@ -1,5 +1,6 @@
 import type { ImageSourcePropType } from "react-native";
 import type { Ionicons } from "@expo/vector-icons";
+import type { PromoFinishKey } from "../../../theme/tokens";
 
 /**
  * Static catalogue content shared by the marketplace home sections.
@@ -52,7 +53,7 @@ export const OTHER_SERVICES: ServiceTile[] = [
 
 export type ProfessionalGroup = {
   title: string;
-  items: { label: string; icon: string; query: string }[];
+  items: { label: string; icon: string; /** Service category the item opens. */ category: string }[];
 };
 
 /** Four groups of searchable professional services (web ProfessionalServices). */
@@ -60,43 +61,43 @@ export const PROFESSIONAL_SERVICE_GROUPS: ProfessionalGroup[] = [
   {
     title: "Repairs",
     items: [
-      { label: "AC repair", icon: "❄️", query: "AC repairer" },
-      { label: "Phone repair", icon: "📱", query: "phone repairer" },
-      { label: "Laptop repair", icon: "💻", query: "laptop repair" },
-      { label: "Generator repair", icon: "🔌", query: "generator repair" },
-      { label: "Fridge repair", icon: "🧊", query: "fridge repair" },
-      { label: "Washing machine repair", icon: "🧺", query: "washing machine repair" },
+      { label: "AC repair", icon: "❄️", category: "repairs" },
+      { label: "Phone repair", icon: "📱", category: "repairs" },
+      { label: "Laptop repair", icon: "💻", category: "repairs" },
+      { label: "Generator repair", icon: "🔌", category: "repairs" },
+      { label: "Fridge repair", icon: "🧊", category: "repairs" },
+      { label: "Washing machine repair", icon: "🧺", category: "repairs" },
     ],
   },
   {
     title: "Home services",
     items: [
-      { label: "Electrician", icon: "💡", query: "electrician" },
-      { label: "Plumbing", icon: "🚰", query: "plumber" },
-      { label: "Home cleaning", icon: "🧹", query: "home cleaning" },
-      { label: "Painting", icon: "🖌️", query: "painter" },
-      { label: "Carpentry", icon: "🪚", query: "carpenter" },
-      { label: "Moving & delivery", icon: "🚚", query: "movers" },
+      { label: "Electrician", icon: "💡", category: "home-services" },
+      { label: "Plumbing", icon: "🚰", category: "home-services" },
+      { label: "Home cleaning", icon: "🧹", category: "home-services" },
+      { label: "Painting", icon: "🖌️", category: "home-services" },
+      { label: "Carpentry", icon: "🪚", category: "home-services" },
+      { label: "Moving & delivery", icon: "🚚", category: "home-services" },
     ],
   },
   {
     title: "Tech & digital",
     items: [
-      { label: "Web design", icon: "🖥️", query: "web designer" },
-      { label: "Graphic design", icon: "🎨", query: "graphic designer" },
-      { label: "IT support", icon: "🛠️", query: "IT support" },
-      { label: "CCTV installation", icon: "📷", query: "CCTV installation" },
-      { label: "Social media management", icon: "📣", query: "social media manager" },
-      { label: "Photography", icon: "📸", query: "photographer" },
+      { label: "Web design", icon: "🖥️", category: "tech-digital" },
+      { label: "Graphic design", icon: "🎨", category: "tech-digital" },
+      { label: "IT support", icon: "🛠️", category: "tech-digital" },
+      { label: "CCTV installation", icon: "📷", category: "tech-digital" },
+      { label: "Social media management", icon: "📣", category: "tech-digital" },
+      { label: "Photography", icon: "📸", category: "tech-digital" },
     ],
   },
   {
     title: "Business & legal",
     items: [
-      { label: "CAC company registration", icon: "🏢", query: "CAC registration" },
-      { label: "Trademark registration", icon: "™️", query: "trademark registration" },
-      { label: "Bookkeeping & tax", icon: "🧾", query: "bookkeeping tax" },
-      { label: "Legal advice", icon: "⚖️", query: "lawyer" },
+      { label: "CAC company registration", icon: "🏢", category: "business-legal" },
+      { label: "Trademark registration", icon: "™️", category: "business-legal" },
+      { label: "Bookkeeping & tax", icon: "🧾", category: "business-legal" },
+      { label: "Legal advice", icon: "⚖️", category: "business-legal" },
     ],
   },
 ];
@@ -109,7 +110,13 @@ export type PromoCard = {
   text: string;
   cta: string;
   ctaUrl: string;
+  /** Tailwind-style gradient stops — only for cards without a premium finish. */
   gradient: [string, string];
+  /**
+   * Premium material finish (`promoFinishes` in theme/tokens.ts). Wins over
+   * `gradient`. Mirrors web `frontend/src/app/globals.css` `.promo-finish--*`.
+   */
+  finish?: PromoFinishKey;
   accent: string;
   art: string;
   authOnly?: boolean;
@@ -124,6 +131,7 @@ export const PROMO_CARDS: PromoCard[] = [
     cta: "Go Live Now",
     ctaUrl: "/live",
     gradient: ["#F1F5F9", "#C0C0C0"],
+    finish: "diamond",
     accent: "#e11d48",
     art: "🎥",
   },
@@ -134,6 +142,7 @@ export const PROMO_CARDS: PromoCard[] = [
     cta: "Start Selling",
     ctaUrl: "/sell",
     gradient: ["#eff6ff", "#E5E7EB"],
+    finish: "silver",
     accent: "#9a470b",
     art: "🎧",
   },
@@ -144,6 +153,7 @@ export const PROMO_CARDS: PromoCard[] = [
     cta: "Learn More",
     ctaUrl: "/subscriptions",
     gradient: ["#F1F5F9", "#C0C0C0"],
+    finish: "gold",
     accent: "#9a470b",
     art: "🗓️",
   },

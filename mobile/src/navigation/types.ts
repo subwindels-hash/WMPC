@@ -24,6 +24,10 @@ export type RootStackParamList = {
     sort?: "relevance" | "price_asc" | "price_desc" | "rating" | "newest";
   };
   Search: { mode?: "image"; initialQuery?: string } | undefined;
+  /** The single platform assistant (same backend contract as web). */
+  Assistant: { initialQuery?: string; screen?: string; entityId?: number } | undefined;
+  /** Professional service listing with real availability + booking. */
+  ServiceListing: { id: number };
   Categories: undefined;
   StoreList: undefined;
   VendorStore: { id: number; name?: string };
@@ -64,6 +68,10 @@ export type RootStackParamList = {
   FAQ: undefined;
   Info: { page: InfoPageKey };
   Services: { type?: string } | undefined;
+  /** Service category page — every service link lands here, never a shop page. */
+  ServiceCategory: { slug?: string; fromIndex?: boolean } | undefined;
+  /** Post a service into the category that fits it (any signed-in user). */
+  PostService: { slug?: string; title?: string } | undefined;
   Affiliate: undefined;
   RecentlyViewed: undefined;
   Recommendations: undefined;
@@ -79,6 +87,7 @@ export type InfoPageKey =
   | "terms"
   | "privacy"
   | "policies"
+  | "payments"
   | "shipping"
   | "returns"
   | "security"

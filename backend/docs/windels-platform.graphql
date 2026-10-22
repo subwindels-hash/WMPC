@@ -600,6 +600,19 @@ enum ProductType {
   GIFT_CARD
 }
 
+enum ProfessionalServiceStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  SUSPENDED
+}
+
+enum ProviderKind {
+  FREELANCER
+  BUSINESS
+  AGENCY
+}
+
 enum ReferralStatus {
   PENDING
   APPROVED
@@ -705,6 +718,12 @@ enum SecurityEventSeverity {
   CRITICAL
 }
 
+enum ServiceDeliveryMode {
+  REMOTE
+  ONSITE
+  HYBRID
+}
+
 enum ServiceOrderStatus {
   PENDING
   INITIATED
@@ -712,6 +731,14 @@ enum ServiceOrderStatus {
   SUCCESS
   FAILED
   REFUNDED
+}
+
+enum ServicePricingUnit {
+  HOUR
+  DAY
+  WEEK
+  PROJECT
+  SESSION
 }
 
 enum ServiceProvider {
@@ -9531,6 +9558,45 @@ type ProductVisualIndex {
   updated_at: DateTime!
   product: Product!
 }
+"""Prisma model `ProfessionalServiceProfile` — see prisma/schema.prisma for constraints.
+Maps to table `professional_service_profiles`.
+"""
+type ProfessionalServiceProfile {
+  id: Int!
+  tenant_id: Int
+  user_id: Int!
+  display_name: String!
+  headline: String!
+  bio: String
+  categories: [String!]!
+  skills: [String!]!
+  languages: [String!]!
+  years_experience: Int!
+  hourly_rate: Decimal
+  currency: String!
+  provider_kind: ProviderKind!
+  delivery_modes: [ServiceDeliveryMode!]!
+  country_id: Int
+  state_id: Int
+  city_id: Int
+  country_name: String
+  state_name: String
+  city_name: String
+  service_radius_km: Int!
+  credentials: JSON!
+  portfolio: JSON!
+  availability: JSON!
+  response_time_hours: Int!
+  is_verified: Boolean!
+  verification_status: String!
+  rating_average: Decimal!
+  rating_count: Int!
+  completed_jobs: Int!
+  status: ProfessionalServiceStatus!
+  created_at: DateTime!
+  updated_at: DateTime!
+  user: User!
+}
 """Prisma model `Promotion` — see prisma/schema.prisma for constraints.
 Maps to table `promotions`.
 """
@@ -10634,6 +10700,24 @@ type ServiceProduct {
   product_id: Int!
   intake_form: JSON!
   milestones: JSON!
+  headline: String
+  skills: [String!]!
+  languages: [String!]!
+  pricing_unit: ServicePricingUnit!
+  delivery_mode: ServiceDeliveryMode!
+  duration_minutes: Int!
+  country_id: Int
+  state_id: Int
+  city_id: Int
+  country_name: String
+  state_name: String
+  city_name: String
+  service_radius_km: Int!
+  availability: JSON!
+  credentials: JSON!
+  portfolio: JSON!
+  contact_action: String!
+  booking_horizon_days: Int!
   created_at: DateTime!
   product: Product!
 }
@@ -11906,6 +11990,7 @@ type User {
   updated_at: DateTime!
   role: Role!
   vendor_profile: VendorProfile
+  professional_service_profile: ProfessionalServiceProfile
   refresh_tokens: [RefreshToken!]!
   password_resets: [PasswordResetToken!]!
   login_activities: [LoginActivity!]!
@@ -12865,6 +12950,12 @@ type Query {
   aiWorkforce_listTasks: JSON
   """GET /api/v1/ai-workforce/tasks/{id} · operationId `aiWorkforce_getTask` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   aiWorkforce_getTask(id: String!): JSON
+  """GET /api/v1/ai/assistant/health · operationId `aiAssistant_health` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  aiAssistant_health: JSON
+  """GET /api/v1/ai/assistant/sessions · operationId `aiAssistant_sessions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  aiAssistant_sessions: JSON
+  """GET /api/v1/ai/assistant/sessions/{id} · operationId `aiAssistant_sessionHistory` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  aiAssistant_sessionHistory(id: String!): JSON
   """GET /api/v1/aml-monitoring · operationId `amlTransactionMonitoring_get_` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   amlTransactionMonitoring_get_: JSON
   """GET /api/v1/aml-monitoring/{id} · operationId `amlTransactionMonitoring_get_id` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -13961,6 +14052,18 @@ type Query {
   productDiscovery_similarHandler(id: String!): JSON
   """GET /api/v1/products/categories · operationId `product_listCategories` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   product_listCategories: JSON
+  """GET /api/v1/professional-services/bookings · operationId `professionalService_bookings` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  professionalService_bookings: JSON
+  """GET /api/v1/professional-services/listings/{id} · operationId `professionalService_getListing` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  professionalService_getListing(id: String!): JSON
+  """GET /api/v1/professional-services/listings/{id}/availability · operationId `professionalService_availability` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  professionalService_availability(id: String!): JSON
+  """GET /api/v1/professional-services/my-listings · operationId `professionalService_myListings` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  professionalService_myListings: JSON
+  """GET /api/v1/professional-services/profile · operationId `professionalService_getMyProfile` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  professionalService_getMyProfile: JSON
+  """GET /api/v1/professional-services/profiles/{userId} · operationId `professionalService_getProfile` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  professionalService_getProfile(userId: String!): JSON
   """GET /api/v1/promotions · operationId `promotion_listPromotions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   promotion_listPromotions: JSON
   """GET /api/v1/promotions/{id}/validate · operationId `promotion_validateAndApply` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -14436,6 +14539,16 @@ type Mutation {
   aiWorkforce_runTask(id: String!, input: JSON!): JSON
   """POST /api/v1/ai-workforce/tasks/{id}/summarize · operationId `aiWorkforce_summarizeTask` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   aiWorkforce_summarizeTask(id: String!, input: JSON!): JSON
+  """DELETE /api/v1/ai/assistant/history · operationId `aiAssistant_clearHistory` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  aiAssistant_clearHistory: JSON
+  """POST /api/v1/ai/assistant/public/turn · operationId `aiAssistant_publicTurn` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  aiAssistant_publicTurn(input: JSON!): JSON
+  """POST /api/v1/ai/assistant/retention/purge · operationId `aiAssistant_retentionPurge` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  aiAssistant_retentionPurge(input: JSON!): JSON
+  """POST /api/v1/ai/assistant/sessions/{id}/messages/{messageId}/confirm · operationId `aiAssistant_confirm` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  aiAssistant_confirm(id: String!, messageId: String!, input: JSON!): JSON
+  """POST /api/v1/ai/assistant/turn · operationId `aiAssistant_turn` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  aiAssistant_turn(input: JSON!): JSON
   """POST /api/v1/aml-monitoring · operationId `amlTransactionMonitoring_post_` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   amlTransactionMonitoring_post_(input: JSON!): JSON
   """PATCH /api/v1/aml-monitoring/{id} · operationId `amlTransactionMonitoring_patch_id` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -15824,6 +15937,16 @@ type Mutation {
   product_createCategory(input: JSON!): JSON
   """POST /api/v1/products/media-upload · operationId `product_uploadProductMedia` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   product_uploadProductMedia(input: JSON!): JSON
+  """POST /api/v1/professional-services/listings · operationId `professionalService_createListing` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  professionalService_createListing(input: JSON!): JSON
+  """PATCH /api/v1/professional-services/listings/{id} · operationId `professionalService_updateListing` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  professionalService_updateListing(id: String!, input: JSON!): JSON
+  """POST /api/v1/professional-services/listings/{id}/book · operationId `professionalService_book` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  professionalService_book(id: String!, input: JSON!): JSON
+  """PUT /api/v1/professional-services/profile · operationId `professionalService_upsertProfile` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  professionalService_upsertProfile(input: JSON!): JSON
+  """POST /api/v1/professional-services/reindex · operationId `professionalService_reindex` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  professionalService_reindex(input: JSON!): JSON
   """POST /api/v1/promotions · operationId `promotion_createPromotion` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   promotion_createPromotion(input: JSON!): JSON
   """POST /api/v1/promotions/{id}/apply · operationId `promotion_validateAndApply_2` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""

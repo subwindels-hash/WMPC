@@ -179,6 +179,8 @@ import { documentationArchitectureRoutes } from './documentationArchitecture.rou
 import { commerceAssistantRoutes } from './commerceAssistant.routes.js';
 import { productDiscoveryRoutes } from './productDiscovery.routes.js';
 import { discoveryAdminRoutes } from './discoveryAdmin.routes.js';
+import { professionalServiceRoutes } from './professionalService.routes.js';
+import { aiAssistantRoutes } from './aiAssistant.routes.js';
 import { certificationFrameworkRoutes } from './certificationFramework.routes.js';
 import { maturityModelRoutes } from './maturityModel.routes.js';
 import { governanceCharterRoutes } from './governanceCharter.routes.js';
@@ -275,6 +277,8 @@ router.use('/shipments', shipmentRoutes);
 router.use('/commissions', commissionRoutes);
 router.use('/security', securityRoutes);
 router.use('/search', searchRoutes);
+// Session 40 — professional services discovery (grounded search + booking)
+router.use('/professional-services', professionalServiceRoutes);
 
 // Session 4 routes — storefront + vendor store settings
 router.use('/storefront', storefrontRoutes);
@@ -421,6 +425,8 @@ router.use('/documentation', documentationArchitectureRoutes);
 router.use('/ai-commerce-assistant', commerceAssistantRoutes);
 router.use('/products', productDiscoveryRoutes);
 router.use('/discovery', discoveryAdminRoutes);
+// Session 40 — platform AI assistant (read / recommend / prepare / execute / escalate)
+router.use('/ai/assistant', aiAssistantRoutes);
 router.use('/certifications', certificationFrameworkRoutes);
 router.use('/maturity', maturityModelRoutes);
 router.use('/governance-charter', governanceCharterRoutes);
