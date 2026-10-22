@@ -6,6 +6,7 @@ import { recordAdminAudit } from './adminAudit.service.js';
 import { assertFeatureEnabled } from './platformFeatureControl.service.js';
 import { FEATURE_KEYS } from './platformFeatureControl.catalog.js';
 import { authIdentityContext } from './auth.service.js';
+import { publishRealtime } from '../realtime/outbox.service.js';
 
 // ------------------------------------------------------------------
 // Module 51 (2026-08-12) — Announcements read posture.
@@ -160,6 +161,26 @@ export async function setAnnouncementStatus(actorId: number, id: number, status:
   return withTenantContext(announcementPlatformContext(), async (dbtx) => {
   const prisma = dbtx;
  const existing = await prisma.announcement.findUnique({ where: { id } }); if (!existing) throw createError(404, 'ANNOUNCEMENT_NOT_FOUND', 'Not found'); const row = await prisma.announcement.update({ where: { id }, data: { status: status as never, published_at: status === 'ACTIVE' ? new Date() : existing.published_at, updated_by: actorId } }); await audit(id, actorId, status, existing, row); return row;
+  }).then(async (row) => {
+    // Public content event: the announcement bar refreshes on web AND mobile.
+    await publishRealtime({
+      type: 'announcement.published',
+      aggregateType: 'announcement',
+      aggregateId: row.id,
+      tenantId: row.tenant_id ?? null,
+      audience: { scope: 'PUBLIC', topics: ['content'] },
+      payload: {
+        id: row.id,
+        title: row.title,
+        status: row.status,
+        type: row.type,
+        priority: row.priority,
+        publishedAt: row.published_at,
+        revision: row.updated_at ? new Date(row.updated_at).getTime() : Date.now(),
+      },
+      discriminator: `${row.status}:${row.updated_at ? new Date(row.updated_at).getTime() : Date.now()}`,
+    });
+    return row;
   });}
 export async function listAnnouncements(query: { status?: string; location?: string; vendorId?: number; type?: string; limit?: number } = {}) {
   // Module 51 — public announcement catalog (any tenant's row must show).

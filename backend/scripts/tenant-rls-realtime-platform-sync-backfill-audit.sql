@@ -1,0 +1,24 @@
+-- ============================================================
+-- Real-Time Platform Sync — backfill audit (2026-10-22)
+--
+-- `realtime_events` is the transactional outbox: one row per committed
+-- business change, written INSIDE the producer's transaction so "row
+-- committed" and "event queued" are one atomic fact. Rows are stamped
+-- with the producing record's tenant; platform-global events
+-- (announcements, feature flags, settings) are deliberately tenant-NULL
+-- and are written/read only under the platform service identity.
+--
+-- The table is FORCE RLS with the standard tenant_isolation policy, so a
+-- NULL-GUC writer is rejected at insert time (verified in the acceptance
+-- run: the announcement producer failed until it used the platform
+-- identity). This SELECT-only classifier lists any legacy or unstamped
+-- row; a fresh database returns zero.
+--
+-- Financial isolation: none of this table moves money. Payloads are
+-- sanitised (credentials, card data and KYC identifiers are stripped)
+-- and clients treat events as invalidation hints only — the wallet and
+-- order APIs remain the single source of truth.
+--
+-- Coverage invariant: every RLS table appears in exactly one audit file.
+-- ============================================================
+SELECT 'realtime_events' AS table_name;

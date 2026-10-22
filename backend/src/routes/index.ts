@@ -206,6 +206,7 @@ import { currencyRoutes } from './currency.routes.js';
 import { observabilityRoutes } from './observability.routes.js';
 import { animalMarketplaceRoutes } from './animalMarketplace.routes.js';
 import { announcementRoutes } from './announcement.routes.js';
+import { realtimeRoutes } from './realtime.routes.js';
 import { giftCardTradingRoutes } from './giftCardTrading.routes.js';
 
 export const router = Router();
@@ -260,6 +261,7 @@ router.use('/wishlist', wishlistRoutes);
 router.use('/affiliate', affiliateRoutes);
 router.use('/events', eventRoutes);
 router.use('/notifications', notificationRoutes);
+router.use('/realtime', realtimeRoutes);
 router.use('/analytics', analyticsRoutes);
 router.use('/ab-tests', abTestRoutes);
 router.use('/payments', paymentRoutes);

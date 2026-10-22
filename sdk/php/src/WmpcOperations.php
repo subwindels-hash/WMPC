@@ -8581,6 +8581,24 @@ final class WmpcOperations
         return $this->client->request('GET', '/api/v1/promotions/mine');
     }
 
+    /** GET /api/v1/realtime/events · operationId: realtime_get_events · public endpoint (no bearer token required) */
+    public function realtime_get_events(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/realtime/events');
+    }
+
+    /** GET /api/v1/realtime/health · operationId: realtime_get_health · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function realtime_get_health(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/realtime/health');
+    }
+
+    /** GET /api/v1/realtime/stream · operationId: realtime_get_stream · public endpoint (no bearer token required) */
+    public function realtime_get_stream(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/realtime/stream');
+    }
+
     /** POST /api/v1/recommendations/assistant · operationId: aiRecommendation_assistant · public endpoint (no bearer token required) */
     public function aiRecommendation_assistant(array $body): mixed
     {

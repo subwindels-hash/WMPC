@@ -453,6 +453,26 @@ export async function debitWalletInTx(
  * Credits are idempotency-guarded by the CALLER's claim (unique reference or
  * state claim); this primitive only performs the atomic increment + ledger.
  */
+/**
+ * Queue a real-time event inside the caller's transaction.
+ *
+ * Wallet events are written atomically with the ledger row: if the money move
+ * rolls back, no notification is queued; if it commits, the notification is
+ * guaranteed to be dispatched (outbox). A failure to queue is swallowed so a
+ * NOTIFICATION problem can never roll back a financial transaction.
+ */
+async function publishRealtimeInTxSafe(
+  tx: Prisma.TransactionClient,
+  input: { type: string; aggregateType?: string | null; aggregateId?: string | number | null; audience?: Record<string, unknown> | null; payload?: Record<string, unknown> | null; tenantId?: number | null; discriminator?: string | number | null },
+): Promise<void> {
+  try {
+    const { publishRealtimeInTx } = await import('../realtime/outbox.service.js');
+    await publishRealtimeInTx(tx, input);
+  } catch (error) {
+    console.error('[realtime] wallet event queue failed (non-fatal):', (error as Error)?.message);
+  }
+}
+
 export async function creditWalletInTx(
   tx: Prisma.TransactionClient,
   walletId: number,
@@ -466,7 +486,7 @@ export async function creditWalletInTx(
     data: { balance: { increment: amount } },
   });
   const balanceAfter = Number(updated.balance);
-  await tx.walletLedger.create({
+  const ledger = await tx.walletLedger.create({
     data: withTenantId({
       wallet_id: walletId,
       type: 'CREDIT',
@@ -483,6 +503,31 @@ export async function creditWalletInTx(
       metadata: (opts.metadata ?? {}) as never,
     }),
   });
+
+  // Real-time wallet push. The event carries the NEW BALANCE as a hint only:
+  // clients must re-read GET /wallet for anything financial, because the event
+  // can be delivered twice or out of order after a reconnect.
+  const owner = await tx.wallet.findUnique({ where: { id: walletId }, select: { user_id: true, tenant_id: true } });
+  if (owner) {
+    await publishRealtimeInTxSafe(tx, {
+      type: 'wallet.balance_updated',
+      aggregateType: 'wallet',
+      aggregateId: walletId,
+      tenantId: owner.tenant_id ?? null,
+      audience: { scope: 'USER', userIds: [owner.user_id] },
+      payload: { walletId, userId: owner.user_id, balance: balanceAfter, currency: 'NGN', reason: opts.category ?? 'CREDIT' },
+      discriminator: ledger?.id ?? reference,
+    });
+    await publishRealtimeInTxSafe(tx, {
+      type: 'wallet.transaction_created',
+      aggregateType: 'wallet',
+      aggregateId: walletId,
+      tenantId: owner.tenant_id ?? null,
+      audience: { scope: 'USER', userIds: [owner.user_id] },
+      payload: { walletId, userId: owner.user_id, ledgerId: ledger?.id, category: opts.category ?? 'REFUND', amount, balanceAfter, reference },
+      discriminator: ledger?.id ?? reference,
+    });
+  }
   return { balanceAfter };
 }
 

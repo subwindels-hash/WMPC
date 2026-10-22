@@ -8,6 +8,7 @@ import GlobalAiAgentChat from '@/components/aiAgent/GlobalAiAgentChat';
 import SiteChrome from '@/components/layout/SiteChrome';
 import AuthSession from '@/components/auth/AuthSession';
 import CartSession from '@/components/cart/CartSession';
+import RealtimeSync from '@/components/realtime/RealtimeSync';
 import { applyDetectedPreferences, initCurrencyRates, loadCurrency, loadLanguage } from '@/components/sourcing-home/preferences';
 import LocalePreferences from '@/components/i18n/LocalePreferences';
 import { syncPlatformDomPreferences } from '@/lib/platformTranslations';
@@ -72,6 +73,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
     <Provider store={store}>
       <AuthSession />
       <CartSession />
+      <RealtimeSync />
       <SiteChrome>{children}</SiteChrome>
       <LocalePreferences />
       <GlobalAiAgentChat />

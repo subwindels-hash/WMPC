@@ -5,6 +5,8 @@ import cartReducer from "./cartSlice";
 import featuresReducer from "./featuresSlice";
 import locationReducer from "./locationSlice";
 import prefsReducer from "./prefsSlice";
+import realtimeReducer from "./realtimeSlice";
+import { realtimeMiddleware } from "./realtimeMiddleware";
 
 export const store = configureStore({
   reducer: {
@@ -13,9 +15,12 @@ export const store = configureStore({
     features: featuresReducer,
     location: locationReducer,
     prefs: prefsReducer,
+    realtime: realtimeReducer,
   },
   middleware: (getDefaultMiddleware) =>
-    getDefaultMiddleware({ serializableCheck: false, immutableCheck: false }),
+    getDefaultMiddleware({ serializableCheck: false, immutableCheck: false }).concat(
+      realtimeMiddleware,
+    ),
 });
 
 export type RootState = ReturnType<typeof store.getState>;

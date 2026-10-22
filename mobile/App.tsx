@@ -5,6 +5,7 @@ import { Provider } from "react-redux";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { store } from "./src/store";
 import { RootNavigator } from "./src/navigation/RootNavigator";
+import { RealtimeBridge } from "./src/components/RealtimeBridge";
 
 /**
  * WMPC Official Mobile Application
@@ -19,6 +20,7 @@ export default function App() {
       <Provider store={store}>
         <SafeAreaProvider>
           <StatusBar style="dark" />
+          <RealtimeBridge />
           <RootNavigator />
         </SafeAreaProvider>
       </Provider>

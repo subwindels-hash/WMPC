@@ -44,6 +44,8 @@ const NAMED_AUDIT_FILES = [
   'tenant-rls-auction-backfill-audit.sql',
   // Session 38 — third-party gift-card trading, bank beneficiaries and withdrawals
   'tenant-rls-gift-card-trading-backfill-audit.sql',
+  // Session 39 — real-time web/mobile synchronization (transactional outbox)
+  'tenant-rls-realtime-platform-sync-backfill-audit.sql',
 ];
 const BATCH_AUDIT_FILE = 'tenant-rls-batch-backfill-audit.sql';
 

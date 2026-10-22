@@ -582,6 +582,13 @@ enum ProductType {
   GIFT_CARD
 }
 
+enum RealtimeEventStatus {
+  PENDING
+  DISPATCHED
+  FAILED
+  DEAD
+}
+
 enum ReferralStatus {
   PENDING
   APPROVED
@@ -9664,6 +9671,25 @@ type QaItem {
   created_by: Int
   created_at: DateTime!
 }
+"""Prisma model `RealtimeEvent` — see prisma/schema.prisma for constraints.
+Maps to table `realtime_events`.
+"""
+type RealtimeEvent {
+  id: BigInt!
+  event_key: String!
+  type: String!
+  tenant_id: Int
+  aggregate_type: String
+  aggregate_id: String
+  audience: JSON!
+  payload: JSON!
+  status: RealtimeEventStatus!
+  attempts: Int!
+  last_error: String
+  next_attempt_at: DateTime!
+  dispatched_at: DateTime
+  created_at: DateTime!
+}
 """Prisma model `RecommendationFeedback` — see prisma/schema.prisma for constraints.
 Maps to table `recommendation_feedback`.
 """
@@ -13884,6 +13910,12 @@ type Query {
   promotion_validateAndApply(id: String!): JSON
   """GET /api/v1/promotions/mine · operationId `promotion_listMyPromotions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   promotion_listMyPromotions: JSON
+  """GET /api/v1/realtime/events · operationId `realtime_get_events` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  realtime_get_events: JSON
+  """GET /api/v1/realtime/health · operationId `realtime_get_health` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  realtime_get_health: JSON
+  """GET /api/v1/realtime/stream · operationId `realtime_get_stream` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  realtime_get_stream: JSON
   """GET /api/v1/recommendations/for-you/{userId} · operationId `aiRecommendation_forYou` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   aiRecommendation_forYou(userId: String!): JSON
   """GET /api/v1/recommendations/frequently-bought/{productId} · operationId `aiRecommendation_frequentlyBought` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""

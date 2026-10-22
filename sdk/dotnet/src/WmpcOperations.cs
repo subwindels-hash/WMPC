@@ -5734,6 +5734,18 @@ public sealed class WmpcOperations
     public Task<object?> PromotionListMyPromotions() =>
         _client.Request("GET", "/api/v1/promotions/mine");
 
+    /// <summary>GET /api/v1/realtime/events · operationId: realtime_get_events · public endpoint (no bearer token required)</summary>
+    public Task<object?> RealtimeGetEvents() =>
+        _client.Request("GET", "/api/v1/realtime/events");
+
+    /// <summary>GET /api/v1/realtime/health · operationId: realtime_get_health · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> RealtimeGetHealth() =>
+        _client.Request("GET", "/api/v1/realtime/health");
+
+    /// <summary>GET /api/v1/realtime/stream · operationId: realtime_get_stream · public endpoint (no bearer token required)</summary>
+    public Task<object?> RealtimeGetStream() =>
+        _client.Request("GET", "/api/v1/realtime/stream");
+
     /// <summary>POST /api/v1/recommendations/assistant · operationId: aiRecommendation_assistant · public endpoint (no bearer token required)</summary>
     public Task<object?> AiRecommendationAssistant(object? body) =>
         _client.Request("POST", "/api/v1/recommendations/assistant", body: body);

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOf": "2026-10-20",
+  "asOf": "2026-10-22",
   "releaseStatus": "NOT_PRODUCTION_CERTIFIED",
   "currentDirectivePhase": 2,
   "currentPhaseName": "Build and validate real staging infrastructure",
@@ -13,15 +13,15 @@
     "scope": "Historical successful hosted run; does not validate the current marketplace refresh."
   },
   "verifiedInventory": {
-    "prismaModels": 736,
-    "prismaEnums": 89,
-    "rlsTenantTables": 717,
-    "openApiPaths": 1354,
-    "openApiOperations": 1751,
-    "graphQlQueries": 762,
+    "prismaModels": 737,
+    "prismaEnums": 90,
+    "rlsTenantTables": 718,
+    "openApiPaths": 1357,
+    "openApiOperations": 1754,
+    "graphQlQueries": 765,
     "graphQlMutations": 989,
-    "backendTestsPassed": 2978,
-    "frontendTestsPassed": 769,
+    "backendTestsPassed": 2997,
+    "frontendTestsPassed": 782,
     "frontendStaticPages": 267
   },
   "certifiedCapabilities": [],

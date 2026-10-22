@@ -3,6 +3,7 @@ import { PrismaClient, PlatformFeatureStatus, PlatformFeatureLevel } from '@pris
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
 import { FEATURE_CATALOG, FEATURE_KEYS, type CatalogEntry, type FeatureLevel, type FeatureStatus } from './platformFeatureControl.catalog.js';
+import { publishRealtime } from '../realtime/outbox.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -664,6 +665,20 @@ export async function setFeatureStatus(
     });
   clearFeatureControlCache();
   return getFeature(key, env);
+  }).then(async (view) => {
+    // Public platform event: every authorized client re-reads its feature map,
+    // so a Super Admin toggle reaches web and mobile immediately. The payload
+    // carries only the flag identity and status — never admin notes, IPs or
+    // ticket references from the audit trail.
+    await publishRealtime({
+      type: 'feature.updated',
+      aggregateType: 'feature',
+      aggregateId: `${key}:${env}`,
+      audience: { scope: 'PUBLIC', topics: ['platform'] },
+      payload: { key, environment: env, status: view.status, revision: Date.now() },
+      discriminator: `${view.status}:${Date.now()}`,
+    });
+    return view;
   });}
 
 /** §17 schedule enable/disable windows (UTC, server-side). */

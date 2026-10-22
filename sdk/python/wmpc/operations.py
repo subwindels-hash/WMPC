@@ -5729,6 +5729,18 @@ class WmpcOperations:
         """GET /api/v1/promotions/mine · operationId: promotion_listMyPromotions · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/promotions/mine")
 
+    def realtime_get_events(self) -> object:
+        """GET /api/v1/realtime/events · operationId: realtime_get_events · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/realtime/events")
+
+    def realtime_get_health(self) -> object:
+        """GET /api/v1/realtime/health · operationId: realtime_get_health · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/realtime/health")
+
+    def realtime_get_stream(self) -> object:
+        """GET /api/v1/realtime/stream · operationId: realtime_get_stream · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/realtime/stream")
+
     def aiRecommendation_assistant(self, body: object) -> object:
         """POST /api/v1/recommendations/assistant · operationId: aiRecommendation_assistant · public endpoint (no bearer token required)"""
         return self._client.request("POST", "/api/v1/recommendations/assistant", body=body)

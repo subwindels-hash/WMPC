@@ -271,6 +271,9 @@ CREATE TYPE "BankAccountVerificationStatus" AS ENUM ('PENDING', 'VERIFIED', 'FAI
 -- Enum: WalletWithdrawalStatus
 CREATE TYPE "WalletWithdrawalStatus" AS ENUM ('PENDING', 'PROCESSING', 'COMPLETED', 'FAILED', 'REVERSED');
 
+-- Enum: RealtimeEventStatus
+CREATE TYPE "RealtimeEventStatus" AS ENUM ('PENDING', 'DISPATCHED', 'FAILED', 'DEAD');
+
 -- Table: Role
 CREATE TABLE "roles" (
   "id" SERIAL NOT NULL,
@@ -11345,6 +11348,25 @@ CREATE TABLE "wallet_withdrawal_webhook_events" (
   CONSTRAINT "wallet_withdrawal_webhook_events_pkey" PRIMARY KEY ("id")
 );
 
+-- Table: RealtimeEvent
+CREATE TABLE "realtime_events" (
+  "id" BIGSERIAL NOT NULL,
+  "event_key" TEXT NOT NULL,
+  "type" TEXT NOT NULL,
+  "tenant_id" INTEGER,
+  "aggregate_type" TEXT,
+  "aggregate_id" TEXT,
+  "audience" JSONB NOT NULL DEFAULT '{}',
+  "payload" JSONB NOT NULL DEFAULT '{}',
+  "status" "RealtimeEventStatus" NOT NULL DEFAULT 'PENDING',
+  "attempts" INTEGER NOT NULL DEFAULT 0,
+  "last_error" TEXT,
+  "next_attempt_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "dispatched_at" TIMESTAMP(3),
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "realtime_events_pkey" PRIMARY KEY ("id")
+);
+
 CREATE UNIQUE INDEX "roles_name_key" ON "roles" ("name");
 
 CREATE UNIQUE INDEX "permissions_role_id_resource_action_key" ON "permissions" ("role_id", "resource", "action");
@@ -15126,6 +15148,14 @@ CREATE UNIQUE INDEX "wallet_withdrawal_webhook_events_gateway_event_id_key" ON "
 CREATE INDEX "wallet_withdrawal_webhook_events_processing_status_created_at_idx" ON "wallet_withdrawal_webhook_events" ("processing_status", "created_at");
 
 CREATE INDEX "wallet_withdrawal_webhook_events_tenant_id_idx" ON "wallet_withdrawal_webhook_events" ("tenant_id");
+
+CREATE UNIQUE INDEX "realtime_events_event_key_key" ON "realtime_events" ("event_key");
+
+CREATE INDEX "realtime_events_status_next_attempt_at_id_idx" ON "realtime_events" ("status", "next_attempt_at", "id");
+
+CREATE INDEX "realtime_events_type_created_at_idx" ON "realtime_events" ("type", "created_at");
+
+CREATE INDEX "realtime_events_tenant_id_id_idx" ON "realtime_events" ("tenant_id", "id");
 
 ALTER TABLE "permissions" ADD CONSTRAINT "permissions_role_id_fkey" FOREIGN KEY ("role_id") REFERENCES "roles" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 

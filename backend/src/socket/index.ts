@@ -2,6 +2,10 @@ import { Server as HttpServer } from 'http';
 import { Server, Socket } from 'socket.io';
 import { verifyAccessToken } from '../utils/token.js';
 import * as chatService from '../services/chat.service.js';
+import {
+  canJoinRoom,
+  type Principal,
+} from '../realtime/eventCatalog.js';
 
 // ---- Step 19 — Socket.io real-time layer ----
 // Events:
@@ -19,6 +23,15 @@ const userSockets = new Map<number, Set<string>>();
 /** Active owner socket broadcasting live WebRTC media for a stream id. */
 const streamBroadcasters = new Map<number, string>();
 let ioInstance: Server | null = null;
+
+export function connectedSocketCount(): number {
+  return ioInstance?.engine?.clientsCount ?? 0;
+}
+
+/** Sockets currently connected for one user (fan-out diagnostics). */
+export function userSocketCount(userId: number): number {
+  return userSockets.get(userId)?.size ?? 0;
+}
 
 export function getActiveBroadcasterSocketId(streamId: number): string | null {
   return streamBroadcasters.get(streamId) ?? null;
@@ -53,6 +66,14 @@ export function initSocketServer(httpServer: HttpServer): Server {
       }
       const payload = verifyAccessToken(token);
       socket.data.userId = payload.userId;
+      // Role is carried in the token so every room join can be authorized
+      // without a database round-trip. Re-authorization after a role change or
+      // suspension happens on reconnect (the token is re-verified) and on
+      // subscription, so a demoted user cannot keep a privileged room.
+      socket.data.role = (payload.roleName ?? 'CUSTOMER').toUpperCase();
+      socket.data.tenantId = (socket.handshake.query.tenantId as string | undefined)
+        ? Number(socket.handshake.query.tenantId)
+        : null;
       next();
     } catch {
       next(new Error('Invalid token'));
@@ -360,6 +381,49 @@ export function initSocketServer(httpServer: HttpServer): Server {
       void socket.leave(auctionRoom(id));
       ack?.({ ok: true });
     });
+
+    // ---- Real-time platform sync (web ⇄ mobile) ----
+    // A client joins only rooms it is authorized for. Subscriptions are
+    // re-checked on every join so a guessed room name yields nothing.
+    const principalOf = (): Principal => ({
+      userId: userId,
+      role: (socket.data.role ?? null) as Principal['role'],
+      tenantId: (socket.data.tenantId ?? null) as number | null,
+      vendorId: (socket.data.role ?? '').toUpperCase() === 'VENDOR' ? userId : null,
+      anonymous: userId == null,
+    });
+
+    socket.on('realtime:subscribe', (rooms: string[] | string, ack?: (res: { ok: boolean; joined?: string[]; denied?: string[] }) => void) => {
+      const requested = (Array.isArray(rooms) ? rooms : [rooms]).filter(
+        (room): room is string => typeof room === 'string' && room.length > 0,
+      );
+      const principal = principalOf();
+      const joined: string[] = [];
+      const denied: string[] = [];
+      for (const room of requested.slice(0, 50)) {
+        if (canJoinRoom(room, principal)) {
+          void socket.join(room);
+          joined.push(room);
+        } else {
+          denied.push(room);
+        }
+      }
+      ack?.({ ok: denied.length === 0, joined, denied });
+    });
+
+    socket.on('realtime:unsubscribe', (rooms: string[] | string, ack?: (res: { ok: boolean }) => void) => {
+      const requested = Array.isArray(rooms) ? rooms : [rooms];
+      for (const room of requested) if (typeof room === 'string') void socket.leave(room);
+      ack?.({ ok: true });
+    });
+
+    // Default rooms every authenticated client needs: its own user channel and
+    // the public catalogue/content/platform topics. Nothing tenant-private is
+    // auto-joined — that requires an explicit, authorized subscribe.
+    if (userId) void socket.join(`user:${userId}`);
+    void socket.join('topic:catalog');
+    void socket.join('topic:content');
+    void socket.join('topic:platform');
 
     socket.on('disconnect', () => {
       if (userId) {

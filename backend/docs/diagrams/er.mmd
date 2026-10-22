@@ -9543,3 +9543,19 @@ erDiagram
         String error_message
         DateTime created_at
     }
+    REALTIMEEVENT {
+        BigInt id
+        String event_key
+        String type
+        Int tenant_id
+        String aggregate_type
+        String aggregate_id
+        Json audience
+        Json payload
+        RealtimeEventStatus status
+        Int attempts
+        String last_error
+        DateTime next_attempt_at
+        DateTime dispatched_at
+        DateTime created_at
+    }

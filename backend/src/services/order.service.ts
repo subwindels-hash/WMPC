@@ -13,6 +13,7 @@ import { installmentInitialPayment } from './checkoutEntitlement.service.js';
 import { redactError } from '../utils/redact.js';
 import { resolveSelectedOptions, type SelectedOptions } from '../utils/variantOptions.js';
 import { ensureWallet } from './wallet.service.js';
+import { publishRealtime } from '../realtime/outbox.service.js';
 export type * from '../types/payment.types.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
@@ -845,6 +846,36 @@ export async function createOrder(input: CreateOrderInput) {
   }
 
   return order;
+  }).then(async (order) => {
+    // Committed orders fan out to the customer, the vendor and the back office.
+    // `event_key` is derived from the order id, so an idempotent replay of the
+    // checkout request cannot emit twice.
+    await publishRealtime({
+      type: 'order.created',
+      aggregateType: 'order',
+      aggregateId: order.id,
+      tenantId: order.tenant_id ?? null,
+      audience: {
+        scope: 'USER',
+        userIds: [order.customer_id, order.vendor_id].filter((id): id is number => Number.isFinite(id)),
+        // Ops needs the same signal: the vendor fulfils it, the back office
+        // watches fulfilment. No payment details are included in the payload.
+        backOffice: true,
+      },
+      payload: {
+        id: order.id,
+        orderNumber: order.order_number,
+        customerId: order.customer_id,
+        vendorId: order.vendor_id,
+        status: order.status,
+        total: String(order.total_amount),
+        currency: order.currency,
+        itemCount: Array.isArray((order as { items?: unknown[] }).items)
+          ? (order as { items: unknown[] }).items.length
+          : undefined,
+      },
+    });
+    return order;
   });}
 
 // ---- Atomic wallet checkout (Deep Batch 2, Steps 6–9) ----
@@ -1233,7 +1264,43 @@ export async function updateOrderStatus(
     }),
   });
 
-  return updated;
+  return { updated, previousStatus: order.status, customerId: order.customer_id, vendorId: order.vendor_id };
+  }).then(async (result) => {
+    const payload = {
+      id: result.updated.id,
+      orderNumber: result.updated.order_number,
+      status: result.updated.status,
+      previousStatus: result.previousStatus,
+      customerId: result.customerId,
+      vendorId: result.vendorId,
+      total: String(result.updated.total_amount),
+      currency: result.updated.currency,
+    };
+    // Customer + vendor + back-office all learn about the transition.
+    await publishRealtime({
+      type: 'order.status_changed',
+      aggregateType: 'order',
+      aggregateId: result.updated.id,
+      tenantId: result.updated.tenant_id ?? null,
+      audience: {
+        scope: 'USER',
+        userIds: [result.customerId, result.vendorId].filter((id): id is number => Number.isFinite(id)),
+        backOffice: true,
+      },
+      payload,
+      discriminator: `${result.previousStatus}->${result.updated.status}`,
+    });
+    if (result.updated.status === 'CANCELLED') {
+      await publishRealtime({
+        type: 'order.cancelled',
+        aggregateType: 'order',
+        aggregateId: result.updated.id,
+        tenantId: result.updated.tenant_id ?? null,
+        audience: { scope: 'USER', userIds: [result.customerId, result.vendorId], backOffice: true },
+        payload,
+      });
+    }
+    return result.updated;
   });}
 
 /**

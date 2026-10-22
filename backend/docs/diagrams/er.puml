@@ -1,6 +1,6 @@
 @startuml er
 ' WMPC — Entity-Relationship diagram
-' Machine-derived from prisma/schema.prisma (736 models).
+' Machine-derived from prisma/schema.prisma (737 models).
 ' Regenerate: node scripts/generate-diagrams.mjs
 hide circle
 skinparam classAttributeIconSize 0
@@ -8868,6 +8868,22 @@ entity "wallet_withdrawal_webhook_events" as WalletWithdrawalWebhookEvent {
   * withdrawal_id : Int
   * sanitized_payload : Json
   * error_message : String
+  * created_at : DateTime
+}
+entity "realtime_events" as RealtimeEvent {
+  * id : BigInt
+  * event_key : String
+  * type : String
+  * tenant_id : Int
+  * aggregate_type : String
+  * aggregate_id : String
+  * audience : Json
+  * payload : Json
+  * status : RealtimeEventStatus
+  * attempts : Int
+  * last_error : String
+  * next_attempt_at : DateTime
+  * dispatched_at : DateTime
   * created_at : DateTime
 }
 Role ||--o{ Permission : "permissions"

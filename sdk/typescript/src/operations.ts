@@ -7152,6 +7152,21 @@ export class WmpcOperations {
     return this.client.request('/api/v1/promotions/mine', { method: 'GET' });
   }
 
+  /** GET /api/v1/realtime/events · operationId: realtime_get_events · public endpoint (no bearer token required) */
+  async realtime_get_events(): Promise<unknown> {
+    return this.client.request('/api/v1/realtime/events', { method: 'GET' });
+  }
+
+  /** GET /api/v1/realtime/health · operationId: realtime_get_health · requires bearer JWT (tenant scoping server-side via RLS) */
+  async realtime_get_health(): Promise<unknown> {
+    return this.client.request('/api/v1/realtime/health', { method: 'GET' });
+  }
+
+  /** GET /api/v1/realtime/stream · operationId: realtime_get_stream · public endpoint (no bearer token required) */
+  async realtime_get_stream(): Promise<unknown> {
+    return this.client.request('/api/v1/realtime/stream', { method: 'GET' });
+  }
+
   /** POST /api/v1/recommendations/assistant · operationId: aiRecommendation_assistant · public endpoint (no bearer token required) */
   async aiRecommendation_assistant(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/recommendations/assistant', { method: 'POST', body });

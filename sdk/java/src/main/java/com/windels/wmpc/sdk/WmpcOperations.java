@@ -8588,6 +8588,24 @@ public final class WmpcOperations
         return client.request("GET", "/api/v1/promotions/mine", Map.of(), Map.of(), null);
     }
 
+    /** GET /api/v1/realtime/events · operationId: realtime_get_events · public endpoint (no bearer token required) */
+    public Object realtime_get_events()
+    {
+        return client.request("GET", "/api/v1/realtime/events", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/realtime/health · operationId: realtime_get_health · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object realtime_get_health()
+    {
+        return client.request("GET", "/api/v1/realtime/health", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/realtime/stream · operationId: realtime_get_stream · public endpoint (no bearer token required) */
+    public Object realtime_get_stream()
+    {
+        return client.request("GET", "/api/v1/realtime/stream", Map.of(), Map.of(), null);
+    }
+
     /** POST /api/v1/recommendations/assistant · operationId: aiRecommendation_assistant · public endpoint (no bearer token required) */
     public Object aiRecommendation_assistant(String body)
     {
