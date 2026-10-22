@@ -536,9 +536,12 @@ export function VendorSubscriptionCard({
 export function HomeFooter({
   onOpen,
   onBackToTop,
+  flush,
 }: {
   onOpen: (path: string) => void;
   onBackToTop?: () => void;
+  /** Sit flush against the icon bar below (see MobileFooter). */
+  flush?: boolean;
 }) {
   // The Amazon-style stacked footer lives in its own component so every screen
   // (home, catalogue, product, services, storefront, cart, checkout, account)
@@ -548,6 +551,7 @@ export function HomeFooter({
     <MobileFooter
       onOpen={onOpen}
       onBackToTop={onBackToTop}
+      flush={flush}
       style={{ marginHorizontal: -spacing.md }}
     />
   );

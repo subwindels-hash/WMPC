@@ -94,7 +94,9 @@ export function AccountScreen({ navigation }: Props) {
         ref={scrollRef}
         contentContainerStyle={{
           padding: spacing.lg,
-          paddingBottom: insets.bottom + 80,
+          // The footer closes the screen flush on the icon bar, which owns the
+          // safe-area inset; 80px of trailing padding left a white gap.
+          paddingBottom: 0,
           gap: spacing.lg,
         }}
       >
@@ -319,6 +321,7 @@ export function AccountScreen({ navigation }: Props) {
         </Text>
 
         <ScreenFooter
+          flush
           navigation={navigation}
           onBackToTop={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}
           style={{ marginHorizontal: -spacing.lg, marginTop: spacing.sm }}

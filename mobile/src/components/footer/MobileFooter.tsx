@@ -136,9 +136,35 @@ export interface MobileFooterProps {
   /** Scrolls the hosting screen to the top. Falls back to the homepage. */
   onBackToTop?: () => void;
   style?: object;
+  /**
+   * Sit flush against a bar rendered directly below the footer — the icon-only
+   * bottom tab bar. The bar already owns the device safe-area inset, and the
+   * hosting screen drops its own bottom padding, so the dark legal band ends
+   * exactly where the bar starts instead of leaving a white gap above it.
+   *
+   * Leave false on stack screens (product, checkout, …) whose content ends at
+   * the device edge: there the footer still needs the safe-area padding.
+   */
+  flush?: boolean;
 }
 
-export function MobileFooter({ onOpen, onBackToTop, style }: MobileFooterProps) {
+/**
+ * Space the footer leaves *below* its last band.
+ *
+ * On a tab screen the icon bar underneath already covers the device inset, so a
+ * flush footer contributes nothing and its dark band meets the bar exactly. On a
+ * stack screen the content ends at the device edge, so the inset must be kept.
+ */
+export function footerBottomSpace(flush: boolean, inset: number): number {
+  return flush ? 0 : inset;
+}
+
+export function MobileFooter({
+  onOpen,
+  onBackToTop,
+  style,
+  flush = false,
+}: MobileFooterProps) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const dispatch = useAppDispatch();
@@ -374,7 +400,9 @@ export function MobileFooter({ onOpen, onBackToTop, style }: MobileFooterProps) 
         </Text>
         <Text style={styles.copyright}>© {new Date().getFullYear()} WINDELS GROUP</Text>
         <Text style={styles.legalName}>WINDELS GROUP & COMPANY</Text>
-        <View style={{ height: insets.bottom + spacing.lg }} />
+        {footerBottomSpace(flush, insets.bottom) > 0 ? (
+          <View style={{ height: footerBottomSpace(flush, insets.bottom) }} />
+        ) : null}
       </View>
 
       {/* Language picker — writes the existing display preference */}
@@ -643,6 +671,9 @@ const styles = StyleSheet.create({
     borderTopColor: colors.chrome.border,
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.lg,
+    // Bottom padding lives on the band itself, so the band's background (not a
+    // transparent spacer) is what reaches the bar below when `flush` is set.
+    paddingBottom: spacing.lg,
   },
   legalRow: {
     flexDirection: "row",

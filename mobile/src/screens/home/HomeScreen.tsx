@@ -624,6 +624,7 @@ export function HomeScreen() {
           ))}
 
           <HomeFooter
+            flush
             onOpen={open}
             onBackToTop={() =>
               scrollRef.current?.scrollTo({ y: 0, animated: true })
@@ -651,7 +652,9 @@ export function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  scrollBody: { paddingBottom: 110 },
+  // No trailing padding: the footer is the last block and must meet the icon
+  // bar flush (its own legal band supplies the bottom breathing room).
+  scrollBody: { paddingBottom: 0 },
   stack: { gap: spacing.md, paddingHorizontal: spacing.md, paddingTop: spacing.md },
   heroSkeleton: {
     height: 312,

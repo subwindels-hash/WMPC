@@ -9,6 +9,7 @@ import {
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Linking from "expo-linking";
 
 import { useAppDispatch, useAppSelector } from "../store";
@@ -266,6 +267,10 @@ function AssistantTabScreen() {
 }
 
 function MainTabs() {
+  // The icon bar owns the home-indicator inset so the footer can sit flush on
+  // top of it: bar height = icon area + inset, and the inset is padded inside
+  // the bar rather than left as empty screen space below it.
+  const insets = useSafeAreaInsets();
   const role = useAppSelector((s) => s.auth.user?.roleName);
   const cartCount = useAppSelector((s) => selectCartCount(s.cart.items));
   const isVendor = role === "VENDOR";
@@ -287,9 +292,9 @@ function MainTabs() {
         // not rendered here.
         tabBarShowLabel: false,
         tabBarStyle: {
-          height: 58,
+          height: 58 + insets.bottom,
           paddingTop: 0,
-          paddingBottom: 0,
+          paddingBottom: insets.bottom,
           borderTopColor: colors.border,
           backgroundColor: colors.surface,
         },

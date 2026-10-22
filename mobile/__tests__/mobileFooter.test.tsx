@@ -11,6 +11,7 @@ import {
   MobileFooter,
   FOOTER_GROUPS,
   FOOTER_LEGAL_LINKS,
+  footerBottomSpace,
 } from "../src/components/footer/MobileFooter";
 import { ScreenFooter } from "../src/components/footer/ScreenFooter";
 import { openPath, infoPageFor } from "../src/navigation/linkRouter";
@@ -167,6 +168,38 @@ describe("mobile footer — Amazon-style structure", () => {
     );
     expect(labels.length).toBeGreaterThan(5);
     for (const node of labels) expect(node.props.numberOfLines).toBeLessThanOrEqual(2);
+    act(() => tree.unmount());
+  });
+});
+
+describe("mobile footer — flush against the icon bar", () => {
+  it("leaves no space below the footer when flush", () => {
+    // Tab screens: the icon bar owns the safe-area inset, so the footer's last
+    // band must meet it exactly — any space here shows as a white gap.
+    expect(footerBottomSpace(true, 34)).toBe(0);
+    expect(footerBottomSpace(true, 0)).toBe(0);
+  });
+
+  it("keeps the device inset on stack screens that are not flush", () => {
+    expect(footerBottomSpace(false, 34)).toBe(34);
+    expect(footerBottomSpace(false, 0)).toBe(0);
+  });
+
+  it("renders the full footer in flush mode", async () => {
+    const onOpen = jest.fn();
+    let tree!: TestRenderer.ReactTestRenderer;
+    await act(async () => {
+      tree = TestRenderer.create(
+        <Provider store={store}>
+          <MobileFooter onOpen={onOpen} flush />
+        </Provider>,
+      );
+    });
+    // Flush only changes the trailing space; every band still renders.
+    const body = texts(tree);
+    expect(body).toContain("Back to top");
+    expect(body).toContain("Proudly Powered by WIL.®");
+    for (const group of FOOTER_GROUPS) expect(body).toContain(group.key);
     act(() => tree.unmount());
   });
 });
