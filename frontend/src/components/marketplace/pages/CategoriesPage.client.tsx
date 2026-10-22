@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import api from '@/lib/api';
 import PublicFeaturePage from '@/components/layout/PublicFeaturePage';
+import Loading from '@/components/ui/Loading';
 import type { CatalogCategory } from '@/components/marketplace/CategorySidebar';
 import styles from '@/components/marketplace/marketplace.module.css';
 
@@ -18,6 +19,6 @@ export default function CategoriesPageClient() {
   }, [revision]);
   const roots = categories.filter(category => !category.parent_id);
   return <PublicFeaturePage path="/categories" title="Source by category" description="Explore the actual WMPC catalog, from departments to product listings.">
-    {loading ? <p role="status" className={styles.panel}>Loading categories…</p> : error ? <div role="alert" className={styles.panel}>Categories are unavailable.<button className={`${styles.secondary} ml-3`} onClick={() => setRevision(value => value + 1)}>Retry</button></div> : !categories.length ? <p className={styles.panel}>No categories have been published yet.</p> : <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{(roots.length ? roots : categories).map(category => <section key={category.id} className={styles.panel}><Link href={`/products?categoryId=${category.id}`} className="text-base font-bold hover:text-orange-800">{category.name} →</Link><div className="mt-4 flex flex-wrap gap-2">{category.children?.map(child => <Link key={child.id} href={`/products?categoryId=${child.id}`} className="rounded border border-neutral-200 px-3 py-2 text-xs text-neutral-600 hover:border-orange-300">{child.name}</Link>)}</div></section>)}</div>}
+    {loading ? <div className={`${styles.panel} flex justify-center`}><Loading text="Loading categories…" /></div> : error ? <div role="alert" className={styles.panel}>Categories are unavailable.<button className={`${styles.secondary} ml-3`} onClick={() => setRevision(value => value + 1)}>Retry</button></div> : !categories.length ? <p className={styles.panel}>No categories have been published yet.</p> : <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{(roots.length ? roots : categories).map(category => <section key={category.id} className={styles.panel}><Link href={`/products?categoryId=${category.id}`} className="text-base font-bold hover:text-orange-800">{category.name} →</Link><div className="mt-4 flex flex-wrap gap-2">{category.children?.map(child => <Link key={child.id} href={`/products?categoryId=${child.id}`} className="rounded border border-neutral-200 px-3 py-2 text-xs text-neutral-600 hover:border-orange-300">{child.name}</Link>)}</div></section>)}</div>}
   </PublicFeaturePage>;
 }

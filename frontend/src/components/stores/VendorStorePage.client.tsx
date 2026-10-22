@@ -10,6 +10,7 @@ import FoodRequestPanel from '@/components/food/FoodRequestPanel';
 import LocationIndicator from '@/components/storefront/LocationIndicator';
 import CurrencySwitcher from '@/components/i18n/CurrencySwitcher';
 import Card from '@/components/ui/Card';
+import Loading from '@/components/ui/Loading';
 import { formatNaira } from '@/lib/constants';
 import api from '@/lib/api';
 import type { Product } from '@/types/product.types';
@@ -150,7 +151,7 @@ function Store() {
       {/* Products */}
       <section>
         <h2 className="text-lg font-semibold text-gray-900 mb-3">{isFood ? 'All products' : layout.listHeading}</h2>
-        <Suspense fallback={<p role="status">Loading supplier catalog…</p>}><ProductCatalog vendorId={vendorId} /></Suspense>
+        <Suspense fallback={<div className="flex justify-center py-6"><Loading text="Loading supplier catalog…" /></div>}><ProductCatalog vendorId={vendorId} /></Suspense>
       </section>
     </div>
   );

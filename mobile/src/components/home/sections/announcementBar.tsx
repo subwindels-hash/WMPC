@@ -109,6 +109,9 @@ function isUrgent(item: HomeAnnouncement) {
 }
 
 const styles = StyleSheet.create({
+  frame: {
+    padding: 2,
+  },
   bar: {
     borderBottomWidth: 1,
     borderBottomColor: "rgba(156,163,175,0.6)",

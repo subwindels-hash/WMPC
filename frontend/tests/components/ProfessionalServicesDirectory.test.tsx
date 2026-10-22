@@ -25,6 +25,24 @@ describe('professional services directory', () => {
     expect(screen.getByRole('link', { name: /AC repair/ })).toHaveAttribute('href', '/services/18');
   });
 
+  it('stops the branded loader on failure and retries the request', async () => {
+    let calls = 0;
+    apiMock.get.mockImplementation((_path: string, { params }: { params: { productType: string } }) => {
+      calls += 1;
+      if (calls <= 2) return Promise.reject(new Error('offline'));
+      return Promise.resolve({ data: { data: listings.filter((item) => item.product_type === params.productType) } });
+    });
+    render(<ProfessionalServicesDirectory />);
+
+    expect(screen.getByRole('status', { name: 'Loading professional services…' })).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Service listings are temporarily unavailable');
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+    expect(await screen.findByText('AC repair')).toBeInTheDocument();
+    expect(calls).toBe(4);
+    expect(screen.queryByRole('status', { name: 'Loading professional services…' })).not.toBeInTheDocument();
+  });
+
   it('filters published listings to the provider-selected category', async () => {
     render(<ProfessionalServicesDirectory />);
     await screen.findByText('AC repair');

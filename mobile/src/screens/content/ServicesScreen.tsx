@@ -1,6 +1,5 @@
 import React, { useCallback, useMemo, useState } from "react";
 import {
-  ActivityIndicator,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -11,6 +10,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { AppHeader, Panel, Screen, SectionHeader } from "../../components/ui/Layout";
+import { Loading } from "../../components/ui/Loading";
 import { Button } from "../../components/ui/Button";
 import { colors, radius, spacing, typography } from "../../theme/tokens";
 import { formatMoney } from "../../theme/format";
@@ -94,7 +94,7 @@ export function ServicesScreen({ navigation, route }: Props) {
           />
         ) : catalog.loading ? (
           <View style={styles.loading}>
-            <ActivityIndicator color={colors.primary[700]} />
+            <Loading label="Loading services…" />
           </View>
         ) : catalog.error && !entries.length ? (
           <Panel>

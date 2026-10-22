@@ -1,5 +1,4 @@
 import React, { useEffect } from "react";
-import { ActivityIndicator, Text, View } from "react-native";
 import {
   NavigationContainer,
   LinkingOptions,
@@ -91,6 +90,7 @@ import { AccessDeniedScreen } from "../screens/system/AccessDeniedScreen";
 import { infoPageFor } from "./linkRouter";
 import { rootNavigationRef } from "./navigationRef";
 import { GlobalAiAssistant } from "../ai/GlobalAiAssistant";
+import { Loading } from "../components/ui/Loading";
 
 import {
   VendorHomeScreen,
@@ -470,25 +470,7 @@ export function RootNavigator() {
   }, [dispatch]);
 
   if (authLoading && !hydratedCart) {
-    return (
-      <View
-        style={{
-          flex: 1,
-          alignItems: "center",
-          justifyContent: "center",
-          backgroundColor: colors.background,
-          gap: 12,
-        }}
-      >
-        <Text style={{ ...typography.display, color: colors.primary[700] }}>
-          WMPC
-        </Text>
-        <ActivityIndicator color={colors.primary[600]} />
-        <Text style={{ ...typography.caption, color: colors.text.muted }}>
-          Shop. Sell. Succeed.
-        </Text>
-      </View>
-    );
+    return <Loading fullScreen label="Preparing your marketplace…" tagline />;
   }
 
   return (
@@ -496,7 +478,7 @@ export function RootNavigator() {
       ref={rootNavigationRef}
       theme={navTheme}
       linking={linking}
-      fallback={<ActivityIndicator color={colors.primary[600]} />}
+      fallback={<Loading fullScreen label="Loading page…" />}
     >
       <RootStack.Navigator
         screenOptions={{ headerShown: false, animation: "slide_from_right" }}

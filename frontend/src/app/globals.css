@@ -344,3 +344,132 @@
     linear-gradient(112deg, transparent 29%, rgba(255, 242, 204, .42) 29.9%, rgba(255, 242, 204, .42) 33.2%, transparent 34.1%),
     var(--wmpc-promo-gold-body);
 }
+
+/* ---------------------------------------------------------------------------
+   WMPC branded loading ring
+   A single transform-only rotation keeps this smooth on low-power devices.
+   The centre never rotates, and reduced-motion users get the same static mark.
+--------------------------------------------------------------------------- */
+.wmpc-loader {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  text-align: center;
+}
+
+.wmpc-loader__ring {
+  position: relative;
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 9999px;
+  isolation: isolate;
+}
+
+.wmpc-loader__ring--sm { width: 2rem; height: 2rem; }
+.wmpc-loader__ring--md { width: 3.5rem; height: 3.5rem; }
+.wmpc-loader__ring--lg { width: 5.5rem; height: 5.5rem; }
+.wmpc-loader__ring--hero { width: 8rem; height: 8rem; }
+
+.wmpc-loader__spinner {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: conic-gradient(
+    from 0deg,
+    #a8b0ba 0deg,
+    #e5e7eb 72deg,
+    #c6a15b 148deg,
+    #e2cd97 208deg,
+    #c6a15b 272deg,
+    #a8b0ba 360deg
+  );
+  box-shadow:
+    0 0 0 1px rgb(35 47 62 / 0.08),
+    0 12px 28px -18px rgb(35 47 62 / 0.45);
+  animation: wmpc-loading-ring-rotate 1.4s linear infinite;
+  will-change: transform;
+}
+
+.wmpc-loader__spinner::after {
+  position: absolute;
+  inset: 3px;
+  border-radius: inherit;
+  background: linear-gradient(145deg, rgb(255 255 255 / 0.99), rgb(241 245 249 / 0.97));
+  box-shadow: inset 0 0 0 1px rgb(168 176 186 / 0.24);
+  content: '';
+}
+
+.wmpc-loader__ring--sm .wmpc-loader__spinner::after { inset: 2px; }
+.wmpc-loader__ring--hero .wmpc-loader__spinner::after { inset: 4px; }
+
+.wmpc-loader__centre {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: 80%;
+  height: 80%;
+  place-items: center;
+  border-radius: 9999px;
+}
+
+.wmpc-loader__letters {
+  color: #232f3e;
+  font-size: 0.625rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1;
+}
+
+.wmpc-loader__ring--md .wmpc-loader__letters { font-size: 0.6875rem; }
+.wmpc-loader__ring--lg .wmpc-loader__letters { font-size: 0.875rem; }
+.wmpc-loader__ring--hero .wmpc-loader__letters {
+  font-size: 1.5rem;
+  letter-spacing: 0.12em;
+}
+
+.wmpc-loader__text {
+  max-width: 32rem;
+  color: #64748b;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.wmpc-loader__tagline {
+  color: #485769;
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+}
+
+.wmpc-loader__fullscreen {
+  display: grid;
+  min-height: 100vh;
+  min-height: 100svh;
+  width: 100%;
+  place-items: center;
+  padding: 2rem 1rem;
+  background:
+    radial-gradient(circle at 50% 38%, rgb(255 255 255 / 0.98) 0%, rgb(248 250 252 / 0.94) 44%, rgb(229 231 235 / 0.88) 100%);
+}
+
+.wmpc-loader__fullscreen .wmpc-loader {
+  gap: 1rem;
+}
+
+@media (max-width: 380px) {
+  .wmpc-loader__ring--hero { width: 7rem; height: 7rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wmpc-loader__spinner {
+    animation: none;
+    will-change: auto;
+  }
+}
+
+@keyframes wmpc-loading-ring-rotate {
+  to { transform: rotate(360deg); }
+}

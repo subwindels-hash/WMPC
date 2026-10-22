@@ -182,7 +182,6 @@ export default function BrowsingHistoryRecommendations() {
         <div
           ref={railRef}
           data-testid="browsing-history-recommendations-rail"
-          tabIndex={0}
           role="region"
           aria-label="Recommended products. Scroll horizontally for more."
           onScroll={updateScrollState}

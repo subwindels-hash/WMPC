@@ -12,6 +12,7 @@ import { applyDetectedPreferences, initCurrencyRates, loadCurrency, loadLanguage
 import LocalePreferences from '@/components/i18n/LocalePreferences';
 import { syncPlatformDomPreferences } from '@/lib/platformTranslations';
 import RealtimeSync from '@/components/realtime/RealtimeSync';
+import AppStartup from '@/components/layout/AppStartup';
 
 /**
  * Session 5 — client providers wrapper.
@@ -74,7 +75,9 @@ export default function Providers({ children }: { children: React.ReactNode }) {
       <RealtimeSync />
       <AuthSession />
       <CartSession />
-      <SiteChrome>{children}</SiteChrome>
+      <AppStartup>
+        <SiteChrome>{children}</SiteChrome>
+      </AppStartup>
       <LocalePreferences />
       <GlobalAiAgentChat />
       <Toaster

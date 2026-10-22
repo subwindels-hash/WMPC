@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import api from '@/lib/api';
+import Loading from '@/components/ui/Loading';
 import type { Product } from '@/types/product.types';
 import { SERVICE_CATEGORIES, serviceCategoryForTags } from '@/lib/serviceCategories';
 import { formatNaira } from '@/lib/constants';
@@ -16,9 +17,11 @@ export default function ProfessionalServicesDirectory() {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
+  const [revision, setRevision] = useState(0);
 
   useEffect(() => {
     let active = true;
+    setLoading(true);
     Promise.all(['SERVICE', 'BOOKING'].map((productType) =>
       api.get('/products', { params: { productType, limit: 100 } }).then((response) => response.data?.data ?? []),
     )).then((results) => {
@@ -32,7 +35,7 @@ export default function ProfessionalServicesDirectory() {
       if (active) setLoading(false);
     });
     return () => { active = false; };
-  }, []);
+  }, [revision]);
 
   const filteredServices = useMemo(() => selectedCategory === 'all'
     ? services
@@ -75,8 +78,8 @@ export default function ProfessionalServicesDirectory() {
           <h3 className="text-lg font-extrabold text-slate-900">{selectedCategory === 'all' ? 'Published services' : SERVICE_CATEGORIES.find((category) => category.slug === selectedCategory)?.label}</h3>
           {!loading && <span className="text-xs text-slate-500">{filteredServices.length} listings</span>}
         </div>
-        {loading ? <p role="status" className="rounded-xl bg-slate-50 p-6 text-center text-sm text-slate-500">Loading professional services…</p>
-          : loadError ? <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Service listings are temporarily unavailable. Please refresh to try again.</p>
+        {loading ? <div className="flex justify-center rounded-xl bg-slate-50 p-6"><Loading text="Loading professional services…" /></div>
+          : loadError ? <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"><p>Service listings are temporarily unavailable.</p><button type="button" className="mt-2 font-bold underline" onClick={() => setRevision((value) => value + 1)}>Retry</button></div>
             : filteredServices.length ? (
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {filteredServices.map((service) => {
