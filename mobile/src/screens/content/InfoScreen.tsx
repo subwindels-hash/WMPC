@@ -14,6 +14,7 @@ import { Button } from "../../components/ui/Button";
 import { BrandLockup } from "../../components/brand/BrandLockup";
 import { colors, spacing, typography } from "../../theme/tokens";
 import type { InfoPageKey, RootStackParamList } from "../../navigation/types";
+import { openPath } from "../../navigation/linkRouter";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Info">;
 
@@ -291,7 +292,12 @@ export function InfoScreen({ navigation, route }: Props) {
           paddingBottom: 60,
         }}
       >
-        {route.params.page === "about" ? <BrandLockup height={34} /> : null}
+        {route.params.page === "about" ? (
+          <BrandLockup
+            height={34}
+            onPress={() => openPath(navigation as never, "/")}
+          />
+        ) : null}
         <Text style={styles.intro}>{page.intro}</Text>
         <Panel>
           <SectionHeader title="Details" />

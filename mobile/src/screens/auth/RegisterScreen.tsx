@@ -12,6 +12,7 @@ import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BrandLockup } from "../../components/brand/BrandLockup";
+import { openPath } from "../../navigation/linkRouter";
 import { Button } from "../../components/ui/Button";
 import { Input, OptionChips } from "../../components/ui/Input";
 import { useAppDispatch, useAppSelector } from "../../store";
@@ -118,7 +119,10 @@ export function RegisterScreen({ navigation, route }: Props) {
         >
           <Ionicons name="close" size={22} color={colors.text.secondary} />
         </Pressable>
-        <BrandLockup height={38} />
+        <BrandLockup
+          height={38}
+          onPress={() => openPath(navigation as never, "/")}
+        />
         <View style={{ gap: 4 }}>
           <Text style={styles.title}>Create your WMPC account</Text>
           <Text style={styles.subtitle}>

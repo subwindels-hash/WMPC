@@ -147,6 +147,198 @@ export const goldGradient = [
 /** Chrome top-bar gradient used behind the wordmark/header on web. */
 export const chromeGradient = ["#232F3E", "#131A22"] as const;
 
+/* --------------------------------------------------------------------------
+ * Premium promo finishes
+ *
+ * Web parity: `frontend/src/app/globals.css` `--wmpc-promo-*` + `.promo-finish--*`.
+ * Applied ONLY to the three promotional cards under "More products to explore"
+ * (Go Live / Sell Digital Products / Earn with Subscriptions):
+ *
+ *   • `diamond` — G–H near-colourless diamond: icy light return, pale silver
+ *     facets and a restrained warm-champagne corner.
+ *   • `silver`  — polished silver: specular bloom over brushed mid-tones.
+ *   • `gold`    — polished gold: champagne highlights over rich gold, deep
+ *     amber shadow (deliberately muted — never neon yellow or mustard).
+ *
+ * Every finish is built from static layered gradients only (no animation), so
+ * `prefers-reduced-motion` is honoured by construction and rendering stays
+ * cheap on low-end Android devices.
+ * ------------------------------------------------------------------------ */
+
+export type PromoFinishKey = "diamond" | "silver" | "gold";
+
+export type GradientSpec = {
+  colors: readonly string[];
+  /** Stop offsets, 0–1. Must match `colors.length` when present. */
+  locations?: readonly number[];
+  start: { x: number; y: number };
+  end: { x: number; y: number };
+};
+
+export type PromoFinish = {
+  /** Base "body" gradient (`--wmpc-promo-*-body`). */
+  body: GradientSpec;
+  /** Faint crystalline facet junction (diamond only). */
+  facet?: GradientSpec;
+  /** Warm G–H colour pooled in the shadowed corner (diamond only). */
+  warmth?: GradientSpec;
+  /** Specular light-return bloom pooled in the top corner. */
+  bloom: GradientSpec;
+  /** Crisp specular sheen band across the material. */
+  sheen: GradientSpec;
+  /** Flat colour behind the gradients — prevents seams on slow compositors. */
+  backgroundColor: string;
+  borderColor: string;
+  /** Text colours tuned per finish so body copy keeps ≥ 4.5:1 contrast. */
+  titleColor: string;
+  bodyColor: string;
+  /** CTA label colour on the white pill. */
+  ctaTextColor: string;
+};
+
+/** CSS `133deg` → React Native gradient vector (right + down). */
+const BODY_VECTOR = { start: { x: 0, y: 0 }, end: { x: 1, y: 1 } };
+
+const promoDiamond: PromoFinish = {
+  backgroundColor: "#e4ebf2",
+  borderColor: "rgba(200,214,228,0.7)",
+  titleColor: "#0f172a",
+  bodyColor: "#475569",
+  ctaTextColor: "#be123c",
+  body: {
+    ...BODY_VECTOR,
+    colors: ["#ffffff", "#f6f8fa", "#eef2f6", "#e4ebf2", "#d3dde6", "#f3ecdd"],
+    locations: [0, 0.26, 0.48, 0.68, 0.86, 1],
+  },
+  facet: {
+    start: { x: 0, y: 0 },
+    end: { x: 1, y: 0.5 },
+    colors: [
+      "transparent",
+      "transparent",
+      "rgba(200,214,228,0.45)",
+      "rgba(200,214,228,0.45)",
+      "transparent",
+      "transparent",
+    ],
+    locations: [0, 0.42, 0.424, 0.446, 0.45, 1],
+  },
+  warmth: {
+    start: { x: 0, y: 1 },
+    end: { x: 0.85, y: 0.15 },
+    colors: ["rgba(243,236,221,0.65)", "rgba(243,236,221,0)"],
+    locations: [0, 0.62],
+  },
+  bloom: {
+    start: { x: 0.88, y: 0 },
+    end: { x: 0.15, y: 0.8 },
+    colors: ["rgba(255,255,255,0.95)", "rgba(255,255,255,0)"],
+    locations: [0, 0.55],
+  },
+  sheen: {
+    start: { x: 0, y: 0 },
+    end: { x: 1, y: 0.42 },
+    colors: [
+      "transparent",
+      "transparent",
+      "rgba(222,211,191,0.38)",
+      "rgba(222,211,191,0.38)",
+      "transparent",
+      "transparent",
+    ],
+    locations: [0, 0.57, 0.573, 0.591, 0.594, 1],
+  },
+};
+
+const promoSilver: PromoFinish = {
+  backgroundColor: "#c0c0c0",
+  borderColor: "rgba(139,150,160,0.75)",
+  titleColor: "#0f172a",
+  bodyColor: "#1e293b",
+  ctaTextColor: "#9a470b",
+  body: {
+    ...BODY_VECTOR,
+    colors: [
+      "#eef1f4",
+      "#f8fafc",
+      "#d6dde2",
+      "#c0c0c0",
+      "#9ca3af",
+      "#8b96a0",
+      "#b6bfc8",
+      "#e0e5ea",
+    ],
+    locations: [0, 0.14, 0.32, 0.48, 0.62, 0.72, 0.86, 1],
+  },
+  bloom: {
+    start: { x: 0.1, y: 0 },
+    end: { x: 0.7, y: 0.9 },
+    colors: ["rgba(255,255,255,0.9)", "rgba(255,255,255,0)"],
+    locations: [0, 0.46],
+  },
+  sheen: {
+    start: { x: 0, y: 0 },
+    end: { x: 1, y: 0.4 },
+    colors: [
+      "transparent",
+      "transparent",
+      "rgba(255,255,255,0.38)",
+      "rgba(255,255,255,0.38)",
+      "transparent",
+      "transparent",
+    ],
+    locations: [0, 0.3, 0.309, 0.344, 0.353, 1],
+  },
+};
+
+const promoGold: PromoFinish = {
+  backgroundColor: "#d2a944",
+  borderColor: "rgba(142,110,34,0.6)",
+  // Near-black warm browns: the shadowed gold still clears 4.5:1 for 9 px copy.
+  titleColor: "#170f02",
+  bodyColor: "#221903",
+  ctaTextColor: "#9a470b",
+  body: {
+    ...BODY_VECTOR,
+    colors: [
+      "#f3dfa4",
+      "#fdf3d0",
+      "#e9cb74",
+      "#d2a944",
+      "#bb922d",
+      "#9e7a22",
+      "#c0a048",
+      "#e7d08b",
+    ],
+    locations: [0, 0.13, 0.3, 0.47, 0.63, 0.76, 0.89, 1],
+  },
+  bloom: {
+    start: { x: 0.13, y: 0 },
+    end: { x: 0.7, y: 0.9 },
+    colors: ["rgba(255,248,224,0.9)", "rgba(255,248,224,0)"],
+    locations: [0, 0.5],
+  },
+  sheen: {
+    start: { x: 0, y: 0 },
+    end: { x: 1, y: 0.4 },
+    colors: [
+      "transparent",
+      "transparent",
+      "rgba(255,242,204,0.42)",
+      "rgba(255,242,204,0.42)",
+      "transparent",
+      "transparent",
+    ],
+    locations: [0, 0.29, 0.299, 0.332, 0.341, 1],
+  },
+};
+
+export const promoFinishes: Record<PromoFinishKey, PromoFinish> = {
+  diamond: promoDiamond,
+  silver: promoSilver,
+  gold: promoGold,
+};
+
 export const spacing = {
   xs: 4,
   sm: 8,

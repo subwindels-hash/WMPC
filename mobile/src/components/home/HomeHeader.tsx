@@ -62,7 +62,7 @@ export function HomeHeader({
           </View>
         </Pressable>
         <View style={styles.brandCenter}>
-          <BrandLockup height={26} />
+          <BrandLockup height={26} onPress={() => navigation.navigate("Home")} />
         </View>
         <View style={styles.actions}>
           <Pressable

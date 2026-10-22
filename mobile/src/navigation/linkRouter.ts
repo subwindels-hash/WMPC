@@ -76,6 +76,10 @@ export function openPath(
   if (clean === "/security") return nav.navigate("Security");
   if (clean === "/subscriptions" || clean === "/plans")
     return nav.navigate("Subscriptions");
+  if (clean === "/service-categories" || clean === "/services/professionals")
+    return nav.navigate("ServiceCategory");
+  if (clean === "/services/post" || clean === "/post-service")
+    return nav.navigate("PostService");
   if (clean === "/services")
     return nav.navigate("Services", {
       type: params.get("type") ?? undefined,

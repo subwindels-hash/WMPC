@@ -1,6 +1,10 @@
 import { useEffect, useMemo } from "react";
 import { useAppDispatch, useAppSelector } from "../store";
-import { eventReceived, snapshotReceived } from "../store/realtimeSlice";
+import {
+  eventReceived,
+  realtimeReset,
+  snapshotReceived,
+} from "../store/realtimeSlice";
 import {
   realtimeClient,
   type RealtimePrincipal,
@@ -41,7 +45,11 @@ export function useRealtimeSync(): void {
 
     return () => {
       unsubscribe();
-      // Keep the connection alive across navigations; `stop()` is for sign-out.
+      // The bridge sits above the navigator, so unmounting it means the app is
+      // going away (or the signed-in principal changed): close the socket and
+      // drop throttled refreshes so nothing dispatches into a dead tree.
+      realtimeClient.stop();
+      dispatch(realtimeReset());
     };
   }, [dispatch, userId, role]);
 }

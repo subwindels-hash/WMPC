@@ -29,24 +29,37 @@ describe("WMPC app shell", () => {
     const App = require("../App").default;
     let tree: TestRenderer.ReactTestRenderer | undefined;
 
-    await act(async () => {
-      tree = TestRenderer.create(<App />);
-    });
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 300));
-    });
+    try {
+      await act(async () => {
+        tree = TestRenderer.create(<App />);
+      });
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 300));
+      });
 
-    expect(tree).toBeTruthy();
-    const texts = textsOf(tree!.toJSON());
+      expect(tree).toBeTruthy();
+      const texts = textsOf(tree!.toJSON());
 
-    expect(texts).toEqual(expect.arrayContaining(["Home", "Shop", "Search", "Cart", "Account"]));
-    expect(texts).toEqual(expect.arrayContaining(["Deliver to"]));
-    // Network is unavailable in the test sandbox, so the home feed must show
-    // its recoverable error state (never blank or fabricated data).
-    expect(texts.join(" ")).toMatch(/offline|unavailable|Try again/i);
-
-    await act(async () => {
-      tree!.unmount();
-    });
+      expect(texts).toEqual(
+        expect.arrayContaining(["Home", "Shop", "Search", "Cart", "Account"]),
+      );
+      expect(texts).toEqual(expect.arrayContaining(["Deliver to"]));
+      // Network is unavailable in the test sandbox. Every home section resolves
+      // its own request, so the shell must stay up and render the honest
+      // empty-state copy for API-backed rails instead of blank or fabricated
+      // marketplace data.
+      expect(texts.join(" ")).toMatch(
+        /no (announcements right now|products in this selection yet|featured products yet|upcoming events right now)/i,
+      );
+    } finally {
+      // Always unmount: the hero slider autoplays on an interval, and a tree
+      // left mounted past the end of a failing test keeps re-rendering after
+      // Jest tears the module registry down.
+      if (tree) {
+        await act(async () => {
+          tree!.unmount();
+        });
+      }
+    }
   });
 });

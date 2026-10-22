@@ -308,10 +308,13 @@ export function RfqRequestCard({
 /* --------------------------------------------------- professional services */
 
 export function ProfessionalServicesCard({
-  onSearch,
+  onOpenCategory,
+  onSeeAll,
   onRegister,
 }: {
-  onSearch: (query: string) => void;
+  /** Opens the service category page for the trade (never a shop/search page). */
+  onOpenCategory: (categorySlug: string) => void;
+  onSeeAll: () => void;
   onRegister: () => void;
 }) {
   const { width } = useWindowDimensions();
@@ -323,8 +326,16 @@ export function ProfessionalServicesCard({
     >
       <Text style={styles.proBody}>
         Find a trusted professional for the job, from AC and phone repairs to
-        design and legal work.
+        design and legal work. Every trade opens its own service category.
       </Text>
+      <Pressable
+        onPress={onSeeAll}
+        accessibilityRole="button"
+        accessibilityLabel="See all service categories"
+        style={styles.proSeeAll}
+      >
+        <Text style={styles.proSeeAllText}>All service categories →</Text>
+      </Pressable>
       <View style={[styles.proGrid, { flexDirection: twoColumns ? "row" : "column" }]}>
         {PROFESSIONAL_SERVICE_GROUPS.map((group) => (
           <View key={group.title} style={styles.proColumn}>
@@ -333,9 +344,9 @@ export function ProfessionalServicesCard({
               {group.items.map((item) => (
                 <Pressable
                   key={item.label}
-                  onPress={() => onSearch(item.query)}
+                  onPress={() => onOpenCategory(item.category)}
                   accessibilityRole="button"
-                  accessibilityLabel={`Find ${item.label}`}
+                  accessibilityLabel={`${item.label} — open the service category`}
                   style={styles.proItem}
                 >
                   <Text style={styles.proItemIcon}>{item.icon}</Text>
@@ -350,16 +361,16 @@ export function ProfessionalServicesCard({
       </View>
       <View style={styles.proCta}>
         <Text style={styles.proCtaText}>
-          Do you offer a professional service? Register as a vendor and list the
-          services you render.
+          Do you offer a professional service? Post it in the category that fits
+          your trade — any WMPC account can publish a service.
         </Text>
         <Pressable
           onPress={onRegister}
           accessibilityRole="button"
-          accessibilityLabel="Register as a service provider"
+          accessibilityLabel="Post your service"
           style={styles.proCtaButton}
         >
-          <Text style={styles.proCtaButtonText}>Register as a service provider</Text>
+          <Text style={styles.proCtaButtonText}>Post your service</Text>
         </Pressable>
       </View>
     </CollapsibleCard>
@@ -723,6 +734,8 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
 
+  proSeeAll: { alignSelf: "flex-start", paddingVertical: 4 },
+  proSeeAllText: { ...typography.micro, fontSize: 10, fontWeight: "800", color: colors.primary[700], letterSpacing: 0 },
   proBody: { ...typography.caption, color: colors.text.muted, marginBottom: spacing.md },
   proGrid: { flexWrap: "wrap", gap: spacing.md },
   proColumn: { flex: 1, minWidth: 150 },

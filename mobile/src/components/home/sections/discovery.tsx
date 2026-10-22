@@ -151,7 +151,11 @@ export function OtherServicesRail({
 
 /* --------------------------------------------------- popular categories */
 
-/** White card with a 4-column grid of circular category icons (web variant). */
+/**
+ * White card with a single horizontal line of circular category icons.
+ * The categories never wrap onto a second row: on narrow screens the row
+ * scrolls sideways instead.
+ */
 export function PopularCategoriesCard({
   categories,
   onSelect,
@@ -170,7 +174,11 @@ export function PopularCategoriesCard({
         onAction={onViewAll}
       />
       {items.length ? (
-        <View style={styles.categoryGrid}>
+        <Rail
+          accessibilityLabel="Popular categories"
+          gap={spacing.sm}
+          contentStyle={styles.categoryRail}
+        >
           {items.map((category) => (
             <Pressable
               key={category.id}
@@ -191,7 +199,7 @@ export function PopularCategoriesCard({
               </Text>
             </Pressable>
           ))}
-        </View>
+        </Rail>
       ) : (
         <EmptyNote text="Categories will appear when the catalog is published." />
       )}
@@ -588,6 +596,8 @@ export function HomeFooter({
     { label: "Food Hub", subtitle: "Kitchens near you", href: "/food" },
     { label: "Events", subtitle: "Summits & fairs", href: "/events" },
     { label: "Services", subtitle: "Airtime & bills", href: "/services" },
+    { label: "Find a professional", subtitle: "Every service category", href: "/service-categories" },
+    { label: "Post a service", subtitle: "List what you do", href: "/services/post" },
     { label: "Blog", subtitle: "Seller stories", href: "/blog" },
     { label: "Affiliate", subtitle: "Earn with WMPC", href: "/affiliate" },
     { label: "Gift Cards", subtitle: "Send value", href: "/gift-cards" },
@@ -624,19 +634,23 @@ export function HomeFooter({
       <View style={styles.footerBandPrimary}>
         {/* Shop logo — official WMPC lockup */}
         <View style={styles.footerBrandRow}>
-          <View style={styles.footerBrandLogoWrap}>
+          <Pressable
+            onPress={() => onOpen("/")}
+            accessibilityRole="link"
+            accessibilityLabel="WINDELS Marketplace Community — go to the WMPC homepage"
+            hitSlop={8}
+            style={({ pressed }) => [
+              styles.footerBrandLogoWrap,
+              pressed && { opacity: 0.85 },
+            ]}
+          >
             <Image
               source={require("../../../../assets/brand-logo.png")}
               style={styles.footerBrandLogo}
               resizeMode="contain"
-              accessibilityLabel="WINDELS Marketplace Community"
+              accessible={false}
             />
-          </View>
-          <View style={styles.footerFlag}>
-            <View style={[styles.footerFlagStripe, { backgroundColor: "#059669" }]} />
-            <View style={[styles.footerFlagStripe, { backgroundColor: "#ffffff" }]} />
-            <View style={[styles.footerFlagStripe, { backgroundColor: "#059669" }]} />
-          </View>
+          </Pressable>
         </View>
         <Text style={styles.footerDesc}>
           Trusted vendors, live shopping and fast delivery across Nigeria and worldwide. Same prices, stock and
@@ -662,8 +676,10 @@ export function HomeFooter({
           >
             <Text style={styles.footerLocaleText}>₦ NGN</Text>
           </Pressable>
+          {/* Country/region sits once, beside language + currency (web parity) */}
           <View style={styles.footerLocalePillMuted}>
-            <Text style={styles.footerLocaleText}>🇳🇬 Nigeria · Global</Text>
+            <NigeriaFlag />
+            <Text style={styles.footerLocaleText}>Nigeria · Global</Text>
           </View>
         </View>
 
@@ -881,14 +897,11 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
 
-  categoryGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-  },
+  // Single-line category rail: fixed-width cells so items never wrap.
+  categoryRail: { paddingRight: spacing.xs, paddingTop: spacing.xs },
   categoryCell: {
-    width: "25%",
+    width: 62,
     alignItems: "center",
-    paddingVertical: spacing.sm,
     gap: 5,
   },
   categoryCircle: {
@@ -1113,27 +1126,14 @@ const styles = StyleSheet.create({
   footerBrandLogoWrap: {
     flex: 1,
     minWidth: 0,
-    backgroundColor: "#ffffff",
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.sm + 2,
-    paddingVertical: spacing.sm,
-    alignItems: "center",
+    alignItems: "flex-start",
     justifyContent: "center",
   },
   footerBrandLogo: {
-    height: 32,
-    width: 136,
+    height: 34,
+    width: 145,
+    borderRadius: radius.xs,
   },
-  footerFlag: {
-    width: 28,
-    height: 18,
-    borderRadius: 4,
-    overflow: "hidden",
-    flexDirection: "row",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.25)",
-  },
-  footerFlagStripe: { flex: 1 },
   footerDesc: {
     ...typography.small,
     fontSize: 11.5,

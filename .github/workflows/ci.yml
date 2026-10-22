@@ -392,6 +392,21 @@ jobs:
         run: npm run typecheck
         working-directory: mobile
 
+      # Guards the class of failure where committed code imports a module that
+      # never made it into the repository: Metro cannot resolve it, so the app
+      # does not start at all.
+      - name: Project integrity (resolvable imports)
+        run: npm run verify:imports
+        working-directory: mobile
+
+      # Metro-level bundle smoke: proves the real app graph (entry, navigator,
+      # every screen) still builds, which Jest's resolver alone does not prove.
+      - name: Bundle smoke (expo export)
+        run: npx expo export --platform android --output-dir "$RUNNER_TEMP/mobile-export"
+        working-directory: mobile
+        env:
+          CI: 1
+
       - name: Tests
         run: npm test -- --ci
         working-directory: mobile
