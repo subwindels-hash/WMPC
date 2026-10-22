@@ -25,6 +25,12 @@ import * as fx from "./fixtures.mjs";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PREVIEW_PORT ?? 8080);
 const METRO = { host: "127.0.0.1", port: Number(process.env.METRO_PORT ?? 8081) };
+// PREVIEW_REAL_API=1 forwards /api/v1 (and /socket.io) to a running WMPC API
+// instead of the in-memory fixtures, so the preview shows real backend data.
+// The fixture API stays the default and remains the fallback for design review
+// when no API is running.
+const REAL_API = process.env.PREVIEW_REAL_API === "1";
+const API_ORIGIN = process.env.PREVIEW_API_ORIGIN ?? "http://127.0.0.1:5000";
 
 /* ----------------------------- helpers ----------------------------- */
 
@@ -890,9 +896,41 @@ EXPO_OFFLINE=1 EXPO_PUBLIC_API_URL=/api/v1 npx expo start --web --port ${METRO.p
   req.pipe(upstream);
 };
 
+function proxyToApi(req, res) {
+  const target = new URL(req.url ?? "/", API_ORIGIN);
+  const upstream = http.request(
+    {
+      host: target.hostname,
+      port: target.port,
+      path: `${target.pathname}${target.search}`,
+      method: req.method,
+      headers: { ...req.headers, host: target.host },
+    },
+    (upResponse) => {
+      res.writeHead(upResponse.statusCode ?? 502, upResponse.headers);
+      upResponse.pipe(res);
+    },
+  );
+  upstream.on("error", (error) => {
+    console.warn("[preview] API upstream failed", error.message);
+    if (!res.headersSent) {
+      res.writeHead(502, { "Content-Type": "application/json; charset=utf-8" });
+    }
+    res.end(JSON.stringify({
+      success: false,
+      error: { code: "UPSTREAM_UNAVAILABLE", message: "The WMPC API is not reachable from the preview" },
+    }));
+  });
+  req.pipe(upstream);
+}
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", banner(req));
   const pathname = decodeURIComponent(url.pathname);
+
+  if (REAL_API && (pathname === "/health" || pathname.startsWith("/api/v1") || pathname.startsWith("/socket.io"))) {
+    return proxyToApi(req, res);
+  }
 
   if (pathname.startsWith("/preview-assets/")) return serveAsset(req, res, pathname);
 
@@ -925,5 +963,9 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, "0.0.0.0", () => {
-  console.log(`[preview] WMPC mobile preview → http://0.0.0.0:${PORT} (proxying Metro on :${METRO.port})`);
+  console.log(
+    `[preview] WMPC mobile preview → http://0.0.0.0:${PORT} (Metro :${METRO.port}; API ${
+      REAL_API ? `real @ ${API_ORIGIN}` : "fixtures"
+    })`,
+  );
 });
