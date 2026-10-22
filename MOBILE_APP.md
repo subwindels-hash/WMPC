@@ -176,6 +176,25 @@ npx expo start
 
 Then press `i` (iOS simulator), `a` (Android emulator), or scan the QR with Expo Go.
 
+### Click through it in a browser (no database required)
+
+`tools/preview` serves a same-origin fixture API and proxies the Expo web
+bundler, so the whole app can be reviewed without Postgres or the production
+API. Nothing in that folder ships with the app.
+
+```bash
+cd mobile
+npm ci
+EXPO_OFFLINE=1 BROWSER=none CI=1 EXPO_PUBLIC_API_URL=/api/v1 \
+  npx expo start --web --port 8081 --host lan
+
+# second terminal, from the repo root
+node tools/preview/server.mjs   # http://localhost:8080
+```
+
+Demo sign-in (any password): `customer@wmpc.demo`, `vendor@wmpc.demo`,
+`delivery@wmpc.demo`, `admin@wmpc.demo`. Details: `tools/preview/README.md`.
+
 ## Development sequence (mapped)
 
 | Sessions (spec) | Status in this delivery |
