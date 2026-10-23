@@ -23,9 +23,9 @@ services). Verify currency with `node scripts/generate-diagrams.mjs --check`.
 | Communication | 25 |
 | Events, Learning & Community | 33 |
 | Governance & Compliance | 27 |
-| Identity & Access | 24 |
+| Identity & Access | 25 |
 | Media & Assets | 26 |
-| Platform Core | 377 |
+| Platform Core | 383 |
 | Recurring & Subscriptions | 4 |
 
 Rendering: PlantUML (https://plantuml.com) or Mermaid Live for er.mmd.

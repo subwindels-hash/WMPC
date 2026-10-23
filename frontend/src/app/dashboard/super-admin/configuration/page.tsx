@@ -10,6 +10,7 @@ import Alert from '@/components/ui/Alert';
 import Loading from '@/components/ui/Loading';
 import CurrencyFxPanel from '@/components/super-admin/CurrencyFxPanel';
 import api from '@/lib/api';
+import AuthProviderSettings from '@/components/super-admin/AuthProviderSettings';
 
 // ---------------------------------------------------------------------------
 // Super Admin → Configuration
@@ -542,6 +543,10 @@ function ConfigurationInner() {
           ))}
         </div>
       </Card>
+
+      {/* Configurable authentication providers live in this same screen: same
+          SUPER_ADMIN guard, same audit trail, same encrypted vault. */}
+      <AuthProviderSettings notify={notify} />
 
       <div className="space-y-4">
         {visible.map((integration) => (

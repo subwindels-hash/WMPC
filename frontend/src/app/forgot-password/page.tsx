@@ -5,23 +5,33 @@ import api from '@/lib/api';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import Alert from '@/components/ui/Alert';
+import BotProtection, { useBotChallenge } from '@/components/auth/BotProtection';
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState('');
+  const bot = useBotChallenge('password_reset');
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
+    let captchaToken: string | undefined;
+    try {
+      captchaToken = await bot.getToken();
+    } catch (challengeFailure) {
+      setError((challengeFailure as Error).message);
+      return;
+    }
     setIsLoading(true);
 
     try {
-      await api.post('/auth/forgot-password', { email });
+      await api.post('/auth/forgot-password', { email, ...(captchaToken ? { captchaToken } : {}) });
       setSuccess(true);
     } catch (err: any) {
       setError(err.response?.data?.error?.message || 'Something went wrong');
+      bot.reset();
     } finally {
       setIsLoading(false);
     }
@@ -56,6 +66,8 @@ export default function ForgotPasswordPage() {
                   placeholder="you@example.com"
                   required
                 />
+                <BotProtection controller={bot} />
+
                 <Button type="submit" isLoading={isLoading} className="w-full">
                   Send reset link
                 </Button>

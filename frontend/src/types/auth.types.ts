@@ -69,9 +69,13 @@ export interface RegisterInput {
   vendorType?: 'GENERAL' | 'FOOD' | 'DIGITAL' | 'SERVICE';
   businessName?: string;
   whatAreYouSelling?: string;
+  /** Bot-protection token when an administrator has enabled a challenge. */
+  captchaToken?: string;
 }
 
 export interface LoginInput {
   email: string;
   password: string;
+  /** Bot-protection token when an administrator has enabled a challenge. */
+  captchaToken?: string;
 }

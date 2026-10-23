@@ -1,26 +1,56 @@
 'use client';
 
-import { useState, FormEvent } from 'react';
+import { useEffect, useState, FormEvent } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useRouter } from 'next/navigation';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import Alert from '@/components/ui/Alert';
 import { BrandLockup } from '@/components/brand/BrandLogo';
+import SocialLoginButtons from '@/components/auth/SocialLoginButtons';
+import BotProtection, { useBotChallenge } from '@/components/auth/BotProtection';
+import { oauthErrorMessage } from '@/lib/authProviders';
 
 export default function LoginForm() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [challengeError, setChallengeError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [redirectTo, setRedirectTo] = useState<string | null>(null);
   const { login, isLoading, error, clearError } = useAuth();
+  const bot = useBotChallenge('login');
   const router = useRouter();
+
+  useEffect(() => {
+    // OAuth failures and "registered, please sign in" both arrive as query
+    // parameters on this page; the codes are chosen server-side and are safe.
+    const params = new URLSearchParams(window.location.search);
+    setRedirectTo(params.get('redirect'));
+    const oauth = oauthErrorMessage(params.get('oauth_error'));
+    if (oauth) setNotice(oauth);
+    else if (params.get('registered') === '1') {
+      setNotice('Your account was created. Please sign in to continue.');
+    }
+  }, []);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     clearError();
-    const result = await login({ email, password });
+    setChallengeError(null);
+    let captchaToken: string | undefined;
+    try {
+      captchaToken = await bot.getToken();
+    } catch (challengeFailure) {
+      setChallengeError((challengeFailure as Error).message);
+      return;
+    }
+    const result = await login({ email, password, ...(captchaToken ? { captchaToken } : {}) });
     if (result.meta?.requestStatus === 'fulfilled') {
       const redirectTo = (result.payload as any)?.redirectTo || '/dashboard';
       router.push(redirectTo);
+    } else {
+      // Tokens are single-use: a rejected attempt needs a fresh challenge.
+      bot.reset();
     }
   };
 
@@ -38,11 +68,26 @@ export default function LoginForm() {
         </div>
 
         <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
-          {error && (
-            <Alert variant="error" className="mb-4" onClose={clearError}>
-              {error}
+          {notice && (
+            <Alert variant="info" className="mb-4" onClose={() => setNotice(null)}>
+              {notice}
             </Alert>
           )}
+
+          {(error || challengeError) && (
+            <Alert
+              variant="error"
+              className="mb-4"
+              onClose={() => {
+                clearError();
+                setChallengeError(null);
+              }}
+            >
+              {challengeError || error}
+            </Alert>
+          )}
+
+          <SocialLoginButtons redirectTo={redirectTo} />
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <Input
@@ -75,6 +120,8 @@ export default function LoginForm() {
                 Forgot password?
               </a>
             </div>
+
+            <BotProtection controller={bot} />
 
             <Button type="submit" isLoading={isLoading} className="w-full">
               Sign in

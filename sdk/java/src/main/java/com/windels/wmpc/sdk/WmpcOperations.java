@@ -620,6 +620,12 @@ public final class WmpcOperations
         return client.request("POST", "/api/v1/ai-agent/sessions/{sessionId}/messages/{messageId}/approve", WmpcClient.of("sessionId", "messageId", sessionId, messageId), Map.of(), body);
     }
 
+    /** POST /api/v1/ai-agent/sessions/{sessionId}/messages/{messageId}/confirm · operationId: aiAgent_approve_2 · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object aiAgent_approve_2(String sessionId, String messageId, String body)
+    {
+        return client.request("POST", "/api/v1/ai-agent/sessions/{sessionId}/messages/{messageId}/confirm", WmpcClient.of("sessionId", "messageId", sessionId, messageId), Map.of(), body);
+    }
+
     /** GET /api/v1/ai-agent/tools · operationId: aiAgent_tools · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object aiAgent_tools()
     {
@@ -2430,6 +2436,42 @@ public final class WmpcOperations
     public Object auth_logout(String body)
     {
         return client.request("POST", "/api/v1/auth/logout", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/auth/oauth/{provider}/callback · operationId: auth_oauthCallback · public endpoint (no bearer token required) */
+    public Object auth_oauthCallback(String provider)
+    {
+        return client.request("GET", "/api/v1/auth/oauth/{provider}/callback", WmpcClient.of("provider", provider), Map.of(), null);
+    }
+
+    /** POST /api/v1/auth/oauth/{provider}/callback · operationId: auth_oauthCallback_2 · public endpoint (no bearer token required) */
+    public Object auth_oauthCallback_2(String provider, String body)
+    {
+        return client.request("POST", "/api/v1/auth/oauth/{provider}/callback", WmpcClient.of("provider", provider), Map.of(), body);
+    }
+
+    /** POST /api/v1/auth/oauth/{provider}/link/start · operationId: auth_startOauthLink · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object auth_startOauthLink(String provider, String body)
+    {
+        return client.request("POST", "/api/v1/auth/oauth/{provider}/link/start", WmpcClient.of("provider", provider), Map.of(), body);
+    }
+
+    /** GET /api/v1/auth/oauth/{provider}/start · operationId: auth_startOauth · public endpoint (no bearer token required) */
+    public Object auth_startOauth(String provider)
+    {
+        return client.request("GET", "/api/v1/auth/oauth/{provider}/start", WmpcClient.of("provider", provider), Map.of(), null);
+    }
+
+    /** POST /api/v1/auth/oauth/exchange · operationId: auth_exchangeOauthCode · public endpoint (no bearer token required) */
+    public Object auth_exchangeOauthCode(String body)
+    {
+        return client.request("POST", "/api/v1/auth/oauth/exchange", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/auth/providers · operationId: auth_publicProviderConfig · public endpoint (no bearer token required) */
+    public Object auth_publicProviderConfig()
+    {
+        return client.request("GET", "/api/v1/auth/providers", Map.of(), Map.of(), null);
     }
 
     /** POST /api/v1/auth/refresh-token · operationId: auth_refreshToken · public endpoint (no bearer token required) */
@@ -4268,6 +4310,42 @@ public final class WmpcOperations
         return client.request("POST", "/api/v1/delivery-framework/repositories/{id}/populate", WmpcClient.of("id", id), Map.of(), body);
     }
 
+    /** GET /api/v1/developer/admin/apps · operationId: giftCardApiAdmin_listApps · public endpoint (no bearer token required) */
+    public Object giftCardApiAdmin_listApps()
+    {
+        return client.request("GET", "/api/v1/developer/admin/apps", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/developer/admin/apps/{userId}/approval · operationId: giftCardApiAdmin_approveApp · public endpoint (no bearer token required) */
+    public Object giftCardApiAdmin_approveApp(String userId, String body)
+    {
+        return client.request("POST", "/api/v1/developer/admin/apps/{userId}/approval", WmpcClient.of("userId", userId), Map.of(), body);
+    }
+
+    /** GET /api/v1/developer/admin/audit · operationId: giftCardApiAdmin_auditLog · public endpoint (no bearer token required) */
+    public Object giftCardApiAdmin_auditLog()
+    {
+        return client.request("GET", "/api/v1/developer/admin/audit", Map.of(), Map.of(), null);
+    }
+
+    /** PATCH /api/v1/developer/admin/keys/{keyId} · operationId: giftCardApiAdmin_configureKey · public endpoint (no bearer token required) */
+    public Object giftCardApiAdmin_configureKey(String keyId, String body)
+    {
+        return client.request("PATCH", "/api/v1/developer/admin/keys/{keyId}", WmpcClient.of("keyId", keyId), Map.of(), body);
+    }
+
+    /** POST /api/v1/developer/admin/keys/{keyId}/revoke · operationId: giftCardApiAdmin_revokeKey · public endpoint (no bearer token required) */
+    public Object giftCardApiAdmin_revokeKey(String keyId, String body)
+    {
+        return client.request("POST", "/api/v1/developer/admin/keys/{keyId}/revoke", WmpcClient.of("keyId", keyId), Map.of(), body);
+    }
+
+    /** GET /api/v1/developer/admin/usage · operationId: giftCardApiAdmin_usageStats · public endpoint (no bearer token required) */
+    public Object giftCardApiAdmin_usageStats()
+    {
+        return client.request("GET", "/api/v1/developer/admin/usage", Map.of(), Map.of(), null);
+    }
+
     /** GET /api/v1/developer/api-keys · operationId: developerPlatform_listKeys · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object developerPlatform_listKeys()
     {
@@ -4286,6 +4364,24 @@ public final class WmpcOperations
         return client.request("DELETE", "/api/v1/developer/api-keys/{id}", WmpcClient.of("id", id), Map.of(), null);
     }
 
+    /** POST /api/v1/developer/api-keys/{id}/rotate · operationId: developerPlatform_rotateKey · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object developerPlatform_rotateKey(String id, String body)
+    {
+        return client.request("POST", "/api/v1/developer/api-keys/{id}/rotate", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** POST /api/v1/developer/production-access · operationId: developerPlatform_productionAccessRequest · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object developerPlatform_productionAccessRequest(String body)
+    {
+        return client.request("POST", "/api/v1/developer/production-access", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/developer/usage · operationId: developerPlatform_usage · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object developerPlatform_usage()
+    {
+        return client.request("GET", "/api/v1/developer/usage", Map.of(), Map.of(), null);
+    }
+
     /** GET /api/v1/developer/webhooks · operationId: developerPlatform_listHooks · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object developerPlatform_listHooks()
     {
@@ -4296,6 +4392,30 @@ public final class WmpcOperations
     public Object developerPlatform_createHook(String body)
     {
         return client.request("POST", "/api/v1/developer/webhooks", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/developers/api-keys · operationId: developers_createKey · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object developers_createKey(String body)
+    {
+        return client.request("POST", "/api/v1/developers/api-keys", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/developers/api-keys/{id}/rotate · operationId: developers_rotateKey · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object developers_rotateKey(String id, String body)
+    {
+        return client.request("POST", "/api/v1/developers/api-keys/{id}/rotate", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** GET /api/v1/developers/me · operationId: developers_me · public endpoint (no bearer token required) */
+    public Object developers_me()
+    {
+        return client.request("GET", "/api/v1/developers/me", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/developers/me/session · operationId: developers_meSession · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object developers_meSession()
+    {
+        return client.request("GET", "/api/v1/developers/me/session", Map.of(), Map.of(), null);
     }
 
     /** POST /api/v1/digital-identity/credentials · operationId: digitalIdentity_createCredential · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -5744,6 +5864,30 @@ public final class WmpcOperations
         return client.request("POST", "/api/v1/gift-card-trading/webhooks/providers/{provider}", WmpcClient.of("provider", provider), Map.of(), body);
     }
 
+    /** POST /api/v1/gift-cards · operationId: giftCardPublicApi_issue · public endpoint (no bearer token required) */
+    public Object giftCardPublicApi_issue(String body)
+    {
+        return client.request("POST", "/api/v1/gift-cards", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/gift-cards/{id} · operationId: giftCardPublicApi_getCard · public endpoint (no bearer token required) */
+    public Object giftCardPublicApi_getCard(String id)
+    {
+        return client.request("GET", "/api/v1/gift-cards/{id}", WmpcClient.of("id", id), Map.of(), null);
+    }
+
+    /** GET /api/v1/gift-cards/{id}/balance · operationId: giftCardPublicApi_balance · public endpoint (no bearer token required) */
+    public Object giftCardPublicApi_balance(String id)
+    {
+        return client.request("GET", "/api/v1/gift-cards/{id}/balance", WmpcClient.of("id", id), Map.of(), null);
+    }
+
+    /** POST /api/v1/gift-cards/{id}/cancel · operationId: giftCardPublicApi_cancel · public endpoint (no bearer token required) */
+    public Object giftCardPublicApi_cancel(String id, String body)
+    {
+        return client.request("POST", "/api/v1/gift-cards/{id}/cancel", WmpcClient.of("id", id), Map.of(), body);
+    }
+
     /** GET /api/v1/gift-cards/admin/attempts · operationId: giftCardAdmin_listAttemptsAdmin · public endpoint (no bearer token required) */
     public Object giftCardAdmin_listAttemptsAdmin()
     {
@@ -6260,6 +6404,12 @@ public final class WmpcOperations
         return client.request("POST", "/api/v1/gift-cards/providers", Map.of(), Map.of(), body);
     }
 
+    /** POST /api/v1/gift-cards/redeem · operationId: giftCardPublicApi_redeem · public endpoint (no bearer token required) */
+    public Object giftCardPublicApi_redeem(String body)
+    {
+        return client.request("POST", "/api/v1/gift-cards/redeem", Map.of(), Map.of(), body);
+    }
+
     /** POST /api/v1/gift-cards/redemptions · operationId: giftCardPlatform_redeem · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object giftCardPlatform_redeem(String body)
     {
@@ -6284,6 +6434,12 @@ public final class WmpcOperations
         return client.request("POST", "/api/v1/gift-cards/templates", Map.of(), Map.of(), body);
     }
 
+    /** GET /api/v1/gift-cards/transactions · operationId: giftCardPublicApi_transactions · public endpoint (no bearer token required) */
+    public Object giftCardPublicApi_transactions()
+    {
+        return client.request("GET", "/api/v1/gift-cards/transactions", Map.of(), Map.of(), null);
+    }
+
     /** POST /api/v1/gift-cards/transfers/{id}/accept · operationId: giftCardPlatform_acceptTransfer · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object giftCardPlatform_acceptTransfer(String id, String body)
     {
@@ -6300,6 +6456,12 @@ public final class WmpcOperations
     public Object giftCardPlatform_listMyTransfers()
     {
         return client.request("GET", "/api/v1/gift-cards/transfers/mine", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/gift-cards/validate · operationId: giftCardPublicApi_validateCard · public endpoint (no bearer token required) */
+    public Object giftCardPublicApi_validateCard(String body)
+    {
+        return client.request("POST", "/api/v1/gift-cards/validate", Map.of(), Map.of(), body);
     }
 
     /** GET /api/v1/global-readiness/scores · operationId: globalReadiness_listScores · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -10014,6 +10176,30 @@ public final class WmpcOperations
     public Object superAdminConfiguration_configurationOverview()
     {
         return client.request("GET", "/api/v1/super-admin/configuration", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/super-admin/configuration/auth-providers · operationId: superAdminConfiguration_providerOverview · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object superAdminConfiguration_providerOverview()
+    {
+        return client.request("GET", "/api/v1/super-admin/configuration/auth-providers", Map.of(), Map.of(), null);
+    }
+
+    /** PATCH /api/v1/super-admin/configuration/auth-providers/{provider} · operationId: superAdminConfiguration_saveProvider · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object superAdminConfiguration_saveProvider(String provider, String body)
+    {
+        return client.request("PATCH", "/api/v1/super-admin/configuration/auth-providers/{provider}", WmpcClient.of("provider", provider), Map.of(), body);
+    }
+
+    /** PATCH /api/v1/super-admin/configuration/auth-providers/{provider}/state · operationId: superAdminConfiguration_setProviderState · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object superAdminConfiguration_setProviderState(String provider, String body)
+    {
+        return client.request("PATCH", "/api/v1/super-admin/configuration/auth-providers/{provider}/state", WmpcClient.of("provider", provider), Map.of(), body);
+    }
+
+    /** POST /api/v1/super-admin/configuration/auth-providers/{provider}/validate · operationId: superAdminConfiguration_validateProvider · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object superAdminConfiguration_validateProvider(String provider, String body)
+    {
+        return client.request("POST", "/api/v1/super-admin/configuration/auth-providers/{provider}/validate", WmpcClient.of("provider", provider), Map.of(), body);
     }
 
     /** PATCH /api/v1/super-admin/configuration/integrations/{id} · operationId: superAdminConfiguration_updateIntegrationConfig · requires bearer JWT (tenant scoping server-side via RLS) */

@@ -11,6 +11,7 @@ erDiagram
     USER ||--o{ ORDER : "orders"
     USER ||--o{ ORDER : "orders_vendor"
     USER ||--o| WALLET : "wallet"
+    USER ||--o{ OAUTHIDENTITY : "oauth_identities"
     USER ||--o{ FRAUDALERT : "fraud_alerts_target"
     USER ||--o{ FRAUDALERT : "fraud_alerts_flagged"
     USER ||--o{ PRODUCT : "products"
@@ -679,6 +680,7 @@ erDiagram
     WALLETWITHDRAWAL ||--|| USER : "user"
     WALLETWITHDRAWAL ||--|| WALLET : "wallet"
     WALLETWITHDRAWAL ||--|| CUSTOMERBANKACCOUNT : "bank_account"
+    OAUTHIDENTITY ||--|| USER : "user"
     ROLE {
         Int id
         RoleName name
@@ -3504,9 +3506,39 @@ erDiagram
         String key_prefix
         String scopes[]
         Boolean is_active
+        String environment
+        Int rate_limit_per_min
+        Int quota_per_day
+        DateTime rotated_at
         DateTime last_used_at
         DateTime created_at
         DateTime updated_at
+    }
+    APIIDEMPOTENCYKEY {
+        Int id
+        Int tenant_id
+        Int api_key_id
+        String endpoint
+        String idem_key
+        String request_hash
+        Int status_code
+        Json response_body
+        DateTime created_at
+        DateTime expires_at
+    }
+    WEBHOOKDELIVERY {
+        Int id
+        Int tenant_id
+        Int endpoint_id
+        String event_id
+        String event_type
+        Json payload
+        String status
+        Int attempts
+        DateTime next_retry_at
+        DateTime delivered_at
+        String last_error
+        DateTime created_at
     }
     WEBHOOKENDPOINT {
         Int id
@@ -4966,6 +4998,7 @@ erDiagram
         Int user_id
         String organization_name
         Boolean verified
+        DateTime production_access_requested_at
         Int api_keys_count
         Int apps_count
         Decimal revenue_share
@@ -7874,8 +7907,10 @@ erDiagram
         Decimal amount
         Decimal reloaded_amount
         String currency
+        String environment
         String status
         Int owner_id
+        Int issuer_user_id
         DateTime issued_at
         DateTime expiry_reminder_sent_at
         DateTime expires_at
@@ -7944,6 +7979,7 @@ erDiagram
         Decimal amount
         Decimal balance_after
         String status
+        String reference
         Int merchant_payment_id
         DateTime created_at
         Int tenant_id
@@ -9690,5 +9726,70 @@ erDiagram
         String last_error
         DateTime locked_until
         DateTime published_at
+        DateTime created_at
+    }
+    AUTHPROVIDERCONFIG {
+        Int id
+        String provider
+        Boolean enabled
+        Json config
+        Json last_validation
+        DateTime last_validated_at
+        String last_error
+        String disabled_reason
+        Int enabled_by
+        DateTime enabled_at
+        Int updated_by
+        DateTime created_at
+        DateTime updated_at
+    }
+    OAUTHIDENTITY {
+        Int id
+        Int tenant_id
+        Int user_id
+        String provider
+        String provider_account_id
+        String email
+        Boolean email_verified
+        Boolean is_private_relay
+        String first_name
+        String last_name
+        DateTime name_captured_at
+        DateTime last_login_at
+        DateTime created_at
+        DateTime updated_at
+    }
+    OAUTHAUTHORIZATIONREQUEST {
+        Int id
+        String state_hash
+        String provider
+        String intent
+        String code_verifier_encrypted
+        String nonce_hash
+        String redirect_after
+        Int link_user_id
+        String ip_address
+        String user_agent
+        DateTime expires_at
+        DateTime consumed_at
+        DateTime created_at
+    }
+    OAUTHLOGINCODE {
+        Int id
+        String code_hash
+        Int user_id
+        String provider
+        DateTime expires_at
+        DateTime consumed_at
+        DateTime created_at
+    }
+    BOTCHALLENGEUSE {
+        Int id
+        String token_hash
+        String provider
+        String form
+        String hostname
+        Float score
+        DateTime expires_at
         DateTime created_at
     }

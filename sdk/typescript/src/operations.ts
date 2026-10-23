@@ -512,6 +512,11 @@ export class WmpcOperations {
     return this.client.request('/api/v1/ai-agent/sessions/{sessionId}/messages/{messageId}/approve', { method: 'POST', pathParams: { sessionId, messageId }, body });
   }
 
+  /** POST /api/v1/ai-agent/sessions/{sessionId}/messages/{messageId}/confirm · operationId: aiAgent_approve_2 · requires bearer JWT (tenant scoping server-side via RLS) */
+  async aiAgent_approve_2(sessionId: string, messageId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/ai-agent/sessions/{sessionId}/messages/{messageId}/confirm', { method: 'POST', pathParams: { sessionId, messageId }, body });
+  }
+
   /** GET /api/v1/ai-agent/tools · operationId: aiAgent_tools · requires bearer JWT (tenant scoping server-side via RLS) */
   async aiAgent_tools(): Promise<unknown> {
     return this.client.request('/api/v1/ai-agent/tools', { method: 'GET' });
@@ -2020,6 +2025,36 @@ export class WmpcOperations {
   /** POST /api/v1/auth/logout · operationId: auth_logout · requires bearer JWT (tenant scoping server-side via RLS) */
   async auth_logout(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/auth/logout', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/auth/oauth/{provider}/callback · operationId: auth_oauthCallback · public endpoint (no bearer token required) */
+  async auth_oauthCallback(provider: string): Promise<unknown> {
+    return this.client.request('/api/v1/auth/oauth/{provider}/callback', { method: 'GET', pathParams: { provider } });
+  }
+
+  /** POST /api/v1/auth/oauth/{provider}/callback · operationId: auth_oauthCallback_2 · public endpoint (no bearer token required) */
+  async auth_oauthCallback_2(provider: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/auth/oauth/{provider}/callback', { method: 'POST', pathParams: { provider }, body });
+  }
+
+  /** POST /api/v1/auth/oauth/{provider}/link/start · operationId: auth_startOauthLink · requires bearer JWT (tenant scoping server-side via RLS) */
+  async auth_startOauthLink(provider: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/auth/oauth/{provider}/link/start', { method: 'POST', pathParams: { provider }, body });
+  }
+
+  /** GET /api/v1/auth/oauth/{provider}/start · operationId: auth_startOauth · public endpoint (no bearer token required) */
+  async auth_startOauth(provider: string): Promise<unknown> {
+    return this.client.request('/api/v1/auth/oauth/{provider}/start', { method: 'GET', pathParams: { provider } });
+  }
+
+  /** POST /api/v1/auth/oauth/exchange · operationId: auth_exchangeOauthCode · public endpoint (no bearer token required) */
+  async auth_exchangeOauthCode(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/auth/oauth/exchange', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/auth/providers · operationId: auth_publicProviderConfig · public endpoint (no bearer token required) */
+  async auth_publicProviderConfig(): Promise<unknown> {
+    return this.client.request('/api/v1/auth/providers', { method: 'GET' });
   }
 
   /** POST /api/v1/auth/refresh-token · operationId: auth_refreshToken · public endpoint (no bearer token required) */
@@ -3552,6 +3587,36 @@ export class WmpcOperations {
     return this.client.request('/api/v1/delivery-framework/repositories/{id}/populate', { method: 'POST', pathParams: { id }, body });
   }
 
+  /** GET /api/v1/developer/admin/apps · operationId: giftCardApiAdmin_listApps · public endpoint (no bearer token required) */
+  async giftCardApiAdmin_listApps(): Promise<unknown> {
+    return this.client.request('/api/v1/developer/admin/apps', { method: 'GET' });
+  }
+
+  /** POST /api/v1/developer/admin/apps/{userId}/approval · operationId: giftCardApiAdmin_approveApp · public endpoint (no bearer token required) */
+  async giftCardApiAdmin_approveApp(userId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/developer/admin/apps/{userId}/approval', { method: 'POST', pathParams: { userId }, body });
+  }
+
+  /** GET /api/v1/developer/admin/audit · operationId: giftCardApiAdmin_auditLog · public endpoint (no bearer token required) */
+  async giftCardApiAdmin_auditLog(): Promise<unknown> {
+    return this.client.request('/api/v1/developer/admin/audit', { method: 'GET' });
+  }
+
+  /** PATCH /api/v1/developer/admin/keys/{keyId} · operationId: giftCardApiAdmin_configureKey · public endpoint (no bearer token required) */
+  async giftCardApiAdmin_configureKey(keyId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/developer/admin/keys/{keyId}', { method: 'PATCH', pathParams: { keyId }, body });
+  }
+
+  /** POST /api/v1/developer/admin/keys/{keyId}/revoke · operationId: giftCardApiAdmin_revokeKey · public endpoint (no bearer token required) */
+  async giftCardApiAdmin_revokeKey(keyId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/developer/admin/keys/{keyId}/revoke', { method: 'POST', pathParams: { keyId }, body });
+  }
+
+  /** GET /api/v1/developer/admin/usage · operationId: giftCardApiAdmin_usageStats · public endpoint (no bearer token required) */
+  async giftCardApiAdmin_usageStats(): Promise<unknown> {
+    return this.client.request('/api/v1/developer/admin/usage', { method: 'GET' });
+  }
+
   /** GET /api/v1/developer/api-keys · operationId: developerPlatform_listKeys · requires bearer JWT (tenant scoping server-side via RLS) */
   async developerPlatform_listKeys(): Promise<unknown> {
     return this.client.request('/api/v1/developer/api-keys', { method: 'GET' });
@@ -3567,6 +3632,21 @@ export class WmpcOperations {
     return this.client.request('/api/v1/developer/api-keys/{id}', { method: 'DELETE', pathParams: { id } });
   }
 
+  /** POST /api/v1/developer/api-keys/{id}/rotate · operationId: developerPlatform_rotateKey · requires bearer JWT (tenant scoping server-side via RLS) */
+  async developerPlatform_rotateKey(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/developer/api-keys/{id}/rotate', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/developer/production-access · operationId: developerPlatform_productionAccessRequest · requires bearer JWT (tenant scoping server-side via RLS) */
+  async developerPlatform_productionAccessRequest(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/developer/production-access', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/developer/usage · operationId: developerPlatform_usage · requires bearer JWT (tenant scoping server-side via RLS) */
+  async developerPlatform_usage(): Promise<unknown> {
+    return this.client.request('/api/v1/developer/usage', { method: 'GET' });
+  }
+
   /** GET /api/v1/developer/webhooks · operationId: developerPlatform_listHooks · requires bearer JWT (tenant scoping server-side via RLS) */
   async developerPlatform_listHooks(): Promise<unknown> {
     return this.client.request('/api/v1/developer/webhooks', { method: 'GET' });
@@ -3575,6 +3655,26 @@ export class WmpcOperations {
   /** POST /api/v1/developer/webhooks · operationId: developerPlatform_createHook · requires bearer JWT (tenant scoping server-side via RLS) */
   async developerPlatform_createHook(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/developer/webhooks', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/developers/api-keys · operationId: developers_createKey · requires bearer JWT (tenant scoping server-side via RLS) */
+  async developers_createKey(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/developers/api-keys', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/developers/api-keys/{id}/rotate · operationId: developers_rotateKey · requires bearer JWT (tenant scoping server-side via RLS) */
+  async developers_rotateKey(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/developers/api-keys/{id}/rotate', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** GET /api/v1/developers/me · operationId: developers_me · public endpoint (no bearer token required) */
+  async developers_me(): Promise<unknown> {
+    return this.client.request('/api/v1/developers/me', { method: 'GET' });
+  }
+
+  /** GET /api/v1/developers/me/session · operationId: developers_meSession · requires bearer JWT (tenant scoping server-side via RLS) */
+  async developers_meSession(): Promise<unknown> {
+    return this.client.request('/api/v1/developers/me/session', { method: 'GET' });
   }
 
   /** POST /api/v1/digital-identity/credentials · operationId: digitalIdentity_createCredential · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -4782,6 +4882,26 @@ export class WmpcOperations {
     return this.client.request('/api/v1/gift-card-trading/webhooks/providers/{provider}', { method: 'POST', pathParams: { provider }, body });
   }
 
+  /** POST /api/v1/gift-cards · operationId: giftCardPublicApi_issue · public endpoint (no bearer token required) */
+  async giftCardPublicApi_issue(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/gift-cards/{id} · operationId: giftCardPublicApi_getCard · public endpoint (no bearer token required) */
+  async giftCardPublicApi_getCard(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/{id}', { method: 'GET', pathParams: { id } });
+  }
+
+  /** GET /api/v1/gift-cards/{id}/balance · operationId: giftCardPublicApi_balance · public endpoint (no bearer token required) */
+  async giftCardPublicApi_balance(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/{id}/balance', { method: 'GET', pathParams: { id } });
+  }
+
+  /** POST /api/v1/gift-cards/{id}/cancel · operationId: giftCardPublicApi_cancel · public endpoint (no bearer token required) */
+  async giftCardPublicApi_cancel(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/{id}/cancel', { method: 'POST', pathParams: { id }, body });
+  }
+
   /** GET /api/v1/gift-cards/admin/attempts · operationId: giftCardAdmin_listAttemptsAdmin · public endpoint (no bearer token required) */
   async giftCardAdmin_listAttemptsAdmin(): Promise<unknown> {
     return this.client.request('/api/v1/gift-cards/admin/attempts', { method: 'GET' });
@@ -5212,6 +5332,11 @@ export class WmpcOperations {
     return this.client.request('/api/v1/gift-cards/providers', { method: 'POST', body });
   }
 
+  /** POST /api/v1/gift-cards/redeem · operationId: giftCardPublicApi_redeem · public endpoint (no bearer token required) */
+  async giftCardPublicApi_redeem(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/redeem', { method: 'POST', body });
+  }
+
   /** POST /api/v1/gift-cards/redemptions · operationId: giftCardPlatform_redeem · requires bearer JWT (tenant scoping server-side via RLS) */
   async giftCardPlatform_redeem(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/gift-cards/redemptions', { method: 'POST', body });
@@ -5232,6 +5357,11 @@ export class WmpcOperations {
     return this.client.request('/api/v1/gift-cards/templates', { method: 'POST', body });
   }
 
+  /** GET /api/v1/gift-cards/transactions · operationId: giftCardPublicApi_transactions · public endpoint (no bearer token required) */
+  async giftCardPublicApi_transactions(): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/transactions', { method: 'GET' });
+  }
+
   /** POST /api/v1/gift-cards/transfers/{id}/accept · operationId: giftCardPlatform_acceptTransfer · requires bearer JWT (tenant scoping server-side via RLS) */
   async giftCardPlatform_acceptTransfer(id: string, body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/gift-cards/transfers/{id}/accept', { method: 'POST', pathParams: { id }, body });
@@ -5245,6 +5375,11 @@ export class WmpcOperations {
   /** GET /api/v1/gift-cards/transfers/mine · operationId: giftCardPlatform_listMyTransfers · requires bearer JWT (tenant scoping server-side via RLS) */
   async giftCardPlatform_listMyTransfers(): Promise<unknown> {
     return this.client.request('/api/v1/gift-cards/transfers/mine', { method: 'GET' });
+  }
+
+  /** POST /api/v1/gift-cards/validate · operationId: giftCardPublicApi_validateCard · public endpoint (no bearer token required) */
+  async giftCardPublicApi_validateCard(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/validate', { method: 'POST', body });
   }
 
   /** GET /api/v1/global-readiness/scores · operationId: globalReadiness_listScores · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -8340,6 +8475,26 @@ export class WmpcOperations {
   /** GET /api/v1/super-admin/configuration · operationId: superAdminConfiguration_configurationOverview · requires bearer JWT (tenant scoping server-side via RLS) */
   async superAdminConfiguration_configurationOverview(): Promise<unknown> {
     return this.client.request('/api/v1/super-admin/configuration', { method: 'GET' });
+  }
+
+  /** GET /api/v1/super-admin/configuration/auth-providers · operationId: superAdminConfiguration_providerOverview · requires bearer JWT (tenant scoping server-side via RLS) */
+  async superAdminConfiguration_providerOverview(): Promise<unknown> {
+    return this.client.request('/api/v1/super-admin/configuration/auth-providers', { method: 'GET' });
+  }
+
+  /** PATCH /api/v1/super-admin/configuration/auth-providers/{provider} · operationId: superAdminConfiguration_saveProvider · requires bearer JWT (tenant scoping server-side via RLS) */
+  async superAdminConfiguration_saveProvider(provider: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/super-admin/configuration/auth-providers/{provider}', { method: 'PATCH', pathParams: { provider }, body });
+  }
+
+  /** PATCH /api/v1/super-admin/configuration/auth-providers/{provider}/state · operationId: superAdminConfiguration_setProviderState · requires bearer JWT (tenant scoping server-side via RLS) */
+  async superAdminConfiguration_setProviderState(provider: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/super-admin/configuration/auth-providers/{provider}/state', { method: 'PATCH', pathParams: { provider }, body });
+  }
+
+  /** POST /api/v1/super-admin/configuration/auth-providers/{provider}/validate · operationId: superAdminConfiguration_validateProvider · requires bearer JWT (tenant scoping server-side via RLS) */
+  async superAdminConfiguration_validateProvider(provider: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/super-admin/configuration/auth-providers/{provider}/validate', { method: 'POST', pathParams: { provider }, body });
   }
 
   /** PATCH /api/v1/super-admin/configuration/integrations/{id} · operationId: superAdminConfiguration_updateIntegrationConfig · requires bearer JWT (tenant scoping server-side via RLS) */

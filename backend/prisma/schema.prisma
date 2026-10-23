@@ -239,6 +239,7 @@ model User {
   orders              Order[]          @relation("OrderCustomer")
   orders_vendor       Order[]          @relation("OrderVendor")
   wallet              Wallet?
+  oauth_identities    OauthIdentity[]
   fraud_alerts_target FraudAlert[]    @relation("FraudTarget")
   fraud_alerts_flagged FraudAlert[]   @relation("FraudFlaggedBy")
 
@@ -16484,4 +16485,121 @@ model RealtimeEvent {
   @@index([target_user_ids], type: Gin)
   @@index([target_roles], type: Gin)
   @@map("realtime_events")
+}
+
+// ============================================================
+// Configurable authentication providers (2026-10-23)
+//
+// Four providers a Super Admin may configure from the existing Configuration
+// dashboard: Google OAuth, Apple OAuth, Google reCAPTCHA and Cloudflare
+// Turnstile. All four are DISABLED until an administrator explicitly enables
+// them after a passing server-side validation.
+//
+// Secrets are NOT stored here. They live in `secret_entries` (AES-256-GCM,
+// write-only through the API) under the keys listed in
+// `authProvider.constants.ts`; this table holds non-secret configuration,
+// activation state and validation metadata only.
+// ============================================================
+
+model AuthProviderConfig {
+  id                 Int       @id @default(autoincrement())
+  /// GOOGLE_OAUTH | APPLE_OAUTH | RECAPTCHA | TURNSTILE
+  provider           String    @unique @db.VarChar(32)
+  enabled            Boolean   @default(false)
+  /// Non-secret configuration (client id, redirect URL, site key, hostnames, form flags).
+  config             Json      @default("{}")
+  /// Last validation result: { ok, checks, warnings, credentialsVerified, at }.
+  last_validation    Json?
+  last_validated_at  DateTime? @map("last_validated_at")
+  last_error         String?   @map("last_error")
+  disabled_reason    String?   @map("disabled_reason")
+  enabled_by         Int?      @map("enabled_by")
+  enabled_at         DateTime? @map("enabled_at")
+  updated_by         Int?      @map("updated_by")
+  created_at         DateTime  @default(now()) @map("created_at")
+  updated_at         DateTime  @updatedAt @map("updated_at")
+
+  @@map("auth_provider_configs")
+}
+
+/// One linked third-party identity. A user may have at most one identity per
+/// provider; an identity may only ever resolve to one user.
+model OauthIdentity {
+  id                  Int       @id @default(autoincrement())
+  tenant_id           Int?      @map("tenant_id")
+  user_id             Int       @map("user_id")
+  /// GOOGLE_OAUTH | APPLE_OAUTH
+  provider            String    @db.VarChar(32)
+  provider_account_id String    @db.VarChar(255) @map("provider_account_id")
+  email               String?
+  email_verified      Boolean   @default(false) @map("email_verified")
+  /// Apple private email relay addresses are flagged, not rewritten.
+  is_private_relay    Boolean   @default(false) @map("is_private_relay")
+  first_name          String?   @map("first_name")
+  last_name           String?   @map("last_name")
+  name_captured_at    DateTime? @map("name_captured_at")
+  last_login_at       DateTime? @map("last_login_at")
+  created_at          DateTime  @default(now()) @map("created_at")
+  updated_at          DateTime  @updatedAt @map("updated_at")
+
+  user                User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([provider, provider_account_id])
+  @@unique([user_id, provider])
+  @@index([tenant_id])
+  @@map("oauth_identities")
+}
+
+/// Server-side OAuth state. The browser only ever carries the opaque state
+/// value; the database holds its hash, the PKCE verifier (encrypted) and the
+/// nonce hash. Single-use and short-lived.
+model OauthAuthorizationRequest {
+  id                     Int       @id @default(autoincrement())
+  state_hash             String    @unique @db.VarChar(64) @map("state_hash")
+  provider               String    @db.VarChar(32)
+  /// LOGIN | LINK
+  intent                 String    @default("LOGIN") @db.VarChar(16)
+  code_verifier_encrypted String   @map("code_verifier_encrypted")
+  nonce_hash             String    @db.VarChar(64) @map("nonce_hash")
+  redirect_after         String?   @map("redirect_after")
+  link_user_id           Int?      @map("link_user_id")
+  ip_address             String?   @map("ip_address")
+  user_agent             String?   @map("user_agent")
+  expires_at             DateTime  @map("expires_at")
+  consumed_at            DateTime? @map("consumed_at")
+  created_at             DateTime  @default(now()) @map("created_at")
+
+  @@index([expires_at])
+  @@map("oauth_authorization_requests")
+}
+
+/// One-time code that carries a completed OAuth login from the callback
+/// redirect to the SPA. Tokens are never placed in a URL.
+model OauthLoginCode {
+  id          Int       @id @default(autoincrement())
+  code_hash   String    @unique @db.VarChar(64) @map("code_hash")
+  user_id     Int       @map("user_id")
+  provider    String    @db.VarChar(32)
+  expires_at  DateTime  @map("expires_at")
+  consumed_at DateTime? @map("consumed_at")
+  created_at  DateTime  @default(now()) @map("created_at")
+
+  @@index([expires_at])
+  @@map("oauth_login_codes")
+}
+
+/// Single-use record of an accepted bot challenge token. A repeated token is a
+/// replay and is rejected even if the provider would still answer success.
+model BotChallengeUse {
+  id         Int      @id @default(autoincrement())
+  token_hash String   @unique @db.VarChar(64) @map("token_hash")
+  provider   String   @db.VarChar(32)
+  form       String   @db.VarChar(32)
+  hostname   String?
+  score      Float?
+  expires_at DateTime @map("expires_at")
+  created_at DateTime @default(now()) @map("created_at")
+
+  @@index([expires_at])
+  @@map("bot_challenge_uses")
 }

@@ -117,6 +117,10 @@ const GROUPS: GroupSpec[] = [
       'api_keys', 'calendar_syncs', 'credential_wallets', 'digital_identities',
       'identity_federations', 'oauth_apps', 'password_reset_tokens', 'refresh_tokens',
       'webhook_endpoints',
+      // Configurable social sign-in. The identity link is authentication
+      // material (deleted, never exported), and the two OAuth tables hold
+      // short-lived CSRF/replay state plus raw IP and device evidence.
+      'oauth_authorization_requests', 'oauth_identities', 'oauth_login_codes',
     ],
   },
   {
@@ -213,6 +217,8 @@ export const TABLE_LINKS: Record<string, string | null> = {
   warehouses: null,
   suppliers: null,
   gift_card_authorizations: null,
+  // Social sign-in state names the requester `link_user_id`, not `user_id`.
+  oauth_authorization_requests: 'link_user_id',
 };
 
 /** Columns holding personal data inline, which anonymisation must overwrite. */

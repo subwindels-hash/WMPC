@@ -17,11 +17,20 @@ const FINAL_TABLES = [
   'webhook_inbound_events',
 ];
 
-// 20 tables intentionally have no tenant_id: they are platform-global
-// catalogs owned by the WMPC platform itself, not by any tenant.
+// Tables intentionally without tenant_id: platform-global catalogs owned by
+// WMPC itself, plus the OAuth hand-off tables and the provider/challenge
+// settings. An authorization request and a one-time login code are produced by
+// the identity flow before any tenant is known (and must be readable across
+// tenants when the callback lands on another host), so they carry no tenant
+// column — and no RLS policy.
 const PLATFORM_GLOBAL_TABLES = [
+  // Provider configuration and challenge-replay memory: one platform-wide
+  // setting row per provider and one row per spent bot token, neither of which
+  // belongs to a tenant.
+  'auth_provider_configs', 'bot_challenge_uses',
   'certificate_entries', 'cities', 'countries', 'currencies', 'currency_rules',
   'encryption_keys', 'feature_flags', 'feature_rollouts', 'fx_rate_syncs', 'fx_rates',
+  'oauth_authorization_requests', 'oauth_login_codes',
   'permissions', 'platform_features', 'platform_feature_audits',
   'platform_feature_states', 'platform_settings', 'roles', 'rotation_policies',
   'secret_entries', 'states', 'tenants',
@@ -42,7 +51,7 @@ describe('webhooks/integrations + final unbound tables finish module', () => {
     }
   });
 
-  it('the 20 platform-global tables are the ONLY tables without tenant_id', () => {
+  it('the platform-global tables are the ONLY tables without tenant_id', () => {
     const schema = fs.readFileSync(path.join(backendRoot, 'prisma/schema.prisma'), 'utf8');
     const modelPattern = /^model\s+(\w+)\s*\{([\s\S]*?)^\}/gm;
     const noTenant: string[] = [];

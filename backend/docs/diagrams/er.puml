@@ -1,6 +1,6 @@
 @startuml er
 ' WMPC — Entity-Relationship diagram
-' Machine-derived from prisma/schema.prisma (741 models).
+' Machine-derived from prisma/schema.prisma (748 models).
 ' Regenerate: node scripts/generate-diagrams.mjs
 hide circle
 skinparam classAttributeIconSize 0
@@ -2829,9 +2829,39 @@ entity "api_keys" as ApiKey {
   * key_prefix : String
   * scopes : String[]
   * is_active : Boolean
+  * environment : String
+  * rate_limit_per_min : Int
+  * quota_per_day : Int
+  * rotated_at : DateTime
   * last_used_at : DateTime
   * created_at : DateTime
   * updated_at : DateTime
+}
+entity "api_idempotency_keys" as ApiIdempotencyKey {
+  * id : Int
+  * tenant_id : Int
+  * api_key_id : Int
+  * endpoint : String
+  * idem_key : String
+  * request_hash : String
+  * status_code : Int
+  * response_body : Json
+  * created_at : DateTime
+  * expires_at : DateTime
+}
+entity "webhook_deliveries" as WebhookDelivery {
+  * id : Int
+  * tenant_id : Int
+  * endpoint_id : Int
+  * event_id : String
+  * event_type : String
+  * payload : Json
+  * status : String
+  * attempts : Int
+  * next_retry_at : DateTime
+  * delivered_at : DateTime
+  * last_error : String
+  * created_at : DateTime
 }
 entity "webhook_endpoints" as WebhookEndpoint {
   * id : Int
@@ -4291,6 +4321,7 @@ entity "developer_accounts" as DeveloperAccount {
   * user_id : Int
   * organization_name : String
   * verified : Boolean
+  * production_access_requested_at : DateTime
   * api_keys_count : Int
   * apps_count : Int
   * revenue_share : Decimal
@@ -7199,8 +7230,10 @@ entity "gift_cards" as GiftCard {
   * amount : Decimal
   * reloaded_amount : Decimal
   * currency : String
+  * environment : String
   * status : String
   * owner_id : Int
+  * issuer_user_id : Int
   * issued_at : DateTime
   * expiry_reminder_sent_at : DateTime
   * expires_at : DateTime
@@ -7269,6 +7302,7 @@ entity "gift_card_redemptions" as GiftCardRedemption {
   * amount : Decimal
   * balance_after : Decimal
   * status : String
+  * reference : String
   * merchant_payment_id : Int
   * created_at : DateTime
   * tenant_id : Int
@@ -9017,6 +9051,71 @@ entity "realtime_events" as RealtimeEvent {
   * published_at : DateTime
   * created_at : DateTime
 }
+entity "auth_provider_configs" as AuthProviderConfig {
+  * id : Int
+  * provider : String
+  * enabled : Boolean
+  * config : Json
+  * last_validation : Json
+  * last_validated_at : DateTime
+  * last_error : String
+  * disabled_reason : String
+  * enabled_by : Int
+  * enabled_at : DateTime
+  * updated_by : Int
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "oauth_identities" as OauthIdentity {
+  * id : Int
+  * tenant_id : Int
+  * user_id : Int
+  * provider : String
+  * provider_account_id : String
+  * email : String
+  * email_verified : Boolean
+  * is_private_relay : Boolean
+  * first_name : String
+  * last_name : String
+  * name_captured_at : DateTime
+  * last_login_at : DateTime
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "oauth_authorization_requests" as OauthAuthorizationRequest {
+  * id : Int
+  * state_hash : String
+  * provider : String
+  * intent : String
+  * code_verifier_encrypted : String
+  * nonce_hash : String
+  * redirect_after : String
+  * link_user_id : Int
+  * ip_address : String
+  * user_agent : String
+  * expires_at : DateTime
+  * consumed_at : DateTime
+  * created_at : DateTime
+}
+entity "oauth_login_codes" as OauthLoginCode {
+  * id : Int
+  * code_hash : String
+  * user_id : Int
+  * provider : String
+  * expires_at : DateTime
+  * consumed_at : DateTime
+  * created_at : DateTime
+}
+entity "bot_challenge_uses" as BotChallengeUse {
+  * id : Int
+  * token_hash : String
+  * provider : String
+  * form : String
+  * hostname : String
+  * score : Float
+  * expires_at : DateTime
+  * created_at : DateTime
+}
 Role ||--o{ Permission : "permissions"
 Role ||--o{ User : "users"
 Permission ||--|| Role : "role"
@@ -9029,6 +9128,7 @@ User ||--o{ LoginActivity : "login_activities"
 User ||--o{ Order : "orders"
 User ||--o{ Order : "orders_vendor"
 User ||--o| Wallet : "wallet"
+User ||--o{ OauthIdentity : "oauth_identities"
 User ||--o{ FraudAlert : "fraud_alerts_target"
 User ||--o{ FraudAlert : "fraud_alerts_flagged"
 User ||--o{ Product : "products"
@@ -9697,4 +9797,5 @@ CustomerBankAccount ||--o{ WalletWithdrawal : "withdrawals"
 WalletWithdrawal ||--|| User : "user"
 WalletWithdrawal ||--|| Wallet : "wallet"
 WalletWithdrawal ||--|| CustomerBankAccount : "bank_account"
+OauthIdentity ||--|| User : "user"
 @enduml

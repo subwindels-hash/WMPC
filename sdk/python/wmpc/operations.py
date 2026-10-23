@@ -417,6 +417,10 @@ class WmpcOperations:
         """POST /api/v1/ai-agent/sessions/{sessionId}/messages/{messageId}/approve · operationId: aiAgent_approve · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/ai-agent/sessions/{sessionId}/messages/{messageId}/approve", path_params={"sessionId": sessionId, "messageId": messageId}, body=body)
 
+    def aiAgent_approve_2(self, sessionId: str, messageId: str, body: object) -> object:
+        """POST /api/v1/ai-agent/sessions/{sessionId}/messages/{messageId}/confirm · operationId: aiAgent_approve_2 · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/ai-agent/sessions/{sessionId}/messages/{messageId}/confirm", path_params={"sessionId": sessionId, "messageId": messageId}, body=body)
+
     def aiAgent_tools(self) -> object:
         """GET /api/v1/ai-agent/tools · operationId: aiAgent_tools · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/ai-agent/tools")
@@ -1624,6 +1628,30 @@ class WmpcOperations:
     def auth_logout(self, body: object) -> object:
         """POST /api/v1/auth/logout · operationId: auth_logout · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/auth/logout", body=body)
+
+    def auth_oauthCallback(self, provider: str) -> object:
+        """GET /api/v1/auth/oauth/{provider}/callback · operationId: auth_oauthCallback · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/auth/oauth/{provider}/callback", path_params={"provider": provider})
+
+    def auth_oauthCallback_2(self, provider: str, body: object) -> object:
+        """POST /api/v1/auth/oauth/{provider}/callback · operationId: auth_oauthCallback_2 · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/auth/oauth/{provider}/callback", path_params={"provider": provider}, body=body)
+
+    def auth_startOauthLink(self, provider: str, body: object) -> object:
+        """POST /api/v1/auth/oauth/{provider}/link/start · operationId: auth_startOauthLink · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/auth/oauth/{provider}/link/start", path_params={"provider": provider}, body=body)
+
+    def auth_startOauth(self, provider: str) -> object:
+        """GET /api/v1/auth/oauth/{provider}/start · operationId: auth_startOauth · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/auth/oauth/{provider}/start", path_params={"provider": provider})
+
+    def auth_exchangeOauthCode(self, body: object) -> object:
+        """POST /api/v1/auth/oauth/exchange · operationId: auth_exchangeOauthCode · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/auth/oauth/exchange", body=body)
+
+    def auth_publicProviderConfig(self) -> object:
+        """GET /api/v1/auth/providers · operationId: auth_publicProviderConfig · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/auth/providers")
 
     def auth_refreshToken(self, body: object) -> object:
         """POST /api/v1/auth/refresh-token · operationId: auth_refreshToken · public endpoint (no bearer token required)"""
@@ -2849,6 +2877,30 @@ class WmpcOperations:
         """POST /api/v1/delivery-framework/repositories/{id}/populate · operationId: deliveryFramework_markPopulated · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/delivery-framework/repositories/{id}/populate", path_params={"id": id}, body=body)
 
+    def giftCardApiAdmin_listApps(self) -> object:
+        """GET /api/v1/developer/admin/apps · operationId: giftCardApiAdmin_listApps · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/developer/admin/apps")
+
+    def giftCardApiAdmin_approveApp(self, userId: str, body: object) -> object:
+        """POST /api/v1/developer/admin/apps/{userId}/approval · operationId: giftCardApiAdmin_approveApp · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/developer/admin/apps/{userId}/approval", path_params={"userId": userId}, body=body)
+
+    def giftCardApiAdmin_auditLog(self) -> object:
+        """GET /api/v1/developer/admin/audit · operationId: giftCardApiAdmin_auditLog · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/developer/admin/audit")
+
+    def giftCardApiAdmin_configureKey(self, keyId: str, body: object) -> object:
+        """PATCH /api/v1/developer/admin/keys/{keyId} · operationId: giftCardApiAdmin_configureKey · public endpoint (no bearer token required)"""
+        return self._client.request("PATCH", "/api/v1/developer/admin/keys/{keyId}", path_params={"keyId": keyId}, body=body)
+
+    def giftCardApiAdmin_revokeKey(self, keyId: str, body: object) -> object:
+        """POST /api/v1/developer/admin/keys/{keyId}/revoke · operationId: giftCardApiAdmin_revokeKey · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/developer/admin/keys/{keyId}/revoke", path_params={"keyId": keyId}, body=body)
+
+    def giftCardApiAdmin_usageStats(self) -> object:
+        """GET /api/v1/developer/admin/usage · operationId: giftCardApiAdmin_usageStats · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/developer/admin/usage")
+
     def developerPlatform_listKeys(self) -> object:
         """GET /api/v1/developer/api-keys · operationId: developerPlatform_listKeys · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/developer/api-keys")
@@ -2861,6 +2913,18 @@ class WmpcOperations:
         """DELETE /api/v1/developer/api-keys/{id} · operationId: developerPlatform_revokeKey · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("DELETE", "/api/v1/developer/api-keys/{id}", path_params={"id": id})
 
+    def developerPlatform_rotateKey(self, id: str, body: object) -> object:
+        """POST /api/v1/developer/api-keys/{id}/rotate · operationId: developerPlatform_rotateKey · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/developer/api-keys/{id}/rotate", path_params={"id": id}, body=body)
+
+    def developerPlatform_productionAccessRequest(self, body: object) -> object:
+        """POST /api/v1/developer/production-access · operationId: developerPlatform_productionAccessRequest · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/developer/production-access", body=body)
+
+    def developerPlatform_usage(self) -> object:
+        """GET /api/v1/developer/usage · operationId: developerPlatform_usage · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/developer/usage")
+
     def developerPlatform_listHooks(self) -> object:
         """GET /api/v1/developer/webhooks · operationId: developerPlatform_listHooks · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/developer/webhooks")
@@ -2868,6 +2932,22 @@ class WmpcOperations:
     def developerPlatform_createHook(self, body: object) -> object:
         """POST /api/v1/developer/webhooks · operationId: developerPlatform_createHook · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/developer/webhooks", body=body)
+
+    def developers_createKey(self, body: object) -> object:
+        """POST /api/v1/developers/api-keys · operationId: developers_createKey · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/developers/api-keys", body=body)
+
+    def developers_rotateKey(self, id: str, body: object) -> object:
+        """POST /api/v1/developers/api-keys/{id}/rotate · operationId: developers_rotateKey · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/developers/api-keys/{id}/rotate", path_params={"id": id}, body=body)
+
+    def developers_me(self) -> object:
+        """GET /api/v1/developers/me · operationId: developers_me · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/developers/me")
+
+    def developers_meSession(self) -> object:
+        """GET /api/v1/developers/me/session · operationId: developers_meSession · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/developers/me/session")
 
     def digitalIdentity_createCredential(self, body: object) -> object:
         """POST /api/v1/digital-identity/credentials · operationId: digitalIdentity_createCredential · requires bearer JWT (tenant scoping server-side via RLS)"""
@@ -3833,6 +3913,22 @@ class WmpcOperations:
         """POST /api/v1/gift-card-trading/webhooks/providers/{provider} · operationId: giftCardTrading_providerWebhook · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/gift-card-trading/webhooks/providers/{provider}", path_params={"provider": provider}, body=body)
 
+    def giftCardPublicApi_issue(self, body: object) -> object:
+        """POST /api/v1/gift-cards · operationId: giftCardPublicApi_issue · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/gift-cards", body=body)
+
+    def giftCardPublicApi_getCard(self, id: str) -> object:
+        """GET /api/v1/gift-cards/{id} · operationId: giftCardPublicApi_getCard · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/gift-cards/{id}", path_params={"id": id})
+
+    def giftCardPublicApi_balance(self, id: str) -> object:
+        """GET /api/v1/gift-cards/{id}/balance · operationId: giftCardPublicApi_balance · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/gift-cards/{id}/balance", path_params={"id": id})
+
+    def giftCardPublicApi_cancel(self, id: str, body: object) -> object:
+        """POST /api/v1/gift-cards/{id}/cancel · operationId: giftCardPublicApi_cancel · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/gift-cards/{id}/cancel", path_params={"id": id}, body=body)
+
     def giftCardAdmin_listAttemptsAdmin(self) -> object:
         """GET /api/v1/gift-cards/admin/attempts · operationId: giftCardAdmin_listAttemptsAdmin · public endpoint (no bearer token required)"""
         return self._client.request("GET", "/api/v1/gift-cards/admin/attempts")
@@ -4177,6 +4273,10 @@ class WmpcOperations:
         """POST /api/v1/gift-cards/providers · operationId: giftCardPlatform_registerProvider · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/gift-cards/providers", body=body)
 
+    def giftCardPublicApi_redeem(self, body: object) -> object:
+        """POST /api/v1/gift-cards/redeem · operationId: giftCardPublicApi_redeem · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/gift-cards/redeem", body=body)
+
     def giftCardPlatform_redeem(self, body: object) -> object:
         """POST /api/v1/gift-cards/redemptions · operationId: giftCardPlatform_redeem · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/gift-cards/redemptions", body=body)
@@ -4193,6 +4293,10 @@ class WmpcOperations:
         """POST /api/v1/gift-cards/templates · operationId: giftCardPlatform_createTemplate · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/gift-cards/templates", body=body)
 
+    def giftCardPublicApi_transactions(self) -> object:
+        """GET /api/v1/gift-cards/transactions · operationId: giftCardPublicApi_transactions · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/gift-cards/transactions")
+
     def giftCardPlatform_acceptTransfer(self, id: str, body: object) -> object:
         """POST /api/v1/gift-cards/transfers/{id}/accept · operationId: giftCardPlatform_acceptTransfer · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/gift-cards/transfers/{id}/accept", path_params={"id": id}, body=body)
@@ -4204,6 +4308,10 @@ class WmpcOperations:
     def giftCardPlatform_listMyTransfers(self) -> object:
         """GET /api/v1/gift-cards/transfers/mine · operationId: giftCardPlatform_listMyTransfers · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/gift-cards/transfers/mine")
+
+    def giftCardPublicApi_validateCard(self, body: object) -> object:
+        """POST /api/v1/gift-cards/validate · operationId: giftCardPublicApi_validateCard · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/gift-cards/validate", body=body)
 
     def globalReadiness_listScores(self) -> object:
         """GET /api/v1/global-readiness/scores · operationId: globalReadiness_listScores · requires bearer JWT (tenant scoping server-side via RLS)"""
@@ -6680,6 +6788,22 @@ class WmpcOperations:
     def superAdminConfiguration_configurationOverview(self) -> object:
         """GET /api/v1/super-admin/configuration · operationId: superAdminConfiguration_configurationOverview · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/super-admin/configuration")
+
+    def superAdminConfiguration_providerOverview(self) -> object:
+        """GET /api/v1/super-admin/configuration/auth-providers · operationId: superAdminConfiguration_providerOverview · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/super-admin/configuration/auth-providers")
+
+    def superAdminConfiguration_saveProvider(self, provider: str, body: object) -> object:
+        """PATCH /api/v1/super-admin/configuration/auth-providers/{provider} · operationId: superAdminConfiguration_saveProvider · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PATCH", "/api/v1/super-admin/configuration/auth-providers/{provider}", path_params={"provider": provider}, body=body)
+
+    def superAdminConfiguration_setProviderState(self, provider: str, body: object) -> object:
+        """PATCH /api/v1/super-admin/configuration/auth-providers/{provider}/state · operationId: superAdminConfiguration_setProviderState · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PATCH", "/api/v1/super-admin/configuration/auth-providers/{provider}/state", path_params={"provider": provider}, body=body)
+
+    def superAdminConfiguration_validateProvider(self, provider: str, body: object) -> object:
+        """POST /api/v1/super-admin/configuration/auth-providers/{provider}/validate · operationId: superAdminConfiguration_validateProvider · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/super-admin/configuration/auth-providers/{provider}/validate", path_params={"provider": provider}, body=body)
 
     def superAdminConfiguration_updateIntegrationConfig(self, id: str, body: object) -> object:
         """PATCH /api/v1/super-admin/configuration/integrations/{id} · operationId: superAdminConfiguration_updateIntegrationConfig · requires bearer JWT (tenant scoping server-side via RLS)"""

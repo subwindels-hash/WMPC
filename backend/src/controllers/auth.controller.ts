@@ -102,6 +102,10 @@ export async function login(req: Request, res: Response, next: NextFunction) {
       password: data.password,
       deviceInfo: req.headers['user-agent'],
       ipAddress: req.ip,
+      // Set only when the configured challenge provider is broken (see
+      // requireBotProtection): after a correct password, non-staff accounts are
+      // refused instead of being signed in without verification.
+      staffOnly: Boolean((req as Request & { botProtectionMisconfigured?: boolean }).botProtectionMisconfigured),
     });
     successResponse(res, result);
   } catch (error) {
