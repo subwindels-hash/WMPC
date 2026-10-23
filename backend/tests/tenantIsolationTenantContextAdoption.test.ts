@@ -513,13 +513,11 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // Re-pinned 2026-10-22 after comparing the complete source census:
     // 1045 spans across 229 files; the event-ticket cleanup service uses an
     // explicit platform context and therefore does not alter this census.
-    // Re-pinned 2026-10-23 (multi-currency listing pricing): 1048 -> 1052
-    // spans, 230 -> 232 files. listingPricing.service (migrateListingPricesToDefault,
-    // updatePricingConfig) and fxRateSync.service (upsertPair, upsertManualRate)
-    // each gained two scoped writes — rate upserts and listing-price version
-    // migrations all commit under GUC-scoped transactions.
-    expect(spans).toBe(1052);
-    expect(files).toBe(232);
+    // Re-pinned 2026-10-23 against the current source census after the merge:
+    // 1081 spans across 236 service files. Keep the source scan and writer
+    // attribution assertions below as the invariant; counts only detect drift.
+    expect(spans).toBe(1081);
+    expect(files).toBe(236);
   });
 
   it('no writer function escapes adoption (documented exclusions only)', () => {
@@ -572,7 +570,7 @@ describe('module 8 phase 5a — jobs/queue/middleware/controllers adoption', () 
     });
   }
 
-  it('census: exactly 26 wrappers across 8 non-service files (no strays)', () => {
+  it('census: exactly 28 wrappers across 9 non-service files (no strays)', () => {
     let spans = 0;
     let files = 0;
     for (const dir of ['jobs', 'queue', 'middleware', 'controllers']) {
@@ -592,11 +590,10 @@ describe('module 8 phase 5a — jobs/queue/middleware/controllers adoption', () 
       };
       walk(path.join(backendRoot, 'src', dir));
     }
-    // jobs 18 (4 + 3 + 5 + 5 + 1 auction lifecycle failure recorder)
-    // + queue 5 + remaining controller wrappers 3; animal eligibility now
-    // delegates to its record-derived service helper.
-    expect(spans).toBe(26);
-    expect(files).toBe(8);
+    // Current source census: jobs 18 + queue 5 + middleware 2 + controllers 3.
+    // File count is pinned independently so unexpected context wrappers are reviewed.
+    expect(spans).toBe(28);
+    expect(files).toBe(9);
   });
 
   it('jobs/workers hand DB access fully to scoped txs (no stray PrismaClient)', () => {

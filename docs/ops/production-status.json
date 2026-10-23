@@ -15,7 +15,7 @@
   "verifiedInventory": {
     "prismaModels": 748,
     "prismaEnums": 96,
-    "rlsTenantTables": 722,
+    "rlsTenantTables": 724,
     "openApiPaths": 1420,
     "openApiOperations": 1823,
     "graphQlQueries": 794,

@@ -10,12 +10,15 @@ const prisma = new PrismaClient(prismaClientOptions());
 export type AgentRole = 'CUSTOMER' | 'VENDOR' | 'ADMIN' | 'SUPER_ADMIN';
 export interface AgentActor { userId: number; role: AgentRole; }
 export type Risk = 'READ' | 'WRITE' | 'IRREVERSIBLE';
+export type PermissionTier = 'READ' | 'RECOMMEND' | 'PREPARE' | 'EXECUTE' | 'ESCALATE';
 
 export interface AgentTool {
   name: string;
   description: string;
   roles: AgentRole[];
   risk: Risk;
+  /** Optional public-assistant permission classification; risk remains the execution safety control. */
+  permissionTier?: PermissionTier;
   approvalRequired: boolean;
   execute: (args: Record<string, unknown>, actor: AgentActor, db: Prisma.TransactionClient) => Promise<unknown>;
 }
@@ -56,7 +59,7 @@ export const WMPC_AGENT_TOOLS: AgentTool[] = [
     },
   },
   {
-    name: 'service.booking_prepare', description: 'Execute a prepared professional-service appointment booking. Approval-gated: it only runs after the user explicitly confirms the prepared slot', roles: ALL_ROLES, risk: 'EXECUTE', approvalRequired: true,
+    name: 'service.booking_prepare', description: 'Execute a prepared professional-service appointment booking. Approval-gated: it only runs after the user explicitly confirms the prepared slot', roles: ALL_ROLES, risk: 'WRITE', permissionTier: 'EXECUTE', approvalRequired: true,
     async execute(args, actor, db) {
       const productId = Number(args.productId);
       const slotStart = new Date(String(args.slotStart ?? ''));
