@@ -46,6 +46,7 @@ import { AnnouncementBar } from "../../components/home/sections/announcementBar"
 import {
   MarketplaceHeroSlider,
   SponsoredAdBanners,
+  heroLayout,
   heroSlides,
 } from "../../components/home/sections/hero";
 import {
@@ -103,15 +104,14 @@ export function HomeScreen() {
   const isAuthenticated = useAppSelector((state) => state.auth.isAuthenticated);
   const currency = useAppSelector((state) => state.prefs.currency);
   const { width: windowWidth } = useWindowDimensions();
-  const wideHero = windowWidth >= 768;
-  const adColumnWidth = Math.min(
-    360,
-    Math.max(280, Math.round(windowWidth * 0.28)),
-  );
-  const contentWidth = windowWidth - spacing.md * 2;
-  const heroWidth = wideHero
-    ? contentWidth - adColumnWidth - spacing.md
-    : contentWidth;
+  // One source of truth for the hero's responsive maths (breakpoint, widths,
+  // phone-scaled slider height) — see `heroLayout` in sections/hero.
+  const {
+    wide: wideHero,
+    adColumnWidth,
+    sliderHeight,
+    sliderWidth,
+  } = heroLayout(windowWidth);
 
   const { data, loading, refreshing, error, refresh, reload } =
     useAsync<HomeData>(async () => {
@@ -324,8 +324,10 @@ export function HomeScreen() {
       order: sections.order("hero", 10),
       node: (
         <View style={{ gap: spacing.md }}>
-          {/* Web: one column on phones; from 768px the two ad banners sit in a
-              280–360px column beside the slider, exactly like `MarketplaceHero`. */}
+          {/* Phones: the slider first at full content width, then the two
+              sponsored banners stacked underneath it. From 768px the banners
+              sit in a 280–360px column beside the slider, exactly like the web
+              `MarketplaceHero` — the tablet/desktop arrangement is untouched. */}
           <View
             style={{
               flexDirection: wideHero ? "row" : "column",
@@ -333,14 +335,27 @@ export function HomeScreen() {
               alignItems: "stretch",
             }}
           >
-            <View style={{ flex: 1, minWidth: 0 }}>
+            <View
+              style={
+                wideHero
+                  ? { flex: 1, minWidth: 0 }
+                  : { width: "100%", minWidth: 0 }
+              }
+            >
               <MarketplaceHeroSlider
                 slides={slides}
                 onPressCta={open}
-                width={heroWidth}
+                width={sliderWidth}
+                height={sliderHeight}
               />
             </View>
-            <View style={wideHero ? { width: adColumnWidth } : undefined}>
+            <View
+              style={
+                wideHero
+                  ? { width: adColumnWidth, flexShrink: 0 }
+                  : { width: "100%", minWidth: 0 }
+              }
+            >
               <SponsoredAdBanners
                 onOpen={open}
                 layout={wideHero ? "column" : "auto"}

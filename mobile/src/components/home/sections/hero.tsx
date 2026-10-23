@@ -17,6 +17,53 @@ import { slidesFromHomepage } from "../HeroCarousel";
 import type { Homepage } from "../../../services/catalog.service";
 import { HERO_ADS, HERO_IMAGES } from "./data";
 
+/**
+ * Phone → tablet breakpoint for the homepage hero.
+ *
+ * 768 is the project's existing tablet breakpoint (the mobile footer, the
+ * locale row and the web `MarketplaceHero`'s `md:` all switch at 768), so the
+ * hero reuses it instead of inventing another one.
+ *
+ * Below it: the slider owns the full content width and the two sponsored
+ * banners stack underneath it, one under the other.
+ * From it up: the slider and the banners move into the existing side-by-side
+ * desktop arrangement — banners in a 280–360px column beside the slider.
+ */
+export const HERO_WIDE_BREAKPOINT = 768;
+
+export interface HeroLayout {
+  /** True from `HERO_WIDE_BREAKPOINT` up: slider + ad column side by side. */
+  wide: boolean;
+  /** Width available to the hero inside the home screen's 12px padding. */
+  contentWidth: number;
+  /** Width the slider itself should take. */
+  sliderWidth: number;
+  /** Width of the ad column in the wide layout (unused on phones). */
+  adColumnWidth: number;
+  /** Gap between the slider and the ad column. */
+  gap: number;
+  /**
+   * Slider panel height. Phones scale it with the screen so a 320px phone does
+   * not get a 312px-tall panel that buries the CTA below the fold; the wide
+   * layout keeps the desktop height untouched.
+   */
+  sliderHeight: number;
+}
+
+export function heroLayout(windowWidth: number): HeroLayout {
+  const gap = spacing.md;
+  const contentWidth = Math.max(0, windowWidth - spacing.md * 2);
+  const wide = windowWidth >= HERO_WIDE_BREAKPOINT;
+  const adColumnWidth = Math.min(360, Math.max(280, Math.round(windowWidth * 0.28)));
+  const sliderWidth = wide
+    ? Math.max(0, contentWidth - adColumnWidth - gap)
+    : contentWidth;
+  const sliderHeight = wide
+    ? 312
+    : Math.max(232, Math.min(312, Math.round(windowWidth * 0.78)));
+  return { wide, contentWidth, sliderWidth, adColumnWidth, gap, sliderHeight };
+}
+
 const BUNDLED_HERO: Record<string, ImageSourcePropType> = {
   "marketplace-hero-purple.jpg": HERO_IMAGES[0],
   "marketplace-hero-new.jpg": HERO_IMAGES[1],
@@ -112,16 +159,33 @@ export function MarketplaceHeroSlider({
   slides,
   onPressCta,
   width,
+  height,
 }: {
   slides: DisplaySlide[];
   onPressCta: (url: string) => void;
-  /** Container width when the slider shares a row with the ad column. */
+  /** Fallback width for the first frame, before layout is measured. */
   width?: number;
+  /** Panel height; phones pass a scaled value, tablets keep the default. */
+  height?: number;
 }) {
   const { width: windowWidth } = useWindowDimensions();
-  const slideWidth = width ?? windowWidth - spacing.md * 2;
+  /**
+   * The slide width comes from the slider's *own* laid-out width, not from the
+   * window. The window can disagree with the real container — a desktop
+   * scrollbar, a padded parent or the side-by-side hero row all make it
+   * narrower — and a slide sized from the window then overflowed its card and
+   * got clipped. Measuring keeps every phone exact, including 320px.
+   */
+  const [measuredWidth, setMeasuredWidth] = useState<number | null>(null);
+  const fallbackWidth = width ?? Math.max(0, windowWidth - spacing.md * 2);
+  const slideWidth =
+    measuredWidth && measuredWidth > 0 ? measuredWidth : fallbackWidth;
   const scrollRef = useRef<ScrollView>(null);
   const [index, setIndex] = useState(0);
+  // Kept in a ref so realigning after a width change does not depend on the
+  // slide index and cannot fight the animated paging.
+  const indexRef = useRef(0);
+  indexRef.current = index;
   const data = useMemo(
     () => (slides.length ? slides : WEB_DEFAULT_SLIDES),
     [slides],
@@ -139,6 +203,10 @@ export function MarketplaceHeroSlider({
     return () => clearInterval(timer);
   }, [data.length, slideWidth]);
 
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ x: indexRef.current * slideWidth, animated: false });
+  }, [slideWidth]);
+
   const go = (direction: -1 | 1) => {
     const next = (index + direction + data.length) % data.length;
     scrollRef.current?.scrollTo({ x: next * slideWidth, animated: true });
@@ -152,13 +220,17 @@ export function MarketplaceHeroSlider({
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
+        onLayout={(event) => {
+          const next = Math.round(event.nativeEvent.layout.width);
+          setMeasuredWidth((current) => (current === next ? current : next));
+        }}
         onMomentumScrollEnd={(event) =>
           setIndex(Math.round(event.nativeEvent.contentOffset.x / slideWidth))
         }
       >
         {data.map((slide, slideIndex) => (
           <View key={`${slide.eyebrow}-${slideIndex}`} style={{ width: slideWidth }}>
-            <View style={styles.slide}>
+            <View style={[styles.slide, height ? { minHeight: height } : null]}>
               <ImageBackground
                 source={slide.source}
                 style={StyleSheet.absoluteFill}
@@ -175,7 +247,7 @@ export function MarketplaceHeroSlider({
                 end={{ x: 1, y: 0.7 }}
                 style={StyleSheet.absoluteFill}
               />
-              <View style={styles.slideContent}>
+              <View style={[styles.slideContent, height ? { minHeight: height } : null]}>
                 <Text style={styles.eyebrow} numberOfLines={1}>
                   {slide.eyebrow}
                 </Text>
@@ -245,24 +317,33 @@ export function MarketplaceHeroSlider({
 }
 
 /**
- * Two sponsored banners beside the slider. The web stacks them on phones and
- * places them side by side from 640px; the app does the same from 520px.
+ * The two sponsored banners.
+ *
+ * On phones they stack, one under the other, directly below the slider and
+ * never side by side (two half-width cards were unreadable below 768). From
+ * `HERO_WIDE_BREAKPOINT` up they may pair — the home screen keeps the desktop
+ * arrangement and pins them into the ad column instead.
  */
 export function SponsoredAdBanners({
   onOpen,
   layout = "auto",
 }: {
   onOpen: (url: string) => void;
-  /** `auto` stacks on phones and pairs from 640px; `row`/`column` force it. */
+  /** `auto` stacks below 768 and pairs above it; `row`/`column` force it. */
   layout?: "auto" | "row" | "column";
 }) {
   const { width: windowWidth2 } = useWindowDimensions();
   const row =
     layout === "row" ||
-    (layout === "auto" && windowWidth2 >= 640);
+    (layout === "auto" && windowWidth2 >= HERO_WIDE_BREAKPOINT);
   const column = !row;
   return (
-    <View style={[styles.adRow, { flexDirection: row ? "row" : "column" }]}>
+    <View
+      style={[
+        styles.adRow,
+        { flexDirection: row ? "row" : "column", width: "100%", minWidth: 0 },
+      ]}
+    >
       {HERO_ADS.map((ad) => (
         <Pressable
           key={ad.heading}

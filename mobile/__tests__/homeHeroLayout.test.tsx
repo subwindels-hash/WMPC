@@ -1,0 +1,224 @@
+import React from "react";
+import TestRenderer, { act } from "react-test-renderer";
+import { Dimensions, StyleSheet } from "react-native";
+
+import {
+  HERO_WIDE_BREAKPOINT,
+  MarketplaceHeroSlider,
+  SponsoredAdBanners,
+  heroLayout,
+  type DisplaySlide,
+} from "../src/components/home/sections/hero";
+
+jest.mock("react-native/Libraries/Animated/NativeAnimatedHelper");
+
+const PHONES = [320, 360, 375, 390, 430];
+const WIDE = [768, 1024, 1280];
+
+/** Freeze the window width the components read. */
+function setWindowWidth(width: number) {
+  jest.spyOn(Dimensions, "get").mockReturnValue({
+    width,
+    height: 900,
+    scale: 2,
+    fontScale: 2,
+  } as never);
+}
+
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
+describe("home hero — responsive maths", () => {
+  it("gives phones the full content width and stacks the banners", () => {
+    for (const width of PHONES) {
+      const layout = heroLayout(width);
+
+      // Phone range, no accidental promotion to the desktop arrangement.
+      expect(layout.wide).toBe(false);
+      expect(width).toBeLessThan(HERO_WIDE_BREAKPOINT);
+
+      // The slider takes everything the padded home stack leaves: 12px each side.
+      expect(layout.sliderWidth).toBe(width - 24);
+      expect(layout.sliderWidth).toBeGreaterThan(0);
+      expect(layout.sliderWidth).toBe(layout.contentWidth);
+    }
+  });
+
+  it("scales the phone slider height and keeps the controls on screen", () => {
+    const heights = PHONES.map((width) => heroLayout(width).sliderHeight);
+
+    for (const height of heights) {
+      // Tall enough for eyebrow + heading + description + CTA + dots...
+      expect(height).toBeGreaterThanOrEqual(232);
+      // ...and never taller than the desktop panel.
+      expect(height).toBeLessThanOrEqual(312);
+    }
+    // Monotonic in screen width: a small phone gets a shorter panel.
+    expect(heights).toEqual([...heights].sort((a, b) => a - b));
+    expect(heights[0]).toBeLessThan(heights[heights.length - 1]);
+  });
+
+  it("keeps the tablet/desktop arrangement exactly as it was", () => {
+    for (const width of WIDE) {
+      const layout = heroLayout(width);
+
+      expect(layout.wide).toBe(true);
+      // The panel keeps its fixed desktop height.
+      expect(layout.sliderHeight).toBe(312);
+      // The ad column keeps the existing 280–360px range.
+      expect(layout.adColumnWidth).toBeGreaterThanOrEqual(280);
+      expect(layout.adColumnWidth).toBeLessThanOrEqual(360);
+      // Slider + gap + column fill the content width with no overflow.
+      expect(
+        layout.sliderWidth + layout.gap + layout.adColumnWidth,
+      ).toBe(layout.contentWidth);
+      expect(layout.sliderWidth).toBeGreaterThan(0);
+    }
+  });
+
+  it("never produces a negative or overflowing slider width", () => {
+    for (const width of [...PHONES, ...WIDE, 280, 1920]) {
+      const layout = heroLayout(width);
+      expect(layout.sliderWidth).toBeGreaterThanOrEqual(0);
+      expect(layout.sliderWidth).toBeLessThanOrEqual(layout.contentWidth);
+      expect(layout.contentWidth).toBeGreaterThanOrEqual(0);
+    }
+  });
+});
+
+function texts(tree: TestRenderer.ReactTestRenderer): string[] {
+  return tree.root
+    .findAll(() => true, { deep: true })
+    .flatMap((node) =>
+      node.children.filter((child) => typeof child === "string"),
+    ) as string[];
+}
+
+function direction(tree: TestRenderer.ReactTestRenderer): string | undefined {
+  const node = tree.root.findAll(
+    (candidate) =>
+      typeof candidate.type === "string" &&
+      JSON.stringify(StyleSheet.flatten(candidate.props?.style) ?? {}).includes(
+        '"flexDirection"',
+      ),
+  )[0];
+  return node
+    ? (StyleSheet.flatten(node.props.style) as { flexDirection?: string })
+        .flexDirection
+    : undefined;
+}
+
+describe("home hero — sponsored banners", () => {
+  it("stacks both banners under the slider on every phone width", () => {
+    for (const width of PHONES) {
+      setWindowWidth(width);
+      let tree!: TestRenderer.ReactTestRenderer;
+      act(() => {
+        tree = TestRenderer.create(<SponsoredAdBanners onOpen={jest.fn()} />);
+      });
+
+      expect(direction(tree)).toBe("column");
+      // Neither banner is dropped on mobile.
+      const body = texts(tree);
+      expect(body).toContain("Your brand here");
+      expect(body).toContain("Reach more buyers");
+      act(() => tree.unmount());
+    }
+  });
+
+  it("keeps the banner column pinned beside the slider on tablets", () => {
+    setWindowWidth(1024);
+    let tree!: TestRenderer.ReactTestRenderer;
+    act(() => {
+      tree = TestRenderer.create(
+        <SponsoredAdBanners onOpen={jest.fn()} layout="column" />,
+      );
+    });
+    // The home screen forces the column on wide screens, matching the web.
+    expect(direction(tree)).toBe("column");
+    act(() => tree.unmount());
+  });
+
+  it("still pairs them when the caller asks for a row", () => {
+    setWindowWidth(375);
+    let tree!: TestRenderer.ReactTestRenderer;
+    act(() => {
+      tree = TestRenderer.create(
+        <SponsoredAdBanners onOpen={jest.fn()} layout="row" />,
+      );
+    });
+    expect(direction(tree)).toBe("row");
+    act(() => tree.unmount());
+  });
+});
+
+describe("home hero — slider sizing", () => {
+  const slides: DisplaySlide[] = [
+    {
+      eyebrow: "MEGA DEALS",
+      heading: "Big Deals.",
+      description: "Shop top products from trusted vendors.",
+      ctaText: "Shop Now",
+      ctaUrl: "/products",
+      source: { uri: "data:image/png;base64," },
+    },
+  ];
+
+  it("applies the phone height to the panel and its content box", () => {
+    setWindowWidth(375);
+    const height = heroLayout(375).sliderHeight;
+    let tree!: TestRenderer.ReactTestRenderer;
+    act(() => {
+      tree = TestRenderer.create(
+        <MarketplaceHeroSlider
+          slides={slides}
+          onPressCta={jest.fn()}
+          height={height}
+        />,
+      );
+    });
+
+    const heights = tree.root
+      .findAll(
+        (node) =>
+          typeof node.type === "string" &&
+          (StyleSheet.flatten(node.props?.style) as { minHeight?: number })
+            ?.minHeight === height,
+      )
+      .map(
+        (node) =>
+          (StyleSheet.flatten(node.props.style) as { minHeight: number })
+            .minHeight,
+      );
+    // Both the slide and its padded content box scale together.
+    expect(heights.length).toBeGreaterThanOrEqual(2);
+    act(() => tree.unmount());
+  });
+
+  it("keeps the desktop panel when no phone height is passed", () => {
+    setWindowWidth(1280);
+    let tree!: TestRenderer.ReactTestRenderer;
+    act(() => {
+      tree = TestRenderer.create(
+        <MarketplaceHeroSlider slides={slides} onPressCta={jest.fn()} />,
+      );
+    });
+    const mins = tree.root
+      .findAll(
+        (node) =>
+          typeof node.type === "string" &&
+          (StyleSheet.flatten(node.props?.style) as { minHeight?: number })
+            ?.minHeight !== undefined,
+      )
+      .map(
+        (node) =>
+          (StyleSheet.flatten(node.props.style) as { minHeight: number })
+            .minHeight,
+      );
+    // Slide + content box keep the stylesheet's desktop 312px default; nothing
+    // passes a phone height, so the wide layout is untouched.
+    expect(mins).toEqual([312, 312]);
+    act(() => tree.unmount());
+  });
+});
