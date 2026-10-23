@@ -549,6 +549,29 @@ describe("mobile footer — language and currency", () => {
     act(() => tree.unmount());
   });
 
+  it("closes every sheet the footer icons open from the X in its header", async () => {
+    const { tree } = await renderFooter();
+
+    for (const trigger of [/Change language/, /Change currency/]) {
+      act(() => byLabel(tree, trigger)!.props.onPress());
+
+      // The backdrop and the header chip are both close controls; the chip is
+      // the one this test insists on, so it is the last one in the tree.
+      const closes = tree.root.findAll(
+        (node) =>
+          node.props?.accessibilityLabel === "Close" &&
+          typeof node.props?.onPress === "function",
+      );
+      expect(closes.length).toBeGreaterThanOrEqual(2);
+
+      act(() => closes[closes.length - 1].props.onPress());
+      // Closed: the option rows are gone.
+      expect(byLabel(tree, "Yorùbá")).toBeUndefined();
+    }
+
+    act(() => tree.unmount());
+  });
+
   it("changes the language without resetting the currency", async () => {
     act(() => {
       store.dispatch(setCurrency("GBP"));

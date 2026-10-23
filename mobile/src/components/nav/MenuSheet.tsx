@@ -23,8 +23,9 @@ import { colors, radius, spacing, typography } from "../../theme/tokens";
  * vendor dashboard) are filtered out, and an account row tapped while signed out
  * opens sign-in instead of an empty screen.
  *
- * The WINDELS lockup sits at the top of the sheet — it used to close the mobile
- * footer, and this is where it lives now.
+ * The WINDELS lockup sits in the sheet's title row, beside the "Menu" title and
+ * the close button — it used to close the mobile footer, and this is where it
+ * lives now.
  */
 export function MenuSheet({
   visible,
@@ -76,12 +77,9 @@ export function MenuSheet({
       visible={visible}
       onClose={onClose}
       title={t("Menu")}
+      leading={<BrandLockup height={22} onPress={goHome} />}
       maxHeight="86%"
     >
-      <View style={styles.brandStrip}>
-        <BrandLockup height={26} style={styles.brandLockup} onPress={goHome} />
-      </View>
-
       <ScrollView
         // The sheet body is a plain View, so the list owns its own scroll area:
         // long groups can never push the sheet past the viewport.
@@ -130,14 +128,6 @@ export function MenuSheet({
 }
 
 const styles = StyleSheet.create({
-  // Fixed header: the lockup never scrolls away with the rows.
-  brandStrip: {
-    alignItems: "center",
-    paddingTop: spacing.xs,
-    paddingBottom: spacing.sm,
-  },
-  // `BrandLockup` defaults to start-alignment; the sheet header centres it.
-  brandLockup: { alignSelf: "center" },
   scroll: { maxHeight: 460 },
   content: { paddingBottom: spacing.md },
   group: { paddingTop: spacing.sm },

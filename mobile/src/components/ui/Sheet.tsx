@@ -19,6 +19,7 @@ export function BottomSheet({
   visible,
   onClose,
   title,
+  leading,
   children,
   footer,
   maxHeight = "86%",
@@ -26,6 +27,12 @@ export function BottomSheet({
   visible: boolean;
   onClose: () => void;
   title?: string;
+  /**
+   * Optional mark shown at the left of the title row — the Menu sheet puts the
+   * WINDELS lockup here. When present the title centres between it and the
+   * close button; without it the header looks exactly as it did before.
+   */
+  leading?: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
   maxHeight?: `${number}%`;
@@ -53,20 +60,35 @@ export function BottomSheet({
           ]}
         >
           <View style={styles.grabber} />
-          {title ? (
+          {title || leading ? (
             <View style={styles.header}>
-              <Text style={styles.title} accessibilityRole="header">
-                {title}
-              </Text>
+              {leading ? <View style={styles.leading}>{leading}</View> : null}
+              {title ? (
+                <Text
+                  style={[styles.title, leading ? styles.titleBetween : null]}
+                  accessibilityRole="header"
+                  numberOfLines={1}
+                >
+                  {title}
+                </Text>
+              ) : (
+                <View style={styles.titleSpacer} />
+              )}
+              {/* Every sheet closes from here, whatever opened it — the footer's
+                  locale controls, the bottom-bar Menu icon, a filter sheet. */}
               <Pressable
                 onPress={onClose}
                 hitSlop={8}
                 accessibilityRole="button"
                 accessibilityLabel="Close"
+                style={({ pressed }) => [
+                  styles.closeButton,
+                  pressed && styles.closeButtonPressed,
+                ]}
               >
                 <Ionicons
                   name="close"
-                  size={22}
+                  size={18}
                   color={colors.text.secondary}
                 />
               </Pressable>
@@ -168,12 +190,30 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    gap: spacing.sm,
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.sm,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
-  title: { ...typography.subtitle, color: colors.text.primary },
+  leading: { flexShrink: 0 },
+  title: {
+    ...typography.subtitle,
+    color: colors.text.primary,
+    flexShrink: 1,
+  },
+  /** With a mark on the left, the title centres between it and the close chip. */
+  titleBetween: { flex: 1, textAlign: "center" },
+  titleSpacer: { flex: 1 },
+  closeButton: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.silver[100],
+  },
+  closeButtonPressed: { backgroundColor: colors.silver[200] },
   footer: {
     borderTopWidth: 1,
     borderTopColor: colors.border,

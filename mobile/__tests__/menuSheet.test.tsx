@@ -56,6 +56,7 @@ const VENDOR = {
  */
 async function renderSheet({ visible = true } = {}) {
   const pushed: string[] = [];
+  const onClose = jest.fn();
   const openSpy = jest
     .spyOn(require("../src/navigation/linkRouter"), "openPath")
     .mockImplementation(((_nav: unknown, path: string) => {
@@ -70,7 +71,7 @@ async function renderSheet({ visible = true } = {}) {
           <Stack.Navigator screenOptions={{ headerShown: false }}>
             <Stack.Screen name="Host">
               {() => (
-                <MenuSheet visible={visible} onClose={() => undefined} />
+                <MenuSheet visible={visible} onClose={onClose} />
               )}
             </Stack.Screen>
           </Stack.Navigator>
@@ -78,7 +79,7 @@ async function renderSheet({ visible = true } = {}) {
       </Provider>,
     );
   });
-  return { tree, pushed, openSpy };
+  return { tree, pushed, openSpy, onClose };
 }
 
 beforeEach(() => {
@@ -107,6 +108,22 @@ describe("bottom-bar menu sheet", () => {
 
     act(() => logo.props.onPress());
     expect(pushed).toEqual(["/"]);
+    act(() => tree.unmount());
+  });
+
+  it("closes from the X in the title row, beside the lockup", async () => {
+    const { tree, onClose } = await renderSheet();
+
+    const closes = tree.root.findAll(
+      (node) =>
+        node.props?.accessibilityLabel === "Close" &&
+        typeof node.props?.onPress === "function",
+    );
+    // Backdrop + the header chip.
+    expect(closes.length).toBeGreaterThanOrEqual(2);
+
+    act(() => closes[closes.length - 1].props.onPress());
+    expect(onClose).toHaveBeenCalledTimes(1);
     act(() => tree.unmount());
   });
 
