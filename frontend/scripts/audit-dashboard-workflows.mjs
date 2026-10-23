@@ -7,17 +7,7 @@ import { chromium, expect } from '@playwright/test';
 const frontend = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const baseURL = process.env.E2E_BASE_URL || 'http://127.0.0.1:3100';
 const apiURL = process.env.E2E_API_URL || 'http://127.0.0.1:5000/api/v1';
-// Credentials come from the environment only; nothing is hardcoded:
-//   AUDIT_<ROLE>_EMAIL / AUDIT_<ROLE>_PASSWORD  (ROLE: ADMIN, CUSTOMER, VENDOR)
-// Supply real accounts from a non-production environment.
-const credentialsByEmail = new Map();
-function account(role) {
-  const email = process.env[`AUDIT_${role}_EMAIL`];
-  const pass = process.env[`AUDIT_${role}_PASSWORD`];
-  if (!email || !pass) throw new Error(`Set AUDIT_${role}_EMAIL and AUDIT_${role}_PASSWORD to run these workflow checks.`);
-  credentialsByEmail.set(email, pass);
-  return email;
-}
+const password = process.env.WMPC_AUDIT_PASSWORD || 'Password123!';
 const runId = `${Date.now()}`;
 const output = path.join(frontend, 'test-results', 'dashboard-workflows.json');
 const results = [];
@@ -30,7 +20,7 @@ async function login(email) {
   if (sessions.has(email)) return sessions.get(email);
   const response = await fetch(`${apiURL}/auth/login`, {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Tenant-ID': '1' },
-    body: JSON.stringify({ email, password: credentialsByEmail.get(email) }),
+    body: JSON.stringify({ email, password }),
   });
   const body = await response.json();
   if (!response.ok || !body.data?.accessToken) throw new Error(`Login failed for ${email}: ${response.status} ${JSON.stringify(body)}`);
@@ -113,10 +103,10 @@ async function step(name, fn) {
   }
 }
 
-const admin = await login(account('ADMIN'));
-const customer = await login(account('CUSTOMER'));
+const admin = await login('admin@windels.test');
+const customer = await login('customer@windels.test');
 
-await step('feature flag create and reload persistence', async () => withPage(account('ADMIN'), async page => {
+await step('feature flag create and reload persistence', async () => withPage('admin@windels.test', async page => {
   const key = `audit_flag_${runId}`;
   await openWorkspace(page, '/feature-management');
   await page.getByLabel('Feature flag key').fill(key);
@@ -127,7 +117,7 @@ await step('feature flag create and reload persistence', async () => withPage(ac
   return { key };
 }));
 
-await step('AI model create and reload persistence', async () => withPage(account('ADMIN'), async page => {
+await step('AI model create and reload persistence', async () => withPage('admin@windels.test', async page => {
   const name = `audit-model-${runId}`;
   await openWorkspace(page, '/ai-models');
   await page.getByLabel('Model name').fill(name);
@@ -139,7 +129,7 @@ await step('AI model create and reload persistence', async () => withPage(accoun
   return { name };
 }));
 
-await step('managed document create and reload persistence', async () => withPage(account('ADMIN'), async page => {
+await step('managed document create and reload persistence', async () => withPage('admin@windels.test', async page => {
   const name = `Audit agreement ${runId}`;
   const fileUrl = 'https://www.windelslife.com/brand/windels-social-card.png';
   await openWorkspace(page, '/documents');
@@ -154,7 +144,7 @@ await step('managed document create and reload persistence', async () => withPag
   return { name, fileUrl };
 }));
 
-await step('B2B account/team create, persistence, and non-owner denial', async () => withPage(account('ADMIN'), async page => {
+await step('B2B account/team create, persistence, and non-owner denial', async () => withPage('admin@windels.test', async page => {
   const company = `Audit Buying ${runId}`;
   const team = `Procurement ${runId}`;
   await openWorkspace(page, '/b2b');
@@ -181,7 +171,7 @@ await step('B2B account/team create, persistence, and non-owner denial', async (
   return { company, team, accountId: account.id, nonOwnerCreateStatus: denied.status, nonOwnerListCount: hidden.body.data.length };
 }));
 
-await step('localization numeric conversion and refresh', async () => withPage(account('ADMIN'), async page => {
+await step('localization numeric conversion and refresh', async () => withPage('admin@windels.test', async page => {
   await openWorkspace(page, '/localization');
   const form = page.locator('form').filter({ has: page.getByRole('button', { name: 'NGN → USD' }) });
   await form.locator('input[type="number"]').fill('1250.5');
@@ -193,7 +183,7 @@ await step('localization numeric conversion and refresh', async () => withPage(a
   return { amount: 1250.5, converted: 0.78, refreshedDefaultAmount: 1000 };
 }));
 
-await step('IAM elevation create and reload persistence', async () => withPage(account('ADMIN'), async page => {
+await step('IAM elevation create and reload persistence', async () => withPage('admin@windels.test', async page => {
   const reason = `Audit incident ${runId}`;
   await openWorkspace(page, '/iam');
   const submit = page.getByRole('button', { name: 'Request JIT Elevation' });
@@ -207,14 +197,14 @@ await step('IAM elevation create and reload persistence', async () => withPage(a
   return { reason, status: 'PENDING' };
 }));
 
-await step('governance technology radar renders without server errors', async () => withPage(account('ADMIN'), async page => {
+await step('governance technology radar renders without server errors', async () => withPage('admin@windels.test', async page => {
   await openWorkspace(page, '/governance-repository');
   await expect(page.getByText(/Technology Radar/i).first()).toBeVisible({ timeout: 15000 });
   await page.waitForTimeout(500);
   return { runtimeErrorCount: runtimeErrors.filter(item => item.route === '/governance-repository').length };
 }));
 
-await step('newsletter preview remains isolated without storage runtime errors', async () => withPage(account('ADMIN'), async page => {
+await step('newsletter preview remains isolated without storage runtime errors', async () => withPage('admin@windels.test', async page => {
   await openWorkspace(page, '/dashboard/admin/newsletters');
   const preview = page.getByTitle('Newsletter preview');
   await expect(preview).toBeVisible({ timeout: 15000 });
@@ -226,7 +216,7 @@ await step('newsletter preview remains isolated without storage runtime errors',
   return { frame: frameDetails };
 }));
 
-await step('vendor boost workspace uses numeric vendor ID', async () => withPage(account('VENDOR'), async page => {
+await step('vendor boost workspace uses numeric vendor ID', async () => withPage('vendor@windels.test', async page => {
   await openWorkspace(page, '/vendor/promotions');
   await expect(page.getByText('Boost a product (Featured placement)', { exact: true })).toBeVisible({ timeout: 15000 });
   const alerts = (await page.getByRole('alert').allTextContents()).filter(text => text.trim());

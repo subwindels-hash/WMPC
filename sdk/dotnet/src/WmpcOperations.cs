@@ -1786,14 +1786,6 @@ public sealed class WmpcOperations
     public Task<object?> B2bUpdatePO(string id, object? body) =>
         _client.Request("PUT", "/api/v1/b2b/purchase-orders/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
 
-    /// <summary>GET /api/v1/b2b/teams · operationId: b2b_listTeams · requires bearer JWT (tenant scoping server-side via RLS)</summary>
-    public Task<object?> B2bListTeams() =>
-        _client.Request("GET", "/api/v1/b2b/teams");
-
-    /// <summary>POST /api/v1/b2b/teams · operationId: b2b_createTeam · requires bearer JWT (tenant scoping server-side via RLS)</summary>
-    public Task<object?> B2bCreateTeam(object? body) =>
-        _client.Request("POST", "/api/v1/b2b/teams", body: body);
-
     /// <summary>POST /api/v1/backup/dr-plans · operationId: backupRecovery_createDrPlan · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> BackupRecoveryCreateDrPlan(object? body) =>
         _client.Request("POST", "/api/v1/backup/dr-plans", body: body);
@@ -3237,10 +3229,6 @@ public sealed class WmpcOperations
     /// <summary>PUT /api/v1/enterprise/elevations/{id}/decide · operationId: enterprisePlatform_decideElevation · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> EnterprisePlatformDecideElevation(string id, object? body) =>
         _client.Request("PUT", "/api/v1/enterprise/elevations/{id}/decide", new Dictionary<string, object?> { ["id"] = id }, body: body);
-
-    /// <summary>GET /api/v1/enterprise/iam/abac-policies · operationId: enterprisePlatform_listAbacPolicies · requires bearer JWT (tenant scoping server-side via RLS)</summary>
-    public Task<object?> EnterprisePlatformListAbacPolicies() =>
-        _client.Request("GET", "/api/v1/enterprise/iam/abac-policies");
 
     /// <summary>GET /api/v1/enterprise/sso · operationId: enterprisePlatform_listSso · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> EnterprisePlatformListSso() =>

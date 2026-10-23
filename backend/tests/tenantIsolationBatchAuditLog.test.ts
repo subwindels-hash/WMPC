@@ -76,10 +76,9 @@ describe('batch auditLog stamps', () => {
     // writers stamping an explicit tenant_id.
     // Re-pinned 2026-10-20: 41 → 49 for affiliate vendor controls and animal
     // marketplace audit writes (all 49/49 sites stamp withTenantId/tenant_id).
-    // Re-pinned 2026-10-23: source census is 54 after current-head feature
-    // additions. All 54 source spans were checked for withTenantId()/tenant_id
-    // attribution; the three out-of-request writers remain explicitly pinned.
-    expect(sites.length).toBe(54);
+    // Re-pinned 2026-10-22: 49 → 50 for the transactional event-ticket
+    // cleanup audit writer; it stamps the event's tenant explicitly.
+    expect(sites.length).toBe(50);
     const unattributed = sites.filter(
       (s) => !s.body.includes('withTenantId') && !s.body.includes('tenant_id:')
     );

@@ -18,20 +18,15 @@ const apiURL = process.env.E2E_API_URL || 'http://127.0.0.1:5000/api/v1';
 const mobile = process.argv.includes('--mobile');
 const only = process.argv.find((arg) => arg.startsWith('--only='))?.slice('--only='.length);
 const failOnError = process.argv.includes('--fail-on-error');
-// Credentials come from the environment only; nothing is hardcoded:
-//   AUDIT_<ROLE>_EMAIL / AUDIT_<ROLE>_PASSWORD   (e.g. AUDIT_VENDOR_EMAIL)
-// Supply real accounts from a non-production environment.
-const AUDIT_ROLES = ['CUSTOMER', 'VENDOR', 'DELIVERY', 'ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'];
-const accounts = {};
-const passwords = {};
-for (const role of AUDIT_ROLES) {
-  const email = process.env[`AUDIT_${role}_EMAIL`];
-  const pass = process.env[`AUDIT_${role}_PASSWORD`];
-  if (email && pass) {
-    accounts[role] = email;
-    passwords[role] = pass;
-  }
-}
+const password = process.env.WMPC_AUDIT_PASSWORD || 'Password123!';
+const accounts = {
+  CUSTOMER: 'customer@windels.test',
+  VENDOR: 'vendor@windels.test',
+  DELIVERY: 'delivery@windels.test',
+  ADMIN: 'admin@windels.test',
+  SUPER_ADMIN: 'superadmin@windels.test',
+  CONTROL_ADMIN: 'controladmin@windels.test',
+};
 const rolePriority = ['CONTROL_ADMIN', 'CUSTOMER', 'VENDOR', 'DELIVERY', 'ADMIN', 'SUPER_ADMIN'];
 
 function walk(dir) {
@@ -91,11 +86,10 @@ const output = path.join(frontend, 'test-results', mobile ? 'dashboard-routes-mo
 fs.mkdirSync(path.dirname(output), { recursive: true });
 
 async function login(role) {
-  if (!accounts[role]) throw new Error(`Set AUDIT_${role}_EMAIL and AUDIT_${role}_PASSWORD to audit ${role} routes.`);
   const response = await fetch(`${apiURL}/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Tenant-ID': '1' },
-    body: JSON.stringify({ email: accounts[role], password: passwords[role] }),
+    body: JSON.stringify({ email: accounts[role], password }),
   });
   const body = await response.json();
   if (!response.ok || !body.data?.accessToken) throw new Error(`${role} login failed (${response.status}): ${JSON.stringify(body)}`);

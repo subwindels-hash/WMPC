@@ -149,7 +149,7 @@ All of the following were run against this checkout.
 
 **Frontend.** `npm --prefix frontend run test` — 11 files, 179 tests passed. `frontend/tests/components/ApplauseButton.test.tsx` covers the accessible name, optimistic counting, burst coalescing (8 taps → 1 request), pool reuse under 60 taps, reduced motion, the cooldown state and the socket room join/leave.
 
-**End-to-end over HTTP.** `node scripts/pg-evidence/applause-e2e.mjs` against the running API (Express + Prisma + PostgreSQL under RLS, test users supplied via E2E_* environment variables) — **28 checks passed, 0 failed**: stream create/start, public state, applaud, persistence across a fresh read, clientRef replay, second viewer, guest 401, over-cap clamp, absurd-delta 400, budget 429 with retry-after, vendor console, kill switch, customer-forbidden, validation, end-of-stream 409, unknown content 404, unknown target type 400, product applause.
+**End-to-end over HTTP.** `node scripts/pg-evidence/applause-e2e.mjs` against the running API (Express + Prisma + PostgreSQL under RLS, seeded demo users) — **28 checks passed, 0 failed**: stream create/start, public state, applaud, persistence across a fresh read, clientRef replay, second viewer, guest 401, over-cap clamp, absurd-delta 400, budget 429 with retry-after, vendor console, kill switch, customer-forbidden, validation, end-of-stream 409, unknown content 404, unknown target type 400, product applause.
 
 **Gates.** `typecheck`, `lint` (backend and frontend), `db:migrate:baseline:check`, `openapi:check`, `events:check`, `graphql:check`, `inventory:check`, `privacy:check`, `sdk:check`, `docs-portal:check`, `diagrams:check`, `security:check`, `capability:check`, `docs:check` — all pass.
 
