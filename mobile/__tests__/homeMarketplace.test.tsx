@@ -126,6 +126,10 @@ function textsOf(node: unknown, out: string[] = []): string[] {
 }
 
 describe("marketplace homepage parity", () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   it("renders every section the web marketplace home displays", async () => {
     const { HomeScreen } = require("../src/screens/home/HomeScreen");
     let tree: TestRenderer.ReactTestRenderer | undefined;
@@ -191,5 +195,108 @@ describe("marketplace homepage parity", () => {
     await act(async () => {
       tree!.unmount();
     });
+  });
+
+  /**
+   * The announcements used to sit full-width below the vendor subscriptions
+   * panel at every size. From tablet up the two now share one row.
+   */
+  /** Text under a rendered test instance (instances have no `toJSON`). */
+  const stringsIn = (
+    node: TestRenderer.ReactTestInstance,
+    out: string[] = [],
+  ): string[] => {
+    for (const child of node.children) {
+      if (typeof child === "string") out.push(child);
+      else stringsIn(child as TestRenderer.ReactTestInstance, out);
+    }
+    return out;
+  };
+
+  const renderHomeAt = async (width: number) => {
+    const { Dimensions, StyleSheet } = require("react-native");
+    jest.spyOn(Dimensions, "get").mockReturnValue({
+      width,
+      height: 1024,
+      scale: 2,
+      fontScale: 2,
+    } as never);
+
+    const { HomeScreen } = require("../src/screens/home/HomeScreen");
+    let tree: TestRenderer.ReactTestRenderer | undefined;
+    await act(async () => {
+      tree = TestRenderer.create(
+        <Provider store={store}>
+          <NavigationContainer>
+            <Stack.Navigator screenOptions={{ headerShown: false }}>
+              <Stack.Screen name="Home" component={HomeScreen} />
+            </Stack.Navigator>
+          </NavigationContainer>
+        </Provider>,
+      );
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 60));
+    });
+
+    const { SideBySide } = require("../src/components/home/sections/primitives");
+    const styleOf = (node: TestRenderer.ReactTestInstance) =>
+      (StyleSheet.flatten(node.props?.style) ?? {}) as Record<string, unknown>;
+
+    return { tree: tree!, rows: tree!.root.findAllByType(SideBySide), styleOf };
+  };
+
+  it("keeps announcements beside the vendor subscriptions on tablets", async () => {
+    for (const width of [768, 900, 1024]) {
+      const { tree, rows, styleOf } = await renderHomeAt(width);
+
+      // Exactly one paired row: vendor subscriptions + announcements.
+      expect(rows).toHaveLength(1);
+      const row = rows[0];
+      const inside = stringsIn(row).join(" | ");
+      expect(inside).toContain("VENDOR SUBSCRIPTIONS");
+      expect(inside).toContain("Announcements");
+      expect(inside).toContain("Payout schedule");
+
+      // A row, not a column — and it may never force the page wider.
+      expect(styleOf(row.findAll((n) => typeof n.type === "string")[0]).flexDirection).toBe("row");
+
+      // Both cards share the row evenly and can shrink (minmax(0, …) behaviour).
+      const columns = row
+        .findAll((node) => typeof node.type === "string")
+        .filter((node) => styleOf(node).flexBasis === 0);
+      expect(columns).toHaveLength(2);
+      for (const column of columns) {
+        expect(styleOf(column).flexGrow).toBe(1);
+        expect(styleOf(column).minWidth).toBe(0);
+      }
+
+      await act(async () => {
+        tree.unmount();
+      });
+      jest.restoreAllMocks();
+    }
+  });
+
+  it("stacks announcements under the vendor subscriptions on phones", async () => {
+    for (const width of [360, 390, 600]) {
+      const { tree, rows } = await renderHomeAt(width);
+
+      // No paired row — the two cards stay full-width and stacked.
+      expect(rows).toHaveLength(0);
+
+      const text = textsOf(tree.toJSON()).join(" | ");
+      expect(text).toContain("VENDOR SUBSCRIPTIONS");
+      expect(text).toContain("Announcements");
+      // Order is preserved: subscriptions first, announcements after it.
+      expect(text.indexOf("Support. Save. Succeed.")).toBeLessThan(
+        text.indexOf("Payout schedule"),
+      );
+
+      await act(async () => {
+        tree.unmount();
+      });
+      jest.restoreAllMocks();
+    }
   });
 });

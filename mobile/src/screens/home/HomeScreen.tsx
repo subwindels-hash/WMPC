@@ -43,6 +43,7 @@ import type {
   ProductCategory,
 } from "../../types";
 import { AnnouncementBar } from "../../components/home/sections/announcementBar";
+import { SideBySide } from "../../components/home/sections/primitives";
 import {
   MarketplaceHeroSlider,
   SponsoredAdBanners,
@@ -304,18 +305,25 @@ export function HomeScreen() {
         }
         onSeeAll={() => navigation.navigate("Live")}
       />
-      <VendorSubscriptionCard
-        vendors={vendors}
-        onPress={() => navigation.navigate("Subscriptions")}
-        onOpenVendor={(vendor) =>
-          navigation.navigate("VendorStore", { id: vendor.id, name: vendor.name })
-        }
-      />
     </View>
+  );
+
+  const vendorSubscriptionsCard = (
+    <VendorSubscriptionCard
+      vendors={vendors}
+      onPress={() => navigation.navigate("Subscriptions")}
+      onOpenVendor={(vendor) =>
+        navigation.navigate("VendorStore", { id: vendor.id, name: vendor.name })
+      }
+      // Fills the row it shares with the announcements on tablets, so both
+      // cards end on the same line; a no-op when it stacks on phones.
+      style={{ flexGrow: 1 }}
+    />
   );
 
   const announcementsPanel = (
     <AnnouncementsCard
+      style={{ flexGrow: 1 }}
       announcements={data?.announcements ?? []}
       onOpen={(announcement) =>
         open(
@@ -390,7 +398,27 @@ export function HomeScreen() {
             </View>
           </View>
           {heroExtras}
-          {sections.enabled("announcements") ? announcementsPanel : null}
+          {/*
+            From tablet up the announcements sit beside the vendor
+            subscriptions card instead of stacked below it, so the two
+            half-height panels share one row. Phones keep them stacked — two
+            cards side by side there would squeeze both into ~180px.
+          */}
+          {sections.enabled("announcements") ? (
+            wideHero ? (
+              <SideBySide>
+                {vendorSubscriptionsCard}
+                {announcementsPanel}
+              </SideBySide>
+            ) : (
+              <>
+                {vendorSubscriptionsCard}
+                {announcementsPanel}
+              </>
+            )
+          ) : (
+            vendorSubscriptionsCard
+          )}
         </View>
       ),
     });
