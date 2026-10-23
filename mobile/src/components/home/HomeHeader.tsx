@@ -10,15 +10,21 @@ import {
   spacing,
   typography,
 } from "../../theme/tokens";
-import { BrandLockup } from "../brand/BrandLockup";
 import { SearchInput } from "../catalog/SearchInput";
+import { BrandLockup } from "../brand/BrandLockup";
 import { useAppSelector } from "../../store";
 import { selectCartCount } from "../../store/cartSlice";
 
 /**
  * Marketplace header — the mobile translation of the web
  * `MarketplaceHeader` + `MobileCategoryScroller` chrome:
- * wordmark, "Deliver to" control, notifications, cart, and the search bar.
+ * "Deliver to" control, notifications, cart, and the search bar.
+ *
+ * The lockup sits on the row's exact centre line, between "Deliver to" and the
+ * notification/cart actions. The row is three tracks — `1fr auto 1fr` — so the
+ * mark is centred by the layout itself and cannot drift when the location name
+ * or the action count changes. The side tracks shrink (and the location label
+ * truncates) before the mark can ever move off centre.
  */
 export function HomeHeader({
   onSearch,
@@ -61,8 +67,12 @@ export function HomeHeader({
             </Text>
           </View>
         </Pressable>
-        <View style={styles.brandCenter}>
-          <BrandLockup height={26} onPress={() => navigation.navigate("Home")} />
+        <View style={styles.logoSlot}>
+          <BrandLockup
+            height={22}
+            onPress={() => navigation.navigate("Home")}
+            accessibilityLabel="WINDELS Marketplace Community — go to the WMPC homepage"
+          />
         </View>
         <View style={styles.actions}>
           <Pressable
@@ -132,11 +142,13 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     minHeight: 40,
   },
+  /** Left track: shrinks (and truncates) before the centred mark can move. */
   location: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
-    maxWidth: 118,
   },
   deliverTo: {
     ...typography.micro,
@@ -144,8 +156,21 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   locationText: { ...typography.small, color: "#ffffff", fontWeight: "700" },
-  brandCenter: { flex: 1, alignItems: "center", justifyContent: "center" },
-  actions: { flexDirection: "row", alignItems: "center", gap: 2 },
+  /** Centre track: sized by the artwork, so it is the row's centre line. */
+  logoSlot: {
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  /** Right track: mirrors the left `1fr`, keeping the centre track centred. */
+  actions: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "flex-end",
+    gap: 2,
+  },
   iconButton: {
     width: 36,
     height: 36,

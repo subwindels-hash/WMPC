@@ -7,20 +7,21 @@
  * `__tests__/footerCopy.test.ts` fails when this file is stale.
  *
  * Translation coverage for the strings below:
- *   fr: 61/61
- *   es: 61/61
- *   pt: 61/61
- *   de: 61/61
- *   ar: 61/61
- *   zh: 61/61
- *   ha: 61/61
- *   yo: 61/61
- *   ig: 61/61
- *   pcm: 61/61
- *   sw: 61/61
+ *   fr: 62/62
+ *   es: 62/62
+ *   pt: 62/62
+ *   de: 62/62
+ *   ar: 62/62
+ *   zh: 62/62
+ *   ha: 62/62
+ *   yo: 62/62
+ *   ig: 62/62
+ *   pcm: 62/62
+ *   sw: 62/62
  */
 
 export const FOOTER_COPY_SOURCES = [
+  "Menu",
   "Back to top",
   "Get to Know Us",
   "Shop",
@@ -91,6 +92,7 @@ export const FOOTER_COPY: Record<
   Partial<Record<FooterCopyKey, string>>
 > = {
   fr: {
+    "Menu": "Menu",
     "Back to top": "Retour en haut",
     "Get to Know Us": "Mieux nous connaître",
     "Shop": "Boutique",
@@ -154,6 +156,7 @@ export const FOOTER_COPY: Record<
     "Proudly Powered by": "Fierement propulsé par",
   },
   es: {
+    "Menu": "Menú",
     "Back to top": "Volver arriba",
     "Get to Know Us": "Conócenos",
     "Shop": "Tienda",
@@ -217,6 +220,7 @@ export const FOOTER_COPY: Record<
     "Proudly Powered by": "Con orgullo, impulsado por",
   },
   pt: {
+    "Menu": "Menu",
     "Back to top": "Voltar ao topo",
     "Get to Know Us": "Conheça-nos",
     "Shop": "Loja",
@@ -280,6 +284,7 @@ export const FOOTER_COPY: Record<
     "Proudly Powered by": "Orgulhosamente desenvolvido por",
   },
   de: {
+    "Menu": "Menü",
     "Back to top": "Zurück zum Seitenanfang",
     "Get to Know Us": "Über uns",
     "Shop": "Shop",
@@ -343,6 +348,7 @@ export const FOOTER_COPY: Record<
     "Proudly Powered by": "Stolz betrieben von",
   },
   ar: {
+    "Menu": "القائمة",
     "Back to top": "العودة إلى الأعلى",
     "Get to Know Us": "تعرّف علينا",
     "Shop": "المتجر",
@@ -406,6 +412,7 @@ export const FOOTER_COPY: Record<
     "Proudly Powered by": "بدعم فخور من",
   },
   zh: {
+    "Menu": "菜单",
     "Back to top": "返回顶部",
     "Get to Know Us": "了解我们",
     "Shop": "商城",
@@ -469,6 +476,7 @@ export const FOOTER_COPY: Record<
     "Proudly Powered by": "由以下公司自豪提供支持",
   },
   ha: {
+    "Menu": "Menu",
     "Back to top": "Koma sama",
     "Get to Know Us": "San mu sosai",
     "Shop": "Shago",
@@ -532,6 +540,7 @@ export const FOOTER_COPY: Record<
     "Proudly Powered by": "Cikin alfahari daga",
   },
   yo: {
+    "Menu": "Àkójọ",
     "Back to top": "Padà sí òkè",
     "Get to Know Us": "Mọ̀ Nípa Wa",
     "Shop": "Ṣọ́ọ̀bù",
@@ -595,6 +604,7 @@ export const FOOTER_COPY: Record<
     "Proudly Powered by": "Ìgbéraga láti ọ̀dọ̀",
   },
   ig: {
+    "Menu": "Ndepụta",
     "Back to top": "Laghachi n’elu",
     "Get to Know Us": "Mata banyere anyị",
     "Shop": "Ụlọ ahịa",
@@ -658,6 +668,7 @@ export const FOOTER_COPY: Record<
     "Proudly Powered by": "Site n'aka",
   },
   pcm: {
+    "Menu": "Menu",
     "Back to top": "Go back top",
     "Get to Know Us": "Sabi Us Well",
     "Shop": "Shop",
@@ -721,6 +732,7 @@ export const FOOTER_COPY: Record<
     "Proudly Powered by": "Proudly powered by",
   },
   sw: {
+    "Menu": "Menyu",
     "Back to top": "Rudi juu",
     "Get to Know Us": "ifahamu Kampuni Yetu",
     "Shop": "Duka",

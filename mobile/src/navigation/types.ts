@@ -102,8 +102,12 @@ export type MainTabParamList = {
   Home: undefined;
   Categories: undefined;
   SearchTab: undefined;
+  /** WMPC AI Assistant — same screen/contract as the `Assistant` stack route. */
+  AssistantTab: undefined;
   CartTab: undefined;
   AccountTab: undefined;
+  /** Opens the menu sheet; the tab never becomes the active route. */
+  MenuTab: undefined;
 };
 
 /** Vendor workspace. */

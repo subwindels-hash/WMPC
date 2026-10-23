@@ -3,11 +3,13 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { isAuthOnlyHref } from '@/lib/navigation';
+import { useExclusiveMenu } from '@/lib/useExclusiveMenu';
 import { usePathname } from 'next/navigation';
 import MarketplaceIcon, { type MarketplaceIconName } from './MarketplaceIcon';
 import type { HomeCategory } from './types';
 import { formatNaira } from '@/lib/constants';
 import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
+import MenuHeader from '@/components/layout/MenuHeader';
 
 export function MobileCategoryScroller({ categories }: { categories: HomeCategory[] }) {
   const first = [{ id: 0, name: 'All Categories', slug: '', icon: '◈' }, ...categories];
@@ -37,6 +39,8 @@ export default function MobileBottomNavigation({ walletBalance }: { walletBalanc
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
 
+  useExclusiveMenu('marketplace-menu', menuOpen, () => setMenuOpen(false));
+
   useEffect(() => {
     if (!menuOpen) return;
     const onEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setMenuOpen(false); };
@@ -58,9 +62,10 @@ export default function MobileBottomNavigation({ walletBalance }: { walletBalanc
       <div className="fixed inset-0 z-[85] xl:hidden" role="dialog" aria-modal="true" aria-label="Marketplace menu">
         <button aria-label="Close menu" onClick={() => setMenuOpen(false)} className="absolute inset-0 h-full w-full bg-[#131A22]/60 backdrop-blur-sm" />
         <div className="absolute inset-x-0 bottom-0 max-h-[78vh] overflow-y-auto rounded-t-2xl border-t border-[#3a4553] bg-[#232F3E] pb-[calc(4.5rem+env(safe-area-inset-bottom))] text-[#DDDDDD] shadow-[0_-12px_40px_rgba(19,26,34,0.5)]">
-          <div className="sticky top-0 flex items-center justify-between border-b border-[#3a4553] bg-[#131A22] px-4 py-3 text-white">
-            <strong className="text-sm font-extrabold text-white">Menu</strong>
-            <button onClick={() => setMenuOpen(false)} aria-label="Close menu" className="flex h-8 w-8 items-center justify-center rounded-full bg-[#37475A] text-white transition-colors hover:bg-[#485769]"><MarketplaceIcon name="close" className="h-4 w-4"/></button>
+          {/* Shared header: the lockup is centred in its own layer, so the
+              title and close button cannot shift it. */}
+          <div className="sticky top-0 z-10">
+            <MenuHeader title="Menu" onClose={() => setMenuOpen(false)} />
           </div>
           <div className="grid grid-cols-3 gap-1 p-3">
             {MENU_LINKS.filter(link => isAuthenticated || !isAuthOnlyHref(link.href)).map(link => (

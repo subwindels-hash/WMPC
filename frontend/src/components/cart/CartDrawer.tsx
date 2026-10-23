@@ -5,6 +5,7 @@ import { useSelector, useDispatch } from 'react-redux';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { RootState } from '@/store';
+import { useExclusiveMenu } from '@/lib/useExclusiveMenu';
 import {
   setCartOpen,
   incrementItem,
@@ -13,6 +14,7 @@ import {
   selectCartTotal,
 } from '@/store/cartSlice';
 import Button from '@/components/ui/Button';
+import MenuHeader from '@/components/layout/MenuHeader';
 import { formatNaira } from '@/lib/constants';
 import { formatOptions, optionsKey } from '@/lib/variantOptions';
 
@@ -25,6 +27,7 @@ export default function CartDrawer() {
   const { items, open } = useSelector((state: RootState) => state.cart);
   const total = selectCartTotal(items);
   const asideRef = useRef<HTMLElement>(null);
+  useExclusiveMenu('cart', open, () => dispatch(setCartOpen(false)));
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -97,21 +100,19 @@ export default function CartDrawer() {
         tabIndex={-1}
         className="relative flex h-full max-h-[100dvh] w-full flex-col border-l border-slate-200 bg-white shadow-2xl sm:w-[38vw] sm:min-w-[26.25rem] sm:max-w-[30rem]"
       >
-        <header className="flex shrink-0 items-center justify-between border-b border-slate-200 bg-white px-4 py-3 sm:px-5">
-          <div>
-            <h2 id="cart-drawer-title" className="text-lg font-bold text-slate-900">Your cart</h2>
-            {items.length > 0 && <p className="mt-0.5 text-xs text-slate-500">{items.length} product{items.length === 1 ? '' : 's'}</p>}
-          </div>
-          <button
-            ref={closeButtonRef}
-            type="button"
-            onClick={() => dispatch(setCartOpen(false))}
-            className="flex h-11 w-11 items-center justify-center rounded-full text-xl text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700"
-            aria-label="Close cart"
-          >
-            ✕
-          </button>
-        </header>
+        {/* The same header as every other menu — lockup centred in the middle
+            grid track, close control in the right one — so the drawer's title
+            and its X can never shift the mark off the centre line. The h2 stays
+            for the dialog's accessible name. */}
+        <h2 id="cart-drawer-title" className="sr-only">Your cart</h2>
+        <MenuHeader
+          title="Your cart"
+          subtitle={items.length ? `${items.length} product${items.length === 1 ? '' : 's'}` : undefined}
+          onClose={() => dispatch(setCartOpen(false))}
+          closeLabel="Close cart"
+          tone="light"
+          closeRef={closeButtonRef}
+        />
 
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-3 sm:px-5" aria-label="Cart items">
           {items.length === 0 ? (

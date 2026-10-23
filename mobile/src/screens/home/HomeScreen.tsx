@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef } from "react";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   ScrollView,
@@ -11,6 +11,7 @@ import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { Ionicons } from "@expo/vector-icons";
 import { HomeHeader } from "../../components/home/HomeHeader";
+import { VoiceSearchSheet } from "../../components/catalog/VoiceSearchSheet";
 import { CategoryStrip } from "../../components/catalog/CategoryStrip";
 import { RefreshScrollView } from "../../components/ui/Layout";
 import { ProductSkeletonRow } from "../../components/ui/Loading";
@@ -43,9 +44,11 @@ import type {
   ProductCategory,
 } from "../../types";
 import { AnnouncementBar } from "../../components/home/sections/announcementBar";
+import { SideBySide } from "../../components/home/sections/primitives";
 import {
   MarketplaceHeroSlider,
   SponsoredAdBanners,
+  heroLayout,
   heroSlides,
 } from "../../components/home/sections/hero";
 import {
@@ -103,15 +106,29 @@ export function HomeScreen() {
   const isAuthenticated = useAppSelector((state) => state.auth.isAuthenticated);
   const currency = useAppSelector((state) => state.prefs.currency);
   const { width: windowWidth } = useWindowDimensions();
-  const wideHero = windowWidth >= 768;
-  const adColumnWidth = Math.min(
-    360,
-    Math.max(280, Math.round(windowWidth * 0.28)),
-  );
-  const contentWidth = windowWidth - spacing.md * 2;
-  const heroWidth = wideHero
-    ? contentWidth - adColumnWidth - spacing.md
-    : contentWidth;
+  /**
+   * The hero row's own width, measured after layout.
+   *
+   * `useWindowDimensions` reports the window, which on web includes the
+   * scrollbar and can be wider than the element the hero renders into. Sizing
+   * the ad column from the window then left it wider than the space it had, so
+   * it pushed past the right edge on tablets. Measuring the row instead makes
+   * the columns add up to the space that actually exists.
+   */
+  const [heroRowWidth, setHeroRowWidth] = useState<number | null>(null);
+  // Dictation is a sheet over the current page: the shopper speaks, then lands
+  // on Search already filled in. Nothing is submitted until a final transcript
+  // arrives, so cancelling leaves the page untouched.
+  const [voiceOpen, setVoiceOpen] = useState(false);
+  const locale = useAppSelector((state) => state.prefs.locale);
+  // One source of truth for the hero's responsive maths (breakpoint, widths,
+  // phone-scaled slider height) — see `heroLayout` in sections/hero.
+  const {
+    wide: wideHero,
+    adColumnWidth,
+    sliderHeight,
+    sliderWidth,
+  } = heroLayout(windowWidth, heroRowWidth ?? undefined);
 
   const { data, loading, refreshing, error, refresh, reload } =
     useAsync<HomeData>(async () => {
@@ -294,18 +311,25 @@ export function HomeScreen() {
         }
         onSeeAll={() => navigation.navigate("Live")}
       />
-      <VendorSubscriptionCard
-        vendors={vendors}
-        onPress={() => navigation.navigate("Subscriptions")}
-        onOpenVendor={(vendor) =>
-          navigation.navigate("VendorStore", { id: vendor.id, name: vendor.name })
-        }
-      />
     </View>
+  );
+
+  const vendorSubscriptionsCard = (
+    <VendorSubscriptionCard
+      vendors={vendors}
+      onPress={() => navigation.navigate("Subscriptions")}
+      onOpenVendor={(vendor) =>
+        navigation.navigate("VendorStore", { id: vendor.id, name: vendor.name })
+      }
+      // Fills the row it shares with the announcements on tablets, so both
+      // cards end on the same line; a no-op when it stacks on phones.
+      style={{ flexGrow: 1 }}
+    />
   );
 
   const announcementsPanel = (
     <AnnouncementsCard
+      style={{ flexGrow: 1 }}
       announcements={data?.announcements ?? []}
       onOpen={(announcement) =>
         open(
@@ -324,23 +348,55 @@ export function HomeScreen() {
       order: sections.order("hero", 10),
       node: (
         <View style={{ gap: spacing.md }}>
-          {/* Web: one column on phones; from 768px the two ad banners sit in a
-              280–360px column beside the slider, exactly like `MarketplaceHero`. */}
+          {/* Phones: the slider first at full content width, then the two
+              sponsored banners stacked underneath it. From 768px the banners
+              sit in a 280–360px column beside the slider, exactly like the web
+              `MarketplaceHero` — the tablet/desktop arrangement is untouched. */}
           <View
+            onLayout={(event) => {
+              const next = Math.round(event.nativeEvent.layout.width);
+              setHeroRowWidth((current) => (current === next ? current : next));
+            }}
             style={{
               flexDirection: wideHero ? "row" : "column",
               gap: spacing.md,
               alignItems: "stretch",
+              // The row can never push past its parent: children may shrink.
+              width: "100%",
+              minWidth: 0,
             }}
           >
-            <View style={{ flex: 1, minWidth: 0 }}>
+            <View
+              style={
+                wideHero
+                  ? { flex: 1, minWidth: 0 }
+                  : { width: "100%", minWidth: 0 }
+              }
+            >
               <MarketplaceHeroSlider
                 slides={slides}
                 onPressCta={open}
-                width={heroWidth}
+                width={sliderWidth}
+                height={sliderHeight}
               />
             </View>
-            <View style={wideHero ? { width: adColumnWidth } : undefined}>
+            <View
+              style={
+                wideHero
+                  ? {
+                      // Basis (not a hard width) plus `flexShrink` lets the
+                      // column give way instead of overflowing when the row is
+                      // narrower than the maths assumed.
+                      flexBasis: adColumnWidth,
+                      flexGrow: 0,
+                      flexShrink: 1,
+                      width: adColumnWidth,
+                      maxWidth: adColumnWidth,
+                      minWidth: 0,
+                    }
+                  : { width: "100%", minWidth: 0 }
+              }
+            >
               <SponsoredAdBanners
                 onOpen={open}
                 layout={wideHero ? "column" : "auto"}
@@ -348,7 +404,27 @@ export function HomeScreen() {
             </View>
           </View>
           {heroExtras}
-          {sections.enabled("announcements") ? announcementsPanel : null}
+          {/*
+            From tablet up the announcements sit beside the vendor
+            subscriptions card instead of stacked below it, so the two
+            half-height panels share one row. Phones keep them stacked — two
+            cards side by side there would squeeze both into ~180px.
+          */}
+          {sections.enabled("announcements") ? (
+            wideHero ? (
+              <SideBySide>
+                {vendorSubscriptionsCard}
+                {announcementsPanel}
+              </SideBySide>
+            ) : (
+              <>
+                {vendorSubscriptionsCard}
+                {announcementsPanel}
+              </>
+            )
+          ) : (
+            vendorSubscriptionsCard
+          )}
         </View>
       ),
     });
@@ -592,7 +668,14 @@ export function HomeScreen() {
         }
         onCategorySearch={() => navigation.navigate("Categories")}
         onImageSearch={() => navigation.navigate("Search", { mode: "image" })}
-        onVoiceSearch={() => navigation.navigate("Search")}
+        onVoiceSearch={() => setVoiceOpen(true)}
+      />
+
+      <VoiceSearchSheet
+        visible={voiceOpen}
+        onClose={() => setVoiceOpen(false)}
+        locale={locale}
+        onResult={(text) => navigation.navigate("Search", { initialQuery: text })}
       />
 
       <AnnouncementBar
@@ -624,6 +707,7 @@ export function HomeScreen() {
           ))}
 
           <HomeFooter
+            flush
             onOpen={open}
             onBackToTop={() =>
               scrollRef.current?.scrollTo({ y: 0, animated: true })
@@ -651,7 +735,9 @@ export function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  scrollBody: { paddingBottom: 110 },
+  // No trailing padding: the footer is the last block and must meet the icon
+  // bar flush (its own legal band supplies the bottom breathing room).
+  scrollBody: { paddingBottom: 0 },
   stack: { gap: spacing.md, paddingHorizontal: spacing.md, paddingTop: spacing.md },
   heroSkeleton: {
     height: 312,

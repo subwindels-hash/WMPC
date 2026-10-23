@@ -29,7 +29,6 @@ import { tenantMiddleware } from './middleware/tenant.middleware.js';
 import { databaseContextMiddleware } from './middleware/databaseContext.middleware.js';
 import { getStorageDir, serveUpload } from './middleware/upload.middleware.js';
 import { initSocketServer } from './socket/index.js';
-import { startRealtimeDispatcher } from './realtime/index.js';
 import { startWorkers } from './queue/queue.js';
 
 const app = express();
@@ -139,10 +138,11 @@ if (env.NODE_ENV !== 'test' && env.PROCESS_ROLE === 'all') {
 }
 
 // ---- Real-time platform sync dispatcher (outbox → sockets) ----
+// The dispatcher is started by initSocketServer() above (see
+// src/socket/realtimeOutbox.ts). It used to also be invoked here through a
+// `./realtime/index.js` module that does not exist in this repository, which
+// made `node src/index.ts` fail at import time before the API ever listened.
 // Push is an optimisation: clients also converge through GET /realtime/events.
-if (env.NODE_ENV !== 'test') {
-  startRealtimeDispatcher();
-}
 
 // ---- Platform Feature Control System — sync registry, run schedule materializer ----
 if (env.NODE_ENV !== 'test') {

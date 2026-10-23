@@ -36,7 +36,13 @@ import type { RootStackParamList } from "../../navigation/types";
  * when the assistant is unavailable the screen hands the query to Search.
  */
 
-type Props = NativeStackScreenProps<RootStackParamList, "Assistant">;
+type Props = NativeStackScreenProps<RootStackParamList, "Assistant"> & {
+  /**
+   * True when the screen is the root of a bottom tab instead of a pushed stack
+   * screen: there is nothing to go back to, so no back arrow is rendered.
+   */
+  embedded?: boolean;
+};
 
 type Message =
   | { id: string; role: "user"; text: string }
@@ -67,7 +73,7 @@ function itemSubtitle(row: Record<string, unknown>): string {
     .join(" · ");
 }
 
-export function AssistantScreen({ navigation, route }: Props) {
+export function AssistantScreen({ navigation, route, embedded = false }: Props) {
   const toast = useToast();
   const [input, setInput] = useState(route.params?.initialQuery ?? "");
   const [messages, setMessages] = useState<Message[]>([]);
@@ -274,7 +280,9 @@ export function AssistantScreen({ navigation, route }: Props) {
     <Screen edges={false}>
       <AppHeader
         title="WMPC assistant"
-        onBack={navigation.canGoBack() ? () => navigation.goBack() : undefined}
+        onBack={
+          !embedded && navigation.canGoBack() ? () => navigation.goBack() : undefined
+        }
       />
       <ScrollView
         ref={scrollRef}

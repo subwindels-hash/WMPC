@@ -11,16 +11,26 @@ export function ScreenFooter({
   navigation,
   onBackToTop,
   style,
+  flush,
 }: {
   navigation: Parameters<typeof openPath>[0];
   onBackToTop?: () => void;
   style?: object;
+  /** Sit flush against the icon bar below (see MobileFooter). */
+  flush?: boolean;
 }) {
   const onOpen = useCallback(
     (path: string) => openPath(navigation, path),
     [navigation],
   );
-  return <MobileFooter onOpen={onOpen} onBackToTop={onBackToTop} style={style} />;
+  return (
+    <MobileFooter
+      onOpen={onOpen}
+      onBackToTop={onBackToTop}
+      style={style}
+      flush={flush}
+    />
+  );
 }
 
 export default ScreenFooter;

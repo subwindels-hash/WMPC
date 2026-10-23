@@ -8,6 +8,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import type { RootState } from '@/store';
 import { selectCartCount, setCartOpen } from '@/store/cartSlice';
 import MarketplaceIcon, { type MarketplaceIconName } from '@/components/marketplace-home/MarketplaceIcon';
+import MenuHeader from '@/components/layout/MenuHeader';
 import type { HomeCategory } from '@/components/marketplace-home/types';
 import { SourcingBrand } from './SourcingHeader';
 
@@ -39,17 +40,10 @@ function MenuSheet({ onClose }: { onClose: () => void }) {
     <div className="fixed inset-0 z-[88] lg:hidden" role="dialog" aria-modal="true" aria-label="Marketplace menu">
       <button aria-label="Close menu" onClick={onClose} className="absolute inset-0 h-full w-full bg-[#131A22]/60 backdrop-blur-sm" />
       <div className="absolute inset-y-0 left-0 w-[86vw] max-w-sm overflow-y-auto border-r border-[#3a4553] bg-[#232F3E] pb-10 text-[#DDDDDD] shadow-2xl">
-        <div className="flex items-center justify-between border-b border-[#3a4553] bg-[#131A22] px-4 py-3 text-white">
-          <SourcingBrand />
-          <button onClick={onClose} aria-label="Close menu" className="flex h-9 w-9 items-center justify-center rounded-full bg-[#37475A] text-white transition-colors hover:bg-[#485769]"><MarketplaceIcon name="close" className="h-4 w-4" /></button>
-        </div>
-        <div className="grid grid-cols-2 gap-1 p-3">
-          {MENU_LINKS.filter(link => isAuthenticated || !isAuthOnlyHref(link.href)).map(link => (
-            <Link key={link.label} href={link.href} onClick={onClose} className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-[#DDDDDD] transition hover:bg-[#37475A] hover:text-white">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#37475A] text-white"><MarketplaceIcon name={link.icon} className="h-4 w-4" /></span>
-              <span className="min-w-0 truncate">{link.label}</span>
-            </Link>
-          ))}
+        <div className="sticky top-0 z-10">
+          <MenuHeader title="Menu" onClose={onClose}
+            brand={<SourcingBrand />}
+          />
         </div>
         <Link href="/live" onClick={onClose} className="mx-3 mt-2 flex items-center justify-center gap-2 rounded-xl border border-[#848688] bg-[#37475A] px-4 py-3 text-xs font-extrabold text-white transition-colors hover:bg-[#485769]">
           <span className="h-2 w-2 animate-pulse rounded-full bg-rose-400" />LIVE SHOPPING

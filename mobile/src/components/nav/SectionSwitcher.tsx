@@ -9,6 +9,7 @@ import {
   typography,
 } from "../../theme/tokens";
 import { BottomSheet } from "../ui/Sheet";
+import { BrandLockup } from "../brand/BrandLockup";
 import type { WorkspaceSection } from "./WorkspaceHeader";
 
 /** Full section list as a sheet (mobile replacement for the desktop sidebar). */
@@ -28,6 +29,7 @@ export function SectionSwitcher({
       visible={visible}
       onClose={onClose}
       title={title}
+      logo={<BrandLockup height={24} />}
       maxHeight="80%"
     >
       <View style={styles.grid}>

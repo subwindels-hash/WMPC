@@ -1,6 +1,6 @@
 import React from "react";
 import TestRenderer, { act } from "react-test-renderer";
-import { AccessibilityInfo, Animated } from "react-native";
+import { AccessibilityInfo, Animated, StyleSheet } from "react-native";
 import { Loading } from "../src/components/ui/Loading";
 
 jest.mock("react-native/Libraries/Animated/NativeAnimatedHelper");
@@ -40,6 +40,41 @@ describe("WMPC mobile branded loading", () => {
     });
 
     expect(textContent(tree!.toJSON())).toEqual(expect.arrayContaining(["WMPC", "WINDELS Marketplace Community"]));
+    await act(async () => tree!.unmount());
+  });
+
+  it("draws the website's silver-to-champagne ring, not a plain border", async () => {
+    let tree: TestRenderer.ReactTestRenderer | undefined;
+    await act(async () => {
+      tree = TestRenderer.create(<Loading fullScreen label="Preparing your marketplace…" tagline />);
+    });
+
+    // The rotating sweep and its light inner disc, taken from
+    // `frontend/src/app/globals.css` (.wmpc-loader__spinner).
+    const sweeps = tree!.root.findAll(
+      (node) =>
+        typeof node.type !== "string" &&
+        Array.isArray(node.props?.colors) &&
+        node.props.colors.includes("#C6A15B"),
+    );
+    expect(sweeps).toHaveLength(1);
+    expect(sweeps[0].props.colors[0]).toBe("#A8B0BA");
+    expect(sweeps[0].props.colors).toContain("#E2CD97");
+    expect(sweeps[0].props.colors[sweeps[0].props.colors.length - 1]).toBe("#A8B0BA");
+
+    // Hero lettering is 1.5rem on the web loader.
+    const letters = tree!.root.find(
+      (node) => typeof node.type === "string" && node.props?.children === "WMPC",
+    );
+    expect((StyleSheet.flatten(letters.props.style) as { fontSize?: number }).fontSize).toBe(24);
+
+    const rings = tree!.root.findAll(
+      (node) =>
+        typeof node.type === "string" &&
+        (StyleSheet.flatten(node.props?.style) as { width?: number } | undefined)?.width === 128,
+    );
+    expect(rings.length).toBeGreaterThan(0);
+
     await act(async () => tree!.unmount());
   });
 

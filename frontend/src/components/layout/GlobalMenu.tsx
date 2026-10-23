@@ -4,7 +4,9 @@ import { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
+import { useExclusiveMenu } from '@/lib/useExclusiveMenu';
 import { BrandLockup } from '@/components/brand/BrandLogo';
+import MenuHeader from '@/components/layout/MenuHeader';
 import { CURRENCIES, LANGUAGES, loadCurrency, loadLanguage, saveCurrency, saveLanguage } from '@/components/sourcing-home/preferences';
 import { setDisplayCurrency, setDisplayLanguage } from '@/lib/i18n';
 import { syncPlatformDomPreferences, translateText } from '@/lib/platformTranslations';
@@ -95,6 +97,7 @@ export default function GlobalMenu() {
   const panelId = useId();
   const sections = visibleSections(ALL_PAGES, isAuthenticated);
   const primaryLinks = visibleLinks(MAIN_MENU, isAuthenticated);
+  useExclusiveMenu('site-menu', open, () => setOpen(false));
   const [catalog, setCatalog] = useState<Product[] | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [currency, setCurrency] = useState('NGN');
@@ -242,19 +245,16 @@ export default function GlobalMenu() {
                 className="absolute left-0 top-full z-[90] mt-2 max-h-[78vh] w-[calc(100vw_-_1.5rem)] max-w-[1180px] overflow-y-auto rounded-2xl border border-[#3a4553] bg-[#232F3E] p-5 text-[#DDDDDD] shadow-2xl shadow-black/50 sm:w-[calc(100vw_-_2.5rem)] lg:w-[min(1180px,calc(100vw_-_4rem))]"
                 aria-label="All marketplace pages"
               >
-                <div className="-mx-5 -mt-5 mb-4 flex items-center justify-between border-b border-[#3a4553] bg-[#37475A] px-5 py-3">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-white">Site menu</p>
-                  <button
-                    type="button"
-                    onClick={() => {
+                <div className="-mx-5 -mt-5 mb-4">
+                  <MenuHeader
+                    title="Site menu"
+                    onClose={() => {
                       setOpen(false);
                       buttonRef.current?.focus();
                     }}
-                    aria-label="Close menu panel"
-                    className="flex h-7 w-7 items-center justify-center rounded-md text-sm text-white transition-colors hover:bg-[#485769] focus-visible:bg-[#485769] focus-visible:outline-none"
-                  >
-                    ✕
-                  </button>
+                    closeLabel="Close menu panel"
+                    tone="panel"
+                  />
                 </div>
 
                 <div className="grid grid-cols-2 gap-x-6 gap-y-7 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">

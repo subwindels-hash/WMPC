@@ -15,6 +15,7 @@ import { SearchInput } from "../../components/catalog/SearchInput";
 import { ProductCard } from "../../components/catalog/ProductCard";
 import { EmptyState, ErrorState } from "../../components/ui/EmptyState";
 import { useToast } from "../../components/feedback/Toast";
+import { useAppSelector } from "../../store";
 import { apiErrorMessage } from "../../api/client";
 import {
   autocomplete,
@@ -27,6 +28,7 @@ import {
 } from "../../services/catalog.service";
 import { colors, radius, spacing, typography } from "../../theme/tokens";
 import type { RootStackParamList } from "../../navigation/types";
+import { VoiceSearchSheet } from "../../components/catalog/VoiceSearchSheet";
 import type { CatalogVendorMatch, Product, ProductCategory } from "../../types";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Search">;
@@ -53,6 +55,10 @@ export function SearchScreen({ navigation, route }: Props) {
   const [vendorResults, setVendorResults] = useState<CatalogVendorMatch[]>([]);
   const [entityType, setEntityType] = useState<'all' | 'product' | 'service' | 'vendor'>('all');
   const [filterPanelOpen, setFilterPanelOpen] = useState(false);
+  // The microphone listens over this screen and drops the transcript straight
+  // into the field it belongs to — no round trip through another route.
+  const [voiceOpen, setVoiceOpen] = useState(false);
+  const locale = useAppSelector((state) => state.prefs.locale);
   const [categories, setCategories] = useState<ProductCategory[]>([]);
   const [categoryId, setCategoryId] = useState<number | undefined>();
   const [minPrice, setMinPrice] = useState('');
@@ -168,6 +174,19 @@ export function SearchScreen({ navigation, route }: Props) {
     }
   }
 
+  // Arriving with a phrase already in hand — voice search, a deep link, the
+  // header — should run that search, not leave the shopper on an empty screen
+  // with the words sitting unsubmitted in the field.
+  const seededQuery = useRef((route.params?.initialQuery ?? "").trim());
+  useEffect(() => {
+    const term = seededQuery.current;
+    if (term.length < 2) return;
+    seededQuery.current = "";
+    void runSearch(term);
+    // Runs once for the phrase this screen was opened with.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const hasSuggestions =
     suggestions.suggestions.length + suggestions.vendors.length > 0;
 
@@ -190,6 +209,7 @@ export function SearchScreen({ navigation, route }: Props) {
             setError(null);
           }}
           onImageSearch={pickImage}
+          onVoiceSearch={() => setVoiceOpen(true)}
           autoFocus={!route.params?.mode}
         />
         <View style={styles.typeFilters} accessibilityLabel="Filter search by listing type">
@@ -407,6 +427,15 @@ export function SearchScreen({ navigation, route }: Props) {
           </View>
         ) : null}
       </ScrollView>
+      <VoiceSearchSheet
+        visible={voiceOpen}
+        onClose={() => setVoiceOpen(false)}
+        locale={locale}
+        onResult={(text) => {
+          setQuery(text);
+          void runSearch(text);
+        }}
+      />
     </Screen>
   );
 }

@@ -118,7 +118,12 @@ export function CategoriesScreen({ navigation }: Props) {
           ref={scrollRef}
           refreshing={refreshing}
           onRefresh={refresh}
-          contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}
+          contentContainerStyle={{
+            padding: spacing.lg,
+            // The footer ends the scroll and must sit flush on the icon bar.
+            paddingBottom: 0,
+            gap: spacing.lg,
+          }}
         >
           <View>
             <SectionHeader title="Marketplace departments" />
@@ -209,6 +214,7 @@ export function CategoriesScreen({ navigation }: Props) {
           </View>
 
           <ScreenFooter
+            flush
             navigation={navigation}
             onBackToTop={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}
             style={{ marginHorizontal: -spacing.lg, marginTop: spacing.sm }}

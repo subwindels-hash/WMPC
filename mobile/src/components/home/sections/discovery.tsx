@@ -3,8 +3,10 @@ import {
   Image,
   Pressable,
   StyleSheet,
+  StyleProp,
   Text,
   View,
+  ViewStyle,
   useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -224,14 +226,17 @@ export function AnnouncementsCard({
   announcements,
   onOpen,
   onViewAll,
+  style,
 }: {
   announcements: HomeAnnouncement[];
   onOpen: (announcement: HomeAnnouncement) => void;
   onViewAll: () => void;
+  /** Lets a parent size the card, e.g. to share a row's height. */
+  style?: StyleProp<ViewStyle>;
 }) {
   const items = announcements.slice(0, 3);
   return (
-    <HomeCard>
+    <HomeCard style={style as ViewStyle}>
       <CardHeader
         title="Announcements"
         actionLabel="View All"
@@ -463,10 +468,13 @@ export function VendorSubscriptionCard({
   vendors,
   onPress,
   onOpenVendor,
+  style,
 }: {
   vendors: HomeVendor[];
   onPress: () => void;
   onOpenVendor: (vendor: HomeVendor) => void;
+  /** Lets a parent size the panel, e.g. to share a row's height. */
+  style?: StyleProp<ViewStyle>;
 }) {
   const top = useMemo(() => vendors.slice(0, 4), [vendors]);
   return (
@@ -474,7 +482,7 @@ export function VendorSubscriptionCard({
       colors={[...goldGradient]}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
-      style={styles.gold}
+      style={[styles.gold, style]}
     >
       <Text style={styles.goldEyebrow}>VENDOR SUBSCRIPTIONS</Text>
       <Text style={styles.goldTitle}>Support. Save. Succeed.</Text>
@@ -536,9 +544,12 @@ export function VendorSubscriptionCard({
 export function HomeFooter({
   onOpen,
   onBackToTop,
+  flush,
 }: {
   onOpen: (path: string) => void;
   onBackToTop?: () => void;
+  /** Sit flush against the icon bar below (see MobileFooter). */
+  flush?: boolean;
 }) {
   // The Amazon-style stacked footer lives in its own component so every screen
   // (home, catalogue, product, services, storefront, cart, checkout, account)
@@ -548,6 +559,7 @@ export function HomeFooter({
     <MobileFooter
       onOpen={onOpen}
       onBackToTop={onBackToTop}
+      flush={flush}
       style={{ marginHorizontal: -spacing.md }}
     />
   );

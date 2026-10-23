@@ -9,6 +9,7 @@ import {
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Linking from "expo-linking";
 
 import { useAppDispatch, useAppSelector } from "../store";
@@ -93,7 +94,6 @@ import { FoodScreen, FoodVendorScreen } from "../screens/content/FoodScreens";
 import { AccessDeniedScreen } from "../screens/system/AccessDeniedScreen";
 import { infoPageFor } from "./linkRouter";
 import { rootNavigationRef } from "./navigationRef";
-import { GlobalAiAssistant } from "../ai/GlobalAiAssistant";
 import { Loading } from "../components/ui/Loading";
 
 import {
@@ -126,7 +126,8 @@ import {
   AdminUsersScreen,
 } from "../screens/admin/AdminScreens";
 
-import { colors, typography } from "../theme/tokens";
+import { MenuSheet } from "../components/nav/MenuSheet";
+import { colors } from "../theme/tokens";
 import type {
   AdminStackParamList,
   DeliveryStackParamList,
@@ -248,7 +249,38 @@ function WorkspaceTabIcon({ color, size }: { color: string; size: number }) {
   return <Ionicons name={icon} size={size} color={color} />;
 }
 
+/**
+ * The assistant lives at the tab root, so it is mounted from the tab navigator
+ * but keeps the exact stack screen (same `/ai/assistant/turn` contract). The
+ * `embedded` flag hides the header back arrow, which only makes sense when the
+ * screen is pushed on the root stack.
+ */
+function AssistantTabScreen() {
+  const navigation = useNavigation<any>();
+  return (
+    <AssistantScreen
+      navigation={navigation}
+      route={{ key: "AssistantTab", name: "Assistant" } as never}
+      embedded
+    />
+  );
+}
+
+/**
+ * The menu tab never mounts: its press is intercepted (see `listeners` below) to
+ * open the sheet instead of navigating, so there is no empty route to render or
+ * to land on from the back button.
+ */
+function MenuTabScreen() {
+  return null;
+}
+
 function MainTabs() {
+  // The icon bar owns the home-indicator inset so the footer can sit flush on
+  // top of it: bar height = icon area + inset, and the inset is padded inside
+  // the bar rather than left as empty screen space below it.
+  const insets = useSafeAreaInsets();
+  const [menuOpen, setMenuOpen] = useState(false);
   const role = useAppSelector((s) => s.auth.user?.roleName);
   const cartCount = useAppSelector((s) => selectCartCount(s.cart.items));
   const isVendor = role === "VENDOR";
@@ -258,31 +290,41 @@ function MainTabs() {
   const staff = isVendor || isDelivery || isAdmin;
 
   return (
+    <>
     <Tab.Navigator
       key={role ?? "guest"}
       screenOptions={({ route }) => ({
         headerShown: false,
         tabBarActiveTintColor: colors.primary[700],
         tabBarInactiveTintColor: colors.text.muted,
+        // Icon-only bar: no text labels, so the icons get the full 56px of the
+        // bar and sit optically centred. Screen titles are still set per tab
+        // (they drive the accessibility label and stack headers); they are just
+        // not rendered here.
+        tabBarShowLabel: false,
         tabBarStyle: {
-          height: 62,
-          paddingTop: 6,
-          paddingBottom: 8,
+          height: 58 + insets.bottom,
+          paddingTop: 0,
+          paddingBottom: insets.bottom,
           borderTopColor: colors.border,
           backgroundColor: colors.surface,
         },
-        tabBarLabelStyle: {
-          ...typography.micro,
-          letterSpacing: 0,
-          fontWeight: "700",
+        tabBarIconStyle: {
+          flex: 1,
+          alignItems: "center",
+          justifyContent: "center",
         },
         tabBarIcon: ({ color, size, focused }) => {
           if (route.name === "WorkspaceTab")
             return <WorkspaceTabIcon color={color} size={size} />;
+          // One glyph per tab; the assistant uses the platform's AI star
+          // (`sparkles`), never a portrait — it is an AI capability, not a person.
           const map: Record<string, keyof typeof Ionicons.glyphMap> = {
             Home: focused ? "home" : "home-outline",
             Categories: focused ? "grid" : "grid-outline",
             SearchTab: focused ? "search" : "search-outline",
+            AssistantTab: focused ? "sparkles" : "sparkles-outline",
+            MenuTab: menuOpen ? "menu" : "menu-outline",
             CartTab: focused ? "cart" : "cart-outline",
             AccountTab: focused ? "person" : "person-outline",
           };
@@ -329,6 +371,14 @@ function MainTabs() {
         />
       ) : null}
       <Tab.Screen
+        name="AssistantTab"
+        component={AssistantTabScreen}
+        options={{
+          title: "Assistant",
+          tabBarAccessibilityLabel: "WMPC AI Assistant",
+        }}
+      />
+      <Tab.Screen
         name="CartTab"
         component={CartScreen as unknown as React.ComponentType<{}>}
         options={{
@@ -346,7 +396,24 @@ function MainTabs() {
         component={AccountScreen as unknown as React.ComponentType<{}>}
         options={{ title: "Account" }}
       />
+      <Tab.Screen
+        name="MenuTab"
+        component={MenuTabScreen}
+        options={{
+          title: "Menu",
+          tabBarAccessibilityLabel: "Menu",
+        }}
+        listeners={{
+          // Intercept: open the sheet, stay on the current tab.
+          tabPress: (event) => {
+            event.preventDefault();
+            setMenuOpen(true);
+          },
+        }}
+      />
     </Tab.Navigator>
+    <MenuSheet visible={menuOpen} onClose={() => setMenuOpen(false)} />
+    </>
   );
 }
 
@@ -602,7 +669,6 @@ export function RootNavigator() {
         <RootStack.Screen name="AdminWorkspace" component={AdminNavigator} />
         <RootStack.Screen name="AccessDenied" component={AccessDeniedScreen} />
       </RootStack.Navigator>
-      <GlobalAiAssistant />
     </NavigationContainer>
   );
 }

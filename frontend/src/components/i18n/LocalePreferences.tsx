@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import MenuHeader from '@/components/layout/MenuHeader';
+import { useExclusiveMenu } from '@/lib/useExclusiveMenu';
 import {
   CURRENCIES,
   LANGUAGES,
@@ -69,6 +71,8 @@ export default function LocalePreferences() {
     };
   }, [open]);
 
+  useExclusiveMenu('locale-preferences', open, () => setOpen(false));
+
   const languageLabel = LANGUAGES.find((item) => item.code === language)?.label ?? 'English';
   const currencySymbol = CURRENCY_SYMBOLS[currency] ?? '';
 
@@ -95,8 +99,18 @@ export default function LocalePreferences() {
           role="dialog"
           data-testid="locale-preferences-panel"
           aria-label={translateText('Language and currency', language)}
-          className="absolute bottom-full left-0 mb-2 w-64 rtl:left-auto rtl:right-0 rounded-xl border border-slate-200 bg-white p-3 text-slate-800 shadow-2xl"
+          className="absolute bottom-full left-0 mb-2 w-64 overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-800 shadow-2xl rtl:left-auto rtl:right-0"
         >
+          {/* Same header as every other menu: the lockup centred in the middle
+              grid track and a close control in the right track. The label is
+              the panel's own name, so a long translation truncates inside its
+              track instead of moving the mark. */}
+          <MenuHeader
+            onClose={() => setOpen(false)}
+            closeLabel={`${translateText('Close', language)} — ${translateText('Language and currency', language)}`}
+            tone="light"
+          />
+          <div className="p-3">
           <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500">
             {translateText('Language', language)}
             <select
@@ -151,6 +165,7 @@ export default function LocalePreferences() {
               {translateText('Detected from your device', language)}
             </p>
           )}
+          </div>
         </div>
       )}
     </div>

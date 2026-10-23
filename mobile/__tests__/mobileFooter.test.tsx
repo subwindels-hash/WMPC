@@ -1,5 +1,6 @@
 import React from "react";
 import TestRenderer, { act } from "react-test-renderer";
+import { StyleSheet } from "react-native";
 import { Provider } from "react-redux";
 import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
@@ -9,9 +10,10 @@ import { setCurrency, setLocale } from "../src/store/prefsSlice";
 import { setUser } from "../src/store/authSlice";
 import {
   MobileFooter,
-  FOOTER_GROUPS,
-  FOOTER_LEGAL_LINKS,
+  footerBottomSpace,
+  localeSelectorLayout,
 } from "../src/components/footer/MobileFooter";
+import { MENU_GROUPS } from "../src/lib/menuGroups";
 import { ScreenFooter } from "../src/components/footer/ScreenFooter";
 import { openPath, infoPageFor } from "../src/navigation/linkRouter";
 import { SUPPORTED_LANGUAGES, languageFor, translate } from "../src/lib/i18n";
@@ -82,13 +84,6 @@ const CUSTOMER = {
   email: "ada@windels.test",
   roleName: "CUSTOMER",
 };
-const VENDOR = {
-  id: 3,
-  firstName: "Vera",
-  lastName: "Store",
-  email: "vendor@windels.test",
-  roleName: "VENDOR",
-};
 
 beforeEach(() => {
   act(() => {
@@ -99,44 +94,114 @@ beforeEach(() => {
 });
 
 describe("mobile footer — Amazon-style structure", () => {
-  it("renders back-to-top, stacked groups, locale band, legal and branding", async () => {
+  it("renders back-to-top, the locale row and the credit block — and no link groups", async () => {
     const { tree } = await renderFooter();
     const body = texts(tree);
 
     expect(body).toContain("Back to top");
-    for (const group of FOOTER_GROUPS) {
-      expect(body).toContain(group.key);
+
+    // The five link groups were removed from the footer by product decision;
+    // their destinations now live in the bottom-bar Menu sheet.
+    for (const group of MENU_GROUPS) {
+      expect(body).not.toContain(group.key);
+      for (const link of group.links) {
+        expect(body).not.toContain(link.key);
+      }
     }
-    for (const label of [
-      "My Account",
-      "My orders",
-      "Wishlist",
-      "Shopping cart",
-      "Customer care",
-      "Help Center",
-      "Returns & refunds",
-      "Track order",
-      "All Categories",
-      "Shop all products",
-      "Professional services",
-      "Vendor Stores",
-      "Become a Seller",
-      "Sell on WMPC",
-      "About WMPC",
-      "Contact us",
-      "Privacy policy",
-      "Terms of service",
-      "Shipping & delivery",
-      "Payment information",
-      "Affiliate programme",
-      "Language",
-      "Currency",
-    ]) {
+    // What the footer still renders: the trust band and the locale controls.
+    for (const label of ["Secure Payments", "Verified vendors", "Easy returns"]) {
       expect(body).toContain(label);
     }
 
-    expect(body).toContain("Proudly Powered by WIL.®");
-    expect(body).toContain(`© ${new Date().getFullYear()} WINDELS GROUP`);
+    // The legal row stays out of the footer by product decision.
+    for (const removed of [
+      "Terms of service",
+      "Privacy policy",
+      "Payment information",
+      "Shipping & delivery",
+      "Marketplace policies",
+      "Accessibility",
+      "WINDELS GROUP & COMPANY",
+    ]) {
+      expect(body).not.toContain(removed);
+    }
+
+    // The footer closes on the credit block instead of the lockup:
+    //   © 2026 WINDELS MarketPlace Community (WMPC)
+    //   Proudly Powered by WINDELS GROUP ®
+    expect(body).toContain("© 2026 WINDELS MarketPlace Community (WMPC)");
+    expect(body).toContain("Proudly Powered by");
+    expect(body).toContain("WINDELS GROUP ®");
+    // The superseded wording is gone, so old copy cannot linger.
+    expect(body).not.toContain("WIL.®");
+    expect(body).not.toContain("WINDELS GROUP.");
+
+    // The trust band and the credit block sit centred, not on the left edge:
+    // walk up from each label to the nearest row that claims centre alignment.
+    const styleOf = (node: Pressable) => JSON.stringify(node.props?.style ?? {});
+    const centredRowFor = (label: string) => {
+      const leaf = tree.root.findAll(
+        (node) => typeof node.type === "string" && node.props?.children === label,
+      )[0];
+      expect(leaf).toBeDefined();
+      let parent = leaf.parent;
+      while (parent) {
+        if (styleOf(parent).includes('"justifyContent":"center"')) return true;
+        parent = parent.parent;
+      }
+      return false;
+    };
+
+    // Trust head, payment marks and badges are all centred rows.
+    for (const label of ["Secure Payments", "VISA", "Verified vendors"]) {
+      expect(centredRowFor(label)).toBe(true);
+    }
+
+    // Both credit lines are centre-aligned text.
+    for (const lead of ["© 2026", "Proudly Powered by"]) {
+      const line = tree.root.findAll(
+        (node) =>
+          typeof node.type === "string" &&
+          styleOf(node).includes('"textAlign":"center"') &&
+          node.children.some((child) => typeof child === "string" && child.includes(lead)),
+      );
+      expect(line.length).toBeGreaterThan(0);
+    }
+
+    // The lockup moved to the Menu sheet, so no tappable wordmark is left here.
+    expect(
+      tree.root.findAll(
+        (node) =>
+          typeof node.props?.accessibilityLabel === "string" &&
+          node.props.accessibilityLabel.includes("go to the WMPC homepage"),
+      ),
+    ).toHaveLength(0);
+    act(() => tree.unmount());
+  });
+
+  it("stretches edge to edge instead of fixing its own width", async () => {
+    const { tree } = await renderFooter();
+    const root = tree.root.find(
+      (node) =>
+        typeof node.type === "string" &&
+        node.props?.accessibilityLabel === "WMPC footer",
+    );
+
+    // Every screen cancels its horizontal padding with negative margins so the
+    // footer reaches both edges. A fixed width resolves against the *padded*
+    // box, so it fell short on the right by twice that padding (32px at
+    // spacing.lg, the reported white gap). Stretching sizes the band to the row
+    // after margins, so it spans the viewport exactly.
+    const style = StyleSheet.flatten(root.props.style) as {
+      width?: unknown;
+      alignSelf?: unknown;
+    };
+    expect(style.width).toBeUndefined();
+    expect(style.alignSelf).toBe("stretch");
+
+    // The band's own background covers every section of the footer.
+    expect(StyleSheet.flatten(root.props.style).backgroundColor).toBeDefined();
+
     act(() => tree.unmount());
   });
 
@@ -171,11 +236,196 @@ describe("mobile footer — Amazon-style structure", () => {
   });
 });
 
+describe("mobile footer — flush against the icon bar", () => {
+  it("leaves no space below the footer when flush", () => {
+    // Tab screens: the icon bar owns the safe-area inset, so the footer's last
+    // band must meet it exactly — any space here shows as a white gap.
+    expect(footerBottomSpace(true, 34)).toBe(0);
+    expect(footerBottomSpace(true, 0)).toBe(0);
+  });
+
+  it("keeps the device inset on stack screens that are not flush", () => {
+    expect(footerBottomSpace(false, 34)).toBe(34);
+    expect(footerBottomSpace(false, 0)).toBe(0);
+  });
+
+  it("renders the full footer in flush mode", async () => {
+    const onOpen = jest.fn();
+    let tree!: TestRenderer.ReactTestRenderer;
+    await act(async () => {
+      tree = TestRenderer.create(
+        <Provider store={store}>
+          <MobileFooter onOpen={onOpen} flush />
+        </Provider>,
+      );
+    });
+    // Flush only changes the trailing space; every band still renders.
+    const body = texts(tree);
+    expect(body).toContain("Back to top");
+    for (const group of MENU_GROUPS) expect(body).not.toContain(group.key);
+    // The credit block still ends the footer in flush mode.
+    expect(body).toContain("© 2026 WINDELS MarketPlace Community (WMPC)");
+    expect(body).toContain("WINDELS GROUP ®");
+    act(() => tree.unmount());
+  });
+});
+
+describe("mobile footer — language / currency / region row", () => {
+  // The widths named in the brief, plus the tablet reference width.
+  const WIDTHS = [320, 375, 390, 430, 768];
+
+  it("keeps three readable controls in one horizontal row at every width", () => {
+    for (const width of WIDTHS) {
+      const layout = localeSelectorLayout(width);
+
+      // Fixed chrome the text cannot claim: border-free padding, icon, chevron
+      // and the gaps around them, for all three controls, plus band and gaps.
+      const chrome =
+        3 *
+          (layout.paddingHorizontal * 2 +
+            layout.iconSize +
+            layout.chevronSize +
+            layout.controlGap * 2) +
+        layout.gap * 2 +
+        layout.bandPaddingHorizontal * 2;
+
+      // Everything left over is shared between the three labels. A conservative
+      // 0.62em per character keeps this an upper bound for the bold face.
+      const widestLabels = layout.showLanguageLabel
+        ? ["English (EN)", "$ USD", layout.showRegionDetail ? "Lagos, Nigeria" : "Nigeria"]
+        : ["EN", "$ USD", "Nigeria"];
+      const textNeed =
+        widestLabels.join("").length * layout.fontSize * 0.62;
+
+      const remaining = width - chrome;
+      expect(remaining).toBeGreaterThan(textNeed);
+      // ...and the row itself can never be wider than the viewport.
+      expect(chrome).toBeLessThan(width);
+    }
+  });
+
+  it("pins the exact layout used for the five verified viewport widths", () => {
+    // These are the numbers the responsive render was verified against; if the
+    // tiers change, the viewport screenshots must be re-checked.
+    const expected: Record<number, [number, number, number]> = {
+      // width: [height, gap, fontSize]
+      320: [48, 6, 10],
+      375: [52, 8, 11],
+      390: [52, 8, 11],
+      430: [52, 8, 11],
+      768: [64, 20, 13],
+    };
+    for (const [width, [height, gap, fontSize]] of Object.entries(expected)) {
+      const layout = localeSelectorLayout(Number(width));
+      expect(layout.height).toBe(height);
+      expect(layout.gap).toBe(gap);
+      expect(layout.fontSize).toBe(fontSize);
+      // Reference design values are 1-2px borders and a ~6px radius: the radius
+      // lives in styles; the control must stay a single-line row.
+      expect(layout.controlGap).toBeGreaterThan(0);
+    }
+  });
+
+  it("never drops a control below a 48px touch target", () => {
+    for (const width of WIDTHS) {
+      expect(localeSelectorLayout(width).height).toBeGreaterThanOrEqual(48);
+    }
+  });
+
+  it("uses the reference proportions where there is room", () => {
+    const tablet = localeSelectorLayout(768);
+    expect(tablet.height).toBe(64);
+    expect(tablet.gap).toBe(20);
+
+    // Phones shrink gap, padding and type proportionally.
+    const phone = localeSelectorLayout(390);
+    expect(phone.height).toBeLessThan(tablet.height);
+    expect(phone.gap).toBeLessThan(tablet.gap);
+    expect(phone.fontSize).toBeLessThan(tablet.fontSize);
+  });
+
+  it("shortens labels instead of clipping as the viewport narrows", () => {
+    // Tablet keeps the full reference wording, including "city, country".
+    expect(localeSelectorLayout(768).showLanguageLabel).toBe(true);
+    expect(localeSelectorLayout(768).showRegionDetail).toBe(true);
+
+    // Phones keep the full language label but cap the region at the country:
+    // "Lagos, Nigeria" beside the other two needs ~490px to stay unellipsised.
+    for (const width of [375, 390, 430]) {
+      expect(localeSelectorLayout(width).showLanguageLabel).toBe(true);
+      expect(localeSelectorLayout(width).showRegionDetail).toBe(false);
+    }
+
+    // 320px devices drop to the language code so all three still read.
+    expect(localeSelectorLayout(320).showLanguageLabel).toBe(false);
+    expect(localeSelectorLayout(320).showRegionDetail).toBe(false);
+  });
+
+  it("renders exactly three selectors, each labelled for screen readers", async () => {
+    const { tree } = await renderFooter();
+    expect(byLabel(tree, /Change language/)).toBeDefined();
+    expect(byLabel(tree, /Change currency/)).toBeDefined();
+    expect(byLabel(tree, /Change region/)).toBeDefined();
+    act(() => tree.unmount());
+  });
+
+  it("shows the selected values, not static text", async () => {
+    act(() => {
+      store.dispatch(setLocale("fr-FR"));
+      store.dispatch(setCurrency("USD"));
+    });
+    const { tree } = await renderFooter();
+    expect(texts(tree)).toContain("Français (FR)");
+    expect(texts(tree)).toContain("$ USD");
+    act(() => tree.unmount());
+  });
+
+  it("opens the existing language and currency menus", async () => {
+    const { tree } = await renderFooter();
+    act(() => byLabel(tree, /Change language/)!.props.onPress());
+    expect(byLabel(tree, "Yorùbá")).toBeDefined();
+    act(() => byLabel(tree, /Change currency/)!.props.onPress());
+    expect(byLabel(tree, /US Dollar/)).toBeDefined();
+    act(() => tree.unmount());
+  });
+
+  it("sends the region control to the existing location screen", async () => {
+    const { tree, onOpen } = await renderFooter();
+    act(() => byLabel(tree, /Change region/)!.props.onPress());
+    expect(onOpen).toHaveBeenCalledWith("/location");
+    act(() => tree.unmount());
+  });
+
+  it("exposes keyboard focus on each control", async () => {
+    const { tree } = await renderFooter();
+    // Every selector is a Pressable with focus handlers, so Tab reaches it on
+    // web and the focused ring can render.
+    const focusable = tree.root.findAll(
+      (node) =>
+        typeof node.props?.onFocus === "function" &&
+        typeof node.props?.onBlur === "function",
+    );
+    expect(focusable.length).toBeGreaterThanOrEqual(3);
+    act(() => tree.unmount());
+  });
+});
+
 describe("mobile footer — no dead links", () => {
   it("routes every row to a real screen, never the unknown-path fallback", () => {
+    // The footer's legal row is gone, but those destinations are still shipped
+    // (account menu / Help Center), so their routes must stay resolvable.
+    const legalPaths = [
+      "/terms",
+      "/privacy",
+      "/payment-information",
+      "/shipping",
+      "/returns",
+      "/policies",
+      "/accessibility",
+    ];
     const paths = [
-      ...FOOTER_GROUPS.flatMap((group) => group.links.map((link) => link.path)),
-      ...FOOTER_LEGAL_LINKS.map((link) => link.path),
+      ...MENU_GROUPS.flatMap((group) => group.links.map((link) => link.path)),
+      ...legalPaths,
       "/location",
     ];
 
@@ -261,41 +511,14 @@ describe("mobile footer — account state and roles", () => {
     act(() => tree.unmount());
   });
 
-  it("sends a guest tapping an account row to sign-in", async () => {
+  // Row-level behaviour (guest -> sign-in, signed-in -> real page, vendor-only
+  // dashboard) moved with the rows: it is covered in __tests__/menuSheet.test.tsx.
+  it("routes its remaining controls through the app router", async () => {
     const { tree, onOpen } = await renderFooter();
-    act(() => byLabel(tree, "My orders")!.props.onPress());
-    expect(onOpen).toHaveBeenCalledWith("/login");
+    // The locale row is the only outbound navigation left in the footer.
+    act(() => byLabel(tree, /Change region/)!.props.onPress());
+    expect(onOpen).toHaveBeenCalledWith("/location");
     act(() => tree.unmount());
-  });
-
-  it("opens the real page for a signed-in customer", async () => {
-    act(() => {
-      store.dispatch(setUser(CUSTOMER as never));
-    });
-    const { tree, onOpen } = await renderFooter();
-    act(() => byLabel(tree, "My orders")!.props.onPress());
-    expect(onOpen).toHaveBeenCalledWith("/orders");
-    act(() => tree.unmount());
-  });
-
-  it("keeps the guest-available rows working without an account", async () => {
-    const { tree, onOpen } = await renderFooter();
-    act(() => byLabel(tree, "Shopping cart")!.props.onPress());
-    expect(onOpen).toHaveBeenCalledWith("/cart");
-    act(() => tree.unmount());
-  });
-
-  it("only offers the vendor dashboard to vendors", async () => {
-    const customer = await renderFooter();
-    expect(texts(customer.tree)).not.toContain("Dashboard");
-    act(() => customer.tree.unmount());
-
-    act(() => {
-      store.dispatch(setUser(VENDOR as never));
-    });
-    const vendor = await renderFooter();
-    expect(texts(vendor.tree)).toContain("Dashboard");
-    act(() => vendor.tree.unmount());
   });
 });
 
@@ -307,8 +530,11 @@ describe("mobile footer — language and currency", () => {
     });
     const { tree } = await renderFooter();
     const body = texts(tree);
-    expect(body).toContain("FR · Français");
+    // The language controls shows "Français (FR)" and the currency "‹symbol› USD".
+    expect(body).toContain("Français (FR)");
     expect(body).toContain("$ USD");
+    // The region control reflects the stored delivery location.
+    expect(body).toContain("Lagos, Nigeria");
     act(() => tree.unmount());
   });
 
@@ -319,8 +545,54 @@ describe("mobile footer — language and currency", () => {
     const { tree } = await renderFooter();
     const body = texts(tree);
     expect(body).toContain("Retour en haut");
-    expect(body).toContain("Fierement propulsé par");
     expect(body).not.toContain("Back to top");
+    act(() => tree.unmount());
+  });
+
+  it("closes every sheet the footer icons open from the X in its header", async () => {
+    const { tree } = await renderFooter();
+
+    for (const trigger of [/Change language/, /Change currency/]) {
+      act(() => byLabel(tree, trigger)!.props.onPress());
+
+      // The backdrop and the header chip are both close controls; the chip is
+      // the one this test insists on, so it is the last one in the tree.
+      const closes = tree.root.findAll(
+        (node) =>
+          node.props?.accessibilityLabel === "Close" &&
+          typeof node.props?.onPress === "function",
+      );
+      expect(closes.length).toBeGreaterThanOrEqual(2);
+
+      act(() => closes[closes.length - 1].props.onPress());
+      // Closed: the option rows are gone.
+      expect(byLabel(tree, "Yorùbá")).toBeUndefined();
+    }
+
+    act(() => tree.unmount());
+  });
+
+  it("centres the lockup in the header of the footer's menus", async () => {
+    const { tree } = await renderFooter();
+
+    act(() => byLabel(tree, /Change language/)!.props.onPress());
+
+    // Each footer menu carries the same centred mark in its header.
+    const layer = tree.root.findAll(
+      (node) =>
+        typeof node.type === "string" &&
+        (StyleSheet.flatten(node.props?.style) as { alignItems?: string })
+          ?.alignItems === "center" &&
+        (StyleSheet.flatten(node.props?.style) as { left?: number })?.left === 0 &&
+        (StyleSheet.flatten(node.props?.style) as { right?: number })?.right === 0,
+    );
+    expect(layer.length).toBeGreaterThan(0);
+    expect(
+      layer[0].findAll(
+        (node) => node.props?.accessibilityLabel === "WINDELS Marketplace Community",
+      ).length,
+    ).toBeGreaterThan(0);
+
     act(() => tree.unmount());
   });
 
@@ -378,13 +650,18 @@ describe("mobile footer — language and currency", () => {
     const arabic = translate("Back to top", "ar");
     expect(arabic).not.toBe("Back to top");
     expect(texts(tree)).toContain(arabic);
-    const aligned = tree.root.findAll(
-      (node) =>
-        typeof node.type === "string" &&
-        node.props?.numberOfLines === 2 &&
-        JSON.stringify(node.props?.style ?? {}).includes('"textAlign":"right"'),
-    );
-    expect(aligned.length).toBeGreaterThan(0);
+    // With the link groups gone, the locale row is what mirrors for RTL: its
+    // controls reverse so the icon/chevron edges swap sides. Pressable styles
+    // are functions, so resolve them before serialising.
+    const hasRowReverse = (node: { props?: { style?: unknown } }) => {
+      const style = node.props?.style;
+      const resolved =
+        typeof style === "function"
+          ? (style as (state: { pressed: boolean }) => unknown)({ pressed: false })
+          : style;
+      return String(JSON.stringify(resolved ?? null)).includes("row-reverse");
+    };
+    expect(tree.root.findAll(hasRowReverse).length).toBeGreaterThanOrEqual(3);
     act(() => tree.unmount());
   });
 });
@@ -414,9 +691,11 @@ describe("mobile footer — shared across screens", () => {
       tree = TestRenderer.create(<Host />);
     });
     expect(texts(tree)).toContain("Back to top");
-    const cart = byLabel(tree, "Shopping cart");
-    expect(cart).toBeDefined();
-    expect(() => act(() => cart!.props.onPress())).not.toThrow();
+    // The region control is the footer's only outbound route now; it must go
+    // through ScreenFooter's real `openPath` wiring without throwing.
+    const region = byLabel(tree, /Change region/);
+    expect(region).toBeDefined();
+    expect(() => act(() => region!.props.onPress())).not.toThrow();
     act(() => tree.unmount());
   });
 });

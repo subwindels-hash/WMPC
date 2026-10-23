@@ -14,12 +14,22 @@ import { colors, radius, spacing, typography } from "../../theme/tokens";
 const CHAMPAGNE = "#C6A15B";
 const CHAMPAGNE_HIGHLIGHT = "#E2CD97";
 const CHROME = "#232F3E";
+/**
+ * Ring geometry — copied from the website's loader (`.wmpc-loader__ring` in
+ * `frontend/src/app/globals.css`): 2rem/3.5rem/5.5rem/8rem rings, a 2–4px
+ * silver-to-champagne sweep, a white disc inset by exactly the ring width, and
+ * hero letters at 1.5rem / 0.12em.
+ */
 const DIMENSIONS = {
-  sm: { outer: 32, border: 2, fontSize: 8 },
-  md: { outer: 56, border: 3, fontSize: 11 },
-  lg: { outer: 88, border: 4, fontSize: 14 },
-  hero: { outer: 128, border: 4, fontSize: 18 },
+  sm: { outer: 32, border: 2, fontSize: 10, letterSpacing: 0.8 },
+  md: { outer: 56, border: 3, fontSize: 11, letterSpacing: 1 },
+  lg: { outer: 88, border: 4, fontSize: 14, letterSpacing: 1.2 },
+  hero: { outer: 128, border: 4, fontSize: 24, letterSpacing: 2.9 },
 } as const;
+
+/** The web sweep: #A8B0BA → #E5E7EB → #C6A15B → #E2CD97 → #C6A15B → #A8B0BA. */
+const RING_STOPS = [0, 0.2, 0.42, 0.58, 0.76, 1] as const;
+const RING_SWEEP = ["#A8B0BA", "#E5E7EB", CHAMPAGNE, CHAMPAGNE_HIGHLIGHT, CHAMPAGNE, "#A8B0BA"] as const;
 
 type LoadingSize = keyof Omit<typeof DIMENSIONS, "hero">;
 
@@ -84,7 +94,7 @@ export function Loading({
   });
   const content = (
     <View
-      style={[styles.wrap, style]}
+      style={[styles.wrap, fullScreen && styles.wrapFullScreen, style]}
       accessibilityRole="progressbar"
       accessibilityLabel={label}
       accessibilityState={{ busy: true }}
@@ -94,18 +104,28 @@ export function Loading({
         accessible={false}
         importantForAccessibility="no"
       >
+        {/* The sweep rotates as one piece; the white disc below covers its
+            middle, so only the ring is visible — the same construction the
+            website uses (conic gradient + inset disc + 0.9s linear spin). */}
         <Animated.View
           style={[
-            styles.ring,
+            styles.ringStage,
             {
               width: dimensions.outer,
               height: dimensions.outer,
               borderRadius: dimensions.outer / 2,
-              borderWidth: dimensions.border,
               transform: [{ rotate }],
             },
           ]}
-        />
+        >
+          <LinearGradient
+            colors={[...RING_SWEEP]}
+            locations={[...RING_STOPS]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={StyleSheet.absoluteFill}
+          />
+        </Animated.View>
         <LinearGradient
           colors={["#FFFFFF", "#F8FAFC", "#F1F5F9"]}
           start={{ x: 0, y: 0 }}
@@ -121,7 +141,14 @@ export function Loading({
             },
           ]}
         >
-          <Text style={[styles.letters, { fontSize: dimensions.fontSize }]}>WMPC</Text>
+          <Text
+            style={[
+              styles.letters,
+              { fontSize: dimensions.fontSize, letterSpacing: dimensions.letterSpacing },
+            ]}
+          >
+            WMPC
+          </Text>
         </LinearGradient>
       </View>
       {label ? <Text style={styles.text}>{label}</Text> : null}
@@ -233,15 +260,20 @@ const styles = StyleSheet.create({
   wrap: {
     alignItems: "center",
     justifyContent: "center",
+    // 0.75rem, 1rem when the loader owns the screen (as on the website).
     gap: spacing.md,
     padding: spacing.sm,
   },
-  ring: {
-    borderTopColor: CHAMPAGNE,
-    borderRightColor: CHAMPAGNE_HIGHLIGHT,
-    borderBottomColor: colors.silver[300],
-    borderLeftColor: colors.silver[500],
-    backgroundColor: "transparent",
+  wrapFullScreen: { gap: spacing.lg },
+  /** Positioned behind the centre disc; the gradient is clipped to the circle. */
+  ringStage: {
+    position: "absolute",
+    overflow: "hidden",
+    shadowColor: CHROME,
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.28,
+    shadowRadius: 14,
+    elevation: 4,
   },
   centre: {
     position: "absolute",
@@ -254,7 +286,6 @@ const styles = StyleSheet.create({
   letters: {
     color: CHROME,
     fontWeight: "800",
-    letterSpacing: 0.8,
   },
   text: { ...typography.body, color: colors.text.muted, textAlign: "center" },
   tagline: {

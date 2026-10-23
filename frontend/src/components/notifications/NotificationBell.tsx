@@ -3,8 +3,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { RootState } from '@/store';
+import { useExclusiveMenu } from '@/lib/useExclusiveMenu';
 import { fetchNotifications, markNotificationRead } from '@/store/session3Slices';
 import { formatDate } from '@/lib/constants';
+import MenuHeader from '@/components/layout/MenuHeader';
 
 export default function NotificationBell() {
   const dispatch = useDispatch();
@@ -22,9 +24,18 @@ export default function NotificationBell() {
     function onClickOutside(e: MouseEvent) {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
     }
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') setOpen(false);
+    }
     document.addEventListener('mousedown', onClickOutside);
-    return () => document.removeEventListener('mousedown', onClickOutside);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onClickOutside);
+      document.removeEventListener('keydown', onKeyDown);
+    };
   }, []);
+
+  useExclusiveMenu('notifications', open, () => setOpen(false));
 
   return (
     <div className="relative" ref={ref}>
@@ -42,10 +53,22 @@ export default function NotificationBell() {
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-80 max-h-96 overflow-y-auto bg-white rounded-xl border border-gray-200 shadow-xl z-50">
-          <div className="p-3 border-b border-gray-100 font-semibold text-sm text-gray-900">
-            Notifications {unread > 0 && <span className="text-xs text-gray-500">({unread} unread)</span>}
-          </div>
+        <div
+          role="menu"
+          aria-label="Notifications"
+          className="absolute right-0 mt-2 z-50 w-80 max-h-96 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xl"
+        >
+          {/* The shared menu header: lockup centred, close control in the right
+              track — the same treatment as every other WMPC menu. */}
+          <MenuHeader
+            title={unread > 0 ? `Notifications (${unread})` : 'Notifications'}
+            onClose={() => setOpen(false)}
+            closeLabel="Close notifications"
+            tone="light"
+          />
+          {/* Only the list scrolls, so the header (and its close button) stays
+              in reach however many notifications arrive. */}
+          <div className="max-h-[20rem] overflow-y-auto">
           {items.length === 0 && <div className="p-6 text-center text-sm text-gray-500">No notifications</div>}
           {items.slice(0, 30).map((n) => (
             <button
@@ -63,6 +86,7 @@ export default function NotificationBell() {
               </div>
             </button>
           ))}
+          </div>
         </div>
       )}
     </div>

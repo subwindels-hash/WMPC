@@ -110,7 +110,7 @@ describe("WMPC logo is clickable everywhere it appears", () => {
     act(() => tree.unmount());
   });
 
-  it("makes the footer wordmark a link back to the storefront root", () => {
+  it("keeps the wordmark out of the footer — it moved to the Menu sheet", () => {
     const onOpen = jest.fn();
     let tree!: TestRenderer.ReactTestRenderer;
     act(() => {
@@ -121,14 +121,18 @@ describe("WMPC logo is clickable everywhere it appears", () => {
       );
     });
 
-    const link = findLogoLink(tree);
-    expect(link).toBeDefined();
-    act(() => link!.props.onPress());
-    expect(onOpen).toHaveBeenCalledWith("/");
+    // The lockup is no longer the footer's closing element; the credit lines
+    // close it instead. `menuSheet.test.tsx` covers the moved logo.
+    expect(findLogoLink(tree)).toBeUndefined();
+    expect(
+      nodes(tree).some(
+        (node) => node.props?.accessibilityLabel === "WINDELS Marketplace Community",
+      ),
+    ).toBe(false);
     act(() => tree.unmount());
   });
 
-  it("makes the marketplace header wordmark a link", () => {
+  it("puts the wordmark on the marketplace header's centre line", () => {
     let tree!: TestRenderer.ReactTestRenderer;
     act(() => {
       tree = TestRenderer.create(
@@ -142,9 +146,26 @@ describe("WMPC logo is clickable everywhere it appears", () => {
       );
     });
 
-    const link = findLogoLink(tree);
-    expect(link).toBeDefined();
-    expect(link!.props.accessibilityRole).toBe("link");
+    // The header carries the official lockup again (product decision), centred
+    // between "Deliver to" and the actions — see homeHeaderLogo.test.tsx for
+    // the track-by-track centring assertions.
+    expect(findLogoLink(tree)).toBeDefined();
+    expect(
+      nodes(tree).some((node) =>
+        String(node.props?.accessibilityLabel ?? "").startsWith("WINDELS Marketplace Community"),
+      ),
+    ).toBe(true);
+
+    // The row stays usable: the delivery location is still the anchor and the
+    // notification/cart actions are still present.
+    expect(
+      nodes(tree).some((node) =>
+        String(node.props?.accessibilityLabel ?? "").startsWith("Deliver to"),
+      ),
+    ).toBe(true);
+    expect(
+      nodes(tree).some((node) => node.props?.accessibilityLabel === "Notifications"),
+    ).toBe(true);
     act(() => tree.unmount());
   });
 });

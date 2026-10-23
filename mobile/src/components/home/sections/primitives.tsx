@@ -46,6 +46,33 @@ export function HomeCard({
   );
 }
 
+/**
+ * Two cards side by side at equal widths.
+ *
+ * Used for the tablet/desktop pair that would otherwise stack: each child gets
+ * `flexBasis: 0` so the two share the row evenly, `minWidth: 0` so a card with
+ * long content shrinks instead of pushing the row wider than its parent, and
+ * `alignItems: "stretch"` so both cards end up the same height.
+ */
+export function SideBySide({
+  children,
+  gap = spacing.md,
+}: {
+  children: ReactNode;
+  gap?: number;
+}) {
+  const columns = React.Children.toArray(children).filter(Boolean);
+  return (
+    <View style={[styles.sideBySide, { gap }]}>
+      {columns.map((column, index) => (
+        <View key={index} style={styles.sideBySideColumn}>
+          {column}
+        </View>
+      ))}
+    </View>
+  );
+}
+
 export function CardHeader({
   title,
   subtitle,
@@ -193,6 +220,15 @@ export const sectionsStyles = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
+  /** Equal-width columns, stretched to one height. */
+  sideBySide: {
+    flexDirection: "row",
+    alignItems: "stretch",
+    width: "100%",
+    minWidth: 0,
+  },
+  sideBySideColumn: { flexBasis: 0, flexGrow: 1, flexShrink: 1, minWidth: 0 },
+
   card: {
     backgroundColor: colors.surface,
     borderRadius: radius.xl,
