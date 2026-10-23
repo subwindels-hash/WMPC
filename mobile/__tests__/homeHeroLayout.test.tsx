@@ -254,6 +254,71 @@ describe("home hero — sponsored banners", () => {
     }
   });
 
+  it("fills the slider height with the two banners when stacked", () => {
+    const flat = (node: TestRenderer.ReactTestInstance) =>
+      StyleSheet.flatten(node.props?.style) as Record<string, unknown>;
+
+    for (const width of WIDE) {
+      setWindowWidth(width);
+      let tree!: TestRenderer.ReactTestRenderer;
+      act(() => {
+        tree = TestRenderer.create(
+          <SponsoredAdBanners onOpen={jest.fn()} layout="column" />,
+        );
+      });
+
+      const column = tree.root.find(
+        (node) =>
+          typeof node.type === "string" &&
+          flat(node).flexDirection === "column" &&
+          flat(node).flexGrow === 1,
+      );
+      // Grows into the height the slider gives the row, and may shrink again.
+      expect(flat(column).flexGrow).toBe(1);
+      expect(flat(column).minHeight).toBe(0);
+
+      // Each banner takes half of that height (minus the gap) instead of
+      // sitting at its own 118px and leaving dead space underneath.
+      const banners = cards(tree);
+      expect(banners).toHaveLength(2);
+      for (const banner of banners) {
+        expect(flat(banner).flexBasis).toBe(0);
+        expect(flat(banner).flexGrow).toBe(1);
+        expect(flat(banner).flexShrink).toBe(1);
+        // A floor for the worst case, never a fixed height.
+        expect(flat(banner).minHeight).toBe(118);
+        expect(flat(banner).height).toBeUndefined();
+      }
+
+      // 312px slider = 152 + 8 + 152, so the column ends exactly where the
+      // slider does — no slack above or below the banners.
+      const { sliderHeight } = heroLayout(width);
+      expect(sliderHeight).toBe(312);
+      expect((sliderHeight - 8) / 2).toBe(152);
+      act(() => tree.unmount());
+    }
+  });
+
+  it("keeps the phone row content-sized under the slider", () => {
+    setWindowWidth(390);
+    let tree!: TestRenderer.ReactTestRenderer;
+    act(() => {
+      tree = TestRenderer.create(<SponsoredAdBanners onOpen={jest.fn()} />);
+    });
+    // Phones own their height (118px cards), so the row itself must not stretch
+    // into a parent height — that fill only applies beside the slider.
+    const row = tree.root.find(
+      (node) =>
+        typeof node.type === "string" &&
+        (StyleSheet.flatten(node.props?.style) as Record<string, unknown>)
+          ?.flexDirection === "row",
+    );
+    const style = StyleSheet.flatten(row.props?.style) as Record<string, unknown>;
+    expect(style.flexGrow).not.toBe(1);
+    expect(style.flexBasis).not.toBe(0);
+    act(() => tree.unmount());
+  });
+
   it("lets a caller force one row even on tablets", () => {
     setWindowWidth(1024);
     let tree!: TestRenderer.ReactTestRenderer;

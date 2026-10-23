@@ -360,7 +360,10 @@ export function MarketplaceHeroSlider({
  * cards' own padding, type and buttons compress instead.
  *
  * From `HERO_WIDE_BREAKPOINT` up the banners live in the narrow column beside
- * the slider, where they stack to fill its height, exactly as before.
+ * the slider and are sized by it: the slider owns the row height, so the column
+ * stretches to that height (`adRowStacked`) and the two cards split it evenly.
+ * Without that the column was content-sized — 2 x 118 + 8 = 244px inside a
+ * 312px row — leaving 68px of dead space under the banners on tablets.
  */
 export function SponsoredAdBanners({
   onOpen,
@@ -387,7 +390,7 @@ export function SponsoredAdBanners({
     <View
       style={[
         styles.adRow,
-        pair ? styles.adRowPair : null,
+        pair ? styles.adRowPair : styles.adRowStacked,
         { width: "100%", minWidth: 0 },
       ]}
     >
@@ -403,7 +406,10 @@ export function SponsoredAdBanners({
               ? // flexBasis 0 + minWidth 0 is what keeps both on one row: the
                 // cards share the leftover width instead of growing past it.
                 { flexBasis: 0, flexGrow: 1, flexShrink: 1, minWidth: 0, height: cardHeight }
-              : { minHeight: 118, flexGrow: 1 },
+              : // Fill the height the slider gave us: `flexBasis: 0` makes the
+                // two cards share the column (half each, minus the gap) instead
+                // of sitting at their own 118px and leaving space below.
+                { flexBasis: 0, flexGrow: 1, flexShrink: 1, minHeight: 118 },
           ]}
         >
           <Image source={ad.image} style={StyleSheet.absoluteFill} resizeMode="cover" />
@@ -558,6 +564,13 @@ const styles = StyleSheet.create({
 
   /** Wide column beside the slider: banners stack to fill its height. */
   adRow: { gap: spacing.sm, flexDirection: "column" },
+  /**
+   * Beside the slider the row height belongs to the slider (minHeight 312), and
+   * the parent column is stretched to it by the hero row's `alignItems:
+   * "stretch"`. Growing here lets the banners claim that height instead of
+   * stopping at their content height; `minHeight: 0` keeps them shrinkable.
+   */
+  adRowStacked: { flexGrow: 1, flexShrink: 1, minHeight: 0 },
   /** Phones: both banners share one row, never wrapping to separate rows. */
   adRowPair: { flexDirection: "row", alignItems: "stretch", flexWrap: "nowrap" },
   adCard: {
