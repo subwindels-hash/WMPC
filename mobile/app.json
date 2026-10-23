@@ -34,7 +34,7 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#e67817"
+        "backgroundColor": "#afaaa2"
       },
       "package": "com.windels.wmpc",
       "versionCode": 1,
