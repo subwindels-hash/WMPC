@@ -2217,16 +2217,6 @@ export class WmpcOperations {
     return this.client.request('/api/v1/b2b/purchase-orders/{id}', { method: 'PUT', pathParams: { id }, body });
   }
 
-  /** GET /api/v1/b2b/teams · operationId: b2b_listTeams · requires bearer JWT (tenant scoping server-side via RLS) */
-  async b2b_listTeams(): Promise<unknown> {
-    return this.client.request('/api/v1/b2b/teams', { method: 'GET' });
-  }
-
-  /** POST /api/v1/b2b/teams · operationId: b2b_createTeam · requires bearer JWT (tenant scoping server-side via RLS) */
-  async b2b_createTeam(body: Record<string, unknown>): Promise<unknown> {
-    return this.client.request('/api/v1/b2b/teams', { method: 'POST', body });
-  }
-
   /** POST /api/v1/backup/dr-plans · operationId: backupRecovery_createDrPlan · requires bearer JWT (tenant scoping server-side via RLS) */
   async backupRecovery_createDrPlan(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/backup/dr-plans', { method: 'POST', body });
@@ -4030,11 +4020,6 @@ export class WmpcOperations {
   /** PUT /api/v1/enterprise/elevations/{id}/decide · operationId: enterprisePlatform_decideElevation · requires bearer JWT (tenant scoping server-side via RLS) */
   async enterprisePlatform_decideElevation(id: string, body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/enterprise/elevations/{id}/decide', { method: 'PUT', pathParams: { id }, body });
-  }
-
-  /** GET /api/v1/enterprise/iam/abac-policies · operationId: enterprisePlatform_listAbacPolicies · requires bearer JWT (tenant scoping server-side via RLS) */
-  async enterprisePlatform_listAbacPolicies(): Promise<unknown> {
-    return this.client.request('/api/v1/enterprise/iam/abac-policies', { method: 'GET' });
   }
 
   /** GET /api/v1/enterprise/sso · operationId: enterprisePlatform_listSso · requires bearer JWT (tenant scoping server-side via RLS) */

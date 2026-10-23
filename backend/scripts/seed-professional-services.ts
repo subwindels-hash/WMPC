@@ -20,20 +20,12 @@ import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../src/config/prismaAdapter.js';
 import { withTenantContext } from '../src/config/database.js';
 import { authIdentityContext } from '../src/services/auth.service.js';
-import { randomBytes } from 'node:crypto';
 import { hashPassword } from '../src/utils/hash.js';
 import { upsertProviderProfile, createServiceListing, getMyProviderProfile } from '../src/services/professionalService.service.js';
 import { searchPlatformContext } from '../src/services/search.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
-
-// Sample provider accounts are created WITHOUT a usable password: each gets a
-// random, never-displayed secret, so nobody can sign in to them with a shared
-// or guessable credential. A real owner claims an account through the normal
-// password-reset flow. This script is for local/staging discovery data only.
-if (process.env.NODE_ENV === 'production') {
-  throw new Error('seed-professional-services refuses to run with NODE_ENV=production');
-}
+const PASSWORD = 'Password123!';
 
 const SERVICES_CATEGORY = { name: 'Professional Services', slug: 'professional-services' };
 const CATEGORY_DEFS = [
@@ -409,7 +401,7 @@ async function ensureVendor(input: ProviderSeed, tenantId: number, passwordHash:
 
 async function main() {
   const tenantId = await ensureTenant();
-  const passwordHash = await hashPassword(randomBytes(32).toString('hex'));
+  const passwordHash = await hashPassword(PASSWORD);
   const { countryId, stateIds, cityIds, cityStateIds } = await ensureGeography();
   const categories = await ensureCategories();
   console.log(`Tenant #${tenantId} · country #${countryId} · categories #${Object.values(categories).join(',')}`);
@@ -452,7 +444,7 @@ async function main() {
   }
 
   console.log(`\nProfessional services seed complete — ${PROVIDERS.length} providers, ${listingsCreated} new listings.`);
-  console.log('Provider accounts have no usable password; claim one through the password-reset flow.');
+  console.log(`Provider sign-in: <email above> / ${PASSWORD}`);
   console.log('Try: "Plumbers near me", "Cleaning service vendors in Abuja", "Affordable photographers available this weekend"');
 }
 

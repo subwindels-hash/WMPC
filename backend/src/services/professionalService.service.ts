@@ -15,7 +15,7 @@
 import { Prisma, ProductStatus, ServiceDeliveryMode, ServicePricingUnit, ProviderKind } from '@prisma/client';
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
-import { withFreshTenantContext, withTenantContext, withTenantId, getServiceContext } from '../config/database.js';
+import { withFreshTenantContext, withTenantContext, withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { searchPlatformContext } from './search.service.js';
 import { productVendorContext, resolveProductVendor } from './product.service.js';
@@ -51,15 +51,7 @@ type RealtimePublishInput = {
 
 async function publishRealtime(input: RealtimePublishInput) {
   const audience = input.audience;
-  // The outbox append must run on a GUC-scoped transaction. The raw module
-  // client carries no tenant GUC and no service identity, so under FORCE RLS
-  // every professional-services event was rejected by the realtime_events
-  // WITH CHECK — and silently dropped by the `.catch(() => undefined)` at the
-  // call sites (no realtime fan-out for listings/bookings). Inside a request
-  // the ambient context wins (tenant GUC matches the stamped tenant_id);
-  // outside one, the policy-sanctioned 'realtime.outbox' identity plus the
-  // event's own tenant apply.
-  return withTenantContext(getServiceContext('realtime.outbox', { tenantId: input.tenantId }), (tx) => appendRealtimeEvent(tx, {
+  return appendRealtimeEvent(prisma, {
     eventType: input.type,
     entityType: input.aggregateType,
     entityId: input.aggregateId ?? null,
@@ -68,7 +60,7 @@ async function publishRealtime(input: RealtimePublishInput) {
     tenantAudience: !audience || audience.scope === 'TENANT',
     publicAudience: audience?.scope === 'PUBLIC',
     payload: input.payload,
-  }));
+  });
 }
 
 const DEFAULT_SLOTS = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00'];

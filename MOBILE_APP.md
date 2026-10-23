@@ -192,9 +192,8 @@ EXPO_OFFLINE=1 BROWSER=none CI=1 EXPO_PUBLIC_API_URL=/api/v1 \
 node tools/preview/server.mjs   # http://localhost:8080
 ```
 
-The preview's fixture API offers a single sample customer sign-in and no
-staff (vendor / delivery / admin / super admin) sign-in. Details:
-`tools/preview/README.md`.
+Demo sign-in (any password): `customer@wmpc.demo`, `vendor@wmpc.demo`,
+`delivery@wmpc.demo`, `admin@wmpc.demo`. Details: `tools/preview/README.md`.
 
 ## Development sequence (mapped)
 

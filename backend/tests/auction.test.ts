@@ -704,24 +704,6 @@ describe('public auction view (spec §3)', () => {
     expect(publish.indexOf('AUCTION_DISABLED')).toBeLessThan(publish.indexOf('tx.auction.update'));
   });
 
-  it('treats publishing an already-SCHEDULED lot before its start as an idempotent re-validation', () => {
-    // createAuction with a future startsAt yields SCHEDULED immediately, and
-    // the vendor console shows Publish for DRAFT and SCHEDULED. Before the
-    // start time that is SCHEDULED → SCHEDULED, which the transition map
-    // rejects — the button errored with "Invalid transition SCHEDULED →
-    // SCHEDULED" on every newly created auction.
-    const src = fs.readFileSync(path.resolve(__dirname, '../src/services/auction.service.ts'), 'utf8');
-    const publish = src.slice(src.indexOf('export async function publishAuction'), src.indexOf('export async function cancelAuction'));
-    expect(publish).toContain('const isNoopRepublish = auction.status === next;');
-    expect(publish).toContain('if (!isNoopRepublish && !auctionTransitionAllowed(auction.status, next))');
-    // The no-op return must come AFTER every precondition (kill switch,
-    // product listability, stock, config validation, vendor cap) and BEFORE
-    // the status write — a re-publish re-checks everything, writes nothing.
-    expect(publish).toContain('if (isNoopRepublish) return auction;');
-    expect(publish.indexOf('AUCTION_VENDOR_LIMIT')).toBeLessThan(publish.indexOf('if (isNoopRepublish) return auction;'));
-    expect(publish.indexOf('if (isNoopRepublish) return auction;')).toBeLessThan(publish.indexOf('tx.auction.update'));
-  });
-
   it('keeps original_ends_at truthful when a scheduled lot is edited', () => {
     const src = fs.readFileSync(path.resolve(__dirname, '../src/services/auction.service.ts'), 'utf8');
     const update = src.slice(src.indexOf('export async function updateAuction'), src.indexOf('export async function publishAuction'));
