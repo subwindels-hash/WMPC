@@ -11,6 +11,7 @@ import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { Ionicons } from "@expo/vector-icons";
 import { HomeHeader } from "../../components/home/HomeHeader";
+import { VoiceSearchSheet } from "../../components/catalog/VoiceSearchSheet";
 import { CategoryStrip } from "../../components/catalog/CategoryStrip";
 import { RefreshScrollView } from "../../components/ui/Layout";
 import { ProductSkeletonRow } from "../../components/ui/Loading";
@@ -115,6 +116,11 @@ export function HomeScreen() {
    * the columns add up to the space that actually exists.
    */
   const [heroRowWidth, setHeroRowWidth] = useState<number | null>(null);
+  // Dictation is a sheet over the current page: the shopper speaks, then lands
+  // on Search already filled in. Nothing is submitted until a final transcript
+  // arrives, so cancelling leaves the page untouched.
+  const [voiceOpen, setVoiceOpen] = useState(false);
+  const locale = useAppSelector((state) => state.prefs.locale);
   // One source of truth for the hero's responsive maths (breakpoint, widths,
   // phone-scaled slider height) — see `heroLayout` in sections/hero.
   const {
@@ -662,7 +668,14 @@ export function HomeScreen() {
         }
         onCategorySearch={() => navigation.navigate("Categories")}
         onImageSearch={() => navigation.navigate("Search", { mode: "image" })}
-        onVoiceSearch={() => navigation.navigate("Search")}
+        onVoiceSearch={() => setVoiceOpen(true)}
+      />
+
+      <VoiceSearchSheet
+        visible={voiceOpen}
+        onClose={() => setVoiceOpen(false)}
+        locale={locale}
+        onResult={(text) => navigation.navigate("Search", { initialQuery: text })}
       />
 
       <AnnouncementBar

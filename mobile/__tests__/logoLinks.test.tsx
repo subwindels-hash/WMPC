@@ -132,7 +132,7 @@ describe("WMPC logo is clickable everywhere it appears", () => {
     act(() => tree.unmount());
   });
 
-  it("no longer puts the wordmark in the marketplace header", () => {
+  it("puts the wordmark on the marketplace header's centre line", () => {
     let tree!: TestRenderer.ReactTestRenderer;
     act(() => {
       tree = TestRenderer.create(
@@ -146,14 +146,15 @@ describe("WMPC logo is clickable everywhere it appears", () => {
       );
     });
 
-    // The logo was removed from the top-left of the header by product decision;
-    // the footer wordmark and the branded auth/info screens keep theirs.
-    expect(findLogoLink(tree)).toBeUndefined();
+    // The header carries the official lockup again (product decision), centred
+    // between "Deliver to" and the actions — see homeHeaderLogo.test.tsx for
+    // the track-by-track centring assertions.
+    expect(findLogoLink(tree)).toBeDefined();
     expect(
-      nodes(tree).some(
-        (node) => node.props?.accessibilityLabel === "WINDELS Marketplace Community",
+      nodes(tree).some((node) =>
+        String(node.props?.accessibilityLabel ?? "").startsWith("WINDELS Marketplace Community"),
       ),
-    ).toBe(false);
+    ).toBe(true);
 
     // The row stays usable: the delivery location is still the anchor and the
     // notification/cart actions are still present.

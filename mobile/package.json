@@ -2,7 +2,7 @@
   "name": "wmpc-mobile",
   "version": "1.0.0",
   "private": true,
-  "description": "WINDELS MarketPlace Community \u2014 Official iOS/Android client (Expo + React Native). First-class client of the existing WMPC backend \u2014 not a second marketplace.",
+  "description": "WINDELS MarketPlace Community — Official iOS/Android client (Expo + React Native). First-class client of the existing WMPC backend — not a second marketplace.",
   "main": "index.js",
   "scripts": {
     "start": "node scripts/start-expo.cjs",
@@ -40,6 +40,7 @@
     "expo-notifications": "~0.28.16",
     "expo-secure-store": "~13.0.2",
     "expo-speech": "~12.0.2",
+    "expo-speech-recognition": "^0.3.2",
     "expo-status-bar": "~1.12.1",
     "expo-web-browser": "~13.0.3",
     "react": "18.2.0",

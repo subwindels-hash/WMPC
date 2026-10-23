@@ -27,7 +27,8 @@
         "NSCameraUsageDescription": "WMPC uses the camera to add product photos, image search and delivery proof of delivery.",
         "NSPhotoLibraryUsageDescription": "WMPC uses your photos to add product images and run image search.",
         "NSMicrophoneUsageDescription": "WMPC uses the microphone for voice search and live shopping.",
-        "NSLocationWhenInUseUsageDescription": "WMPC uses your location to show delivery options near you."
+        "NSLocationWhenInUseUsageDescription": "WMPC uses your location to show delivery options near you.",
+        "NSSpeechRecognitionUsageDescription": "WMPC uses speech recognition so you can search by speaking instead of typing."
       }
     },
     "android": {
@@ -82,6 +83,13 @@
         {
           "icon": "./assets/notification-icon.png",
           "color": "#e67817"
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Allow WMPC to use the microphone for voice search and live shopping.",
+          "speechRecognitionPermission": "Allow WMPC to turn your speech into a product search."
         }
       ]
     ],
