@@ -13,8 +13,7 @@ bundled into the mobile app: the app always talks to the WMPC API configured in
 - Mirrors production auth: endpoints that return per-person data (profile,
   orders, wallet, admin, vendor, delivery) answer **401** until you sign in, so
   the app's own role gates are what you see.
-- Proxies every other request to the Expo web bundler on port 8081 and injects
-  a dismissible “Design preview · sample data” badge into the HTML.
+- Proxies every other request to the Expo web bundler on port 8081.
 - Serves placeholder product images from `public/` under `/preview-assets/`.
 
 ## Run it

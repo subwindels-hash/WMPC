@@ -943,43 +943,12 @@ function serveAsset(req, res, pathname) {
   });
 }
 
-const BANNER = `
-<style>
-  #wmpc-preview-badge{position:fixed;z-index:2147483647;left:12px;top:10px;max-width:min(92vw,420px);
-    font:600 12px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Arial,sans-serif;
-    background:rgba(20,24,28,.92);color:#fff;border-radius:10px;padding:8px 34px 8px 12px;
-    box-shadow:0 8px 24px rgba(0,0,0,.28);backdrop-filter:blur(6px)}
-  #wmpc-preview-badge b{color:#f0a45c}
-  #wmpc-preview-badge small{display:block;font-weight:500;color:#cfd6dd;margin-top:3px;font-size:11px}
-  #wmpc-preview-badge button{position:absolute;right:6px;top:5px;background:none;border:0;color:#cfd6dd;
-    font-size:15px;cursor:pointer;padding:2px 5px;line-height:1}
-  #wmpc-preview-badge.hidden{display:none}
-</style>
-<div id="wmpc-preview-badge">
-  <button aria-label="Hide preview notice" onclick="document.getElementById('wmpc-preview-badge').classList.add('hidden')">×</button>
-  <b>Design preview · sample data</b>
-  <small>API is a local fixture server. Sign in: customer@wmpc.demo · vendor@wmpc.demo · delivery@wmpc.demo · admin@wmpc.demo — password demo1234</small>
-</div>`;
-
 const proxy = (req, res, pathname) => {
   const upstream = http.request(
     { host: METRO.host, port: METRO.port, path: pathname, method: req.method, headers: { ...req.headers, host: `${METRO.host}:${METRO.port}` } },
     (upstreamRes) => {
-      const type = String(upstreamRes.headers["content-type"] ?? "");
-      const isHtml = type.includes("text/html");
-      if (!isHtml) {
-        res.writeHead(upstreamRes.statusCode ?? 502, upstreamRes.headers);
-        upstreamRes.pipe(res);
-        return;
-      }
-      const chunks = [];
-      upstreamRes.on("data", (chunk) => chunks.push(chunk));
-      upstreamRes.on("end", () => {
-        let html = Buffer.concat(chunks).toString("utf8");
-        html = html.includes("</body>") ? html.replace("</body>", `${BANNER}</body>`) : html + BANNER;
-        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
-        res.end(html);
-      });
+      res.writeHead(upstreamRes.statusCode ?? 502, upstreamRes.headers);
+      upstreamRes.pipe(res);
     },
   );
   upstream.on("error", () => {

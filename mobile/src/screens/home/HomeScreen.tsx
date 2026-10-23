@@ -22,7 +22,6 @@ import {
   getActiveHomepage,
   getPersonalizedRecommendations,
   getStorefrontFeed,
-  listAnnouncementBar,
   listAnnouncements,
   listCategories,
   listLiveStreams,
@@ -43,7 +42,6 @@ import type {
   Product,
   ProductCategory,
 } from "../../types";
-import { AnnouncementBar } from "../../components/home/sections/announcementBar";
 import { SideBySide } from "../../components/home/sections/primitives";
 import {
   MarketplaceHeroSlider,
@@ -88,7 +86,6 @@ interface HomeData {
   products: Product[];
   streams: Awaited<ReturnType<typeof listLiveStreams>>;
   announcements: HomeAnnouncement[];
-  barItems: HomeAnnouncement[];
   events: EventSummary[];
   foodVendors: FoodVendor[];
   walletBalance: number | null;
@@ -139,7 +136,6 @@ export function HomeScreen() {
         products,
         streams,
         announcements,
-        barItems,
         events,
         foodVendors,
         wallet,
@@ -150,7 +146,6 @@ export function HomeScreen() {
         getStorefrontFeed(24).catch(() => [] as Product[]),
         listLiveStreams(8).catch(() => []),
         listAnnouncements(6).catch(() => []),
-        listAnnouncementBar().catch(() => []),
         listUpcomingEvents(4).catch(() => []),
         listFoodVendors().catch(() => [] as FoodVendor[]),
         isAuthenticated ? getWallet().catch(() => null) : Promise.resolve(null),
@@ -164,7 +159,6 @@ export function HomeScreen() {
         products,
         streams,
         announcements,
-        barItems,
         events,
         foodVendors,
         walletBalance: wallet ? Number(wallet.balance ?? 0) : null,
@@ -689,17 +683,6 @@ export function HomeScreen() {
         onClose={() => setVoiceOpen(false)}
         locale={locale}
         onResult={(text) => navigation.navigate("Search", { initialQuery: text })}
-      />
-
-      <AnnouncementBar
-        items={data?.barItems ?? []}
-        onOpen={(announcement) =>
-          open(
-            announcement.internal_url ??
-              announcement.cta_destination ??
-              "/notification-center",
-          )
-        }
       />
 
       <CategoryStrip
