@@ -135,6 +135,38 @@ describe("mobile footer — Amazon-style structure", () => {
     expect(body).not.toContain("WIL.®");
     expect(body).not.toContain("WINDELS GROUP.");
 
+    // The trust band and the credit block sit centred, not on the left edge:
+    // walk up from each label to the nearest row that claims centre alignment.
+    const styleOf = (node: Pressable) => JSON.stringify(node.props?.style ?? {});
+    const centredRowFor = (label: string) => {
+      const leaf = tree.root.findAll(
+        (node) => typeof node.type === "string" && node.props?.children === label,
+      )[0];
+      expect(leaf).toBeDefined();
+      let parent = leaf.parent;
+      while (parent) {
+        if (styleOf(parent).includes('"justifyContent":"center"')) return true;
+        parent = parent.parent;
+      }
+      return false;
+    };
+
+    // Trust head, payment marks and badges are all centred rows.
+    for (const label of ["Secure Payments", "VISA", "Verified vendors"]) {
+      expect(centredRowFor(label)).toBe(true);
+    }
+
+    // Both credit lines are centre-aligned text.
+    for (const lead of ["© 2026", "Proudly Powered by"]) {
+      const line = tree.root.findAll(
+        (node) =>
+          typeof node.type === "string" &&
+          styleOf(node).includes('"textAlign":"center"') &&
+          node.children.some((child) => typeof child === "string" && child.includes(lead)),
+      );
+      expect(line.length).toBeGreaterThan(0);
+    }
+
     // The lockup moved to the Menu sheet, so no tappable wordmark is left here.
     expect(
       tree.root.findAll(

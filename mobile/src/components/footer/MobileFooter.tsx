@@ -598,6 +598,10 @@ const styles = StyleSheet.create({
   trustHead: {
     flexDirection: "row",
     alignItems: "center",
+    // Centred under the copy, and wraps instead of overflowing on narrow
+    // screens or long translations.
+    justifyContent: "center",
+    flexWrap: "wrap",
     gap: 6,
   },
   trustTitle: {
@@ -608,7 +612,12 @@ const styles = StyleSheet.create({
   },
   trustDot: { color: colors.chrome.muted, fontSize: 12 },
   trustSub: { ...typography.caption, color: colors.chrome.text, flexShrink: 1 },
-  payRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  payRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    gap: 6,
+  },
   payPill: {
     borderWidth: 1,
     borderColor: colors.chrome.border,
@@ -624,7 +633,12 @@ const styles = StyleSheet.create({
     color: colors.chrome.text,
     letterSpacing: 0.4,
   },
-  badges: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md },
+  badges: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    gap: spacing.md,
+  },
   badge: { flexDirection: "row", alignItems: "center", gap: 4 },
   badgeText: {
     ...typography.micro,
@@ -648,11 +662,13 @@ const styles = StyleSheet.create({
     ...typography.caption,
     fontSize: 12,
     color: colors.chrome.text,
+    textAlign: "center",
   },
   powered: {
     ...typography.caption,
     fontSize: 12,
     color: colors.chrome.text,
+    textAlign: "center",
     marginTop: spacing.xs,
   },
   creditStrong: { fontWeight: "800", color: "#ffffff" },
