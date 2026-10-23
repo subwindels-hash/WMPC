@@ -93,7 +93,7 @@ beforeEach(() => {
 });
 
 describe("mobile footer — Amazon-style structure", () => {
-  it("renders back-to-top, the locale row and the brand mark — and no link groups", async () => {
+  it("renders back-to-top, the locale row and the credit block — and no link groups", async () => {
     const { tree } = await renderFooter();
     const body = texts(tree);
 
@@ -112,8 +112,7 @@ describe("mobile footer — Amazon-style structure", () => {
       expect(body).toContain(label);
     }
 
-    // The legal row and the copyright / powered-by lines were removed from the
-    // mobile footer by product decision; the brand mark is what closes it.
+    // The legal row stays out of the footer by product decision.
     for (const removed of [
       "Terms of service",
       "Privacy policy",
@@ -121,19 +120,25 @@ describe("mobile footer — Amazon-style structure", () => {
       "Shipping & delivery",
       "Marketplace policies",
       "Accessibility",
-      "WINDELS Marketplace Community",
       "WINDELS GROUP & COMPANY",
     ]) {
       expect(body).not.toContain(removed);
     }
-    expect(body).not.toMatch(/Proudly Powered by/i);
-    expect(body).not.toMatch(/© \d{4} WINDELS GROUP/);
 
-    // The logo itself stays, as the footer's only remaining branding element.
+    // The footer closes on the credit block instead of the lockup.
+    expect(body).toContain("WINDELS Marketplace Community");
+    expect(body).toMatch(/Proudly Powered by\s+WIL\.®/);
+    expect(body).toContain("© 2026 WINDELS GROUP");
+    expect(body).not.toContain("WIL.®".repeat(2));
+
+    // The lockup moved to the Menu sheet, so no tappable wordmark is left here.
     expect(
-      tree.root.findAll((node) => typeof node.props?.accessibilityLabel === "string" &&
-        node.props.accessibilityLabel.includes("WINDELS Marketplace Community")),
-    ).not.toHaveLength(0);
+      tree.root.findAll(
+        (node) =>
+          typeof node.props?.accessibilityLabel === "string" &&
+          node.props.accessibilityLabel.includes("go to the WMPC homepage"),
+      ),
+    ).toHaveLength(0);
     act(() => tree.unmount());
   });
 
@@ -195,7 +200,9 @@ describe("mobile footer — flush against the icon bar", () => {
     const body = texts(tree);
     expect(body).toContain("Back to top");
     for (const group of MENU_GROUPS) expect(body).not.toContain(group.key);
-    expect(body).not.toMatch(/Proudly Powered by/i);
+    // The credit block still ends the footer in flush mode.
+    expect(body).toMatch(/Proudly Powered by\s+WIL\.®/);
+    expect(body).toContain("© 2026 WINDELS GROUP");
     act(() => tree.unmount());
   });
 });

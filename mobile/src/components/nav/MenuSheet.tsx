@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { BottomSheet } from "../ui/Sheet";
+import { BrandLockup } from "../brand/BrandLockup";
 import { MENU_GROUPS, type MenuLink } from "../../lib/menuGroups";
 import { useAppSelector } from "../../store";
 import { useCopy } from "../../lib/i18n";
@@ -18,9 +19,12 @@ import { colors, radius, spacing, typography } from "../../theme/tokens";
  * destination lives — and every path goes through the one `openPath` router
  * whose coverage `menuSheet.test.tsx` enforces.
  *
- * Role gating and guest handling mirror the footer: role-only rows (the vendor
- * dashboard) are filtered out, and an account row tapped while signed out opens
- * sign-in instead of an empty screen.
+ * Role gating and guest handling mirror the old footer list: role-only rows (the
+ * vendor dashboard) are filtered out, and an account row tapped while signed out
+ * opens sign-in instead of an empty screen.
+ *
+ * The WINDELS lockup sits at the top of the sheet — it used to close the mobile
+ * footer, and this is where it lives now.
  */
 export function MenuSheet({
   visible,
@@ -47,6 +51,14 @@ export function MenuSheet({
     [role],
   );
 
+  // The lockup lives here now (it was the footer's closing mark), so this is
+  // the app's only tappable wordmark outside the auth/info screens: it closes
+  // the sheet and takes the shopper to the storefront root.
+  const goHome = useCallback(() => {
+    onClose();
+    openPath(navigation, "/");
+  }, [navigation, onClose]);
+
   const open = useCallback(
     (link: MenuLink) => {
       onClose();
@@ -66,6 +78,10 @@ export function MenuSheet({
       title={t("Menu")}
       maxHeight="86%"
     >
+      <View style={styles.brandStrip}>
+        <BrandLockup height={26} style={styles.brandLockup} onPress={goHome} />
+      </View>
+
       <ScrollView
         // The sheet body is a plain View, so the list owns its own scroll area:
         // long groups can never push the sheet past the viewport.
@@ -114,6 +130,14 @@ export function MenuSheet({
 }
 
 const styles = StyleSheet.create({
+  // Fixed header: the lockup never scrolls away with the rows.
+  brandStrip: {
+    alignItems: "center",
+    paddingTop: spacing.xs,
+    paddingBottom: spacing.sm,
+  },
+  // `BrandLockup` defaults to start-alignment; the sheet header centres it.
+  brandLockup: { alignSelf: "center" },
   scroll: { maxHeight: 460 },
   content: { paddingBottom: spacing.md },
   group: { paddingTop: spacing.sm },

@@ -92,6 +92,24 @@ afterEach(() => {
 });
 
 describe("bottom-bar menu sheet", () => {
+  it("carries the WINDELS lockup that used to close the footer", async () => {
+    const { tree, pushed } = await renderSheet();
+
+    // The sheet, not the footer, is where the wordmark lives now. It is a real
+    // link, so it is found by its pressable label rather than by image alone.
+    const logo = tree.root.find(
+      (node) =>
+        node.props?.accessibilityLabel ===
+          "WINDELS Marketplace Community — go to the WMPC homepage" &&
+        typeof node.props?.onPress === "function",
+    );
+    expect(logo).toBeDefined();
+
+    act(() => logo.props.onPress());
+    expect(pushed).toEqual(["/"]);
+    act(() => tree.unmount());
+  });
+
   it("lists every footer destination group", async () => {
     const { tree } = await renderSheet();
     const body = texts(tree).join(" ");

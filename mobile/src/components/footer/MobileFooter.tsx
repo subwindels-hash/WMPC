@@ -8,7 +8,6 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { BrandLockup } from "../brand/BrandLockup";
 import { BottomSheet } from "../ui/Sheet";
 import { useAppDispatch, useAppSelector } from "../../store";
 import { setCurrency, setLocale } from "../../store/prefsSlice";
@@ -20,16 +19,17 @@ import { colors, radius, spacing, typography } from "../../theme/tokens";
  * WMPC mobile footer.
  *
  * Structure: a full-width "Back to top" strip, the locale row (language /
- * currency / region), trust and payment marks, then a closing brand mark, in
+ * currency / region), trust and payment marks, then a closing band with the
+ * wordmark, the "Proudly Powered by WIL.®" credit and the copyright line, in
  * the marketplace chrome palette (#37475A / #232F3E / #131A22).
  *
  * The link groups that used to sit in at this footer were removed by product
  * decision; their destinations are reachable from the bottom-bar Menu sheet
  * (`components/nav/MenuSheet.tsx`), which reads `lib/menuGroups.ts`.
  *
- * The footer deliberately ends on the logo: the legal link row (terms, privacy,
- * payment, shipping, returns, policies, accessibility) and the copyright /
- * powered-by lines were removed by product decision. Those pages are still
+ * The footer deliberately closes on the credit block: the legal link row
+ * (terms, privacy, payment, shipping, returns, policies, accessibility) stays
+ * out of it, and the lockup now lives in the Menu sheet. Those pages are still
  * shipped — reachable from the account menu, Help Center and Info screens.
  *
  * Every destination below is a real mobile route (see
@@ -382,17 +382,22 @@ export function MobileFooter({
         </View>
       </View>
 
-      {/* E · Brand mark */}
-      {/* The legal link row (Terms of service, Privacy policy, Payment
+      {/* E · Brand + credit */}
+      {/* The lockup moved to the Menu sheet by product decision, so the footer
+          now closes on the wordmark, the WIL.® credit and the copyright line.
+          The legal link row (Terms of service, Privacy policy, Payment
           information, Shipping & delivery, Returns & refunds, Marketplace
-          policies, Accessibility) and the copyright / powered-by lines were
-          removed from the mobile footer by product decision. Those pages stay
-          reachable from the account menu and the Help Center; only the brand
-          mark remains here. */}
-      <View style={styles.legalBand}>
-        <View style={styles.brandRow}>
-          <BrandLockup height={30} onPress={() => onOpen("/")} />
-        </View>
+          policies, Accessibility) stays out of the footer: those pages are
+          still reachable from the account menu, Help Center and Info screens. */}
+      <View style={styles.closingBand}>
+        <Text style={styles.brandName}>WINDELS Marketplace Community</Text>
+        <Text style={styles.powered}>
+          {t("Proudly Powered by")}{" "}
+          <Text style={styles.poweredStrong}>WIL.®</Text>
+        </Text>
+        {/* Pinned to the copy the group publishes rather than to the device
+            clock, so the footer cannot drift to a year nobody signed off on. */}
+        <Text style={styles.copyright}>© 2026 WINDELS GROUP</Text>
         {footerBottomSpace(flush, insets.bottom) > 0 ? (
           <View style={{ height: footerBottomSpace(flush, insets.bottom) }} />
         ) : null}
@@ -623,8 +628,8 @@ const styles = StyleSheet.create({
     letterSpacing: 0,
   },
 
-  /* F · Brand mark */
-  legalBand: {
+  /* E · Brand + credit */
+  closingBand: {
     backgroundColor: colors.chrome[950],
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.chrome.border,
@@ -634,7 +639,26 @@ const styles = StyleSheet.create({
     // transparent spacer) is what reaches the bar below when `flush` is set.
     paddingBottom: spacing.lg,
   },
-  brandRow: {},
+  brandName: {
+    ...typography.caption,
+    fontSize: 13,
+    fontWeight: "700",
+    color: "#ffffff",
+    letterSpacing: 0.2,
+  },
+  powered: {
+    ...typography.caption,
+    fontSize: 12,
+    color: colors.chrome.text,
+    marginTop: spacing.md,
+  },
+  poweredStrong: { fontWeight: "800", color: "#ffffff" },
+  copyright: {
+    ...typography.caption,
+    fontSize: 12,
+    color: colors.chrome.text,
+    marginTop: 2,
+  },
 
   /* Sheets */
   sheetBody: { paddingBottom: spacing.md },
