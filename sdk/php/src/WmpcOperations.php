@@ -3925,16 +3925,106 @@ final class WmpcOperations
         return $this->client->request('GET', '/api/v1/crm/support-tickets/queue');
     }
 
+    /** GET /api/v1/currency/audit · operationId: currency_auditLog · public endpoint (no bearer token required) */
+    public function currency_auditLog(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/currency/audit');
+    }
+
+    /** GET /api/v1/currency/config · operationId: currency_getConfig · public endpoint (no bearer token required) */
+    public function currency_getConfig(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/currency/config');
+    }
+
+    /** PUT /api/v1/currency/config · operationId: currency_putConfig · public endpoint (no bearer token required) */
+    public function currency_putConfig(array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/currency/config', body: $body);
+    }
+
+    /** POST /api/v1/currency/config/default-currency/confirm · operationId: currency_defaultCurrencyConfirm · public endpoint (no bearer token required) */
+    public function currency_defaultCurrencyConfirm(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/currency/config/default-currency/confirm', body: $body);
+    }
+
+    /** POST /api/v1/currency/config/default-currency/preview · operationId: currency_defaultCurrencyPreview · public endpoint (no bearer token required) */
+    public function currency_defaultCurrencyPreview(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/currency/config/default-currency/preview', body: $body);
+    }
+
     /** GET /api/v1/currency/convert · operationId: currency_convert · public endpoint (no bearer token required) */
     public function currency_convert(): mixed
     {
         return $this->client->request('GET', '/api/v1/currency/convert');
     }
 
+    /** GET /api/v1/currency/listing-currencies · operationId: currency_listingCurrencies · public endpoint (no bearer token required) */
+    public function currency_listingCurrencies(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/currency/listing-currencies');
+    }
+
+    /** GET /api/v1/currency/listing-price/{entityType}/{entityId} · operationId: currency_listingPrice · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function currency_listingPrice(string $entityType, string $entityId): mixed
+    {
+        return $this->client->request('GET', '/api/v1/currency/listing-price/{entityType}/{entityId}', ['entityType' => $entityType, 'entityId' => $entityId]);
+    }
+
+    /** POST /api/v1/currency/listing-prices · operationId: currency_listingPricesBatch · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function currency_listingPricesBatch(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/currency/listing-prices', body: $body);
+    }
+
+    /** GET /api/v1/currency/provider-credential · operationId: currency_getProviderCredential · public endpoint (no bearer token required) */
+    public function currency_getProviderCredential(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/currency/provider-credential');
+    }
+
+    /** PUT /api/v1/currency/provider-credential · operationId: currency_putProviderCredential · public endpoint (no bearer token required) */
+    public function currency_putProviderCredential(array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/currency/provider-credential', body: $body);
+    }
+
+    /** POST /api/v1/currency/quote · operationId: currency_quote · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function currency_quote(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/currency/quote', body: $body);
+    }
+
     /** GET /api/v1/currency/rates · operationId: currency_rates · public endpoint (no bearer token required) */
     public function currency_rates(): mixed
     {
         return $this->client->request('GET', '/api/v1/currency/rates');
+    }
+
+    /** PUT /api/v1/currency/rates/manual · operationId: currency_putManualRate · public endpoint (no bearer token required) */
+    public function currency_putManualRate(array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/currency/rates/manual', body: $body);
+    }
+
+    /** GET /api/v1/currency/sync · operationId: currency_getSyncStatus · public endpoint (no bearer token required) */
+    public function currency_getSyncStatus(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/currency/sync');
+    }
+
+    /** POST /api/v1/currency/sync · operationId: currency_triggerSync · public endpoint (no bearer token required) */
+    public function currency_triggerSync(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/currency/sync', body: $body);
+    }
+
+    /** POST /api/v1/currency/test-conversion · operationId: currency_adminTestConversion · public endpoint (no bearer token required) */
+    public function currency_adminTestConversion(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/currency/test-conversion', body: $body);
     }
 
     /** GET /api/v1/customer-care/agents · operationId: customerCareWorkforce_listProfiles · requires bearer JWT (tenant scoping server-side via RLS) */

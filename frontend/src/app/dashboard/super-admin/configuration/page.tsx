@@ -8,6 +8,7 @@ import Badge from '@/components/ui/Badge';
 import Button from '@/components/ui/Button';
 import Alert from '@/components/ui/Alert';
 import Loading from '@/components/ui/Loading';
+import CurrencyFxPanel from '@/components/super-admin/CurrencyFxPanel';
 import api from '@/lib/api';
 
 // ---------------------------------------------------------------------------
@@ -555,6 +556,8 @@ function ConfigurationInner() {
           ))}
         </div>
       </Card>
+
+      <CurrencyFxPanel />
 
       {overview.unmanagedSecrets.length > 0 && (
         <Card

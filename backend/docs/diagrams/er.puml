@@ -1,6 +1,6 @@
 @startuml er
 ' WMPC — Entity-Relationship diagram
-' Machine-derived from prisma/schema.prisma (739 models).
+' Machine-derived from prisma/schema.prisma (741 models).
 ' Regenerate: node scripts/generate-diagrams.mjs
 hide circle
 skinparam classAttributeIconSize 0
@@ -313,6 +313,7 @@ entity "subscription_plans" as SubscriptionPlan {
   * slug : String
   * description : String
   * price : Decimal
+  * currency : String
   * billing_cycle : BillingCycle
   * features : Json
   * is_active : Boolean
@@ -480,6 +481,7 @@ entity "event_tickets" as EventTicket {
   * name : String
   * description : String
   * price : Decimal
+  * currency : String
   * quantity_total : Int
   * quantity_sold : Int
   * sales_start : DateTime
@@ -1275,6 +1277,7 @@ entity "product_bundles" as ProductBundle {
   * slug : String
   * description : String
   * bundle_price : Decimal
+  * currency : String
   * is_active : Boolean
   * created_at : DateTime
   * updated_at : DateTime
@@ -3303,6 +3306,7 @@ entity "currencies" as Currency {
   * code : String
   * name : String
   * symbol : String
+  * precision_digits : Int
   * is_active : Boolean
   * created_at : DateTime
 }
@@ -3312,7 +3316,42 @@ entity "fx_rates" as FxRate {
   * to_currency : String
   * rate : Decimal
   * source : String
+  * provider : String
+  * retrieved_at : DateTime
   * updated_at : DateTime
+}
+entity "listing_prices" as ListingPrice {
+  * id : Int
+  * tenant_id : Int
+  * entity_type : String
+  * entity_id : Int
+  * original_amount : Decimal
+  * original_currency : String
+  * converted_amount : Decimal
+  * converted_currency : String
+  * conversion_status : String
+  * exchange_rate : Decimal
+  * rate_provider : String
+  * rate_retrieved_at : DateTime
+  * converted_at : DateTime
+  * precision_digits : Int
+  * rounding : String
+  * version : Int
+  * is_current : Boolean
+  * reason : String
+  * changed_by : Int
+  * created_at : DateTime
+}
+entity "fx_rate_syncs" as FxRateSync {
+  * id : Int
+  * provider : String
+  * status : String
+  * base_currency : String
+  * rates_updated : Int
+  * errors : Json
+  * triggered_by : String
+  * started_at : DateTime
+  * finished_at : DateTime
 }
 entity "tax_jurisdictions" as TaxJurisdiction {
   * id : Int

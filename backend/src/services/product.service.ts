@@ -8,6 +8,7 @@ import { getPagination, paginationMeta } from '../utils/pagination.js';
 import { enrichWithFlashSales, catalogPlatformContext } from './storefront.service.js';
 import { scheduleVisualIndex } from './imageSearch.service.js';
 import { appendRealtimeEvent } from './realtimeEvent.service.js';
+import { recordListingPrice, normalizeCurrency, getPricingConfig } from './listingPricing.service.js';
 import type { VariantOptions } from '../utils/variantOptions.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
@@ -121,6 +122,8 @@ export interface CreateProductInput {
   name: string;
   description?: string;
   price: number;
+  /** Seller's pricing currency (ISO 4217). Defaults to the platform default. */
+  currency?: string;
   categoryId?: number;
   stock?: number;
   images?: string[];
@@ -159,6 +162,10 @@ export async function createProduct(input: CreateProductInput) {
       slug: await uniqueSlug(input.name),
       description: input.description,
       price: input.price,
+      // Seller's own currency (validated against the enabled listing
+      // currencies). The platform-default equivalent is recorded below —
+      // the seller-entered price is never overwritten by a conversion.
+      currency: input.currency ? normalizeCurrency(input.currency) : (await getPricingConfig()).defaultCurrency,
       category_id: input.categoryId,
       stock: input.stock ?? 0,
       images: input.images || input.videos ? { images: input.images ?? [], videos: input.videos ?? [] } : undefined,
@@ -167,6 +174,16 @@ export async function createProduct(input: CreateProductInput) {
       ...(input.productType ? { product_type: input.productType } : {}),
       status: input.status ?? (input.productType === 'ANIMAL' ? 'DRAFT' : 'ACTIVE'),
     }),
+  });
+  // Server-side conversion + audit (same transaction). A missing/stale FX rate
+  // is recorded as UNAVAILABLE — never fabricated — and never blocks selling.
+  await recordListingPrice(prisma, {
+    entityType: 'PRODUCT',
+    entityId: created.id,
+    amount: input.price,
+    currency: created.currency,
+    actorId: input.vendorId,
+    reason: 'product.created',
   });
   await appendRealtimeEvent(prisma, {
     eventType: 'product.created', entityType: 'product', entityId: created.id,
@@ -196,6 +213,7 @@ export async function updateProduct(productId: number, vendorId: number, data: P
       ...(data.name ? { name: data.name, slug: await uniqueSlug(data.name) } : {}),
       ...(data.description !== undefined ? { description: data.description } : {}),
       ...(data.price !== undefined ? { price: data.price } : {}),
+      ...(data.currency !== undefined ? { currency: normalizeCurrency(data.currency) } : {}),
       ...(data.categoryId !== undefined ? { category_id: data.categoryId } : {}),
       ...(data.stock !== undefined ? { stock: data.stock } : {}),
       ...(data.tags !== undefined ? { tags: data.tags } : {}),
@@ -214,6 +232,18 @@ export async function updateProduct(productId: number, vendorId: number, data: P
       ...(data.status !== undefined ? { status: data.status } : {}),
     },
   });
+  // Price/currency changes re-run the conversion and append a new audited
+  // version; previous versions are preserved (never rewritten).
+  if (data.price !== undefined || data.currency !== undefined) {
+    await recordListingPrice(prisma, {
+      entityType: 'PRODUCT',
+      entityId: productId,
+      amount: data.price !== undefined ? data.price : updated.price,
+      currency: updated.currency,
+      actorId: vendorId,
+      reason: 'product.updated',
+    });
+  }
   await appendRealtimeEvent(prisma, {
     eventType: 'product.updated', entityType: 'product', entityId: updated.id,
     userIds: [vendorId], roles: ['ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'], publicAudience: product.status === 'ACTIVE' || updated.status === 'ACTIVE',
@@ -369,6 +399,8 @@ export interface ParsedProductRow {
   name: string;
   description?: string;
   price: number;
+  /** Optional per-row ISO currency (e.g. NGN, USD). Defaults to platform default. */
+  currency?: string;
   stock?: number;
   categorySlug?: string;
   tags?: string[];
@@ -392,6 +424,7 @@ export function parseProductCsv(
 
   const nameI = idx('name');
   const priceI = idx('price');
+  const currencyI = idx('currency');
   const stockI = idx('stock');
   const descI = idx('description');
   const catI = idx('category');
@@ -425,9 +458,15 @@ export function parseProductCsv(
       errors.push({ row: i + 1, error: `Invalid stock "${cells[stockI]}"` });
       continue;
     }
+    const currency = currencyI !== -1 && cells[currencyI]?.trim() ? cells[currencyI].trim().toUpperCase() : undefined;
+    if (currency !== undefined && !/^[A-Z]{3}$/.test(currency)) {
+      errors.push({ row: i + 1, error: `Invalid currency "${cells[currencyI]}"` });
+      continue;
+    }
     rows.push({
       name,
       price,
+      currency,
       stock,
       description: descI !== -1 ? cells[descI]?.trim() || undefined : undefined,
       categorySlug: catI !== -1 ? cells[catI]?.trim() || undefined : undefined,
@@ -514,6 +553,7 @@ export async function bulkCreateProducts(
         name: row.name,
         description: row.description,
         price: row.price,
+        currency: row.currency,
         categoryId,
         stock: row.stock ?? 0,
         tags: row.tags,

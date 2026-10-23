@@ -428,6 +428,44 @@ export const API_INTEGRATIONS: ApiIntegrationDescriptor[] = [
     ],
     fields: [],
   },
+  {
+    id: 'fx_rates',
+    label: 'FX rate provider',
+    group: 'commerce',
+    purpose: 'Exchange rates for multi-currency listing prices. Converted prices are display-only; checkout and payments never read them.',
+    credentials: [
+      // Only the rest-api provider needs a key; wmpc-reference and manual work
+      // without one, so the integration reports configured without it.
+      { name: 'apiKey', label: 'FX provider API key', source: 'vault', secretKey: 'fx_provider_api_key', required: false },
+    ],
+    fields: [
+      {
+        name: 'provider',
+        label: 'Rate provider',
+        kind: 'select',
+        options: ['manual', 'wmpc-reference', 'rest-api'],
+        help: 'manual = admin-entered rates only; wmpc-reference = built-in reference rates; rest-api = configured FX API. Missing or stale rates report conversion unavailable — never invented.',
+      },
+      {
+        name: 'refreshMinutes',
+        label: 'Rate refresh interval (minutes)',
+        kind: 'number',
+        min: 1,
+        max: 10080,
+        help: 'How often the sync job re-pulls rates. The module clamps to 1–10080 minutes.',
+      },
+      {
+        name: 'maxRateAgeMinutes',
+        label: 'Maximum rate age (minutes)',
+        kind: 'number',
+        min: 1,
+        max: 43200,
+        help: 'Rates older than this count as stale: conversions report temporarily unavailable instead of using them.',
+      },
+    ],
+    advancedHref: '/dashboard/super-admin/configuration',
+    advancedLabel: 'Currency & FX configuration (default currency, sync, audit)',
+  },
 ];
 
 /** Platform settings the hub edits. The value is always a JSON object. */

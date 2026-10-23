@@ -308,6 +308,28 @@ export async function getGiftCardPolicy(): Promise<Record<
   }
 }
 
+/* ---------------- External gift card marketplace (brands) ---------------- */
+
+/**
+ * One tile per connected external gift card brand. Same live catalogue as the
+ * web homepage gift-card line — brands are never invented on the client.
+ */
+export interface ExternalGiftCardBrand {
+  id: number;
+  name: string;
+  logo_url: string | null;
+  category: string | null;
+}
+
+export async function listExternalGiftCardBrands(
+  limit = 24,
+): Promise<ExternalGiftCardBrand[]> {
+  const data = await getData<
+    ExternalGiftCardBrand[] | { items?: ExternalGiftCardBrand[] }
+  >("/external-gift-cards/brands", { params: { limit } });
+  return Array.isArray(data) ? data : (data?.items ?? []);
+}
+
 /* ---------------- Nigeria services (airtime, data, bills…) ---------------- */
 
 export async function listNigerianServices(): Promise<

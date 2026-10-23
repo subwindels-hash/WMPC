@@ -6,7 +6,7 @@ import { useParams } from 'next/navigation';
 import toast from 'react-hot-toast';
 import { useSelector } from 'react-redux';
 import type { RootState } from '@/store';
-import { formatMoney } from '@/components/marketplace/formatMoney';
+import { formatMoney, formatMoneyDisplay } from '@/components/marketplace/formatMoney';
 import styles from '@/components/marketplace/marketplace.module.css';
 import ProductOptionsPanel from '@/components/products/ProductOptionsPanel';
 import ProductMediaPanel from '@/components/products/ProductMediaPanel';
@@ -134,7 +134,7 @@ function EditProductPageInner() {
         <div>
           <h1 className="text-2xl font-black text-slate-900">{product.name}</h1>
           <p className="mt-1 text-xs text-slate-500">
-            {humanize(String(product.product_type ?? 'PHYSICAL'))} · Stock {product.stock ?? '—'} · {formatMoney(product.price, product.currency)}
+            {humanize(String(product.product_type ?? 'PHYSICAL'))} · Stock {product.stock ?? '—'} · {formatMoneyDisplay(product.price, product.currency)}
           </p>
         </div>
         <span className="rounded-full bg-primary-100 px-3 py-1 text-[10px] font-black uppercase tracking-wide text-primary-800">

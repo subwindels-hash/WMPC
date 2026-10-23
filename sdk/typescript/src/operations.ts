@@ -3272,14 +3272,89 @@ export class WmpcOperations {
     return this.client.request('/api/v1/crm/support-tickets/queue', { method: 'GET' });
   }
 
+  /** GET /api/v1/currency/audit · operationId: currency_auditLog · public endpoint (no bearer token required) */
+  async currency_auditLog(): Promise<unknown> {
+    return this.client.request('/api/v1/currency/audit', { method: 'GET' });
+  }
+
+  /** GET /api/v1/currency/config · operationId: currency_getConfig · public endpoint (no bearer token required) */
+  async currency_getConfig(): Promise<unknown> {
+    return this.client.request('/api/v1/currency/config', { method: 'GET' });
+  }
+
+  /** PUT /api/v1/currency/config · operationId: currency_putConfig · public endpoint (no bearer token required) */
+  async currency_putConfig(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/currency/config', { method: 'PUT', body });
+  }
+
+  /** POST /api/v1/currency/config/default-currency/confirm · operationId: currency_defaultCurrencyConfirm · public endpoint (no bearer token required) */
+  async currency_defaultCurrencyConfirm(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/currency/config/default-currency/confirm', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/currency/config/default-currency/preview · operationId: currency_defaultCurrencyPreview · public endpoint (no bearer token required) */
+  async currency_defaultCurrencyPreview(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/currency/config/default-currency/preview', { method: 'POST', body });
+  }
+
   /** GET /api/v1/currency/convert · operationId: currency_convert · public endpoint (no bearer token required) */
   async currency_convert(): Promise<unknown> {
     return this.client.request('/api/v1/currency/convert', { method: 'GET' });
   }
 
+  /** GET /api/v1/currency/listing-currencies · operationId: currency_listingCurrencies · public endpoint (no bearer token required) */
+  async currency_listingCurrencies(): Promise<unknown> {
+    return this.client.request('/api/v1/currency/listing-currencies', { method: 'GET' });
+  }
+
+  /** GET /api/v1/currency/listing-price/{entityType}/{entityId} · operationId: currency_listingPrice · requires bearer JWT (tenant scoping server-side via RLS) */
+  async currency_listingPrice(entityType: string, entityId: string): Promise<unknown> {
+    return this.client.request('/api/v1/currency/listing-price/{entityType}/{entityId}', { method: 'GET', pathParams: { entityType, entityId } });
+  }
+
+  /** POST /api/v1/currency/listing-prices · operationId: currency_listingPricesBatch · requires bearer JWT (tenant scoping server-side via RLS) */
+  async currency_listingPricesBatch(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/currency/listing-prices', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/currency/provider-credential · operationId: currency_getProviderCredential · public endpoint (no bearer token required) */
+  async currency_getProviderCredential(): Promise<unknown> {
+    return this.client.request('/api/v1/currency/provider-credential', { method: 'GET' });
+  }
+
+  /** PUT /api/v1/currency/provider-credential · operationId: currency_putProviderCredential · public endpoint (no bearer token required) */
+  async currency_putProviderCredential(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/currency/provider-credential', { method: 'PUT', body });
+  }
+
+  /** POST /api/v1/currency/quote · operationId: currency_quote · requires bearer JWT (tenant scoping server-side via RLS) */
+  async currency_quote(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/currency/quote', { method: 'POST', body });
+  }
+
   /** GET /api/v1/currency/rates · operationId: currency_rates · public endpoint (no bearer token required) */
   async currency_rates(): Promise<unknown> {
     return this.client.request('/api/v1/currency/rates', { method: 'GET' });
+  }
+
+  /** PUT /api/v1/currency/rates/manual · operationId: currency_putManualRate · public endpoint (no bearer token required) */
+  async currency_putManualRate(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/currency/rates/manual', { method: 'PUT', body });
+  }
+
+  /** GET /api/v1/currency/sync · operationId: currency_getSyncStatus · public endpoint (no bearer token required) */
+  async currency_getSyncStatus(): Promise<unknown> {
+    return this.client.request('/api/v1/currency/sync', { method: 'GET' });
+  }
+
+  /** POST /api/v1/currency/sync · operationId: currency_triggerSync · public endpoint (no bearer token required) */
+  async currency_triggerSync(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/currency/sync', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/currency/test-conversion · operationId: currency_adminTestConversion · public endpoint (no bearer token required) */
+  async currency_adminTestConversion(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/currency/test-conversion', { method: 'POST', body });
   }
 
   /** GET /api/v1/customer-care/agents · operationId: customerCareWorkforce_listProfiles · requires bearer JWT (tenant scoping server-side via RLS) */

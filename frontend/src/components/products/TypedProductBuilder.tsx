@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import VariantOptionsEditor, { draftToOptions, emptyVariantDraft, type VariantDraft } from '@/components/products/VariantOptionsEditor';
 import AnimalSellerEligibilityPanel from '@/components/products/AnimalSellerEligibilityPanel';
 import ProductMediaInput, { type ProductMediaDraft } from '@/components/products/ProductMediaInput';
+import PriceCurrencyField from '@/components/products/PriceCurrencyField';
 import { SERVICE_CATEGORIES } from '@/lib/serviceCategories';
 import api from '@/lib/api';
 
@@ -201,6 +202,9 @@ export default function TypedProductBuilder({ type, onBack, onCreated }: Props) 
   const renderField = (f: WorkflowField) => {
     const v = values[f.key];
     const id = `product-field-${f.key}`;
+    // The currency selector is rendered BESIDE its paired price field by
+    // PriceCurrencyField (auto-suggest + live options + converted preview).
+    if (f.key === 'currency') return null;
     const baseCls = 'w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-3 py-2 text-sm';
     if (f.kind === 'textarea') return <textarea id={id} rows={3} placeholder={f.placeholder} className={baseCls} value={v ?? ''} onChange={(e) => set(f.key, e.target.value)} />;
     if (f.kind === 'select')
@@ -236,14 +240,38 @@ export default function TypedProductBuilder({ type, onBack, onCreated }: Props) 
       </div>
 
       <div className="grid md:grid-cols-2 gap-4">
-        {core.map((f) => (
-          <div key={f.key} className={f.kind === 'textarea' || f.kind === 'json' ? 'md:col-span-2' : ''}>
-            <label htmlFor={`product-field-${f.key}`} className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">
-              {f.label} {f.required && <span className="text-red-500">*</span>}
-            </label>
-            {renderField(f)}
-          </div>
-        ))}
+        {core.map((f, index) => {
+          if (f.key === 'currency') return null;
+          const currencyField = core.find((c) => c.key === 'currency');
+          const pairedPrice = f.kind === 'number' && core[index + 1]?.key === 'currency';
+          if (pairedPrice) {
+            // Currency selector beside the price: auto-suggests the vendor's
+            // saved currency, live enabled-currency options, converted preview.
+            return (
+              <div key={`${f.key}-with-currency`} className="md:col-span-2">
+                <PriceCurrencyField
+                  label={`${f.label}${f.required ? ' *' : ''}`}
+                  help={currencyField?.help}
+                  amount={values[f.key] ?? ''}
+                  onAmountChange={(value) => set(f.key, value)}
+                  currency={values.currency ?? ''}
+                  onCurrencyChange={(code) => set('currency', code)}
+                  fallbackOptions={currencyField?.options}
+                  required={f.required}
+                  disabled={busy}
+                />
+              </div>
+            );
+          }
+          return (
+            <div key={f.key} className={f.kind === 'textarea' || f.kind === 'json' ? 'md:col-span-2' : ''}>
+              <label htmlFor={`product-field-${f.key}`} className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">
+                {f.label} {f.required && <span className="text-red-500">*</span>}
+              </label>
+              {renderField(f)}
+            </div>
+          );
+        })}
       </div>
 
       <ProductMediaInput value={mediaDraft} onChange={setMediaDraft} disabled={busy} />

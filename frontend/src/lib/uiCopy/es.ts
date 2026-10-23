@@ -382,6 +382,8 @@ Promoted placements from verified WMPC sellers.\tUbicaciones promocionadas de ve
 Buy a Gift Card\tComprar una tarjeta de regalo
 Redeem a Card\tCanjear una tarjeta
 WMPC Gift Card\tTarjeta de regalo WMPC
+WMPC gift cards and cards from connected global brands.\tTarjetas regalo de WMPC y tarjetas de marcas globales conectadas.
+brands\tmarcas
 FLASH SALE\tOFERTA FLASH
 Limited-time prices from flash-sale campaigns\tPrecios por tiempo limitado de campañas de venta flash
 Trending Now\tTendencias

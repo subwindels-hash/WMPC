@@ -288,8 +288,25 @@ function collectGroups(toolResults: Array<{ tool: string; status: string; data?:
     if (result.status !== 'COMPLETED' || !result.data) continue;
     const data = result.data as Record<string, unknown>;
     if (result.tool === 'services.search') {
+      // The tool returns a bare item array (shared marketplace search rows).
+      // Older shaped payloads ({ services, providers }) are still accepted.
       if (Array.isArray(data.services)) services.push(...(data.services as Array<Record<string, unknown>>));
       if (Array.isArray(data.providers)) providers.push(...(data.providers as Array<Record<string, unknown>>));
+      if (Array.isArray(result.data)) {
+        for (const row of result.data as Array<Record<string, unknown>>) {
+          services.push({
+            id: row.id,
+            title: row.name ?? row.title ?? row.headline ?? '',
+            subtitle: row.headline ?? null,
+            price: row.price ?? null,
+            currency: row.currency ?? 'NGN',
+            url: `/products/${row.id}`,
+            rating: Number(row.average_rating ?? 0),
+            vendor: (row as { vendor?: { vendor_profile?: { business_name?: string } } }).vendor?.vendor_profile?.business_name ?? null,
+            productType: row.product_type ?? 'SERVICE',
+          });
+        }
+      }
     }
     if (result.tool === 'services.compare' && Array.isArray(data.rows)) comparison.push(...(data.rows as Array<Record<string, unknown>>));
     if (result.tool === 'bookings.list' && Array.isArray(result.data)) bookings.push(...(result.data as Array<Record<string, unknown>>));
@@ -485,7 +502,7 @@ export async function assistantTurn(input: AssistantTurnInput): Promise<Assistan
     const candidate = (input.context?.screen === 'SERVICE_LISTING' && input.context.entityId
       ? discovery.items.find((item) => item.id === input.context!.entityId && item.entityType === 'SERVICE')
       : null) ?? discovery.items.filter((item) => item.entityType === 'SERVICE')[0] ?? null;
-    const isoRequested = message.match(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/)?.[0];
+    const isoRequested = message.match(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:?\d{2})?/)?.[0];
     if (candidate && (requested || isoRequested)) {
       const availability = await getServiceAvailability(candidate.id, { days: 14 }).catch(() => null);
       const absolute = isoRequested ? new Date(isoRequested).toISOString() : null;
@@ -502,7 +519,7 @@ export async function assistantTurn(input: AssistantTurnInput): Promise<Assistan
           requiresApproval: true,
           steps: [
             { tool: 'services.search', args: { query: message } },
-            { tool: 'service.booking_prepare', args: { productId: candidate.id, slotStart: slot.start, notes: message.slice(0, 500) } },
+            { tool: 'service.booking_prepare', args: { productId: candidate.id, slotStart: slot.start, slotEnd: slot.end, notes: message.slice(0, 500) } },
           ],
         };
       }
@@ -608,7 +625,7 @@ export async function assistantTurn(input: AssistantTurnInput): Promise<Assistan
       ...(groups.comparison.length ? { comparison: groups.comparison } : {}),
     },
     actions,
-    requiresConfirmation: turn.pendingApproval,
+    requiresConfirmation: turn.pendingApproval || Boolean(preparedBooking),
     pendingApproval: turn.pendingApproval,
     fallbackSearch: { query: message, url: `/search?q=${encodeURIComponent(message)}` },
     grounding: {

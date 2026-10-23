@@ -296,12 +296,31 @@ export async function dispatchFinancialEvent(eventId: number): Promise<Financial
         results.push({ ok: false, detail: 'unregistered' });
         continue;
       }
+      // Per-consumer SAVEPOINT isolation: the try/catch below can only record a
+      // failure honestly if the consumer's SQL errors don't leave the shared
+      // transaction aborted (Postgres 25P02 poisons every later statement —
+      // the audit update and the remaining consumers). Roll back to the
+      // savepoint on failure so one broken consumer cannot take the whole
+      // dispatch down with it.
+      const savepoint = `consumer_${name.replace(/[^a-z0-9_]/gi, '_')}`;
+      const raw = dbtx as unknown as { $executeRawUnsafe: (sql: string) => Promise<unknown> };
       try {
+        await raw.$executeRawUnsafe(`SAVEPOINT ${savepoint}`);
         const detail = await handler(event);
+        await raw.$executeRawUnsafe(`RELEASE SAVEPOINT ${savepoint}`);
         deliveries.push({ consumer: name, ok: true, detail: detail ?? 'ok', at: new Date().toISOString() });
         results.push({ ok: true });
       } catch (err) {
+        try {
+          await raw.$executeRawUnsafe(`ROLLBACK TO SAVEPOINT ${savepoint}`);
+        } catch {
+          /* transaction already gone — nothing left to isolate */
+        }
         const message = err instanceof Error ? err.message : String(err);
+        // Surface consumer failures immediately: if the surrounding transaction
+        // is already aborted, the final update below cannot persist `deliveries`
+        // and the real cause would otherwise be lost behind a 25P02.
+        console.error(`[financial-events] consumer "${name}" failed for event ${eventId}:`, message);
         deliveries.push({ consumer: name, ok: false, detail: message, at: new Date().toISOString() });
         results.push({ ok: false, detail: message });
       }

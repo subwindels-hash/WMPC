@@ -13,7 +13,7 @@ import type { Product } from '@/types/product.types';
 // affordances the reference layout adds (thumbnail rail, full-size view).
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), push: vi.fn(), replace: vi.fn() }));
-vi.mock('@/lib/api', () => ({ default: mocks }));
+vi.mock('@/lib/api', () => ({ default: mocks, getAccessToken: () => null }));
 vi.mock('next/navigation', () => ({ useParams: () => ({ id: '9' }), useRouter: () => ({ push: mocks.push, replace: mocks.replace }) }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 vi.mock('@/components/wishlist/WishlistButton', () => ({ default: () => <button type="button">🤍 Add to wishlist</button> }));

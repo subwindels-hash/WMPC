@@ -10,7 +10,7 @@ import type { Product } from '@/types/product.types';
 import JsonLd from '@/components/seo/JsonLd';
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), id: '9', unstableRouter: false, push: vi.fn(), replace: vi.fn() }));
-vi.mock('@/lib/api', () => ({ default: mocks }));
+vi.mock('@/lib/api', () => ({ default: mocks, getAccessToken: () => null }));
 const router = { push: mocks.push, replace: mocks.replace };
 vi.mock('next/navigation', () => ({ useParams: () => ({ id: mocks.id }), useRouter: () => mocks.unstableRouter ? { push: mocks.push, replace: mocks.replace } : router }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));

@@ -1,4 +1,4 @@
-import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantId, withTenantContext, withFreshTenantContext, getServiceContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { authIdentityContext } from './auth.service.js';
 import { PrismaClient, NotificationType, NotificationChannel } from '@prisma/client';
@@ -95,10 +95,17 @@ export async function notify(
 
   // Fallback when Redis/BullMQ is offline: persist the in-app notification row
   // directly in PostgreSQL so customer notifications are never lost or hung.
+  //
+  // IMPORTANT: the fallback runs in a FRESH transaction, never the caller's
+  // ambient one. This block is documented "best-effort; never blocks delivery",
+  // but a caught SQL error inside a SHARED Postgres transaction leaves that
+  // transaction aborted (25P02) — silently poisoning the surrounding business
+  // action (settlement dispatch, order payment, entitlement grant). A failed
+  // notification insert must roll back only its own transaction.
   if (!enqueuedToBull && (!input.channels || input.channels.includes('IN_APP'))) {
     try {
       const tenantId = await resolveNotificationUserTenant(userId);
-      await withTenantContext(notificationUserContext(tenantId), async (dbtx) => {
+      await withFreshTenantContext(notificationUserContext(tenantId), async (dbtx) => {
         const created = await dbtx.notification.create({
           data: {
             tenant_id: tenantId,
@@ -129,13 +136,18 @@ export async function notify(
     const entityId = input.data?.entityId != null ? Number(input.data.entityId) : undefined;
     if (entityType && entityId != null && Number.isFinite(entityId)) {
       const { appendTimeline } = await import('./notificationCenter.service.js');
-      await appendTimeline(entityType, entityId, {
-        channel: (input.channels?.[0] ?? 'IN_APP').toLowerCase(),
-        sender: 'system',
-        receiver: String(userId),
-        message: input.title,
-        status: 'SENT',
-      });
+      // Same isolation as the fallback above: a timeline write must never
+      // abort the caller's ambient transaction (best-effort, non-fatal).
+      await withFreshTenantContext(
+        notificationUserContext(await resolveNotificationUserTenant(userId)),
+        () => appendTimeline(entityType, entityId, {
+          channel: (input.channels?.[0] ?? 'IN_APP').toLowerCase(),
+          sender: 'system',
+          receiver: String(userId),
+          message: input.title,
+          status: 'SENT',
+        }),
+      );
     }
   } catch { /* non-fatal */ }
 }

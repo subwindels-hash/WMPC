@@ -13182,6 +13182,105 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/currency/audit:
+    get:
+      operationId: currency_auditLog
+      summary: Audit log
+      tags: [Currency]
+      description: Handled by currency.controller.auditLog
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/currency/config:
+    get:
+      operationId: currency_getConfig
+      summary: Get config
+      tags: [Currency]
+      description: Handled by currency.controller.getConfig
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    put:
+      operationId: currency_putConfig
+      summary: Put config
+      tags: [Currency]
+      description: Handled by currency.controller.putConfig
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/currency/config/default-currency/confirm:
+    post:
+      operationId: currency_defaultCurrencyConfirm
+      summary: Default currency confirm
+      tags: [Currency]
+      description: Handled by currency.controller.defaultCurrencyConfirm
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/currency/config/default-currency/preview:
+    post:
+      operationId: currency_defaultCurrencyPreview
+      summary: Default currency preview
+      tags: [Currency]
+      description: Handled by currency.controller.defaultCurrencyPreview
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/currency/convert:
     get:
       operationId: currency_convert
@@ -13197,6 +13296,124 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/currency/listing-currencies:
+    get:
+      operationId: currency_listingCurrencies
+      summary: Listing currencies
+      tags: [Currency]
+      description: Handled by currency.controller.listingCurrencies
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/currency/listing-price/{entityType}/{entityId}:
+    parameters:
+      - name: entityType
+        in: path
+        required: true
+        schema: { type: string }
+      - name: entityId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: currency_listingPrice
+      summary: Listing price
+      tags: [Currency]
+      description: Handled by currency.controller.listingPrice
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/currency/listing-prices:
+    post:
+      operationId: currency_listingPricesBatch
+      summary: Listing prices batch
+      tags: [Currency]
+      description: Handled by currency.controller.listingPricesBatch
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/currency/provider-credential:
+    get:
+      operationId: currency_getProviderCredential
+      summary: Get provider credential
+      tags: [Currency]
+      description: Handled by currency.controller.getProviderCredential
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    put:
+      operationId: currency_putProviderCredential
+      summary: Put provider credential
+      tags: [Currency]
+      description: Handled by currency.controller.putProviderCredential
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/currency/quote:
+    post:
+      operationId: currency_quote
+      summary: Quote
+      tags: [Currency]
+      description: Handled by currency.controller.quote
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/currency/rates:
     get:
       operationId: currency_rates
@@ -13211,6 +13428,88 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/currency/rates/manual:
+    put:
+      operationId: currency_putManualRate
+      summary: Put manual rate
+      tags: [Currency]
+      description: Handled by currency.controller.putManualRate
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/currency/sync:
+    get:
+      operationId: currency_getSyncStatus
+      summary: Get sync status
+      tags: [Currency]
+      description: Handled by currency.controller.getSyncStatus
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: currency_triggerSync
+      summary: Trigger sync
+      tags: [Currency]
+      description: Handled by currency.controller.triggerSync
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/currency/test-conversion:
+    post:
+      operationId: currency_adminTestConversion
+      summary: Admin test conversion
+      tags: [Currency]
+      description: Handled by currency.controller.adminTestConversion
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/customer-care/agents:
     get:

@@ -2,11 +2,14 @@
 
 import { useState } from 'react';
 import styles from '@/components/marketplace/marketplace.module.css';
+import PriceCurrencyField from '@/components/products/PriceCurrencyField';
 
 export interface ProductDetailsUpdate {
   name: string;
   description: string;
   price: number;
+  /** Listing currency (ISO 4217). The original price stays in this currency. */
+  currency: string;
   stock: number;
 }
 interface Props {
@@ -20,6 +23,7 @@ export default function UnifiedProductForm({ onSubmit, initial }: Props) {
   const [name, setName] = useState(initial.name ?? '');
   const [description, setDescription] = useState(initial.description ?? '');
   const [price, setPrice] = useState(String(initial.price ?? ''));
+  const [currency, setCurrency] = useState(initial.currency || '');
   const [stock, setStock] = useState(String(initial.stock ?? ''));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -34,7 +38,7 @@ export default function UnifiedProductForm({ onSubmit, initial }: Props) {
     }
     setLoading(true);
     try {
-      await onSubmit({ name: name.trim(), description, price: amount, stock: quantity });
+      await onSubmit({ name: name.trim(), description, price: amount, currency: (currency || initial.currency || 'NGN').toUpperCase(), stock: quantity });
       setSaved(true);
     } catch { setError('Product details were not confirmed saved. Your entries have been kept. Check your permission or connection and retry.'); }
     finally { setLoading(false); }
@@ -43,7 +47,20 @@ export default function UnifiedProductForm({ onSubmit, initial }: Props) {
     <p className="text-xs leading-5 text-neutral-600">Type: {initial.product_type || 'Not recorded'}{initial.sku ? ` · SKU: ${initial.sku}` : ''}. This form updates core listing fields only. Existing type-specific settings are shown separately; changing those requires a supported update workflow. Tags and other settings are left unchanged.</p>
     <fieldset disabled={loading} className="grid min-w-0 gap-4 sm:grid-cols-2">
       <label className="text-xs font-semibold">Product name<input name="name" className={`${styles.searchInput} mt-1`} required minLength={2} maxLength={200} value={name} onChange={event => setName(event.target.value)} /></label>
-      <label className="text-xs font-semibold">Price ({initial.currency || 'NGN'})<input name="price" type="number" className={`${styles.searchInput} mt-1`} required min="0.01" step="0.01" value={price} onChange={event => setPrice(event.target.value)} /></label>
+      <div className="sm:col-span-2">
+        <PriceCurrencyField
+          label={`Price (${(currency || initial.currency || 'NGN').toUpperCase()})`}
+          amount={price}
+          onAmountChange={setPrice}
+          currency={(currency || initial.currency || '').toUpperCase()}
+          onCurrencyChange={setCurrency}
+          fallbackOptions={[initial.currency || 'NGN']}
+          required
+          disabled={loading}
+          amountName="price"
+          currencyName="currency"
+        />
+      </div>
       <label className="text-xs font-semibold">Catalog stock<input name="stock" type="number" className={`${styles.searchInput} mt-1`} required min="0" step="1" value={stock} onChange={event => setStock(event.target.value)} /></label>
       <label className="text-xs font-semibold sm:col-span-2">Description<textarea name="description" className={`${styles.searchInput} mt-1`} rows={4} maxLength={5000} value={description} onChange={event => setDescription(event.target.value)} /></label>
     </fieldset>

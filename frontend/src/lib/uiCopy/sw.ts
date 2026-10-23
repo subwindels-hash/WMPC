@@ -382,6 +382,8 @@ Promoted placements from verified WMPC sellers.\tNafasi zilizotangazwa kutoka kw
 Buy a Gift Card\tNunua kadi ya zawadi
 Redeem a Card\tTumia kadi
 WMPC Gift Card\tKadi ya zawadi ya WMPC
+WMPC gift cards and cards from connected global brands.\tKadi za zawadi za WMPC na kadi za chapa za kimataifa zilizounganishwa.
+brands\tchapa
 FLASH SALE\tMAUZO YA HARAKA
 Limited-time prices from flash-sale campaigns\tBei za muda mfupi kutoka kampeni za mauzo ya haraka
 Trending Now\tMaarufu sasa

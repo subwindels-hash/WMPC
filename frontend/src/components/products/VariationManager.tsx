@@ -12,7 +12,7 @@ interface Variation {
   stock: number;
 }
 
-export default function VariationManager({ productId, initial = [] }: { productId: number; initial?: Variation[] }) {
+export default function VariationManager({ productId, initial = [], currency = 'NGN' }: { productId: number; initial?: Variation[]; currency?: string }) {
   const [variations, setVariations] = useState<Variation[]>(initial);
   const [name, setName] = useState('');
   const [sku, setSku] = useState('');
@@ -43,13 +43,13 @@ export default function VariationManager({ productId, initial = [] }: { productI
   return (
     <div className="border rounded p-4 space-y-3">
       <h4 className="font-semibold">Variations — unlimited axes (color, size, material, storage, etc.)</h4>
-      <p className="text-xs text-gray-500">Save variation names, SKUs, attributes, stock and price adjustments to the existing product service. Variant-specific checkout is not enabled in the current cart contract.</p>
+      <p className="text-xs text-gray-500">Save variation names, SKUs, attributes, stock and price adjustments to the existing product service. Price adjustments are in the product&apos;s listing currency ({currency}) — variations inherit it so the maths stays exact. Variant-specific checkout is not enabled in the current cart contract.</p>
       <div className="grid md:grid-cols-2 gap-3">
         <input className="border rounded p-2" aria-label="Variation name" placeholder="Name e.g. Red / Large" value={name} onChange={e => setName(e.target.value)} />
         <input className="border rounded p-2" aria-label="Variation SKU" placeholder="SKU optional" value={sku} onChange={e => setSku(e.target.value)} />
         <input className="border rounded p-2 font-mono text-xs" aria-label="Variation attributes JSON" placeholder='Attributes JSON e.g. {"color":"Red"}' value={attrs} onChange={e => setAttrs(e.target.value)} />
         <div className="flex gap-2">
-          <input type="number" className="min-w-0 border rounded p-2 flex-1" aria-label="Variation price adjustment" placeholder="Price adjustment" value={priceAdj} onChange={e => setPriceAdj(Number(e.target.value))} />
+          <input type="number" className="min-w-0 border rounded p-2 flex-1" aria-label={`Variation price adjustment (${currency})`} placeholder={`Price adjustment (${currency})`} value={priceAdj} onChange={e => setPriceAdj(Number(e.target.value))} />
           <input type="number" className="min-w-0 border rounded p-2 flex-1" aria-label="Variation stock" min="0" placeholder="Stock" value={stock} onChange={e => setStock(Number(e.target.value))} />
         </div>
       </div>
@@ -58,7 +58,7 @@ export default function VariationManager({ productId, initial = [] }: { productI
         {variations.map((v, i) => (
           <div key={i} className="flex justify-between items-center bg-gray-50 dark:bg-gray-800 p-2 rounded text-sm">
             <div><span className="font-medium">{v.name}</span> <span className="text-gray-500">{JSON.stringify(v.attributes)}</span></div>
-            <div className="flex gap-3"><span>{v.price_adjustment >= 0 ? '+' : ''}{v.price_adjustment}</span><span>{v.stock} units</span></div>
+            <div className="flex gap-3"><span>{v.price_adjustment >= 0 ? '+' : ''}{v.price_adjustment} {currency}</span><span>{v.stock} units</span></div>
           </div>
         ))}
       </div>

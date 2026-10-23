@@ -1167,6 +1167,7 @@ model SubscriptionPlan {
   slug          String       @unique
   description   String?
   price         Decimal      @db.Decimal(12, 2)
+  currency      String       @default("NGN") @db.Char(3)
   billing_cycle BillingCycle @map("billing_cycle")
   features      Json?
   is_active     Boolean      @default(true) @map("is_active")
@@ -1473,11 +1474,12 @@ model Event {
 model EventTicket {
 
   id             Int       @id @default(autoincrement())
-  tenant_id      Int?     @map("tenant_id")
+  tenant_id      Int?      @map("tenant_id")
   event_id       Int       @map("event_id")
   name           String
   description    String?
   price          Decimal   @db.Decimal(12, 2)
+  currency       String    @default("NGN") @db.Char(3)
   quantity_total Int       @map("quantity_total")
   quantity_sold  Int       @default(0) @map("quantity_sold")
   sales_start    DateTime? @map("sales_start")
@@ -3205,11 +3207,12 @@ model ProductBundle {
   // Session 36 Module 2 — link to the BUNDLE-typed catalog product row so
   // the checkout entitlement dispatcher can resolve included items.
   product_id   Int?     @unique @map("product_id")
-  name         String
-  slug         String   @unique
-  description  String?
-  bundle_price Decimal  @db.Decimal(12, 2) @map("bundle_price")
-  is_active    Boolean  @default(true) @map("is_active")
+  name           String
+  slug           String   @unique
+  description    String?
+  bundle_price   Decimal  @db.Decimal(12, 2) @map("bundle_price")
+  currency       String   @default("NGN") @db.Char(3)
+  is_active      Boolean  @default(true) @map("is_active")
   created_at   DateTime @default(now()) @map("created_at")
   updated_at   DateTime @updatedAt @map("updated_at")
 
@@ -7058,6 +7061,10 @@ model Currency {
   code       String   @unique @db.Char(3) // NGN | USD | EUR | GBP | GHS | KES | ZAR | etc.
   name       String
   symbol     String
+  // Minor-unit precision used when rounding amounts of this currency
+  // (2 for NGN/USD/EUR…, 0 for JPY…). Conversions record the precision
+  // applied so rounding stays auditable per listing price.
+  precision_digits Int @default(2) @map("precision_digits")
   is_active  Boolean  @default(true) @map("is_active")
   created_at DateTime @default(now()) @map("created_at")
 
@@ -7068,13 +7075,82 @@ model FxRate {
   id            Int      @id @default(autoincrement())
   from_currency String   @db.Char(3) @map("from_currency")
   to_currency   String   @db.Char(3) @map("to_currency")
-  rate          Decimal  @db.Decimal(12,6)
+  rate          Decimal  @db.Decimal(18,8)
   source        String   @default("manual") // manual | api | bank
+  // Which provider produced the rate (e.g. exchangerate-api, manual-admin)
+  // and when the provider value was retrieved. `retrieved_at` drives the
+  // rate-freshness policy: conversions refuse rates older than the
+  // configured max age instead of silently reusing stale values.
+  provider      String?
+  retrieved_at  DateTime? @map("retrieved_at")
   updated_at    DateTime @updatedAt @map("updated_at")
 
   @@unique([from_currency, to_currency])
   @@index([from_currency, to_currency])
   @@map("fx_rates")
+}
+
+// ============================================================
+// Multi-currency listing pricing (Session 37)
+//
+// Sellers price listings in their own currency; every listing price is
+// converted ONCE, server-side, into the platform default currency and the
+// conversion is recorded with the exact rate, provider and timestamps used.
+// The seller-entered original is never overwritten. Historical rows are
+// immutable snapshots: changing the platform default currency appends new
+// versions and never rewrites past conversions, orders or ledger entries.
+// ============================================================
+
+model ListingPrice {
+  id                Int      @id @default(autoincrement())
+  tenant_id         Int?     @map("tenant_id")
+  // PRODUCT | VARIATION | EVENT_TICKET | SUBSCRIPTION_PLAN | BUNDLE
+  entity_type       String   @map("entity_type")
+  entity_id         Int      @map("entity_id")
+  // Seller-entered price (never overwritten by conversions).
+  original_amount   Decimal  @db.Decimal(12, 2) @map("original_amount")
+  original_currency String   @db.Char(3) @map("original_currency")
+  // Converted into the platform default currency AT CONVERSION TIME
+  // (converted_currency snapshots the default used; a later default-currency
+  // change never rewrites this row). NULL only while conversion_status is
+  // UNAVAILABLE — conversion failures are recorded, never fabricated.
+  converted_amount  Decimal? @db.Decimal(18, 6) @map("converted_amount")
+  converted_currency String  @db.Char(3) @map("converted_currency")
+  conversion_status String   @default("CONVERTED") @map("conversion_status") // CONVERTED | SAME_CURRENCY | UNAVAILABLE
+  exchange_rate     Decimal? @db.Decimal(18, 8) @map("exchange_rate")
+  rate_provider     String?  @map("rate_provider")
+  rate_retrieved_at DateTime? @map("rate_retrieved_at")
+  converted_at      DateTime @map("converted_at")
+  precision_digits  Int      @default(2) @map("precision_digits")
+  rounding          String   @default("HALF_UP")
+  version           Int      @default(1)
+  is_current        Boolean  @default(true) @map("is_current")
+  reason            String?
+  changed_by        Int?     @map("changed_by")
+  created_at        DateTime @default(now()) @map("created_at")
+
+  @@unique([entity_type, entity_id, version])
+  @@index([entity_type, entity_id, is_current])
+  @@index([original_currency])
+  @@index([converted_currency])
+  @@index([tenant_id])
+  @@map("listing_prices")
+}
+
+model FxRateSync {
+  id             Int      @id @default(autoincrement())
+  provider       String
+  status         String   // SUCCESS | PARTIAL | FAILED
+  base_currency  String   @db.Char(3) @map("base_currency")
+  rates_updated  Int      @default(0) @map("rates_updated")
+  errors         Json     @default("[]")
+  triggered_by   String?  @map("triggered_by") // scheduled | admin:<id> | default-currency-change
+  started_at     DateTime @map("started_at")
+  finished_at    DateTime @map("finished_at")
+
+  @@index([status, started_at])
+  @@index([provider, started_at])
+  @@map("fx_rate_syncs")
 }
 
 model TaxJurisdiction {

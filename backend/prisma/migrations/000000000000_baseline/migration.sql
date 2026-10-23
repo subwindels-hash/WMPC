@@ -665,6 +665,7 @@ CREATE TABLE "subscription_plans" (
   "slug" TEXT NOT NULL,
   "description" TEXT,
   "price" DECIMAL(12, 2) NOT NULL,
+  "currency" CHAR(3) NOT NULL DEFAULT 'NGN',
   "billing_cycle" "BillingCycle" NOT NULL,
   "features" JSONB,
   "is_active" BOOLEAN NOT NULL DEFAULT true,
@@ -868,6 +869,7 @@ CREATE TABLE "event_tickets" (
   "name" TEXT NOT NULL,
   "description" TEXT,
   "price" DECIMAL(12, 2) NOT NULL,
+  "currency" CHAR(3) NOT NULL DEFAULT 'NGN',
   "quantity_total" INTEGER NOT NULL,
   "quantity_sold" INTEGER NOT NULL DEFAULT 0,
   "sales_start" TIMESTAMP(3),
@@ -1849,6 +1851,7 @@ CREATE TABLE "product_bundles" (
   "slug" TEXT NOT NULL,
   "description" TEXT,
   "bundle_price" DECIMAL(12, 2) NOT NULL,
+  "currency" CHAR(3) NOT NULL DEFAULT 'NGN',
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP(3) NOT NULL,
@@ -4369,6 +4372,7 @@ CREATE TABLE "currencies" (
   "code" CHAR(3) NOT NULL,
   "name" TEXT NOT NULL,
   "symbol" TEXT NOT NULL,
+  "precision_digits" INTEGER NOT NULL DEFAULT 2,
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "currencies_pkey" PRIMARY KEY ("id")
@@ -4379,10 +4383,51 @@ CREATE TABLE "fx_rates" (
   "id" SERIAL NOT NULL,
   "from_currency" CHAR(3) NOT NULL,
   "to_currency" CHAR(3) NOT NULL,
-  "rate" DECIMAL(12,6) NOT NULL,
+  "rate" DECIMAL(18,8) NOT NULL,
   "source" TEXT NOT NULL DEFAULT 'manual',
+  "provider" TEXT,
+  "retrieved_at" TIMESTAMP(3),
   "updated_at" TIMESTAMP(3) NOT NULL,
   CONSTRAINT "fx_rates_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: ListingPrice
+CREATE TABLE "listing_prices" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "entity_type" TEXT NOT NULL,
+  "entity_id" INTEGER NOT NULL,
+  "original_amount" DECIMAL(12, 2) NOT NULL,
+  "original_currency" CHAR(3) NOT NULL,
+  "converted_amount" DECIMAL(18, 6),
+  "converted_currency" CHAR(3) NOT NULL,
+  "conversion_status" TEXT NOT NULL DEFAULT 'CONVERTED',
+  "exchange_rate" DECIMAL(18, 8),
+  "rate_provider" TEXT,
+  "rate_retrieved_at" TIMESTAMP(3),
+  "converted_at" TIMESTAMP(3) NOT NULL,
+  "precision_digits" INTEGER NOT NULL DEFAULT 2,
+  "rounding" TEXT NOT NULL DEFAULT 'HALF_UP',
+  "version" INTEGER NOT NULL DEFAULT 1,
+  "is_current" BOOLEAN NOT NULL DEFAULT true,
+  "reason" TEXT,
+  "changed_by" INTEGER,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "listing_prices_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: FxRateSync
+CREATE TABLE "fx_rate_syncs" (
+  "id" SERIAL NOT NULL,
+  "provider" TEXT NOT NULL,
+  "status" TEXT NOT NULL,
+  "base_currency" CHAR(3) NOT NULL,
+  "rates_updated" INTEGER NOT NULL DEFAULT 0,
+  "errors" JSONB NOT NULL DEFAULT '[]',
+  "triggered_by" TEXT,
+  "started_at" TIMESTAMP(3) NOT NULL,
+  "finished_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "fx_rate_syncs_pkey" PRIMARY KEY ("id")
 );
 
 -- Table: TaxJurisdiction
@@ -12988,6 +13033,20 @@ CREATE INDEX "languages_tenant_id_idx" ON "languages" ("tenant_id");
 CREATE UNIQUE INDEX "currencies_code_key" ON "currencies" ("code");
 
 CREATE UNIQUE INDEX "fx_rates_from_currency_to_currency_key" ON "fx_rates" ("from_currency", "to_currency");
+
+CREATE UNIQUE INDEX "listing_prices_entity_type_entity_id_version_key" ON "listing_prices" ("entity_type", "entity_id", "version");
+
+CREATE INDEX "listing_prices_entity_type_entity_id_is_current_idx" ON "listing_prices" ("entity_type", "entity_id", "is_current");
+
+CREATE INDEX "listing_prices_original_currency_idx" ON "listing_prices" ("original_currency");
+
+CREATE INDEX "listing_prices_converted_currency_idx" ON "listing_prices" ("converted_currency");
+
+CREATE INDEX "listing_prices_tenant_id_idx" ON "listing_prices" ("tenant_id");
+
+CREATE INDEX "fx_rate_syncs_status_started_at_idx" ON "fx_rate_syncs" ("status", "started_at");
+
+CREATE INDEX "fx_rate_syncs_provider_started_at_idx" ON "fx_rate_syncs" ("provider", "started_at");
 
 CREATE UNIQUE INDEX "tax_jurisdictions_country_code_state_code_city_tax_type_key" ON "tax_jurisdictions" ("country_code", "state_code", "city", "tax_type");
 

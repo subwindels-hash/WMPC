@@ -102,6 +102,33 @@ const ACCESSORS: Record<string, ModuleAccessor> = {
     getPublic: async () => asRecord(await (await import('../telegram/telegram.config.service.js')).getTelegramPublicConfig()),
     save: async (actorId, input) => (await import('../telegram/telegram.config.service.js')).saveTelegramConfig(input as never, actorId),
   },
+  'fx_rates': {
+    getPublic: async () => {
+      const { getPricingConfig } = await import('../listingPricing.service.js');
+      const { providerCredentialStatus } = await import('../fxRateSync.service.js');
+      const config = await getPricingConfig();
+      return {
+        provider: config.provider,
+        refreshMinutes: config.refreshMinutes,
+        maxRateAgeMinutes: config.maxRateAgeMinutes,
+        providerCredential: await providerCredentialStatus(),
+      };
+    },
+    save: async (actorId, input) => {
+      const { updatePricingConfig } = await import('../listingPricing.service.js');
+      const { saveProviderApiKey } = await import('../fxRateSync.service.js');
+      const { apiKey, ...policy } = input as { apiKey?: string } & Record<string, unknown>;
+      if (typeof apiKey === 'string' && apiKey.trim()) await saveProviderApiKey(apiKey.trim());
+      await updatePricingConfig(
+        {
+          provider: policy.provider != null ? String(policy.provider) : undefined,
+          refreshMinutes: policy.refreshMinutes != null ? Number(policy.refreshMinutes) : undefined,
+          maxRateAgeMinutes: policy.maxRateAgeMinutes != null ? Number(policy.maxRateAgeMinutes) : undefined,
+        },
+        actorId,
+      );
+    },
+  },
   // paystack / flutterwave / search / smm_panels have no module saver here: the
   // first three are environment-supplied, and SMM panel keys are per-provider.
 };

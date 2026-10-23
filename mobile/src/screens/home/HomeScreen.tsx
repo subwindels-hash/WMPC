@@ -70,6 +70,7 @@ import {
   newestProducts,
   pickProductsForYou,
 } from "../../components/home/sections/commerce";
+import { GiftCardsCard } from "../../components/home/sections/giftCards";
 import {
   ProfessionalServicesCard,
   RfqRequestCard,
@@ -567,11 +568,23 @@ export function HomeScreen() {
     });
   }
 
+  if (sections.enabled("giftCards")) {
+    nodes.push({
+      key: "giftCards",
+      // Gift-card line sits on a straight line directly below More products
+      // to explore — WMPC native gift cards + external gift card brands,
+      // just like the web marketplace.
+      order: sections.order("moreProducts", 45) + 0.01,
+      node: <GiftCardsCard onOpen={open} />,
+    });
+  }
+
   nodes.push({
     key: "browsingHistoryRecommendations",
-    // Keep this rail immediately below More products to explore on every
+    // Keep this rail just below the gift-card line (and directly below More
+    // products to explore when the gift-card section is disabled) on every
     // homepage configuration, just like the web marketplace.
-    order: sections.order("moreProducts", 45) + 0.01,
+    order: sections.order("moreProducts", 45) + 0.02,
     node: <BrowsingHistoryRecommendationsCard onSelect={goProduct} />,
   });
 

@@ -2,6 +2,7 @@ import { withTenantId, withTenantContext, getServiceContext } from '../config/da
 import { PrismaClient, ProductType, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
+import { recordListingPrice } from './listingPricing.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -120,7 +121,7 @@ export async function createVariation(vendorId: number, productId: number, input
 
   const product = await prisma.product.findUnique({ where: { id: productId } });
   if (!product || product.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your product');
-  return prisma.productVariation.create({
+  const created = await prisma.productVariation.create({
     data: withTenantId({
       product_id: productId,
       sku: input.sku,
@@ -131,6 +132,17 @@ export async function createVariation(vendorId: number, productId: number, input
       weight_grams: input.weightGrams,
     }),
   });
+  // Multi-currency: the variation's effective price (base + adjustment, in the
+  // product's currency) is converted and audited in the same transaction.
+  await recordListingPrice(prisma, {
+    entityType: 'VARIATION',
+    entityId: created.id,
+    amount: new Prisma.Decimal(product.price.toString()).plus(new Prisma.Decimal(String(input.priceAdjustment ?? 0))),
+    currency: product.currency,
+    actorId: vendorId,
+    reason: 'variation.created',
+  });
+  return created;
   });}
 
 export async function listVariations(productId: number) {

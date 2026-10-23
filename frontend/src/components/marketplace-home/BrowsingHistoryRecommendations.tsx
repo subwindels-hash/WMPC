@@ -23,7 +23,9 @@ const RAIL_CARD_CLASS =
 type RailMeta = { source?: string; personalized?: boolean };
 
 /**
- * Real catalog rail placed directly after MoreProducts on MarketplaceHome.
+ * Real catalog rail placed directly after the gift-card line under
+ * MoreProducts on MarketplaceHome (and directly after MoreProducts when the
+ * gift-card section is disabled).
  * It intentionally does not consume the homepage's demo/fallback arrays.
  */
 export default function BrowsingHistoryRecommendations() {

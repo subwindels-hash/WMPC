@@ -22,6 +22,7 @@ import { AIRALO_SECRET_KEYS } from '../src/services/nigeria-providers/airalo.con
 import { TRUPHONE_SECRET_KEYS } from '../src/services/nigeria-providers/truphone.config.js';
 import { WHATSAPP_SECRET_KEYS } from '../src/services/whatsapp/whatsApp.constants.js';
 import { TELEGRAM_SECRET_KEYS } from '../src/services/telegram/telegram.constants.js';
+import { FX_PROVIDER_SECRET_KEY } from '../src/services/fxRateSync.service.js';
 import { maskedTail, secretsMasterKey } from '../src/services/secretsKeyManagement.service.js';
 import { defaultPlatformSettings } from '../src/services/platformSetting.service.js';
 
@@ -47,6 +48,7 @@ describe('configuration registry', () => {
       ...Object.values(TRUPHONE_SECRET_KEYS),
       ...Object.values(WHATSAPP_SECRET_KEYS),
       ...Object.values(TELEGRAM_SECRET_KEYS),
+      FX_PROVIDER_SECRET_KEY,
     ];
     // Every key the modules read is managed here…
     for (const key of moduleKeys) expect(declared.has(key), `${key} is read by a provider but absent from the registry`).toBe(true);

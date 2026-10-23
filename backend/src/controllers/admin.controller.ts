@@ -226,7 +226,12 @@ export async function getSystemHealth(req: Request, res: Response, next: NextFun
     } catch (err) {
       checks.database = { ok: false, note: 'database query failed' };
     }
-    // Redis (optional — lazy connection from queue module)
+    // Redis (optional — lazy connection from queue module). The queue client
+    // runs with `maxRetriesPerRequest: null`, so a command issued while Redis
+    // is down is buffered forever instead of failing — an un-deadlined
+    // `ping()` hung this endpoint (and the reports/control-admin dashboards)
+    // indefinitely. Race every queue probe against a deadline, exactly like
+    // `withDeadline` in queue.ts.
     try {
       const mod = await import('../queue/queue.js').catch(() => ({}));
       const getConnection = (mod as { getRedisConnection?: () => unknown }).getRedisConnection;
@@ -234,7 +239,17 @@ export async function getSystemHealth(req: Request, res: Response, next: NextFun
         const client = getConnection() as { ping?: () => Promise<string> } | null;
         if (client && typeof client.ping === 'function') {
           const rStart = Date.now();
-          await client.ping();
+          const timeoutMs = Number(process.env.QUEUE_COMMAND_TIMEOUT_MS ?? 2500);
+          await Promise.race([
+            client.ping(),
+            new Promise((_, reject) => {
+              const timer = setTimeout(
+                () => reject(new Error(`redis ping timed out after ${timeoutMs}ms`)),
+                timeoutMs,
+              );
+              if (typeof timer.unref === 'function') timer.unref();
+            }),
+          ]);
           checks.redis = { ok: true, latencyMs: Date.now() - rStart };
         } else {
           checks.redis = { ok: true, note: 'not connected (optional)' };
@@ -243,7 +258,7 @@ export async function getSystemHealth(req: Request, res: Response, next: NextFun
         checks.redis = { ok: true, note: 'queue module not loaded' };
       }
     } catch {
-      checks.redis = { ok: true, note: 'redis not configured (optional)' };
+      checks.redis = { ok: true, note: 'redis unreachable (optional)' };
     }
     const allOk = Object.values(checks).every((c) => c.ok);
     successResponse(res, { status: allOk ? 'healthy' : 'degraded', checks });

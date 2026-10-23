@@ -22,14 +22,14 @@ beforeEach(() => {
   mocks.get.mockImplementation((url: string) => Promise.resolve({ data: { data: url.startsWith('/unified-products') ? product : url.startsWith('/catalog/inventory') ? inventory : url.startsWith('/catalog/media') ? [] : null } }));
 });
 
-describe('owner product editor without API additions', () => {
+describe('owner product editor with the supported core fields', () => {
   it('saves only supported core fields through the existing product endpoint', async () => {
     mocks.put.mockResolvedValue({ data: { data: { ...product, name: 'Updated test product' } } });
     editor(); await screen.findByRole('heading', { name: product.name });
     fireEvent.change(screen.getByRole('textbox', { name: 'Product name' }), { target: { value: 'Updated test product' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save product details' }));
     expect(await screen.findByText('Product details saved.')).toBeInTheDocument();
-    expect(mocks.put).toHaveBeenCalledWith('/products/9', { name: 'Updated test product', description: 'Existing description', price: 25, stock: 4 });
+    expect(mocks.put).toHaveBeenCalledWith('/products/9', { name: 'Updated test product', description: 'Existing description', price: 25, currency: 'USD', stock: 4 });
     expect(mocks.put.mock.calls[0][1]).not.toHaveProperty('tags');
     expect(mocks.put.mock.calls[0][1]).not.toHaveProperty('product_type');
     expect(screen.getByRole('spinbutton', { name: 'Price (USD)' })).toBeInTheDocument();

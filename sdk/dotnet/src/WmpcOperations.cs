@@ -2630,13 +2630,73 @@ public sealed class WmpcOperations
     public Task<object?> Customer360SupportQueue() =>
         _client.Request("GET", "/api/v1/crm/support-tickets/queue");
 
+    /// <summary>GET /api/v1/currency/audit · operationId: currency_auditLog · public endpoint (no bearer token required)</summary>
+    public Task<object?> CurrencyAuditLog() =>
+        _client.Request("GET", "/api/v1/currency/audit");
+
+    /// <summary>GET /api/v1/currency/config · operationId: currency_getConfig · public endpoint (no bearer token required)</summary>
+    public Task<object?> CurrencyGetConfig() =>
+        _client.Request("GET", "/api/v1/currency/config");
+
+    /// <summary>PUT /api/v1/currency/config · operationId: currency_putConfig · public endpoint (no bearer token required)</summary>
+    public Task<object?> CurrencyPutConfig(object? body) =>
+        _client.Request("PUT", "/api/v1/currency/config", body: body);
+
+    /// <summary>POST /api/v1/currency/config/default-currency/confirm · operationId: currency_defaultCurrencyConfirm · public endpoint (no bearer token required)</summary>
+    public Task<object?> CurrencyDefaultCurrencyConfirm(object? body) =>
+        _client.Request("POST", "/api/v1/currency/config/default-currency/confirm", body: body);
+
+    /// <summary>POST /api/v1/currency/config/default-currency/preview · operationId: currency_defaultCurrencyPreview · public endpoint (no bearer token required)</summary>
+    public Task<object?> CurrencyDefaultCurrencyPreview(object? body) =>
+        _client.Request("POST", "/api/v1/currency/config/default-currency/preview", body: body);
+
     /// <summary>GET /api/v1/currency/convert · operationId: currency_convert · public endpoint (no bearer token required)</summary>
     public Task<object?> CurrencyConvert() =>
         _client.Request("GET", "/api/v1/currency/convert");
 
+    /// <summary>GET /api/v1/currency/listing-currencies · operationId: currency_listingCurrencies · public endpoint (no bearer token required)</summary>
+    public Task<object?> CurrencyListingCurrencies() =>
+        _client.Request("GET", "/api/v1/currency/listing-currencies");
+
+    /// <summary>GET /api/v1/currency/listing-price/{entityType}/{entityId} · operationId: currency_listingPrice · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CurrencyListingPrice(string entityType, string entityId) =>
+        _client.Request("GET", "/api/v1/currency/listing-price/{entityType}/{entityId}", new Dictionary<string, object?> { ["entityType"] = entityType, ["entityId"] = entityId });
+
+    /// <summary>POST /api/v1/currency/listing-prices · operationId: currency_listingPricesBatch · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CurrencyListingPricesBatch(object? body) =>
+        _client.Request("POST", "/api/v1/currency/listing-prices", body: body);
+
+    /// <summary>GET /api/v1/currency/provider-credential · operationId: currency_getProviderCredential · public endpoint (no bearer token required)</summary>
+    public Task<object?> CurrencyGetProviderCredential() =>
+        _client.Request("GET", "/api/v1/currency/provider-credential");
+
+    /// <summary>PUT /api/v1/currency/provider-credential · operationId: currency_putProviderCredential · public endpoint (no bearer token required)</summary>
+    public Task<object?> CurrencyPutProviderCredential(object? body) =>
+        _client.Request("PUT", "/api/v1/currency/provider-credential", body: body);
+
+    /// <summary>POST /api/v1/currency/quote · operationId: currency_quote · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> CurrencyQuote(object? body) =>
+        _client.Request("POST", "/api/v1/currency/quote", body: body);
+
     /// <summary>GET /api/v1/currency/rates · operationId: currency_rates · public endpoint (no bearer token required)</summary>
     public Task<object?> CurrencyRates() =>
         _client.Request("GET", "/api/v1/currency/rates");
+
+    /// <summary>PUT /api/v1/currency/rates/manual · operationId: currency_putManualRate · public endpoint (no bearer token required)</summary>
+    public Task<object?> CurrencyPutManualRate(object? body) =>
+        _client.Request("PUT", "/api/v1/currency/rates/manual", body: body);
+
+    /// <summary>GET /api/v1/currency/sync · operationId: currency_getSyncStatus · public endpoint (no bearer token required)</summary>
+    public Task<object?> CurrencyGetSyncStatus() =>
+        _client.Request("GET", "/api/v1/currency/sync");
+
+    /// <summary>POST /api/v1/currency/sync · operationId: currency_triggerSync · public endpoint (no bearer token required)</summary>
+    public Task<object?> CurrencyTriggerSync(object? body) =>
+        _client.Request("POST", "/api/v1/currency/sync", body: body);
+
+    /// <summary>POST /api/v1/currency/test-conversion · operationId: currency_adminTestConversion · public endpoint (no bearer token required)</summary>
+    public Task<object?> CurrencyAdminTestConversion(object? body) =>
+        _client.Request("POST", "/api/v1/currency/test-conversion", body: body);
 
     /// <summary>GET /api/v1/customer-care/agents · operationId: customerCareWorkforce_listProfiles · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> CustomerCareWorkforceListProfiles() =>

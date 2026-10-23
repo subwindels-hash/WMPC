@@ -48,6 +48,79 @@ export function feedbackDownrank(baseScore: number, negativeFeedbackCount: numbe
   return Math.max(0, Math.round(baseScore * Math.pow(0.9, negativeFeedbackCount)));
 }
 
+// ---- Query-evidence scorer (deterministic, pure) --------------------------
+// assistantSearch's contract is "unknown queries return zero matches", but the
+// search pipeline's candidate OR-matching is deliberately broad (a single
+// generic token like "product" pulls back half the catalog). Candidates must
+// therefore carry EVIDENCE for the query itself before they surface as
+// assistant matches: a majority (>= 50%) of the query's content tokens need a
+// real hit in the row's name, tags, or description. Garbage tokens ("zzqqx")
+// sink the coverage below the threshold, so nonsense queries return zero
+// matches while natural multi-token queries ("noise cancelling headphones")
+// keep working.
+const ASSISTANT_STOPWORDS = new Set([
+  'a', 'an', 'and', 'for', 'from', 'find', 'hire', 'i', 'in', 'me', 'my', 'near',
+  'of', 'on', 'or', 'someone', 'the', 'to', 'with', 'available', 'affordable',
+  'registered', 'offering', 'at', 'is', 'are', 'this', 'that', 'it', 'you', 'your',
+]);
+
+export function tokenizeAssistantQuery(query: string): string[] {
+  return [
+    ...new Set(
+      query
+        .toLowerCase()
+        .split(/[^a-z0-9]+/)
+        .filter((token) => token.length >= 2 && !ASSISTANT_STOPWORDS.has(token)),
+    ),
+  ];
+}
+
+export interface QueryEvidence {
+  score: number;
+  reason: string;
+  coverage: number;
+}
+
+export function scoreQueryEvidence(
+  query: string,
+  row: { name: string; description?: string | null; tags?: string[] },
+): QueryEvidence {
+  const tokens = tokenizeAssistantQuery(query);
+  if (!tokens.length) return { score: 0, reason: '', coverage: 0 };
+  const name = row.name.toLowerCase();
+  const description = (row.description ?? '').toLowerCase();
+  const tags = (row.tags ?? []).map((tag) => tag.toLowerCase());
+  let score = 0;
+  let covered = 0;
+  const reasons: string[] = [];
+  for (const token of tokens) {
+    let hit = 0;
+    let where = '';
+    if (name.includes(token)) {
+      hit = 60;
+      where = 'name';
+    } else if (tags.some((tag) => tag.includes(token))) {
+      hit = 30;
+      where = 'tag';
+    } else if (description.includes(token)) {
+      hit = 25;
+      where = 'description';
+    }
+    if (hit > 0) {
+      covered += 1;
+      score += hit;
+      reasons.push(`“${token}” in ${where}`);
+    }
+  }
+  const coverage = covered / tokens.length;
+  const relevant = coverage >= 0.5;
+  return {
+    score: relevant ? Math.min(100, score) : 0,
+    reason: relevant && reasons.length ? `Matched ${reasons.join(', ')}` : '',
+    coverage,
+  };
+}
+
 export function generateAssistantRecommendations(query: string, products: Array<{ id: number; name: string; tags: string[] }>): Array<{ product_id: number; score: number; reason: string }> {
   const q = query.toLowerCase();
   return products
@@ -198,22 +271,38 @@ export async function assistantSearch(query: string, opts: { limit?: number } = 
 
   const productRows = rows.filter((row) => !['SERVICE', 'BOOKING'].includes(String(row.product_type).toUpperCase()));
   const serviceRows = rows.filter((row) => ['SERVICE', 'BOOKING'].includes(String(row.product_type).toUpperCase()));
-  const resultReason = 'Matched the published listing title, description, category, tags, or provider details.';
-  const toMatch = (product: SearchRow, index: number): AssistantMatch => ({
-    product_id: product.id,
-    name: product.name,
-    price: String(product.price ?? 0),
-    currency: product.currency ?? 'NGN',
-    average_rating: Number(product.average_rating ?? 0) || 0,
-    rating_count: Number(product.rating_count ?? 0) || 0,
-    sales_count: Number(product.sales_count ?? 0) || 0,
-    image: product.images?.images?.[0] ?? null,
-    score: Math.max(1, 100 - index),
-    reason: resultReason,
-  });
-  const matches = productRows.slice(0, limit).map(toMatch);
-  const services: AssistantServiceMatch[] = serviceRows.slice(0, limit).map((product, index) => ({
-    ...toMatch(product, index),
+  // Evidence filter: candidates without a majority-token hit on the row's own
+  // name/tags/description are noise from the broad OR-matching and must not
+  // surface as assistant matches (see scoreQueryEvidence).
+  const toMatch = (product: SearchRow): AssistantMatch | null => {
+    const evidence = scoreQueryEvidence(q, {
+      name: product.name,
+      description: product.description ?? null,
+      tags: product.tags ?? [],
+    });
+    if (evidence.score <= 0) return null;
+    return {
+      product_id: product.id,
+      name: product.name,
+      price: String(product.price ?? 0),
+      currency: product.currency ?? 'NGN',
+      average_rating: Number(product.average_rating ?? 0) || 0,
+      rating_count: Number(product.rating_count ?? 0) || 0,
+      sales_count: Number(product.sales_count ?? 0) || 0,
+      image: product.images?.images?.[0] ?? null,
+      score: evidence.score,
+      reason: evidence.reason,
+    };
+  };
+  const matchedProducts = productRows
+    .map((row) => ({ row, match: toMatch(row) }))
+    .filter((entry): entry is { row: SearchRow; match: AssistantMatch } => entry.match !== null);
+  const matchedServices = serviceRows
+    .map((row) => ({ row, match: toMatch(row) }))
+    .filter((entry): entry is { row: SearchRow; match: AssistantMatch } => entry.match !== null);
+  const matches = matchedProducts.slice(0, limit).map((entry) => entry.match);
+  const services: AssistantServiceMatch[] = matchedServices.slice(0, limit).map(({ row: product, match }) => ({
+    ...match,
     product_type: String(product.product_type).toUpperCase() as 'SERVICE' | 'BOOKING',
     vendor_id: Number(product.vendor_id ?? product.vendor?.id),
     vendor_name: String(product.vendor?.vendor_profile?.business_name ?? 'WMPC service provider'),
@@ -239,7 +328,7 @@ export async function assistantSearch(query: string, opts: { limit?: number } = 
         : `Matched vendor profile for “${q}”`,
     });
   }
-  for (const p of rows) {
+  for (const p of [...matchedProducts, ...matchedServices].map((entry) => entry.row)) {
     const vid = Number(p.vendor_id ?? p.vendor?.id);
     const vname = p.vendor?.vendor_profile?.business_name;
     if (!Number.isSafeInteger(vid) || vid <= 0 || !vname || vendorMap.has(vid)) continue;
@@ -251,7 +340,7 @@ export async function assistantSearch(query: string, opts: { limit?: number } = 
       logo_url: null,
       is_verified: Boolean(p.vendor?.vendor_profile?.is_verified),
       vendor_type: 'GENERAL',
-      product_count: rows.filter((row) => Number(row.vendor_id ?? row.vendor?.id) === vid).length,
+      product_count: [...matchedProducts, ...matchedServices].filter((entry) => Number(entry.row.vendor_id ?? entry.row.vendor?.id) === vid).length,
       store_url: `/stores/${vid}`,
       reason: `Carries matching products such as “${p.name}”`,
     });

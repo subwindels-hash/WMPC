@@ -13,6 +13,7 @@ import { getPagination, paginationMeta } from '../utils/pagination.js';
 import { recordAdminAudit } from './adminAudit.service.js';
 import { appendWalletInvalidation } from './wallet.service.js';
 import { synchronizeEventTicketCleanup } from './eventTicketCleanup.service.js';
+import { recordListingPrice, normalizeCurrency, getPricingConfig } from './listingPricing.service.js';
 import { isValidTimeZone } from './eventTicketRetention.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
@@ -206,6 +207,8 @@ export async function createTicketType(eventId: number, vendorId: number, input:
   name: string;
   description?: string;
   price: number;
+  /** Seller's ticket currency (ISO 4217); converted to the platform default. */
+  currency?: string;
   quantityTotal: number;
   salesStart?: Date;
   salesEnd?: Date;
@@ -225,16 +228,25 @@ export async function createTicketType(eventId: number, vendorId: number, input:
       name: input.name,
       description: input.description,
       price: input.price,
+      currency: input.currency ? normalizeCurrency(input.currency) : (await getPricingConfig()).defaultCurrency,
       quantity_total: input.quantityTotal,
       sales_start: input.salesStart,
       sales_end: input.salesEnd,
     }),
   });
+  await recordListingPrice(prisma, {
+    entityType: 'EVENT_TICKET',
+    entityId: ticket.id,
+    amount: ticket.price,
+    currency: ticket.currency,
+    actorId: vendorId,
+    reason: 'ticket.created',
+  });
   await synchronizeEventTicketCleanup(prisma, eventId);
   return ticket;
   });}
 
-export async function updateTicketType(ticketId: number, vendorId: number, data: { name?: string; price?: number; quantityTotal?: number }) {
+export async function updateTicketType(ticketId: number, vendorId: number, data: { name?: string; price?: number; currency?: string; quantityTotal?: number }) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
   return withTenantContext(getServiceContext('event.service'), async (dbtx) => {
@@ -248,9 +260,20 @@ export async function updateTicketType(ticketId: number, vendorId: number, data:
     data: {
       ...(data.name ? { name: data.name } : {}),
       ...(data.price !== undefined ? { price: data.price } : {}),
+      ...(data.currency !== undefined ? { currency: normalizeCurrency(data.currency) } : {}),
       ...(data.quantityTotal !== undefined ? { quantity_total: data.quantityTotal } : {}),
     },
   });
+  if (data.price !== undefined || data.currency !== undefined) {
+    await recordListingPrice(prisma, {
+      entityType: 'EVENT_TICKET',
+      entityId: ticketId,
+      amount: updated.price,
+      currency: updated.currency,
+      actorId: vendorId,
+      reason: 'ticket.updated',
+    });
+  }
   await synchronizeEventTicketCleanup(prisma, ticket.event_id);
   return updated;
   });}

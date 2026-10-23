@@ -3932,16 +3932,106 @@ public final class WmpcOperations
         return client.request("GET", "/api/v1/crm/support-tickets/queue", Map.of(), Map.of(), null);
     }
 
+    /** GET /api/v1/currency/audit · operationId: currency_auditLog · public endpoint (no bearer token required) */
+    public Object currency_auditLog()
+    {
+        return client.request("GET", "/api/v1/currency/audit", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/currency/config · operationId: currency_getConfig · public endpoint (no bearer token required) */
+    public Object currency_getConfig()
+    {
+        return client.request("GET", "/api/v1/currency/config", Map.of(), Map.of(), null);
+    }
+
+    /** PUT /api/v1/currency/config · operationId: currency_putConfig · public endpoint (no bearer token required) */
+    public Object currency_putConfig(String body)
+    {
+        return client.request("PUT", "/api/v1/currency/config", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/currency/config/default-currency/confirm · operationId: currency_defaultCurrencyConfirm · public endpoint (no bearer token required) */
+    public Object currency_defaultCurrencyConfirm(String body)
+    {
+        return client.request("POST", "/api/v1/currency/config/default-currency/confirm", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/currency/config/default-currency/preview · operationId: currency_defaultCurrencyPreview · public endpoint (no bearer token required) */
+    public Object currency_defaultCurrencyPreview(String body)
+    {
+        return client.request("POST", "/api/v1/currency/config/default-currency/preview", Map.of(), Map.of(), body);
+    }
+
     /** GET /api/v1/currency/convert · operationId: currency_convert · public endpoint (no bearer token required) */
     public Object currency_convert()
     {
         return client.request("GET", "/api/v1/currency/convert", Map.of(), Map.of(), null);
     }
 
+    /** GET /api/v1/currency/listing-currencies · operationId: currency_listingCurrencies · public endpoint (no bearer token required) */
+    public Object currency_listingCurrencies()
+    {
+        return client.request("GET", "/api/v1/currency/listing-currencies", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/currency/listing-price/{entityType}/{entityId} · operationId: currency_listingPrice · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object currency_listingPrice(String entityType, String entityId)
+    {
+        return client.request("GET", "/api/v1/currency/listing-price/{entityType}/{entityId}", WmpcClient.of("entityType", "entityId", entityType, entityId), Map.of(), null);
+    }
+
+    /** POST /api/v1/currency/listing-prices · operationId: currency_listingPricesBatch · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object currency_listingPricesBatch(String body)
+    {
+        return client.request("POST", "/api/v1/currency/listing-prices", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/currency/provider-credential · operationId: currency_getProviderCredential · public endpoint (no bearer token required) */
+    public Object currency_getProviderCredential()
+    {
+        return client.request("GET", "/api/v1/currency/provider-credential", Map.of(), Map.of(), null);
+    }
+
+    /** PUT /api/v1/currency/provider-credential · operationId: currency_putProviderCredential · public endpoint (no bearer token required) */
+    public Object currency_putProviderCredential(String body)
+    {
+        return client.request("PUT", "/api/v1/currency/provider-credential", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/currency/quote · operationId: currency_quote · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object currency_quote(String body)
+    {
+        return client.request("POST", "/api/v1/currency/quote", Map.of(), Map.of(), body);
+    }
+
     /** GET /api/v1/currency/rates · operationId: currency_rates · public endpoint (no bearer token required) */
     public Object currency_rates()
     {
         return client.request("GET", "/api/v1/currency/rates", Map.of(), Map.of(), null);
+    }
+
+    /** PUT /api/v1/currency/rates/manual · operationId: currency_putManualRate · public endpoint (no bearer token required) */
+    public Object currency_putManualRate(String body)
+    {
+        return client.request("PUT", "/api/v1/currency/rates/manual", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/currency/sync · operationId: currency_getSyncStatus · public endpoint (no bearer token required) */
+    public Object currency_getSyncStatus()
+    {
+        return client.request("GET", "/api/v1/currency/sync", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/currency/sync · operationId: currency_triggerSync · public endpoint (no bearer token required) */
+    public Object currency_triggerSync(String body)
+    {
+        return client.request("POST", "/api/v1/currency/sync", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/currency/test-conversion · operationId: currency_adminTestConversion · public endpoint (no bearer token required) */
+    public Object currency_adminTestConversion(String body)
+    {
+        return client.request("POST", "/api/v1/currency/test-conversion", Map.of(), Map.of(), body);
     }
 
     /** GET /api/v1/customer-care/agents · operationId: customerCareWorkforce_listProfiles · requires bearer JWT (tenant scoping server-side via RLS) */

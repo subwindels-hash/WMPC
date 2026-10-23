@@ -513,8 +513,13 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // Re-pinned 2026-10-22 after comparing the complete source census:
     // 1045 spans across 229 files; the event-ticket cleanup service uses an
     // explicit platform context and therefore does not alter this census.
-    expect(spans).toBe(1048);
-    expect(files).toBe(230);
+    // Re-pinned 2026-10-23 (multi-currency listing pricing): 1048 -> 1052
+    // spans, 230 -> 232 files. listingPricing.service (migrateListingPricesToDefault,
+    // updatePricingConfig) and fxRateSync.service (upsertPair, upsertManualRate)
+    // each gained two scoped writes — rate upserts and listing-price version
+    // migrations all commit under GUC-scoped transactions.
+    expect(spans).toBe(1052);
+    expect(files).toBe(232);
   });
 
   it('no writer function escapes adoption (documented exclusions only)', () => {

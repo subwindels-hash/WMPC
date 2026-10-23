@@ -50,6 +50,8 @@ const NAMED_AUDIT_FILES = [
   'tenant-rls-event-ticket-cleanup-backfill-audit.sql',
   // Realtime outbox rows (the 2026-10-22 additive migration)
   'tenant-rls-realtime-event-outbox-backfill-audit.sql',
+  // Multi-currency listing pricing (versioned listing_prices conversion audit)
+  'tenant-rls-multi-currency-listing-pricing-backfill-audit.sql',
 ];
 const BATCH_AUDIT_FILE = 'tenant-rls-batch-backfill-audit.sql';
 
