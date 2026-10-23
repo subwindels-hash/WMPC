@@ -10,7 +10,6 @@ import {
   spacing,
   typography,
 } from "../../theme/tokens";
-import { BrandLockup } from "../brand/BrandLockup";
 import { SearchInput } from "../catalog/SearchInput";
 import { useAppSelector } from "../../store";
 import { selectCartCount } from "../../store/cartSlice";
@@ -18,7 +17,11 @@ import { selectCartCount } from "../../store/cartSlice";
 /**
  * Marketplace header — the mobile translation of the web
  * `MarketplaceHeader` + `MobileCategoryScroller` chrome:
- * wordmark, "Deliver to" control, notifications, cart, and the search bar.
+ * "Deliver to" control, notifications, cart, and the search bar.
+ *
+ * The WINDELS wordmark is intentionally not rendered here: on a phone the
+ * top-left slot belongs to the delivery location, which is the control that
+ * matters on every visit. The brand mark still closes the footer.
  */
 export function HomeHeader({
   onSearch,
@@ -61,9 +64,11 @@ export function HomeHeader({
             </Text>
           </View>
         </Pressable>
-        <View style={styles.brandCenter}>
-          <BrandLockup height={26} onPress={() => navigation.navigate("Home")} />
-        </View>
+        {/* No wordmark here: the logo lives in the footer (and the branded
+            auth/info screens). A flexible spacer keeps "Deliver to" anchored
+            left and the notification/cart actions anchored right, so the row
+            stays balanced without leaving a hole where the mark used to sit. */}
+        <View style={styles.spacer} />
         <View style={styles.actions}>
           <Pressable
             onPress={() => navigation.navigate(user ? "Notifications" : "Auth")}
@@ -144,7 +149,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   locationText: { ...typography.small, color: "#ffffff", fontWeight: "700" },
-  brandCenter: { flex: 1, alignItems: "center", justifyContent: "center" },
+  spacer: { flex: 1 },
   actions: { flexDirection: "row", alignItems: "center", gap: 2 },
   iconButton: {
     width: 36,

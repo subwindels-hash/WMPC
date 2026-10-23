@@ -71,6 +71,14 @@ describe("WMPC app shell", () => {
       expect(barLabels).toMatch(/Cart/);
       expect(barLabels).toMatch(/Account/);
       expect(texts).toEqual(expect.arrayContaining(["Deliver to"]));
+
+      // The floating "Ask WMPC" launcher is gone; the assistant stays reachable
+      // through its own bottom-tab icon.
+      expect(texts).not.toContain("Ask WMPC");
+      expect(
+        labelsOf(tree!.toJSON()).some((label) => label.includes("Open WMPC AI assistant")),
+      ).toBe(false);
+      expect(barLabels).toMatch(/WMPC AI Assistant/);
       // Network is unavailable in the test sandbox. Every home section resolves
       // its own request, so the shell must stay up and render the honest
       // empty-state copy for API-backed rails instead of blank or fabricated

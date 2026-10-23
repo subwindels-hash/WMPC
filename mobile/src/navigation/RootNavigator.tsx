@@ -94,7 +94,6 @@ import { FoodScreen, FoodVendorScreen } from "../screens/content/FoodScreens";
 import { AccessDeniedScreen } from "../screens/system/AccessDeniedScreen";
 import { infoPageFor } from "./linkRouter";
 import { rootNavigationRef } from "./navigationRef";
-import { GlobalAiAssistant } from "../ai/GlobalAiAssistant";
 import { Loading } from "../components/ui/Loading";
 
 import {
@@ -640,7 +639,6 @@ export function RootNavigator() {
         <RootStack.Screen name="AdminWorkspace" component={AdminNavigator} />
         <RootStack.Screen name="AccessDenied" component={AccessDeniedScreen} />
       </RootStack.Navigator>
-      <GlobalAiAssistant />
     </NavigationContainer>
   );
 }
