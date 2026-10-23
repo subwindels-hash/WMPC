@@ -55,3 +55,7 @@ backend/uploads/
 
 # CI-generated inventory evidence (run output, not source)
 operations/evidence/
+
+# Benchmark scratch output (may contain session tokens)
+docs/perf/results/.tokens.json
+backend/uploads/perf/

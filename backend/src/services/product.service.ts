@@ -1,6 +1,7 @@
 import { PrismaClient, ProductStatus, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
-import { withTenantId, withTenantContext, withFreshTenantContext, onPostCommit } from '../config/database.js';
+import { withTenantId, withTenantContext, withFreshTenantContext, onPostCommit, getCurrentTenantId } from '../config/database.js';
+import { cached, invalidateNamespaceEverywhere, publicKey } from './cache.service.js';
 import type { RequestContext } from '../config/database.js';
 import { authIdentityContext } from './auth.service.js';
 import { createError } from '../middleware/errorHandler.js';
@@ -12,6 +13,28 @@ import { recordListingPrice, normalizeCurrency, getPricingConfig } from './listi
 import type { VariantOptions } from '../utils/variantOptions.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
+
+// ---- Public read caches ----
+// Catalog reads are the highest-volume queries on the platform and are
+// identical for every signed-in and anonymous shopper. TTLs are deliberately
+// short, and every product write invalidates the affected namespaces, so a
+// price/stock/status change is visible immediately on the instance that served
+// the write and within the TTL (or on socket invalidation) everywhere else.
+// Nothing account-scoped is cached here.
+const CATEGORY_CACHE_TTL_S = Number(process.env.CACHE_TTL_CATEGORIES_S) || 300;
+const CATALOG_CACHE_TTL_S = Number(process.env.CACHE_TTL_CATALOG_S) || 20;
+const PRODUCT_DETAIL_CACHE_TTL_S = Number(process.env.CACHE_TTL_PRODUCT_S) || 15;
+
+/** Drop all public catalog caches after a product mutation. */
+function invalidateCatalogCaches(): void {
+  void invalidateNamespaceEverywhere('catalog');
+  void invalidateNamespaceEverywhere('catalog-list');
+  void invalidateNamespaceEverywhere('search');
+  void invalidateNamespaceEverywhere('autocomplete');
+  void invalidateNamespaceEverywhere('storefront');
+  void invalidateNamespaceEverywhere('vendor-store');
+}
+
 // ---- Search-backend indexing hooks (best-effort, post-commit) ----
 // When a relevance backend (Meilisearch/ES) is enabled, product mutations are
 // mirrored into the index AFTER the transaction commits — never inside the
@@ -194,6 +217,9 @@ export async function createProduct(input: CreateProductInput) {
   // Session 36 Module 3 (§18) — keep the visual-search index warm on create
   // (post-commit, best-effort, same contract as the search-index hooks).
   scheduleVisualIndex(created.id, input.images);
+  // Cache invalidation is post-commit so a rolled-back transaction never
+  // publishes a product that does not exist.
+  onPostCommit(() => invalidateCatalogCaches());
   return created;
   });}
 
@@ -250,6 +276,7 @@ export async function updateProduct(productId: number, vendorId: number, data: P
     payload: { version: updated.updated_at.toISOString() },
   });
   scheduleSearchIndex(() => reindexProduct(productIndexDoc(updated as never)));
+  onPostCommit(() => invalidateCatalogCaches());
   return updated;
   });}
 
@@ -268,6 +295,7 @@ export async function deleteProduct(productId: number, vendorId: number) {
       payload: { version: updated.updated_at.toISOString() },
     });
     scheduleSearchIndex(() => unindexProduct(productId));
+    onPostCommit(() => invalidateCatalogCaches());
     return { deleted: true };
   });
 }
@@ -276,6 +304,21 @@ export async function getProduct(productId: number, includeInactive = false, cus
   // Module 16 — cross-tenant mall read (public product page + WINDELS
   // gateway). When called inside an active tenant tx the tx's GUCs are
   // reused (withTenantContext nesting) — the caller's tenant view.
+  // Public product pages dominate read traffic. Only the anonymous/public view
+  // (active products, no admin include) is cacheable; `includeInactive` is an
+  // admin/vendor path and always reads live.
+  if (!includeInactive && !customerLocation?.countryId) {
+    return cached(
+      publicKey('catalog', getCurrentTenantId() ?? 'platform', `product:${productId}`),
+      'catalog',
+      PRODUCT_DETAIL_CACHE_TTL_S,
+      () => loadProduct(productId, includeInactive, customerLocation),
+    );
+  }
+  return loadProduct(productId, includeInactive, customerLocation);
+}
+
+async function loadProduct(productId: number, includeInactive: boolean, customerLocation?: { countryId?: number | null; stateId?: number | null; cityId?: number | null } | null) {
   return withTenantContext(catalogPlatformContext(), async (dbtx) => {
   const prisma = dbtx;
 
@@ -369,14 +412,41 @@ export async function listProducts(query: {
   return { items, meta: paginationMeta(page, limit, total) };
 }
 
+/**
+ * Cached variant of `listProducts`.
+ *
+ * The list itself is public, non-personalised data: the same filters return the
+ * same page for every shopper, so it can be shared across sessions. It is NOT
+ * cached for signed-in requests that carry personalisation parameters in the
+ * future, and any product write invalidates it.
+ */
+export async function listProductsCached(query: Parameters<typeof listProducts>[0]) {
+  const cleanQuery = Object.fromEntries(Object.entries(query).filter(([, value]) => value !== undefined && value !== ''));
+  return cached(
+    publicKey('catalog-list', getCurrentTenantId() ?? 'platform', 'products', cleanQuery as Record<string, unknown>),
+    'catalog-list',
+    CATALOG_CACHE_TTL_S,
+    () => listProducts(query),
+  );
+}
+
 // ---- Categories ----
 
 export async function listCategories() {
-  return prisma.productCategory.findMany({
-    where: { is_active: true },
-    orderBy: { name: 'asc' },
-    include: { children: { where: { is_active: true } } },
-  });
+  // Category trees are platform reference data changed only by admins, and the
+  // frontend calls this endpoint from more than a dozen components. Cached per
+  // tenant with a 5-minute TTL, invalidated on any category write.
+  return cached(
+    publicKey('category', getCurrentTenantId() ?? 'platform', 'tree'),
+    'category',
+    CATEGORY_CACHE_TTL_S,
+    () =>
+      prisma.productCategory.findMany({
+        where: { is_active: true },
+        orderBy: { name: 'asc' },
+        include: { children: { where: { is_active: true } } },
+      }),
+  );
 }
 
 export async function createCategory(name: string, parentId?: number) {
@@ -385,9 +455,11 @@ export async function createCategory(name: string, parentId?: number) {
   // helper is ever called from inside a tenant-owned workflow.
   return withFreshTenantContext(catalogPlatformContext(), async (dbtx) => {
     const slug = await uniqueSlug(name, 'category');
-    return dbtx.productCategory.create({
+    const category = await dbtx.productCategory.create({
       data: withTenantId({ name, slug, parent_id: parentId }),
     });
+    onPostCommit(() => void invalidateNamespaceEverywhere('category'));
+    return category;
   });
 }
 

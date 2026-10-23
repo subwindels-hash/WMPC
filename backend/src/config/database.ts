@@ -146,6 +146,32 @@ export function buildGucBindings(ctx: RequestContext): GucBinding[] {
   }));
 }
 
+/**
+ * The request's database identity as ONE statement.
+ *
+ * `buildGucBindings` returns five statements, which the transaction wrapper
+ * used to execute one after another: five extra network round-trips before the
+ * handler's first query, on every tenant-scoped transaction. On localhost that
+ * is a few milliseconds; against a managed database with 1–3 ms RTT it is
+ * 5–15 ms of pure latency added to every request, and the catalog read paths
+ * open several transactions per request.
+ *
+ * set_config() is still fully parameterised (no value is interpolated), so
+ * batching changes only the number of round-trips, not the isolation
+ * guarantees. `buildGucBindings` stays exported for callers/tests that need the
+ * per-key form.
+ */
+export function buildGucStatement(ctx: RequestContext): {
+  sql: string;
+  params: [string, string, boolean][];
+} {
+  const bindings = buildGucBindings(ctx);
+  const sql = `SELECT ${bindings
+    .map((binding, index) => `set_config($${index * 3 + 1}, $${index * 3 + 2}, $${index * 3 + 3})`)
+    .join(', ')}`;
+  return { sql, params: bindings.map((binding) => binding.params) };
+}
+
 // ------------------------------------------------------------------
 // Tenant-scoped transaction helper
 // Wraps `prisma.$transaction` with GUC setup and post-commit hooks.
@@ -177,10 +203,10 @@ async function executeInTx<T>(
         };
         // Constant statement, no input path.
         await raw.$executeRawUnsafe(RUNTIME_ROLE_STATEMENT);
-        // Parameterised: the values travel as bind parameters, never as SQL text.
-        for (const binding of buildGucBindings(ctx)) {
-          await raw.$executeRawUnsafe(binding.sql, ...binding.params);
-        }
+        // Parameterised: the values travel as bind parameters, never as SQL
+        // text. Batched into a single round-trip (see buildGucStatement).
+        const guc = buildGucStatement(ctx);
+        await raw.$executeRawUnsafe(guc.sql, ...guc.params.flat());
         return callback(tx);
       },
       { maxWait: 5000, timeout: 15000, isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },

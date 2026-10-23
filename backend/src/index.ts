@@ -26,6 +26,7 @@ import { apiUsageMonitor } from './middleware/apiUsage.middleware.js';
 import { smmResellerRoutes } from './routes/smmReseller.routes.js';
 import { noStoreApiResponses } from './middleware/noStore.middleware.js';
 import { tenantMiddleware } from './middleware/tenant.middleware.js';
+import { requestMetrics } from './middleware/perf.middleware.js';
 import { databaseContextMiddleware } from './middleware/databaseContext.middleware.js';
 import { getStorageDir, serveUpload } from './middleware/upload.middleware.js';
 import { initSocketServer } from './socket/index.js';
@@ -69,6 +70,10 @@ if (env.NODE_ENV !== 'test') {
 // ---- Rate Limiting ----
 app.use(rateLimiter);
 app.use(apiUsageMonitor); // Session 7 — API usage monitoring (in-memory window)
+// Route-level latency monitoring (p50/p95/p99 + slow-request log). Mounted
+// before the routers so every endpoint is covered, and after the global rate
+// limiter so rejected requests do not pollute the latency percentiles.
+app.use(requestMetrics);
 
 // ---- Tenant Context (WMPC Isolation Foundation) ----
 // Resolves tenant from X-Tenant-ID / subdomain before auth, then
