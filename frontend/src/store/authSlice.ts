@@ -2,6 +2,8 @@ import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
 import api, { setTokens, clearTokens, getAccessToken, getRefreshToken } from '@/lib/api';
 import { User, LoginInput, RegisterInput, AuthTokens } from '@/types/auth.types';
 import { DASHBOARD_ROUTES } from '@/lib/constants';
+import { getPublicAuthProviders } from '@/lib/authProviders';
+import { executeSilentChallenge } from '@/lib/botProtectionClient';
 
 // ---- State ----
 
@@ -46,18 +48,44 @@ export const register = createAsyncThunk(
   'auth/register',
   async (input: RegisterInput, { rejectWithValue }) => {
     try {
-      const response = await api.post('/auth/register', input);
-      // After registration, auto-login
+      await api.post('/auth/register', input);
+    } catch (error: any) {
+      const message = error.response?.data?.error?.message || 'Registration failed';
+      return rejectWithValue(message);
+    }
+
+    // Registration succeeded. The account now exists, so nothing below may turn
+    // that into a visible "registration failed" — the user is simply sent to the
+    // sign-in page if the automatic sign-in cannot complete.
+    //
+    // Bot protection is verified server-side on /auth/login too. A v3 challenge
+    // can be re-executed without user interaction; a v2 checkbox or Turnstile
+    // widget cannot (and its one-time token has already been spent), so in that
+    // case we stop and let the visitor sign in with the widget on the login page.
+    let captchaToken: string | undefined;
+    try {
+      const providers = await getPublicAuthProviders();
+      const loginChallenge = providers.botProtection.forms.login;
+      if (loginChallenge) {
+        const silent = await executeSilentChallenge(loginChallenge);
+        if (!silent) return { user: null, redirectTo: '/login?registered=1' };
+        captchaToken = silent;
+      }
+    } catch {
+      return { user: null, redirectTo: '/login?registered=1' };
+    }
+
+    try {
       const loginResponse = await api.post('/auth/login', {
         email: input.email,
         password: input.password,
+        ...(captchaToken ? { captchaToken } : {}),
       });
       const { accessToken, refreshToken, user } = loginResponse.data.data;
       setTokens(accessToken, refreshToken);
       return { user, redirectTo: user.roleName === 'VENDOR' ? '/vendor/onboarding' : (DASHBOARD_ROUTES[user.roleName] || '/dashboard') };
-    } catch (error: any) {
-      const message = error.response?.data?.error?.message || 'Registration failed';
-      return rejectWithValue(message);
+    } catch {
+      return { user: null, redirectTo: '/login?registered=1' };
     }
   }
 );
@@ -144,7 +172,9 @@ const authSlice = createSlice({
       })
       .addCase(register.fulfilled, (state, action) => {
         state.isLoading = false;
-        state.isAuthenticated = true;
+        // Registration may legitimately finish without a session when the
+        // sign-in form requires an interactive challenge (see the thunk).
+        state.isAuthenticated = Boolean(action.payload.user);
         state.hasInitialized = true;
         state.user = action.payload.user;
         state.redirectTo = action.payload.redirectTo;

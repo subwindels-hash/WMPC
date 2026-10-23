@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { authenticate } from '../middleware/auth.middleware.js';
 import { requireRoles } from '../middleware/rbac.middleware.js';
 import * as c from '../controllers/superAdminConfiguration.controller.js';
+import * as authProviders from '../controllers/authProvider.controller.js';
 
 // ============================================================
 // Super Admin configuration — the API surface behind the Configuration section
@@ -30,6 +31,14 @@ router.patch('/configuration/secrets/:key', c.updateSecretState);
 router.delete('/configuration/secrets/:key', c.retireSecret);
 
 router.put('/configuration/settings/:key', c.updatePlatformSetting);
+
+// Configurable authentication providers — part of the same Configuration
+// surface, under the same SUPER_ADMIN guard. Credentials are write-only; the
+// overview never returns a secret.
+router.get('/configuration/auth-providers', authProviders.providerOverview);
+router.patch('/configuration/auth-providers/:provider', authProviders.saveProvider);
+router.post('/configuration/auth-providers/:provider/validate', authProviders.validateProvider);
+router.patch('/configuration/auth-providers/:provider/state', authProviders.setProviderState);
 
 export { router as superAdminConfigurationRoutes };
 export default router;

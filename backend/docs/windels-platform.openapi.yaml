@@ -8255,6 +8255,129 @@ paths:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/auth/oauth/exchange:
+    post:
+      operationId: auth_exchangeOauthCode
+      summary: Exchange oauth code
+      tags: [Auth]
+      description: Handled by auth.controller.exchangeOauthCode
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/auth/oauth/{provider}/callback:
+    parameters:
+      - name: provider
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: auth_oauthCallback
+      summary: Oauth callback
+      tags: [Auth]
+      description: Handled by auth.controller.oauthCallback
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: auth_oauthCallback_2
+      summary: Oauth callback
+      tags: [Auth]
+      description: Handled by auth.controller.oauthCallback
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/auth/oauth/{provider}/link/start:
+    parameters:
+      - name: provider
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: auth_startOauthLink
+      summary: Start oauth link
+      tags: [Auth]
+      description: Handled by auth.controller.startOauthLink
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/auth/oauth/{provider}/start:
+    parameters:
+      - name: provider
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: auth_startOauth
+      summary: Start oauth
+      tags: [Auth]
+      description: Handled by auth.controller.startOauth
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/auth/providers:
+    get:
+      operationId: auth_publicProviderConfig
+      summary: Public provider config
+      tags: [Auth]
+      description: Handled by auth.controller.publicProviderConfig
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/auth/refresh-token:
     post:
       operationId: auth_refreshToken
@@ -33718,6 +33841,99 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/super-admin/configuration/auth-providers:
+    get:
+      operationId: superAdminConfiguration_providerOverview
+      summary: Provider overview
+      tags: [Super Admin Configuration]
+      description: Handled by superAdminConfiguration.controller.providerOverview
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/super-admin/configuration/auth-providers/{provider}:
+    parameters:
+      - name: provider
+        in: path
+        required: true
+        schema: { type: string }
+    patch:
+      operationId: superAdminConfiguration_saveProvider
+      summary: Save provider
+      tags: [Super Admin Configuration]
+      description: Handled by superAdminConfiguration.controller.saveProvider
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/super-admin/configuration/auth-providers/{provider}/state:
+    parameters:
+      - name: provider
+        in: path
+        required: true
+        schema: { type: string }
+    patch:
+      operationId: superAdminConfiguration_setProviderState
+      summary: Set provider state
+      tags: [Super Admin Configuration]
+      description: Handled by superAdminConfiguration.controller.setProviderState
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/super-admin/configuration/auth-providers/{provider}/validate:
+    parameters:
+      - name: provider
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: superAdminConfiguration_validateProvider
+      summary: Validate provider
+      tags: [Super Admin Configuration]
+      description: Handled by superAdminConfiguration.controller.validateProvider
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/super-admin/configuration/integrations/{id}:
     parameters:

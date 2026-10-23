@@ -10,6 +10,8 @@ import Input from '@/components/ui/Input';
 import Alert from '@/components/ui/Alert';
 import Link from 'next/link';
 import { BrandLockup } from '@/components/brand/BrandLogo';
+import SocialLoginButtons from '@/components/auth/SocialLoginButtons';
+import BotProtection, { useBotChallenge } from '@/components/auth/BotProtection';
 
 export default function RegisterForm() {
   const [form, setForm] = useState({
@@ -27,6 +29,7 @@ export default function RegisterForm() {
   });
   const [localError, setLocalError] = useState('');
   const { register, isLoading, error, clearError } = useAuth();
+  const bot = useBotChallenge('register');
   const router = useRouter();
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
@@ -56,6 +59,17 @@ export default function RegisterForm() {
       return;
     }
 
+    // Server-side bot protection: a token is required only when the Super Admin
+    // has enabled a challenge for registration. If verification cannot produce
+    // one, we stop here rather than sending a request the backend will reject.
+    let captchaToken: string | undefined;
+    try {
+      captchaToken = await bot.getToken();
+    } catch (challengeFailure) {
+      setLocalError((challengeFailure as Error).message);
+      return;
+    }
+
     // Register
     const result = await register({
       email: form.email,
@@ -68,11 +82,14 @@ export default function RegisterForm() {
       vendorType: form.roleName === 'VENDOR' ? form.vendorType : undefined,
       businessName: form.roleName === 'VENDOR' ? form.businessName : undefined,
       whatAreYouSelling: form.roleName === 'VENDOR' ? form.whatAreYouSelling : undefined,
+      ...(captchaToken ? { captchaToken } : {}),
     });
 
     if (result.meta?.requestStatus === 'fulfilled') {
       const redirectTo = (result.payload as any)?.redirectTo || '/dashboard';
       router.push(redirectTo);
+    } else {
+      bot.reset();
     }
   };
 
@@ -262,11 +279,18 @@ export default function RegisterForm() {
                   </>
                 )}
 
+                <BotProtection controller={bot} />
+
                 <Button type="submit" isLoading={isLoading} className="w-full">
                   Create account
                 </Button>
             </>
           </form>
+
+          {/* Social sign-up creates a CUSTOMER account. Showing it while the
+              visitor has selected Vendor/Delivery would create the wrong kind
+              of account, so it only appears on the customer form. */}
+          {form.roleName === 'CUSTOMER' && <SocialLoginButtons />}
 
           <div className="mt-6 text-center">
             <p className="text-sm text-gray-500">

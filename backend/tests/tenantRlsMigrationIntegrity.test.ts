@@ -103,6 +103,7 @@ describe('tenant RLS migration integrity', () => {
     // + 1 realtime_events (session 39, transactional outbox)
     // + 1 professional_service_profiles (session 40, service discovery)
     // + 1 listing_prices (multi-currency listing pricing — versioned conversion audit)
-    expect(tenantBoundTables.size).toBe(721); // 706 before Session 38 + 11 + 2 outbox/retention + 1 service discovery + 1 listing prices
+    // + 1 oauth_identities (configurable social sign-in, FORCE RLS from birth)
+    expect(tenantBoundTables.size).toBe(722); // 721 after listing prices + 1 social sign-in
   });
 });

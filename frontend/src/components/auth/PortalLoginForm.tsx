@@ -1,6 +1,6 @@
 'use client';
 
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useDispatch } from 'react-redux';
@@ -12,6 +12,9 @@ import Input from '@/components/ui/Input';
 import Alert from '@/components/ui/Alert';
 import { BrandLockup } from '@/components/brand/BrandLogo';
 import api from '@/lib/api';
+import SocialLoginButtons from '@/components/auth/SocialLoginButtons';
+import BotProtection, { useBotChallenge } from '@/components/auth/BotProtection';
+import { oauthErrorMessage } from '@/lib/authProviders';
 export { default as StandardLoginForm } from './LoginForm';
 
 interface PortalLoginFormProps {
@@ -52,9 +55,19 @@ export default function PortalLoginForm({
   const [isBootstrapMode, setIsBootstrapMode] = useState(false);
   const [bootstrapError, setBootstrapError] = useState<string | null>(null);
   const [bootstrapSubmitting, setBootstrapSubmitting] = useState(false);
+  const [challengeError, setChallengeError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const { login, isLoading, error, clearError } = useAuth();
+  const bot = useBotChallenge('login');
   const router = useRouter();
   const dispatch = useDispatch();
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const oauth = oauthErrorMessage(params.get('oauth_error'));
+    if (oauth) setNotice(oauth);
+    else if (params.get('registered') === '1') setNotice('Your account was created. Please sign in to continue.');
+  }, []);
 
   const isAdminRole = ['ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'].includes(portalRole);
   const isSuperAdminPortal = portalRole === 'SUPER_ADMIN';
@@ -95,9 +108,26 @@ export default function PortalLoginForm({
     }
 
     dispatch(setRedirectTo(DASHBOARD_ROUTES[portalRole] || '/dashboard'));
-    const result = await login({ email, password });
 
-    if (result.meta?.requestStatus !== 'fulfilled') return;
+    // First-run Super Admin bootstrap is exempt from bot protection on the
+    // server (a broken challenge must never lock a fresh install out), so it
+    // is exempt here too.
+    let captchaToken: string | undefined;
+    if (!(isSuperAdminPortal && isBootstrapMode)) {
+      try {
+        captchaToken = await bot.getToken();
+      } catch (challengeFailure) {
+        setChallengeError((challengeFailure as Error).message);
+        return;
+      }
+    }
+
+    const result = await login({ email, password, ...(captchaToken ? { captchaToken } : {}) });
+
+    if (result.meta?.requestStatus !== 'fulfilled') {
+      bot.reset();
+      return;
+    }
 
     const userRole = (result.payload as any)?.user?.roleName as string | undefined;
     const requested = safeRedirect(new URLSearchParams(window.location.search).get('redirect'));
@@ -183,16 +213,23 @@ export default function PortalLoginForm({
             </div>
           )}
 
-          {(error || bootstrapError) && (
+          {notice && (
+            <Alert variant="info" className="mt-4" onClose={() => setNotice(null)}>
+              {notice}
+            </Alert>
+          )}
+
+          {(error || bootstrapError || challengeError) && (
             <Alert
               variant="error"
               className="mt-4"
               onClose={() => {
                 clearError();
                 setBootstrapError(null);
+                setChallengeError(null);
               }}
             >
-              {bootstrapError || error}
+              {bootstrapError || challengeError || error}
             </Alert>
           )}
 
@@ -249,10 +286,17 @@ export default function PortalLoginForm({
               </Link>
             </div>
 
+            <BotProtection controller={bot} />
+
             <Button type="submit" isLoading={isLoading || bootstrapSubmitting} className="w-full">
               {isSuperAdminPortal && isBootstrapMode ? 'Create First Super Admin & Sign In' : 'Sign in'}
             </Button>
           </form>
+
+          {/* Social sign-in is for customer / vendor / delivery portals only.
+              Staff portals (Admin, Control Admin, Super Admin) keep password +
+              TOTP only — a social identity must never reach a staff surface. */}
+          {!isAdminRole && <SocialLoginButtons />}
 
           {!isAdminRole ? (
             <p className="mt-4 text-center text-[11px] text-slate-500">

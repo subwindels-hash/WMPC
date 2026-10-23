@@ -3763,10 +3763,46 @@ CREATE TABLE "api_keys" (
   "key_prefix" TEXT NOT NULL,
   "scopes" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
   "is_active" BOOLEAN NOT NULL DEFAULT true,
+  "environment" TEXT NOT NULL DEFAULT 'SANDBOX',
+  "rate_limit_per_min" INTEGER,
+  "quota_per_day" INTEGER,
+  "rotated_at" TIMESTAMP(3),
   "last_used_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP(3) NOT NULL,
   CONSTRAINT "api_keys_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: ApiIdempotencyKey
+CREATE TABLE "api_idempotency_keys" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "api_key_id" INTEGER NOT NULL,
+  "endpoint" TEXT NOT NULL,
+  "idem_key" TEXT NOT NULL,
+  "request_hash" TEXT NOT NULL,
+  "status_code" INTEGER NOT NULL,
+  "response_body" JSONB NOT NULL,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "expires_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "api_idempotency_keys_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: WebhookDelivery
+CREATE TABLE "webhook_deliveries" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "endpoint_id" INTEGER NOT NULL,
+  "event_id" TEXT NOT NULL,
+  "event_type" TEXT NOT NULL,
+  "payload" JSONB NOT NULL,
+  "status" TEXT NOT NULL DEFAULT 'PENDING',
+  "attempts" INTEGER NOT NULL DEFAULT 0,
+  "next_retry_at" TIMESTAMP(3),
+  "delivered_at" TIMESTAMP(3),
+  "last_error" TEXT,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "webhook_deliveries_pkey" PRIMARY KEY ("id")
 );
 
 -- Table: WebhookEndpoint
@@ -5633,6 +5669,7 @@ CREATE TABLE "developer_accounts" (
   "user_id" INTEGER NOT NULL,
   "organization_name" TEXT,
   "verified" BOOLEAN NOT NULL DEFAULT false,
+  "production_access_requested_at" TIMESTAMP(3),
   "api_keys_count" INTEGER NOT NULL DEFAULT 0,
   "apps_count" INTEGER NOT NULL DEFAULT 0,
   "revenue_share" DECIMAL(3,2) NOT NULL DEFAULT 0.7000000000000001,
@@ -9357,8 +9394,10 @@ CREATE TABLE "gift_cards" (
   "amount" DECIMAL(12,2) NOT NULL,
   "reloaded_amount" DECIMAL(12,2) NOT NULL DEFAULT 0,
   "currency" TEXT NOT NULL DEFAULT 'NGN',
+  "environment" TEXT NOT NULL DEFAULT 'PRODUCTION',
   "status" TEXT NOT NULL DEFAULT 'UNACTIVATED',
   "owner_id" INTEGER,
+  "issuer_user_id" INTEGER,
   "issued_at" TIMESTAMP(3),
   "expiry_reminder_sent_at" TIMESTAMP(3),
   "expires_at" TIMESTAMP(3),
@@ -9445,6 +9484,7 @@ CREATE TABLE "gift_card_redemptions" (
   "amount" DECIMAL(12,2) NOT NULL,
   "balance_after" DECIMAL(12,2) NOT NULL,
   "status" TEXT NOT NULL DEFAULT 'PENDING',
+  "reference" TEXT,
   "merchant_payment_id" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "tenant_id" INTEGER,
@@ -11528,6 +11568,86 @@ CREATE TABLE "realtime_events" (
   CONSTRAINT "realtime_events_pkey" PRIMARY KEY ("id")
 );
 
+-- Table: AuthProviderConfig
+CREATE TABLE "auth_provider_configs" (
+  "id" SERIAL NOT NULL,
+  "provider" VARCHAR(32) NOT NULL,
+  "enabled" BOOLEAN NOT NULL DEFAULT false,
+  "config" JSONB NOT NULL DEFAULT '{}',
+  "last_validation" JSONB,
+  "last_validated_at" TIMESTAMP(3),
+  "last_error" TEXT,
+  "disabled_reason" TEXT,
+  "enabled_by" INTEGER,
+  "enabled_at" TIMESTAMP(3),
+  "updated_by" INTEGER,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "auth_provider_configs_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: OauthIdentity
+CREATE TABLE "oauth_identities" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "user_id" INTEGER NOT NULL,
+  "provider" VARCHAR(32) NOT NULL,
+  "provider_account_id" VARCHAR(255) NOT NULL,
+  "email" TEXT,
+  "email_verified" BOOLEAN NOT NULL DEFAULT false,
+  "is_private_relay" BOOLEAN NOT NULL DEFAULT false,
+  "first_name" TEXT,
+  "last_name" TEXT,
+  "name_captured_at" TIMESTAMP(3),
+  "last_login_at" TIMESTAMP(3),
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "oauth_identities_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: OauthAuthorizationRequest
+CREATE TABLE "oauth_authorization_requests" (
+  "id" SERIAL NOT NULL,
+  "state_hash" VARCHAR(64) NOT NULL,
+  "provider" VARCHAR(32) NOT NULL,
+  "intent" VARCHAR(16) NOT NULL DEFAULT 'LOGIN',
+  "code_verifier_encrypted" TEXT NOT NULL,
+  "nonce_hash" VARCHAR(64) NOT NULL,
+  "redirect_after" TEXT,
+  "link_user_id" INTEGER,
+  "ip_address" TEXT,
+  "user_agent" TEXT,
+  "expires_at" TIMESTAMP(3) NOT NULL,
+  "consumed_at" TIMESTAMP(3),
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "oauth_authorization_requests_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: OauthLoginCode
+CREATE TABLE "oauth_login_codes" (
+  "id" SERIAL NOT NULL,
+  "code_hash" VARCHAR(64) NOT NULL,
+  "user_id" INTEGER NOT NULL,
+  "provider" VARCHAR(32) NOT NULL,
+  "expires_at" TIMESTAMP(3) NOT NULL,
+  "consumed_at" TIMESTAMP(3),
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "oauth_login_codes_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: BotChallengeUse
+CREATE TABLE "bot_challenge_uses" (
+  "id" SERIAL NOT NULL,
+  "token_hash" VARCHAR(64) NOT NULL,
+  "provider" VARCHAR(32) NOT NULL,
+  "form" VARCHAR(32) NOT NULL,
+  "hostname" TEXT,
+  "score" DOUBLE PRECISION,
+  "expires_at" TIMESTAMP(3) NOT NULL,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "bot_challenge_uses_pkey" PRIMARY KEY ("id")
+);
+
 CREATE UNIQUE INDEX "roles_name_key" ON "roles" ("name");
 
 CREATE UNIQUE INDEX "permissions_role_id_resource_action_key" ON "permissions" ("role_id", "resource", "action");
@@ -12807,6 +12927,20 @@ CREATE UNIQUE INDEX "api_keys_key_hash_key" ON "api_keys" ("key_hash");
 CREATE INDEX "api_keys_user_id_idx" ON "api_keys" ("user_id");
 
 CREATE INDEX "api_keys_tenant_id_idx" ON "api_keys" ("tenant_id");
+
+CREATE UNIQUE INDEX "api_idempotency_keys_api_key_id_endpoint_idem_key_key" ON "api_idempotency_keys" ("api_key_id", "endpoint", "idem_key");
+
+CREATE INDEX "api_idempotency_keys_expires_at_idx" ON "api_idempotency_keys" ("expires_at");
+
+CREATE INDEX "api_idempotency_keys_tenant_id_idx" ON "api_idempotency_keys" ("tenant_id");
+
+CREATE UNIQUE INDEX "webhook_deliveries_event_id_key" ON "webhook_deliveries" ("event_id");
+
+CREATE INDEX "webhook_deliveries_endpoint_id_status_idx" ON "webhook_deliveries" ("endpoint_id", "status");
+
+CREATE INDEX "webhook_deliveries_next_retry_at_idx" ON "webhook_deliveries" ("next_retry_at");
+
+CREATE INDEX "webhook_deliveries_tenant_id_idx" ON "webhook_deliveries" ("tenant_id");
 
 CREATE UNIQUE INDEX "webhook_endpoints_secret_key" ON "webhook_endpoints" ("secret");
 
@@ -14662,6 +14796,8 @@ CREATE INDEX "gift_card_distributions_tenant_id_idx" ON "gift_card_distributions
 
 CREATE INDEX "gift_card_distributions_card_id_status_idx" ON "gift_card_distributions" ("card_id", "status");
 
+CREATE UNIQUE INDEX "gift_card_redemptions_reference_key" ON "gift_card_redemptions" ("reference");
+
 CREATE INDEX "gift_card_redemptions_tenant_id_idx" ON "gift_card_redemptions" ("tenant_id");
 
 CREATE INDEX "gift_card_redemptions_card_id_status_idx" ON "gift_card_redemptions" ("card_id", "status");
@@ -15366,6 +15502,26 @@ CREATE INDEX "realtime_events_target_user_ids_idx" ON "realtime_events" ("target
 
 CREATE INDEX "realtime_events_target_roles_idx" ON "realtime_events" ("target_roles");
 
+CREATE UNIQUE INDEX "auth_provider_configs_provider_key" ON "auth_provider_configs" ("provider");
+
+CREATE UNIQUE INDEX "oauth_identities_provider_provider_account_id_key" ON "oauth_identities" ("provider", "provider_account_id");
+
+CREATE UNIQUE INDEX "oauth_identities_user_id_provider_key" ON "oauth_identities" ("user_id", "provider");
+
+CREATE INDEX "oauth_identities_tenant_id_idx" ON "oauth_identities" ("tenant_id");
+
+CREATE UNIQUE INDEX "oauth_authorization_requests_state_hash_key" ON "oauth_authorization_requests" ("state_hash");
+
+CREATE INDEX "oauth_authorization_requests_expires_at_idx" ON "oauth_authorization_requests" ("expires_at");
+
+CREATE UNIQUE INDEX "oauth_login_codes_code_hash_key" ON "oauth_login_codes" ("code_hash");
+
+CREATE INDEX "oauth_login_codes_expires_at_idx" ON "oauth_login_codes" ("expires_at");
+
+CREATE UNIQUE INDEX "bot_challenge_uses_token_hash_key" ON "bot_challenge_uses" ("token_hash");
+
+CREATE INDEX "bot_challenge_uses_expires_at_idx" ON "bot_challenge_uses" ("expires_at");
+
 ALTER TABLE "permissions" ADD CONSTRAINT "permissions_role_id_fkey" FOREIGN KEY ("role_id") REFERENCES "roles" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "users" ADD CONSTRAINT "users_role_id_fkey" FOREIGN KEY ("role_id") REFERENCES "roles" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -16045,6 +16201,8 @@ ALTER TABLE "wallet_withdrawals" ADD CONSTRAINT "wallet_withdrawals_user_id_fkey
 ALTER TABLE "wallet_withdrawals" ADD CONSTRAINT "wallet_withdrawals_wallet_id_fkey" FOREIGN KEY ("wallet_id") REFERENCES "wallets" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 ALTER TABLE "wallet_withdrawals" ADD CONSTRAINT "wallet_withdrawals_bank_account_id_fkey" FOREIGN KEY ("bank_account_id") REFERENCES "customer_bank_accounts" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE "oauth_identities" ADD CONSTRAINT "oauth_identities_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- ------------------------------------------------------------
 -- Objects the Prisma DSL cannot express (declared in

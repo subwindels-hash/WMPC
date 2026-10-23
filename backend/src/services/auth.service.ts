@@ -87,7 +87,7 @@ interface RegisterInput {
  * writes that carry a tenant, so the account is created in the store's active
  * tenant (the lowest id, which is the marketplace tenant).
  */
-async function resolveRegistrationTenantId(): Promise<number> {
+export async function resolveRegistrationTenantId(): Promise<number> {
   const tenant = await withTenantContext(authIdentityContext(), async (dbtx) =>
     dbtx.tenant.findFirst({ where: { status: 'ACTIVE' }, orderBy: { id: 'asc' }, select: { id: true } }),
   );
@@ -172,9 +172,21 @@ interface LoginInput {
   password: string;
   deviceInfo?: string;
   ipAddress?: string;
+  /**
+   * Set when the bot-protection provider is enabled but misconfigured and the
+   * request was let through to the credential check (see
+   * botProtection.service.ts). Only platform staff may then receive a session:
+   * without the challenge, the anonymous risk the challenge exists to stop is
+   * still present, but a broken provider must not lock the people who can fix
+   * it out of the platform.
+   */
+  staffOnly?: boolean;
 }
 
-interface LoginResult {
+/** Roles that may sign in while bot protection is misconfigured. */
+const BOT_PROTECTION_BYPASS_ROLES = ['SUPER_ADMIN', 'ADMIN', 'CONTROL_ADMIN'];
+
+export interface LoginResult {
   accessToken: string;
   refreshToken: string;
   user: {
@@ -222,6 +234,21 @@ export async function login(input: LoginInput): Promise<LoginResult> {
     throw createError(403, 'ACCOUNT_INACTIVE', `Account is ${user.account_status.toLowerCase()}`);
   }
 
+  // Bot protection is switched on for sign-in but its configuration is broken.
+  // The password was correct, so this is not a credential probe; refuse to
+  // issue a session (or a 2FA challenge) to a non-staff account, while keeping
+  // the break-glass path open for the roles that can repair the configuration.
+  // Checked BEFORE the 2FA branch so /auth/2fa/verify cannot be used to finish
+  // a login that was refused here.
+  if (input.staffOnly && !BOT_PROTECTION_BYPASS_ROLES.includes(user.role.name)) {
+    await logLoginActivity(user.id, 'bot_protection_unavailable', ipAddress, deviceInfo, false, user.tenant_id);
+    throw createError(
+      503,
+      'BOT_PROTECTION_MISCONFIGURED',
+      'Human verification is temporarily unavailable. Please try again later or contact support.',
+    );
+  }
+
   // Step 24 — 2FA challenge: password is verified, but a TOTP code is
   // required before tokens are issued. The client then calls
   // POST /auth/2fa/verify with the code.
@@ -244,60 +271,91 @@ export async function login(input: LoginInput): Promise<LoginResult> {
 
   // Module 12 — session writes run under the USER's OWN tenant
   // (record-derived attribution; WITH CHECK passes post-FORCE).
-  // `prisma` below is shadowed onto the scoped tx.
+  return issueSessionForUser(user, { deviceInfo, ipAddress });
+}
+
+// ---- Session issuance (shared by password and social sign-in) ----
+
+export interface SessionUser {
+  id: number;
+  email: string;
+  first_name: string;
+  last_name: string;
+  avatar_url: string | null;
+  account_status: string;
+  tenant_id: number | null;
+  role_id: number;
+  role: { name: string };
+}
+
+/**
+ * Create the refresh-token session and access token for a resolved user.
+ *
+ * Extracted (2026-10-23) so OAuth sign-in uses exactly the same token
+ * issuance, 7-day refresh row, last-login stamp and activity record as
+ * email/password sign-in — a social login is not a weaker second session
+ * implementation.
+ *
+ * `loginAction` only changes the activity label recorded for the audit trail.
+ */
+export async function issueSessionForUser(
+  user: SessionUser,
+  options: { deviceInfo?: string; ipAddress?: string; loginAction?: string } = {},
+): Promise<LoginResult> {
+  const { deviceInfo, ipAddress, loginAction = 'login' } = options;
   return withTenantContext(authUserWriteContext(user.tenant_id), async (dbtx) => {
-  const prisma = dbtx;
+    const prisma = dbtx;
 
-  // Generate tokens
-  const tokenPayload: AccessTokenPayload = {
-    userId: user.id,
-    email: user.email,
-    roleId: user.role_id,
-    roleName: user.role.name,
-  };
-
-  const accessToken = signAccessToken(tokenPayload);
-  const tokenId = crypto.randomUUID();
-  const refreshToken = signRefreshToken({ userId: user.id, tokenId });
-
-  // Hash and store refresh token
-  const refreshTokenHash = await bcrypt.hash(refreshToken, 10);
-  const refreshExpiry = new Date();
-  refreshExpiry.setDate(refreshExpiry.getDate() + 7); // 7 days
-
-  await prisma.refreshToken.create({
-    data: withTenantId({
-      user_id: user.id,
-      token_hash: refreshTokenHash,
-      expires_at: refreshExpiry,
-      device_info: deviceInfo,
-      ip_address: ipAddress,
-    }),
-  });
-
-  // Update last login
-  await prisma.user.update({
-    where: { id: user.id },
-    data: { last_login_at: new Date() },
-  });
-
-  // Log successful login
-  await logLoginActivity(user.id, 'login', ipAddress, deviceInfo, true, user.tenant_id);
-
-  return {
-    accessToken,
-    refreshToken,
-    user: {
-      id: user.id,
+    const tokenPayload: AccessTokenPayload = {
+      userId: user.id,
       email: user.email,
-      firstName: user.first_name,
-      lastName: user.last_name,
+      roleId: user.role_id,
       roleName: user.role.name,
-      avatarUrl: user.avatar_url,
-      accountStatus: user.account_status,
-    },
-  };
-  });}
+    };
+
+    const accessToken = signAccessToken(tokenPayload);
+    const tokenId = crypto.randomUUID();
+    const refreshToken = signRefreshToken({ userId: user.id, tokenId });
+
+    // Hash and store refresh token
+    const refreshTokenHash = await bcrypt.hash(refreshToken, 10);
+    const refreshExpiry = new Date();
+    refreshExpiry.setDate(refreshExpiry.getDate() + 7); // 7 days
+
+    await prisma.refreshToken.create({
+      data: withTenantId({
+        user_id: user.id,
+        token_hash: refreshTokenHash,
+        expires_at: refreshExpiry,
+        device_info: deviceInfo,
+        ip_address: ipAddress,
+      }),
+    });
+
+    // Update last login
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { last_login_at: new Date() },
+    });
+
+    // Log successful login
+    await logLoginActivity(user.id, loginAction, ipAddress, deviceInfo, true, user.tenant_id);
+
+    return {
+      accessToken,
+      refreshToken,
+      user: {
+        id: user.id,
+        email: user.email,
+        firstName: user.first_name,
+        lastName: user.last_name,
+        roleName: user.role.name,
+        avatarUrl: user.avatar_url,
+        accountStatus: user.account_status,
+      },
+    };
+  });
+}
 
 // ---- Step 24 — Complete login with 2FA code ----
 
