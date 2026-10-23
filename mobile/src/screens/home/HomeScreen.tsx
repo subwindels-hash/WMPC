@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef } from "react";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   ScrollView,
@@ -104,6 +104,16 @@ export function HomeScreen() {
   const isAuthenticated = useAppSelector((state) => state.auth.isAuthenticated);
   const currency = useAppSelector((state) => state.prefs.currency);
   const { width: windowWidth } = useWindowDimensions();
+  /**
+   * The hero row's own width, measured after layout.
+   *
+   * `useWindowDimensions` reports the window, which on web includes the
+   * scrollbar and can be wider than the element the hero renders into. Sizing
+   * the ad column from the window then left it wider than the space it had, so
+   * it pushed past the right edge on tablets. Measuring the row instead makes
+   * the columns add up to the space that actually exists.
+   */
+  const [heroRowWidth, setHeroRowWidth] = useState<number | null>(null);
   // One source of truth for the hero's responsive maths (breakpoint, widths,
   // phone-scaled slider height) — see `heroLayout` in sections/hero.
   const {
@@ -111,7 +121,7 @@ export function HomeScreen() {
     adColumnWidth,
     sliderHeight,
     sliderWidth,
-  } = heroLayout(windowWidth);
+  } = heroLayout(windowWidth, heroRowWidth ?? undefined);
 
   const { data, loading, refreshing, error, refresh, reload } =
     useAsync<HomeData>(async () => {
@@ -329,10 +339,17 @@ export function HomeScreen() {
               sit in a 280–360px column beside the slider, exactly like the web
               `MarketplaceHero` — the tablet/desktop arrangement is untouched. */}
           <View
+            onLayout={(event) => {
+              const next = Math.round(event.nativeEvent.layout.width);
+              setHeroRowWidth((current) => (current === next ? current : next));
+            }}
             style={{
               flexDirection: wideHero ? "row" : "column",
               gap: spacing.md,
               alignItems: "stretch",
+              // The row can never push past its parent: children may shrink.
+              width: "100%",
+              minWidth: 0,
             }}
           >
             <View
@@ -352,7 +369,17 @@ export function HomeScreen() {
             <View
               style={
                 wideHero
-                  ? { width: adColumnWidth, flexShrink: 0 }
+                  ? {
+                      // Basis (not a hard width) plus `flexShrink` lets the
+                      // column give way instead of overflowing when the row is
+                      // narrower than the maths assumed.
+                      flexBasis: adColumnWidth,
+                      flexGrow: 0,
+                      flexShrink: 1,
+                      width: adColumnWidth,
+                      maxWidth: adColumnWidth,
+                      minWidth: 0,
+                    }
                   : { width: "100%", minWidth: 0 }
               }
             >

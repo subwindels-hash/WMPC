@@ -59,26 +59,66 @@ describe("home hero — responsive maths", () => {
     expect(heights[0]).toBeLessThan(heights[heights.length - 1]);
   });
 
-  it("keeps the tablet/desktop arrangement exactly as it was", () => {
-    for (const width of WIDE) {
+  it("keeps the ad column proportional on tablets and unchanged on desktop", () => {
+    // Tablet band: one third of the row, never the old flat 280px floor that
+    // made the ads 37.6% of a 768px layout.
+    for (const width of [768, 900]) {
       const layout = heroLayout(width);
-
       expect(layout.wide).toBe(true);
-      // The panel keeps its fixed desktop height.
+
+      const share = layout.adColumnWidth / layout.contentWidth;
+      expect(share).toBeLessThanOrEqual(1 / 3);
+      expect(layout.adColumnWidth).toBeGreaterThanOrEqual(240);
+      expect(layout.adColumnWidth).toBeLessThanOrEqual(280);
+      // The slider keeps the larger share and never drops below 240px.
+      expect(layout.sliderWidth).toBeGreaterThan(layout.adColumnWidth);
+      expect(layout.sliderWidth).toBeGreaterThanOrEqual(240);
+
+      // Columns and gap add up to the row exactly — nothing to overflow.
+      expect(layout.sliderWidth + layout.gap + layout.adColumnWidth).toBe(
+        layout.contentWidth,
+      );
+    }
+
+    // Desktop keeps the previous values exactly.
+    expect(heroLayout(1024).adColumnWidth).toBe(287);
+    expect(heroLayout(1440).adColumnWidth).toBe(360);
+    for (const width of [1024, 1280, 1440]) {
+      const layout = heroLayout(width);
+      expect(layout.wide).toBe(true);
       expect(layout.sliderHeight).toBe(312);
-      // The ad column keeps the existing 280–360px range.
       expect(layout.adColumnWidth).toBeGreaterThanOrEqual(280);
       expect(layout.adColumnWidth).toBeLessThanOrEqual(360);
-      // Slider + gap + column fill the content width with no overflow.
-      expect(
-        layout.sliderWidth + layout.gap + layout.adColumnWidth,
-      ).toBe(layout.contentWidth);
-      expect(layout.sliderWidth).toBeGreaterThan(0);
+      expect(layout.sliderWidth + layout.gap + layout.adColumnWidth).toBe(
+        layout.contentWidth,
+      );
+    }
+  });
+
+  it("fits the columns inside the measured row, not the window", () => {
+    // A measured row narrower than `windowWidth - 24` (scrollbar, padded or
+    // embedded container) must still produce columns that fit.
+    for (const width of [1440, 1024, 900, 768]) {
+      for (const shrink of [0, 15, 40]) {
+        const available = width - 24 - shrink;
+        const layout = heroLayout(width, available);
+
+        expect(layout.contentWidth).toBe(available);
+        expect(
+          layout.sliderWidth + layout.gap + layout.adColumnWidth,
+        ).toBe(available);
+        // The rule is "a third of the row, but never thinner than 240px", so
+        // the column fits and stays readable even on a squeezed row.
+        expect(layout.adColumnWidth).toBeLessThanOrEqual(
+          Math.max(240, Math.ceil(available / 3)),
+        );
+        expect(layout.adColumnWidth).toBeLessThanOrEqual(available - 240);
+      }
     }
   });
 
   it("never produces a negative or overflowing slider width", () => {
-    for (const width of [...PHONES, ...WIDE, 280, 1920]) {
+    for (const width of [...PHONES, ...WIDE, 280, 1920, 600]) {
       const layout = heroLayout(width);
       expect(layout.sliderWidth).toBeGreaterThanOrEqual(0);
       expect(layout.sliderWidth).toBeLessThanOrEqual(layout.contentWidth);

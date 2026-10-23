@@ -34,7 +34,7 @@ export const HERO_WIDE_BREAKPOINT = 768;
 export interface HeroLayout {
   /** True from `HERO_WIDE_BREAKPOINT` up: slider + ad column side by side. */
   wide: boolean;
-  /** Width available to the hero inside the home screen's 12px padding. */
+  /** Width available to the hero, after the home stack's 12px padding. */
   contentWidth: number;
   /** Width the slider itself should take. */
   sliderWidth: number;
@@ -50,11 +50,47 @@ export interface HeroLayout {
   sliderHeight: number;
 }
 
-export function heroLayout(windowWidth: number): HeroLayout {
+/**
+ * Width of the sponsored-ad column in the side-by-side layout.
+ *
+ * The old rule was a flat `clamp(280, …)` of the *window* width, which made the
+ * column take a bigger and bigger share of the row as the screen got smaller:
+ * 25% at 1440, 32% at 900, 37.6% at 768 — the "oversized right column" on
+ * tablets. Two things change here:
+ *
+ *  - the tablet band is proportional (about 2fr of slider to 1fr of ads), so
+ *    the split stays balanced at every width instead of pinning to a 280px
+ *    floor; and
+ *  - the maths uses the *measured container* width, not the window, so a
+ *    scrollbar, an embedding frame or outer padding cannot leave the column
+ *    wider than the space it has.
+ *
+ * From 1024px up the previous values are kept exactly (280–360px on the
+ * window), so desktop is unchanged: 287px at 1024, 360px at 1440.
+ */
+export function adColumnFor(windowWidth: number, contentWidth: number): number {
+  if (windowWidth >= 1024) {
+    return Math.min(360, Math.max(280, Math.round(windowWidth * 0.28)));
+  }
+  // Tablet: one third of the row, kept inside a sane band and never so wide
+  // that the slider is squeezed below ~240px.
+  const proportional = Math.min(280, Math.max(240, Math.round(contentWidth * 0.3)));
+  return Math.max(0, Math.min(proportional, contentWidth - 240));
+}
+
+export function heroLayout(windowWidth: number, availableWidth?: number): HeroLayout {
   const gap = spacing.md;
-  const contentWidth = Math.max(0, windowWidth - spacing.md * 2);
+  /**
+   * `availableWidth` is the hero row's own measured width. Falling back to
+   * `windowWidth - padding` is only a first-frame guess: on web the window
+   * includes the scrollbar and can be wider than the element we render into.
+   */
+  const contentWidth = Math.max(
+    0,
+    Math.round(availableWidth ?? windowWidth - spacing.md * 2),
+  );
   const wide = windowWidth >= HERO_WIDE_BREAKPOINT;
-  const adColumnWidth = Math.min(360, Math.max(280, Math.round(windowWidth * 0.28)));
+  const adColumnWidth = wide ? adColumnFor(windowWidth, contentWidth) : 0;
   const sliderWidth = wide
     ? Math.max(0, contentWidth - adColumnWidth - gap)
     : contentWidth;

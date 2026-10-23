@@ -123,7 +123,13 @@ export default function MarketplaceHero({ categories, streams, vendors, config, 
   // Row 1: categories beside the slider. `between` (full width) sits under the slider,
   // before Live Now and Vendor subscriptions in row 3.
   return <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3">
-    <div className="grid w-full min-w-0 gap-3 md:grid-cols-[minmax(0,1fr)_280px] md:items-stretch lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_360px]"><HeroCarousel config={config} loading={loading}/><HeroAdBanners/></div>
+    {/* Columns: phones stack. The tablet band (md) is proportional — 2fr of
+        slider to 1fr of sponsored ads — because a fixed 280px column claimed
+        38% of a 768px row and left the hero cramped and the ads oversized.
+        lg/xl keep the previous fixed 320px / 360px columns, so the desktop
+        arrangement is unchanged. `minmax(0, …)` on both tracks stops the
+        cards' intrinsic width from forcing the row wider than its container. */}
+    <div className="grid w-full min-w-0 gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] md:items-stretch lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_360px]"><HeroCarousel config={config} loading={loading}/><HeroAdBanners/></div>
     {between}
     <LiveNow streams={streams} loading={loading}/>
     <VendorSubscriptions vendors={vendors}/>
