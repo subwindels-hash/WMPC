@@ -1,5 +1,6 @@
 import React from "react";
 import TestRenderer, { act } from "react-test-renderer";
+import { StyleSheet } from "react-native";
 import { Provider } from "react-redux";
 import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
@@ -175,6 +176,32 @@ describe("mobile footer — Amazon-style structure", () => {
           node.props.accessibilityLabel.includes("go to the WMPC homepage"),
       ),
     ).toHaveLength(0);
+    act(() => tree.unmount());
+  });
+
+  it("stretches edge to edge instead of fixing its own width", async () => {
+    const { tree } = await renderFooter();
+    const root = tree.root.find(
+      (node) =>
+        typeof node.type === "string" &&
+        node.props?.accessibilityLabel === "WMPC footer",
+    );
+
+    // Every screen cancels its horizontal padding with negative margins so the
+    // footer reaches both edges. A fixed width resolves against the *padded*
+    // box, so it fell short on the right by twice that padding (32px at
+    // spacing.lg, the reported white gap). Stretching sizes the band to the row
+    // after margins, so it spans the viewport exactly.
+    const style = StyleSheet.flatten(root.props.style) as {
+      width?: unknown;
+      alignSelf?: unknown;
+    };
+    expect(style.width).toBeUndefined();
+    expect(style.alignSelf).toBe("stretch");
+
+    // The band's own background covers every section of the footer.
+    expect(StyleSheet.flatten(root.props.style).backgroundColor).toBeDefined();
+
     act(() => tree.unmount());
   });
 

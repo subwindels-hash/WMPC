@@ -493,7 +493,15 @@ export function MobileFooter({
 
 const styles = StyleSheet.create({
   root: {
-    width: "100%",
+    // Full-bleed, never `width: "100%"`.
+    //
+    // Screens cancel their own horizontal padding with negative margins so the
+    // footer reaches both edges. An explicit width resolves against the *padded*
+    // content box, so the negative margin only slid the whole band left and left
+    // a matching strip of page background uncovered on the right (the reported
+    // white gap). `alignSelf: "stretch"` lets flexbox size the band to the row
+    // *after* margins, so it spans the viewport edge to edge on every screen.
+    alignSelf: "stretch",
     backgroundColor: colors.chrome[900],
     overflow: "hidden",
   },
