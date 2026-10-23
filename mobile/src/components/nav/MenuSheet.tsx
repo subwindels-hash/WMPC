@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { BottomSheet } from "../ui/Sheet";
-import { FOOTER_GROUPS, type FooterLink } from "../footer/MobileFooter";
+import { MENU_GROUPS, type MenuLink } from "../../lib/menuGroups";
 import { useAppSelector } from "../../store";
 import { useCopy } from "../../lib/i18n";
 import { openPath } from "../../navigation/linkRouter";
@@ -13,9 +13,10 @@ import { colors, radius, spacing, typography } from "../../theme/tokens";
  * Menu sheet opened from the bottom bar's hamburger.
  *
  * There is no second navigation table here: the rows come from the footer's
- * exported `FOOTER_GROUPS`, so the menu and the footer can never disagree about
- * where a destination lives, and every path still goes through the one
- * `openPath` router whose coverage `mobileFooter.test.tsx` enforces.
+ * shared `MENU_GROUPS` table (`lib/menuGroups.ts`), which used to be the footer
+ * link list, so there is still exactly one place that decides where a
+ * destination lives — and every path goes through the one `openPath` router
+ * whose coverage `menuSheet.test.tsx` enforces.
  *
  * Role gating and guest handling mirror the footer: role-only rows (the vendor
  * dashboard) are filtered out, and an account row tapped while signed out opens
@@ -35,7 +36,7 @@ export function MenuSheet({
 
   const groups = useMemo(
     () =>
-      FOOTER_GROUPS.map((group) => ({
+      MENU_GROUPS.map((group) => ({
         ...group,
         links: group.links.filter(
           (link) =>
@@ -47,7 +48,7 @@ export function MenuSheet({
   );
 
   const open = useCallback(
-    (link: FooterLink) => {
+    (link: MenuLink) => {
       onClose();
       if (link.auth && !isAuthenticated) {
         openPath(navigation, "/login");

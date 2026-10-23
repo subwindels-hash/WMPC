@@ -7,7 +7,7 @@ import { Provider } from "react-redux";
 import { store } from "../src/store";
 import { setUser } from "../src/store/authSlice";
 import { MenuSheet } from "../src/components/nav/MenuSheet";
-import { FOOTER_GROUPS } from "../src/components/footer/MobileFooter";
+import { MENU_GROUPS } from "../src/lib/menuGroups";
 import { openPath } from "../src/navigation/linkRouter";
 
 jest.mock("react-native/Libraries/Animated/NativeAnimatedHelper");
@@ -95,7 +95,7 @@ describe("bottom-bar menu sheet", () => {
   it("lists every footer destination group", async () => {
     const { tree } = await renderSheet();
     const body = texts(tree).join(" ");
-    for (const group of FOOTER_GROUPS) {
+    for (const group of MENU_GROUPS) {
       expect(body).toContain(group.key);
     }
     act(() => tree.unmount());
@@ -118,7 +118,7 @@ describe("bottom-bar menu sheet", () => {
     // Every row label comes from the shared table; a new hard-coded list would
     // make one of these assertions fail.
     const body = texts(tree).join(" ");
-    for (const group of FOOTER_GROUPS) {
+    for (const group of MENU_GROUPS) {
       for (const link of group.links) {
         if (link.roles) continue; // role-gated rows are filtered per session
         expect(body).toContain(link.key);
@@ -129,7 +129,7 @@ describe("bottom-bar menu sheet", () => {
 
   it("routes a tap through the one path router", async () => {
     const { tree, pushed } = await renderSheet();
-    const first = FOOTER_GROUPS[1].links.find((link) => !link.roles && !link.auth)!;
+    const first = MENU_GROUPS[1].links.find((link) => !link.roles && !link.auth)!;
     const row = tree.root.find(
       (node) =>
         typeof node.props?.onPress === "function" &&
@@ -191,7 +191,7 @@ describe("bottom-bar menu sheet", () => {
 
   it("keeps every row a real route", () => {
     // Same contract the footer test enforces, applied to the sheet's source.
-    for (const group of FOOTER_GROUPS) {
+    for (const group of MENU_GROUPS) {
       for (const link of group.links) {
         const calls: string[] = [];
         openPath(

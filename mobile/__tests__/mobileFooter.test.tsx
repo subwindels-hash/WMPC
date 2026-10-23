@@ -9,10 +9,10 @@ import { setCurrency, setLocale } from "../src/store/prefsSlice";
 import { setUser } from "../src/store/authSlice";
 import {
   MobileFooter,
-  FOOTER_GROUPS,
   footerBottomSpace,
   localeSelectorLayout,
 } from "../src/components/footer/MobileFooter";
+import { MENU_GROUPS } from "../src/lib/menuGroups";
 import { ScreenFooter } from "../src/components/footer/ScreenFooter";
 import { openPath, infoPageFor } from "../src/navigation/linkRouter";
 import { SUPPORTED_LANGUAGES, languageFor, translate } from "../src/lib/i18n";
@@ -83,13 +83,6 @@ const CUSTOMER = {
   email: "ada@windels.test",
   roleName: "CUSTOMER",
 };
-const VENDOR = {
-  id: 3,
-  firstName: "Vera",
-  lastName: "Store",
-  email: "vendor@windels.test",
-  roleName: "VENDOR",
-};
 
 beforeEach(() => {
   act(() => {
@@ -100,33 +93,22 @@ beforeEach(() => {
 });
 
 describe("mobile footer — Amazon-style structure", () => {
-  it("renders back-to-top, stacked groups, locale band and the brand mark", async () => {
+  it("renders back-to-top, the locale row and the brand mark — and no link groups", async () => {
     const { tree } = await renderFooter();
     const body = texts(tree);
 
     expect(body).toContain("Back to top");
-    for (const group of FOOTER_GROUPS) {
-      expect(body).toContain(group.key);
+
+    // The five link groups were removed from the footer by product decision;
+    // their destinations now live in the bottom-bar Menu sheet.
+    for (const group of MENU_GROUPS) {
+      expect(body).not.toContain(group.key);
+      for (const link of group.links) {
+        expect(body).not.toContain(link.key);
+      }
     }
-    for (const label of [
-      "My Account",
-      "My orders",
-      "Wishlist",
-      "Shopping cart",
-      "Customer care",
-      "Help Center",
-      "Returns & refunds",
-      "Track order",
-      "All Categories",
-      "Shop all products",
-      "Professional services",
-      "Vendor Stores",
-      "Become a Seller",
-      "Sell on WMPC",
-      "About WMPC",
-      "Contact us",
-      "Affiliate programme",
-    ]) {
+    // What the footer still renders: the trust band and the locale controls.
+    for (const label of ["Secure Payments", "Verified vendors", "Easy returns"]) {
       expect(body).toContain(label);
     }
 
@@ -212,7 +194,7 @@ describe("mobile footer — flush against the icon bar", () => {
     // Flush only changes the trailing space; every band still renders.
     const body = texts(tree);
     expect(body).toContain("Back to top");
-    for (const group of FOOTER_GROUPS) expect(body).toContain(group.key);
+    for (const group of MENU_GROUPS) expect(body).not.toContain(group.key);
     expect(body).not.toMatch(/Proudly Powered by/i);
     act(() => tree.unmount());
   });
@@ -372,7 +354,7 @@ describe("mobile footer — no dead links", () => {
       "/accessibility",
     ];
     const paths = [
-      ...FOOTER_GROUPS.flatMap((group) => group.links.map((link: { path: string }) => link.path)),
+      ...MENU_GROUPS.flatMap((group) => group.links.map((link) => link.path)),
       ...legalPaths,
       "/location",
     ];
@@ -459,41 +441,14 @@ describe("mobile footer — account state and roles", () => {
     act(() => tree.unmount());
   });
 
-  it("sends a guest tapping an account row to sign-in", async () => {
+  // Row-level behaviour (guest -> sign-in, signed-in -> real page, vendor-only
+  // dashboard) moved with the rows: it is covered in __tests__/menuSheet.test.tsx.
+  it("routes its remaining controls through the app router", async () => {
     const { tree, onOpen } = await renderFooter();
-    act(() => byLabel(tree, "My orders")!.props.onPress());
-    expect(onOpen).toHaveBeenCalledWith("/login");
+    // The locale row is the only outbound navigation left in the footer.
+    act(() => byLabel(tree, /Change region/)!.props.onPress());
+    expect(onOpen).toHaveBeenCalledWith("/location");
     act(() => tree.unmount());
-  });
-
-  it("opens the real page for a signed-in customer", async () => {
-    act(() => {
-      store.dispatch(setUser(CUSTOMER as never));
-    });
-    const { tree, onOpen } = await renderFooter();
-    act(() => byLabel(tree, "My orders")!.props.onPress());
-    expect(onOpen).toHaveBeenCalledWith("/orders");
-    act(() => tree.unmount());
-  });
-
-  it("keeps the guest-available rows working without an account", async () => {
-    const { tree, onOpen } = await renderFooter();
-    act(() => byLabel(tree, "Shopping cart")!.props.onPress());
-    expect(onOpen).toHaveBeenCalledWith("/cart");
-    act(() => tree.unmount());
-  });
-
-  it("only offers the vendor dashboard to vendors", async () => {
-    const customer = await renderFooter();
-    expect(texts(customer.tree)).not.toContain("Dashboard");
-    act(() => customer.tree.unmount());
-
-    act(() => {
-      store.dispatch(setUser(VENDOR as never));
-    });
-    const vendor = await renderFooter();
-    expect(texts(vendor.tree)).toContain("Dashboard");
-    act(() => vendor.tree.unmount());
   });
 });
 
@@ -578,13 +533,18 @@ describe("mobile footer — language and currency", () => {
     const arabic = translate("Back to top", "ar");
     expect(arabic).not.toBe("Back to top");
     expect(texts(tree)).toContain(arabic);
-    const aligned = tree.root.findAll(
-      (node) =>
-        typeof node.type === "string" &&
-        node.props?.numberOfLines === 2 &&
-        JSON.stringify(node.props?.style ?? {}).includes('"textAlign":"right"'),
-    );
-    expect(aligned.length).toBeGreaterThan(0);
+    // With the link groups gone, the locale row is what mirrors for RTL: its
+    // controls reverse so the icon/chevron edges swap sides. Pressable styles
+    // are functions, so resolve them before serialising.
+    const hasRowReverse = (node: { props?: { style?: unknown } }) => {
+      const style = node.props?.style;
+      const resolved =
+        typeof style === "function"
+          ? (style as (state: { pressed: boolean }) => unknown)({ pressed: false })
+          : style;
+      return String(JSON.stringify(resolved ?? null)).includes("row-reverse");
+    };
+    expect(tree.root.findAll(hasRowReverse).length).toBeGreaterThanOrEqual(3);
     act(() => tree.unmount());
   });
 });
@@ -614,9 +574,11 @@ describe("mobile footer — shared across screens", () => {
       tree = TestRenderer.create(<Host />);
     });
     expect(texts(tree)).toContain("Back to top");
-    const cart = byLabel(tree, "Shopping cart");
-    expect(cart).toBeDefined();
-    expect(() => act(() => cart!.props.onPress())).not.toThrow();
+    // The region control is the footer's only outbound route now; it must go
+    // through ScreenFooter's real `openPath` wiring without throwing.
+    const region = byLabel(tree, /Change region/);
+    expect(region).toBeDefined();
+    expect(() => act(() => region!.props.onPress())).not.toThrow();
     act(() => tree.unmount());
   });
 });

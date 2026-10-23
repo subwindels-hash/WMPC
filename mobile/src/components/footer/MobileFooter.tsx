@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import {
   Pressable,
   StyleSheet,
@@ -13,18 +13,19 @@ import { BottomSheet } from "../ui/Sheet";
 import { useAppDispatch, useAppSelector } from "../../store";
 import { setCurrency, setLocale } from "../../store/prefsSlice";
 import { useCopy, SUPPORTED_LANGUAGES } from "../../lib/i18n";
-import type { FooterCopyKey } from "../../lib/footerCopy.generated";
 import { DISPLAY_CURRENCIES, findCurrency } from "../../theme/format";
 import { colors, radius, spacing, typography } from "../../theme/tokens";
 
 /**
  * WMPC mobile footer.
  *
- * Structure follows the familiar Amazon mobile footer — one full-width
- * "Back to top" strip, stacked link groups, a language/currency band, trust and
- * payment marks, then a closing brand mark — while keeping WMPC's own identity:
- * the official lockup and the marketplace chrome palette (#37475A / #232F3E /
- * #131A22).
+ * Structure: a full-width "Back to top" strip, the locale row (language /
+ * currency / region), trust and payment marks, then a closing brand mark, in
+ * the marketplace chrome palette (#37475A / #232F3E / #131A22).
+ *
+ * The link groups that used to sit in at this footer were removed by product
+ * decision; their destinations are reachable from the bottom-bar Menu sheet
+ * (`components/nav/MenuSheet.tsx`), which reads `lib/menuGroups.ts`.
  *
  * The footer deliberately ends on the logo: the legal link row (terms, privacy,
  * payment, shipping, returns, policies, accessibility) and the copyright /
@@ -35,93 +36,10 @@ import { colors, radius, spacing, typography } from "../../theme/tokens";
  * `navigation/linkRouter.ts`); `__tests__/mobileFooter.test.tsx` fails if a row
  * ever points at a path the router cannot resolve.
  *
- * Copy comes from `lib/i18n` (the shared web translation catalogue), the
- * language/currency controls write the existing `prefs` slice, and account
- * rows respect the signed-in state and role.
+ * Copy comes from `lib/i18n` (the shared web translation catalogue) and the
+ * language/currency controls write the existing `prefs` slice; the region
+ * control opens the existing Location screen.
  */
-
-export type FooterLink = {
-  key: FooterCopyKey;
-  path: string;
-  /** Hidden from guests — tapping when signed out opens sign-in instead. */
-  auth?: boolean;
-  /** Only rendered for these roles (role gates mirror the web sidebar). */
-  roles?: ("VENDOR" | "CUSTOMER" | "ADMIN")[];
-};
-
-export type FooterGroup = {
-  key: FooterCopyKey;
-  icon: keyof typeof Ionicons.glyphMap;
-  links: FooterLink[];
-};
-
-export const FOOTER_GROUPS: FooterGroup[] = [
-  {
-    key: "Let Us Help You",
-    icon: "help-buoy-outline",
-    links: [
-      { key: "My Account", path: "/profile", auth: true },
-      { key: "My orders", path: "/orders", auth: true },
-      { key: "Wishlist", path: "/wishlist", auth: true },
-      { key: "Shopping cart", path: "/cart" },
-      { key: "Track order", path: "/track-order" },
-      { key: "Messages", path: "/messages", auth: true },
-      { key: "My wallet", path: "/wallet", auth: true },
-      { key: "Appointments & bookings", path: "/bookings", auth: true },
-      { key: "Help Center", path: "/help" },
-      { key: "FAQs", path: "/faq" },
-      { key: "Customer care", path: "/customer-care" },
-      { key: "Returns & refunds", path: "/returns" },
-    ],
-  },
-  {
-    key: "Shop",
-    icon: "bag-handle-outline",
-    links: [
-      { key: "All Categories", path: "/categories" },
-      { key: "Shop all products", path: "/products" },
-      { key: "Deals", path: "/deals" },
-      { key: "Live shopping", path: "/live" },
-      { key: "Food vendors", path: "/food" },
-      { key: "Events & tickets", path: "/events" },
-      { key: "Live auctions", path: "/auctions" },
-      { key: "Buy a Gift Card", path: "/gift-cards" },
-    ],
-  },
-  {
-    key: "Services & Experiences",
-    icon: "construct-outline",
-    links: [
-      { key: "Professional services", path: "/service-categories" },
-      { key: "Vendor Stores", path: "/vendors" },
-      { key: "All services", path: "/services" },
-      { key: "Register as a service provider", path: "/services/post" },
-    ],
-  },
-  {
-    key: "Make Money with Us",
-    icon: "storefront-outline",
-    links: [
-      { key: "Sell on WMPC", path: "/sell" },
-      { key: "Become a Seller", path: "/vendor/register" },
-      { key: "Dashboard", path: "/vendor", roles: ["VENDOR"] },
-      { key: "Plans & pricing", path: "/plans" },
-      { key: "Subscriptions", path: "/subscriptions" },
-      { key: "Affiliate programme", path: "/affiliate" },
-    ],
-  },
-  {
-    key: "Get to Know Us",
-    icon: "business-outline",
-    links: [
-      { key: "About WMPC", path: "/about" },
-      { key: "Contact us", path: "/contact" },
-      { key: "Blog & stories", path: "/blog" },
-      { key: "Trust & safety", path: "/trust-reputation" },
-      { key: "Security", path: "/security" },
-    ],
-  },
-];
 
 const PAYMENT_MARKS = ["VISA", "Mastercard", "Verve", "Paystack", "Flutterwave"];
 
@@ -326,58 +244,15 @@ export function MobileFooter({
   const { language, rtl, t } = useCopy();
   const currency = useAppSelector((state) => state.prefs.currency);
   const isAuthenticated = useAppSelector((state) => state.auth.isAuthenticated);
-  const role = useAppSelector((state) => state.auth.user?.roleName);
   const locationLabel = useAppSelector((state) => state.location.location.label);
   const deliveryCountry = useAppSelector((state) => state.location.location.country);
   const [sheet, setSheet] = useState<"language" | "currency" | null>(null);
 
-  const wide = width >= 720;
   const localeLayout = localeSelectorLayout(width);
   // `label` is optional on the stored delivery location, so the region control
   // falls back to the country rather than rendering an empty cell.
   const regionLabel = locationLabel || deliveryCountry || "Nigeria";
   const currencyOption = findCurrency(currency);
-  const align = rtl ? ("right" as const) : ("left" as const);
-
-  const groups = useMemo(
-    () =>
-      FOOTER_GROUPS.map((group) => ({
-        ...group,
-        // Role-gated rows (vendor dashboard) only render for that role; the
-        // backend still re-checks every permission.
-        links: group.links.filter(
-          (link) => !link.roles || (role ? link.roles.includes(role as never) : false),
-        ),
-      })).filter((group) => group.links.length > 0),
-    [role],
-  );
-
-  /** Account rows send guests to sign-in instead of an empty screen. */
-  const open = (link: FooterLink) => {
-    if (link.auth && !isAuthenticated) {
-      onOpen("/login");
-      return;
-    }
-    onOpen(link.path);
-  };
-
-  const row = (label: string, onPress: () => void, accessibilityLabel?: string) => (
-    <Pressable
-      key={label}
-      onPress={onPress}
-      accessibilityRole="link"
-      accessibilityLabel={accessibilityLabel ?? label}
-      style={({ pressed }) => [
-        styles.link,
-        rtl && styles.rowReverse,
-        pressed && styles.pressed,
-      ]}
-    >
-      <Text style={[styles.linkText, { textAlign: align }]} numberOfLines={2}>
-        {label}
-      </Text>
-    </Pressable>
-  );
 
   return (
     <View style={[styles.root, style]} accessibilityLabel="WMPC footer">
@@ -418,28 +293,7 @@ export function MobileFooter({
         </View>
       ) : null}
 
-      {/* C · Link groups — stacked on phones, side by side on tablets */}
-      <View style={[styles.groupsBand, wide && styles.groupsBandWide]}>
-        {groups.map((group) => (
-          <View
-            key={group.key}
-            style={[styles.group, wide && styles.groupWide]}
-          >
-            <View style={[styles.groupHead, rtl && styles.rowReverse]}>
-              <Ionicons name={group.icon} size={13} color="#ffffff" />
-              <Text
-                style={[styles.groupTitle, { textAlign: align }]}
-                accessibilityRole="header"
-              >
-                {t(group.key)}
-              </Text>
-            </View>
-            {group.links.map((link) => row(t(link.key), () => open(link)))}
-          </View>
-        ))}
-      </View>
-
-      {/* D · Language, currency and region — one horizontal row */}
+      {/* C · Language, currency and region — one horizontal row */}
       <View
         style={[styles.localeBand, { paddingHorizontal: localeLayout.bandPaddingHorizontal }]}
       >
@@ -493,7 +347,7 @@ export function MobileFooter({
         </View>
       </View>
 
-      {/* E · Trust + payment marks */}
+      {/* D · Trust + payment marks */}
       <View style={styles.trustBand}>
         <View style={[styles.trustHead, rtl && styles.rowReverse]}>
           <Ionicons name="shield-checkmark" size={14} color={colors.success[500]} />
@@ -528,7 +382,7 @@ export function MobileFooter({
         </View>
       </View>
 
-      {/* F · Brand mark */}
+      {/* E · Brand mark */}
       {/* The legal link row (Terms of service, Privacy policy, Payment
           information, Shipping & delivery, Returns & refunds, Marketplace
           policies, Accessibility) and the copyright / powered-by lines were
@@ -680,48 +534,6 @@ const styles = StyleSheet.create({
     ...typography.caption,
     color: colors.chrome.text,
     paddingVertical: 6,
-  },
-
-  /* C · Groups */
-  groupsBand: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.xs,
-  },
-  groupsBandWide: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    columnGap: spacing.xl,
-  },
-  group: {
-    paddingVertical: spacing.md,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.chrome.border,
-  },
-  groupWide: { width: "46%", minWidth: 260 },
-  groupHead: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingTop: spacing.xs,
-    paddingBottom: spacing.sm,
-  },
-  groupTitle: {
-    ...typography.subtitle,
-    fontSize: 15,
-    fontWeight: "800",
-    color: "#ffffff",
-    flexShrink: 1,
-  },
-  link: {
-    minHeight: 44,
-    justifyContent: "center",
-    paddingVertical: spacing.sm,
-  },
-  linkText: {
-    ...typography.body,
-    fontSize: 14,
-    color: colors.chrome.text,
-    flexShrink: 1,
   },
 
   /* D · Locale */
