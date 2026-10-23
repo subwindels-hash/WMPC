@@ -13353,6 +13353,8 @@ type Query {
   b2b_listAccts: JSON
   """GET /api/v1/b2b/purchase-orders · operationId `b2b_listPOs` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   b2b_listPOs: JSON
+  """GET /api/v1/b2b/teams · operationId `b2b_listTeams` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  b2b_listTeams: JSON
   """GET /api/v1/backup/ha-status · operationId `backupRecovery_listHa` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   backupRecovery_listHa: JSON
   """GET /api/v1/backup/records · operationId `backupRecovery_listBackups` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -13659,6 +13661,8 @@ type Query {
   enterprisePlatform_getDoc(id: String!): JSON
   """GET /api/v1/enterprise/elevations · operationId `enterprisePlatform_listElevations` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   enterprisePlatform_listElevations: JSON
+  """GET /api/v1/enterprise/iam/abac-policies · operationId `enterprisePlatform_listAbacPolicies` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  enterprisePlatform_listAbacPolicies: JSON
   """GET /api/v1/enterprise/sso · operationId `enterprisePlatform_listSso` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   enterprisePlatform_listSso: JSON
   """GET /api/v1/erp/integrations · operationId `erpIntegration_listIntegrations` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -15022,6 +15026,8 @@ type Mutation {
   b2b_approveAcct(id: String!, input: JSON!): JSON
   """PUT /api/v1/b2b/purchase-orders/{id} · operationId `b2b_updatePO` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   b2b_updatePO(id: String!, input: JSON!): JSON
+  """POST /api/v1/b2b/teams · operationId `b2b_createTeam` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  b2b_createTeam(input: JSON!): JSON
   """POST /api/v1/backup/dr-plans · operationId `backupRecovery_createDrPlan` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   backupRecovery_createDrPlan(input: JSON!): JSON
   """POST /api/v1/backup/failover · operationId `backupRecovery_failover` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
