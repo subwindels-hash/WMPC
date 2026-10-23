@@ -70,6 +70,8 @@ describe("WMPC app shell", () => {
       expect(barLabels).toMatch(/WMPC AI Assistant/);
       expect(barLabels).toMatch(/Cart/);
       expect(barLabels).toMatch(/Account/);
+      // Menu is the rightmost tab: it opens the sheet rather than a screen.
+      expect(barLabels).toMatch(/Menu/);
       expect(texts).toEqual(expect.arrayContaining(["Deliver to"]));
 
       // The floating "Ask WMPC" launcher is gone; the assistant stays reachable

@@ -106,6 +106,8 @@ export type MainTabParamList = {
   AssistantTab: undefined;
   CartTab: undefined;
   AccountTab: undefined;
+  /** Opens the menu sheet; the tab never becomes the active route. */
+  MenuTab: undefined;
 };
 
 /** Vendor workspace. */

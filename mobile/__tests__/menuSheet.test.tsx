@@ -1,0 +1,211 @@
+import React from "react";
+import TestRenderer, { act } from "react-test-renderer";
+import { NavigationContainer } from "@react-navigation/native";
+import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import { Provider } from "react-redux";
+
+import { store } from "../src/store";
+import { setUser } from "../src/store/authSlice";
+import { MenuSheet } from "../src/components/nav/MenuSheet";
+import { FOOTER_GROUPS } from "../src/components/footer/MobileFooter";
+import { openPath } from "../src/navigation/linkRouter";
+
+jest.mock("react-native/Libraries/Animated/NativeAnimatedHelper");
+
+const Stack = createNativeStackNavigator();
+
+/**
+ * Text inside the sheet. It walks the *instance* tree rather than `toJSON()`:
+ * the sheet is a native `Modal`, whose children do not appear in the JSON tree
+ * even while visible (the touchable rows themselves are found via `tree.root`).
+ */
+function texts(tree: TestRenderer.ReactTestRenderer): string[] {
+  const out: string[] = [];
+  const walk = (node: TestRenderer.ReactTestInstance | string) => {
+    if (typeof node === "string") {
+      out.push(node);
+      return;
+    }
+    for (const child of node.children) {
+      if (typeof child === "string") out.push(child);
+      else walk(child);
+    }
+  };
+  walk(tree.root);
+  return out;
+}
+
+const CUSTOMER = {
+  id: 1,
+  firstName: "Ada",
+  lastName: "Okafor",
+  email: "ada@windels.test",
+  roleName: "CUSTOMER",
+};
+const VENDOR = {
+  id: 3,
+  firstName: "Vera",
+  lastName: "Store",
+  email: "vendor@windels.test",
+  roleName: "VENDOR",
+};
+
+/**
+ * The sheet routes through `openPath`, so the navigator here is only a host: any
+ * tap is recorded instead of being mounted as a real screen.
+ */
+async function renderSheet({ visible = true } = {}) {
+  const pushed: string[] = [];
+  const openSpy = jest
+    .spyOn(require("../src/navigation/linkRouter"), "openPath")
+    .mockImplementation(((_nav: unknown, path: string) => {
+      pushed.push(path);
+    }) as never);
+
+  let tree!: TestRenderer.ReactTestRenderer;
+  await act(async () => {
+    tree = TestRenderer.create(
+      <Provider store={store}>
+        <NavigationContainer>
+          <Stack.Navigator screenOptions={{ headerShown: false }}>
+            <Stack.Screen name="Host">
+              {() => (
+                <MenuSheet visible={visible} onClose={() => undefined} />
+              )}
+            </Stack.Screen>
+          </Stack.Navigator>
+        </NavigationContainer>
+      </Provider>,
+    );
+  });
+  return { tree, pushed, openSpy };
+}
+
+beforeEach(() => {
+  act(() => {
+    store.dispatch(setUser(null));
+  });
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
+describe("bottom-bar menu sheet", () => {
+  it("lists every footer destination group", async () => {
+    const { tree } = await renderSheet();
+    const body = texts(tree).join(" ");
+    for (const group of FOOTER_GROUPS) {
+      expect(body).toContain(group.key);
+    }
+    act(() => tree.unmount());
+  });
+
+  it("renders no rows while closed", async () => {
+    const { tree } = await renderSheet({ visible: false });
+    expect(
+      tree.root.findAll(
+        (node) =>
+          typeof node.props?.accessibilityLabel === "string" &&
+          typeof node.props?.onPress === "function",
+      ),
+    ).toHaveLength(0);
+    act(() => tree.unmount());
+  });
+
+  it("reuses the footer groups instead of a second navigation table", async () => {
+    const { tree } = await renderSheet();
+    // Every row label comes from the shared table; a new hard-coded list would
+    // make one of these assertions fail.
+    const body = texts(tree).join(" ");
+    for (const group of FOOTER_GROUPS) {
+      for (const link of group.links) {
+        if (link.roles) continue; // role-gated rows are filtered per session
+        expect(body).toContain(link.key);
+      }
+    }
+    act(() => tree.unmount());
+  });
+
+  it("routes a tap through the one path router", async () => {
+    const { tree, pushed } = await renderSheet();
+    const first = FOOTER_GROUPS[1].links.find((link) => !link.roles && !link.auth)!;
+    const row = tree.root.find(
+      (node) =>
+        typeof node.props?.onPress === "function" &&
+        node.props?.accessibilityLabel === first.key,
+    );
+    act(() => row.props.onPress());
+    expect(pushed).toEqual([first.path]);
+    act(() => tree.unmount());
+  });
+
+  it("sends a guest tapping an account row to sign-in", async () => {
+    const { tree, pushed } = await renderSheet();
+    const accountRow = tree.root.find(
+      (node) =>
+        typeof node.props?.onPress === "function" &&
+        node.props?.accessibilityLabel === "My orders",
+    );
+    act(() => accountRow.props.onPress());
+    expect(pushed).toEqual(["/login"]);
+    act(() => tree.unmount());
+  });
+
+  it("opens the real page for a signed-in customer", async () => {
+    act(() => {
+      store.dispatch(setUser(CUSTOMER as never));
+    });
+    const { tree, pushed } = await renderSheet();
+    const row = tree.root.find(
+      (node) =>
+        typeof node.props?.onPress === "function" &&
+        node.props?.accessibilityLabel === "My orders",
+    );
+    act(() => row.props.onPress());
+    expect(pushed).toEqual(["/orders"]);
+    act(() => tree.unmount());
+  });
+
+  it("only offers the vendor dashboard to vendors", async () => {
+    // Guests and customers: no dashboard row.
+    const guest = await renderSheet();
+    expect(
+      guest.tree.root.findAll(
+        (node) => node.props?.accessibilityLabel === "Dashboard",
+      ),
+    ).toHaveLength(0);
+    act(() => guest.tree.unmount());
+
+    act(() => {
+      store.dispatch(setUser(VENDOR as never));
+    });
+    const vendor = await renderSheet();
+    expect(
+      vendor.tree.root.findAll(
+        (node) => node.props?.accessibilityLabel === "Dashboard",
+      ).length,
+    ).toBeGreaterThan(0);
+    act(() => vendor.tree.unmount());
+  });
+
+  it("keeps every row a real route", () => {
+    // Same contract the footer test enforces, applied to the sheet's source.
+    for (const group of FOOTER_GROUPS) {
+      for (const link of group.links) {
+        const calls: string[] = [];
+        openPath(
+          {
+            navigate: (name: string) => {
+              calls.push(name);
+              return undefined as never;
+            },
+          } as never,
+          link.path,
+        );
+        expect(calls).toHaveLength(1);
+        expect(calls[0]).not.toBe("AccessDenied");
+      }
+    }
+  });
+});

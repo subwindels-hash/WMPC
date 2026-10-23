@@ -126,6 +126,7 @@ import {
   AdminUsersScreen,
 } from "../screens/admin/AdminScreens";
 
+import { MenuSheet } from "../components/nav/MenuSheet";
 import { colors } from "../theme/tokens";
 import type {
   AdminStackParamList,
@@ -265,11 +266,21 @@ function AssistantTabScreen() {
   );
 }
 
+/**
+ * The menu tab never mounts: its press is intercepted (see `listeners` below) to
+ * open the sheet instead of navigating, so there is no empty route to render or
+ * to land on from the back button.
+ */
+function MenuTabScreen() {
+  return null;
+}
+
 function MainTabs() {
   // The icon bar owns the home-indicator inset so the footer can sit flush on
   // top of it: bar height = icon area + inset, and the inset is padded inside
   // the bar rather than left as empty screen space below it.
   const insets = useSafeAreaInsets();
+  const [menuOpen, setMenuOpen] = useState(false);
   const role = useAppSelector((s) => s.auth.user?.roleName);
   const cartCount = useAppSelector((s) => selectCartCount(s.cart.items));
   const isVendor = role === "VENDOR";
@@ -279,6 +290,7 @@ function MainTabs() {
   const staff = isVendor || isDelivery || isAdmin;
 
   return (
+    <>
     <Tab.Navigator
       key={role ?? "guest"}
       screenOptions={({ route }) => ({
@@ -312,6 +324,7 @@ function MainTabs() {
             Categories: focused ? "grid" : "grid-outline",
             SearchTab: focused ? "search" : "search-outline",
             AssistantTab: focused ? "sparkles" : "sparkles-outline",
+            MenuTab: menuOpen ? "menu" : "menu-outline",
             CartTab: focused ? "cart" : "cart-outline",
             AccountTab: focused ? "person" : "person-outline",
           };
@@ -383,7 +396,24 @@ function MainTabs() {
         component={AccountScreen as unknown as React.ComponentType<{}>}
         options={{ title: "Account" }}
       />
+      <Tab.Screen
+        name="MenuTab"
+        component={MenuTabScreen}
+        options={{
+          title: "Menu",
+          tabBarAccessibilityLabel: "Menu",
+        }}
+        listeners={{
+          // Intercept: open the sheet, stay on the current tab.
+          tabPress: (event) => {
+            event.preventDefault();
+            setMenuOpen(true);
+          },
+        }}
+      />
     </Tab.Navigator>
+    <MenuSheet visible={menuOpen} onClose={() => setMenuOpen(false)} />
+    </>
   );
 }
 

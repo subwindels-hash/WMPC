@@ -48,6 +48,8 @@ const LANGUAGES = [
  * otherwise.
  */
 const FOOTER_COPY_KEYS = [
+  // Menu sheet (bottom-bar hamburger) — shares this catalogue with the footer
+  'Menu',
   // Section headings
   'Back to top',
   'Get to Know Us',
