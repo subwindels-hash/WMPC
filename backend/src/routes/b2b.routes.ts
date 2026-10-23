@@ -6,6 +6,8 @@ const router = Router();
 router.use(authenticate);
 router.post('/accounts', c.createAcct);
 router.get('/accounts', c.listAccts);
+router.get('/teams', c.listTeams);
+router.post('/teams', c.createTeam);
 router.put('/accounts/:id/approve', requireRoles('ADMIN', 'SUPER_ADMIN'), c.approveAcct);
 router.post('/accounts/:accountId/purchase-orders', c.createPO);
 router.get('/purchase-orders', c.listPOs);

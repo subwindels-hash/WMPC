@@ -24,7 +24,7 @@
 
 import crypto from 'crypto';
 import { Prisma } from '@prisma/client';
-import { withTenantContext, getServiceContext, withTenantId } from '../config/database.js';
+import { withTenantContext, getServiceContext, withTenantId, runWithTenantContext } from '../config/database.js';
 
 export const GIFT_CARD_EVENTS = [
   'gift_card.created',
@@ -192,17 +192,22 @@ export async function attemptWebhookDelivery(deliveryId: number): Promise<{ stat
 
 /** Sweep: attempt every PENDING/FAILED delivery whose retry time is due. */
 export async function retryDueWebhookDeliveries(): Promise<{ attempted: number; delivered: number }> {
-  const due = await withTenantContext(getServiceContext('giftCardWebhook'), async (db) =>
-    db.webhookDelivery.findMany({
-      where: { status: { in: ['PENDING', 'FAILED'] }, next_retry_at: { lte: new Date() } },
-      take: 50,
-      select: { id: true },
-    }),
-  );
-  let delivered = 0;
-  for (const row of due) {
-    const outcome = await attemptWebhookDelivery(row.id);
-    if (outcome.status === 'DELIVERED') delivered += 1;
-  }
-  return { attempted: due.length, delivered };
+  // Keep an ambient request tenant-scoped. Only an ambient-free worker gets
+  // the trusted platform context needed to discover and retry every tenant's
+  // due deliveries under FORCE RLS. HTTP I/O remains outside DB transactions.
+  return runWithTenantContext(getServiceContext('job.giftCardWebhookRetry', { platformRole: 'SUPER_ADMIN' }), async () => {
+    const due = await withTenantContext(getServiceContext('job.giftCardWebhookRetry'), async (db) =>
+      db.webhookDelivery.findMany({
+        where: { status: { in: ['PENDING', 'FAILED'] }, next_retry_at: { lte: new Date() } },
+        take: 50,
+        select: { id: true },
+      }),
+    );
+    let delivered = 0;
+    for (const row of due) {
+      const outcome = await attemptWebhookDelivery(row.id);
+      if (outcome.status === 'DELIVERED') delivered += 1;
+    }
+    return { attempted: due.length, delivered };
+  });
 }

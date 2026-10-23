@@ -108,20 +108,24 @@ function EditorScreen() {
     setDirty(true);
   }, []);
 
-  async function saveDraft(silent = false) {
+  async function saveDraft(silent = false): Promise<boolean> {
     setBusy('save');
     try {
       await api.put(`/builder/documents/${documentId}`, { tree, seo });
       setDirty(false);
       if (!silent) toast.success('Draft saved');
-      load();
-    } catch (err) { failure(err, 'Could not save the draft'); } finally { setBusy(null); }
+      await load();
+      return true;
+    } catch (err) {
+      failure(err, 'Could not save the draft');
+      return false;
+    } finally { setBusy(null); }
   }
 
   async function validate() {
     setBusy('validate');
     try {
-      await saveDraft(true);
+      if (!await saveDraft(true)) return;
       const res = await api.post(`/builder/documents/${documentId}/validate`);
       setIssues(res.data?.data?.issues ?? []);
       setWarnings(res.data?.data?.warnings ?? []);
@@ -132,7 +136,7 @@ function EditorScreen() {
   async function publish() {
     setBusy('publish');
     try {
-      await saveDraft(true);
+      if (!await saveDraft(true)) return;
       const res = await api.post(`/builder/documents/${documentId}/publish`, {});
       setIssues([]);
       setWarnings(res.data?.data?.warnings ?? []);

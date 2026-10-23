@@ -22,23 +22,33 @@ describe('reviewed public API reference', () => {
       'user_getProfile', 'user_updateProfile', 'product_listProducts', 'product_listCategories', 'product_getProduct',
       'search_search', 'order_listOrders', 'order_getOrder', 'wallet_getMyWallet', 'wallet_getTransactions',
       'payment_listConfiguredGateways', 'shipment_getByOrder', 'creator_myLibrary', 'appointment_upcoming', 'event_myTickets',
+      'giftCards_issue', 'giftCards_get', 'giftCards_balance', 'giftCards_redeem', 'giftCards_validate',
+      'giftCards_transactions', 'giftCards_cancel', 'developers_me',
     ].sort());
-    expect(spec.tags).toHaveLength(11);
+    expect(spec.tags).toHaveLength(13);
     const text = JSON.stringify(spec);
     for (const pattern of [/key_hash/, /secret_hash/, /SESSION_TRACKER/, /src\/controllers/, /x-required-roles/, /\/admin\//, /\/documentation\//, /\/secrets\//]) expect(text).not.toMatch(pattern);
     expect(spec.servers).toEqual([{ url: '/', description: expect.any(String) }]);
     expect(spec.components.securitySchemes).not.toHaveProperty('apiKey');
   });
 
-  it('preserves real public/bearer authentication and actual POST 200 statuses', () => {
+  it('preserves documented public, bearer and developer-key authentication and success statuses', () => {
     for (const id of ['auth_login', 'auth_loginWithTwoFactor', 'auth_refreshToken', 'product_listProducts', 'product_listCategories', 'product_getProduct', 'search_search', 'payment_listConfiguredGateways']) expect(operation(id).security).toEqual([]);
     for (const id of ['auth_logout', 'user_getProfile', 'order_listOrders', 'wallet_getMyWallet', 'event_myTickets']) expect(operation(id).security).toEqual([{ bearerAuth: [] }]);
+
+    const developerOperations = new Set(['giftCards_issue', 'giftCards_get', 'giftCards_balance', 'giftCards_redeem', 'giftCards_validate', 'giftCards_transactions', 'giftCards_cancel', 'developers_me']);
     for (const op of operations) {
-      expect(op.responses['200']).toBeDefined();
-      expect(op.responses['201']).toBeUndefined();
       expect(op['x-response-completeness']).toBe('partial');
-      expect(op.responses['403'].content['application/json'].example).toMatchObject({ success: false, error: { code: 'TENANT_INACTIVE' } });
+      if (developerOperations.has(op.operationId)) {
+        expect(op.security).toEqual([{ developerApiKey: [] }]);
+        expect(op.responses[op.operationId === 'giftCards_issue' ? '201' : '200']).toBeDefined();
+      } else {
+        expect(op.responses['200']).toBeDefined();
+        expect(op.responses['201']).toBeUndefined();
+        expect(op.responses['403'].content['application/json'].example).toMatchObject({ success: false, error: { code: 'TENANT_INACTIVE' } });
+      }
     }
+    expect(operation('giftCards_issue').responses['200']).toBeUndefined();
   });
 
   it('derives request constraints and accurately distinguishes pagination implementations', () => {

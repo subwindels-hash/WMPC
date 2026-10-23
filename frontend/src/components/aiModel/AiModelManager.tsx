@@ -1,30 +1,57 @@
 'use client';
-import { useEffect, useState } from 'react';
+
+import { useCallback, useEffect, useState } from 'react';
+import api from '@/lib/api';
+
+type AiModel = { id: number; name: string; model_type: string; provider: string; version: string; status: string; eval_metrics?: { accuracy?: number; latency_ms?: number } };
+
+function message(error: unknown, fallback: string) {
+  return (error as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message || fallback;
+}
 
 export default function AiModelManager() {
-  const [models, setModels] = useState<any[]>([]);
+  const [models, setModels] = useState<AiModel[]>([]);
   const [name, setName] = useState('');
   const [modelType, setModelType] = useState('llm');
   const [provider, setProvider] = useState('openai');
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
 
-  useEffect(() => {
-    const token = localStorage.getItem('wmpc_access_token');
-    fetch(`${(process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '')}/api/v1/ai-models`, { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json()).then(d => setModels(d.data ?? [])).catch(() => {});
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const response = await api.get('/enterprise/ai-models');
+      if (!Array.isArray(response.data?.data)) throw new Error('Unexpected model registry response');
+      setModels(response.data.data);
+    } catch (requestError) {
+      setError(message(requestError, 'AI models could not be loaded.'));
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  const createModel = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const token = localStorage.getItem('wmpc_access_token');
-    const apiUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '');
-    const res = await fetch(`${apiUrl}/api/v1/ai-models`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ name, model_type: modelType, provider, version: '1.0.0', status: 'DEPLOYED' }),
-    }).catch(() => null);
-    if (res && res.ok) {
-      const d = await res.json();
-      setModels([d.data ?? { id: Date.now(), name, model_type: modelType, provider, version: '1.0.0', status: 'DEPLOYED' }, ...models]);
+  useEffect(() => { void load(); }, [load]);
+
+  const createModel = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (saving || !name.trim()) return;
+    setSaving(true);
+    setError('');
+    setNotice('');
+    try {
+      const response = await api.post('/enterprise/ai-models', { name: name.trim(), modelType, provider, version: '1.0.0' });
+      const created = response.data?.data as AiModel | undefined;
+      if (!created?.id) throw new Error('Unexpected create-model response');
+      setModels(current => [created, ...current]);
       setName('');
+      setNotice(`Model “${created.name}” registered.`);
+    } catch (requestError) {
+      setError(message(requestError, 'The model could not be registered.'));
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -33,16 +60,22 @@ export default function AiModelManager() {
       <div className="border rounded p-4">
         <h3 className="font-semibold">AI Models — {models.length} + versions + training + deployments + drift + guardrails + human reviews + cost + audit + explainability + prompts</h3>
         <form onSubmit={createModel} className="mt-3 flex flex-wrap gap-2">
-          <input className="border rounded p-2 text-xs flex-1" placeholder="Model name e.g. wmpc-commerce-llm" value={name} onChange={e => setName(e.target.value)} required />
-          <select className="border rounded p-2 text-xs" value={modelType} onChange={e => setModelType(e.target.value)}>
-            {['llm', 'vision', 'embedding', 'stt', 'tts'].map(t => <option key={t} value={t}>{t}</option>)}
+          <input aria-label="Model name" className="border rounded p-2 text-xs flex-1" placeholder="Model name e.g. wmpc-commerce-llm" value={name} onChange={event => setName(event.target.value)} required maxLength={120} />
+          <select aria-label="Model type" className="border rounded p-2 text-xs" value={modelType} onChange={event => setModelType(event.target.value)}>
+            {['llm', 'vision', 'embedding', 'stt', 'tts'].map(type => <option key={type} value={type}>{type}</option>)}
           </select>
-          <select className="border rounded p-2 text-xs" value={provider} onChange={e => setProvider(e.target.value)}>
-            {['openai', 'anthropic', 'local', 'custom'].map(p => <option key={p} value={p}>{p}</option>)}
+          <select aria-label="Model provider" className="border rounded p-2 text-xs" value={provider} onChange={event => setProvider(event.target.value)}>
+            {['openai', 'anthropic', 'local', 'custom'].map(item => <option key={item} value={item}>{item}</option>)}
           </select>
-          <button type="submit" className="bg-black text-white px-3 py-1.5 rounded text-xs font-semibold">Register Model</button>
+          <button type="submit" disabled={saving} className="bg-black text-white px-3 py-1.5 rounded text-xs font-semibold disabled:opacity-50">{saving ? 'Registering…' : 'Register Model'}</button>
         </form>
-        <div className="mt-2 space-y-2">{models.map((m: any) => <div key={m.id} className="text-xs p-2 bg-gray-50 rounded">{m.name} — {m.model_type} {m.provider} v{m.version} {m.status} • eval accuracy {m.eval_metrics?.accuracy ?? 'n/a'} latency {m.eval_metrics?.latency_ms ?? 'n/a'}ms</div>)}{models.length === 0 && <div className="text-xs text-gray-500">AiModel name/model_type llm/vision/embedding/stt/tts/provider openai/anthropic/local/custom/version/status DRAFT/EVALUATING/DEPLOYED/RETIRED/config/eval_metrics/guardrails + AiModelVersion version/config/training_metadata/eval_metrics/changelog + TrainingMetadata dataset_name/size/epochs/accuracy/loss/hyperparameters + ModelDeployment environment dev/staging/prod/version/status DEPLOYING/DEPLOYED/FAILED/ROLLED_BACK + ModelDrift drift_type data/concept/score/threshold + ModelGuardrailLog type max_output/content_filter/pii_filter/input/output/blocked + HumanReview input/output/reviewer/decision APPROVED/REJECTED/NEEDS_EDIT + ModelCostTracking tokens_used/cost/date + AiAuditLog action prompt_version/model_deploy/eval/guardrail_block/human_review + ExplainabilityReport input/output/explanation feature_importance/reasoning + PromptVersion version/template/variables/changelog. Pure evaluateModelAccuracy, detectDrift, calculateModelCost, guardrailCheck, prompt versioning, deployment rollback, explainability.</div>}</div>
+        {error && <div role="alert" className="mt-2 text-xs text-red-700">{error} <button type="button" className="underline" onClick={() => void load()}>Retry</button></div>}
+        {notice && <p role="status" className="mt-2 text-xs text-emerald-700">{notice}</p>}
+        {loading && <p className="mt-2 text-xs text-gray-500">Loading model registry…</p>}
+        <div className="mt-2 space-y-2">
+          {models.map(model => <div key={model.id} className="text-xs p-2 bg-gray-50 rounded">{model.name} — {model.model_type} {model.provider} v{model.version} {model.status} • eval accuracy {model.eval_metrics?.accuracy ?? 'n/a'} latency {model.eval_metrics?.latency_ms ?? 'n/a'}ms</div>)}
+          {!loading && !error && models.length === 0 && <div className="text-xs text-gray-500">No AI models have been registered yet.</div>}
+        </div>
       </div>
       <div className="border rounded p-4 bg-blue-50 dark:bg-blue-900/10"><h4 className="font-semibold text-sm">MLOps — registry + versioning + training + eval + deployment + rollback + drift + guardrails + human review + cost + audit + explainability</h4><div className="text-xs text-gray-600 mt-1">Model/prompt registry & versioning, training metadata dataset/epochs/accuracy/loss/hyperparameters, eval metrics accuracy/latency/cost, deployment pipelines dev/staging/prod, rollback version, drift detection data/concept score, guardrails max_output/content_filter/pii_filter, human review APPROVED/REJECTED/NEEDS_EDIT/feedback, cost tracking tokens_used/cost/date, AI audit logs action/actor/metadata, explainability feature_importance/reasoning. Reuses AiModel/AiPrompt/AiAgent/AiAgentTask.</div></div>
     </div>

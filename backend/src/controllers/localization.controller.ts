@@ -25,9 +25,15 @@ export async function upsertFx(req: Request, res: Response, next: NextFunction) 
   } catch (e) { next(e); }
 }
 
+export const conversionQuerySchema = z.object({
+  amount: z.coerce.number().finite(),
+  from: z.string().min(3).max(3),
+  to: z.string().min(3).max(3),
+});
+
 export async function convert(req: Request, res: Response, next: NextFunction) {
   try {
-    const { amount, from, to } = z.object({ amount: z.number(), from: z.string(), to: z.string() }).parse(req.query);
+    const { amount, from, to } = conversionQuerySchema.parse(req.query);
     const converted = await svc.convertWithFx(Number(amount), from as string, to as string);
     successResponse(res, { from, to, amount: Number(amount), converted, rate: await svc.getFxRate(from as string, to as string) });
   } catch (e) { next(e); }

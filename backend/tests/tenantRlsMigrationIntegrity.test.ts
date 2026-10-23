@@ -104,6 +104,7 @@ describe('tenant RLS migration integrity', () => {
     // + 1 professional_service_profiles (session 40, service discovery)
     // + 1 listing_prices (multi-currency listing pricing — versioned conversion audit)
     // + 1 oauth_identities (configurable social sign-in, FORCE RLS from birth)
-    expect(tenantBoundTables.size).toBe(722); // 721 after listing prices + 1 social sign-in
+    // + 2 gift-card public API integration tables (idempotency + webhook delivery)
+    expect(tenantBoundTables.size).toBe(724);
   });
 });
