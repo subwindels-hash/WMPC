@@ -155,8 +155,8 @@ describe("marketplace homepage parity", () => {
 
     const text = textsOf(tree!.toJSON()).join(" | ");
 
-    // Chrome + announcement ribbon
-    expect(text).toContain("Free delivery week");
+    // Chrome without the mobile announcement ribbon.
+    expect(text).not.toContain("Free delivery week");
     expect(text).toContain("All categories");
     // Hero + ads + quick services + live + subscriptions
     expect(text).toContain("Big Deals.");

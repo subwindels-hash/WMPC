@@ -356,13 +356,6 @@ export function SignInScreen({ variant }: { variant: SignInVariant }) {
                   >
                     <Text style={styles.portalLink}>Delivery sign-in</Text>
                   </Pressable>
-                  <Text style={styles.portalDot}>·</Text>
-                  <Pressable
-                    onPress={() => navigation.navigate("AdminLogin")}
-                    accessibilityRole="link"
-                  >
-                    <Text style={styles.portalLink}>Admin</Text>
-                  </Pressable>
                 </View>
               </>
             ) : null}
@@ -426,14 +419,6 @@ export function SignInScreen({ variant }: { variant: SignInVariant }) {
                   accessibilityRole="link"
                 >
                   <Text style={styles.portalLink}>Delivery</Text>
-                </Pressable>
-              ) : null}
-              {variant !== "admin" ? (
-                <Pressable
-                  onPress={() => navigation.navigate("AdminLogin")}
-                  accessibilityRole="link"
-                >
-                  <Text style={styles.portalLink}>Admin</Text>
                 </Pressable>
               ) : null}
             </View>
