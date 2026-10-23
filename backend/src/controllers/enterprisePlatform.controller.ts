@@ -29,6 +29,17 @@ export async function upsertSso(req: Request, res: Response, next: NextFunction)
 export async function listSso(req: Request, res: Response, next: NextFunction) { try { successResponse(res, await iam.listSsoConfigs()); } catch (e) { next(e); } }
 export async function toggleSso(req: Request, res: Response, next: NextFunction) { try { const { enabled } = z.object({ enabled: z.boolean() }).parse(req.body); successResponse(res, await iam.toggleSso(req.params.provider, enabled)); } catch (e) { next(e); } }
 
+// ---- Attribute-based access-control policy catalog (admin) ----
+export async function listAbacPolicies(req: Request, res: Response, next: NextFunction) {
+  try {
+    const query = z.object({
+      resource: z.string().trim().min(1).max(100).optional(),
+      action: z.string().trim().min(1).max(100).optional(),
+    }).parse(req.query);
+    successResponse(res, await iam.listAbacPolicies(query));
+  } catch (e) { next(e); }
+}
+
 // ---- Session 16 Deep Batch 2 — Temporary privilege elevation (Step 146) ----
 
 export async function requestElevation(req: Request, res: Response, next: NextFunction) {

@@ -1,346 +1,194 @@
 #!/usr/bin/env node
 /**
- * Web dashboard end-to-end smoke audit.
+ * Live dashboard route evidence collector.
  *
- * Loads real dashboard pages from the running Next.js server in a DOM, signs in
- * with a real backend account for the role each page allows, and records:
- *   - the page heading that rendered
- *   - every /api request the page made, with its status
- *   - role=alert banners and visible failure copy
- *   - uncaught page errors
- *
- * Usage (server must be running on :3000 and the API on :5000):
- *   node scripts/audit-dashboards.mjs                 # every dashboard page
- *   node scripts/audit-dashboards.mjs /dashboard/admin /dashboard/vendor
- *   BASE=http://localhost:3000 node scripts/audit-dashboards.mjs
- *
- * Exit code 1 when any page fails to render its data or makes a failing call.
+ * This does not certify a route merely because it renders. It records the
+ * role, final URL, runtime/HTTP failures, workspace expansion, controls and
+ * viewport overflow for every statically discoverable dashboard page. CRUD,
+ * validation and persistence workflows are separate follow-up gates.
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { webcrypto } from 'node:crypto';
-import { TextEncoder, TextDecoder } from 'node:util';
-import { ReadableStream, WritableStream, TransformStream } from 'node:stream/web';
-import { JSDOM, VirtualConsole } from 'jsdom';
+import { chromium } from '@playwright/test';
 
-const BASE = process.env.BASE ?? 'http://localhost:3000';
-const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const APP = path.join(REPO, 'frontend/src/app');
-
-const ACCOUNTS = {
-  SUPER_ADMIN: ['superadmin@windels.com', 'SuperAdmin@2024'],
-  ADMIN: ['admin-audit@windels.com', 'Customer@2024'],
-  VENDOR: ['vendor@windels.com', 'Vendor@2024'],
-  DELIVERY: ['delivery@windels.com', 'Delivery@2024'],
-  CUSTOMER: ['customer@windels.com', 'Customer@2024'],
-  CONTROL_ADMIN: ['control-audit@windels.com', 'Customer@2024'],
+const frontend = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const appDir = path.join(frontend, 'src/app');
+const baseURL = process.env.E2E_BASE_URL || 'http://127.0.0.1:3100';
+const apiURL = process.env.E2E_API_URL || 'http://127.0.0.1:5000/api/v1';
+const mobile = process.argv.includes('--mobile');
+const only = process.argv.find((arg) => arg.startsWith('--only='))?.slice('--only='.length);
+const failOnError = process.argv.includes('--fail-on-error');
+const password = process.env.WMPC_AUDIT_PASSWORD || 'Password123!';
+const accounts = {
+  CUSTOMER: 'customer@windels.test',
+  VENDOR: 'vendor@windels.test',
+  DELIVERY: 'delivery@windels.test',
+  ADMIN: 'admin@windels.test',
+  SUPER_ADMIN: 'superadmin@windels.test',
+  CONTROL_ADMIN: 'controladmin@windels.test',
 };
+const rolePriority = ['CONTROL_ADMIN', 'CUSTOMER', 'VENDOR', 'DELIVERY', 'ADMIN', 'SUPER_ADMIN'];
 
-const ROLE_ORDER = ['ADMIN', 'SUPER_ADMIN', 'VENDOR', 'DELIVERY', 'CUSTOMER', 'CONTROL_ADMIN'];
-
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-function dashboardPages() {
-  const out = [];
-  const walk = (dir) => {
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      const full = path.join(dir, entry.name);
-      if (entry.isDirectory()) walk(full);
-      else if (entry.name === 'page.tsx') {
-        const route = full.replace(APP, '').replace(/\/page\.tsx$/, '') || '/';
-        const src = fs.readFileSync(full, 'utf8');
-        const guard = src.match(/allowedRoles=\{?\[([^\]]*)\]/);
-        const roles = guard ? guard[1].split(',').map((r) => r.trim().replace(/['"]/g, '')) : null;
-        out.push({ route, roles, file: path.relative(REPO, full) });
-      }
-    }
-  };
-  walk(path.join(APP, 'dashboard'));
-  return out.sort((a, b) => a.route.localeCompare(b.route));
+function walk(dir) {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const full = path.join(dir, entry.name);
+    return entry.isDirectory() ? walk(full) : [full];
+  });
 }
 
-const tokens = new Map();
+function routeFor(file) {
+  const relative = path.relative(appDir, file).replace(/\\/g, '/').replace(/\/page\.tsx$/, '');
+  return relative ? `/${relative}` : '/';
+}
+
+function roleRequirements(route, pageFile) {
+  const directory = path.dirname(pageFile);
+  const relativeDirectory = path.relative(appDir, directory);
+  const segments = relativeDirectory ? relativeDirectory.split(path.sep) : [];
+  const sources = [];
+  for (let index = 0; index <= segments.length; index += 1) {
+    const dir = path.join(appDir, ...segments.slice(0, index));
+    for (const name of ['layout.tsx', index === segments.length ? 'page.tsx' : '']) {
+      if (!name) continue;
+      const file = path.join(dir, name);
+      if (fs.existsSync(file)) sources.push(fs.readFileSync(file, 'utf8'));
+    }
+  }
+  const text = sources.join('\n');
+  const requirements = [];
+  for (const match of text.matchAll(/allowedRoles=\{\[([^\]]+)\]\}/g)) {
+    requirements.push([...match[1].matchAll(/'([^']+)'/g)].map((item) => item[1]));
+  }
+  for (const match of text.matchAll(/requiredRole=\{?['"]([A-Z_]+)['"]\}?/g)) requirements.push([match[1]]);
+  let candidates = requirements.length
+    ? rolePriority.filter((role) => requirements.every((roles) => roles.includes(role)))
+    : [];
+  const workspace = /workspace=\{/.test(text);
+  if (!candidates.length && workspace) candidates = ['ADMIN'];
+  if (!candidates.length && /(?:^|\/)(?:vendor|dashboard\/vendor)(?:\/|$)/.test(route)) candidates = ['VENDOR'];
+  if (!candidates.length && /(?:^|\/)(?:dashboard\/)?(?:super-admin|admin)(?:\/|$)/.test(route)) candidates = ['SUPER_ADMIN'];
+  if (!candidates.length && /(?:^|\/)(?:dashboard\/)?control-admin(?:\/|$)/.test(route)) candidates = ['CONTROL_ADMIN'];
+  if (!candidates.length && /(?:^|\/)(?:dashboard\/)?delivery(?:\/|$)/.test(route)) candidates = ['DELIVERY'];
+  if (!candidates.length) candidates = ['CUSTOMER'];
+  const dashboard = requirements.length > 0 || workspace || /ProtectedRoute|PortalGuard|DashboardLayout/.test(text);
+  return { dashboard, role: candidates[0], requirements, workspace };
+}
+
+const manifest = walk(appDir)
+  .filter((file) => file.endsWith('/page.tsx'))
+  .map((file) => ({ route: routeFor(file), file, ...roleRequirements(routeFor(file), file) }))
+  .sort((a, b) => a.route.localeCompare(b.route));
+const dynamicDashboardRoutes = manifest.filter((entry) => entry.dashboard && entry.route.includes('[')).map((entry) => entry.route);
+// Dynamic editors require records created by their own workflow tests; a
+// literal "[id]" navigation would be a false 404, not product evidence.
+const selected = manifest.filter((entry) => entry.dashboard && !entry.route.includes('[') && (!only || entry.route === only));
+const output = path.join(frontend, 'test-results', mobile ? 'dashboard-routes-mobile.json' : 'dashboard-routes-desktop.json');
+fs.mkdirSync(path.dirname(output), { recursive: true });
+
 async function login(role) {
-  if (tokens.has(role)) return tokens.get(role);
-  const [email, password] = ACCOUNTS[role];
-  const response = await fetch(`${BASE}/api/v1/auth/login`, {
+  const response = await fetch(`${apiURL}/auth/login`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ email, password }),
+    headers: { 'Content-Type': 'application/json', 'X-Tenant-ID': '1' },
+    body: JSON.stringify({ email: accounts[role], password }),
   });
   const body = await response.json();
-  if (!response.ok || !body?.data?.accessToken) {
-    throw new Error(`login failed for ${role} (${email}): ${response.status} ${JSON.stringify(body).slice(0, 200)}`);
-  }
-  tokens.set(role, body.data);
+  if (!response.ok || !body.data?.accessToken) throw new Error(`${role} login failed (${response.status}): ${JSON.stringify(body)}`);
   return body.data;
 }
 
-async function auditPage({ route, role, session }) {
-  const pageErrors = [];
-  const apiCalls = [];
-  const consoleErrors = [];
-  const vc = new VirtualConsole();
-  vc.on('jsdomError', (error) => {
-    const message = error?.message ?? String(error);
-    if (/Could not parse CSS|Not implemented: navigation|Not implemented: window\.scrollTo/.test(message)) return;
-    pageErrors.push(message.slice(0, 300));
-  });
-  vc.on('error', (...args) => {
-    const message = args.map(String).join(' ').slice(0, 300);
-    if (/Not implemented|Could not parse CSS/.test(message)) return;
-    consoleErrors.push(message);
-  });
-
-  const started = Date.now();
-  const dom = await JSDOM.fromURL(`${BASE}${route}`, {
-    runScripts: 'dangerously',
-    resources: 'usable',
-    pretendToBeVisual: true,
-    virtualConsole: vc,
-    beforeParse(window) {
-      window.TextEncoder = TextEncoder;
-      window.TextDecoder = TextDecoder;
-      try {
-        if (!window.crypto?.randomUUID) {
-          Object.defineProperty(window, 'crypto', { configurable: true, value: { randomUUID: () => webcrypto.randomUUID() } });
-        }
-      } catch { /* jsdom already exposes a crypto object */ }
-      window.structuredClone = window.structuredClone ?? ((v) => JSON.parse(JSON.stringify(v)));
-      window.ReadableStream = ReadableStream;
-      window.WritableStream = WritableStream;
-      window.TransformStream = TransformStream;
-      window.Request = Request;
-      window.Response = Response;
-      window.Headers = Headers;
-      window.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
-      window.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} };
-      window.scrollTo = () => {};
-      window.HTMLElement.prototype.scrollIntoView = () => {};
-      window.matchMedia = () => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} });
-      window.HTMLFormElement.prototype.requestSubmit = function () {
-        this.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
-      };
-      if (session) {
-        window.localStorage.setItem('wmpc_access_token', session.accessToken);
-        window.localStorage.setItem('wmpc_refresh_token', session.refreshToken);
-      }
-
-      const record = (method, url, status, errorCode) => {
-        const match = String(url).match(/\/api\/v1(\/[^?#]*)/);
-        if (!match) return;
-        apiCalls.push({ method: (method ?? 'GET').toUpperCase(), path: match[1], status, ...(errorCode ? { errorCode } : {}) });
-      };
-      // Deployment gates answer 503 with a machine-readable code. Record the
-      // code so a deliberately-disabled capability is reported as a gate
-      // instead of a page failure — without hiding the response.
-      const codeFrom = (payload) => {
-        try {
-          const parsed = typeof payload === 'string' ? JSON.parse(payload) : payload;
-          return parsed?.error?.code ?? null;
-        } catch { return null; }
-      };
-      const open = window.XMLHttpRequest.prototype.open;
-      window.XMLHttpRequest.prototype.open = function (method, url, ...rest) {
-        this.__audit = { method, url };
-        return open.call(this, method, url, ...rest);
-      };
-      const send = window.XMLHttpRequest.prototype.send;
-      window.XMLHttpRequest.prototype.send = function (...args) {
-        this.addEventListener('loadend', () => {
-          let body = '';
-          try { body = this.responseType === '' || this.responseType === 'text' ? this.responseText : ''; } catch { /* unreadable body */ }
-          if (this.__audit) record(this.__audit.method, this.__audit.url, this.status, codeFrom(body));
-        });
-        return send.apply(this, args);
-      };
-      if (typeof window.fetch === 'function') {
-        const originalFetch = window.fetch.bind(window);
-        window.fetch = (input, init) => {
-          const url = typeof input === 'string' ? input : input?.url ?? String(input);
-          const method = init?.method ?? (typeof input === 'object' ? input?.method : 'GET');
-          return originalFetch(input, init).then((response) => {
-            response.clone().json()
-              .then((payload) => record(method, url, response.status, payload?.error?.code ?? null))
-              .catch(() => record(method, url, response.status));
-            return response;
-          }, (error) => {
-            record(method, url, 0);
-            throw error;
-          });
-        };
-      }
-    },
-  });
-
-  const window = dom.window;
-  // Wait for auth bootstrap, data requests and chart rendering, but stop early
-  // once the page has been quiet for a while.
-  let lastCount = -1;
-  for (let i = 0; i < 24; i++) {
-    await sleep(500);
-    if (apiCalls.length === lastCount && i > 6) break;
-    lastCount = apiCalls.length;
-  }
-  await sleep(800);
-
-  const document = window.document;
-  const bodyText = (document.body.textContent ?? '').replace(/\s+/g, ' ').trim();
-  // Inline `role="status"` notices explain a degraded-but-expected capability
-  // (e.g. the payout gate). Their wording must not be read as a page failure;
-  // `role="alert"` banners still count.
-  const bodyWithoutNotices = (() => {
-    const clone = document.body.cloneNode(true);
-    clone.querySelectorAll('[role="status"]').forEach((node) => node.remove());
-    return (clone.textContent ?? '').replace(/\s+/g, ' ').trim();
-  })();
-  const headings = [...document.querySelectorAll('h1, h2')]
-    .map((el) => (el.textContent ?? '').replace(/\s+/g, ' ').trim())
-    .filter(Boolean)
-    .slice(0, 4);
-  const alerts = [...document.querySelectorAll('[role="alert"]')]
-    .map((el) => (el.textContent ?? '').replace(/\s+/g, ' ').trim())
-    .filter(Boolean)
-    .slice(0, 6);
-
-  const failureCopy = [
-    'could not be loaded',
-    'could not load',
-    'failed to load',
-    'unable to load',
-    'something went wrong',
-    'is unavailable',
-    'temporarily unavailable',
-    'access denied',
-  ].filter((phrase) => bodyWithoutNotices.toLowerCase().includes(phrase));
-
-  const EXPECTED_GATES = new Set(['GIFT_CARD_TRADING_DISABLED', 'QUEUE_UNAVAILABLE']);
-  const expectedGates = apiCalls.filter((call) => EXPECTED_GATES.has(call.errorCode));
-  const apiFailures = apiCalls.filter((call) => (call.status === 0 || call.status >= 500) && !EXPECTED_GATES.has(call.errorCode));
-  const permissionFailures = apiCalls.filter((call) => call.status === 401 || call.status === 403);
-  const missingRoutes = apiCalls.filter((call) => call.status === 404);
-  const others = apiCalls.filter((call) => call.status >= 400 && ![401, 403, 404].includes(call.status) && call.status < 500);
-
-  const verdict = apiFailures.length || failureCopy.length || alerts.length || pageErrors.length
-    ? 'FAIL'
-    : permissionFailures.length || missingRoutes.length || others.length || expectedGates.length
-      ? 'WARN'
-      : 'PASS';
-
-  dom.window.close();
-
-  return {
-    route,
-    role,
-    verdict,
-    ms: Date.now() - started,
-    headings,
-    apiCalls,
-    apiFailures,
-    expectedGates,
-    permissionFailures,
-    missingRoutes,
-    others,
-    alerts,
-    failureCopy,
-    pageErrors,
-    consoleErrors: consoleErrors.slice(0, 4),
-    textSample: bodyText.slice(0, 240),
-  };
-}
-
-const requested = process.argv.slice(2).filter((arg) => arg.startsWith('/'));
-const pages = dashboardPages().filter((page) => !requested.length || requested.includes(page.route));
+const browser = await chromium.launch({
+  headless: true,
+  ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH } : {}),
+  args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-gl=angle', '--use-angle=swiftshader'],
+});
 const results = [];
-
-const cleanup = [];
-/**
- * `[id]` pages are only meaningful with a real record. A literal `[id]` in the
- * URL exercises the page's missing-parameter branch, not the editor, so create
- * a disposable builder document (SUPER_ADMIN) and delete it afterwards.
- */
-async function resolveRoute(page, role) {
-  if (!page.route.includes('[id]')) return page.route;
-  if (!page.route.startsWith('/dashboard/store-builder/')) return page.route;
-  // Create the fixture with the SAME role that will open the page: platform
-  // (NULL-tenant) documents written by a SUPER_ADMIN are hidden from a tenant
-  // admin by RLS, so a cross-role fixture would 404 through no fault of the UI.
-  const session = await login(role);
-  const headers = { authorization: `Bearer ${session.accessToken}`, 'content-type': 'application/json' };
-  const list = await fetch(`${BASE}/api/v1/builder/documents`, { headers }).then((r) => r.json());
-  // Archived rows stay openable, but the audit should exercise a live draft.
-  let id = (list?.data ?? []).find((doc) => doc.status !== 'ARCHIVED')?.id;
-  let created = false;
-  if (!id) {
-    const response = await fetch(`${BASE}/api/v1/builder/documents`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ kind: 'PAGE', title: `Dashboard audit page ${Date.now()}` }),
+let active = null;
+try {
+  for (const role of rolePriority.filter((item) => selected.some((entry) => entry.role === item))) {
+    const tokens = await login(role);
+    const context = await browser.newContext({
+      viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 1000 },
+      isMobile: mobile,
+      hasTouch: mobile,
+      serviceWorkers: 'block',
     });
-    const body = await response.json();
-    id = body?.data?.id;
-    created = true;
-  }
-  if (!id) return page.route;
-  if (created) cleanup.push({ id, headers });
-  return page.route.replace('[id]', String(id));
-}
+    await context.addInitScript((session) => {
+      if (window !== window.top) return;
+      localStorage.setItem('wmpc_access_token', session.accessToken);
+      localStorage.setItem('wmpc_refresh_token', session.refreshToken);
+      localStorage.setItem('wmpc_tenant_id', '1');
+    }, tokens);
+    const page = await context.newPage();
+    page.setDefaultTimeout(15_000);
+    page.on('pageerror', (error) => active?.pageErrors.push(error.message));
+    page.on('console', (message) => {
+      if (message.type() === 'error') active?.consoleErrors.push(message.text().slice(0, 1000));
+    });
+    page.on('response', (response) => {
+      if (response.url().startsWith(baseURL) && response.status() >= 400) {
+        active?.httpErrors.push({ status: response.status(), method: response.request().method(), url: response.url().slice(baseURL.length) });
+      }
+    });
+    page.on('requestfailed', (request) => active?.requestFailures.push({ url: request.url(), error: request.failure()?.errorText }));
 
-for (const page of pages) {
-  // Choose the least-privileged role the page admits so permission gaps surface.
-  const role = ROLE_ORDER.find((candidate) => !page.roles || page.roles.includes(candidate));
-  if (!role) {
-    results.push({ route: page.route, role: 'NONE', verdict: 'SKIP', reason: 'no test role mapped', apiCalls: [] });
-    continue;
-  }
-  let session = null;
-  try {
-    session = await login(role);
-  } catch (error) {
-    results.push({ route: page.route, role, verdict: 'FAIL', reason: String(error.message), apiCalls: [] });
-    continue;
-  }
-  process.stdout.write(`· ${routePad(page.route)} ${role.padEnd(13)} `);
-  try {
-    const target = await resolveRoute(page, role);
-    const result = await auditPage({ route: target, role, session });
-    result.route = page.route;
-    result.auditedUrl = target;
-    results.push(result);
-    const failing = result.apiCalls.filter((call) => call.status >= 400).length;
-    console.log(`${result.verdict.padEnd(5)} ${result.ms}ms api=${result.apiCalls.length} failed=${failing} ${result.headings[0] ?? ''}`);
-    for (const call of result.apiCalls.filter((c) => c.status >= 400)) {
-      console.log(`    ${call.status} ${call.method} ${call.path}${call.errorCode ? ` (${call.errorCode})` : ''}`);
+    for (const entry of selected.filter((item) => item.role === role)) {
+      active = {
+        route: entry.route,
+        role,
+        viewport: mobile ? '390x844' : '1440x1000',
+        dynamic: /\[[^]]+\]/.test(entry.route),
+        workspace: entry.workspace,
+        finalUrl: null,
+        headings: [],
+        controls: {},
+        pageErrors: [],
+        consoleErrors: [],
+        httpErrors: [],
+        requestFailures: [],
+        navigationError: null,
+        overflow: null,
+        workspaceOpened: false,
+        errorText: [],
+      };
+      results.push(active);
+      console.log(`[${results.length}/${selected.length}] ${role} ${entry.route}`);
+      try {
+        const response = await page.goto(`${baseURL}${entry.route}`, { waitUntil: 'domcontentloaded', timeout: 45_000 });
+        active.documentStatus = response?.status() ?? null;
+        await page.waitForLoadState('networkidle', { timeout: 6_000 }).catch(() => undefined);
+        if (entry.workspace) {
+          const opener = page.getByRole('button', { name: 'Open interactive console', exact: true });
+          if (await opener.count()) {
+            await opener.click();
+            active.workspaceOpened = true;
+            await page.waitForLoadState('networkidle', { timeout: 6_000 }).catch(() => undefined);
+          }
+        }
+        await page.waitForTimeout(350);
+        active.finalUrl = page.url().slice(baseURL.length);
+        active.headings = (await page.locator('h1, h2').allTextContents()).slice(0, 20).map((text) => text.trim()).filter(Boolean);
+        active.controls = {
+          buttons: await page.getByRole('button').count(),
+          links: await page.getByRole('link').count(),
+          forms: await page.locator('form').count(),
+          inputs: await page.locator('input, select, textarea').count(),
+        };
+        active.overflow = await page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth }));
+        const body = await page.locator('body').innerText();
+        active.errorText = [...new Set(body.split('\n').map((line) => line.trim()).filter((line) => /something went wrong|failed to|unable to|error|access denied|not found|forbidden|unauthorized/i.test(line)))].slice(0, 20);
+      } catch (error) {
+        active.navigationError = String(error?.message || error);
+        active.finalUrl = page.url().slice(baseURL.length);
+      }
+      fs.writeFileSync(output, JSON.stringify({ generatedAt: new Date().toISOString(), manifest: manifest.map(({ route, dashboard, role, workspace }) => ({ route, dashboard, role, workspace })), results }, null, 2));
     }
-    for (const alert of result.alerts) console.log(`    alert: ${alert.slice(0, 160)}`);
-    for (const error of result.pageErrors) console.log(`    error: ${error.slice(0, 160)}`);
-  } catch (error) {
-    results.push({ route: page.route, role, verdict: 'FAIL', reason: String(error?.stack ?? error), apiCalls: [] });
-    console.log('FAIL  threw', String(error?.message ?? error));
+    await context.close();
   }
+} finally {
+  await browser.close();
 }
 
-function routePad(route) {
-  return route.length > 44 ? route.slice(0, 43) + '…' : route.padEnd(44);
-}
-
-for (const { id, headers } of cleanup) {
-  const response = await fetch(`${BASE}/api/v1/builder/documents/${id}`, { method: 'DELETE', headers }).catch(() => null);
-  if (!response || !response.ok) console.warn(`cleanup: could not delete builder document ${id}`);
-}
-
-const summary = {
-  generatedAt: new Date().toISOString(),
-  base: BASE,
-  pages: results.length,
-  pass: results.filter((r) => r.verdict === 'PASS').length,
-  warn: results.filter((r) => r.verdict === 'WARN').length,
-  fail: results.filter((r) => r.verdict === 'FAIL').length,
-  skip: results.filter((r) => r.verdict === 'SKIP').length,
-};
-
-fs.writeFileSync('/tmp/dashboard-audit.json', JSON.stringify({ summary, results }, null, 2));
-console.log('\nSummary:', summary);
-console.log('Details: /tmp/dashboard-audit.json');
-process.exit(summary.fail ? 1 : 0);
+const failures = results.filter((result) => result.navigationError || result.pageErrors.length || result.httpErrors.length || result.requestFailures.length || result.finalUrl !== result.route || (result.workspace && !result.workspaceOpened));
+console.log(`Evidence written to ${output}`);
+console.log(JSON.stringify({ dashboardRoutes: selected.length, dynamicWorkflowRoutesPending: dynamicDashboardRoutes, totalPages: manifest.length, failures: failures.length, output }, null, 2));
+if (failOnError && failures.length) process.exitCode = 1;

@@ -1,37 +1,67 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
+import { useSelector } from 'react-redux';
+import type { RootState } from '@/store';
+import api from '@/lib/api';
 
 export default function EnterpriseIamManager() {
+  const userId = useSelector((state: RootState) => state.auth.user?.id);
   const [abac, setAbac] = useState<any[]>([]);
   const [devices, setDevices] = useState<any[]>([]);
   const [elevations, setElevations] = useState<any[]>([]);
   const [requestedRole, setRequestedRole] = useState('SUPER_ADMIN');
   const [reason, setReason] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [loadError, setLoadError] = useState('');
+  const [actionError, setActionError] = useState('');
+  const [notice, setNotice] = useState('');
 
-  const apiUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '');
-
-  const load = useCallback(() => {
-    const token = localStorage.getItem('wmpc_access_token');
-    fetch(`${apiUrl}/api/v1/iam/abac-policies`, { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json()).then(d => setAbac(d.data ?? [])).catch(() => {});
-    fetch(`${apiUrl}/api/v1/security/devices`, { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json()).then(d => setDevices(d.data ?? [])).catch(() => {});
-    fetch(`${apiUrl}/api/v1/enterprise/elevations`, { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json()).then(d => setElevations(d.data ?? [])).catch(() => {});
-  }, [apiUrl]);
+  const load = useCallback(async () => {
+    setLoadError('');
+    try {
+      const [abacResponse, deviceResponse, elevationResponse] = await Promise.all([
+        api.get('/enterprise/iam/abac-policies'),
+        api.get('/security/devices'),
+        api.get('/enterprise/elevations'),
+      ]);
+      if (!Array.isArray(abacResponse.data?.data) || !Array.isArray(deviceResponse.data?.data) || !Array.isArray(elevationResponse.data?.data)) {
+        throw new Error('Unexpected IAM response');
+      }
+      setAbac(abacResponse.data.data);
+      setDevices(deviceResponse.data.data);
+      setElevations(elevationResponse.data.data);
+    } catch (error: any) {
+      setLoadError(error?.response?.data?.error?.message || 'IAM data could not be loaded.');
+    }
+  }, []);
 
   useEffect(() => {
-    load();
+    void load();
   }, [load]);
 
   const requestElevation = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!reason.trim()) return;
-    const token = localStorage.getItem('wmpc_access_token');
-    await fetch(`${apiUrl}/api/v1/enterprise/elevations`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ requestedRole, reason: reason.trim(), durationMinutes: 60 }),
-    }).catch(() => {});
-    setReason('');
-    load();
+    if (!reason.trim() || !userId || saving) return;
+    setSaving(true);
+    setActionError('');
+    setNotice('');
+    try {
+      const response = await api.post('/enterprise/elevations', {
+        userId,
+        requestedRole,
+        reason: reason.trim(),
+        expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+      });
+      const created = response.data?.data;
+      if (!created?.id) throw new Error('Unexpected elevation response');
+      setReason('');
+      setNotice(`Elevation request #${created.id} submitted for approval.`);
+      await load();
+    } catch (error: any) {
+      setActionError(error?.response?.data?.error?.message || 'The elevation request could not be submitted.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -39,14 +69,17 @@ export default function EnterpriseIamManager() {
       <div className="border rounded p-4">
         <h3 className="font-semibold">ABAC / PBAC Policies + Device Trust + Elevation + Federation + MFA + Sessions + Risk-Adaptive</h3>
         <form onSubmit={requestElevation} className="mt-3 grid sm:grid-cols-3 gap-2">
-          <select value={requestedRole} onChange={e => setRequestedRole(e.target.value)} className="border rounded px-2 py-1.5 text-xs">
+          <select aria-label="Requested elevation role" value={requestedRole} onChange={e => setRequestedRole(e.target.value)} className="border rounded px-2 py-1.5 text-xs">
             <option value="SUPER_ADMIN">SUPER_ADMIN (JIT 60m)</option>
             <option value="FINANCE_ADMIN">FINANCE_ADMIN (JIT 60m)</option>
             <option value="SECURITY_AUDITOR">SECURITY_AUDITOR (JIT 60m)</option>
           </select>
-          <input value={reason} onChange={e => setReason(e.target.value)} placeholder="Incident / audit justification" className="border rounded px-2 py-1.5 text-xs" />
-          <button type="submit" className="rounded bg-slate-900 px-3 py-1.5 text-xs font-medium text-white">Request JIT Elevation</button>
+          <input aria-label="Elevation justification" value={reason} onChange={e => setReason(e.target.value)} placeholder="Incident / audit justification" className="border rounded px-2 py-1.5 text-xs" required maxLength={500} />
+          <button type="submit" disabled={saving || !userId} className="rounded bg-slate-900 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50">{saving ? 'Submitting…' : 'Request JIT Elevation'}</button>
         </form>
+        {actionError && <p role="alert" className="mt-2 text-xs text-red-700">{actionError}</p>}
+        {loadError && <div role="alert" className="mt-2 text-xs text-red-700">{loadError} <button type="button" className="underline" onClick={() => void load()}>Retry</button></div>}
+        {notice && <p role="status" className="mt-2 text-xs text-emerald-700">{notice}</p>}
         <div className="mt-3 grid md:grid-cols-2 gap-4">
           <div>
             <h4 className="text-sm font-medium">ABAC Policies ({abac.length}) &amp; Elevations ({elevations.length})</h4>

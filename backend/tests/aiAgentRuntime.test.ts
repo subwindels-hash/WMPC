@@ -101,6 +101,20 @@ describe('WMPC Agent Runtime', () => {
     expect(() => authorizeTool(create, { userId: 4, role: 'CUSTOMER' })).toThrow(/cannot use/);
   });
 
+  it('keeps prepared booking execution in the shared permission and approval contract', () => {
+    const booking = WMPC_AGENT_TOOLS.find((tool) => tool.name === 'service.booking_prepare')!;
+    expect(booking).toMatchObject({
+      risk: 'WRITE',
+      permissionTier: 'EXECUTE',
+      approvalRequired: true,
+    });
+    expect(toolMetadata().find((tool) => tool.name === booking.name)).toMatchObject({
+      risk: 'WRITE',
+      permissionTier: 'EXECUTE',
+      approvalRequired: true,
+    });
+  });
+
   it('publishes only tool metadata, never executor functions', () => {
     expect(toolMetadata().length).toBeGreaterThanOrEqual(7);
     expect(toolMetadata()[0]).not.toHaveProperty('execute');
