@@ -319,29 +319,40 @@ export function MarketplaceHeroSlider({
 /**
  * The two sponsored banners.
  *
- * On phones they stack, one under the other, directly below the slider and
- * never side by side (two half-width cards were unreadable below 768). From
- * `HERO_WIDE_BREAKPOINT` up they may pair — the home screen keeps the desktop
- * arrangement and pins them into the ad column instead.
+ * Phones: both share one horizontal row under the slider, each taking half the
+ * available width. They never wrap onto separate rows — even at 320px — so the
+ * cards' own padding, type and buttons compress instead.
+ *
+ * From `HERO_WIDE_BREAKPOINT` up the banners live in the narrow column beside
+ * the slider, where they stack to fill its height, exactly as before.
  */
 export function SponsoredAdBanners({
   onOpen,
   layout = "auto",
 }: {
   onOpen: (url: string) => void;
-  /** `auto` stacks below 768 and pairs above it; `row`/`column` force it. */
+  /**
+   * `auto` pairs them on phones and stacks them in the wide column from
+   * `HERO_WIDE_BREAKPOINT`; `row`/`column` force either form.
+   */
   layout?: "auto" | "row" | "column";
 }) {
-  const { width: windowWidth2 } = useWindowDimensions();
-  const row =
-    layout === "row" ||
-    (layout === "auto" && windowWidth2 >= HERO_WIDE_BREAKPOINT);
-  const column = !row;
+  const { width: windowWidth } = useWindowDimensions();
+  const stacked =
+    layout === "column" ||
+    (layout === "auto" && windowWidth >= HERO_WIDE_BREAKPOINT);
+  const pair = !stacked;
+  // Half-width cards on a 320px phone get ~144px each, so the internals step
+  // down rather than fighting for space.
+  const tight = pair && windowWidth < 360;
+  const cardHeight = pair ? (tight ? 104 : 118) : undefined;
+
   return (
     <View
       style={[
         styles.adRow,
-        { flexDirection: row ? "row" : "column", width: "100%", minWidth: 0 },
+        pair ? styles.adRowPair : null,
+        { width: "100%", minWidth: 0 },
       ]}
     >
       {HERO_ADS.map((ad) => (
@@ -352,9 +363,11 @@ export function SponsoredAdBanners({
           accessibilityLabel={`${ad.eyebrow}: ${ad.heading}`}
           style={[
             styles.adCard,
-            column
-              ? { minHeight: 118, flexGrow: 1 }
-              : { height: 150 },
+            pair
+              ? // flexBasis 0 + minWidth 0 is what keeps both on one row: the
+                // cards share the leftover width instead of growing past it.
+                { flexBasis: 0, flexGrow: 1, flexShrink: 1, minWidth: 0, height: cardHeight }
+              : { minHeight: 118, flexGrow: 1 },
           ]}
         >
           <Image source={ad.image} style={StyleSheet.absoluteFill} resizeMode="cover" />
@@ -364,25 +377,47 @@ export function SponsoredAdBanners({
             end={{ x: 1, y: 0 }}
             style={StyleSheet.absoluteFill}
           />
-          <View style={styles.adContent}>
-            <View>
+          <View
+            style={[
+              styles.adContent,
+              pair ? styles.adContentPair : null,
+              tight ? styles.adContentTight : null,
+            ]}
+          >
+            <View style={{ minWidth: 0 }}>
               <Text
                 style={[
                   styles.adEyebrow,
+                  tight ? styles.adEyebrowTight : null,
                   { backgroundColor: ad.dark ? "rgba(255,255,255,0.16)" : "rgba(255,255,255,0.78)" },
                   { color: ad.dark ? "#ffffff" : "#1F2937" },
                 ]}
+                numberOfLines={1}
               >
                 {ad.eyebrow.toUpperCase()}
               </Text>
               <Text
-                style={[styles.adHeading, ad.dark && { color: "#ffffff" }]}
-                numberOfLines={1}
+                style={[
+                  styles.adHeading,
+                  pair ? styles.adHeadingPair : null,
+                  tight ? styles.adHeadingTight : null,
+                  ad.dark && { color: "#ffffff" },
+                ]}
+                numberOfLines={pair ? 2 : 1}
               >
                 {ad.heading}
               </Text>
             </View>
-            <Text style={styles.adCta}>{ad.cta}</Text>
+            <Text
+              style={[
+                styles.adCta,
+                pair ? styles.adCtaPair : null,
+                tight ? styles.adCtaTight : null,
+              ]}
+              numberOfLines={1}
+            >
+              {ad.cta}
+            </Text>
           </View>
         </Pressable>
       ))}
@@ -485,7 +520,10 @@ const styles = StyleSheet.create({
   dotActive: { width: 20, backgroundColor: "#232F3E" },
   srOnly: { fontSize: 0, opacity: 0, height: 0 },
 
-  adRow: { gap: spacing.sm },
+  /** Wide column beside the slider: banners stack to fill its height. */
+  adRow: { gap: spacing.sm, flexDirection: "column" },
+  /** Phones: both banners share one row, never wrapping to separate rows. */
+  adRowPair: { flexDirection: "row", alignItems: "stretch", flexWrap: "nowrap" },
   adCard: {
     flex: 1,
     borderRadius: radius.xl,
@@ -500,6 +538,14 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     maxWidth: "70%",
   },
+  adContentPair: {
+    minWidth: 0,
+    padding: spacing.sm,
+    // Half-width cards need the full card for their copy; the gradient keeps
+    // it legible over the artwork.
+    maxWidth: "100%",
+  },
+  adContentTight: { padding: 7 },
   adEyebrow: {
     alignSelf: "flex-start",
     ...typography.micro,
@@ -517,6 +563,9 @@ const styles = StyleSheet.create({
     color: "#1F2937",
     marginTop: 4,
   },
+  adHeadingPair: { fontSize: 12, lineHeight: 15, minWidth: 0 },
+  adHeadingTight: { fontSize: 11, lineHeight: 14 },
+  adEyebrowTight: { fontSize: 7, letterSpacing: 0.5, paddingHorizontal: 4 },
   adCta: {
     alignSelf: "flex-start",
     backgroundColor: "#ffffff",
@@ -529,4 +578,10 @@ const styles = StyleSheet.create({
     color: "#0f172a",
     overflow: "hidden",
   },
+  adCtaPair: {
+    marginTop: 6,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 5,
+  },
+  adCtaTight: { paddingHorizontal: 7, paddingVertical: 4, fontSize: 8 },
 });

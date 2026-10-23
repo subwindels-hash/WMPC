@@ -110,7 +110,19 @@ function direction(tree: TestRenderer.ReactTestRenderer): string | undefined {
 }
 
 describe("home hero — sponsored banners", () => {
-  it("stacks both banners under the slider on every phone width", () => {
+  /**
+   * The two cards, as host nodes. `Pressable` takes a style *function*, so the
+   * resolved array is read from the rendered host View instead.
+   */
+  const cards = (tree: TestRenderer.ReactTestRenderer) =>
+    tree.root.findAll(
+      (node) =>
+        typeof node.type === "string" &&
+        (StyleSheet.flatten(node.props?.style) as { flexBasis?: number })
+          ?.flexBasis === 0,
+    );
+
+  it("keeps both banners on one row at every phone width", () => {
     for (const width of PHONES) {
       setWindowWidth(width);
       let tree!: TestRenderer.ReactTestRenderer;
@@ -118,8 +130,36 @@ describe("home hero — sponsored banners", () => {
         tree = TestRenderer.create(<SponsoredAdBanners onOpen={jest.fn()} />);
       });
 
-      expect(direction(tree)).toBe("column");
-      // Neither banner is dropped on mobile.
+      // One shared horizontal row — never stacked, never wrapped.
+      const row = tree.root.find(
+        (node) =>
+          typeof node.type === "string" &&
+          (StyleSheet.flatten(node.props?.style) as { flexDirection?: string })
+            ?.flexDirection === "row" &&
+          (StyleSheet.flatten(node.props?.style) as { flexWrap?: string })
+            ?.flexWrap === "nowrap",
+      );
+      expect(row).toBeDefined();
+
+      // Both cards, each allowed to shrink, sharing the width evenly.
+      const banners = cards(tree);
+      expect(banners).toHaveLength(2);
+      const heights = banners.map(
+        (card) => (StyleSheet.flatten(card.props.style) as { height: number }).height,
+      );
+      for (const card of banners) {
+        const style = StyleSheet.flatten(card.props.style) as {
+          flexGrow?: number;
+          minWidth?: number;
+        };
+        expect(style.flexGrow).toBe(1);
+        expect(style.minWidth).toBe(0);
+      }
+      // Equal heights, so the pair stays visually balanced.
+      expect(heights[0]).toBe(heights[1]);
+      expect(heights[0]).toBeLessThanOrEqual(118);
+
+      // Neither advertisement is hidden on mobile.
       const body = texts(tree);
       expect(body).toContain("Your brand here");
       expect(body).toContain("Reach more buyers");
@@ -127,21 +167,55 @@ describe("home hero — sponsored banners", () => {
     }
   });
 
-  it("keeps the banner column pinned beside the slider on tablets", () => {
-    setWindowWidth(1024);
-    let tree!: TestRenderer.ReactTestRenderer;
-    act(() => {
-      tree = TestRenderer.create(
-        <SponsoredAdBanners onOpen={jest.fn()} layout="column" />,
-      );
-    });
-    // The home screen forces the column on wide screens, matching the web.
-    expect(direction(tree)).toBe("column");
-    act(() => tree.unmount());
+  it("shrinks the card internals on narrow phones instead of wrapping", () => {
+    const measure = (width: number) => {
+      setWindowWidth(width);
+      let tree!: TestRenderer.ReactTestRenderer;
+      act(() => {
+        tree = TestRenderer.create(<SponsoredAdBanners onOpen={jest.fn()} />);
+      });
+      const card = cards(tree)[0];
+      // The first child inside the card that carries a width-constrained style.
+      const content = card.findAll(
+        (node) =>
+          typeof node.type === "string" &&
+          (StyleSheet.flatten(node.props?.style) as { maxWidth?: string })
+            ?.maxWidth === "100%",
+      )[0];
+      expect(content).toBeDefined();
+      const style = StyleSheet.flatten(content.props.style) as {
+        padding?: number;
+        minWidth?: number;
+      };
+      act(() => tree.unmount());
+      return style;
+    };
+
+    const narrow = measure(320);
+    const roomy = measure(430);
+    // 320px gets tighter padding; nothing claims more than the card's width.
+    expect(narrow.padding).toBeLessThan(roomy.padding!);
+    expect(narrow.minWidth).toBe(0);
+    expect(roomy.minWidth).toBe(0);
   });
 
-  it("still pairs them when the caller asks for a row", () => {
-    setWindowWidth(375);
+  it("keeps the banners stacked in the wide column beside the slider", () => {
+    for (const width of WIDE) {
+      setWindowWidth(width);
+      let tree!: TestRenderer.ReactTestRenderer;
+      act(() => {
+        tree = TestRenderer.create(
+          <SponsoredAdBanners onOpen={jest.fn()} layout="column" />,
+        );
+      });
+      // HomeScreen asks for the column from 768 up, matching desktop/tablet.
+      expect(direction(tree)).toBe("column");
+      act(() => tree.unmount());
+    }
+  });
+
+  it("lets a caller force one row even on tablets", () => {
+    setWindowWidth(1024);
     let tree!: TestRenderer.ReactTestRenderer;
     act(() => {
       tree = TestRenderer.create(
