@@ -45,7 +45,7 @@ node scripts/pg-evidence/start-embedded-pg.mjs        # 127.0.0.1:5432
 #    In-memory and non-persistent — development only. Leave it running.
 node scripts/miniredis.mjs                            # 0.0.0.0:6379
 
-# 3. Schema + reference data (tenant, roles, permissions — no user accounts). Prisma's native engines cannot be downloaded here,
+# 3. Schema + demo data. Prisma's native engines cannot be downloaded here,
 #    so generate the client offline and apply migrations with the faithful
 #    `migrate deploy` equivalent (it writes _prisma_migrations the same way).
 export DATABASE_URL='postgresql://wmpc:wmpc_dev@127.0.0.1:5432/wmpc'
@@ -62,7 +62,7 @@ The frontend proxies `/api/v1`, `/socket.io` and `/uploads` to the backend
 (see `next.config.mjs`), so the browser only ever talks to port 3000 and
 `NEXT_PUBLIC_API_URL` can stay unset.
 
-**Tenant context.** 724 tables enforce row-level security. Requests carry
+**Tenant context.** 722 tables enforce row-level security. Requests carry
 their tenant via the `X-Tenant-ID` header (id or slug — `1` / `wmpc` for the
 seeded default tenant); without it, tenant-scoped reads are empty by design.
 
@@ -75,25 +75,10 @@ WMPC_RUN_DB_TESTS=1 DATABASE_URL=postgresql://wmpc:wmpc_dev@127.0.0.1:5432/wmpc_
 Use a **separate database** for those — the RLS negative tests seed fixtures
 that collide with the vitest suites.
 
-## First Sign-In (no default accounts)
+## Default Login
 
-The project ships **no default or demo accounts and no known passwords**. The
-seed (`npm run db:seed`) creates reference data only — tenant, roles,
-permissions and platform rules — and never creates a user.
-
-1. Open `/super-admin/login` and choose **First Super Admin Sign-Up**. This
-   one-time bootstrap (`POST /api/v1/auth/register` with
-   `bootstrapFirstSuperAdmin: true`) creates the first Super Admin with a
-   password you choose, and is refused for good once any Super Admin exists.
-2. Sign in as that Super Admin and create Admin and Control Admin accounts from
-   the Super Admin dashboard. Admins cannot self-register and cannot reach
-   Super Admin resources.
-3. Vendors, delivery partners and customers register through `/register`
-   (self-registration can never create Admin or Super Admin accounts).
-
-Never commit credentials; supply any test-account credentials through
-environment variables (see `frontend/e2e/staging-smoke.spec.ts`,
-`tools/audit/api-workflows.mjs`).
+- **Email:** superadmin@windels.com
+- **Password:** SuperAdmin@2024
 
 ## Architecture
 
@@ -258,9 +243,16 @@ npm run build         # backend tsc + frontend next build
 > then `PRISMA_ENGINES_MIRROR=http://127.0.0.1:5555 node backend/scripts/generate-client.mjs`
 > (or just `npx prisma generate` on a machine with network access).
 
-## Session 3 Reference Data
+## Session 3 Demo Logins
 
-> The seed includes product categories, subscription plans, commission rules, homepage templates and location reference data. It creates no accounts and no records owned by accounts (no demo vendors, products or events). Requires Postgres + Redis (`docker compose up -d`) and `npm run db:seed`.
+| Role | Email | Password |
+|------|-------|----------|
+| Vendor | vendor@windels.com | Vendor@2024 |
+| Food vendor | foodvendor@windels.com | Vendor@2024 |
+| Customer | customer@windels.com | Customer@2024 |
+| Delivery | delivery@windels.com | Delivery@2024 |
+
+> Seed includes 5 products, 3 subscription plans, an affiliate program, a demo event with tickets, 3 commission rules, and notification preferences. Requires Postgres + Redis (`docker compose up -d`) and `npm run db:seed`.
 
 ## Documentation
 

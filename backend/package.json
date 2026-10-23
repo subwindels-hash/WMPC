@@ -45,6 +45,8 @@
     "db:local:migrate": "node --env-file=.env.local scripts/pg-evidence/apply-migrations.mjs",
     "dev:local": "node --env-file=.env.local --import tsx src/index.ts",
     "db:local:reference": "node --env-file=.env.local --import tsx prisma/seed.ts --reference-only",
+    "db:seed:demo": "node --env-file=.env.local --import tsx scripts/seed-demo-accounts.mjs",
+    "dev:demo": "npm run db:seed:demo && echo 'Demo accounts ready. See dashboard via /login'",
     "api-reference:generate": "node scripts/generate-public-api-reference.mjs",
     "api-reference:check": "node scripts/generate-public-api-reference.mjs --check"
   },

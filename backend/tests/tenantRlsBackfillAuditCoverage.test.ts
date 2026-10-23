@@ -54,8 +54,6 @@ const NAMED_AUDIT_FILES = [
   'tenant-rls-multi-currency-listing-pricing-backfill-audit.sql',
   // Configurable authentication providers (the 2026-10-23 additive migration)
   'tenant-rls-auth-providers-backfill-audit.sql',
-  // Gift-card public API idempotency and delivery storage (2026-10-23)
-  'tenant-rls-gift-card-public-api-backfill-audit.sql',
 ];
 const BATCH_AUDIT_FILE = 'tenant-rls-batch-backfill-audit.sql';
 
@@ -86,21 +84,6 @@ describe('module 11 — backfill-audit coverage invariant', () => {
     }
   }
   const batchTables = tablesFromAuditFile(BATCH_AUDIT_FILE);
-
-  it('a table is not assigned to multiple named audit files', () => {
-    const owners = new Map<string, Set<string>>();
-    for (const file of NAMED_AUDIT_FILES) {
-      for (const table of tablesFromAuditFile(file)) {
-        const files = owners.get(table) ?? new Set<string>();
-        files.add(file);
-        owners.set(table, files);
-      }
-    }
-    const duplicateOwners = [...owners.entries()]
-      .filter(([, files]) => files.size > 1)
-      .map(([table, files]) => ({ table, files: [...files].sort() }));
-    expect(duplicateOwners).toEqual([]);
-  });
 
   it('every RLS table is covered by exactly one audit file (no gaps, no dupes)', () => {
     const covered = new Map([...namedMap]);
