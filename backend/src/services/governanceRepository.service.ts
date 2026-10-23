@@ -185,6 +185,6 @@ export async function listRadar(quadrant?: string) {
   // Module 48 — AUTH admin technology-radar catalog (unique names span tenants).
   return withTenantContext(governanceRepositoryPlatformContext(), async (dbtx) => {
   const prisma = dbtx;
-  return prisma.technologyRadar.findMany({ where: quadrant ? { quadrant } : {}, orderBy: { quadrant: 'asc', ring: 'asc' } });
+  return prisma.technologyRadar.findMany({ where: quadrant ? { quadrant } : {}, orderBy: [{ quadrant: 'asc' }, { ring: 'asc' }] });
   });
 }

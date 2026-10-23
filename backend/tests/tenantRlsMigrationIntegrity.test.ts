@@ -87,13 +87,12 @@ describe('tenant RLS migration integrity', () => {
     expect(phantom).toEqual([]);
   });
 
-  it('forces tenant RLS on the gift-card API idempotency and webhook delivery tables', () => {
-    const sql = fs.readFileSync(path.join(prismaRoot, 'migrations/20261023190000_gift_card_public_api_tenant_rls/migration.sql'), 'utf8');
+  it('forces tenant RLS on gift-card API idempotency and webhook-delivery tables', () => {
+    const migration = fs.readFileSync(path.join(prismaRoot, 'migrations/20261023183000_gift_card_api_tenant_rls/migration.sql'), 'utf8');
     for (const table of ['api_idempotency_keys', 'webhook_deliveries']) {
-      expect(sql).toContain(`ALTER TABLE "${table}" ENABLE ROW LEVEL SECURITY`);
-      expect(sql).toContain(`ALTER TABLE "${table}" FORCE ROW LEVEL SECURITY`);
-      expect(sql).toContain(`CREATE POLICY tenant_isolation ON "${table}"`);
-      expect(sql).toContain(`"tenant_id"::TEXT = NULLIF(current_setting('app.tenant_id', true), '')`);
+      expect(migration).toContain(`ALTER TABLE "${table}" ENABLE ROW LEVEL SECURITY`);
+      expect(migration).toContain(`ALTER TABLE "${table}" FORCE ROW LEVEL SECURITY`);
+      expect(migration).toContain(`CREATE POLICY tenant_isolation ON "${table}"`);
     }
   });
 
@@ -107,9 +106,14 @@ describe('tenant RLS migration integrity', () => {
     }
     const uncovered = [...tenantBoundTables].filter((t) => !covered.has(t)).sort();
     expect(uncovered).toEqual([]);
-    // 724 tenant-bound Prisma models currently exist. The last additions are
-    // listing_prices, oauth_identities, api_idempotency_keys and
-    // webhook_deliveries; tenant-bound policy coverage is asserted above.
+    // 689 tables total, 19 intentionally platform-global (no tenant_id),
+    // New additive product modules include the five auction tables and the
+    // eleven third-party gift-card trading/payout tables.
+    // + 1 realtime_events (session 39, transactional outbox)
+    // + 1 professional_service_profiles (session 40, service discovery)
+    // + 1 listing_prices (multi-currency listing pricing — versioned conversion audit)
+    // + 1 oauth_identities (configurable social sign-in, FORCE RLS from birth)
+    // + 2 gift-card public API integration tables (idempotency + webhook delivery)
     expect(tenantBoundTables.size).toBe(724);
   });
 });

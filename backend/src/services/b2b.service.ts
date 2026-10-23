@@ -123,10 +123,58 @@ export async function createTeam(accountId: number, name: string, members: Array
   });}
 
 export async function listTeams(accountId: number) {
-  // Module 43 — teams-by-account-id (account id is the credential).
+  // Internal platform query. HTTP handlers must use listTeamsForUser so an
+  // account ID alone never grants access to another owner's teams.
   return withTenantContext(b2bPlatformContext(), async (dbtx) => {
     const prisma = dbtx;
     return prisma.b2BTeam.findMany({ where: { account_id: accountId }, orderBy: { created_at: 'desc' } });
+  });
+}
+
+export async function listTeamsForUser(input: { actorId: number; platformAdmin: boolean; accountId?: number }) {
+  return withTenantContext(getServiceContext('b2b.service'), async (db) => {
+    let accountIds: number[] | undefined;
+    if (!input.platformAdmin) {
+      const accounts = await db.b2BAccount.findMany({
+        where: { owner_id: input.actorId, ...(input.accountId ? { id: input.accountId } : {}) },
+        select: { id: true },
+      });
+      accountIds = accounts.map(account => account.id);
+      if (accountIds.length === 0) return [];
+    }
+    return db.b2BTeam.findMany({
+      where: {
+        ...(input.accountId ? { account_id: input.accountId } : {}),
+        ...(accountIds ? { account_id: { in: accountIds } } : {}),
+      },
+      orderBy: { created_at: 'desc' },
+      take: 100,
+    });
+  });
+}
+
+export async function createTeamForUser(input: {
+  actorId: number;
+  platformAdmin: boolean;
+  accountId: number;
+  name: string;
+  members: Array<{ userId: number; role: string; department?: string }>;
+}) {
+  return withTenantContext(getServiceContext('b2b.service'), async (db) => {
+    const account = await db.b2BAccount.findUnique({
+      where: { id: input.accountId },
+      select: { id: true, owner_id: true, tenant_id: true },
+    });
+    if (!account) throw createError(404, 'B2B_ACCOUNT_NOT_FOUND', 'B2B account not found');
+    if (!input.platformAdmin && account.owner_id !== input.actorId) {
+      throw createError(403, 'FORBIDDEN', 'You cannot manage teams for this B2B account');
+    }
+    return db.b2BTeam.create({
+      data: {
+        ...withTenantId({ account_id: account.id, name: input.name, members: input.members as never }),
+        tenant_id: account.tenant_id,
+      },
+    });
   });
 }
 

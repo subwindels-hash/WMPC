@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useSelector } from 'react-redux';
+import type { RootState } from '@/store';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
-import Input from '@/components/ui/Input';
 import { formatNaira } from '@/lib/constants';
 
 interface OwnProduct { id: number; name: string; price: string }
@@ -20,29 +21,37 @@ interface FeaturedRow { id: number; product_id: number; slot: string; start_at: 
  * ledger row (idempotent per product+window).
  */
 export default function BoostProductPanel() {
+  const userId = useSelector((state: RootState) => state.auth.user?.id);
   const [products, setProducts] = useState<OwnProduct[]>([]);
   const [featured, setFeatured] = useState<FeaturedRow[]>([]);
   const [productId, setProductId] = useState(0);
-  const [endAt, setEndAt] = useState('');
   const [days, setDays] = useState(7);
   const [quote, setQuote] = useState<Quote | null>(null);
   const [loadingQuote, setLoadingQuote] = useState(false);
   const [buying, setBuying] = useState(false);
   const [walletBalance, setWalletBalance] = useState<number | null>(null);
+  const [loadError, setLoadError] = useState('');
 
-  async function load() {
-    const [p, f, w] = await Promise.all([
-      api.get('/products?vendorId=me&limit=50').catch(() => null),
-      api.get('/monetization/featured').catch(() => null),
-      api.get('/wallet').catch(() => null),
-    ]);
-    if (p?.data?.data) setProducts(p.data.data);
-    if (f?.data?.data) setFeatured(f.data.data);
-    const bal = w?.data?.data?.balance;
-    if (bal !== undefined) setWalletBalance(Number(bal));
-  }
+  const load = useCallback(async () => {
+    if (!userId) return;
+    setLoadError('');
+    try {
+      const [p, f, w] = await Promise.all([
+        api.get(`/products?vendorId=${userId}&limit=50`),
+        api.get('/monetization/featured'),
+        api.get('/wallet'),
+      ]);
+      if (!Array.isArray(p.data?.data) || !Array.isArray(f.data?.data)) throw new Error('Unexpected boost workspace response');
+      setProducts(p.data.data);
+      setFeatured(f.data.data);
+      const bal = w.data?.data?.balance;
+      if (bal !== undefined) setWalletBalance(Number(bal));
+    } catch (error: any) {
+      setLoadError(error?.response?.data?.error?.message || 'Boost workspace could not be loaded.');
+    }
+  }, [userId]);
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { void load(); }, [load]);
 
   function computeEndAt(d: number): string {
     return new Date(Date.now() + d * 86_400_000).toISOString();
@@ -104,6 +113,8 @@ export default function BoostProductPanel() {
         )}
       </div>
 
+      {loadError && <div role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{loadError} <button type="button" className="font-semibold underline" onClick={() => void load()}>Retry</button></div>}
+
       <form onSubmit={buy} className="mt-4 grid md:grid-cols-4 gap-3 items-end">
         <label className="block md:col-span-2">
           <span className="text-sm text-gray-600">Product</span>
@@ -141,7 +152,6 @@ export default function BoostProductPanel() {
         </div>
       </form>
 
-      {endAt !== '' && <Input type="hidden" value={endAt} readOnly />}
 
       {mine.length > 0 && (
         <div className="mt-5">

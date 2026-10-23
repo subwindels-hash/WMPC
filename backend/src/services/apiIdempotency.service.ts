@@ -159,7 +159,9 @@ export async function releaseIdempotent(input: { apiKeyId: number; endpoint: str
 
 /** Housekeeping: delete expired rows. */
 export async function sweepExpiredIdempotencyKeys(): Promise<number> {
-  return withTenantContext(getServiceContext('apiIdempotency'), async (db) => {
+  // A request keeps its own tenant scope; an ambient-free scheduled sweep is
+  // a trusted platform worker and must be able to clean every tenant.
+  return withTenantContext(getServiceContext('job.apiIdempotencySweep', { platformRole: 'SUPER_ADMIN' }), async (db) => {
     const result = await db.apiIdempotencyKey.deleteMany({ where: { expires_at: { lt: new Date() } } });
     return result.count;
   });

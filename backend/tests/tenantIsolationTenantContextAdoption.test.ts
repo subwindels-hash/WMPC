@@ -514,9 +514,10 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // 1045 spans across 229 files; the event-ticket cleanup service uses an
     // explicit platform context and therefore does not alter this census.
     // Re-pinned 2026-10-23 against the current source census after the merge:
-    // 1081 spans across 236 service files. Keep the source scan and writer
-    // attribution assertions below as the invariant; counts only detect drift.
-    expect(spans).toBe(1081);
+    // 1084 spans across 236 service files after merging the current B2B/API
+    // integration repairs. Keep the source scan and writer attribution
+    // assertions below as the invariant; counts only detect drift.
+    expect(spans).toBe(1084);
     expect(files).toBe(236);
   });
 
@@ -2932,7 +2933,7 @@ describe('module 43 — b2b read posture', () => {
     const teamStart = svc.indexOf('export async function listTeams');
     const teamBody = svc.slice(teamStart, svc.indexOf('export async function createQuote'));
     expect(teamBody).toContain('withTenantContext(b2bPlatformContext()');
-    expect((svc.match(/withTenantContext\(getServiceContext\('b2b\.service'\)/g) ?? []).length).toBe(7);
+    expect((svc.match(/withTenantContext\(getServiceContext\('b2b\.service'\)/g) ?? []).length).toBe(9);
   });
 
   it('b2bAccount + b2bQuote: public/by-id/by-number platform; by-owner record-derived', () => {

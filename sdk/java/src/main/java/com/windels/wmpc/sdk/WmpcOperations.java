@@ -2666,6 +2666,18 @@ public final class WmpcOperations
         return client.request("PUT", "/api/v1/b2b/purchase-orders/{id}", WmpcClient.of("id", id), Map.of(), body);
     }
 
+    /** GET /api/v1/b2b/teams · operationId: b2b_listTeams · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object b2b_listTeams()
+    {
+        return client.request("GET", "/api/v1/b2b/teams", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/b2b/teams · operationId: b2b_createTeam · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object b2b_createTeam(String body)
+    {
+        return client.request("POST", "/api/v1/b2b/teams", Map.of(), Map.of(), body);
+    }
+
     /** POST /api/v1/backup/dr-plans · operationId: backupRecovery_createDrPlan · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object backupRecovery_createDrPlan(String body)
     {
@@ -4830,6 +4842,12 @@ public final class WmpcOperations
     public Object enterprisePlatform_decideElevation(String id, String body)
     {
         return client.request("PUT", "/api/v1/enterprise/elevations/{id}/decide", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** GET /api/v1/enterprise/iam/abac-policies · operationId: enterprisePlatform_listAbacPolicies · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object enterprisePlatform_listAbacPolicies()
+    {
+        return client.request("GET", "/api/v1/enterprise/iam/abac-policies", Map.of(), Map.of(), null);
     }
 
     /** GET /api/v1/enterprise/sso · operationId: enterprisePlatform_listSso · requires bearer JWT (tenant scoping server-side via RLS) */

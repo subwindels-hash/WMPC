@@ -31,6 +31,20 @@ export async function toggleSso(provider: string, enabled: boolean) {
  const cfg = await prisma.ssoConfig.findUnique({ where: { provider } }); if (!cfg) throw createError(404, 'NOT_FOUND', 'SSO config not found'); return prisma.ssoConfig.update({ where: { provider }, data: { is_enabled: enabled } });
   });}
 
+// ---- Attribute-based access-control policy catalog ----
+export async function listAbacPolicies(opts: { resource?: string; action?: string } = {}) {
+  return withTenantContext(getServiceContext('enterpriseIAM.service'), async (db) =>
+    db.abacPolicy.findMany({
+      where: {
+        ...(opts.resource ? { resource: opts.resource } : {}),
+        ...(opts.action ? { action: opts.action } : {}),
+      },
+      orderBy: { name: 'asc' },
+      take: 100,
+    }),
+  );
+}
+
 // ---- Approval-based temporary privilege elevation (Step 146) ----
 
 /** A temporary elevation may move through PENDING→APPROVED/REJECTED→EXPIRED. Pure (unit-tested). */

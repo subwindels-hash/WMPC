@@ -1781,6 +1781,14 @@ class WmpcOperations:
         """PUT /api/v1/b2b/purchase-orders/{id} · operationId: b2b_updatePO · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("PUT", "/api/v1/b2b/purchase-orders/{id}", path_params={"id": id}, body=body)
 
+    def b2b_listTeams(self) -> object:
+        """GET /api/v1/b2b/teams · operationId: b2b_listTeams · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/b2b/teams")
+
+    def b2b_createTeam(self, body: object) -> object:
+        """POST /api/v1/b2b/teams · operationId: b2b_createTeam · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/b2b/teams", body=body)
+
     def backupRecovery_createDrPlan(self, body: object) -> object:
         """POST /api/v1/backup/dr-plans · operationId: backupRecovery_createDrPlan · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/backup/dr-plans", body=body)
@@ -3224,6 +3232,10 @@ class WmpcOperations:
     def enterprisePlatform_decideElevation(self, id: str, body: object) -> object:
         """PUT /api/v1/enterprise/elevations/{id}/decide · operationId: enterprisePlatform_decideElevation · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("PUT", "/api/v1/enterprise/elevations/{id}/decide", path_params={"id": id}, body=body)
+
+    def enterprisePlatform_listAbacPolicies(self) -> object:
+        """GET /api/v1/enterprise/iam/abac-policies · operationId: enterprisePlatform_listAbacPolicies · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/enterprise/iam/abac-policies")
 
     def enterprisePlatform_listSso(self) -> object:
         """GET /api/v1/enterprise/sso · operationId: enterprisePlatform_listSso · requires bearer JWT (tenant scoping server-side via RLS)"""

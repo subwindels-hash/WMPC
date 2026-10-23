@@ -7,6 +7,7 @@ import {
   beginIdempotent,
   completeIdempotent,
   releaseIdempotent,
+  sweepExpiredIdempotencyKeys,
   hashRequestBody,
   requireIdempotencyKey,
 } from '../src/services/apiIdempotency.service.js';
@@ -14,6 +15,7 @@ import {
   signGiftCardWebhook,
   verifyGiftCardWebhook,
   dispatchGiftCardEvent,
+  retryDueWebhookDeliveries,
   GIFT_CARD_EVENTS,
 } from '../src/services/giftCardWebhook.service.js';
 import {
@@ -461,6 +463,96 @@ describeDb('gift card public API — database', () => {
     await expect(
       listTransactions({ actorUserId: DEV_OTHER, environment: 'SANDBOX', cardId: mine.id }),
     ).rejects.toThrow(/not found/i);
+  });
+
+  /* ---------------- tenant isolation ---------------- */
+
+  itDb('tenant RLS: idempotency responses and webhook payloads cannot cross tenant boundaries', async () => {
+    const suffix = uniq().replace(/[^a-zA-Z0-9]/g, '');
+    const idemKey = `rls-${suffix}`;
+    const eventOne = `evt_rls_one_${suffix}`;
+    const eventTwo = `evt_rls_two_${suffix}`;
+    const context = (tenantId: number) => ({
+      tenantId,
+      userId: null,
+      platformRole: 'CUSTOMER',
+      tenantRole: null,
+      serviceIdentity: 'vitest.gift-card-api-rls',
+      requestId: undefined,
+    });
+    const execute = (tenantId: number, sql: string) => withTenantContext(context(tenantId), (tx) =>
+      (tx as unknown as { $executeRawUnsafe: (query: string) => Promise<number> }).$executeRawUnsafe(sql));
+    const query = <T>(tenantId: number, sql: string) => withTenantContext(context(tenantId), (tx) =>
+      (tx as unknown as { $queryRawUnsafe: (query: string) => Promise<T[]> }).$queryRawUnsafe(sql));
+
+    try {
+      for (const tenantId of [1, 2]) {
+        await execute(tenantId, `INSERT INTO api_idempotency_keys
+          (tenant_id, api_key_id, endpoint, idem_key, request_hash, status_code, response_body, expires_at)
+          VALUES (${tenantId}, ${980000 + tenantId}, '/gift-cards', '${idemKey}', 'hash-${tenantId}', 200, '{"tenant":${tenantId}}'::jsonb, NOW() + INTERVAL '1 day')`);
+        await execute(tenantId, `INSERT INTO webhook_deliveries
+          (tenant_id, endpoint_id, event_id, event_type, payload)
+          VALUES (${tenantId}, ${970000 + tenantId}, '${tenantId === 1 ? eventOne : eventTwo}', 'gift_card.created', '{"tenant":${tenantId}}'::jsonb)`);
+      }
+
+      expect(await query<{ tenant_id: number }>(1, `SELECT tenant_id FROM api_idempotency_keys WHERE idem_key = '${idemKey}'`)).toEqual([{ tenant_id: 1 }]);
+      expect(await query<{ tenant_id: number }>(2, `SELECT tenant_id FROM api_idempotency_keys WHERE idem_key = '${idemKey}'`)).toEqual([{ tenant_id: 2 }]);
+      expect(await query<{ event_id: string }>(1, `SELECT event_id FROM webhook_deliveries WHERE event_id IN ('${eventOne}', '${eventTwo}')`)).toEqual([{ event_id: eventOne }]);
+      expect(await query<{ event_id: string }>(2, `SELECT event_id FROM webhook_deliveries WHERE event_id IN ('${eventOne}', '${eventTwo}')`)).toEqual([{ event_id: eventTwo }]);
+
+      expect(await execute(1, `UPDATE api_idempotency_keys SET status_code = 299 WHERE idem_key = '${idemKey}' AND tenant_id = 2`)).toBe(0);
+      expect(await execute(1, `DELETE FROM webhook_deliveries WHERE event_id = '${eventTwo}'`)).toBe(0);
+      await expect(execute(1, `INSERT INTO webhook_deliveries
+        (tenant_id, endpoint_id, event_id, event_type, payload)
+        VALUES (2, 970002, 'evt_rls_denied_${suffix}', 'gift_card.created', '{}'::jsonb)`)).rejects.toThrow(/row-level security/i);
+    } finally {
+      await raw(`DELETE FROM api_idempotency_keys WHERE idem_key = '${idemKey}'`);
+      await raw(`DELETE FROM webhook_deliveries WHERE event_id IN ('${eventOne}', '${eventTwo}', 'evt_rls_denied_${suffix}')`);
+    }
+  });
+
+  it('background idempotency cleanup retains worker access under FORCE RLS', async () => {
+    const suffix = uniq().replace(/[^a-zA-Z0-9]/g, '');
+    const keys = [`expired-one-${suffix}`, `expired-two-${suffix}`];
+    try {
+      for (const [index, tenantId] of [1, 2].entries()) {
+        await raw(`INSERT INTO api_idempotency_keys
+          (tenant_id, api_key_id, endpoint, idem_key, request_hash, status_code, response_body, expires_at)
+          VALUES (${tenantId}, ${960000 + tenantId}, '/gift-cards', '${keys[index]}', 'hash', 200, '{}'::jsonb, NOW() - INTERVAL '1 hour')`);
+      }
+      // Deliberately no runInTenant wrapper: this is the ambient-free worker path.
+      expect(await sweepExpiredIdempotencyKeys()).toBeGreaterThanOrEqual(2);
+      const remaining = await rawRows<{ count: string }>(`SELECT COUNT(*)::text AS count FROM api_idempotency_keys WHERE idem_key IN ('${keys[0]}', '${keys[1]}')`);
+      expect(Number(remaining[0].count)).toBe(0);
+    } finally {
+      await raw(`DELETE FROM api_idempotency_keys WHERE idem_key IN ('${keys[0]}', '${keys[1]}')`);
+    }
+  });
+
+  it('background webhook retry reads and updates a due tenant delivery under FORCE RLS', async () => {
+    const suffix = uniq().replace(/[^a-zA-Z0-9]/g, '');
+    const eventId = `evt_worker_${suffix}`;
+    let endpointId = 0;
+    try {
+      const endpoint = await rawRows<{ id: number }>(`INSERT INTO webhook_endpoints
+        (tenant_id, user_id, url, events, secret, is_active)
+        VALUES (1, ${DEV_SANDBOX}, 'http://127.0.0.1:9/unused', ARRAY['gift_card.created'], 'whsec_${suffix}', false)
+        RETURNING id`);
+      endpointId = endpoint[0].id;
+      await raw(`INSERT INTO webhook_deliveries
+        (tenant_id, endpoint_id, event_id, event_type, payload, next_retry_at)
+        VALUES (1, ${endpointId}, '${eventId}', 'gift_card.created', '{}'::jsonb, NOW() - INTERVAL '1 minute')`);
+
+      // Deliberately no runInTenant wrapper: this is the ambient-free worker path.
+      const result = await retryDueWebhookDeliveries();
+      expect(result.attempted).toBeGreaterThanOrEqual(1);
+      const deliveries = await rawRows<{ status: string; attempts: number }>(`SELECT status, attempts FROM webhook_deliveries WHERE event_id = '${eventId}'`);
+      // Disabled endpoints are dead-lettered before an HTTP attempt is made.
+      expect(deliveries).toEqual([{ status: 'DEAD', attempts: 0 }]);
+    } finally {
+      await raw(`DELETE FROM webhook_deliveries WHERE event_id = '${eventId}'`);
+      if (endpointId) await raw(`DELETE FROM webhook_endpoints WHERE id = ${endpointId}`);
+    }
   });
 
   /* ---------------- webhooks ---------------- */

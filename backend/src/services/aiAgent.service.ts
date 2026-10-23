@@ -40,14 +40,16 @@ async function ownedSession(db: Prisma.TransactionClient, sessionId: number, use
   return session;
 }
 
-export async function sendMessage(sessionId: number, message: string, actorInput: { userId: number; roleName: string }, options?: {
+export interface SendMessageOptions {
   entityType?: 'product' | 'service' | 'order' | 'vendor';
   entityId?: number;
   route?: string;
   plan?: AgentPlan;
   permission?: PermissionTier;
   grounding?: Record<string, unknown>;
-}) {
+}
+
+export async function sendMessage(sessionId: number, message: string, actorInput: { userId: number; roleName: string }, options?: SendMessageOptions) {
   const actor = await verifiedActor(actorInput.userId);
   return withTenantContext(getServiceContext('aiAgent.service'), async db => {
     const session = await ownedSession(db, sessionId, actor.userId);
@@ -58,7 +60,13 @@ export async function sendMessage(sessionId: number, message: string, actorInput
     // (the platform assistant refines booking plans against real slots first).
     const pageContext = options ? { entityType: options.entityType, entityId: options.entityId, route: options.route } : undefined;
     const turn = await runAgentTurn({ message, contextType: session.context_type, actor, history, pageContext, plan: options?.plan });
-    const aiMessage = await db.aiCopilotMessage.create({ data: withTenantId({ session_id: sessionId, sender: 'ai', message: turn.response, intent: turn.plan.intent, tools_used: { plan: turn.plan, results: turn.toolResults, runtime: turn.runtime, ...(options?.permission ? { permission: options.permission } : {}), ...(options?.grounding ? { grounding: options.grounding } : {}) } as unknown as Prisma.InputJsonValue }) });
+    const aiMessage = await db.aiCopilotMessage.create({ data: withTenantId({ session_id: sessionId, sender: 'ai', message: turn.response, intent: turn.plan.intent, tools_used: {
+      plan: turn.plan,
+      results: turn.toolResults,
+      runtime: turn.runtime,
+      ...(options?.permission ? { permission: options.permission } : {}),
+      ...(options?.grounding ? { grounding: options.grounding } : {}),
+    } as unknown as Prisma.InputJsonValue }) });
     return { userMessage, aiMessage, ...turn };
   });
 }

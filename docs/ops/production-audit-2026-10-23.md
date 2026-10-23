@@ -2,9 +2,9 @@
 
 ## Decision
 
-**NO-GO for production and NO-GO for a real-vendor/customer pilot.** The repository has meaningful local readiness evidence, including a real PostgreSQL migration/RLS run and DB-backed commerce/payment tests, but the current revision is not release-ready: hosted CI gates failed, staging deployment was skipped, the full backend suite has six failures, browser/provider certification is absent, and no hosted backup-restore drill or governance sign-off is evidenced. Proceed only with isolated synthetic-data sandbox testing. No real customer funds were used in this audit.
+**NO-GO for production and NO-GO for a real-vendor/customer pilot.** The initial audit snapshot at base commit `7fc3689` had failed hosted checks and six backend test failures; see the integration-validation addendum below for refreshed local results on the PR merge tree. The current integrated tree still has no current hosted CI/staging deployment, provider certification, real-vendor/customer pilot, hosted backup-restore evidence, or governance sign-off. Proceed only with isolated synthetic-data sandbox testing. No customer funds were used and no pilot was run.
 
-**Scope and revision.** Repository `subwindels-hash/WMPC`, branch `arena/805620ae-wmpc`, HEAD/base commit `7fc3689ff145e3ed2ac47ff1a753556cbb41da6e` (matches `origin/main` at audit time). The audit includes the local, uncommitted working-tree changes present on that branch. Therefore, hosted checks below describe the base commit, not this uncommitted patch set. No hosted deployment of the audited working tree is established.
+**Original audit scope.** Repository `subwindels-hash/WMPC`, branch `arena/805620ae-wmpc`, base commit `7fc3689ff145e3ed2ac47ff1a753556cbb41da6e` (then `origin/main`). The original hosted check metadata and baseline test results in the sections below refer to that snapshot. After the initial audit, PR #96 was integrated locally with `origin/main` commit `f4728e2e3107e9a0763af876be0817a5af39d910`; updated local test evidence is recorded in the addendum. The integrated merge is being validated on the same PR branch; no hosted deployment of that tree is established.
 
 ## Executive summary
 
@@ -19,12 +19,27 @@
 | External services / governance | Credentialed provider certification, approved gift-card buyback provider, independent security/accessibility review, privacy/legal sign-off, and hosted backup restore evidence were not available. | Blocking. |
 | Pilot | No controlled real-vendor/customer pilot was executed. Metrics/results are unavailable. | Pilot plan only; do not invite customers or vendors yet. |
 
+**Snapshot note:** this table records the original audit baseline at `7fc3689`. The following addendum supersedes its local test/inventory rows for the PR #96 integration tree; it does not supersede the external-evidence gaps or the NO-GO decision.
+
+## Integration validation addendum — 2026-10-23
+
+After the initial audit, the PR branch was integrated locally with `origin/main` (`f4728e2e3107e9a0763af876be0817a5af39d910`) to resolve PR #96's merge conflicts. Current local evidence on that integrated tree:
+
+- **Backend:** TypeScript typecheck passes. Full Vitest suite: **3,170 passed, 0 failed, 377 skipped** across 331 files (4,061 tests). Skips include tests gated on external services/databases; separately enabled local PostgreSQL evidence is listed below. The RLS/migration/docs/API/health-focused set passes **49/49**.
+- **Frontend:** typecheck passes; Vitest passes **828/828** across 110 files. This is unit/component evidence, not a hosted browser-to-backend transaction journey. Frontend build was not rerun here.
+- **Schema and generated artifacts:** the source inventory verifies 748 Prisma models, 96 enums, 1,422 OpenAPI paths, 1,826 operations, 796 GraphQL queries, 1,030 mutations and 724 RLS tables. GraphQL schema, five platform SDKs, docs portal and production inventory checks are in sync. The adoption census was updated to source-observed counts (1,084 wrappers; B2B service count 9), not weakened to bypass a security assertion.
+- **Dependency security:** current `npm audit --omit=dev` reports zero frontend production vulnerabilities, but **one high-severity backend production vulnerability**: `zod@3.25.76`, advisory GHSA-mrhx-c7xc-m3w5 (CVSS 7.5, affected `<4.6.6`). npm offers `zod@4.6.7` as a major-version fix; it was not applied because compatibility and migration require review. This is an active release blocker.
+- **Database:** embedded PostgreSQL 17 applied all **105/105** migrations, including `20261023183000_gift_card_api_tenant_rls`. Census: 724 tables ENABLE RLS, 51 FORCE RLS, 724 tenant policies. `verify-rls.mjs` returned 13 result sets (870 rows); two-tenant negative suite passed **24/24**, including idempotency and webhook-delivery isolation. A current DB-gated product-type/payment/webhook subset passed **33/33** tests across 10 files. Redis connections were refused during tests, so queue delivery was not validated. This is still disposable local-database evidence, not hosted certification.
+- **Hosted status:** the previous failures/skips cited below belong to the original base SHA. CI has not yet been observed on the final pushed integration commit; until a current hosted run is green and staging is deployed, those release gates remain open.
+
+The initial six backend failures were resolved in the integrated local suite by integrating main's source changes and regenerating its derived API/SDK/docs outputs; the full suite now passes without dropping security cases. The **NO-GO** remains because local green tests do not substitute for hosted CI/staging, provider certification, real fulfillment/settlement/notification evidence, external recovery/security review, or an approved pilot.
+
 ## 1. Repository and deployment audit
 
 ### Repository state and source evidence
 
-- HEAD is `7fc3689ff145e3ed2ac47ff1a753556cbb41da6e`; local changes are uncommitted and affect backend typing/assistant persistence, tenant RLS migration and tests/evidence scripts, backfill coverage tooling, README RLS count, and the operational inventory count.
-- The working tree passes `git diff --check` at audit time.
+- At original audit time, HEAD/base was `7fc3689ff145e3ed2ac47ff1a753556cbb41da6e`; the audit branch's local changes covered backend typing/assistant persistence, tenant RLS migration and tests/evidence scripts, backfill coverage tooling, README RLS count, and the operational inventory count.
+- The PR integration tree now also contains `origin/main` commit `f4728e2e3107e9a0763af876be0817a5af39d910`; its merge resolution and generated artifacts are being finalized on this same branch. `git diff --check` passes for the current worktree.
 - `node backend/scripts/verify-inventory.mjs` confirms the current generated structural counts and the README's RLS count. It does **not** validate the measured test/build fields unless fresh logs are passed.
 - The production-status ledger is dated 2026-10-20 and names an older verified commit (`92faf42`); its historical measured counts and phase statuses should not be reused as current evidence. The current audit supersedes it for this revision; it does not imply that every stale narrative in older readiness documents has been reconciled.
 - Current-source structural inventory is not a feature-completion count. See [feature matrix](feature-completion-matrix-2026-10-23.csv).
@@ -45,7 +60,7 @@ The production release gate was skipped. Artifact build/scan/sign/publish was sk
 
 Infrastructure-as-code, Docker images, Helm charts, staging workflow, provider-certification workflow, and disaster-recovery workflow are present in the repository. Their presence is **not** proof that cloud resources exist or that workflows completed. AWS CLI, Terraform, kubectl, and browser E2E runtime/cache were unavailable in this sandbox.
 
-### Local checks
+### Original baseline local checks (base 7fc3689)
 
 | Check | Result | Evidence / caveat |
 |---|---|---|
@@ -64,15 +79,15 @@ Infrastructure-as-code, Docker images, Helm charts, staging workflow, provider-c
 | Mobile | PARTIAL / FAILED HISTORY | Mobile typecheck passed in the earlier checkout run; earlier mobile test run had two failures (smoke timeout and invalid element type). Not rerun during this audit. |
 | Production dependency audit | PRIOR PASS | Earlier `npm audit --omit=dev` reported zero production dependency vulnerabilities for backend and frontend. The current hosted dependency/security workflow failed; the earlier local result is not a substitute for current hosted scanning. |
 
-### Current backend test failures
+### Original backend failures on base 7fc3689 (resolved in integrated local tree)
 
-The fresh full backend run has six failures in three files; these are retained as failures rather than suppressed or re-pinned:
+The original full backend run had six failures in three files. They were not suppressed or re-pinned; following the main integration, derived files were regenerated from their source and the full integrated-tree suite now passes (see addendum):
 
-1. `tests/documentationPortal.test.ts`: generated `docs/portal/index.html` and `index.json` are out of date.
-2. `tests/publicApiReference.test.ts`: reviewed API-source fingerprint/generated drift; the current source exposes additional `developers_me` and gift-card operations absent from the reviewed allowlist, and at least one operation does not meet the reference's expected 200-response contract. Source changes require explicit contract review; this audit did not auto-accept them.
-3. `tests/systemHealthDeadline.test.ts`: the test expects `healthy`, but the service returns `degraded` while the asserted Redis/database checks are available. Investigate the health aggregation contract; do not change the assertion without validating expected production semantics.
+1. `tests/documentationPortal.test.ts`: generated portal artifacts were stale; regenerated and checked in sync.
+2. `tests/publicApiReference.test.ts`: main integration updated the source/API contract and the API reference tests now pass against that source.
+3. `tests/systemHealthDeadline.test.ts`: the earlier assertion mismatch does not reproduce in the current full suite, and that test now passes.
 
-All 371 skipped tests remain skipped, including DB-gated tests not explicitly enabled. The targeted DB test runs above are separate, explicitly enabled evidence.
+The original run had 371 skipped DB-gated tests; the integrated run has 377 skips. Current explicit database-gated evidence is separately recorded in the integration addendum and does not certify hosted services.
 
 ## 2. Marketplace transaction and fulfilment evidence
 
@@ -116,7 +131,7 @@ Specifically missing: browser-to-real-backend journey, signed sandbox callback r
 
 The local PostgreSQL audit is a positive result: 105 migrations apply cleanly; 724 tables have RLS and `tenant_isolation` policies; 51 are FORCE-RLS; 24/24 direct SQL negative cases pass. Audit-file coverage is now checked across 724/724 RLS tables. The branch patch also closes an identified RLS gap for `api_idempotency_keys` and `webhook_deliveries` with an additive migration and adds backfill audit probes. The count and migration have been revalidated locally.
 
-This does **not** establish hosted role configuration, production grants, existing-production-row ownership classification, secret isolation/rotation, penetration-test status, vulnerability remediation, or cloud network posture. The latest hosted secret-scanning and dependency/security checks failed; the root cause was not available from logs. Independent penetration testing and security sign-off remain pending. Do not infer zero security findings from the local dependency-only audit.
+This does **not** establish hosted role configuration, production grants, existing-production-row ownership classification, secret isolation/rotation, penetration-test status, vulnerability remediation, or cloud network posture. Current local production-dependency audit finds one high-severity Zod advisory in the backend (details in the integration addendum); npm's proposed fix is a major upgrade not validated here. The original hosted secret-scanning and dependency/security checks failed; current hosted scans have not rerun. Independent penetration testing and security sign-off remain pending.
 
 ### Backups and disaster recovery
 
@@ -143,7 +158,7 @@ Highlights:
 - **Verified locally:** clean migration application; RLS/tenant isolation; DB-backed payment/webhook/settlement paths covered by the selected tests; PHYSICAL and DIGITAL product-type wallet/entitlement paths; local backend typecheck.
 - **Partial:** vendor onboarding/listing and multi-vendor browser checkout (mocked frontend), provider payment confirmation, refunds/payouts, wallet accounting across all events, notifications, provider configurations, accessibility/privacy/security controls, frontend stability.
 - **Blocked:** hosted staging and hosted E2E; provider certification; external DR; independent assurance; approved buyback provider; controlled real-vendor/customer pilot.
-- **Failed:** current hosted CI gates; local backend full test gate; latest frontend test rerun (worker timeouts). See failure details above.
+- **Failed historically / pending current hosted revalidation:** CI gates failed on the original base SHA; staging and release jobs were skipped. The integrated local backend and frontend suites now pass, but hosted checks have not yet run on the final pushed merge commit.
 - **Unimplemented:** no major existing product module was classified as unimplemented solely from missing hosted evidence. Where a named buyback provider is absent, it is recorded as a blocked external dependency, not mislabeled as a completed feature.
 
 ## 6. Launch blocker register
@@ -152,15 +167,15 @@ Owners are **proposed roles**, not named approvals. Target dates are **pending c
 
 Priority release blockers include:
 
-1. Resolve and rerun current CI failures on the exact audited revision; root-cause hosted failure logs.
-2. Review and regenerate the docs portal and public API reference only after contract/source review; resolve the health-state test/service contract without masking behavior.
+1. Push the integrated merge commit and rerun all required hosted CI/release gates; inspect any current failure logs before remediation.
+2. Preserve the generated docs/API source guards and verify them in hosted CI; the integrated local checks now pass.
 3. Provision approved staging AWS/GitHub environment configuration; deploy immutable SHA; verify migrations, API, frontend, Redis, workers, scheduled jobs, storage, observability, and rollback.
 4. Provision sandbox credentials and complete provider certification; separately approve and certify a gift-card buyback provider.
 5. Run the full physical and digital checkout-to-provider-confirmation-to-fulfillment-to-settlement-to-notification journeys in staging.
 6. Reconcile wallet/escrow/ledger and provider statements through success, failure, cancel, timeout, duplicate callback, retry, refund, dispute, and payout paths.
 7. Execute hosted backup restore/PITR and publish measured RTO/RPO evidence.
 8. Complete independent security, WCAG/accessibility, privacy, and legal/compliance reviews.
-9. Repair/re-run mobile tests and stabilize latest frontend worker test execution.
+9. Repair/re-run the previously failing mobile tests; run the frontend build and current hosted browser E2E against staging.
 10. Only then obtain pilot approval and begin the limited, monitored pilot.
 
 ## 7. Controlled-pilot plan and result
@@ -169,7 +184,7 @@ Priority release blockers include:
 
 ### Preconditions (all required)
 
-- All current-revision CI/release gates pass with no skipped required gate; backend docs/API and health failures are resolved.
+- All current-revision CI/release gates pass with no skipped required gate; current hosted checks and staging evidence are attached.
 - Staging is deployed from an immutable SHA with migrations, frontend, API, workers, queues, scheduled jobs, notification providers, storage/scanner, observability, and rollback verified.
 - Provider sandbox certification succeeds for every provider enabled in the pilot. No buyback listing/flow until the provider is formally approved and certified.
 - Separate physical and digital journeys pass from vendor registration/listing through order, provider-confirmed payment, fulfillment, eligible settlement, reconciliation, and notification.

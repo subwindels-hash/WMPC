@@ -1,6 +1,10 @@
--- Close tenant-isolation gap in the gift-card developer API persistence tables.
--- These models have tenant_id and are written through tenant-aware service
--- contexts. Keep them aligned with the forced-RLS posture of newer tables.
+-- Gift Card Public API — close the tenant-isolation gap for integration state.
+--
+-- Both tables contain tenant-attributed financial responses and webhook
+-- payloads. Their services already use withTenantContext/withTenantId, so they
+-- can be protected from birth with the same policy shape as the other
+-- tenant-bound commerce tables. Background retries/cleanup use explicit
+-- trusted worker contexts; request contexts are never elevated.
 
 ALTER TABLE "api_idempotency_keys" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "api_idempotency_keys" FORCE ROW LEVEL SECURITY;
@@ -30,9 +34,5 @@ CREATE POLICY tenant_isolation ON "webhook_deliveries" FOR ALL TO wmpc_runtime
     OR app_is_super_admin()
   );
 
-DO $$ BEGIN
-  GRANT SELECT, INSERT, UPDATE, DELETE ON "api_idempotency_keys" TO wmpc_runtime;
-  GRANT USAGE, SELECT ON SEQUENCE "api_idempotency_keys_id_seq" TO wmpc_runtime;
-  GRANT SELECT, INSERT, UPDATE, DELETE ON "webhook_deliveries" TO wmpc_runtime;
-  GRANT USAGE, SELECT ON SEQUENCE "webhook_deliveries_id_seq" TO wmpc_runtime;
-EXCEPTION WHEN undefined_object THEN null; END $$;
+GRANT SELECT, INSERT, UPDATE, DELETE ON "api_idempotency_keys", "webhook_deliveries" TO wmpc_runtime;
+GRANT USAGE, SELECT ON SEQUENCE "api_idempotency_keys_id_seq", "webhook_deliveries_id_seq" TO wmpc_runtime;

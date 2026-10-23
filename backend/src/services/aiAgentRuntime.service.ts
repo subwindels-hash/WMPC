@@ -10,6 +10,7 @@ const prisma = new PrismaClient(prismaClientOptions());
 export type AgentRole = 'CUSTOMER' | 'VENDOR' | 'ADMIN' | 'SUPER_ADMIN';
 export interface AgentActor { userId: number; role: AgentRole; }
 export type Risk = 'READ' | 'WRITE' | 'IRREVERSIBLE';
+/** User-facing capability level, kept separate from the technical write risk. */
 export type PermissionTier = 'READ' | 'RECOMMEND' | 'PREPARE' | 'EXECUTE' | 'ESCALATE';
 
 export interface AgentTool {
@@ -17,7 +18,7 @@ export interface AgentTool {
   description: string;
   roles: AgentRole[];
   risk: Risk;
-  /** Optional public-assistant permission classification; risk remains the execution safety control. */
+  /** Optional override when a write is prepared first and executed later. */
   permissionTier?: PermissionTier;
   approvalRequired: boolean;
   execute: (args: Record<string, unknown>, actor: AgentActor, db: Prisma.TransactionClient) => Promise<unknown>;

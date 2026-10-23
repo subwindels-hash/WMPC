@@ -8,13 +8,29 @@
  * whenever Redis was unreachable. The probe is now raced against
  * QUEUE_COMMAND_TIMEOUT_MS (same pattern as `withDeadline` in queue.ts).
  */
-import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach, afterAll } from 'vitest';
 
 const queueState: {
   pingImpl: () => Promise<string>;
 } = {
   pingImpl: () => Promise.resolve('PONG'),
 };
+const databaseState: { queryImpl: () => Promise<unknown> } = {
+  queryImpl: () => Promise.resolve([{ '?column?': 1 }]),
+};
+
+// This is a controller unit test, not a live-database gate. Without this
+// probe double, a healthy Redis response was reported as degraded whenever
+// the developer running the suite had no local PostgreSQL instance.
+vi.mock('@prisma/client', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@prisma/client')>();
+  return {
+    ...actual,
+    PrismaClient: class {
+      $queryRaw = () => databaseState.queryImpl();
+    },
+  };
+});
 
 vi.mock('../src/queue/queue.js', () => ({
   getRedisConnection: () => ({
@@ -47,6 +63,11 @@ const adminReq = { user: { userId: 'u-admin', roleName: 'ADMIN' } } as never;
 
 beforeAll(() => {
   process.env.QUEUE_COMMAND_TIMEOUT_MS = '80';
+});
+
+beforeEach(() => {
+  databaseState.queryImpl = () => Promise.resolve([{ '?column?': 1 }]);
+  queueState.pingImpl = () => Promise.resolve('PONG');
 });
 
 afterAll(() => {
@@ -92,6 +113,19 @@ describe('getSystemHealth', () => {
     expect(typeof body.data.checks.redis.latencyMs).toBe('number');
     expect(body.data.status).toBe('healthy');
     expect(body.data.checks.database.ok).toBe(true);
+  });
+
+  it('reports degraded health when the required database probe fails', async () => {
+    databaseState.queryImpl = () => Promise.reject(new Error('database unavailable'));
+    const res = fakeRes();
+    let nextErr: unknown = null;
+    await getSystemHealth(adminReq, res as never, ((e: unknown) => { nextErr = e; }) as never);
+
+    expect(nextErr).toBeNull();
+    const body = res.body as { data: { status: string; checks: Record<string, { ok: boolean; note?: string }> } };
+    expect(body.data.status).toBe('degraded');
+    expect(body.data.checks.database).toMatchObject({ ok: false, note: 'database query failed' });
+    expect(body.data.checks.redis.ok).toBe(true);
   });
 
   it('rejects non-admin callers before probing anything', async () => {
