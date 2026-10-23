@@ -23,9 +23,9 @@ import { colors, radius, spacing, typography } from "../../theme/tokens";
  * vendor dashboard) are filtered out, and an account row tapped while signed out
  * opens sign-in instead of an empty screen.
  *
- * The WINDELS lockup sits in the sheet's title row, beside the "Menu" title and
- * the close button — it used to close the mobile footer, and this is where it
- * lives now.
+ * The WINDELS lockup is centred in the sheet's header, with the "Menu" title to
+ * its left and the close button to its right. It used to close the mobile
+ * footer; this is where it lives now.
  */
 export function MenuSheet({
   visible,
@@ -77,7 +77,7 @@ export function MenuSheet({
       visible={visible}
       onClose={onClose}
       title={t("Menu")}
-      leading={<BrandLockup height={22} onPress={goHome} />}
+      logo={<BrandLockup height={24} onPress={goHome} />}
       maxHeight="86%"
     >
       <ScrollView

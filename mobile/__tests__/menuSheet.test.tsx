@@ -1,4 +1,5 @@
 import React from "react";
+import { StyleSheet } from "react-native";
 import TestRenderer, { act } from "react-test-renderer";
 import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
@@ -108,6 +109,43 @@ describe("bottom-bar menu sheet", () => {
 
     act(() => logo.props.onPress());
     expect(pushed).toEqual(["/"]);
+    act(() => tree.unmount());
+  });
+
+  it("centres the lockup in its own header layer, clear of the close button", async () => {
+    const { tree } = await renderSheet();
+
+    // The mark lives in an absolutely-positioned, full-width layer, so the
+    // title and the close chip cannot push it off the header's centre line.
+    const layer = tree.root.find(
+      (node) =>
+        typeof node.type === "string" &&
+        (StyleSheet.flatten(node.props?.style) as { alignItems?: string })
+          ?.alignItems === "center" &&
+        (StyleSheet.flatten(node.props?.style) as { justifyContent?: string })
+          ?.justifyContent === "center" &&
+        (StyleSheet.flatten(node.props?.style) as { left?: number })?.left === 0 &&
+        (StyleSheet.flatten(node.props?.style) as { right?: number })?.right === 0,
+    );
+    expect(layer).toBeDefined();
+
+    // The lockup sits inside that layer and is still the link home.
+    const logo = layer.findAll(
+      (node) =>
+        node.props?.accessibilityLabel ===
+          "WINDELS Marketplace Community — go to the WMPC homepage" &&
+        typeof node.props?.onPress === "function",
+    );
+    expect(logo.length).toBeGreaterThan(0);
+
+    // The close chip is not inside the centred layer, so it cannot shift it.
+    const closes = tree.root.findAll(
+      (node) =>
+        node.props?.accessibilityLabel === "Close" &&
+        typeof node.props?.onPress === "function",
+    );
+    const headerClose = closes[closes.length - 1];
+    expect(layer.findAll((node) => node === headerClose)).toHaveLength(0);
     act(() => tree.unmount());
   });
 

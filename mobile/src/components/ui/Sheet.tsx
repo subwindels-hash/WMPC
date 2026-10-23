@@ -1,5 +1,5 @@
-import React, { ReactNode } from "react";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import React, { ReactNode, useEffect } from "react";
+import { Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -19,7 +19,7 @@ export function BottomSheet({
   visible,
   onClose,
   title,
-  leading,
+  logo,
   children,
   footer,
   maxHeight = "86%",
@@ -28,16 +28,39 @@ export function BottomSheet({
   onClose: () => void;
   title?: string;
   /**
-   * Optional mark shown at the left of the title row — the Menu sheet puts the
-   * WINDELS lockup here. When present the title centres between it and the
-   * close button; without it the header looks exactly as it did before.
+   * Optional mark for the header — the WINDELS lockup for the Menu sheet and
+   * the footer's pickers.
+   *
+   * It is centred with absolute positioning inside the header rather than by
+   * balancing the title and the close button, so it stays exactly on the
+   * header's centre line whatever the title length or button size.
    */
-  leading?: ReactNode;
+  logo?: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
   maxHeight?: `${number}%`;
 }) {
   const insets = useSafeAreaInsets();
+
+  /**
+   * Lock the page behind the sheet on web.
+   *
+   * On device the native modal already blocks scrolling. react-native-web's
+   * Modal does not restore the body scroll reliably, so a dismissed sheet
+   * could leave the page frozen — the lock is taken while this sheet is the
+   * visible one and released on close or unmount, so rapid open/close cycles
+   * cannot leave a stuck overlay or a frozen page.
+   */
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof document === "undefined") return;
+    if (!visible) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [visible]);
+
   return (
     <Modal
       visible={visible}
@@ -60,12 +83,18 @@ export function BottomSheet({
           ]}
         >
           <View style={styles.grabber} />
-          {title || leading ? (
+          {title || logo ? (
             <View style={styles.header}>
-              {leading ? <View style={styles.leading}>{leading}</View> : null}
+              {/* Centred mark in its own layer: the title and the close chip sit
+                  in normal flow beside/behind it and cannot drag it off-centre. */}
+              {logo ? (
+                <View style={styles.logoLayer} pointerEvents="box-none">
+                  <View pointerEvents="box-none">{logo}</View>
+                </View>
+              ) : null}
               {title ? (
                 <Text
-                  style={[styles.title, leading ? styles.titleBetween : null]}
+                  style={[styles.title, logo ? styles.titleBesideLogo : null]}
                   accessibilityRole="header"
                   numberOfLines={1}
                 >
@@ -196,14 +225,19 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
-  leading: { flexShrink: 0 },
+  /** Full-width layer holding the centred mark. */
+  logoLayer: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   title: {
     ...typography.subtitle,
     color: colors.text.primary,
     flexShrink: 1,
   },
-  /** With a mark on the left, the title centres between it and the close chip. */
-  titleBetween: { flex: 1, textAlign: "center" },
+  /** With a mark centred above, the title keeps to the left. */
+  titleBesideLogo: { flexShrink: 1, maxWidth: "38%" },
   titleSpacer: { flex: 1 },
   closeButton: {
     width: 34,

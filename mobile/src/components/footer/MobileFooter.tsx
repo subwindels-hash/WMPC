@@ -9,6 +9,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BottomSheet } from "../ui/Sheet";
+import { BrandLockup } from "../brand/BrandLockup";
 import { useAppDispatch, useAppSelector } from "../../store";
 import { setCurrency, setLocale } from "../../store/prefsSlice";
 import { useCopy, SUPPORTED_LANGUAGES } from "../../lib/i18n";
@@ -413,6 +414,7 @@ export function MobileFooter({
         visible={sheet === "language"}
         onClose={() => setSheet(null)}
         title={t("Language")}
+        logo={<BrandLockup height={24} />}
       >
         <View style={styles.sheetBody}>
           {SUPPORTED_LANGUAGES.map((option) => {
@@ -449,6 +451,7 @@ export function MobileFooter({
         visible={sheet === "currency"}
         onClose={() => setSheet(null)}
         title={t("Currency")}
+        logo={<BrandLockup height={24} />}
       >
         <View style={styles.sheetBody}>
           {DISPLAY_CURRENCIES.map((option) => {

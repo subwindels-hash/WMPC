@@ -572,6 +572,30 @@ describe("mobile footer — language and currency", () => {
     act(() => tree.unmount());
   });
 
+  it("centres the lockup in the header of the footer's menus", async () => {
+    const { tree } = await renderFooter();
+
+    act(() => byLabel(tree, /Change language/)!.props.onPress());
+
+    // Each footer menu carries the same centred mark in its header.
+    const layer = tree.root.findAll(
+      (node) =>
+        typeof node.type === "string" &&
+        (StyleSheet.flatten(node.props?.style) as { alignItems?: string })
+          ?.alignItems === "center" &&
+        (StyleSheet.flatten(node.props?.style) as { left?: number })?.left === 0 &&
+        (StyleSheet.flatten(node.props?.style) as { right?: number })?.right === 0,
+    );
+    expect(layer.length).toBeGreaterThan(0);
+    expect(
+      layer[0].findAll(
+        (node) => node.props?.accessibilityLabel === "WINDELS Marketplace Community",
+      ).length,
+    ).toBeGreaterThan(0);
+
+    act(() => tree.unmount());
+  });
+
   it("changes the language without resetting the currency", async () => {
     act(() => {
       store.dispatch(setCurrency("GBP"));
