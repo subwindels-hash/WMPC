@@ -20,8 +20,8 @@ import { colors, radius, spacing, typography } from "../../theme/tokens";
  *
  * Structure: a full-width "Back to top" strip, the locale row (language /
  * currency / region), trust and payment marks, then the credit block:
- *   © 2026 WINDELS Marketplace Community (WMPC)
- *   Proudly Powered by WINDELS GROUP. ®
+ *   © 2026 WINDELS MarketPlace Community (WMPC)
+ *   Proudly Powered by WINDELS GROUP ®
  * — in the marketplace chrome palette (#37475A / #232F3E / #131A22).
  *
  * The link groups that used to sit in at this footer were removed by product
@@ -386,8 +386,8 @@ export function MobileFooter({
       {/* E · Credit */}
       {/* The lockup moved to the Menu sheet by product decision, so the footer
           closes on two lines of type:
-            © 2026 WINDELS Marketplace Community (WMPC)
-            Proudly Powered by WINDELS GROUP. ®
+            © 2026 WINDELS MarketPlace Community (WMPC)
+            Proudly Powered by WINDELS GROUP ®
           The legal link row (Terms of service, Privacy policy, Payment
           information, Shipping & delivery, Returns & refunds, Marketplace
           policies, Accessibility) stays out of the footer: those pages are
@@ -397,11 +397,11 @@ export function MobileFooter({
             clock, so the footer cannot drift to a year nobody signed off on. */}
         <Text style={styles.copyright}>
           © 2026{" "}
-          <Text style={styles.creditStrong}>WINDELS Marketplace Community (WMPC)</Text>
+          <Text style={styles.creditStrong}>WINDELS MarketPlace Community (WMPC)</Text>
         </Text>
         <Text style={styles.powered}>
           {t("Proudly Powered by")}{" "}
-          <Text style={styles.creditStrong}>WINDELS GROUP. ®</Text>
+          <Text style={styles.creditStrong}>WINDELS GROUP ®</Text>
         </Text>
         {footerBottomSpace(flush, insets.bottom) > 0 ? (
           <View style={{ height: footerBottomSpace(flush, insets.bottom) }} />

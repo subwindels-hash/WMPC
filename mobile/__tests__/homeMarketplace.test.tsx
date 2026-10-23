@@ -184,9 +184,9 @@ describe("marketplace homepage parity", () => {
     // halves of each line are asserted separately.
     expect(text).toContain("Back to top");
     expect(text).toContain("© 2026");
-    expect(text).toContain("WINDELS Marketplace Community (WMPC)");
+    expect(text).toContain("WINDELS MarketPlace Community (WMPC)");
     expect(text).toContain("Proudly Powered by");
-    expect(text).toContain("WINDELS GROUP. ®");
+    expect(text).toContain("WINDELS GROUP ®");
 
     await act(async () => {
       tree!.unmount();

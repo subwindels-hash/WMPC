@@ -126,14 +126,14 @@ describe("mobile footer — Amazon-style structure", () => {
     }
 
     // The footer closes on the credit block instead of the lockup:
-    //   © 2026 WINDELS Marketplace Community (WMPC)
-    //   Proudly Powered by WINDELS GROUP. ®
-    expect(body).toContain("© 2026 WINDELS Marketplace Community (WMPC)");
+    //   © 2026 WINDELS MarketPlace Community (WMPC)
+    //   Proudly Powered by WINDELS GROUP ®
+    expect(body).toContain("© 2026 WINDELS MarketPlace Community (WMPC)");
     expect(body).toContain("Proudly Powered by");
-    expect(body).toContain("WINDELS GROUP. ®");
+    expect(body).toContain("WINDELS GROUP ®");
     // The superseded wording is gone, so old copy cannot linger.
     expect(body).not.toContain("WIL.®");
-    expect(body).not.toContain("© 2026 WINDELS GROUP");
+    expect(body).not.toContain("WINDELS GROUP.");
 
     // The lockup moved to the Menu sheet, so no tappable wordmark is left here.
     expect(
@@ -205,8 +205,8 @@ describe("mobile footer — flush against the icon bar", () => {
     expect(body).toContain("Back to top");
     for (const group of MENU_GROUPS) expect(body).not.toContain(group.key);
     // The credit block still ends the footer in flush mode.
-    expect(body).toContain("© 2026 WINDELS Marketplace Community (WMPC)");
-    expect(body).toContain("WINDELS GROUP. ®");
+    expect(body).toContain("© 2026 WINDELS MarketPlace Community (WMPC)");
+    expect(body).toContain("WINDELS GROUP ®");
     act(() => tree.unmount());
   });
 });
