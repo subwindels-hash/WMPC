@@ -92,6 +92,18 @@ await admin.query(`
          (601, 'SUPPORT', now(), now(), 2)
   ON CONFLICT (id) DO NOTHING;
 `);
+await admin.query(`
+  INSERT INTO api_idempotency_keys (api_key_id, endpoint, idem_key, request_hash, status_code, response_body, expires_at, tenant_id)
+  VALUES (91001, 'rls-test', 'rls-test-alpha', 'alpha-hash', 200, '{}', now() + interval '1 day', 1),
+         (91002, 'rls-test', 'rls-test-beta',  'beta-hash',  200, '{}', now() + interval '1 day', 2)
+  ON CONFLICT (api_key_id, endpoint, idem_key) DO NOTHING;
+`);
+await admin.query(`
+  INSERT INTO webhook_deliveries (endpoint_id, event_id, event_type, payload, status, tenant_id)
+  VALUES (92001, 'rls-test-alpha', 'gift_card.created', '{}', 'PENDING', 1),
+         (92002, 'rls-test-beta',  'gift_card.created', '{}', 'PENDING', 2)
+  ON CONFLICT (event_id) DO NOTHING;
+`);
 await admin.query('COMMIT');
 
 // wmpc (app connection role) needs membership in wmpc_runtime to SET LOCAL ROLE
@@ -126,6 +138,30 @@ record('T1 read isolation: products/payment_intents/conversations', JSON.stringi
 
 r = await asTenant('2', [`SELECT id FROM products ORDER BY id`]);
 record('T2 read isolation: products', JSON.stringify(r[0].rows.map(x=>x.id)) === '[201,202]', `products=[${r[0].rows.map(x=>x.id)}]`);
+
+// New gift-card public API tables: tenant-filtered reads and WITH CHECK writes.
+r = await asTenant('1', [
+  `SELECT idem_key FROM api_idempotency_keys WHERE endpoint = 'rls-test' ORDER BY idem_key`,
+  `SELECT event_id FROM webhook_deliveries WHERE event_id LIKE 'rls-test-%' ORDER BY event_id`,
+]);
+record('T1 isolates idempotency and webhook delivery rows', JSON.stringify(r[0].rows.map(x => x.idem_key)) === '["rls-test-alpha"]' && JSON.stringify(r[1].rows.map(x => x.event_id)) === '["rls-test-alpha"]', `idempotency=${JSON.stringify(r[0].rows.map(x => x.idem_key))} webhooks=${JSON.stringify(r[1].rows.map(x => x.event_id))}`);
+r = await asTenant('2', [
+  `SELECT idem_key FROM api_idempotency_keys WHERE endpoint = 'rls-test' ORDER BY idem_key`,
+  `SELECT event_id FROM webhook_deliveries WHERE event_id LIKE 'rls-test-%' ORDER BY event_id`,
+]);
+record('T2 isolates idempotency and webhook delivery rows', JSON.stringify(r[0].rows.map(x => x.idem_key)) === '["rls-test-beta"]' && JSON.stringify(r[1].rows.map(x => x.event_id)) === '["rls-test-beta"]', `idempotency=${JSON.stringify(r[0].rows.map(x => x.idem_key))} webhooks=${JSON.stringify(r[1].rows.map(x => x.event_id))}`);
+try {
+  await asTenant('1', [`INSERT INTO api_idempotency_keys (api_key_id, endpoint, idem_key, request_hash, status_code, response_body, expires_at, tenant_id) VALUES (91003, 'rls-test', 'rls-test-cross', 'cross', 200, '{}', now() + interval '1 day', 2)`]);
+  record('T1 cannot write cross-tenant idempotency rows', false, 'cross-tenant insert succeeded');
+} catch (e) {
+  record('T1 cannot write cross-tenant idempotency rows', /new row violates row-level security policy/.test(e.message), e.message.slice(0, 90));
+}
+try {
+  await asTenant('1', [`INSERT INTO webhook_deliveries (endpoint_id, event_id, event_type, payload, status, tenant_id) VALUES (92003, 'rls-test-cross', 'gift_card.created', '{}', 'PENDING', 2)`]);
+  record('T1 cannot write cross-tenant webhook rows', false, 'cross-tenant insert succeeded');
+} catch (e) {
+  record('T1 cannot write cross-tenant webhook rows', /new row violates row-level security policy/.test(e.message), e.message.slice(0, 90));
+}
 
 // 2. Cross-tenant INSERT denied
 try {

@@ -87,6 +87,15 @@ describe('tenant RLS migration integrity', () => {
     expect(phantom).toEqual([]);
   });
 
+  it('forces tenant RLS on gift-card API idempotency and webhook-delivery tables', () => {
+    const migration = fs.readFileSync(path.join(prismaRoot, 'migrations/20261023183000_gift_card_api_tenant_rls/migration.sql'), 'utf8');
+    for (const table of ['api_idempotency_keys', 'webhook_deliveries']) {
+      expect(migration).toContain(`ALTER TABLE "${table}" ENABLE ROW LEVEL SECURITY`);
+      expect(migration).toContain(`ALTER TABLE "${table}" FORCE ROW LEVEL SECURITY`);
+      expect(migration).toContain(`CREATE POLICY tenant_isolation ON "${table}"`);
+    }
+  });
+
   it('every tenant-bound table is covered by a tenant_isolation policy (100% RLS completeness)', () => {
     const covered = new Set<string>();
     for (const file of allMigrations) {
@@ -104,6 +113,7 @@ describe('tenant RLS migration integrity', () => {
     // + 1 professional_service_profiles (session 40, service discovery)
     // + 1 listing_prices (multi-currency listing pricing — versioned conversion audit)
     // + 1 oauth_identities (configurable social sign-in, FORCE RLS from birth)
-    expect(tenantBoundTables.size).toBe(722); // 721 after listing prices + 1 social sign-in
+    // + 2 gift-card public API integration tables (idempotency + webhook delivery)
+    expect(tenantBoundTables.size).toBe(724);
   });
 });

@@ -23,7 +23,8 @@ router.post('/sso', requireRoles('SUPER_ADMIN'), c.upsertSso);
 router.get('/sso', c.listSso);
 router.put('/sso/:provider', requireRoles('SUPER_ADMIN'), c.toggleSso);
 
-// IAM — temporary privilege elevation (Session 16 Deep Batch 2)
+// IAM — attribute policies and temporary privilege elevation
+router.get('/iam/abac-policies', requireRoles('ADMIN', 'SUPER_ADMIN'), c.listAbacPolicies);
 router.post('/elevations', requireRoles('ADMIN', 'SUPER_ADMIN'), c.requestElevation);
 router.get('/elevations', requireRoles('ADMIN', 'SUPER_ADMIN'), c.listElevations);
 router.put('/elevations/:id/decide', requireRoles('SUPER_ADMIN'), c.decideElevation);

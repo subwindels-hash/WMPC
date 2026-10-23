@@ -38,18 +38,40 @@ const sources = new Set([
   'src/services/search.service.ts', 'src/services/storefront.service.ts', 'src/services/location.service.ts', 'src/services/order.service.ts', 'src/services/wallet.service.ts',
   'src/services/shipment.service.ts', 'src/services/paymentGateway.service.ts',
   'src/services/digitalProduct.service.ts', 'src/services/appointment.service.ts', 'src/services/event.service.ts',
+  // The developer gift-card reference has richer, hand-reviewed partial
+  // projections. Pin both those projections and every runtime contract that
+  // defines their authentication, idempotency, routing and serialization.
+  'docs/gift-card-public-api-reference.json',
+  'src/controllers/giftCardPublicApi.controller.ts', 'src/routes/giftCardPublicApi.routes.ts', 'src/routes/developers.routes.ts',
+  'src/middleware/developerApiAuth.middleware.ts', 'src/services/giftCardPublicApi.service.ts',
+  'src/services/apiIdempotency.service.ts', 'src/services/giftCardWebhook.service.ts',
 ]);
+const giftCardReference = JSON.parse(read('docs/gift-card-public-api-reference.json'));
 for (const entry of PUBLIC_OPERATIONS) sources.add(`src/controllers/${entry.controller}.controller.ts`);
 // Inventory freshness is checked before trusting even a single operation ID.
 execFileSync(process.execPath, ['scripts/generate-openapi.mjs', '--check'], { cwd: backend, stdio: 'pipe' });
 const inventory = parse(read('docs/windels-platform.openapi.yaml'));
 const byId = new Map();
+const byRoute = new Map();
 for (const [url, methods] of Object.entries(inventory.paths)) {
   for (const [method, op] of Object.entries(methods)) {
-    if (op.operationId) {
-      if (byId.has(op.operationId) && PUBLIC_OPERATIONS.some((entry) => entry.id === op.operationId)) throw new Error(`Ambiguous reviewed operation ID: ${op.operationId}`);
-      byId.set(op.operationId, { url, method, op });
-    }
+    if (!op || typeof op !== 'object' || !op.operationId) continue;
+    if (byId.has(op.operationId) && PUBLIC_OPERATIONS.some((entry) => entry.id === op.operationId)) throw new Error(`Ambiguous reviewed operation ID: ${op.operationId}`);
+    const found = { url, method, op };
+    byId.set(op.operationId, found);
+    byRoute.set(`${method} ${url}`, found);
+  }
+}
+const giftCardOperationIds = new Set();
+for (const [url, methods] of Object.entries(giftCardReference.paths)) {
+  for (const [method, op] of Object.entries(methods)) {
+    if (giftCardOperationIds.has(op.operationId) || PUBLIC_OPERATIONS.some((entry) => entry.id === op.operationId)) throw new Error(`Duplicate reviewed operation ID: ${op.operationId}`);
+    giftCardOperationIds.add(op.operationId);
+    // Public operation IDs are deliberately stable and need not expose the
+    // internal inventory's controller-derived IDs. The route + method is the
+    // authoritative existence check; source fingerprints pin the semantics.
+    const found = byRoute.get(`${method} ${url}`);
+    if (!found) throw new Error(`Reviewed operation no longer exists: ${op.operationId} (${method.toUpperCase()} ${url})`);
   }
 }
 // Pin route files too: the inventory is not a request/response contract.
@@ -165,21 +187,30 @@ for (const entry of PUBLIC_OPERATIONS) {
   };
   (paths[url] ??= {})[method] = publicOp;
 }
+for (const [url, methods] of Object.entries(giftCardReference.paths)) {
+  for (const [method, op] of Object.entries(methods)) {
+    if (paths[url]?.[method]) throw new Error(`Public operation collision at ${method.toUpperCase()} ${url}`);
+    (paths[url] ??= {})[method] = op;
+  }
+}
 const document = {
   openapi: '3.1.0',
   info: { title: 'WMPC API Documentation', version: '1.0.0', description: 'Reviewed marketplace REST v1 reference. Deliberately limited to supported operations listed here; not the complete internal platform inventory. Where Zod validation exists, request schemas are generated from it; other parameters are source-reviewed. Response data schemas are partial source-reviewed projections, not exhaustive validation contracts.' },
   servers: [{ url: '/', description: 'Same-origin API host. For an authorized integration, use the deployment origin assigned to you; paths below include /api/v1.' }],
-  tags: groups.map((name) => ({ name, description: `${name} operations included in this reviewed reference.` })),
+  tags: [...groups.map((name) => ({ name, description: `${name} operations included in this reviewed reference.` })), ...giftCardReference.tags],
   paths,
-  components: { securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT', description: 'Access token from sign-in or refresh. API keys and OAuth application records are not interchangeable with this JWT on these endpoints.' } } },
+  components: { securitySchemes: {
+    bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT', description: 'Access token from sign-in or refresh. API keys and OAuth application records are not interchangeable with this JWT on these endpoints.' },
+    ...giftCardReference.components.securitySchemes,
+  } },
 };
 // No network or file resolution: the published artifact is self-contained.
 await SwaggerParser.validate(structuredClone(document), { resolve: { external: false } });
 const json = JSON.stringify(document, null, 2) + '\n';
 if (check) {
   if (!fs.existsSync(outputFile) || fs.readFileSync(outputFile, 'utf8') !== json) throw new Error('Public API reference is stale. Run api-reference:generate after reviewing sources.');
-  console.log(`PASS: public API reference — ${PUBLIC_OPERATIONS.length} reviewed operations; OpenAPI and examples valid; sources unchanged.`);
+  console.log(`PASS: public API reference — ${PUBLIC_OPERATIONS.length + giftCardOperationIds.size} reviewed operations; OpenAPI and examples valid; sources unchanged.`);
 } else {
   fs.writeFileSync(outputFile, json);
-  console.log(`Wrote public API reference: ${PUBLIC_OPERATIONS.length} operations, ${groups.length} groups. No privileged inventory published.`);
+  console.log(`Wrote public API reference: ${PUBLIC_OPERATIONS.length + giftCardOperationIds.size} operations, ${groups.length + giftCardReference.tags.length} groups. No privileged inventory published.`);
 }
