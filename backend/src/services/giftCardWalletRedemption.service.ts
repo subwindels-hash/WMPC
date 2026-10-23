@@ -132,6 +132,9 @@ export async function redeemGiftCardToWallet(input: { cardId: number; userId: nu
     // Conditional claim — exactly one writer wins. Re-evaluates the full
     // available balance inside the statement; concurrent checkouts,
     // merchant captures or wallet redemptions cannot double-spend.
+    // EvalPlanQual-safety: lock the card row first so the claim's balance
+    // subquery sees prior committed winners (see giftCardPlatform.redeemCard).
+    await prisma.$queryRawUnsafe('SELECT id FROM gift_cards WHERE id = $1 FOR UPDATE', input.cardId);
     const claimed = await prisma.$executeRawUnsafe(
       `UPDATE gift_cards
        SET status = 'REDEEMED', redeemed_at = NOW()

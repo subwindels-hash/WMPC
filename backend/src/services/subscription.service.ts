@@ -10,6 +10,7 @@ import { getSubscriptionQueue } from '../queue/queue.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 import { recordAdminAudit } from './adminAudit.service.js';
 import { appendWalletInvalidation } from './wallet.service.js';
+import { recordListingPrice, normalizeCurrency, getPricingConfig } from './listingPricing.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -204,6 +205,8 @@ export async function createPlan(input: {
   slug: string;
   description?: string;
   price: number;
+  /** Plan currency (ISO 4217); converted to the platform default. */
+  currency?: string;
   billingCycle: BillingCycle;
   features?: string[];
   trialDays?: number;
@@ -226,10 +229,20 @@ export async function createPlan(input: {
       slug: input.slug,
       description: input.description,
       price: input.price,
+      currency: input.currency ? normalizeCurrency(input.currency) : (await getPricingConfig()).defaultCurrency,
       billing_cycle: input.billingCycle,
       features: input.features ? { features: input.features } : undefined,
       trial_days: input.trialDays ?? 0,
     }),
+  }).then(async (plan) => {
+    await recordListingPrice(prisma, {
+      entityType: 'SUBSCRIPTION_PLAN',
+      entityId: plan.id,
+      amount: plan.price,
+      currency: plan.currency,
+      reason: 'plan.created',
+    });
+    return plan;
   });
   });}
 
@@ -237,6 +250,7 @@ export async function updatePlan(planId: number, data: {
   name?: string;
   description?: string;
   price?: number;
+  currency?: string;
   isActive?: boolean;
   features?: string[];
   trialDays?: number;
@@ -246,17 +260,28 @@ export async function updatePlan(planId: number, data: {
   return withTenantContext(getServiceContext('subscription.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.subscriptionPlan.update({
+  const updated = await prisma.subscriptionPlan.update({
     where: { id: planId },
     data: {
       ...(data.name ? { name: data.name } : {}),
       ...(data.description !== undefined ? { description: data.description } : {}),
       ...(data.price !== undefined ? { price: data.price } : {}),
+      ...(data.currency !== undefined ? { currency: normalizeCurrency(data.currency) } : {}),
       ...(data.isActive !== undefined ? { is_active: data.isActive } : {}),
       ...(data.features !== undefined ? { features: { features: data.features } } : {}),
       ...(data.trialDays !== undefined ? { trial_days: data.trialDays } : {}),
     },
   });
+  if (data.price !== undefined || data.currency !== undefined) {
+    await recordListingPrice(prisma, {
+      entityType: 'SUBSCRIPTION_PLAN',
+      entityId: planId,
+      amount: updated.price,
+      currency: updated.currency,
+      reason: 'plan.updated',
+    });
+  }
+  return updated;
   });}
 
 // ---- Subscribe ----

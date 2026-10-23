@@ -988,6 +988,7 @@ erDiagram
         String slug
         String description
         Decimal price
+        String currency
         BillingCycle billing_cycle
         Json features
         Boolean is_active
@@ -1155,6 +1156,7 @@ erDiagram
         String name
         String description
         Decimal price
+        String currency
         Int quantity_total
         Int quantity_sold
         DateTime sales_start
@@ -1950,6 +1952,7 @@ erDiagram
         String slug
         String description
         Decimal bundle_price
+        String currency
         Boolean is_active
         DateTime created_at
         DateTime updated_at
@@ -3978,6 +3981,7 @@ erDiagram
         String code
         String name
         String symbol
+        Int precision_digits
         Boolean is_active
         DateTime created_at
     }
@@ -3987,7 +3991,42 @@ erDiagram
         String to_currency
         Decimal rate
         String source
+        String provider
+        DateTime retrieved_at
         DateTime updated_at
+    }
+    LISTINGPRICE {
+        Int id
+        Int tenant_id
+        String entity_type
+        Int entity_id
+        Decimal original_amount
+        String original_currency
+        Decimal converted_amount
+        String converted_currency
+        String conversion_status
+        Decimal exchange_rate
+        String rate_provider
+        DateTime rate_retrieved_at
+        DateTime converted_at
+        Int precision_digits
+        String rounding
+        Int version
+        Boolean is_current
+        String reason
+        Int changed_by
+        DateTime created_at
+    }
+    FXRATESYNC {
+        Int id
+        String provider
+        String status
+        String base_currency
+        Int rates_updated
+        Json errors
+        String triggered_by
+        DateTime started_at
+        DateTime finished_at
     }
     TAXJURISDICTION {
         Int id

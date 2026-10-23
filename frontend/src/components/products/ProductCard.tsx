@@ -5,7 +5,7 @@ import Image from 'next/image';
 import type { Product } from '@/types/product.types';
 import ProductActions from './ProductActions';
 import { SupplierVerificationBadge } from '@/components/marketplace/SupplierCard';
-import { formatMoney } from '@/components/marketplace/formatMoney';
+import { formatMoney, formatMoneyDisplay } from '@/components/marketplace/formatMoney';
 import styles from '@/components/marketplace/marketplace.module.css';
 
 /** Shared catalog/search/store card. Purchasing still goes through ProductActions. */
@@ -32,7 +32,7 @@ export default function ProductCard({ product, onClick, catalogDetails = true, s
       </div>
       <div className={styles.cardBody}>
         <h3 className={`${styles.cardTitle} line-clamp-2`}>{product.name}</h3>
-        <p className={styles.price}>{formatMoney(price, product.currency)}</p>
+        <p className={styles.price}>{formatMoneyDisplay(price, product.currency)}</p>
         {discounted && <p className="text-[11px] text-neutral-400 line-through">{formatMoney(product.price, product.currency)}</p>}
         <p className="mt-1 text-[11px] text-neutral-500">{serviceListing ? 'Provider confirms service availability' : catalogDetails ? Number(product.stock) > 0 ? `${product.stock.toLocaleString()} available` : 'Currently unavailable' : 'Check listing for availability'}{product.sales_count > 0 ? ` · ${product.sales_count.toLocaleString()} sold` : ''}</p>
         {product.rating_count > 0 && <p className="mt-1 text-[11px] text-neutral-600">★ {product.average_rating} <span className="text-neutral-400">({product.rating_count} reviews)</span></p>}

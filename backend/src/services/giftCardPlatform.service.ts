@@ -46,6 +46,11 @@ export function generateCardCode(prefix = 'WMPC'): string {
   return `${prefix}-${crypto.randomBytes(6).toString('hex').toUpperCase()}`;
 }
 
+/** Unique transaction reference for every successful financial operation. */
+export function generateRedemptionReference(): string {
+  return `WGC-R-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(5).toString('hex').toUpperCase()}`;
+}
+
 export function generateBatchNumber(): string {
   return `B-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
 }
@@ -235,7 +240,7 @@ export async function redeemCard(cardId: number, orderId: number | undefined, us
   type Failure = { reason: string; code: string; message: string };
   type Outcome =
     | { kind: 'failure'; failure: Failure }
-    | { kind: 'success'; redemption: { id: number; status: string } };
+    | { kind: 'success'; redemption: { id: number; status: string; reference: string; balance_after: number } };
 
   // The mutation transaction: validate + conditional claim + redemption. A
   // thrown error here rolls the transaction back, so failure EVIDENCE
@@ -243,6 +248,15 @@ export async function redeemCard(cardId: number, orderId: number | undefined, us
   // see the failure branch below. Success attempts live inside the tx.
   const outcome: Outcome = await withTenantContext(getServiceContext('giftCardPlatform.service'), async (dbtx) => {
   const prisma = dbtx;
+
+  // Serialize claims PER CARD before any balance read: under READ COMMITTED,
+  // the conditional-claim UPDATE's balance subquery re-checks with its original
+  // statement snapshot (EvalPlanQual), which cannot see a concurrent winner's
+  // not-yet-committed redemption row. Locking the card row first forces later
+  // claimants' statements to start after the winner commits, so their balance
+  // snapshot is correct. Without this, two concurrent redemptions could both
+  // pass the claim and overspend.
+  await prisma.$queryRawUnsafe('SELECT id FROM gift_cards WHERE id = $1 FOR UPDATE', cardId);
 
   const card = await prisma.giftCard.findUnique({ where: { id: cardId } });
   if (!card) {
@@ -296,10 +310,10 @@ export async function redeemCard(cardId: number, orderId: number | undefined, us
   }
 
   const remaining = Math.round((bal.balance - amount) * 100) / 100;
-  const redemption = await prisma.giftCardRedemption.create({ data: withTenantId({ card_id: cardId, order_id: orderId, user_id: userId, amount, balance_after: remaining, status: remaining <= 0 ? 'COMPLETED' : 'PARTIAL' }) });
+  const redemption = await prisma.giftCardRedemption.create({ data: withTenantId({ card_id: cardId, order_id: orderId, user_id: userId, amount, balance_after: remaining, status: remaining <= 0 ? 'COMPLETED' : 'PARTIAL', reference: generateRedemptionReference() }) });
   await prisma.giftCardLifecycleEvent.create({ data: withTenantId({ card_id: cardId, event: 'REDEEMED', actor: userId != null ? String(userId) : 'order' }) });
   await recordRedemptionAttempt(prisma, cardId, userId, true);
-  return { kind: 'success', redemption: { id: redemption.id, status: redemption.status } } as Outcome;
+  return { kind: 'success', redemption: { id: redemption.id, status: redemption.status, reference: redemption.reference ?? '', balance_after: remaining } } as Outcome;
   });
 
   if (outcome.kind === 'success') return outcome.redemption;

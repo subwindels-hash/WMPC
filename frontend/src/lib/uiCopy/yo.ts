@@ -382,6 +382,8 @@ Promoted placements from verified WMPC sellers.\tÀwọn ibi tí a polówó lát
 Buy a Gift Card\tRa káàdì ẹ̀bùn
 Redeem a Card\tLo káàdì
 WMPC Gift Card\tKáàdì ẹ̀bùn WMPC
+WMPC gift cards and cards from connected global brands.\tKọọdiẹbùn WMPC àti kọọdiẹbùn àwọn àmì àgbáyé tí a so pọ̀.
+brands\tàwọn àmì
 FLASH SALE\tTÍTÀ KÍÁKÍÁ
 Limited-time prices from flash-sale campaigns\tÀwọn iye tí ó ní àkókò ààlà láti àwọn ìpolongo títà kíákíá
 Trending Now\tÀwọn tó ń gbajúmọ̀ báyìí

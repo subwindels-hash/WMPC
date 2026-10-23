@@ -102,6 +102,11 @@ jest.mock("../src/services/content.service", () => ({
       is_virtual: false,
     },
   ]),
+  listExternalGiftCardBrands: jest.fn(async () => [
+    { id: 1, name: "Amazon", logo_url: null, category: "shopping" },
+    { id: 2, name: "Netflix", logo_url: null, category: "entertainment" },
+    { id: 3, name: "Steam", logo_url: null, category: "gaming" },
+  ]),
 }));
 
 jest.mock("../src/services/account.service", () => ({
@@ -173,6 +178,11 @@ describe("marketplace homepage parity", () => {
     expect(text).toContain("Product pick for you");
     expect(text).toContain("Fashion & Apparel");
     expect(text).toContain("More products to explore");
+    // Gift-card line: WMPC native card + external brand tiles, counted by the
+    // external gift card brands.
+    expect(text).toContain("WMPC Gift Card");
+    expect(text).toContain("3 brands");
+    expect(text).toContain("Amazon");
     // Promotions, events, RFQ, services, vendors, trust
     expect(text).toContain("Go Live. Grow Faster.");
     expect(text).toContain("Upcoming events");
@@ -191,6 +201,39 @@ describe("marketplace homepage parity", () => {
     expect(text).toContain("WINDELS MarketPlace Community (WMPC)");
     expect(text).toContain("Proudly Powered by");
     expect(text).toContain("WINDELS GROUP ®");
+
+    await act(async () => {
+      tree!.unmount();
+    });
+  });
+
+  it("keeps the gift-card line on a straight line directly below More products to explore", async () => {
+    const { HomeScreen } = require("../src/screens/home/HomeScreen");
+    let tree: TestRenderer.ReactTestRenderer | undefined;
+    await act(async () => {
+      tree = TestRenderer.create(
+        <Provider store={store}>
+          <NavigationContainer>
+            <Stack.Navigator screenOptions={{ headerShown: false }}>
+              <Stack.Screen name="Home" component={HomeScreen} />
+            </Stack.Navigator>
+          </NavigationContainer>
+        </Provider>,
+      );
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 60));
+    });
+
+    const text = textsOf(tree!.toJSON()).join(" | ");
+    const moreIdx = text.indexOf("More products to explore");
+    const giftIdx = text.indexOf("WMPC Gift Card");
+    const browsingIdx = text.indexOf(
+      "Customers who viewed items in your browsing history also viewed",
+    );
+    expect(moreIdx).toBeGreaterThan(-1);
+    expect(giftIdx).toBeGreaterThan(moreIdx);
+    expect(browsingIdx).toBeGreaterThan(giftIdx);
 
     await act(async () => {
       tree!.unmount();

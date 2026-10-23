@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import api from '@/lib/api';
 import { useRealtimeRevision } from '@/hooks/useRealtimeRevision';
-import { formatMoney } from '@/components/marketplace/formatMoney';
+import { formatMoney, formatMoneyDisplay } from '@/components/marketplace/formatMoney';
 import Loading from '@/components/ui/Loading';
 import type { Product, ProductCategory } from '@/types/product.types';
 
@@ -45,7 +45,7 @@ function ResultCard({ product, service = false, position, onProductClick }: {
           <span className="text-[10px] font-bold uppercase tracking-wide text-primary-700">{service ? (product.product_type === 'BOOKING' ? 'Bookable service' : 'Professional service') : (product.product_type || 'Marketplace listing')}</span>
           <h3 className="mt-1 line-clamp-2 text-sm font-extrabold text-slate-900">{product.name}</h3>
           <p className="mt-1 line-clamp-3 min-h-12 text-xs leading-5 text-slate-600">{product.description || (service ? 'See the published service details and contact the provider.' : 'View the published listing for full details.')}</p>
-          <div className="mt-3 flex items-center justify-between gap-2"><span className="min-w-0 truncate text-xs text-slate-500">{vendor?.business_name || 'WMPC vendor'}{vendor?.is_verified ? ' · ✓ Verified' : ''}</span><strong className="shrink-0 text-sm text-slate-900">{formatMoney(Number(product.price), product.currency)}</strong></div>
+          <div className="mt-3 flex items-center justify-between gap-2"><span className="min-w-0 truncate text-xs text-slate-500">{vendor?.business_name || 'WMPC vendor'}{vendor?.is_verified ? ' · ✓ Verified' : ''}</span><strong className="shrink-0 text-sm text-slate-900">{formatMoneyDisplay(Number(product.price), product.currency)}</strong></div>
           {Number(product.rating_count) > 0 && <p className="mt-1 text-xs text-amber-800">★ {Number(product.average_rating).toFixed(1)} <span className="text-slate-500">({product.rating_count} reviews)</span></p>}
         </div>
       </Link>

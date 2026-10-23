@@ -584,6 +584,9 @@ export async function capturePayment(input: {
     // so a concurrent first-party redemption cannot be double-spent. The hold
     // guaranteed availability at authorize time; this guarantees the actual
     // deduction is atomic.
+    // EvalPlanQual-safety: lock the card row before the claim so the balance
+    // subquery sees prior committed winners (see giftCardPlatform.redeemCard).
+    await prisma.$queryRawUnsafe('SELECT id FROM gift_cards WHERE id = $1 FOR UPDATE', authorization.gift_card_id);
     const claimed = await prisma.$executeRawUnsafe(
       `UPDATE gift_cards
        SET status = CASE WHEN amount - COALESCE((SELECT COALESCE(SUM(amount),0) FROM gift_card_redemptions WHERE card_id = gift_cards.id AND status IN ('COMPLETED','PARTIAL')),0) - $1 <= 0 THEN 'REDEEMED' ELSE status END,

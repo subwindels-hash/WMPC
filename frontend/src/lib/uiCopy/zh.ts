@@ -383,6 +383,8 @@ Promoted placements from verified WMPC sellers.\t来自认证 WMPC 卖家的推�
 Buy a Gift Card\t购买礼品卡
 Redeem a Card\t兑换礼品卡
 WMPC Gift Card\tWMPC 礼品卡
+WMPC gift cards and cards from connected global brands.\tWMPC 礼品卡与合作全球品牌礼品卡。
+brands\t品牌
 FLASH SALE\t限时抢购
 Limited-time prices from flash-sale campaigns\t限时抢购活动的限时价格
 Trending Now\t正在流行

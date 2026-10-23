@@ -8,7 +8,7 @@ import Card from '@/components/ui/Card';
 import Badge from '@/components/ui/Badge';
 import Loading from '@/components/ui/Loading';
 import Link from 'next/link';
-import { formatMoney } from '@/components/marketplace/formatMoney';
+import { formatMoney, formatMoneyDisplay } from '@/components/marketplace/formatMoney';
 
 const statusVariant = (s: string) => {
   switch (s) {
@@ -64,7 +64,7 @@ export default function OrderList() {
                   <td className="py-2 px-2 text-gray-500">{o.items?.length || 0} item(s)</td>
                   {/* Session 11 — shipping fee is now real (Session 10 zone rates); show the breakdown */}
                   <td className="py-2 px-2 text-right text-gray-500">{formatMoney(o.shipping_fee ?? o.shippingFee ?? 0, o.currency || 'NGN')}</td>
-                  <td className="py-2 px-2 text-right font-medium">{formatMoney(o.total_amount ?? o.totalAmount, o.currency || 'NGN')}</td>
+                  <td className="py-2 px-2 text-right font-medium">{formatMoneyDisplay(o.total_amount ?? o.totalAmount, o.currency || 'NGN')}</td>
                   <td className="py-2 px-2">
                     <Badge variant={statusVariant(o.status) as any}>{o.status}</Badge>
                   </td>

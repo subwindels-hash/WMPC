@@ -23,16 +23,41 @@ export const API_OPERATIONS = Object.entries(document.paths).flatMap(([path, met
 );
 type Endpoint = (typeof API_OPERATIONS)[number];
 
-export function requestExample(op: Endpoint, language: 'curl' | 'JavaScript'): string {
+export function requestExample(op: Endpoint, language: 'curl' | 'JavaScript' | 'Python'): string {
   const url = `https://api.example.invalid${op.path.replace(/\{\w+\}/g, '101')}${op['x-example-query'] ? `?${op['x-example-query']}` : ''}`;
   const body = op.requestBody?.content['application/json'].example;
+  const apiKeyAuth = op.security.some((s) => s && typeof s === 'object' && 'developerApiKey' in (s as object));
+  const authHeader = apiKeyAuth ? 'Bearer wmck_<api-key>' : 'Bearer <access-token>';
+  const idempotent = op.parameters.some((p) => p.name === 'Idempotency-Key');
   if (language === 'curl') {
     const parts = [`curl --request ${op.method} '${url}'`];
-    if (op.security.length) parts.push("  --header 'Authorization: Bearer <access-token>'");
+    if (op.security.length) parts.push(`  --header 'Authorization: ${authHeader}'`);
+    if (idempotent) parts.push("  --header 'Idempotency-Key: <unique-key-per-operation>'");
     if (body !== undefined) parts.push("  --header 'Content-Type: application/json'", `  --data '${JSON.stringify(body).replace(/'/g, "'\\''")}'`);
     return '# Replace the example origin with your authorized deployment.\n' + parts.join(' \\\n');
   }
-  const headers = { ...(op.security.length ? { Authorization: 'Bearer <access-token>' } : {}), ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) };
+  if (language === 'Python') {
+    const lines = [
+      '# Replace the example origin with your authorized deployment.',
+      'import requests',
+      '',
+      `response = requests.request(${JSON.stringify(op.method)}, ${JSON.stringify(url)},`,
+      '    headers={',
+      ...(op.security.length ? [`        "Authorization": "${authHeader}",`] : []),
+      ...(idempotent ? ['        "Idempotency-Key": "<unique-key-per-operation>",'] : []),
+      ...(body !== undefined ? ['        "Content-Type": "application/json",'] : []),
+      '    },',
+      ...(body !== undefined ? [`    json=${JSON.stringify(body).replace(/"([^"]+)":/g, '"$1":')},`] : []),
+      '    timeout=15,',
+      ')',
+      'result = response.json()',
+      'if not response.ok or not result.get("success"):',
+      '    raise RuntimeError(result.get("error", {}).get("message", "Request failed"))',
+      '# Use result["data"] in memory; do not log credentials or personal data.',
+    ];
+    return lines.join('\n');
+  }
+  const headers = { ...(op.security.length ? { Authorization: authHeader } : {}), ...(idempotent ? { 'Idempotency-Key': '<unique-key-per-operation>' } : {}), ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) };
   return `// Replace the example origin with your authorized deployment.\nconst response = await fetch(${JSON.stringify(url)}, {\n  method: '${op.method}',\n  headers: ${JSON.stringify(headers, null, 2).replace(/\n/g, '\n  ')},${body !== undefined ? `\n  body: JSON.stringify(${JSON.stringify(body, null, 2).replace(/\n/g, '\n  ')}),` : ''}\n});\nconst result = await response.json();\nif (!response.ok || !result.success) {\n  throw new Error(result.error?.message ?? 'Request failed');\n}\n// Use result.data in memory; do not log credentials or personal data.`;
 }
 
@@ -54,7 +79,8 @@ function CodeBlock({ label, code }: { label: string; code: string }) {
 const json = (value: unknown) => JSON.stringify(value, null, 2);
 
 function EndpointDetails({ op, searching }: { op: Endpoint; searching: boolean }) {
-  const [language, setLanguage] = useState<'curl' | 'JavaScript'>('curl');
+  const [language, setLanguage] = useState<'curl' | 'JavaScript' | 'Python'>('curl');
+  const apiKeyAuth = op.security.some((s) => s && typeof s === 'object' && 'developerApiKey' in (s as object));
   return <details id={op.operationId} open={searching || undefined} className="min-w-0 rounded-xl border border-slate-300 bg-white">
     <summary className="cursor-pointer rounded-xl p-4 focus-visible:outline-offset-4">
       <span className="mr-3 inline-block rounded bg-slate-900 px-2 py-1 text-xs font-bold text-white">{op.method}</span>
@@ -63,7 +89,7 @@ function EndpointDetails({ op, searching }: { op: Endpoint; searching: boolean }
     </summary>
     <div className="min-w-0 space-y-5 border-t border-slate-200 p-4 sm:p-6">
       <p className="text-sm leading-6">{op.description}</p>
-      <p className="rounded-lg bg-slate-100 p-3 text-sm"><strong>Authentication & permissions: </strong>{op.security.length ? 'Bearer JWT for an active account. Ownership, account role and tenant checks still apply; a token does not grant access to another account’s resources.' : 'No bearer token required. Tenant resolution and global request limits still apply.'}</p>
+      <p className="rounded-lg bg-slate-100 p-3 text-sm"><strong>Authentication & permissions: </strong>{apiKeyAuth ? 'Server-to-server API key (Authorization: Bearer wmck_… or X-API-Key). Scoped, sandbox/production-separated; secrets are shown only at creation or rotation.' : op.security.length ? 'Bearer JWT for an active account. Ownership, account role and tenant checks still apply; a token does not grant access to another account’s resources.' : 'No bearer token required. Tenant resolution and global request limits still apply.'}</p>
       <div><h3 className="font-bold">Parameters</h3>
         <ul className="mt-2 space-y-3 text-sm">{op.parameters.map((param) => <li key={`${param.in}-${param.name}`} className="min-w-0 rounded border border-slate-200 p-3">
           <p><code className="break-all font-bold">{param.name}</code> · {param.in} · {param.required ? 'required' : 'optional'}</p>
@@ -78,22 +104,22 @@ function EndpointDetails({ op, searching }: { op: Endpoint; searching: boolean }
       <section><h3 className="font-bold">Request example</h3>
         <p className="mt-1 text-sm text-slate-600">Copy only: nothing runs here. The example.invalid host is intentionally non-operational. Replace it with your assigned deployment; use test accounts and resources when available.</p>
         <div className="mt-3 flex gap-2" role="group" aria-label={`Example language for ${op.summary}`}>
-          {(['curl', 'JavaScript'] as const).map((lang) => <button type="button" key={lang} aria-pressed={language === lang} onClick={() => setLanguage(lang)} className={`rounded border px-3 py-2 text-sm font-semibold ${language === lang ? 'bg-slate-900 text-white' : 'border-slate-400 bg-white text-slate-900'}`}>{lang}</button>)}
+          {(['curl', 'JavaScript', 'Python'] as const).map((lang) => <button type="button" key={lang} aria-pressed={language === lang} onClick={() => setLanguage(lang)} className={`rounded border px-3 py-2 text-sm font-semibold ${language === lang ? 'bg-slate-900 text-white' : 'border-slate-400 bg-white text-slate-900'}`}>{lang}</button>)}
         </div>
         {/* Remount so global translation observers do not retain the previous example’s accessibility labels. */}
         <CodeBlock key={language} label={`${op.summary} ${language} example`} code={requestExample(op, language)} />
       </section>
-      <section><h3 className="font-bold">200 · Success</h3>
+      <section><h3 className="font-bold">{Object.keys(op.responses).find((status) => status.startsWith('2')) ?? '200'} · Success</h3>
         <p className="mt-1 text-sm text-slate-600">Response schemas show selected, source-reviewed fields only; additional fields may be returned. They are not exhaustive runtime response validators. All examples are synthetic.</p>
-        <CodeBlock label={`${op.summary} response example`} code={json(op.responses['200'].content['application/json'].example)} />
-        <details><summary className="cursor-pointer py-2 text-sm font-semibold">Success response schema</summary><CodeBlock label={`${op.summary} response schema`} code={json(op.responses['200'].content['application/json'].schema)} /></details>
+        <CodeBlock label={`${op.summary} response example`} code={json((op.responses[Object.keys(op.responses).find((status) => status.startsWith('2')) ?? '200']).content['application/json'].example)} />
+        <details><summary className="cursor-pointer py-2 text-sm font-semibold">Success response schema</summary><CodeBlock label={`${op.summary} response schema`} code={json((op.responses[Object.keys(op.responses).find((status) => status.startsWith('2')) ?? '200']).content['application/json'].schema)} /></details>
       </section>
       <section><h3 className="font-bold">Errors</h3>
         <p className="mt-1 text-sm text-slate-600">Errors can also come from tenant resolution and global middleware. Message text may vary; handle HTTP status and error code rather than matching messages.</p>
-        <dl className="mt-2 space-y-2 text-sm">{Object.entries(op.responses).filter(([status]) => status !== '200').map(([status, response]) => <div key={status}><dt className="inline font-mono font-bold">{status}</dt><dd className="ml-2 inline">{response.description}</dd></div>)}</dl>
+        <dl className="mt-2 space-y-2 text-sm">{Object.entries(op.responses).filter(([status]) => !status.startsWith('2')).map(([status, response]) => <div key={status}><dt className="inline font-mono font-bold">{status}</dt><dd className="ml-2 inline">{response.description}</dd></div>)}</dl>
         <details><summary className="cursor-pointer py-2 text-sm font-semibold">Error schema and example</summary>
-          <CodeBlock label={`${op.summary} error schema`} code={json((op.responses['400'] ?? op.responses['403']).content['application/json'].schema)} />
-          <CodeBlock label={`${op.summary} error example`} code={json((op.responses['400'] ?? op.responses['403']).content['application/json'].example)} />
+          <CodeBlock label={`${op.summary} error schema`} code={json((op.responses['400'] ?? op.responses['403'] ?? op.responses[Object.keys(op.responses).find((status) => !status.startsWith('2')) ?? '400']).content['application/json'].schema)} />
+          <CodeBlock label={`${op.summary} error example`} code={json((op.responses['400'] ?? op.responses['403'] ?? op.responses[Object.keys(op.responses).find((status) => !status.startsWith('2')) ?? '400']).content['application/json'].example)} />
         </details>
       </section>
       <section className="space-y-2 text-sm"><h3 className="font-bold">Pagination, limits & behavior</h3><p>{op['x-notes']}</p><p>{op['x-rate-limit']}</p></section>

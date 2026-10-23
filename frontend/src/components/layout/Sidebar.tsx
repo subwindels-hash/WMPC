@@ -23,6 +23,7 @@ const navItemsByRole: Record<string, NavItem[]> = {
     { label: 'Gift Cards', href: '/dashboard/super-admin/gift-cards', icon: '🎁' },
     { label: 'Gift Card Network', href: '/dashboard/admin/gift-card-network', icon: '🌐' },
     { label: 'Gift Card Trading', href: '/dashboard/super-admin/gift-card-trading', icon: '💳' },
+    { label: 'Gift Card API', href: '/dashboard/super-admin/gift-card-api', icon: '🔌' },
     { label: 'Plans', href: '/dashboard/admin/plans', icon: '💳' },
     { label: 'Subscriptions', href: '/dashboard/admin/subscriptions', icon: '⭐' },
     { label: 'Newsletter Builder', href: '/dashboard/admin/newsletters', icon: '✉️' },

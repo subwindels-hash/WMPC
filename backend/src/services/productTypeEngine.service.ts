@@ -6,6 +6,7 @@ import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
 import { scheduleVisualIndex } from './imageSearch.service.js';
 import { appendRealtimeEvent } from './realtimeEvent.service.js';
+import { recordListingPrice, normalizeCurrency, getPricingConfig } from './listingPricing.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -165,7 +166,8 @@ export const WORKFLOW_FIELDS: Record<string, WorkflowField[]> = {
   PHYSICAL: [
     { key: 'name', label: 'Product title', kind: 'text', required: true, group: 'core' },
     { key: 'description', label: 'Description', kind: 'textarea', required: true, group: 'core' },
-    { key: 'price', label: 'Price (NGN)', kind: 'number', required: true, group: 'core' },
+    { key: 'price', label: 'Price', kind: 'number', required: true, group: 'core' },
+    { key: 'currency', label: 'Currency', kind: 'select', required: false, group: 'core', options: ['NGN', 'USD', 'GBP', 'EUR', 'GHS', 'KES', 'ZAR', 'CAD', 'AUD', 'CHF', 'INR', 'AED'], help: 'The currency you price in. The WMPC default-currency equivalent is calculated automatically.' },
     { key: 'images', label: 'Product images (URLs)', kind: 'list', required: false, group: 'core' },
     { key: 'stock', label: 'Stock quantity', kind: 'number', required: true, group: 'type', help: 'Inventory on hand. Oversell is blocked at checkout.' },
     { key: 'sku', label: 'SKU / reference', kind: 'text', required: false, group: 'type' },
@@ -176,7 +178,8 @@ export const WORKFLOW_FIELDS: Record<string, WorkflowField[]> = {
   DIGITAL: [
     { key: 'name', label: 'Product title', kind: 'text', required: true, group: 'core' },
     { key: 'description', label: 'Description', kind: 'textarea', required: true, group: 'core' },
-    { key: 'price', label: 'Price (NGN)', kind: 'number', required: true, group: 'core' },
+    { key: 'price', label: 'Price', kind: 'number', required: true, group: 'core' },
+    { key: 'currency', label: 'Currency', kind: 'select', required: false, group: 'core', options: ['NGN', 'USD', 'GBP', 'EUR', 'GHS', 'KES', 'ZAR', 'CAD', 'AUD', 'CHF', 'INR', 'AED'], help: 'The currency you price in. The WMPC default-currency equivalent is calculated automatically.' },
     { key: 'images', label: 'Preview images (URLs)', kind: 'list', required: false, group: 'core' },
     { key: 'assets', label: 'Digital files (JSON: [{name,fileUrl,fileSizeBytes,contentType}])', kind: 'json', required: true, group: 'type', help: 'At least one valid digital asset is required (spec §27).' },
     { key: 'licenseEnabled', label: 'License keys enabled', kind: 'boolean', required: false, group: 'type' },
@@ -187,7 +190,8 @@ export const WORKFLOW_FIELDS: Record<string, WorkflowField[]> = {
   EVENT_TICKET: [
     { key: 'name', label: 'Product title', kind: 'text', required: true, group: 'core' },
     { key: 'description', label: 'Description', kind: 'textarea', required: true, group: 'core' },
-    { key: 'price', label: 'Price (NGN)', kind: 'number', required: true, group: 'core' },
+    { key: 'price', label: 'Price', kind: 'number', required: true, group: 'core' },
+    { key: 'currency', label: 'Currency', kind: 'select', required: false, group: 'core', options: ['NGN', 'USD', 'GBP', 'EUR', 'GHS', 'KES', 'ZAR', 'CAD', 'AUD', 'CHF', 'INR', 'AED'], help: 'The currency you price in. The WMPC default-currency equivalent is calculated automatically.' },
     { key: 'images', label: 'Event images (URLs)', kind: 'list', required: false, group: 'core' },
     { key: 'eventId', label: 'Event ID (from your Events)', kind: 'number', required: true, group: 'type', help: 'Link this ticket product to one of your published events.' },
     { key: 'ticketTypeId', label: 'Ticket type ID (optional — defaults to the first type)', kind: 'number', required: false, group: 'type' },
@@ -195,7 +199,8 @@ export const WORKFLOW_FIELDS: Record<string, WorkflowField[]> = {
   SUBSCRIPTION: [
     { key: 'name', label: 'Product title', kind: 'text', required: true, group: 'core' },
     { key: 'description', label: 'Description', kind: 'textarea', required: true, group: 'core' },
-    { key: 'price', label: 'Recurring price (NGN)', kind: 'number', required: true, group: 'core' },
+    { key: 'price', label: 'Recurring price', kind: 'number', required: true, group: 'core' },
+    { key: 'currency', label: 'Currency', kind: 'select', required: false, group: 'core', options: ['NGN', 'USD', 'GBP', 'EUR', 'GHS', 'KES', 'ZAR', 'CAD', 'AUD', 'CHF', 'INR', 'AED'], help: 'The currency you price in. The WMPC default-currency equivalent is calculated automatically.' },
     { key: 'images', label: 'Images (URLs)', kind: 'list', required: false, group: 'core' },
     { key: 'billingCycle', label: 'Billing interval', kind: 'select', options: ['WEEKLY', 'MONTHLY', 'QUARTERLY', 'ANNUAL'], required: true, group: 'type' },
     { key: 'trialDays', label: 'Trial days', kind: 'number', required: false, group: 'type' },
@@ -205,7 +210,8 @@ export const WORKFLOW_FIELDS: Record<string, WorkflowField[]> = {
     { key: 'serviceCategory', label: 'Service category', kind: 'select', options: [...SERVICE_CATEGORY_SLUGS], required: true, group: 'core', help: 'Choose the category that best matches the service you provide.' },
     { key: 'name', label: 'Service title', kind: 'text', required: true, group: 'core' },
     { key: 'description', label: 'Service description', kind: 'textarea', required: true, group: 'core' },
-    { key: 'price', label: 'Price (NGN)', kind: 'number', required: true, group: 'core' },
+    { key: 'price', label: 'Price', kind: 'number', required: true, group: 'core' },
+    { key: 'currency', label: 'Currency', kind: 'select', required: false, group: 'core', options: ['NGN', 'USD', 'GBP', 'EUR', 'GHS', 'KES', 'ZAR', 'CAD', 'AUD', 'CHF', 'INR', 'AED'], help: 'The currency you price in. The WMPC default-currency equivalent is calculated automatically.' },
     { key: 'images', label: 'Images (URLs)', kind: 'list', required: false, group: 'core' },
     { key: 'durationMinutes', label: 'Duration (minutes)', kind: 'number', required: false, group: 'type' },
     { key: 'intakeForm', label: 'Intake form (JSON questions)', kind: 'json', required: false, group: 'type' },
@@ -214,7 +220,8 @@ export const WORKFLOW_FIELDS: Record<string, WorkflowField[]> = {
   COURSE: [
     { key: 'name', label: 'Course title', kind: 'text', required: true, group: 'core' },
     { key: 'description', label: 'Description', kind: 'textarea', required: true, group: 'core' },
-    { key: 'price', label: 'Price (NGN)', kind: 'number', required: true, group: 'core' },
+    { key: 'price', label: 'Price', kind: 'number', required: true, group: 'core' },
+    { key: 'currency', label: 'Currency', kind: 'select', required: false, group: 'core', options: ['NGN', 'USD', 'GBP', 'EUR', 'GHS', 'KES', 'ZAR', 'CAD', 'AUD', 'CHF', 'INR', 'AED'], help: 'The currency you price in. The WMPC default-currency equivalent is calculated automatically.' },
     { key: 'images', label: 'Cover image (URL)', kind: 'text', required: false, group: 'core' },
     { key: 'lessons', label: 'Lessons (JSON [{title,videoUrl,durationMin}])', kind: 'json', required: true, group: 'type', help: 'At least one lesson is required.' },
     { key: 'certificateEnabled', label: 'Certificate enabled', kind: 'boolean', required: false, group: 'type' },
@@ -223,7 +230,8 @@ export const WORKFLOW_FIELDS: Record<string, WorkflowField[]> = {
     { key: 'serviceCategory', label: 'Service category', kind: 'select', options: [...SERVICE_CATEGORY_SLUGS], required: true, group: 'core', help: 'Choose the category that best matches the appointment service you provide.' },
     { key: 'name', label: 'Booking title', kind: 'text', required: true, group: 'core' },
     { key: 'description', label: 'Description', kind: 'textarea', required: true, group: 'core' },
-    { key: 'price', label: 'Price (NGN)', kind: 'number', required: true, group: 'core' },
+    { key: 'price', label: 'Price', kind: 'number', required: true, group: 'core' },
+    { key: 'currency', label: 'Currency', kind: 'select', required: false, group: 'core', options: ['NGN', 'USD', 'GBP', 'EUR', 'GHS', 'KES', 'ZAR', 'CAD', 'AUD', 'CHF', 'INR', 'AED'], help: 'The currency you price in. The WMPC default-currency equivalent is calculated automatically.' },
     { key: 'images', label: 'Images (URLs)', kind: 'list', required: false, group: 'core' },
     { key: 'workingDays', label: 'Working days (JSON [1,2,3,4,5] Mon=1)', kind: 'json', required: true, group: 'type' },
     { key: 'slots', label: 'Time slots (JSON ["09:00","10:00"])', kind: 'json', required: true, group: 'type' },
@@ -234,14 +242,16 @@ export const WORKFLOW_FIELDS: Record<string, WorkflowField[]> = {
   BUNDLE: [
     { key: 'name', label: 'Bundle title', kind: 'text', required: true, group: 'core' },
     { key: 'description', label: 'Description', kind: 'textarea', required: true, group: 'core' },
-    { key: 'bundlePrice', label: 'Bundle price (NGN)', kind: 'number', required: true, group: 'core' },
+    { key: 'bundlePrice', label: 'Bundle price', kind: 'number', required: true, group: 'core' },
+    { key: 'currency', label: 'Currency', kind: 'select', required: false, group: 'core', options: ['NGN', 'USD', 'GBP', 'EUR', 'GHS', 'KES', 'ZAR', 'CAD', 'AUD', 'CHF', 'INR', 'AED'], help: 'The currency you price in. The WMPC default-currency equivalent is calculated automatically.' },
     { key: 'images', label: 'Images (URLs)', kind: 'list', required: false, group: 'core' },
     { key: 'items', label: 'Bundle items (JSON [{productId,quantity}])', kind: 'json', required: true, group: 'type', help: 'At least 2 of your existing ACTIVE products (not bundles themselves).' },
   ],
   MEMBERSHIP: [
     { key: 'name', label: 'Membership title', kind: 'text', required: true, group: 'core' },
     { key: 'description', label: 'Description', kind: 'textarea', required: true, group: 'core' },
-    { key: 'price', label: 'Recurring price (NGN)', kind: 'number', required: true, group: 'core' },
+    { key: 'price', label: 'Recurring price', kind: 'number', required: true, group: 'core' },
+    { key: 'currency', label: 'Currency', kind: 'select', required: false, group: 'core', options: ['NGN', 'USD', 'GBP', 'EUR', 'GHS', 'KES', 'ZAR', 'CAD', 'AUD', 'CHF', 'INR', 'AED'], help: 'The currency you price in. The WMPC default-currency equivalent is calculated automatically.' },
     { key: 'images', label: 'Images (URLs)', kind: 'list', required: false, group: 'core' },
     { key: 'tierName', label: 'Tier name (e.g. Gold)', kind: 'text', required: true, group: 'type' },
     { key: 'benefits', label: 'Benefits (one per line)', kind: 'list', required: false, group: 'type' },
@@ -250,7 +260,8 @@ export const WORKFLOW_FIELDS: Record<string, WorkflowField[]> = {
   STREAM: [
     { key: 'name', label: 'Stream title', kind: 'text', required: true, group: 'core' },
     { key: 'description', label: 'Description', kind: 'textarea', required: true, group: 'core' },
-    { key: 'price', label: 'Price (NGN)', kind: 'number', required: true, group: 'core' },
+    { key: 'price', label: 'Price', kind: 'number', required: true, group: 'core' },
+    { key: 'currency', label: 'Currency', kind: 'select', required: false, group: 'core', options: ['NGN', 'USD', 'GBP', 'EUR', 'GHS', 'KES', 'ZAR', 'CAD', 'AUD', 'CHF', 'INR', 'AED'], help: 'The currency you price in. The WMPC default-currency equivalent is calculated automatically.' },
     { key: 'images', label: 'Poster image (URL)', kind: 'text', required: false, group: 'core' },
     { key: 'streamType', label: 'Stream type', kind: 'select', options: ['VOD', 'LIVE'], required: true, group: 'type' },
     { key: 'mediaUrl', label: 'Media URL (VOD — required)', kind: 'text', required: false, group: 'type' },
@@ -261,16 +272,18 @@ export const WORKFLOW_FIELDS: Record<string, WorkflowField[]> = {
   INSTALLMENT: [
     { key: 'name', label: 'Product title', kind: 'text', required: true, group: 'core' },
     { key: 'description', label: 'Description', kind: 'textarea', required: true, group: 'core' },
-    { key: 'totalPrice', label: 'Total price (NGN)', kind: 'number', required: true, group: 'core' },
+    { key: 'totalPrice', label: 'Total price', kind: 'number', required: true, group: 'core' },
+    { key: 'currency', label: 'Currency', kind: 'select', required: false, group: 'core', options: ['NGN', 'USD', 'GBP', 'EUR', 'GHS', 'KES', 'ZAR', 'CAD', 'AUD', 'CHF', 'INR', 'AED'], help: 'The currency you price in. The WMPC default-currency equivalent is calculated automatically.' },
     { key: 'images', label: 'Images (URLs)', kind: 'list', required: false, group: 'core' },
-    { key: 'depositAmount', label: 'Initial deposit (NGN)', kind: 'number', required: true, group: 'type' },
+    { key: 'depositAmount', label: 'Initial deposit', kind: 'number', required: true, group: 'type' },
     { key: 'installments', label: 'Number of installments', kind: 'number', required: true, group: 'type' },
     { key: 'intervalDays', label: 'Interval between payments (days)', kind: 'number', required: true, group: 'type' },
   ],
   COMMUNITY: [
     { key: 'name', label: 'Community title', kind: 'text', required: true, group: 'core' },
     { key: 'description', label: 'Description', kind: 'textarea', required: true, group: 'core' },
-    { key: 'price', label: 'Membership price (NGN)', kind: 'number', required: true, group: 'core' },
+    { key: 'price', label: 'Membership price', kind: 'number', required: true, group: 'core' },
+    { key: 'currency', label: 'Currency', kind: 'select', required: false, group: 'core', options: ['NGN', 'USD', 'GBP', 'EUR', 'GHS', 'KES', 'ZAR', 'CAD', 'AUD', 'CHF', 'INR', 'AED'], help: 'The currency you price in. The WMPC default-currency equivalent is calculated automatically.' },
     { key: 'images', label: 'Images (URLs)', kind: 'list', required: false, group: 'core' },
     { key: 'accessType', label: 'Access type', kind: 'select', options: ['PAID', 'FREE', 'INVITE'], required: true, group: 'type' },
     { key: 'billingCycle', label: 'Billing interval (for PAID)', kind: 'select', options: ['MONTHLY', 'ANNUAL'], required: false, group: 'type' },
@@ -278,7 +291,8 @@ export const WORKFLOW_FIELDS: Record<string, WorkflowField[]> = {
   ANIMAL: [
     { key: 'name', label: 'Listing title', kind: 'text', required: true, group: 'core' },
     { key: 'description', label: 'Description', kind: 'textarea', required: true, group: 'core' },
-    { key: 'price', label: 'Price (NGN)', kind: 'number', required: true, group: 'core' },
+    { key: 'price', label: 'Price', kind: 'number', required: true, group: 'core' },
+    { key: 'currency', label: 'Currency', kind: 'select', required: false, group: 'core', options: ['NGN', 'USD', 'GBP', 'EUR', 'GHS', 'KES', 'ZAR', 'CAD', 'AUD', 'CHF', 'INR', 'AED'], help: 'The currency you price in. The WMPC default-currency equivalent is calculated automatically.' },
     { key: 'images', label: 'Images (URLs)', kind: 'list', required: false, group: 'core' },
     { key: 'animalCategory', label: 'Animal category', kind: 'select', options: ['LIVESTOCK', 'POULTRY', 'BIRDS', 'FISH_AQUACULTURE', 'RABBITS', 'GOATS', 'SHEEP', 'CATTLE', 'OTHER'], required: true, group: 'type' },
     { key: 'species', label: 'Species', kind: 'text', required: true, group: 'type' },
@@ -299,6 +313,8 @@ export interface TypedProductInput {
   name?: string;
   description?: string;
   price?: number;
+  /** Seller's pricing currency (ISO 4217). Server-side converted to the platform default. */
+  currency?: string;
   serviceCategory?: string;
   images?: string[];
   videos?: string[];
@@ -359,6 +375,9 @@ export function validateTypedProduct(type: string, input: TypedProductInput): { 
   if (!input.description || String(input.description).trim().length < 5) err('description: required (min 5 characters)');
   const priceKey = type === 'INSTALLMENT' ? input.totalPrice : type === 'BUNDLE' ? input.bundlePrice : input.price;
   if (!Number.isFinite(priceKey) || Number(priceKey) <= 0) err('price: a positive price is required');
+  if (input.currency !== undefined && !/^[A-Za-z]{3}$/.test(String(input.currency).trim())) {
+    err('currency: must be a 3-letter ISO currency code (e.g. NGN, USD, GBP)');
+  }
 
   switch (type) {
     case 'PHYSICAL': {
@@ -384,7 +403,8 @@ export function validateTypedProduct(type: string, input: TypedProductInput): { 
       break;
     }
     case 'SERVICE': {
-      if (!SERVICE_CATEGORY_SLUGS.includes(input.serviceCategory as typeof SERVICE_CATEGORY_SLUGS[number])) err('serviceCategory: choose a valid service category');
+      if (input.serviceCategory === undefined || input.serviceCategory === null || input.serviceCategory === '') err('serviceCategory: required — choose a service category');
+      else if (!SERVICE_CATEGORY_SLUGS.includes(input.serviceCategory as typeof SERVICE_CATEGORY_SLUGS[number])) err('serviceCategory: choose a valid service category');
       if (input.durationMinutes !== undefined && (!Number.isInteger(input.durationMinutes) || Number(input.durationMinutes) < 1)) err('durationMinutes: positive integer or omit');
       break;
     }
@@ -395,7 +415,8 @@ export function validateTypedProduct(type: string, input: TypedProductInput): { 
       break;
     }
     case 'BOOKING': {
-      if (!SERVICE_CATEGORY_SLUGS.includes(input.serviceCategory as typeof SERVICE_CATEGORY_SLUGS[number])) err('serviceCategory: choose a valid service category');
+      if (input.serviceCategory === undefined || input.serviceCategory === null || input.serviceCategory === '') err('serviceCategory: required — choose a service category');
+      else if (!SERVICE_CATEGORY_SLUGS.includes(input.serviceCategory as typeof SERVICE_CATEGORY_SLUGS[number])) err('serviceCategory: choose a valid service category');
       const days = Array.isArray(input.workingDays) ? input.workingDays : [];
       const slots = Array.isArray(input.slots) ? input.slots : [];
       if (days.length === 0) err('workingDays: availability configuration required (spec §27)');
@@ -624,7 +645,9 @@ export async function createTypedProduct(
         slug,
         description: input.description ?? null,
         price: type === 'INSTALLMENT' ? Number(input.totalPrice) : type === 'BUNDLE' ? Number(input.bundlePrice) : Number(input.price),
-        currency: 'NGN',
+        // Seller's own currency (validated); converted to the platform
+        // default below. Never force pricing in the default currency.
+        currency: input.currency ? normalizeCurrency(input.currency) : (await getPricingConfig()).defaultCurrency,
         product_type: type as ProductType,
         ...(type === 'SERVICE' || type === 'BOOKING'
           ? { tags: [`service-category:${input.serviceCategory}`] }
@@ -642,6 +665,17 @@ export async function createTypedProduct(
       eventType: 'product.created', entityType: 'product', entityId: product.id,
       userIds: [vendorId], roles: ['ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'], publicAudience: product.status === 'ACTIVE',
       payload: { version: product.updated_at.toISOString() },
+    });
+    // Multi-currency: record the platform-default equivalent with full rate
+    // provenance in the SAME transaction (unavailable rates are recorded as
+    // UNAVAILABLE — never fabricated).
+    await recordListingPrice(prisma, {
+      entityType: 'PRODUCT',
+      entityId: product.id,
+      amount: product.price,
+      currency: product.currency,
+      actorId: vendorId,
+      reason: `product-type:${type}`,
     });
     let responseProduct = product;
 

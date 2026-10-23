@@ -17,11 +17,11 @@ const FINAL_TABLES = [
   'webhook_inbound_events',
 ];
 
-// 19 tables intentionally have no tenant_id: they are platform-global
+// 20 tables intentionally have no tenant_id: they are platform-global
 // catalogs owned by the WMPC platform itself, not by any tenant.
 const PLATFORM_GLOBAL_TABLES = [
   'certificate_entries', 'cities', 'countries', 'currencies', 'currency_rules',
-  'encryption_keys', 'feature_flags', 'feature_rollouts', 'fx_rates',
+  'encryption_keys', 'feature_flags', 'feature_rollouts', 'fx_rate_syncs', 'fx_rates',
   'permissions', 'platform_features', 'platform_feature_audits',
   'platform_feature_states', 'platform_settings', 'roles', 'rotation_policies',
   'secret_entries', 'states', 'tenants',
@@ -42,7 +42,7 @@ describe('webhooks/integrations + final unbound tables finish module', () => {
     }
   });
 
-  it('the 19 platform-global tables are the ONLY tables without tenant_id', () => {
+  it('the 20 platform-global tables are the ONLY tables without tenant_id', () => {
     const schema = fs.readFileSync(path.join(backendRoot, 'prisma/schema.prisma'), 'utf8');
     const modelPattern = /^model\s+(\w+)\s*\{([\s\S]*?)^\}/gm;
     const noTenant: string[] = [];

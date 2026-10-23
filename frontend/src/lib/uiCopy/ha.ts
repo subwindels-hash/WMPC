@@ -382,6 +382,8 @@ Promoted placements from verified WMPC sellers.\tWuraren talla daga dillalan WMP
 Buy a Gift Card\tSayi katin kyauta
 Redeem a Card\tCika kati
 WMPC Gift Card\tKatin kyauta na WMPC
+WMPC gift cards and cards from connected global brands.\tKatunan hadiya na WMPC da katunan alamomin duniya masu haɗi.
+brands\talamomi
 FLASH SALE\tSAYARWA CIKIN SAURI
 Limited-time prices from flash-sale campaigns\tFarashin lokaci mai iyaka daga kamfen ɗin sayarwa cikin sauri
 Trending Now\tAbin da ke shahara yanzu

@@ -3879,6 +3879,7 @@ type Currency {
   code: String!
   name: String!
   symbol: String!
+  precision_digits: Int!
   is_active: Boolean!
   created_at: DateTime!
 }
@@ -5173,6 +5174,7 @@ type EventTicket {
   name: String!
   description: String
   price: Decimal!
+  currency: String!
   quantity_total: Int!
   quantity_sold: Int!
   sales_start: DateTime
@@ -6045,7 +6047,23 @@ type FxRate {
   to_currency: String!
   rate: Decimal!
   source: String!
+  provider: String
+  retrieved_at: DateTime
   updated_at: DateTime!
+}
+"""Prisma model `FxRateSync` — see prisma/schema.prisma for constraints.
+Maps to table `fx_rate_syncs`.
+"""
+type FxRateSync {
+  id: Int!
+  provider: String!
+  status: String!
+  base_currency: String!
+  rates_updated: Int!
+  errors: JSON!
+  triggered_by: String
+  started_at: DateTime!
+  finished_at: DateTime!
 }
 """Prisma model `GeoBillingRule` — see prisma/schema.prisma for constraints.
 Maps to table `geo_billing_rules`.
@@ -7248,6 +7266,31 @@ type LicenseKey {
   created_at: DateTime!
   digital_product: DigitalProduct!
   owner: User
+}
+"""Prisma model `ListingPrice` — see prisma/schema.prisma for constraints.
+Maps to table `listing_prices`.
+"""
+type ListingPrice {
+  id: Int!
+  tenant_id: Int
+  entity_type: String!
+  entity_id: Int!
+  original_amount: Decimal!
+  original_currency: String!
+  converted_amount: Decimal
+  converted_currency: String!
+  conversion_status: String!
+  exchange_rate: Decimal
+  rate_provider: String
+  rate_retrieved_at: DateTime
+  converted_at: DateTime!
+  precision_digits: Int!
+  rounding: String!
+  version: Int!
+  is_current: Boolean!
+  reason: String
+  changed_by: Int
+  created_at: DateTime!
 }
 """Prisma model `LiveStream` — see prisma/schema.prisma for constraints.
 Maps to table `live_streams`.
@@ -9058,6 +9101,7 @@ type ProductBundle {
   slug: String!
   description: String
   bundle_price: Decimal!
+  currency: String!
   is_active: Boolean!
   created_at: DateTime!
   updated_at: DateTime!
@@ -11296,6 +11340,7 @@ type SubscriptionPlan {
   slug: String!
   description: String
   price: Decimal!
+  currency: String!
   billing_cycle: BillingCycle!
   features: JSON
   is_active: Boolean!
@@ -13372,10 +13417,22 @@ type Query {
   customer360_myTickets: JSON
   """GET /api/v1/crm/support-tickets/queue · operationId `customer360_supportQueue` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   customer360_supportQueue: JSON
+  """GET /api/v1/currency/audit · operationId `currency_auditLog` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  currency_auditLog: JSON
+  """GET /api/v1/currency/config · operationId `currency_getConfig` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  currency_getConfig: JSON
   """GET /api/v1/currency/convert · operationId `currency_convert` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   currency_convert: JSON
+  """GET /api/v1/currency/listing-currencies · operationId `currency_listingCurrencies` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  currency_listingCurrencies: JSON
+  """GET /api/v1/currency/listing-price/{entityType}/{entityId} · operationId `currency_listingPrice` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  currency_listingPrice(entityType: String!, entityId: String!): JSON
+  """GET /api/v1/currency/provider-credential · operationId `currency_getProviderCredential` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  currency_getProviderCredential: JSON
   """GET /api/v1/currency/rates · operationId `currency_rates` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   currency_rates: JSON
+  """GET /api/v1/currency/sync · operationId `currency_getSyncStatus` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  currency_getSyncStatus: JSON
   """GET /api/v1/customer-care/agents · operationId `customerCareWorkforce_listProfiles` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   customerCareWorkforce_listProfiles: JSON
   """GET /api/v1/customer-care/analytics · operationId `customerCareWorkforce_listAnalytics` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -15053,6 +15110,24 @@ type Mutation {
   customer360_updateTicket(id: String!, input: JSON!): JSON
   """POST /api/v1/crm/support-tickets/{id}/escalate · operationId `customer360_escalateTicket` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   customer360_escalateTicket(id: String!, input: JSON!): JSON
+  """PUT /api/v1/currency/config · operationId `currency_putConfig` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  currency_putConfig(input: JSON!): JSON
+  """POST /api/v1/currency/config/default-currency/confirm · operationId `currency_defaultCurrencyConfirm` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  currency_defaultCurrencyConfirm(input: JSON!): JSON
+  """POST /api/v1/currency/config/default-currency/preview · operationId `currency_defaultCurrencyPreview` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  currency_defaultCurrencyPreview(input: JSON!): JSON
+  """POST /api/v1/currency/listing-prices · operationId `currency_listingPricesBatch` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  currency_listingPricesBatch(input: JSON!): JSON
+  """PUT /api/v1/currency/provider-credential · operationId `currency_putProviderCredential` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  currency_putProviderCredential(input: JSON!): JSON
+  """POST /api/v1/currency/quote · operationId `currency_quote` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  currency_quote(input: JSON!): JSON
+  """PUT /api/v1/currency/rates/manual · operationId `currency_putManualRate` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  currency_putManualRate(input: JSON!): JSON
+  """POST /api/v1/currency/sync · operationId `currency_triggerSync` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  currency_triggerSync(input: JSON!): JSON
+  """POST /api/v1/currency/test-conversion · operationId `currency_adminTestConversion` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  currency_adminTestConversion(input: JSON!): JSON
   """POST /api/v1/customer-care/analytics · operationId `customerCareWorkforce_upsertAnalytics` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   customerCareWorkforce_upsertAnalytics(input: JSON!): JSON
   """POST /api/v1/customer-care/conversations · operationId `customerCareWorkforce_createConversation` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""

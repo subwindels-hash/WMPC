@@ -74,7 +74,9 @@ async function seedUsers() {
 async function cleanup() {
   const ids = `(${VENDOR}, ${OTHER_TENANT_VENDOR})`;
   await raw(`DELETE FROM appointments WHERE vendor_id IN ${ids} OR customer_id IN (${CUSTOMER}, ${OTHER_CUSTOMER})`);
-  await raw(`DELETE FROM realtime_events WHERE aggregate_id IN (SELECT id::text FROM products WHERE vendor_id IN ${ids}) OR aggregate_id IN (SELECT id::text FROM appointments WHERE vendor_id IN ${ids})`);
+  // realtime_events is keyed by entity_type/entity_id (there is no aggregate_id
+  // column — the old cleanup SQL threw 42703 and aborted the whole suite).
+  await raw(`DELETE FROM realtime_events WHERE entity_id IN (SELECT id FROM products WHERE vendor_id IN ${ids}) OR entity_id IN (SELECT id FROM appointments WHERE vendor_id IN ${ids})`);
   await raw(`DELETE FROM service_products WHERE product_id IN (SELECT id FROM products WHERE vendor_id IN ${ids})`);
   await raw(`DELETE FROM booking_products WHERE product_id IN (SELECT id FROM products WHERE vendor_id IN ${ids})`);
   await raw(`DELETE FROM products WHERE vendor_id IN ${ids}`);
@@ -217,8 +219,10 @@ describeDb('professional services discovery (real PostgreSQL, FORCE RLS)', () =>
   }, 60_000);
 
   itDb('writes real outbox events for listing and booking changes', async () => {
-    const events = await rawRows<{ type: string }>(`SELECT type FROM realtime_events WHERE type IN ('service.listing_created', 'booking.created')`);
-    expect(events.map((row) => row.type)).toEqual(expect.arrayContaining(['service.listing_created', 'booking.created']));
+    // The outbox table's column is `event_type` (there is no `type` column —
+    // the old query threw 42703 and failed the suite).
+    const events = await rawRows<{ event_type: string }>(`SELECT event_type FROM realtime_events WHERE event_type IN ('service.listing_created', 'booking.created')`);
+    expect(events.map((row) => row.event_type)).toEqual(expect.arrayContaining(['service.listing_created', 'booking.created']));
   }, 30_000);
 });
 

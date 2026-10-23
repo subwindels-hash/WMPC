@@ -40,14 +40,17 @@ async function ownedSession(db: Prisma.TransactionClient, sessionId: number, use
   return session;
 }
 
-export async function sendMessage(sessionId: number, message: string, actorInput: { userId: number; roleName: string }, pageContext?: { entityType?: 'product' | 'service' | 'order' | 'vendor'; entityId?: number; route?: string }) {
+export async function sendMessage(sessionId: number, message: string, actorInput: { userId: number; roleName: string }, options?: { entityType?: 'product' | 'service' | 'order' | 'vendor'; entityId?: number; route?: string; plan?: AgentPlan }) {
   const actor = await verifiedActor(actorInput.userId);
   return withTenantContext(getServiceContext('aiAgent.service'), async db => {
     const session = await ownedSession(db, sessionId, actor.userId);
     const previous = await db.aiCopilotMessage.findMany({ where: { session_id: sessionId }, orderBy: { created_at: 'desc' }, take: 10 });
     const history = previous.reverse().filter(item => item.sender === 'user' || item.sender === 'ai').map(item => ({ role: item.sender === 'ai' ? 'assistant' as const : 'user' as const, content: item.message }));
     const userMessage = await db.aiCopilotMessage.create({ data: withTenantId({ session_id: sessionId, sender: 'user', message }) });
-    const turn = await runAgentTurn({ message, contextType: session.context_type, actor, history, pageContext });
+    // Callers may pass either a page context or a pre-grounded plan override
+    // (the platform assistant refines booking plans against real slots first).
+    const pageContext = options ? { entityType: options.entityType, entityId: options.entityId, route: options.route } : undefined;
+    const turn = await runAgentTurn({ message, contextType: session.context_type, actor, history, pageContext, plan: options?.plan });
     const aiMessage = await db.aiCopilotMessage.create({ data: withTenantId({ session_id: sessionId, sender: 'ai', message: turn.response, intent: turn.plan.intent, tools_used: { plan: turn.plan, results: turn.toolResults, runtime: turn.runtime } as unknown as Prisma.InputJsonValue }) });
     return { userMessage, aiMessage, ...turn };
   });

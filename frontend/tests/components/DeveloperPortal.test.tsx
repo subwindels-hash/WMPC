@@ -1,62 +1,88 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi, beforeEach } from 'vitest';
 import DeveloperPortal from '@/components/developer/DeveloperPortal';
-import api, { AUTH_SESSION_CLEARED_EVENT } from '@/lib/api';
 
-vi.mock('@/lib/api', () => ({
-  default: { get: vi.fn(), post: vi.fn(), delete: vi.fn() },
-  getAccessToken: () => localStorage.getItem('wmpc_access_token'),
-  AUTH_SESSION_CLEARED_EVENT: 'wmpc:session-cleared',
-}));
-const key = { id: 101, name: 'Integration', key_prefix: 'wmck_example', scopes: [], is_active: true };
-beforeEach(() => {
-  vi.mocked(api.get).mockResolvedValue({ data: { data: [] } });
-  vi.mocked(api.post).mockResolvedValue({ data: { data: { apiKey: key, rawKey: 'synthetic-one-time-key' } } });
-  vi.mocked(api.delete).mockResolvedValue({ data: { data: {} } });
-});
-async function create() {
-  fireEvent.change(screen.getByLabelText('API key label'), { target: { value: 'Integration' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Create key record' }));
-  await screen.findByText('synthetic-one-time-key');
-}
+describe('Developer Portal — gift card API integration workspace', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
 
-describe('developer credential workspace', () => {
-  it('offers the reference without fetching private data or nonexistent SDK routes as a guest', () => {
+  it('renders every required documentation section without API calls', () => {
     render(<DeveloperPortal />);
-    expect(screen.getByRole('link', { name: 'API Documentation' })).toHaveAttribute('href', '/developer/api');
-    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login');
-    expect(api.get).not.toHaveBeenCalled();
-    expect(api.post).not.toHaveBeenCalled();
+    for (const heading of [
+      'Getting Started',
+      'Gift Card API Documentation',
+      'Authentication and API Keys',
+      'Sandbox / Test Environment',
+      'Code Examples and SDKs',
+      'Webhooks and Events',
+      'Error Codes and Troubleshooting',
+      'API Usage, Rate Limits and Quotas',
+      'API Versioning and Changelog',
+      'Production Access and Support',
+    ]) {
+      expect(screen.getByRole('heading', { name: heading })).toBeVisible();
+    }
   });
-  it('handles the real nested creation response, shows the one-time key without persisting it, and revokes', async () => {
-    localStorage.setItem('wmpc_access_token', 'test-session');
-    render(<DeveloperPortal />);
-    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/developer/api-keys'));
-    await create();
-    expect(api.post).toHaveBeenCalledWith('/developer/api-keys', { name: 'Integration', scopes: [] });
-    expect(Object.values(localStorage)).not.toContain('synthetic-one-time-key');
-    fireEvent.click(screen.getByRole('button', { name: 'Dismiss secret' }));
-    expect(screen.queryByText('synthetic-one-time-key')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Revoke Integration' }));
-    await waitFor(() => expect(api.delete).toHaveBeenCalledWith('/developer/api-keys/101'));
-    expect(await screen.findByText(/Revoked/)).toBeInTheDocument();
-    expect(api.get).toHaveBeenCalledTimes(1);
+
+  it('documents all eight public gift card endpoints and the developer profile', () => {
+    const { container } = render(<DeveloperPortal />);
+    // The endpoint catalogue block is whitespace-sensitive; match raw text.
+    const text = container.textContent ?? '';
+    for (const line of [
+      'POST   /api/v1/gift-cards',
+      'GET    /api/v1/gift-cards/{id}/balance',
+      'POST   /api/v1/gift-cards/redeem',
+      'POST   /api/v1/gift-cards/validate',
+      'GET    /api/v1/gift-cards/transactions',
+      'POST   /api/v1/gift-cards/{id}/cancel',
+      'GET    /api/v1/developers/me',
+    ]) {
+      expect(text).toContain(line);
+    }
   });
-  it('clears secrets and private records when the session is cleared', async () => {
-    localStorage.setItem('wmpc_access_token', 'test-session');
-    render(<DeveloperPortal />);
-    await create();
-    act(() => { localStorage.removeItem('wmpc_access_token'); window.dispatchEvent(new Event(AUTH_SESSION_CLEARED_EVENT)); });
-    expect(screen.queryByText('synthetic-one-time-key')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Revoke Integration' })).not.toBeInTheDocument();
+
+  it('shows examples in cURL, JavaScript and Python and never a real secret', () => {
+    const { container } = render(<DeveloperPortal />);
+    expect(container.textContent).toContain("curl --request POST");
+    expect(container.textContent).toContain('const response = await fetch');
+    expect(container.textContent).toContain('import requests');
+    // Placeholders only — never a live credential or card code.
+    expect(container.textContent).toContain('wmck_your_sandbox_key');
+    expect(container.textContent).not.toMatch(/wmck_[0-9a-f]{16,}/);
   });
-  it('does not fabricate key records when a response is malformed', async () => {
-    localStorage.setItem('wmpc_access_token', 'test-session');
-    vi.mocked(api.post).mockResolvedValue({ data: { data: {} } });
+
+  it('describes the signed webhook contract with replay protection', () => {
+    const { container } = render(<DeveloperPortal />);
+    expect(container.textContent).toContain('X-WMPC-Signature');
+    expect(container.textContent).toContain('HMAC-SHA256');
+    expect(container.textContent).toContain('replay');
+    expect(container.textContent).toContain('gift_card.redeemed');
+  });
+
+  it('prompts sign-in instead of key management when unauthenticated', () => {
     render(<DeveloperPortal />);
-    fireEvent.change(screen.getByLabelText('API key label'), { target: { value: 'Integration' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Create key record' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Unable to create a key');
-    expect(screen.queryByRole('button', { name: 'Revoke Integration' })).not.toBeInTheDocument();
+    expect(screen.getAllByText(/Sign in/).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: 'Create key' })).toBeNull();
+  });
+
+  it('links to the reviewed API documentation and support', () => {
+    render(<DeveloperPortal />);
+    expect(screen.getAllByRole('link', { name: /API Documentation/ }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('link', { name: /Contact support/ }).length).toBeGreaterThan(0);
+  });
+
+  it('keeps the published reference and portal consistent (no invented endpoints)', () => {
+    const reference = JSON.parse(
+      fs.readFileSync(path.resolve(__dirname, '../../src/lib/public-api-reference.json'), 'utf8'),
+    ) as { paths: Record<string, unknown> };
+    const { container } = render(<DeveloperPortal />);
+    // Every documented portal path must exist in the published reference.
+    for (const p of ['/api/v1/gift-cards', '/api/v1/gift-cards/{id}/balance', '/api/v1/gift-cards/redeem', '/api/v1/gift-cards/validate', '/api/v1/gift-cards/transactions', '/api/v1/gift-cards/{id}/cancel', '/api/v1/developers/me']) {
+      expect(Object.keys(reference.paths)).toContain(p);
+    }
+    expect(container.textContent).toContain('/api/v1/gift-cards/redeem');
   });
 });

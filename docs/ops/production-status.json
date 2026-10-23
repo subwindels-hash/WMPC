@@ -13,13 +13,13 @@
     "scope": "Historical successful hosted run; does not validate the current marketplace refresh."
   },
   "verifiedInventory": {
-    "prismaModels": 739,
+    "prismaModels": 741,
     "prismaEnums": 96,
-    "rlsTenantTables": 720,
-    "openApiPaths": 1378,
-    "openApiOperations": 1777,
-    "graphQlQueries": 775,
-    "graphQlMutations": 1002,
+    "rlsTenantTables": 721,
+    "openApiPaths": 1382,
+    "openApiOperations": 1781,
+    "graphQlQueries": 777,
+    "graphQlMutations": 1004,
     "backendTestsPassed": 3009,
     "frontendTestsPassed": 769,
     "frontendStaticPages": 267

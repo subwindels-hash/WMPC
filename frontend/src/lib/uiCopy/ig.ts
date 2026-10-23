@@ -382,6 +382,8 @@ Promoted placements from verified WMPC sellers.\tEbe mgbasa ozi sitere n'aka nd�
 Buy a Gift Card\tZụta kaadị onyinye
 Redeem a Card\tGbanwee kaadị
 WMPC Gift Card\tKaadị onyinye WMPC
+WMPC gift cards and cards from connected global brands.\tKaadị onyinye WMPC na kaadị akara ụwa njikọ.
+brands\takara
 FLASH SALE\tIRE NGWA NGWA
 Limited-time prices from flash-sale campaigns\tỌnụ ahịa oge nwere oke site na mgbasa ire ngwa ngwa
 Trending Now\tNa-ewu ewu ugbu a

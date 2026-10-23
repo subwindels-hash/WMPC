@@ -15,6 +15,8 @@ const createProductSchema = z.object({
   name: z.string().min(2).max(200),
   description: z.string().max(5000).optional(),
   price: z.number().positive(),
+  /** Listing currency (ISO 4217). Converted to the platform default server-side. */
+  currency: z.string().regex(/^[A-Za-z]{3}$/, 'Use a 3-letter ISO currency code').optional(),
   categoryId: z.number().int().optional(),
   stock: z.number().int().min(0).optional(),
   images: z.array(mediaUrl).max(20).optional(),

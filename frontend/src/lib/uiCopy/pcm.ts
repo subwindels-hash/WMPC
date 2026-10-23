@@ -383,6 +383,8 @@ Promoted placements from verified WMPC sellers.\tPromoted spots from verified WM
 Buy a Gift Card\tBuy gift card
 Redeem a Card\tUse card
 WMPC Gift Card\tWMPC gift card
+WMPC gift cards and cards from connected global brands.\tWMPC gift cards and cards from global brands wey connect.
+brands\tbrands
 FLASH SALE\tFLASH SALE
 Limited-time prices from flash-sale campaigns\tLimited-time price from flash sale campaigns
 Trending Now\tTrending now

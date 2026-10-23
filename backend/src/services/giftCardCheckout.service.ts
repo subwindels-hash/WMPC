@@ -87,6 +87,10 @@ export async function validateCheckoutGiftCard(input: { code: string; amount: nu
  * tx is Prisma transaction client from caller.
  */
 export async function redeemCheckoutGiftCardInTx(tx: any, input: { giftCardId: number; orderId: number; userId: number; amount: number }) {
+  // Serialize claims PER CARD before any balance read (EvalPlanQual-safety —
+  // see the identical guard in giftCardPlatform.redeemCard). The card row lock
+  // is held to the end of the caller's transaction.
+  await tx.$queryRawUnsafe('SELECT id FROM gift_cards WHERE id = $1 FOR UPDATE', input.giftCardId);
   const card = await tx.giftCard.findUnique({ where: { id: input.giftCardId } });
   if (!card) throw createError(404, 'GIFT_CARD_NOT_FOUND', 'Gift card not found');
   if (card.status !== 'ACTIVE') throw createError(400, 'GIFT_CARD_UNAVAILABLE', `Gift card is ${card.status}`);

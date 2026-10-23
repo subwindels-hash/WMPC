@@ -410,6 +410,8 @@ export const EN_UI_COPY: readonly string[] = [
   'Buy a Gift Card',
   'Redeem a Card',
   'WMPC Gift Card',
+  'WMPC gift cards and cards from connected global brands.',
+  'brands',
   'FLASH SALE',
   'Limited-time prices from flash-sale campaigns',
   'Trending Now',

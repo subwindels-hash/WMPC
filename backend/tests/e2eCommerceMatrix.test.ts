@@ -248,6 +248,9 @@ itDb('SUBSCRIPTION: create → publish → order → pay → activation, no doub
 itDb('SERVICE: create → publish → order → pay → entitlement GRANTED (fulfilment order)', async () => {
   const { order } = await fullJourney('SERVICE', {
     name: 'M5 Consulting', description: 'Matrix business consulting', price: 50000, intakeForm: { q1: 'text' },
+    // SERVICE workflow fields require a service category (WORKFLOW_FIELDS +
+    // validateTypedProduct) — the vendor creation UI always submits one.
+    serviceCategory: 'professional-business',
   });
   const dbOrder = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
   expect(dbOrder.entitlement_status).toBe('DISPATCHED');
@@ -270,6 +273,7 @@ itDb('BOOKING: create → publish → order → pay → appointment CONFIRMED at
   const { product, order } = await fullJourney('BOOKING', {
     name: 'M5 Coaching', description: 'Book a matrix coaching slot', price: 4000,
     workingDays: [1, 2, 3, 4, 5], slots: ['09:00', '10:00'], slotDurationMinutes: 30, timezone: 'Africa/Lagos',
+    serviceCategory: 'education-coaching',
   });
   const appointment = await prisma.appointment.findFirst({ where: { order_id: order.id, product_id: product.id } });
   expect(appointment).not.toBeNull();

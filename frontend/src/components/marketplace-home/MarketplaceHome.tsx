@@ -18,6 +18,7 @@ import RfqRequest from './RfqRequest';
 import ProfessionalServices from './ProfessionalServices';
 import DiscoverBestSellers from './DiscoverBestSellers';
 import MoreProducts from './MoreProducts';
+import GiftCardBrands from './GiftCardBrands';
 import BrowsingHistoryRecommendations from './BrowsingHistoryRecommendations';
 import ProductPickForYou from './ProductPickForYou';
 import ProductCategoriesShowcase from './ProductCategoriesShowcase';
@@ -75,6 +76,9 @@ export default function MarketplaceHome() {
       {enabled('categoryShowcase') && <div style={{ order: order('categoryShowcase', order('productPickForYou', order('moreProducts', 45) - 1)) }}><ProductCategoriesShowcase categories={data.categories} products={data.products} config={config.categoryShowcase} loading={loading}/></div>}
       <div style={{ order: order('moreProducts', 45) }}>
         {enabled('moreProducts') && <MoreProducts products={data.products} loading={loading}/>}
+        {/* Gift-card line sits on a straight line directly below More products
+            to explore: WMPC native gift cards + external gift card brands. */}
+        {enabled('giftCards') && <GiftCardBrands/>}
         <BrowsingHistoryRecommendations/>
       </div>
       {enabled('promotions') && <div style={{ order: order('promotions', 50) }}><PromotionalCards/></div>}

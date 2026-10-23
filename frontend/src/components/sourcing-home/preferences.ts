@@ -247,3 +247,110 @@ export function formatMoney(ngnAmount: number, currencyCode: string = loadCurren
     return `${def.symbol}${value.toLocaleString()}`;
   }
 }
+
+// ---------------------------------------------------------------------------
+// Multi-currency listing prices — ORIGINAL + converted display.
+//
+// Every screen that shows a listing price must use `formatListingPrice`, so
+// the original seller price and any conversion indicator are rendered the
+// same way everywhere (cards, detail, cart, dashboards, reporting). The
+// seller's original amount is never rounded away or replaced by a converted
+// value; conversions are display-only and never affect checkout amounts.
+// ---------------------------------------------------------------------------
+
+/** Snapshot shape returned by the listing-prices API (strings — decimal-safe). */
+export interface ListingPriceSnapshot {
+  originalAmount: string | number;
+  originalCurrency: string;
+  convertedAmount?: string | number | null;
+  convertedCurrency?: string | null;
+  conversionStatus?: 'CONVERTED' | 'SAME_CURRENCY' | 'UNAVAILABLE' | string;
+  exchangeRate?: string | number | null;
+  rateProvider?: string | null;
+}
+
+export interface ListingPriceDisplay {
+  /** Seller's original price, formatted in its own currency — always shown. */
+  original: string;
+  /**
+   * Converted equivalent in the viewer's currency when it differs from the
+   * original — either the server-recorded conversion (audited, exact) or the
+   * display-only table conversion. Null when unavailable or unnecessary.
+   */
+  converted: string | null;
+  /** 'original' | 'converted' | 'approx' | 'unavailable' — for the UI badge. */
+  indicator: 'original' | 'converted' | 'approx' | 'unavailable';
+  originalCurrency: string;
+}
+
+/** Format an amount in an arbitrary currency with its symbol. */
+export function formatAmountIn(
+  amount: string | number,
+  code: string,
+): string {
+  const numeric = Number(amount);
+  const def = CURRENCIES.find((c) => c.code === code);
+  const symbol = def?.symbol ?? code;
+  if (!Number.isFinite(numeric)) return `${symbol}${amount}`;
+  try {
+    return `${symbol}${numeric.toLocaleString('en-NG', { maximumFractionDigits: 2 })}`;
+  } catch {
+    return `${symbol}${numeric.toLocaleString()}`;
+  }
+}
+
+/**
+ * Display a listing price for the viewer's display-currency preference
+ * without ever losing the original. Uses the SERVER-recorded conversion when
+ * it matches the viewer's currency; otherwise converts with the shared
+ * display-only rate table (the same one `formatMoney` uses — consistent
+ * across every screen). Missing/stale conversions report "unavailable" —
+ * never an invented rate.
+ */
+export function formatListingPrice(
+  price: ListingPriceSnapshot,
+  displayCurrency: string = loadCurrency(),
+): ListingPriceDisplay {
+  const original = formatAmountIn(price.originalAmount, price.originalCurrency);
+  const originalCurrency = price.originalCurrency;
+  if (displayCurrency === originalCurrency) {
+    return { original, converted: null, indicator: 'original', originalCurrency };
+  }
+  if (
+    price.convertedAmount != null &&
+    price.convertedCurrency === displayCurrency &&
+    price.conversionStatus === 'CONVERTED'
+  ) {
+    return {
+      original,
+      converted: formatAmountIn(price.convertedAmount, displayCurrency),
+      indicator: 'converted',
+      originalCurrency,
+    };
+  }
+  if (price.conversionStatus === 'UNAVAILABLE' && price.convertedCurrency === displayCurrency) {
+    return { original, converted: null, indicator: 'unavailable', originalCurrency };
+  }
+  // Viewer wants a currency the record didn't convert to: display-only table.
+  const fromRate = LIVE_RATES[originalCurrency];
+  const toRate = LIVE_RATES[displayCurrency];
+  if (fromRate && toRate && fromRate > 0) {
+    const value = (Number(price.originalAmount) / fromRate) * toRate;
+    return {
+      original,
+      converted: formatAmountIn(value.toFixed(2), displayCurrency),
+      indicator: 'approx',
+      originalCurrency,
+    };
+  }
+  return { original, converted: null, indicator: 'unavailable', originalCurrency };
+}
+
+/** One-line label: "₦30,989 (≈ $20)" — safe for lists and tables. */
+export function formatListingPriceLabel(
+  price: ListingPriceSnapshot,
+  displayCurrency: string = loadCurrency(),
+): string {
+  const view = formatListingPrice(price, displayCurrency);
+  return view.converted ? `${view.original} (≈ ${view.converted})` : view.original;
+}

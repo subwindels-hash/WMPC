@@ -2625,13 +2625,73 @@ class WmpcOperations:
         """GET /api/v1/crm/support-tickets/queue · operationId: customer360_supportQueue · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/crm/support-tickets/queue")
 
+    def currency_auditLog(self) -> object:
+        """GET /api/v1/currency/audit · operationId: currency_auditLog · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/currency/audit")
+
+    def currency_getConfig(self) -> object:
+        """GET /api/v1/currency/config · operationId: currency_getConfig · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/currency/config")
+
+    def currency_putConfig(self, body: object) -> object:
+        """PUT /api/v1/currency/config · operationId: currency_putConfig · public endpoint (no bearer token required)"""
+        return self._client.request("PUT", "/api/v1/currency/config", body=body)
+
+    def currency_defaultCurrencyConfirm(self, body: object) -> object:
+        """POST /api/v1/currency/config/default-currency/confirm · operationId: currency_defaultCurrencyConfirm · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/currency/config/default-currency/confirm", body=body)
+
+    def currency_defaultCurrencyPreview(self, body: object) -> object:
+        """POST /api/v1/currency/config/default-currency/preview · operationId: currency_defaultCurrencyPreview · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/currency/config/default-currency/preview", body=body)
+
     def currency_convert(self) -> object:
         """GET /api/v1/currency/convert · operationId: currency_convert · public endpoint (no bearer token required)"""
         return self._client.request("GET", "/api/v1/currency/convert")
 
+    def currency_listingCurrencies(self) -> object:
+        """GET /api/v1/currency/listing-currencies · operationId: currency_listingCurrencies · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/currency/listing-currencies")
+
+    def currency_listingPrice(self, entityType: str, entityId: str) -> object:
+        """GET /api/v1/currency/listing-price/{entityType}/{entityId} · operationId: currency_listingPrice · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/currency/listing-price/{entityType}/{entityId}", path_params={"entityType": entityType, "entityId": entityId})
+
+    def currency_listingPricesBatch(self, body: object) -> object:
+        """POST /api/v1/currency/listing-prices · operationId: currency_listingPricesBatch · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/currency/listing-prices", body=body)
+
+    def currency_getProviderCredential(self) -> object:
+        """GET /api/v1/currency/provider-credential · operationId: currency_getProviderCredential · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/currency/provider-credential")
+
+    def currency_putProviderCredential(self, body: object) -> object:
+        """PUT /api/v1/currency/provider-credential · operationId: currency_putProviderCredential · public endpoint (no bearer token required)"""
+        return self._client.request("PUT", "/api/v1/currency/provider-credential", body=body)
+
+    def currency_quote(self, body: object) -> object:
+        """POST /api/v1/currency/quote · operationId: currency_quote · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/currency/quote", body=body)
+
     def currency_rates(self) -> object:
         """GET /api/v1/currency/rates · operationId: currency_rates · public endpoint (no bearer token required)"""
         return self._client.request("GET", "/api/v1/currency/rates")
+
+    def currency_putManualRate(self, body: object) -> object:
+        """PUT /api/v1/currency/rates/manual · operationId: currency_putManualRate · public endpoint (no bearer token required)"""
+        return self._client.request("PUT", "/api/v1/currency/rates/manual", body=body)
+
+    def currency_getSyncStatus(self) -> object:
+        """GET /api/v1/currency/sync · operationId: currency_getSyncStatus · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/currency/sync")
+
+    def currency_triggerSync(self, body: object) -> object:
+        """POST /api/v1/currency/sync · operationId: currency_triggerSync · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/currency/sync", body=body)
+
+    def currency_adminTestConversion(self, body: object) -> object:
+        """POST /api/v1/currency/test-conversion · operationId: currency_adminTestConversion · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/currency/test-conversion", body=body)
 
     def customerCareWorkforce_listProfiles(self) -> object:
         """GET /api/v1/customer-care/agents · operationId: customerCareWorkforce_listProfiles · requires bearer JWT (tenant scoping server-side via RLS)"""

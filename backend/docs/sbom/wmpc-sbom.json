@@ -2,7 +2,7 @@
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
   "version": 1,
-  "serialNumber": "urn:uuid:da98592a56c0",
+  "serialNumber": "urn:uuid:271c7b5d5dd2",
   "metadata": {
     "component": {
       "type": "application",
@@ -21750,6 +21750,18 @@
       "name": "expo-speech",
       "version": "12.0.2",
       "purl": "pkg:npm/expo-speech@12.0.2",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "expo-speech-recognition",
+      "version": "0.3.2",
+      "purl": "pkg:npm/expo-speech-recognition@0.3.2",
       "licenses": [
         {
           "license": "MIT"

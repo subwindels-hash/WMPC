@@ -382,6 +382,8 @@ Promoted placements from verified WMPC sellers.\tمواضع مروّجة من ب
 Buy a Gift Card\tاشترِ بطاقة هدايا
 Redeem a Card\tاستبدل بطاقة
 WMPC Gift Card\tبطاقة هدايا WMPC
+WMPC gift cards and cards from connected global brands.\tبطاقات WMPC الهدايا وبطاقات العلامات العالمية المتصلة.
+brands\tعلامات
 FLASH SALE\tعرض سريع
 Limited-time prices from flash-sale campaigns\tأسعار محدودة الوقت من حملات العروض السريعة
 Trending Now\tالشائع الآن

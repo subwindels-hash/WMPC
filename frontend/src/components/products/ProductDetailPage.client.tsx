@@ -28,7 +28,7 @@ import toast from 'react-hot-toast';
 import SupplierCard from '@/components/marketplace/SupplierCard';
 import AuctionProductBanner from '@/components/auctions/AuctionProductBanner';
 import ShareProduct from '@/components/marketplace/ShareProduct';
-import { formatMoney } from '@/components/marketplace/formatMoney';
+import { formatMoney, formatMoneyDisplay } from '@/components/marketplace/formatMoney';
 import { useRealtimeRevision } from '@/hooks/useRealtimeRevision';
 import styles from '@/components/marketplace/marketplace.module.css';
 
@@ -424,7 +424,7 @@ export default function ProductDetailPageClient() {
                   <span className="text-xs font-semibold text-[#CC0C39]">Ends {new Date(flash.ends_at).toLocaleString()}</span>
                 </p>
                 <p className="flex flex-wrap items-baseline gap-2">
-                  <span className="text-3xl font-medium text-[#CC0C39]">{formatMoney(unitPrice, product.currency)}</span>
+                  <span className="text-3xl font-medium text-[#CC0C39]">{formatMoneyDisplay(unitPrice, product.currency)}</span>
                   <span className="text-xs text-slate-500 line-through">{formatMoney(listPrice, product.currency)}</span>
                   {discountPercent > 0 && <span className="text-xs font-bold text-[#CC0C39]">-{discountPercent}%</span>}
                 </p>
@@ -495,7 +495,7 @@ export default function ProductDetailPageClient() {
               <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
                 <div><dt className="text-gray-500">Age</dt><dd>{animal.age_value != null ? `${animal.age_value} ${animal.age_unit}` : 'Unavailable'}</dd></div>
                 <div><dt className="text-gray-500">Weight</dt><dd>{animal.weight_value != null ? `${animal.weight_value} ${animal.weight_unit}` : 'Unavailable'}</dd></div>
-                <div><dt className="text-gray-500">Pricing</dt><dd>{formatMoney(unitPrice, product.currency)} per {animal.pricing_unit || 'HEAD'}</dd></div>
+                <div><dt className="text-gray-500">Pricing</dt><dd>{formatMoneyDisplay(unitPrice, product.currency)} per {animal.pricing_unit || 'HEAD'}</dd></div>
                 <div><dt className="text-gray-500">Availability</dt><dd>{animal.availability || 'Unavailable'}</dd></div>
               </dl>
               <div className="mt-3 flex flex-wrap gap-2 text-[10px]">
@@ -523,7 +523,7 @@ export default function ProductDetailPageClient() {
         {/* Buy box */}
         <aside className="min-w-0 space-y-3 lg:col-start-2 lg:row-start-2 xl:col-start-3 xl:row-span-2 xl:row-start-1">
           <div className="rounded-lg border border-[#D5D9D9] bg-white p-4 shadow-sm xl:sticky xl:top-4">
-            <p className="text-2xl font-medium text-[#0F1111]">{formatMoney(unitPrice, product.currency)}</p>
+            <p className="text-2xl font-medium text-[#0F1111]">{formatMoneyDisplay(unitPrice, product.currency)}</p>
             {hasDiscount && !flash && (
               <p className="mt-1 text-xs text-slate-600">
                 You save {formatMoney(listPrice - unitPrice, product.currency)} ({discountPercent}%)

@@ -4,6 +4,7 @@ import { withTenantId, withTenantContext, withFreshTenantContext, getServiceCont
 import { authIdentityContext } from './auth.service.js';
 import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
+import { recordListingPrice, normalizeCurrency, getPricingConfig } from './listingPricing.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -50,7 +51,7 @@ export async function listBundles(opts: { vendorId?: number; activeOnly?: boolea
 
 export async function createBundle(
   vendorId: number,
-  input: { name: string; description?: string; bundlePrice: number; items: Array<{ productId: number; quantity?: number }> }
+  input: { name: string; description?: string; bundlePrice: number; currency?: string; items: Array<{ productId: number; quantity?: number }> }
 ) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
@@ -74,19 +75,29 @@ export async function createBundle(
   }
 
   const slug = `${slugify(input.name) || 'bundle'}-${Date.now().toString(36)}`;
-  return prisma.productBundle.create({
+  const bundle = await prisma.productBundle.create({
     data: withTenantId({
       vendor_id: vendorId,
       name: input.name,
       slug,
       description: input.description,
       bundle_price: input.bundlePrice,
+      currency: input.currency ? normalizeCurrency(input.currency) : (await getPricingConfig()).defaultCurrency,
       items: {
         create: input.items.map((it) => withTenantId({ product_id: it.productId, quantity: Math.max(1, it.quantity ?? 1) }) as any),
       },
     }),
     include: { items: true },
   });
+  await recordListingPrice(prisma, {
+    entityType: 'BUNDLE',
+    entityId: bundle.id,
+    amount: bundle.bundle_price,
+    currency: bundle.currency,
+    actorId: vendorId,
+    reason: 'bundle.created',
+  });
+  return bundle;
   });}
 
 /** Bundle savings vs buying items individually. Pure (unit-tested). */

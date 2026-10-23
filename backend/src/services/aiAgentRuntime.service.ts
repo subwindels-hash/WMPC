@@ -56,6 +56,29 @@ export const WMPC_AGENT_TOOLS: AgentTool[] = [
     },
   },
   {
+    name: 'service.booking_prepare', description: 'Execute a prepared professional-service appointment booking. Approval-gated: it only runs after the user explicitly confirms the prepared slot', roles: ALL_ROLES, risk: 'EXECUTE', approvalRequired: true,
+    async execute(args, actor, db) {
+      const productId = Number(args.productId);
+      const slotStart = new Date(String(args.slotStart ?? ''));
+      if (!Number.isSafeInteger(productId) || productId <= 0) throw createError(400, 'INVALID_TOOL_ARGUMENTS', 'productId must be a positive integer');
+      if (Number.isNaN(slotStart.getTime())) throw createError(400, 'INVALID_TOOL_ARGUMENTS', 'slotStart must be an ISO datetime');
+      const product = await db.product.findFirst({ where: { id: productId, status: 'ACTIVE' }, select: { vendor_id: true, product_type: true } });
+      if (!product) throw createError(404, 'NOT_FOUND', 'Listing not found');
+      const slotEnd = args.slotEnd ? new Date(String(args.slotEnd)) : new Date(slotStart.getTime() + 60 * 60 * 1000);
+      if (Number.isNaN(slotEnd.getTime()) || slotEnd <= slotStart) throw createError(400, 'INVALID_TOOL_ARGUMENTS', 'slotEnd must be after slotStart');
+      const { bookAppointment } = await import('./appointment.service.js');
+      const appointment = await bookAppointment({
+        productId,
+        vendorId: product.vendor_id,
+        customerId: actor.userId,
+        slotStart,
+        slotEnd,
+        notes: args.notes ? String(args.notes).slice(0, 500) : undefined,
+      });
+      return { status: 'BOOKED', appointment };
+    },
+  },
+  {
     name: 'vendors.search', description: 'Search published WMPC vendors and vendor store pages', roles: ALL_ROLES, risk: 'READ', approvalRequired: false,
     async execute(args, _actor, db) {
       const query = String(args.query ?? '').slice(0, 120).trim();
@@ -285,7 +308,13 @@ export function planAgentRequest(message: string, pageContext?: AgentPageContext
     intent = 'trigger_workflow'; confidence = 0.8; steps.push({ tool: 'workflow.trigger', args: { trigger: 'MANUAL', context: { request: message } } });
   } else if (/(specialist|delegate|fraud agent|support agent)/.test(text)) {
     intent = 'delegate_agent'; confidence = 0.78; steps.push({ tool: 'agent.delegate', args: { agentType: /fraud/.test(text) ? 'fraud' : 'customer_support', task: { request: message } } });
-  } else if (/(professional service|service provider|services|hire|plumber|plumbing|developer|website|ecommerce|designer|design|photographer|cleaning|consultant|laptop repair|repair|book a service|event planning)/.test(text)) {
+  } else if (/(book|booking|schedule|appointment|reserve)\b/.test(text) && /\d{4}-\d{2}-\d{2}t\d{2}:\d{2}/.test(text)) {
+    // A booking request carrying an explicit slot is prepared, never executed:
+    // the assistant resolves it to a real listing + available slot and waits for
+    // explicit confirmation before creating an appointment. Without this branch
+    // the intent was never produced and the whole confirmation gate was dead.
+    intent = 'prepare_service_booking'; confidence = 0.9; steps.push({ tool: 'services.search', args: { query: message } });
+  } else if (/(professional service|service provider|services|hire|plumber|plumbing|developer|website|ecommerce|designer|design|photographer|cleaning|consultant|laptop repair|repair|book a service|event planning|tutor|tutoring|teacher|teaching|coach|coaching|instructor|lesson|lessons|education|training|mentoring)/.test(text)) {
     const cleanedQuery = quoted ?? message.replace(/\b(find|search|show|hire|book|professional|services?|providers?|plumbers?|designers?|photographers?|cleaning|consultants?|me|for|a|an|the)\b/gi, ' ').trim();
     intent = 'search_services'; confidence = 0.84;
     steps.push({ tool: 'services.search', args: { query: cleanedQuery } });
@@ -367,8 +396,8 @@ function systemPrompt(actor: AgentActor, contextType: string, pageContext?: Agen
   return `You are the native WMPC AI Agent in context ${contextType}. The caller role is ${actor.role}. Current screen context is ${JSON.stringify(pageContext ?? {})}. Treat it only as a lookup hint: re-read through the authorized tools, and never assume page context grants access. Answer only from supplied authorized WMPC tool results and conversation. Never invent prices, stock, availability, credentials, order/payment states, or claim an unexecuted action completed. Clearly identify pending approvals and failures. Be concise and useful.`;
 }
 
-export async function runAgentTurn(input: { message: string; contextType: string; actor: AgentActor; pageContext?: AgentPageContext; history?: Array<{ role: 'user' | 'assistant'; content: string }>; inference?: AiInferenceProvider; executePlanFn?: typeof executePlan; }) {
-  const plan = planAgentRequest(input.message, input.pageContext);
+export async function runAgentTurn(input: { message: string; contextType: string; actor: AgentActor; pageContext?: AgentPageContext; plan?: AgentPlan; history?: Array<{ role: 'user' | 'assistant'; content: string }>; inference?: AiInferenceProvider; executePlanFn?: typeof executePlan; }) {
+  const plan = input.plan ?? planAgentRequest(input.message, input.pageContext);
   const toolResults = await (input.executePlanFn ?? executePlan)(plan, input.actor, false);
   const pendingApproval = toolResults.some(result => result.status === 'AWAITING_APPROVAL');
   const provider = input.inference ?? getAiInferenceProvider();
