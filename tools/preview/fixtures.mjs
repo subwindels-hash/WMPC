@@ -1745,55 +1745,23 @@ export const configuration = {
   ],
 };
 
-export const demoUsers = {
-  "customer@wmpc.demo": {
-    id: 100,
-    email: "customer@wmpc.demo",
-    firstName: "Chidi",
-    lastName: "Okonkwo",
-    phone: "+234 803 000 0000",
-    avatarUrl: null,
-    roleName: "CUSTOMER",
-    accountStatus: "ACTIVE",
-    emailVerified: true,
-    vendorProfile: null,
-  },
-  "vendor@wmpc.demo": {
-    id: 9,
-    email: "vendor@wmpc.demo",
-    firstName: "Ada",
-    lastName: "Obi",
-    phone: "+234 802 111 2222",
-    avatarUrl: null,
-    roleName: "VENDOR",
-    accountStatus: "ACTIVE",
-    emailVerified: true,
-    vendorProfile: { business_name: "Gadget World", is_verified: true },
-  },
-  "delivery@wmpc.demo": {
-    id: 501,
-    email: "delivery@wmpc.demo",
-    firstName: "Musa",
-    lastName: "Ibrahim",
-    phone: "+234 805 333 4444",
-    avatarUrl: null,
-    roleName: "DELIVERY",
-    accountStatus: "ACTIVE",
-    emailVerified: true,
-    vendorProfile: null,
-  },
-  "admin@wmpc.demo": {
-    id: 2,
-    email: "admin@wmpc.demo",
-    firstName: "WMPC",
-    lastName: "Admin",
-    phone: null,
-    avatarUrl: null,
-    roleName: "SUPER_ADMIN",
-    accountStatus: "ACTIVE",
-    emailVerified: true,
-    vendorProfile: null,
-  },
+/**
+ * The ONLY sign-in the fixture server offers: a sample CUSTOMER persona.
+ * There are deliberately no vendor, delivery, admin or super-admin personas —
+ * staff roles are never issued by this harness, so it cannot be used to reach
+ * a staff surface. Real staff accounts exist only in the real backend.
+ */
+export const previewCustomer = {
+  id: 100,
+  email: "customer@wmpc.demo",
+  firstName: "Chidi",
+  lastName: "Okonkwo",
+  phone: "+234 803 000 0000",
+  avatarUrl: null,
+  roleName: "CUSTOMER",
+  accountStatus: "ACTIVE",
+  emailVerified: true,
+  vendorProfile: null,
 };
 
 /* ---- Nigeria services: the catalog the home "Other services" rail opens ---- */
@@ -1914,4 +1882,3 @@ export const nigerianServices = [
   },
 ];
 
-export const demoPassword = "demo1234";

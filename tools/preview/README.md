@@ -35,19 +35,15 @@ Open port **8080**. Ports can be overridden with `PREVIEW_PORT` and `METRO_PORT`
 
 `CI=1` disables Metro's file watcher, so restart the bundler after code edits.
 
-## Demo accounts
+## Sign-in
 
-Any password works; the email chooses the role.
-
-| Portal                | Email                  | Role                        |
-| --------------------- | ---------------------- | --------------------------- |
-| `/login`              | `customer@wmpc.demo`   | CUSTOMER                    |
-| `/vendor/login`       | `vendor@wmpc.demo`     | VENDOR                      |
-| `/delivery/login`     | `delivery@wmpc.demo`   | DELIVERY                    |
-| `/admin/login`        | `admin@wmpc.demo`      | SUPER_ADMIN                 |
-
-Signing in on the wrong portal shows the role-mismatch hint and signs you out —
-that behaviour is the app's, not the fixture server's.
+The fixture server offers a single sample **customer** persona
+(`customer@wmpc.demo`) and has **no** vendor, delivery, admin or super-admin
+sign-in: it never issues a staff-role session, and any other email is rejected
+with `401 INVALID_CREDENTIALS`. Sign-ups made through the harness are always
+sample customer sessions. To review staff portals, run the real backend and
+sign in with real accounts (the first Super Admin is created through the
+one-time bootstrap flow on `/super-admin/login`).
 
 ## When a screen shows an error
 

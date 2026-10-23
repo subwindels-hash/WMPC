@@ -28,14 +28,21 @@ const BASE = process.env.BASE ?? 'http://localhost:3000';
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const APP = path.join(REPO, 'frontend/src/app');
 
-const ACCOUNTS = {
-  SUPER_ADMIN: ['superadmin@windels.com', 'SuperAdmin@2024'],
-  ADMIN: ['admin-audit@windels.com', 'Customer@2024'],
-  VENDOR: ['vendor@windels.com', 'Vendor@2024'],
-  DELIVERY: ['delivery@windels.com', 'Delivery@2024'],
-  CUSTOMER: ['customer@windels.com', 'Customer@2024'],
-  CONTROL_ADMIN: ['control-audit@windels.com', 'Customer@2024'],
-};
+// Credentials for the audit accounts come from the environment only:
+//   AUDIT_<ROLE>_EMAIL / AUDIT_<ROLE>_PASSWORD   (e.g. AUDIT_VENDOR_EMAIL)
+// Nothing is hardcoded; supply real accounts from a non-production environment.
+const AUDIT_ROLES = ['SUPER_ADMIN', 'ADMIN', 'VENDOR', 'DELIVERY', 'CUSTOMER', 'CONTROL_ADMIN'];
+const ACCOUNTS = Object.fromEntries(
+  AUDIT_ROLES.flatMap((role) => {
+    const email = process.env[`AUDIT_${role}_EMAIL`];
+    const password = process.env[`AUDIT_${role}_PASSWORD`];
+    return email && password ? [[role, [email, password]]] : [];
+  }),
+);
+if (Object.keys(ACCOUNTS).length === 0) {
+  console.error('Set AUDIT_<ROLE>_EMAIL and AUDIT_<ROLE>_PASSWORD for at least one role (ROLE in ' + AUDIT_ROLES.join(', ') + ').');
+  process.exit(2);
+}
 
 const ROLE_ORDER = ['ADMIN', 'SUPER_ADMIN', 'VENDOR', 'DELIVERY', 'CUSTOMER', 'CONTROL_ADMIN'];
 

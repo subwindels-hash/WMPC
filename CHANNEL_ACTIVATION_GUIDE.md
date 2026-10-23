@@ -24,7 +24,7 @@ JWT used to call the admin API. Everything else is stored via API.
 |---|---|---|
 | Public HTTPS base | `https://wmpc.example.com` (your domain, or the sandbox preview host) | DNS / reverse proxy / e2b preview |
 | Backend reachable at | `https://wmpc.example.com/api/v1/*` (single origin — the Next.js proxy already forwards `/api/v1/*` → backend :5000) | already works on this server |
-| Admin JWT | `POST /api/v1/auth/login` with `superadmin@windels.com` | proven working |
+| Admin JWT | `POST /api/v1/auth/login` with your Super Admin's own credentials (created via the first-run bootstrap) | proven working |
 
 **This sandbox's live preview hosts** (so you can test immediately):
 

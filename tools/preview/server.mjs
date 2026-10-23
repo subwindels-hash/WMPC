@@ -180,16 +180,20 @@ const session = (req, res, user, status = 200) => {
 };
 
 route("POST", /^\/auth\/login$/, async ({ req, res }) => {
+  // Fixture harness: only the sample customer persona can sign in. Staff
+  // roles (vendor / delivery / admin / super admin) are never issued here.
   const { email } = await body(req);
   const key = String(email ?? "").trim().toLowerCase();
-  const user = fx.demoUsers[key] ?? { ...fx.demoUsers["customer@wmpc.demo"], email: key || "customer@wmpc.demo" };
-  session(req, res, user);
+  if (key !== fx.previewCustomer.email) {
+    return fail(res, 401, "INVALID_CREDENTIALS", "Invalid email or password");
+  }
+  session(req, res, fx.previewCustomer);
 });
 
 route("POST", /^\/auth\/register$/, async ({ req, res }) => {
+  // Fixture harness: sign-ups are always sample CUSTOMER sessions, whatever
+  // role the form asked for — staff-capable sessions are never minted here.
   const input = await body(req);
-  const role =
-    input.roleName === "VENDOR" ? "VENDOR" : input.roleName === "DELIVERY" ? "DELIVERY" : "CUSTOMER";
   session(req, res, {
     id: 1000 + Math.floor(Math.random() * 500),
     email: String(input.email ?? "new@wmpc.demo"),
@@ -197,17 +201,18 @@ route("POST", /^\/auth\/register$/, async ({ req, res }) => {
     lastName: String(input.lastName ?? "Member"),
     phone: input.phone ?? null,
     avatarUrl: null,
-    roleName: role,
+    roleName: "CUSTOMER",
     accountStatus: "ACTIVE",
     emailVerified: false,
-    vendorProfile: role === "VENDOR" ? { business_name: input.businessName ?? "My store" } : null,
+    vendorProfile: null,
   }, 201);
 });
 
-route("POST", /^\/auth\/2fa\/verify$/, ({ res }) => session({}, res, fx.demoUsers["customer@wmpc.demo"]));
+route("POST", /^\/auth\/2fa\/verify$/, ({ res }) => fail(res, 401, "INVALID_CODE", "Invalid verification code"));
 route("POST", /^\/auth\/refresh-token$/, ({ req, res }) => {
   const user = userFrom(req);
-  session(req, res, { ...fx.demoUsers["customer@wmpc.demo"], roleName: user?.roleName ?? "CUSTOMER" });
+  if (!user) return fail(res, 401, "UNAUTHORIZED", "Sign in to continue");
+  session(req, res, { ...fx.previewCustomer, roleName: "CUSTOMER" });
 });
 route("POST", /^\/auth\/logout$/, ({ res }) => ok(res, { revoked: true }));
 route("POST", /^\/auth\/forgot-password$/, ({ res }) => ok(res, { sent: true }));
@@ -609,7 +614,7 @@ route("POST", /^\/orders$/, async ({ req, res }) => {
     shipping_address: input.shippingAddress ?? null,
     created_at: new Date().toISOString(),
     vendor: fx.vendors.find((v) => v.id === input.vendorId) ?? fx.vendors[0],
-    customer: { first_name: "Chidi", last_name: "Okonkwo", email: "customer@wmpc.demo" },
+    customer: { first_name: "Chidi", last_name: "Okonkwo", email: fx.previewCustomer.email },
     items,
     items_count: items.reduce((n, i) => n + i.quantity, 0),
   };
@@ -958,7 +963,7 @@ const BANNER = `
 <div id="wmpc-preview-badge">
   <button aria-label="Hide preview notice" onclick="document.getElementById('wmpc-preview-badge').classList.add('hidden')">×</button>
   <b>Design preview · sample data</b>
-  <small>API is a local fixture server. Sign in: customer@wmpc.demo · vendor@wmpc.demo · delivery@wmpc.demo · admin@wmpc.demo — password demo1234</small>
+  <small>API is a local fixture server. Staff portals (vendor, delivery, admin, super admin) are not available here — use the real backend.</small>
 </div>`;
 
 const proxy = (req, res, pathname) => {

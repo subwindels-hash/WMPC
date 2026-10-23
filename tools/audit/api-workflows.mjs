@@ -16,14 +16,21 @@ const API = process.env.API ?? 'http://localhost:3000/api/v1';
 const MARK = `AUDIT-${Date.now()}`;
 const results = [];
 
-const ACCOUNTS = {
-  SUPER_ADMIN: ['superadmin@windels.com', 'SuperAdmin@2024'],
-  ADMIN: ['admin-audit@windels.com', 'Customer@2024'],
-  VENDOR: ['vendor@windels.com', 'Vendor@2024'],
-  DELIVERY: ['delivery@windels.com', 'Delivery@2024'],
-  CUSTOMER: ['customer@windels.com', 'Customer@2024'],
-  CONTROL_ADMIN: ['control-audit@windels.com', 'Customer@2024'],
-};
+// Credentials for the audit accounts come from the environment only:
+//   AUDIT_<ROLE>_EMAIL / AUDIT_<ROLE>_PASSWORD   (e.g. AUDIT_VENDOR_EMAIL)
+// Nothing is hardcoded; supply real accounts from a non-production environment.
+const AUDIT_ROLES = ['SUPER_ADMIN', 'ADMIN', 'VENDOR', 'DELIVERY', 'CUSTOMER', 'CONTROL_ADMIN'];
+const ACCOUNTS = Object.fromEntries(
+  AUDIT_ROLES.flatMap((role) => {
+    const email = process.env[`AUDIT_${role}_EMAIL`];
+    const password = process.env[`AUDIT_${role}_PASSWORD`];
+    return email && password ? [[role, [email, password]]] : [];
+  }),
+);
+if (Object.keys(ACCOUNTS).length !== AUDIT_ROLES.length) {
+  console.error('Set AUDIT_<ROLE>_EMAIL and AUDIT_<ROLE>_PASSWORD for every role: ' + AUDIT_ROLES.join(', ') + '.');
+  process.exit(2);
+}
 
 const sessions = {};
 
@@ -78,7 +85,7 @@ async function run() {
     }
   }
   await call('GET', '/users/profile', { expect: 401, label: 'anonymous profile rejected' });
-  await call('POST', '/auth/login', { body: { email: 'customer@windels.com', password: 'wrong-password' }, expect: 401, label: 'wrong password rejected' });
+  await call('POST', '/auth/login', { body: { email: ACCOUNTS.CUSTOMER?.[0] ?? 'nobody@example.invalid', password: 'wrong-password' }, expect: 401, label: 'wrong password rejected' });
 
   const superAdmin = sessions.SUPER_ADMIN.accessToken;
   const admin = sessions.ADMIN.accessToken;
@@ -251,14 +258,14 @@ async function run() {
   await call('GET', '/admin/audit-log?limit=5', { token: admin, expect: 200, label: 'audit log' });
 
   const users = await call('GET', '/users?limit=5', { token: admin, expect: 200, label: 'admin lists users' });
-  const targetUser = users.json?.data?.find((u) => u.email === 'customer2@windels.com');
+  const targetUser = users.json?.data?.find((u) => u.email === process.env.AUDIT_CUSTOMER2_EMAIL);
   if (targetUser) {
     await call('PUT', `/users/${targetUser.id}/status`, { token: admin, body: { status: 'SUSPENDED' }, expect: [200], label: 'admin suspends user' });
     await call('PUT', `/users/${targetUser.id}/status`, { token: admin, body: { status: 'ACTIVE' }, expect: [200], label: 'admin reinstates user' });
     await call('PUT', `/users/${targetUser.id}/role`, { token: admin, body: { roleName: 'VENDOR' }, expect: 403, label: 'ADMIN cannot change roles' });
     await call('PUT', `/users/${targetUser.id}/role`, { token: superAdmin, body: { roleName: 'CUSTOMER' }, expect: [200], label: 'SUPER_ADMIN keeps role stable' });
   }
-  const superAdminRow = users.json?.data?.find?.((u) => u.email === 'superadmin@windels.com');
+  const superAdminRow = users.json?.data?.find?.((u) => u.email === ACCOUNTS.SUPER_ADMIN?.[0]);
   if (superAdminRow) {
     await call('PUT', `/users/${superAdminRow.id}/status`, { token: admin, body: { status: 'SUSPENDED' }, expect: 403, label: 'super admin account protected from suspension' });
     const stillActive = await call('GET', '/users/profile', { token: superAdmin, expect: 200, label: 'super admin session still valid' });

@@ -1,8 +1,11 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import fs from 'node:fs';
+import path from 'node:path';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { configureStore } from '@reduxjs/toolkit';
 import { Provider } from 'react-redux';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ProductDetailPage from '@/components/products/ProductDetailPage.client';
+import AnnouncementBar from '@/components/layout/AnnouncementBar';
 import { productReducer, reviewReducer } from '@/store/session3Slices';
 import cartReducer from '@/store/cartSlice';
 import type { Product } from '@/types/product.types';
@@ -137,5 +140,105 @@ describe('marketplace-style product detail layout', () => {
     expect(screen.getByRole('button', { name: 'Out of stock' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Increase quantity' })).toBeDisabled();
     expect(screen.getByText('Currently unavailable')).toBeInTheDocument();
+  });
+
+  it.each([
+    [1440, 900],
+    [1024, 768],
+    [768, 1024],
+    [390, 844],
+    [375, 667],
+  ])('renders a viewport-fitted lightbox above the announcement bar with an accessible close button at %ix%i', async (width, height) => {
+    const rawCss = fs.readFileSync(path.resolve(__dirname, '../../src/app/globals.css'), 'utf8');
+    const lightboxCss = rawCss.slice(rawCss.indexOf('.product-image-lightbox {'));
+    const styleEl = document.createElement('style');
+    styleEl.textContent = lightboxCss;
+    document.head.appendChild(styleEl);
+
+    Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: width });
+    Object.defineProperty(window, 'innerHeight', { configurable: true, writable: true, value: height });
+    window.dispatchEvent(new Event('resize'));
+
+    mocks.get.mockImplementation((url: string) => Promise.resolve({
+      data: {
+        data: url === '/products/categories'
+          ? [{ id: 2, name: 'Home & Kitchen', slug: 'home-kitchen', children: [] }]
+          : url.startsWith('/reviews/') ? [] : { ...product },
+      },
+    }));
+    const store = configureStore({ reducer: { products: productReducer, reviews: reviewReducer, cart: cartReducer } });
+    const { unmount } = render(
+      <Provider store={store}>
+        <AnnouncementBar />
+        <ProductDetailPage />
+      </Provider>,
+    );
+
+    try {
+      await screen.findByRole('heading', { level: 1, name: product.name });
+
+      // Announcement bar remains present and interactive before, during, and after opening the lightbox.
+      const announcement = screen.getByRole('region', { name: 'Site announcements' });
+      expect(announcement).toBeInTheDocument();
+      expect(announcement.className).toContain('z-[100]');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Click to see full view' }));
+
+      const dialog = screen.getByRole('dialog', { name: 'Full-size product image' });
+      expect(dialog).toHaveClass('product-image-lightbox');
+      // Portaled to document.body so it escapes the lg:sticky gallery stacking context.
+      expect(dialog.parentElement).toBe(document.body);
+      expect(dialog.closest('.lg\\:sticky')).toBeNull();
+      expect(document.body.style.overflow).toBe('hidden');
+
+      const dialogStyles = window.getComputedStyle(dialog);
+      expect(dialogStyles.position).toBe('fixed');
+      expect(Number(dialogStyles.zIndex)).toBe(10000);
+      expect(Number(dialogStyles.zIndex)).toBeGreaterThan(100);
+      expect(dialogStyles.boxSizing).toBe('border-box');
+      expect(dialogStyles.overflow).toBe('hidden');
+
+      // Close button is positioned independently of the image element and stacks above modal + announcement bar.
+      const closeBtn = within(dialog).getByRole('button', { name: '✕ Close' });
+      const img = within(dialog).getByRole('img', { name: product.name });
+      expect(closeBtn).toHaveClass('product-image-lightbox__close');
+      expect(closeBtn.contains(img)).toBe(false);
+      expect(img.parentElement).toBe(dialog);
+
+      const closeStyles = window.getComputedStyle(closeBtn);
+      expect(closeStyles.position).toBe('fixed');
+      expect(Number(closeStyles.zIndex)).toBe(10001);
+      expect(Number(closeStyles.zIndex)).toBeGreaterThan(Number(dialogStyles.zIndex));
+      expect(closeStyles.width).toBe('44px');
+      expect(closeStyles.height).toBe('44px');
+      expect(closeStyles.borderRadius).toBe('50%');
+
+      // Image uses responsive natural sizing with object-fit: contain (never inline fill 100%/100%).
+      const imgStyles = window.getComputedStyle(img);
+      expect(img.getAttribute('style')).toBeNull();
+      expect(imgStyles.width).toBe('auto');
+      expect(imgStyles.height).toBe('auto');
+      expect(imgStyles.objectFit).toBe('contain');
+      expect(lightboxCss).toContain('max-width: min(90vw, calc(100vw - 48px), 1000px)');
+      expect(lightboxCss).toContain('max-height: calc(100dvh - 120px');
+
+      // Close via close button restores scroll; Escape and backdrop also dismiss cleanly.
+      fireEvent.click(closeBtn);
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Full-size product image' })).not.toBeInTheDocument());
+      expect(document.body.style.overflow).toBe('');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Click to see full view' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Dismiss full-size product image' }));
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Full-size product image' })).not.toBeInTheDocument());
+      expect(document.body.style.overflow).toBe('');
+
+      // Underlying product details and announcement bar controls remain untouched.
+      expect(screen.getByRole('heading', { level: 1, name: product.name })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Pause announcements' }));
+      expect(screen.getByRole('button', { name: 'Resume announcements' })).toBeInTheDocument();
+    } finally {
+      unmount();
+      styleEl.remove();
+    }
   });
 });

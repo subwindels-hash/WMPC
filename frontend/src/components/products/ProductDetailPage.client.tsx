@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useParams, useRouter } from 'next/navigation';
 import { useDispatch, useSelector } from 'react-redux';
 import type { AppDispatch, RootState } from '@/store';
@@ -81,6 +82,8 @@ export default function ProductDetailPageClient() {
   // intent is captured once on arrival and consumed after the product loads.
   const pendingAction = useRef<{ productId: number; intent: 'add' | 'buy' } | null>(null);
   const capturedIntentFor = useRef<number | null>(null);
+  const zoomTriggerRef = useRef<HTMLButtonElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -112,14 +115,24 @@ export default function ProductDetailPageClient() {
     return () => { cancelled = true; detailRequest.abort(); reviewsRequest.abort(); };
   }, [dispatch, productId, revision, realtimeRevision]);
 
-  // The full-size product view is a modal: Escape must dismiss it.
+  // The full-size product view is a modal: lock page scroll and allow Escape to dismiss it.
   useEffect(() => {
     if (!zoomOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    closeButtonRef.current?.focus({ preventScroll: true });
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') setZoomOpen(false);
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setZoomOpen(false);
+        zoomTriggerRef.current?.focus({ preventScroll: true });
+      }
     }
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [zoomOpen]);
 
   // Deep-link purchase intents: /products/:id?add=1 (add to cart) and
@@ -347,6 +360,7 @@ export default function ProductDetailPageClient() {
               </div>
               {currentMedia?.kind === 'image' && (
                 <button
+                  ref={zoomTriggerRef}
                   type="button"
                   onClick={() => setZoomOpen(true)}
                   className="mt-2 text-xs font-medium text-[#007185] hover:text-[#C7511F] hover:underline"
@@ -356,37 +370,6 @@ export default function ProductDetailPageClient() {
               )}
             </div>
           </div>
-
-          {/* Full-size view (lightbox) */}
-          {zoomOpen && currentMedia?.kind === 'image' && (
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-label="Full-size product image"
-              className="fixed inset-0 z-[70] flex flex-col bg-black/85 p-4"
-            >
-              {/* Backdrop: clicking outside the image dismisses the view. */}
-              <button
-                type="button"
-                tabIndex={-1}
-                aria-label="Dismiss full-size product image"
-                onClick={() => setZoomOpen(false)}
-                className="absolute inset-0 h-full w-full cursor-zoom-out bg-transparent"
-              />
-              <div className="relative flex min-h-0 flex-1 flex-col">
-                <button
-                  type="button"
-                  onClick={() => setZoomOpen(false)}
-                  className="self-end rounded-md bg-white px-3 py-1.5 text-xs font-bold text-[#0F1111] shadow"
-                >
-                  ✕ Close
-                </button>
-                <div className="relative mt-3 min-h-0 flex-1">
-                  <Image src={currentMedia.src} alt={product.name} fill sizes="100vw" className="object-contain" />
-                </div>
-              </div>
-            </div>
-          )}
         </div>
 
         {/* Listing detail column — buying facts first, so the buy box follows
@@ -631,6 +614,48 @@ export default function ProductDetailPageClient() {
 
       {/* AliExpress-style continuous product discovery feed */}
       <InfiniteProductFeed excludeProductId={productId} />
+
+      {/* Full-size view (lightbox) — portaled to document.body so it sits in the
+          root stacking context above sticky chrome (AnnouncementBar z-[100])
+          rather than inside the lg:sticky gallery stacking context. */}
+      {zoomOpen && currentMedia?.kind === 'image' && typeof document !== 'undefined' && createPortal(
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Full-size product image"
+          className="product-image-lightbox"
+        >
+          {/* Backdrop: clicking outside the image dismisses the view. */}
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label="Dismiss full-size product image"
+            onClick={() => {
+              setZoomOpen(false);
+              zoomTriggerRef.current?.focus({ preventScroll: true });
+            }}
+            className="product-image-lightbox__backdrop"
+          />
+          <button
+            ref={closeButtonRef}
+            type="button"
+            aria-label="✕ Close"
+            onClick={() => {
+              setZoomOpen(false);
+              zoomTriggerRef.current?.focus({ preventScroll: true });
+            }}
+            className="product-image-lightbox__close"
+          >
+            <span aria-hidden="true">×</span>
+          </button>
+          <img
+            src={currentMedia.src}
+            alt={product.name}
+            decoding="async"
+          />
+        </div>,
+        document.body,
+      )}
     </main>
   );
 }
