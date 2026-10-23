@@ -11,6 +11,7 @@ import {
   MobileFooter,
   FOOTER_GROUPS,
   footerBottomSpace,
+  localeSelectorLayout,
 } from "../src/components/footer/MobileFooter";
 import { ScreenFooter } from "../src/components/footer/ScreenFooter";
 import { openPath, infoPageFor } from "../src/navigation/linkRouter";
@@ -125,8 +126,6 @@ describe("mobile footer — Amazon-style structure", () => {
       "About WMPC",
       "Contact us",
       "Affiliate programme",
-      "Language",
-      "Currency",
     ]) {
       expect(body).toContain(label);
     }
@@ -215,6 +214,146 @@ describe("mobile footer — flush against the icon bar", () => {
     expect(body).toContain("Back to top");
     for (const group of FOOTER_GROUPS) expect(body).toContain(group.key);
     expect(body).not.toMatch(/Proudly Powered by/i);
+    act(() => tree.unmount());
+  });
+});
+
+describe("mobile footer — language / currency / region row", () => {
+  // The widths named in the brief, plus the tablet reference width.
+  const WIDTHS = [320, 375, 390, 430, 768];
+
+  it("keeps three readable controls in one horizontal row at every width", () => {
+    for (const width of WIDTHS) {
+      const layout = localeSelectorLayout(width);
+
+      // Fixed chrome the text cannot claim: border-free padding, icon, chevron
+      // and the gaps around them, for all three controls, plus band and gaps.
+      const chrome =
+        3 *
+          (layout.paddingHorizontal * 2 +
+            layout.iconSize +
+            layout.chevronSize +
+            layout.controlGap * 2) +
+        layout.gap * 2 +
+        layout.bandPaddingHorizontal * 2;
+
+      // Everything left over is shared between the three labels. A conservative
+      // 0.62em per character keeps this an upper bound for the bold face.
+      const widestLabels = layout.showLanguageLabel
+        ? ["English (EN)", "$ USD", layout.showRegionDetail ? "Lagos, Nigeria" : "Nigeria"]
+        : ["EN", "$ USD", "Nigeria"];
+      const textNeed =
+        widestLabels.join("").length * layout.fontSize * 0.62;
+
+      const remaining = width - chrome;
+      expect(remaining).toBeGreaterThan(textNeed);
+      // ...and the row itself can never be wider than the viewport.
+      expect(chrome).toBeLessThan(width);
+    }
+  });
+
+  it("pins the exact layout used for the five verified viewport widths", () => {
+    // These are the numbers the responsive render was verified against; if the
+    // tiers change, the viewport screenshots must be re-checked.
+    const expected: Record<number, [number, number, number]> = {
+      // width: [height, gap, fontSize]
+      320: [48, 6, 10],
+      375: [52, 8, 11],
+      390: [52, 8, 11],
+      430: [52, 8, 11],
+      768: [64, 20, 13],
+    };
+    for (const [width, [height, gap, fontSize]] of Object.entries(expected)) {
+      const layout = localeSelectorLayout(Number(width));
+      expect(layout.height).toBe(height);
+      expect(layout.gap).toBe(gap);
+      expect(layout.fontSize).toBe(fontSize);
+      // Reference design values are 1-2px borders and a ~6px radius: the radius
+      // lives in styles; the control must stay a single-line row.
+      expect(layout.controlGap).toBeGreaterThan(0);
+    }
+  });
+
+  it("never drops a control below a 48px touch target", () => {
+    for (const width of WIDTHS) {
+      expect(localeSelectorLayout(width).height).toBeGreaterThanOrEqual(48);
+    }
+  });
+
+  it("uses the reference proportions where there is room", () => {
+    const tablet = localeSelectorLayout(768);
+    expect(tablet.height).toBe(64);
+    expect(tablet.gap).toBe(20);
+
+    // Phones shrink gap, padding and type proportionally.
+    const phone = localeSelectorLayout(390);
+    expect(phone.height).toBeLessThan(tablet.height);
+    expect(phone.gap).toBeLessThan(tablet.gap);
+    expect(phone.fontSize).toBeLessThan(tablet.fontSize);
+  });
+
+  it("shortens labels instead of clipping as the viewport narrows", () => {
+    // Tablet keeps the full reference wording, including "city, country".
+    expect(localeSelectorLayout(768).showLanguageLabel).toBe(true);
+    expect(localeSelectorLayout(768).showRegionDetail).toBe(true);
+
+    // Phones keep the full language label but cap the region at the country:
+    // "Lagos, Nigeria" beside the other two needs ~490px to stay unellipsised.
+    for (const width of [375, 390, 430]) {
+      expect(localeSelectorLayout(width).showLanguageLabel).toBe(true);
+      expect(localeSelectorLayout(width).showRegionDetail).toBe(false);
+    }
+
+    // 320px devices drop to the language code so all three still read.
+    expect(localeSelectorLayout(320).showLanguageLabel).toBe(false);
+    expect(localeSelectorLayout(320).showRegionDetail).toBe(false);
+  });
+
+  it("renders exactly three selectors, each labelled for screen readers", async () => {
+    const { tree } = await renderFooter();
+    expect(byLabel(tree, /Change language/)).toBeDefined();
+    expect(byLabel(tree, /Change currency/)).toBeDefined();
+    expect(byLabel(tree, /Change region/)).toBeDefined();
+    act(() => tree.unmount());
+  });
+
+  it("shows the selected values, not static text", async () => {
+    act(() => {
+      store.dispatch(setLocale("fr-FR"));
+      store.dispatch(setCurrency("USD"));
+    });
+    const { tree } = await renderFooter();
+    expect(texts(tree)).toContain("Français (FR)");
+    expect(texts(tree)).toContain("$ USD");
+    act(() => tree.unmount());
+  });
+
+  it("opens the existing language and currency menus", async () => {
+    const { tree } = await renderFooter();
+    act(() => byLabel(tree, /Change language/)!.props.onPress());
+    expect(byLabel(tree, "Yorùbá")).toBeDefined();
+    act(() => byLabel(tree, /Change currency/)!.props.onPress());
+    expect(byLabel(tree, /US Dollar/)).toBeDefined();
+    act(() => tree.unmount());
+  });
+
+  it("sends the region control to the existing location screen", async () => {
+    const { tree, onOpen } = await renderFooter();
+    act(() => byLabel(tree, /Change region/)!.props.onPress());
+    expect(onOpen).toHaveBeenCalledWith("/location");
+    act(() => tree.unmount());
+  });
+
+  it("exposes keyboard focus on each control", async () => {
+    const { tree } = await renderFooter();
+    // Every selector is a Pressable with focus handlers, so Tab reaches it on
+    // web and the focused ring can render.
+    const focusable = tree.root.findAll(
+      (node) =>
+        typeof node.props?.onFocus === "function" &&
+        typeof node.props?.onBlur === "function",
+    );
+    expect(focusable.length).toBeGreaterThanOrEqual(3);
     act(() => tree.unmount());
   });
 });
@@ -366,8 +505,11 @@ describe("mobile footer — language and currency", () => {
     });
     const { tree } = await renderFooter();
     const body = texts(tree);
-    expect(body).toContain("FR · Français");
+    // The language controls shows "Français (FR)" and the currency "‹symbol› USD".
+    expect(body).toContain("Français (FR)");
     expect(body).toContain("$ USD");
+    // The region control reflects the stored delivery location.
+    expect(body).toContain("Lagos, Nigeria");
     act(() => tree.unmount());
   });
 

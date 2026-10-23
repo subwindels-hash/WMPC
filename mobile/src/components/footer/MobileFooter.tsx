@@ -154,6 +154,166 @@ export function footerBottomSpace(flush: boolean, inset: number): number {
   return flush ? 0 : inset;
 }
 
+/* ------------------------------------------------------------------------- *
+ * Language / currency / region selectors
+ *
+ * The three selectors used to be a vertical list of full-width rows: a label
+ * ("Language") on the left and its value pushed right. On a phone that meant
+ * ~140px of footer height for two choices, and the row could not shrink because
+ * the label and value were separate, unbounded texts.
+ *
+ * They are now one horizontal row of equal-width controls (reference layout),
+ * sized by `localeSelectorLayout(width)`. Everything that can overflow is
+ * bounded: each control is flex:1 with minWidth 0, and the value text ellipsises
+ * instead of clipping. Under 340px the language control drops to its code
+ * ("EN") and the region to its country, which keeps three readable controls in
+ * one row at 320px rather than introducing page-level horizontal scrolling.
+ * ------------------------------------------------------------------------- */
+
+export interface LocaleSelectorLayout {
+  /** Space between the three controls. */
+  gap: number;
+  /** Minimum control height (touch target never drops below 48). */
+  height: number;
+  /** Horizontal padding inside each control. */
+  paddingHorizontal: number;
+  /** Space between a control's icon, text and chevron. */
+  controlGap: number;
+  /** Horizontal padding of the band that holds the row. */
+  bandPaddingHorizontal: number;
+  fontSize: number;
+  iconSize: number;
+  chevronSize: number;
+  /** "English (EN)" when there is room, "EN" when there is not. */
+  showLanguageLabel: boolean;
+  /** "Lagos, Nigeria" when there is room, "Nigeria" when there is not. */
+  showRegionDetail: boolean;
+}
+
+export function localeSelectorLayout(width: number): LocaleSelectorLayout {
+  if (width >= 720) {
+    // Tablet / desktop: the reference screenshot's proportions.
+    return {
+      gap: 20, height: 64, paddingHorizontal: 20, controlGap: 10,
+      bandPaddingHorizontal: 24, fontSize: 13, iconSize: 16, chevronSize: 15,
+      showLanguageLabel: true, showRegionDetail: true,
+    };
+  }
+  if (width >= 600) {
+    return {
+      gap: 16, height: 60, paddingHorizontal: 16, controlGap: 8,
+      bandPaddingHorizontal: 20, fontSize: 12, iconSize: 15, chevronSize: 14,
+      showLanguageLabel: true, showRegionDetail: true,
+    };
+  }
+  if (width >= 340) {
+    // Every phone from 340px up: full language label ("English (EN)"). The
+    // region keeps the country only — "Lagos, Nigeria" needs ~490px to sit in a
+    // control beside the other two without ellipsising.
+    return {
+      gap: 8, height: 52, paddingHorizontal: 9, controlGap: 6,
+      bandPaddingHorizontal: 12, fontSize: 11, iconSize: 13, chevronSize: 11,
+      showLanguageLabel: true, showRegionDetail: false,
+    };
+  }
+  // Below 340 (320px devices): the language drops to its code so all three
+  // controls keep their text at the smallest sizes.
+  return {
+    gap: 6, height: 48, paddingHorizontal: 7, controlGap: 4,
+    bandPaddingHorizontal: 10, fontSize: 10, iconSize: 12, chevronSize: 10,
+    showLanguageLabel: false, showRegionDetail: false,
+  };
+}
+
+/**
+ * Nigerian flag drawn from three stripes: no image asset to load, no emoji
+ * fallback that renders as "NG" on some platforms, and it stays crisp at any
+ * size. Purely decorative — the control carries the accessible name.
+ */
+function NigeriaFlag({ height }: { height: number }) {
+  const width = Math.round(height * 1.5);
+  return (
+    <View
+      accessible={false}
+      style={{
+        width,
+        height,
+        flexDirection: "row",
+        borderRadius: 2,
+        overflow: "hidden",
+        borderWidth: StyleSheet.hairlineWidth,
+        borderColor: "rgba(255,255,255,0.35)",
+      }}
+    >
+      <View style={{ flex: 1, backgroundColor: "#008751" }} />
+      <View style={{ flex: 1, backgroundColor: "#ffffff" }} />
+      <View style={{ flex: 1, backgroundColor: "#008751" }} />
+    </View>
+  );
+}
+
+/**
+ * One selector cell. Owns only its focus state — the chosen value always comes
+ * from the existing store (prefs / location), never from local state, so the
+ * footer cannot drift from the rest of the app.
+ */
+function LocaleControl({
+  icon,
+  text,
+  layout,
+  onPress,
+  accessibilityLabel,
+  accessibilityHint,
+  rtl,
+  chevron = "down",
+}: {
+  icon: React.ReactNode;
+  text: string;
+  layout: LocaleSelectorLayout;
+  onPress: () => void;
+  accessibilityLabel: string;
+  accessibilityHint: string;
+  rtl: boolean;
+  chevron?: "down" | "forward";
+}) {
+  const [focused, setFocused] = useState(false);
+  return (
+    <Pressable
+      onPress={onPress}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityHint={accessibilityHint}
+      style={({ pressed }) => [
+        styles.localeControl,
+        {
+          minHeight: layout.height,
+          paddingHorizontal: layout.paddingHorizontal,
+          gap: layout.controlGap,
+        },
+        rtl && styles.rowReverse,
+        pressed && styles.localeControlPressed,
+        focused && styles.localeControlFocused,
+      ]}
+    >
+      {icon}
+      <Text
+        style={[styles.localeControlText, { fontSize: layout.fontSize }]}
+        numberOfLines={1}
+        ellipsizeMode="tail"
+      >
+        {text}
+      </Text>
+      <Ionicons
+        name={chevron === "down" ? "chevron-down" : "chevron-forward"}
+        size={layout.chevronSize}
+        color={colors.chrome.muted}
+      />
+    </Pressable>
+  );
+}
+
 export function MobileFooter({
   onOpen,
   onBackToTop,
@@ -168,9 +328,14 @@ export function MobileFooter({
   const isAuthenticated = useAppSelector((state) => state.auth.isAuthenticated);
   const role = useAppSelector((state) => state.auth.user?.roleName);
   const locationLabel = useAppSelector((state) => state.location.location.label);
+  const deliveryCountry = useAppSelector((state) => state.location.location.country);
   const [sheet, setSheet] = useState<"language" | "currency" | null>(null);
 
   const wide = width >= 720;
+  const localeLayout = localeSelectorLayout(width);
+  // `label` is optional on the stored delivery location, so the region control
+  // falls back to the country rather than rendering an empty cell.
+  const regionLabel = locationLabel || deliveryCountry || "Nigeria";
   const currencyOption = findCurrency(currency);
   const align = rtl ? ("right" as const) : ("left" as const);
 
@@ -274,62 +439,58 @@ export function MobileFooter({
         ))}
       </View>
 
-      {/* D · Language, currency and delivery country */}
-      <View style={styles.localeBand}>
-        <Text style={[styles.localeTitle, { textAlign: align }]} accessibilityRole="header">
-          {t("Language and currency")}
-        </Text>
-        <Pressable
-          onPress={() => setSheet("language")}
-          accessibilityRole="button"
-          accessibilityLabel={`${t("Language")}: ${language.label}. Change language`}
-          style={({ pressed }) => [
-            styles.localeRow,
-            rtl && styles.rowReverse,
-            pressed && styles.pressed,
-          ]}
-        >
-          <Ionicons name="globe-outline" size={14} color={colors.chrome.muted} />
-          <Text style={[styles.localeLabel, { textAlign: align }]}>{t("Language")}</Text>
-          <Text style={styles.localeValue}>
-            {language.code.toUpperCase()} · {language.label}
-          </Text>
-          <Ionicons name="chevron-down" size={14} color={colors.chrome.muted} />
-        </Pressable>
-        <Pressable
-          onPress={() => setSheet("currency")}
-          accessibilityRole="button"
-          accessibilityLabel={`${t("Currency")}: ${currencyOption.code}. Change currency`}
-          style={({ pressed }) => [
-            styles.localeRow,
-            rtl && styles.rowReverse,
-            pressed && styles.pressed,
-          ]}
-        >
-          <Ionicons name="cash-outline" size={14} color={colors.chrome.muted} />
-          <Text style={[styles.localeLabel, { textAlign: align }]}>{t("Currency")}</Text>
-          <Text style={styles.localeValue}>
-            {currencyOption.symbol} {currencyOption.code}
-          </Text>
-          <Ionicons name="chevron-down" size={14} color={colors.chrome.muted} />
-        </Pressable>
-        <Pressable
-          onPress={() => onOpen("/location")}
-          accessibilityRole="link"
-          accessibilityLabel={`${t("Deliver to")} ${locationLabel}`}
-          style={({ pressed }) => [
-            styles.localeRow,
-            rtl && styles.rowReverse,
-            pressed && styles.pressed,
-          ]}
-        >
-          <Ionicons name="location-outline" size={14} color={colors.chrome.muted} />
-          <Text style={[styles.localeLabel, { textAlign: align }]}>{t("Deliver to")}</Text>
-          <Text style={styles.localeValue} numberOfLines={1}>
-            {locationLabel}
-          </Text>
-          <Ionicons name="chevron-forward" size={14} color={colors.chrome.muted} />
-        </Pressable>
+      {/* D · Language, currency and region — one horizontal row */}
+      <View
+        style={[styles.localeBand, { paddingHorizontal: localeLayout.bandPaddingHorizontal }]}
+      >
+        <View style={[styles.localeRowGroup, { gap: localeLayout.gap }]}>
+          <LocaleControl
+            rtl={rtl}
+            layout={localeLayout}
+            icon={
+              <Ionicons
+                name="globe-outline"
+                size={localeLayout.iconSize}
+                color={colors.chrome.text}
+              />
+            }
+            text={
+              localeLayout.showLanguageLabel
+                ? `${language.label} (${language.code.toUpperCase()})`
+                : language.code.toUpperCase()
+            }
+            onPress={() => setSheet("language")}
+            accessibilityLabel={`${t("Language")}: ${language.label}. Change language`}
+            accessibilityHint="Opens the language list"
+          />
+          <LocaleControl
+            rtl={rtl}
+            layout={localeLayout}
+            icon={
+              <Ionicons
+                name="logo-usd"
+                size={localeLayout.iconSize}
+                color={colors.chrome.text}
+              />
+            }
+            text={`${currencyOption.symbol} ${currencyOption.code}`}
+            onPress={() => setSheet("currency")}
+            accessibilityLabel={`${t("Currency")}: ${currencyOption.code}. Change currency`}
+            accessibilityHint="Opens the currency list"
+          />
+          <LocaleControl
+            rtl={rtl}
+            layout={localeLayout}
+            // The delivery location is a screen, not a menu, so this control
+            // keeps a forward chevron instead of the dropdown arrow.
+            chevron="forward"
+            icon={<NigeriaFlag height={localeLayout.iconSize - 1} />}
+            text={localeLayout.showRegionDetail ? regionLabel : deliveryCountry}
+            onPress={() => onOpen("/location")}
+            accessibilityLabel={`${t("Deliver to")} ${regionLabel}. Change region`}
+            accessibilityHint="Opens the delivery location screen"
+          />
+        </View>
       </View>
 
       {/* E · Trust + payment marks */}
@@ -565,36 +726,44 @@ const styles = StyleSheet.create({
 
   /* D · Locale */
   localeBand: {
-    paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.chrome.border,
+    backgroundColor: colors.chrome[900],
   },
-  localeTitle: {
-    ...typography.label,
-    fontSize: 11,
-    color: colors.chrome.muted,
-    textTransform: "uppercase",
-    marginBottom: spacing.xs,
-  },
-  localeRow: {
-    minHeight: 46,
+  localeRowGroup: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.sm,
   },
-  localeLabel: {
-    ...typography.body,
-    fontSize: 14,
-    color: colors.chrome.text,
-  },
-  localeValue: {
-    ...typography.bodyStrong,
-    fontSize: 14,
-    fontWeight: "700",
-    color: "#ffffff",
-    marginLeft: "auto",
+  localeControl: {
+    // Size to content (so "English (EN)" is not squeezed into an equal third),
+    // then share the leftover width. minWidth 0 + a shrinking text child means a
+    // long value ellipsises instead of pushing the row past the viewport.
+    flexGrow: 1,
     flexShrink: 1,
+    flexBasis: "auto",
+    minWidth: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: colors.chrome.border,
+    borderRadius: 6,
+    backgroundColor: "rgba(255,255,255,0.04)",
+  },
+  localeControlPressed: {
+    backgroundColor: "rgba(255,255,255,0.10)",
+  },
+  localeControlFocused: {
+    borderColor: colors.primary[400],
+    backgroundColor: "rgba(255,255,255,0.10)",
+  },
+  localeControlText: {
+    minWidth: 0,
+    flexShrink: 1,
+    fontWeight: "600",
+    color: "#ffffff",
+    letterSpacing: 0,
   },
 
   /* E · Trust */
