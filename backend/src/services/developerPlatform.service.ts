@@ -25,7 +25,7 @@ export async function createApiKey(userId: number, input: { name: string; scopes
     rawKey, // returned ONCE to the caller
   };
   });}
-export async function listApiKeys(userId: number) { return prisma.apiKey.findMany({ where: { user_id: userId }, select: { id: true, name: true, key_prefix: true, scopes: true, is_active: true, last_used_at: true, created_at: true }, orderBy: { created_at: 'desc' } }); }
+export async function listApiKeys(userId: number) { return prisma.apiKey.findMany({ where: { user_id: userId }, select: { id: true, name: true, key_prefix: true, scopes: true, environment: true, is_active: true, rotated_at: true, last_used_at: true, created_at: true }, orderBy: { created_at: 'desc' } }); }
 export async function revokeApiKey(userId: number, keyId: number) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
@@ -38,9 +38,19 @@ export async function revokeApiKey(userId: number, keyId: number) {
   });}
 /** Verify an API key against the hash store. */
 export async function verifyApiKey(rawKey: string) {
-  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('developerPlatform.service'), async (dbtx) => {
+  // Credential lookup runs on an explicit service context: an API key is the
+  // identity proof for an otherwise anonymous request, so the hash lookup must
+  // see the row before any tenant is known (same principle as session-token
+  // lookup). After this returns, the middleware re-enters the request under the
+  // key's own tenant (see requireDeveloperApi).
+  return withTenantContext({
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: 'SUPER_ADMIN',
+    serviceIdentity: 'developerApi.auth',
+    requestId: undefined,
+  }, async (dbtx) => {
   const prisma = dbtx;
 
   const hash = hashApiKey(rawKey);

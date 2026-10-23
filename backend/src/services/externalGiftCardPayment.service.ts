@@ -280,6 +280,9 @@ export async function capturePayment(sessionId: number, wmpcFeePct = 2, platform
   // 1. Conditional capture — the claim. Only succeeds if the card is ACTIVE
   //    and its remaining balance (amount - completed redemptions) >= this
   //    capture. Two concurrent captures race this updateMany; one wins.
+  //    EvalPlanQual-safety: lock the card row first so the claim's balance
+  //    subquery runs with a post-lock snapshot that sees prior winners.
+  await prisma.$queryRawUnsafe('SELECT id FROM gift_cards WHERE id = $1 FOR UPDATE', cardId);
   const claimed = await prisma.$executeRaw`
     UPDATE gift_cards
     SET status = CASE WHEN amount - COALESCE((SELECT COALESCE(SUM(amount),0) FROM gift_card_redemptions WHERE card_id = gift_cards.id AND status IN ('COMPLETED','PARTIAL')),0) - ${amount} <= 0 THEN 'REDEEMED' ELSE status END,

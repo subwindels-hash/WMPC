@@ -185,6 +185,9 @@ import { certificationFrameworkRoutes } from './certificationFramework.routes.js
 import { maturityModelRoutes } from './maturityModel.routes.js';
 import { governanceCharterRoutes } from './governanceCharter.routes.js';
 import { giftCardPlatformRoutes } from './giftCardPlatform.routes.js';
+import { giftCardPublicApiRoutes } from './giftCardPublicApi.routes.js';
+import { developerApiRoutes } from './developers.routes.js';
+import { giftCardApiAdminRoutes } from './giftCardApiAdmin.routes.js';
 import { giftCardAdminRoutes } from './giftCardAdmin.routes.js';
 import { giftCardMerchantPaymentsRoutes } from './giftCardMerchantPayments.routes.js';
 import { giftCardMerchantNetworkAdminRoutes } from './giftCardMerchantNetworkAdmin.routes.js';
@@ -434,7 +437,15 @@ router.use('/gift-cards/admin', giftCardAdminRoutes);
 router.use('/gift-cards/admin/merchant-network', giftCardMerchantNetworkAdminRoutes);
 router.use('/gift-cards/payments', giftCardMerchantPaymentsRoutes);
 router.use('/gift-card-trading', giftCardTradingRoutes);
+// Gift Card Public API (external developers, API-key auth) mounts FIRST at
+// /gift-cards so API-key traffic never trips the platform router's blanket
+// authenticate; literal paths never collide (:id is numeric-constrained).
+router.use('/gift-cards', giftCardPublicApiRoutes);
 router.use('/gift-cards', giftCardPlatformRoutes);
+// Developer identity + credential lifecycle (/developers/me, key rotation).
+router.use('/developers', developerApiRoutes);
+// Super Admin — API program management (apps, credentials, quotas, audit).
+router.use('/developer/admin', giftCardApiAdminRoutes);
 // Session 22 — Part XVIII: Enterprise Delivery Framework & Reference Implementation (Steps 221–240)
 router.use('/delivery-framework', deliveryFrameworkRoutes);
 router.use('/reserved-standards', futureReadyStandardsRoutes);
