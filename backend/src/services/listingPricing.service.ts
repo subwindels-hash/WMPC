@@ -32,6 +32,25 @@ import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
+/**
+ * Platform-scoped context for conversion-record reads and the audited
+ * default-currency migration. Listing conversion records are stamped with
+ * the listing's tenant, but the lookups below are keyed by an entity the
+ * caller has ALREADY authorized (controller ownership checks), and the
+ * migration/impact preview are platform-wide BY DESIGN. The raw module
+ * client carries no runtime role and no tenant GUC, so under FORCE RLS
+ * these reads silently returned nothing (empty price panels, a zero-row
+ * impact preview, and a migration that "migrated" zero listings).
+ */
+const PLATFORM_CONTEXT = {
+  tenantId: null,
+  userId: null,
+  platformRole: 'SUPER_ADMIN',
+  tenantRole: null,
+  serviceIdentity: 'listingPricing.platform',
+  requestId: undefined,
+};
+
 const Decimal = Prisma.Decimal;
 type DecimalValue = Prisma.Decimal;
 
@@ -554,11 +573,13 @@ function toRecord(row: {
 }
 
 export async function getListingPrice(entityType: ListingPriceEntityType, entityId: number): Promise<ListingPriceRecord | null> {
-  const row = await prisma.listingPrice.findFirst({
-    where: { entity_type: entityType, entity_id: entityId, is_current: true },
-    orderBy: { version: 'desc' },
+  return withTenantContext(PLATFORM_CONTEXT, async (tx) => {
+    const row = await tx.listingPrice.findFirst({
+      where: { entity_type: entityType, entity_id: entityId, is_current: true },
+      orderBy: { version: 'desc' },
+    });
+    return row ? toRecord(row) : null;
   });
-  return row ? toRecord(row) : null;
 }
 
 /** Batch read for API serialization (product cards, detail, dashboards). */
@@ -568,10 +589,12 @@ export async function getListingPrices(
 ): Promise<Map<number, ListingPriceRecord>> {
   const out = new Map<number, ListingPriceRecord>();
   if (!entityIds.length) return out;
-  const rows = await prisma.listingPrice.findMany({
-    where: { entity_type: entityType, entity_id: { in: entityIds }, is_current: true },
-    orderBy: [{ entity_id: 'asc' }, { version: 'desc' }],
-  });
+  const rows = await withTenantContext(PLATFORM_CONTEXT, (tx) =>
+    tx.listingPrice.findMany({
+      where: { entity_type: entityType, entity_id: { in: entityIds }, is_current: true },
+      orderBy: [{ entity_id: 'asc' }, { version: 'desc' }],
+    }),
+  );
   for (const row of rows) {
     if (!out.has(row.entity_id)) out.set(row.entity_id, toRecord(row));
   }
@@ -579,10 +602,12 @@ export async function getListingPrices(
 }
 
 export async function getListingPriceHistory(entityType: ListingPriceEntityType, entityId: number): Promise<ListingPriceRecord[]> {
-  const rows = await prisma.listingPrice.findMany({
-    where: { entity_type: entityType, entity_id: entityId },
-    orderBy: { version: 'desc' },
-  });
+  const rows = await withTenantContext(PLATFORM_CONTEXT, (tx) =>
+    tx.listingPrice.findMany({
+      where: { entity_type: entityType, entity_id: entityId },
+      orderBy: { version: 'desc' },
+    }),
+  );
   return rows.map(toRecord);
 }
 
@@ -604,10 +629,12 @@ export interface DefaultCurrencyChangeImpact {
 export async function defaultCurrencyChangeImpact(requestedCurrency: unknown): Promise<DefaultCurrencyChangeImpact> {
   const requested = normalizeCurrency(requestedCurrency);
   const config = await getPricingConfig();
-  const [count, sampleRows] = await Promise.all([
-    prisma.listingPrice.count({ where: { is_current: true } }),
-    prisma.listingPrice.findMany({ where: { is_current: true }, take: 5, orderBy: { id: 'asc' } }),
-  ]);
+  const [count, sampleRows] = await withTenantContext(PLATFORM_CONTEXT, (tx) =>
+    Promise.all([
+      tx.listingPrice.count({ where: { is_current: true } }),
+      tx.listingPrice.findMany({ where: { is_current: true }, take: 5, orderBy: { id: 'asc' } }),
+    ]),
+  );
   return {
     currentDefault: config.defaultCurrency,
     requestedDefault: requested,
@@ -633,7 +660,10 @@ export async function migrateListingPricesToDefault(
   actorId: number | null,
 ): Promise<{ migrated: number; unavailable: number; skipped: number }> {
   const requested = normalizeCurrency(newCurrency);
-  return withTenantContext(getServiceContext('listingPricing.service'), async (tx) => {
+  // Platform-wide BY DESIGN: the migration must walk every tenant's current
+  // conversion rows. A request-ambient tenant context (or none at all, for
+  // jobs/scripts) would silently migrate only a slice — or nothing.
+  return withTenantContext(PLATFORM_CONTEXT, async (tx) => {
     const currentRows = await tx.listingPrice.findMany({ where: { is_current: true }, orderBy: { id: 'asc' } });
     const precision = await getPrecisionLookup();
     const config = await getPricingConfig();
@@ -668,7 +698,11 @@ export async function migrateListingPricesToDefault(
       else migrated += 1;
       await tx.listingPrice.update({ where: { id: row.id }, data: { is_current: false } });
       await tx.listingPrice.create({
-        data: withTenantId({
+        // Tenant attribution is copied from the superseded row — under the
+        // platform context `withTenantId` would stamp nothing (NULL tenant),
+        // detaching the new version from the listing's tenant.
+        data: {
+          tenant_id: row.tenant_id,
           entity_type: row.entity_type,
           entity_id: row.entity_id,
           original_amount: row.original_amount,
@@ -686,7 +720,7 @@ export async function migrateListingPricesToDefault(
           is_current: true,
           reason: `default-currency-change:${row.converted_currency}→${requested}`,
           changed_by: actorId,
-        }),
+        },
       });
     }
     return { migrated, unavailable, skipped: 0 };

@@ -517,8 +517,14 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // 1084 spans across 236 service files after merging the current B2B/API
     // integration repairs. Keep the source scan and writer attribution
     // assertions below as the invariant; counts only detect drift.
+    // Re-pinned 2026-10-23 (FORCE-RLS outbox/pricing repairs): spans stay at
+    // 1084 (listingPricing's migration moved to the explicit
+    // PLATFORM_CONTEXT, -1; professionalService's publishRealtime outbox
+    // append gained the ambient-winning 'realtime.outbox' wrapper, +1) and
+    // files move 236 -> 237 (professionalService.service.ts joins the
+    // census with that wrapper).
     expect(spans).toBe(1084);
-    expect(files).toBe(236);
+    expect(files).toBe(237);
   });
 
   it('no writer function escapes adoption (documented exclusions only)', () => {
@@ -2061,6 +2067,50 @@ describe('module 32 — blog/cms/page-builder read posture', () => {
       const body = svc.slice(start, next > 0 ? next : start + 1500);
       expect(body, `${fn} must enter pageBuilderPlatformContext`).toContain('withTenantContext(pageBuilderPlatformContext()');
     }
+  });
+
+  it('pageBuilder.service: setBlocks stamps tenant_id on every block row', () => {
+    // page_blocks is RLS-protected: an unstamped createMany inserts NULL
+    // tenant_id, which the WITH CHECK rejects for tenant-scoped admins — the
+    // admin page-builder "Save blocks" button 500ed with an RLS violation.
+    const svc = read('src/services/pageBuilder.service.ts');
+    const start = svc.indexOf('export async function setBlocks');
+    const next = svc.indexOf('\nexport ', start + 10);
+    const body = svc.slice(start, next > 0 ? next : start + 2000);
+    expect(body).toContain('pageBlock.createMany({ data: blocks.map((b) => withTenantId(');
+  });
+
+  it('listingPricing.service: platform reads and the currency migration run GUC-scoped', () => {
+    // The raw module client has no runtime role and no tenant GUC, so under
+    // FORCE RLS these reads returned nothing (empty price panels, zero-row
+    // impact preview, a migration that walked zero listings).
+    const svc = read('src/services/listingPricing.service.ts');
+    expect(svc).toContain("serviceIdentity: 'listingPricing.platform'");
+    expect((svc.match(/withTenantContext\(PLATFORM_CONTEXT/g) ?? []).length).toBeGreaterThanOrEqual(5);
+    for (const fn of ['getListingPrice', 'getListingPrices', 'getListingPriceHistory', 'defaultCurrencyChangeImpact', 'migrateListingPricesToDefault']) {
+      const start = svc.indexOf(`export async function ${fn}`);
+      expect(start, `${fn} must exist`).toBeGreaterThan(0);
+      const next = svc.indexOf('\nexport ', start + 10);
+      const body = svc.slice(start, next > 0 ? next : start + 4000);
+      expect(body, `${fn} must enter PLATFORM_CONTEXT`).toContain('withTenantContext(PLATFORM_CONTEXT');
+    }
+    // The migration copies each row's tenant stamp — under the platform
+    // context withTenantId would write NULL and detach the new version.
+    const mig = svc.slice(svc.indexOf('export async function migrateListingPricesToDefault'));
+    expect(mig).toContain('tenant_id: row.tenant_id');
+  });
+
+  it('professionalService.service: realtime outbox appends run GUC-scoped', () => {
+    // appendRealtimeEvent on the raw client was rejected by the
+    // realtime_events WITH CHECK under FORCE RLS and silently dropped by the
+    // .catch(() => undefined) at the call sites — no realtime fan-out for
+    // professional-services listings/bookings.
+    const svc = read('src/services/professionalService.service.ts');
+    const start = svc.indexOf('async function publishRealtime');
+    const end = svc.indexOf('const DEFAULT_SLOTS');
+    const body = svc.slice(start, end);
+    expect(body).toContain("withTenantContext(getServiceContext('realtime.outbox', { tenantId: input.tenantId })");
+    expect(body).not.toContain('appendRealtimeEvent(prisma');
   });
 
   it('cms.service: listLandingPages + listFaq run platform-scoped', () => {

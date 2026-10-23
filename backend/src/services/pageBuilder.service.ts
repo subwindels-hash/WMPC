@@ -78,7 +78,11 @@ export async function setBlocks(pageId: number, blocks: Array<{ type: string; co
   }
   // Sequential on the tenant-scoped tx (was array-form $transaction).
   await prisma.pageBlock.deleteMany({ where: { page_id: pageId } });
-  await prisma.pageBlock.createMany({ data: blocks.map((b) => ({ page_id: pageId, type: b.type as never, config: b.config as Prisma.InputJsonValue, position: b.position })) });
+  // Each row must carry the tenant stamp: page_blocks is RLS-protected and
+  // its WITH CHECK rejects NULL tenant_id for tenant-scoped admins, so an
+  // unstamped createMany made the dashboard's "Save blocks" fail with a 500
+  // ("new row violates row-level security policy for table page_blocks").
+  await prisma.pageBlock.createMany({ data: blocks.map((b) => withTenantId({ page_id: pageId, type: b.type as never, config: b.config as Prisma.InputJsonValue, position: b.position })) });
   return prisma.page.findUnique({ where: { id: pageId }, include: { blocks: { orderBy: { position: 'asc' } } } });
   });}
 

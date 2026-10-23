@@ -688,7 +688,15 @@ export async function publishAuction(vendorId: number, auctionId: number) {
     }
     const now = new Date();
     const next = now >= auction.starts_at ? 'ACTIVE' : 'SCHEDULED';
-    if (!auctionTransitionAllowed(auction.status, next)) {
+    // A lot created with a future start is SCHEDULED from the moment of
+    // creation, and the vendor console deliberately offers Publish for
+    // DRAFT *and* SCHEDULED (re-running every precondition, or pushing the
+    // lot live once starts_at has passed). Before its start time that is a
+    // SCHEDULED → SCHEDULED no-op, which the transition map rejects — so the
+    // button always failed with "Invalid transition SCHEDULED → SCHEDULED".
+    // A same-state publish is an idempotent re-validation, not a transition.
+    const isNoopRepublish = auction.status === next;
+    if (!isNoopRepublish && !auctionTransitionAllowed(auction.status, next)) {
       throw createError(409, 'AUCTION_INVALID_TRANSITION', `Invalid transition ${auction.status} → ${next}`);
     }
 
@@ -742,6 +750,10 @@ export async function publishAuction(vendorId: number, auctionId: number) {
     if (activeCount >= config.max_active_auctions_per_vendor) {
       throw createError(429, 'AUCTION_VENDOR_LIMIT', `You cannot run more than ${config.max_active_auctions_per_vendor} active auctions`);
     }
+
+    // Same-state re-publish: every precondition above was re-checked; there
+    // is no status change to write and no second 'published' event to log.
+    if (isNoopRepublish) return auction;
 
     const updated = await tx.auction.update({ where: { id: auctionId }, data: withTenantId({ status: next }) });
     await recordAuctionEvent(tx, {
