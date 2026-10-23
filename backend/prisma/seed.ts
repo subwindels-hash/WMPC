@@ -338,36 +338,15 @@ async function main() {
     return;
   }
 
-  // ---- Create Default Super Admin ----
-  // bcryptjs is CommonJS, so `await import()` yields a namespace object whose
-  // callables hang off `.default` — `bcrypt.hash` was undefined and the seed
-  // died with "bcrypt.hash is not a function" the moment it reached the super
-  // admin. Everything in src/ uses `import bcrypt from 'bcryptjs'`, which
-  // interops correctly; unwrap `.default` here to match.
-  const bcryptModule = await import('bcryptjs');
-  const bcrypt = bcryptModule.default ?? bcryptModule;
-  const passwordHash = await bcrypt.hash('SuperAdmin@2024', 12);
-
-  const superAdmin = await prisma.user.upsert({
-    where: { email: 'superadmin@windels.com' },
-    update: {},
-    create: {
-      email: 'superadmin@windels.com',
-      password_hash: passwordHash,
-      first_name: 'Super',
-      last_name: 'Admin',
-      role_id: superAdminRole.id,
-      account_status: 'ACTIVE',
-      email_verified: true,
-      // Without a tenant every RLS WITH CHECK on this user's writes
-      // evaluates to NULL and the insert is rejected.
-      tenant_id: defaultTenant.id,
-    },
-  });
-
+  // ---- No default accounts ----
+  // This seed creates reference data only (tenant, roles, permissions, rules,
+  // catalogue scaffolding). It never creates a user, and it never ships a
+  // known password. The first Super Admin is created through the one-time
+  // `POST /api/v1/auth/register` bootstrap flow (Super Admin portal →
+  // "First Super Admin Sign-Up"), which refuses to run once a Super Admin
+  // exists; every other staff account is then created by that Super Admin.
   console.log('✅ Seed complete!');
-  console.log('  → Roles: SUPER_ADMIN, ADMIN, VENDOR, CUSTOMER, DELIVERY');
-  console.log('  → Default Super Admin: superadmin@windels.com / SuperAdmin@2024');
+  console.log('  → Roles: SUPER_ADMIN, ADMIN, CONTROL_ADMIN, VENDOR, CUSTOMER, DELIVERY (no user accounts created)');
 
   // ---- Session 2: Fraud Rules ----
   const fraudRules = [
@@ -390,67 +369,9 @@ async function main() {
   console.log('  → Fraud Rules: 6 default rules seeded');
 
   // ============================================================
-  // Session 3 — Core Platform Services demo data
+  // Session 3 — Core Platform Services reference data
+  // (no accounts, and no records owned by accounts, are created here)
   // ============================================================
-
-  // ---- Demo users: vendors, customers, delivery staff ----
-  const demoUsers = [
-    { email: 'vendor@windels.com', first: 'Ada', last: 'Okafor', role: 'VENDOR', password: 'Vendor@2024', vendor: { vendor_type: 'GENERAL', business_name: 'Ada Fashion Hub', what_are_you_selling: 'African fashion and accessories' } },
-    { email: 'foodvendor@windels.com', first: 'Emeka', last: 'Nwosu', role: 'VENDOR', password: 'Vendor@2024', vendor: { vendor_type: 'FOOD', business_name: 'Naija Bites', what_are_you_selling: 'Nigerian cuisine and catering' } },
-    { email: 'customer@windels.com', first: 'Chidinma', last: 'Eze', role: 'CUSTOMER', password: 'Customer@2024' },
-    { email: 'customer2@windels.com', first: 'Tunde', last: 'Bello', role: 'CUSTOMER', password: 'Customer@2024' },
-    { email: 'delivery@windels.com', first: 'Kelechi', last: 'Okoye', role: 'DELIVERY', password: 'Delivery@2024' },
-  ] as const;
-
-  const roleByName = {
-    SUPER_ADMIN: superAdminRole,
-    ADMIN: adminRole,
-    VENDOR: vendorRole,
-    CUSTOMER: customerRole,
-    DELIVERY: deliveryRole,
-  };
-
-  const createdUsers = new Map<string, number>();
-  for (const u of demoUsers) {
-    const existing = await prisma.user.findUnique({ where: { email: u.email } });
-    if (existing) {
-      createdUsers.set(u.email, existing.id);
-      continue;
-    }
-    const user = await prisma.user.create({
-      data: {
-        email: u.email,
-        password_hash: await bcrypt.hash(u.password, 12),
-        first_name: u.first,
-        last_name: u.last,
-        role_id: roleByName[u.role].id,
-        account_status: 'ACTIVE',
-        email_verified: true,
-        phone: u.role === 'DELIVERY' ? '+2348012345678' : undefined,
-        tenant_id: defaultTenant.id,
-      },
-    });
-    if ('vendor' in u && u.vendor) {
-      await prisma.vendorProfile.create({
-        data: {
-          tenant_id: defaultTenant.id,
-          user_id: user.id,
-          vendor_type: u.vendor.vendor_type as never,
-          business_name: u.vendor.business_name,
-          what_are_you_selling: u.vendor.what_are_you_selling,
-          is_verified: true,
-        },
-      });
-    }
-    createdUsers.set(u.email, user.id);
-  }
-  console.log('  → Demo users: vendors, customers, delivery staff');
-
-  const vendorId = createdUsers.get('vendor@windels.com')!;
-  const foodVendorId = createdUsers.get('foodvendor@windels.com')!;
-  const customerId = createdUsers.get('customer@windels.com')!;
-  const customer2Id = createdUsers.get('customer2@windels.com')!;
-  const deliveryId = createdUsers.get('delivery@windels.com')!;
 
   // ---- Product categories ----
   const categories = [
@@ -463,28 +384,8 @@ async function main() {
   for (const c of categories) {
     await prisma.productCategory.upsert({ where: { slug: c.slug }, update: {}, create: { ...c, tenant_id: defaultTenant.id } });
   }
-  const fashionCategory = await prisma.productCategory.findUniqueOrThrow({ where: { slug: 'fashion' } });
   const foodCategory = await prisma.productCategory.findUniqueOrThrow({ where: { slug: 'food-drinks' } });
-  const digitalCategory = await prisma.productCategory.findUniqueOrThrow({ where: { slug: 'digital-products' } });
   console.log('  → Product categories: 5');
-
-  // ---- Demo products ----
-  const demoProducts = [
-    { vendor_id: vendorId, category_id: fashionCategory.id, name: 'Ankara Print Dress', price: 18500, stock: 40, tags: ['fashion', 'ankara', 'women'], images: ['/images/demo-products/ankara-print-dress.jpg'] },
-    { vendor_id: vendorId, category_id: fashionCategory.id, name: 'Handwoven Aso Oke Clutch', price: 12500, stock: 25, tags: ['fashion', 'accessories', 'handmade'], images: ['/images/demo-products/aso-oke-clutch.png'] },
-    { vendor_id: vendorId, category_id: digitalCategory.id, name: 'Nigerian Fashion Design E-Book', price: 4500, stock: 999, tags: ['digital', 'ebook', 'fashion'], images: ['/images/demo-products/fashion-ebook.png'] },
-    { vendor_id: foodVendorId, category_id: foodCategory.id, name: 'Jollof Rice Party Pack (serves 10)', price: 28000, stock: 30, tags: ['food', 'jollof', 'party'], images: ['/images/demo-products/jollof-party-pack.jpg'] },
-    { vendor_id: foodVendorId, category_id: foodCategory.id, name: 'Suya Spice Box', price: 6500, stock: 60, tags: ['food', 'suya', 'spices'], images: ['/images/demo-products/suya-spice-box.jpg'] },
-  ];
-  for (const p of demoProducts) {
-    const slug = p.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-    const exists = await prisma.product.findUnique({ where: { slug } });
-    if (exists) continue;
-    await prisma.product.create({
-      data: { ...p, slug, tenant_id: defaultTenant.id, status: 'ACTIVE', average_rating: 4.5, rating_count: 12, sales_count: 8, images: { images: p.images } },
-    });
-  }
-  console.log('  → Demo products: 5');
 
   // ---- Subscription plans ----
   const plans = [
@@ -506,75 +407,17 @@ async function main() {
   }
   console.log('  → Subscription plans: 4');
 
-  // ---- Affiliate program for a vendor ----
-  await prisma.affiliateProgram.upsert({
-    where: { vendor_id: vendorId },
-    update: {},
-    create: { tenant_id: defaultTenant.id, vendor_id: vendorId, commission_rate: 8, min_payout: 2000, description: 'Earn 8% commission promoting Ada Fashion Hub products' },
-  });
-  console.log('  → Affiliate program: Ada Fashion Hub (8%)');
-
-  // ---- Demo event + tickets ----
-  const eventSlug = 'lagos-fashion-week-live';
-  const existingEvent = await prisma.event.findUnique({ where: { slug: eventSlug } });
-  if (!existingEvent) {
-    const start = new Date();
-    start.setDate(start.getDate() + 14);
-    start.setHours(16, 0, 0, 0);
-    const end = new Date(start);
-    end.setHours(end.getHours() + 3);
-    const event = await prisma.event.create({
-      data: {
-        tenant_id: defaultTenant.id,
-        vendor_id: vendorId,
-        title: 'Lagos Fashion Week Live',
-        slug: eventSlug,
-        description: 'An exclusive runway showcase streamed live with Q&A and shop-the-look.',
-        location_name: 'Online (virtual event)',
-        city: 'Lagos',
-        start_time: start,
-        end_time: end,
-        capacity: 500,
-        status: 'PUBLISHED',
-        is_virtual: true,
-        is_featured: true,
-        cover_image_url: 'https://images.unsplash.com/photo-1509631179647-0177331693ae?w=800',
-        tickets: {
-          create: [
-            { tenant_id: defaultTenant.id, name: 'General Admission', price: 5000, quantity_total: 300, description: 'Stream access + chat' },
-            { tenant_id: defaultTenant.id, name: 'VIP + Gift Box', price: 15000, quantity_total: 200, description: 'Front-row virtual seat, Q&A priority, gift box' },
-          ],
-        },
-      },
-    });
-    await prisma.eventWaitlist.create({ data: { tenant_id: defaultTenant.id, event_id: event.id, user_id: customer2Id } });
-  }
-  console.log('  → Demo event: Lagos Fashion Week Live');
-
   // ---- Commission rules ----
   const rules = [
     { name: 'Default platform commission', scope: 'GLOBAL', rate: 5, priority: 10 },
     { name: 'Food category commission', scope: 'CATEGORY', category_id: foodCategory.id, rate: 7, priority: 10 },
-    { name: 'Ada Fashion Hub special rate', scope: 'VENDOR', vendor_id: vendorId, rate: 3, priority: 10 },
   ];
   for (const rule of rules) {
     const existing = await prisma.commissionRule.findFirst({ where: { name: rule.name } });
     if (existing) continue;
     await prisma.commissionRule.create({ data: { ...rule, tenant_id: defaultTenant.id, is_active: true } as never });
   }
-  console.log('  → Commission rules: 3');
-
-  // ---- Notification preferences for demo users ----
-  for (const uid of [customerId, customer2Id, vendorId, deliveryId]) {
-    for (const channel of ['IN_APP', 'EMAIL', 'SMS'] as const) {
-      await prisma.notificationPreference.upsert({
-        where: { user_id_channel: { user_id: uid, channel } },
-        update: {},
-        create: { tenant_id: defaultTenant.id, user_id: uid, channel, in_app_enabled: true, email_enabled: true, sms_enabled: false },
-      });
-    }
-  }
-  console.log('  → Notification preferences: seeded');
+  console.log('  → Commission rules: 2');
 
   // ---- Session 4: Multi-homepage template system (5 templates) ----
   const homepageTemplates = [
@@ -879,11 +722,21 @@ async function main() {
     categoryIds[slug] = category.id;
   }
 
+  // Sample articles need an author. The seed never creates accounts, so they
+  // are attributed to the Super Admin created through the first-run bootstrap
+  // flow; on a fresh database that does not exist yet, so the articles are
+  // skipped and appear when the seed is re-run after bootstrap.
+  const blogAuthor = await prisma.user.findFirst({
+    where: { role: { name: 'SUPER_ADMIN' } },
+    orderBy: { id: 'asc' },
+    select: { id: true },
+  });
+
   const now = Date.now();
   const day = 24 * 60 * 60 * 1000;
   let seededArticles = 0;
   let scheduledArticles = 0;
-  for (const article of BLOG_ARTICLES) {
+  for (const article of blogAuthor ? BLOG_ARTICLES : []) {
     // publishedOffsetDays is relative to seed time — no back-dated claims.
     const publishedAt = article.publishedOffsetDays === null
       ? null
@@ -896,7 +749,7 @@ async function main() {
     if (article.scheduled) scheduledArticles += 1;
     const data = {
       tenant_id: defaultTenant.id,
-      author_id: superAdmin.id,
+      author_id: blogAuthor!.id,
       category_id: categoryIds[article.categorySlug] ?? null,
       title: article.title,
       slug: article.slug,
@@ -915,7 +768,11 @@ async function main() {
     });
     seededArticles += 1;
   }
-  console.log(`  → Blog: ${Object.keys(categoryIds).length} categories, ${seededArticles} sample articles (${scheduledArticles} scheduled, 1 draft)`);
+  console.log(
+    blogAuthor
+      ? `  → Blog: ${Object.keys(categoryIds).length} categories, ${seededArticles} sample articles (${scheduledArticles} scheduled, 1 draft)`
+      : `  → Blog: ${Object.keys(categoryIds).length} categories; sample articles skipped (no Super Admin exists yet — re-run after first-run bootstrap)`,
+  );
 
   // ---- Session 10: Location database (subset; full GeoNames in production) ----
   const countries = [
@@ -997,7 +854,6 @@ async function main() {
   );
 
   console.log('✅ Session 3 seed complete!');
-  console.log('  → Demo logins: vendor@windels.com / Vendor@2024, customer@windels.com / Customer@2024, delivery@windels.com / Delivery@2024');
 }
 
 main()

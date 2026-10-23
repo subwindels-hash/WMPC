@@ -138,8 +138,11 @@ describe('seed script bootstraps correctly', () => {
     expect(seed).not.toMatch(/new PrismaClient\(\s*\)\s*;/);
   });
 
-  it('unwraps the CommonJS bcryptjs default export', () => {
-    expect(seed).toMatch(/bcryptModule\.default\s*\?\?\s*bcryptModule/);
+  it('creates no accounts, so it carries no password hashing at all', () => {
+    // It used to unwrap the CommonJS bcryptjs default export to hash a default
+    // Super Admin password. Demo/default accounts were removed on 2026-10-23;
+    // the first Super Admin is created through the one-time bootstrap flow.
+    expect(seed).not.toMatch(/bcrypt|password_hash/);
   });
 
   it('uses schema field names, with no `as never` hiding them', () => {

@@ -5,7 +5,7 @@ Section 2 (main search bar for professional services) and Section 3 (platform-wi
 assistance), both on branch `arena/f15fdbde-wmpc`.
 
 Environment: local PostgreSQL (embedded, port 55433) with all migrations applied,
-authoritative seed data (`npm run db:seed:services` + demo accounts), backend
+authoritative seed data (`npm run db:seed:services`), backend
 `npm run dev:local`, web `next build`.
 
 ## What is authoritative here

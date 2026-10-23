@@ -21,8 +21,9 @@ hosted staging certification.
 | Local runtime verification (not hosted staging) | Embedded local PostgreSQL (`backend/scripts/start-local-db.mjs`), 91 migrations, reference/demo seed, local API on :5000 | Earlier role/permission and CRUD checks: 34/34 each. Follow-up headerless API smoke checks are listed below. A separate real-Chromium login smoke passed for CUSTOMER, VENDOR, DELIVERY, ADMIN, SUPER_ADMIN and CONTROL_ADMIN with the expected routes/titles and no API 5xx or page errors |
 | Generated artifacts / documentation | OpenAPI, GraphQL, SDK, docs portal, inventory, SBOM, capability-matrix, and docs-reference checks | Pass: 1,301 OpenAPI paths / 1,687 operations; 735 GraphQL queries / 952 mutations; SDKs synced for 5 languages |
 
-Local demo accounts came from `backend/scripts/seed-demo-accounts.mjs` (including
-`controladmin@windels.test`). The local database/API checks do not constitute a
+Local test accounts were created at the time with a since-removed demo-account
+seeder (it and its shared password were deleted on 2026-10-23; no replacement
+exists). The local database/API checks do not constitute a
 shared staging deployment or production certification.
 
 ## Critical fixes (security / data integrity)

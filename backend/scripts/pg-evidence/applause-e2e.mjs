@@ -8,7 +8,7 @@
 // kill switch, moderation visibility and the eligibility rules.
 //
 // This is a verification harness, not a shipped unit test: it needs a live
-// server and the seeded demo users, so it lives outside the vitest suites and
+// server and real test accounts supplied via E2E_* environment variables, so it lives outside the vitest suites and
 // is not part of `npm test`.
 //
 // Usage: node scripts/pg-evidence/applause-e2e.mjs [baseUrl]
@@ -56,9 +56,17 @@ async function login(email, password) {
 let seq = 0;
 const ref = () => `e2e${process.pid}${Date.now().toString(36)}${(seq += 1)}`;
 
-const vendorToken = await login('vendor@windels.com', 'Vendor@2024');
-const customerAToken = await login('customer@windels.com', 'Customer@2024');
-const customerBToken = await login('customer2@windels.com', 'Customer@2024').catch(() => null);
+// Credentials come from the environment — nothing is seeded or hardcoded.
+function requiredEnv(name) {
+  const value = process.env[name];
+  if (!value) throw new Error(`${name} is required`);
+  return value;
+}
+const vendorToken = await login(requiredEnv('E2E_VENDOR_EMAIL'), requiredEnv('E2E_VENDOR_PASSWORD'));
+const customerAToken = await login(requiredEnv('E2E_CUSTOMER_EMAIL'), requiredEnv('E2E_CUSTOMER_PASSWORD'));
+const customerBToken = process.env.E2E_CUSTOMER2_EMAIL && process.env.E2E_CUSTOMER2_PASSWORD
+  ? await login(process.env.E2E_CUSTOMER2_EMAIL, process.env.E2E_CUSTOMER2_PASSWORD).catch(() => null)
+  : null;
 
 console.log('\n── Marketplace Applause — end-to-end over HTTP ──');
 
