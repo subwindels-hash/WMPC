@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
+import { useExclusiveMenu } from '@/lib/useExclusiveMenu';
 import { BrandLockup } from '@/components/brand/BrandLogo';
 import MenuHeader from '@/components/layout/MenuHeader';
 import { CURRENCIES, LANGUAGES, loadCurrency, loadLanguage, saveCurrency, saveLanguage } from '@/components/sourcing-home/preferences';
@@ -96,6 +97,7 @@ export default function GlobalMenu() {
   const panelId = useId();
   const sections = visibleSections(ALL_PAGES, isAuthenticated);
   const primaryLinks = visibleLinks(MAIN_MENU, isAuthenticated);
+  useExclusiveMenu('site-menu', open, () => setOpen(false));
   const [catalog, setCatalog] = useState<Product[] | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [currency, setCurrency] = useState('NGN');

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { isAuthOnlyHref } from '@/lib/navigation';
+import { useExclusiveMenu } from '@/lib/useExclusiveMenu';
 import { usePathname } from 'next/navigation';
 import MarketplaceIcon, { type MarketplaceIconName } from './MarketplaceIcon';
 import type { HomeCategory } from './types';
@@ -37,6 +38,8 @@ export default function MobileBottomNavigation({ walletBalance }: { walletBalanc
   const isAuthenticated = useIsAuthenticated();
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+
+  useExclusiveMenu('marketplace-menu', menuOpen, () => setMenuOpen(false));
 
   useEffect(() => {
     if (!menuOpen) return;
