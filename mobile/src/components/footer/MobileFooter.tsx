@@ -19,9 +19,10 @@ import { colors, radius, spacing, typography } from "../../theme/tokens";
  * WMPC mobile footer.
  *
  * Structure: a full-width "Back to top" strip, the locale row (language /
- * currency / region), trust and payment marks, then a closing band with the
- * wordmark, the "Proudly Powered by WIL.®" credit and the copyright line, in
- * the marketplace chrome palette (#37475A / #232F3E / #131A22).
+ * currency / region), trust and payment marks, then the credit block:
+ *   © 2026 WINDELS Marketplace Community (WMPC)
+ *   Proudly Powered by WINDELS GROUP. ®
+ * — in the marketplace chrome palette (#37475A / #232F3E / #131A22).
  *
  * The link groups that used to sit in at this footer were removed by product
  * decision; their destinations are reachable from the bottom-bar Menu sheet
@@ -382,22 +383,26 @@ export function MobileFooter({
         </View>
       </View>
 
-      {/* E · Brand + credit */}
+      {/* E · Credit */}
       {/* The lockup moved to the Menu sheet by product decision, so the footer
-          now closes on the wordmark, the WIL.® credit and the copyright line.
+          closes on two lines of type:
+            © 2026 WINDELS Marketplace Community (WMPC)
+            Proudly Powered by WINDELS GROUP. ®
           The legal link row (Terms of service, Privacy policy, Payment
           information, Shipping & delivery, Returns & refunds, Marketplace
           policies, Accessibility) stays out of the footer: those pages are
           still reachable from the account menu, Help Center and Info screens. */}
       <View style={styles.closingBand}>
-        <Text style={styles.brandName}>WINDELS Marketplace Community</Text>
-        <Text style={styles.powered}>
-          {t("Proudly Powered by")}{" "}
-          <Text style={styles.poweredStrong}>WIL.®</Text>
-        </Text>
         {/* Pinned to the copy the group publishes rather than to the device
             clock, so the footer cannot drift to a year nobody signed off on. */}
-        <Text style={styles.copyright}>© 2026 WINDELS GROUP</Text>
+        <Text style={styles.copyright}>
+          © 2026{" "}
+          <Text style={styles.creditStrong}>WINDELS Marketplace Community (WMPC)</Text>
+        </Text>
+        <Text style={styles.powered}>
+          {t("Proudly Powered by")}{" "}
+          <Text style={styles.creditStrong}>WINDELS GROUP. ®</Text>
+        </Text>
         {footerBottomSpace(flush, insets.bottom) > 0 ? (
           <View style={{ height: footerBottomSpace(flush, insets.bottom) }} />
         ) : null}
@@ -628,7 +633,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0,
   },
 
-  /* E · Brand + credit */
+  /* E · Credit */
   closingBand: {
     backgroundColor: colors.chrome[950],
     borderTopWidth: StyleSheet.hairlineWidth,
@@ -639,26 +644,18 @@ const styles = StyleSheet.create({
     // transparent spacer) is what reaches the bar below when `flush` is set.
     paddingBottom: spacing.lg,
   },
-  brandName: {
+  copyright: {
     ...typography.caption,
-    fontSize: 13,
-    fontWeight: "700",
-    color: "#ffffff",
-    letterSpacing: 0.2,
+    fontSize: 12,
+    color: colors.chrome.text,
   },
   powered: {
     ...typography.caption,
     fontSize: 12,
     color: colors.chrome.text,
-    marginTop: spacing.md,
+    marginTop: spacing.xs,
   },
-  poweredStrong: { fontWeight: "800", color: "#ffffff" },
-  copyright: {
-    ...typography.caption,
-    fontSize: 12,
-    color: colors.chrome.text,
-    marginTop: 2,
-  },
+  creditStrong: { fontWeight: "800", color: "#ffffff" },
 
   /* Sheets */
   sheetBody: { paddingBottom: spacing.md },

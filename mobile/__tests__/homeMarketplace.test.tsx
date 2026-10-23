@@ -179,15 +179,14 @@ describe("marketplace homepage parity", () => {
     expect(text).toContain("Adire Studio");
     expect(text).toContain("Fast Delivery");
     expect(text).toContain("Quality Guarantee");
-    // The footer closes on the wordmark, the WIL.® credit and the copyright
-    // line; the lockup itself now lives in the Menu sheet.
+    // The footer closes on the credit block; the lockup itself now lives in
+    // the Menu sheet. `textContent` separates sibling text nodes, so the two
+    // halves of each line are asserted separately.
     expect(text).toContain("Back to top");
-    expect(text).toContain("WINDELS Marketplace Community");
-    // `textContent` separates sibling text nodes, so assert the two halves of
-    // the credit line rather than their exact adjacency.
+    expect(text).toContain("© 2026");
+    expect(text).toContain("WINDELS Marketplace Community (WMPC)");
     expect(text).toContain("Proudly Powered by");
-    expect(text).toContain("WIL.®");
-    expect(text).toContain("© 2026 WINDELS GROUP");
+    expect(text).toContain("WINDELS GROUP. ®");
 
     await act(async () => {
       tree!.unmount();
