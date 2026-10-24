@@ -77,7 +77,7 @@ export default function LocalePreferences() {
   const currencySymbol = CURRENCY_SYMBOLS[currency] ?? '';
 
   return (
-    <div ref={rootRef} data-no-translate className="fixed bottom-20 left-3 z-[60] print:hidden rtl:left-auto rtl:right-3 md:bottom-4">
+    <div ref={rootRef} data-no-translate className="fixed bottom-20 left-3 z-[60] print:hidden rtl:left-auto rtl:right-3 lg:bottom-4">
       <button
         type="button"
         data-testid="locale-preferences-toggle"

@@ -8,6 +8,9 @@ import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import type { RootState } from '@/store';
 import api from '@/lib/api';
+import { AI_ASSISTANT_EVENT, AI_ASSISTANT_STATE_EVENT } from '@/lib/mobileNavigationEvents';
+import { useExclusiveMenu } from '@/lib/useExclusiveMenu';
+import { showMobileBottomNavigation } from '@/lib/navigation';
 
 type AgentVendorLink = { vendor_id: number; name: string; is_verified?: boolean; vendor_type?: string; store_url: string };
 type AgentProductLink = { product_id: number; name: string; price?: string; currency?: string };
@@ -153,9 +156,10 @@ export default function GlobalAiAgentChat() {
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [runtimeOffline, setRuntimeOffline] = useState(false);
-  // Keep the assistant available globally, but never let its floating launcher
-  // or dialog cover cart/checkout controls. It returns unchanged on other routes.
-  const suppressAssistant = cartOpen || pathname === '/cart' || pathname === '/checkout';
+  // The cart drawer owns the full viewport while open. On cart/checkout pages
+  // the assistant remains available and sits above the shared mobile bar.
+  const suppressAssistant = cartOpen;
+  useExclusiveMenu('global-ai-agent', open, () => setOpen(false));
 
   useEffect(() => {
     if (suppressAssistant) setOpen(false);
@@ -183,13 +187,17 @@ export default function GlobalAiAgentChat() {
   }, [authenticated, userId]);
 
   useEffect(() => {
+    window.dispatchEvent(new CustomEvent(AI_ASSISTANT_STATE_EVENT, { detail: { open } }));
+  }, [open]);
+
+  useEffect(() => {
     const onAiAssist = (event: Event) => {
-      const query = (event as CustomEvent<{ query?: string }>).detail?.query;
-      setOpen(true);
-      if (query?.trim()) setDraft(`Help me compare options for: ${query.trim()}`);
+      const detail = (event as CustomEvent<{ query?: string; action?: 'toggle' }>).detail;
+      setOpen((current) => detail?.action === 'toggle' ? !current : true);
+      if (detail?.query?.trim()) setDraft(`Help me compare options for: ${detail.query.trim()}`);
     };
-    window.addEventListener('wmpc:ai-assist', onAiAssist);
-    return () => window.removeEventListener('wmpc:ai-assist', onAiAssist);
+    window.addEventListener(AI_ASSISTANT_EVENT, onAiAssist);
+    return () => window.removeEventListener(AI_ASSISTANT_EVENT, onAiAssist);
   }, []);
 
   async function authenticatedSession(): Promise<number | undefined> {
@@ -355,6 +363,6 @@ export default function GlobalAiAgentChat() {
       </div>
       <form onSubmit={event => { event.preventDefault(); void send(); }} className="border-t border-slate-200 bg-white p-3"><div className="flex gap-2"><input value={draft} onChange={event => setDraft(event.target.value)} maxLength={1000} placeholder="Ask WMPC about products, services, vendors or orders…" aria-label="Message WMPC AI Agent" className="min-w-0 flex-1 rounded-xl border border-slate-300 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-[#232F3E]"/><button disabled={busy || !draft.trim()} className="rounded-xl border border-[#9CA3AF] wmpc-metallic-silver px-4 text-sm font-bold text-[#131A22] transition hover:brightness-95 disabled:opacity-40">Send</button></div>{!authenticated && <p className="mt-2 text-[9px] text-slate-600">Public help only. <Link href="/login" className="font-bold text-[#131A22] underline">Sign in</Link> for order and account help.</p>}</form>
     </section>}
-    <button onClick={() => setOpen(value => !value)} aria-label={open ? 'Close WMPC AI Agent' : 'Open WMPC AI Agent'} className="ml-auto flex items-center gap-2 rounded-full border border-[#9CA3AF] wmpc-metallic-silver p-2.5 pr-4 text-[#131A22] shadow-xl shadow-slate-900/20 transition hover:scale-105 hover:brightness-105"><Image src="/brand/wmpc-ai-agent.png" alt="" width={42} height={42} className="rounded-full border border-white/80"/><span className="text-xs font-bold text-[#131A22]">Ask WMPC AI</span></button>
+    <button onClick={() => setOpen(value => !value)} aria-label={open ? 'Close WMPC AI Agent' : 'Open WMPC AI Agent'} className={`ml-auto ${showMobileBottomNavigation(pathname) ? 'hidden lg:flex' : 'flex'} items-center gap-2 rounded-full border border-[#9CA3AF] wmpc-metallic-silver p-2.5 pr-4 text-[#131A22] shadow-xl shadow-slate-900/20 transition hover:scale-105 hover:brightness-105`}><Image src="/brand/wmpc-ai-agent.png" alt="" width={42} height={42} className="rounded-full border border-white/80"/><span className="text-xs font-bold text-[#131A22]">Ask WMPC AI</span></button>
   </div>;
 }

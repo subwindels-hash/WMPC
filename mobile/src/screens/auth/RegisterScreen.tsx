@@ -121,6 +121,7 @@ export function RegisterScreen({ navigation, route }: Props) {
         </Pressable>
         <BrandLockup
           height={38}
+          style={{ alignSelf: "center" }}
           onPress={() => openPath(navigation as never, "/")}
         />
         <View style={{ gap: 4 }}>

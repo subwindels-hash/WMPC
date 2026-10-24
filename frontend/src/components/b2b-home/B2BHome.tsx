@@ -1,8 +1,7 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import Link from 'next/link';
-import CartDrawer from '@/components/cart/CartDrawer';
 import B2BLiveSection from './B2BLiveSection';
 import B2BEventsSection from './B2BEventsSection';
 import AnnouncementBar from '@/components/layout/AnnouncementBar';
@@ -18,7 +17,7 @@ import B2BSourcingHub from './B2BSourcingHub';
 import B2BProductDiscovery from './B2BProductDiscovery';
 import ProductCategoriesShowcase from './ProductCategoriesShowcase';
 import { CategoriesForYou, QuickLinks } from './B2BHero';
-import MobileB2BNav from './MobileB2BNav';
+import { openMobileMenu } from '@/lib/mobileNavigationEvents';
 import { RfqSection, ShopWithPhoto, VoiceShopping } from './B2BSections';
 import { useB2BHome } from './useB2BHome';
 import type { B2BHomepageConfig } from './types';
@@ -34,7 +33,6 @@ function Collection({ title, products }: { title: string; products: Product[] })
 export default function B2BHome() {
   const { data, loading, error, liveError, retry } = useB2BHome();
   const { chrome } = useMarketplace();
-  const [menuOpen, setMenuOpen] = useState(false);
   const config = (data.homepage?.config ?? {}) as B2BHomepageConfig;
   const sections = useMemo(() => new Map((config.sections ?? []).map(section => [section.key, section])), [config.sections]);
   const enabled = (key: string) => sections.get(key)?.enabled !== false;
@@ -77,11 +75,10 @@ export default function B2BHome() {
     appPromo: <div className="space-y-5"><Link href="/app-store" className="text-xs text-neutral-600 hover:underline">Explore WMPC apps and integrations →</Link>{enabled('rfq') && <RfqSection locationLabel={data.locationLabel} />}</div>,
   };
   return <div className={styles.marketplace}>
-    {!chrome && <><AnnouncementBar /><B2BHeader onMenuOpen={() => setMenuOpen(true)} /><B2BNavigation categories={data.categories} /></>}
+    {!chrome && <><AnnouncementBar /><B2BHeader onMenuOpen={openMobileMenu} /><B2BNavigation categories={data.categories} /></>}
     <main className={`${styles.container} flex flex-col gap-5`}>
       {Object.entries(modules).map(([key, content]) => enabled(key) && content ? <div key={key} style={{ order: order(key) }}>{content}</div> : null)}
       {!enabled('topDeals') && catalogNotice && <div style={{ order: order('topDeals') }}>{catalogNotice}</div>}
     </main>
-    {!chrome && <><MobileB2BNav categories={data.categories} menuOpen={menuOpen} onMenuClose={() => setMenuOpen(false)} /><CartDrawer /></>}
   </div>;
 }

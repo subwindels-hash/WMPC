@@ -84,7 +84,7 @@ describe("WMPC logo is clickable everywhere it appears", () => {
     },
   ];
 
-  it.each(screens)("exposes a logo link on the $name screen", async ({ load, params }) => {
+  it.each(screens)("exposes a logo link on the $name screen", async ({ load, params, name }) => {
     const Screen = load() as unknown as React.ComponentType<object>;
     let tree!: TestRenderer.ReactTestRenderer;
     await act(async () => {
@@ -104,6 +104,9 @@ describe("WMPC logo is clickable everywhere it appears", () => {
 
     const link = findLogoLink(tree);
     expect(link).toBeDefined();
+    if (name === "Sign in" || name === "Register") {
+      expect(tree.root.findByType(BrandLockup).props.style).toMatchObject({ alignSelf: "center" });
+    }
     // Tapping must not throw (routing is stubbed by the test navigator).
     expect(() => act(() => link!.props.onPress())).not.toThrow();
 
