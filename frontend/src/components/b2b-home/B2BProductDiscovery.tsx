@@ -22,7 +22,7 @@ export default function B2BProductDiscovery({ products, loading }: { products: P
 
   return (
     <section aria-label="Discover products for your business" className="rounded-xl border border-neutral-200 bg-white p-4 sm:p-5">
-      <div className="flex items-center justify-between gap-3"><div className="flex flex-wrap items-baseline gap-x-3 gap-y-1"><h2 className="text-xl font-extrabold tracking-tight">Discover your next best seller</h2><span className="text-xs text-neutral-500">Explore this catalog selection.</span></div><Link href="/products" className="shrink-0 text-xs font-semibold text-orange-700 hover:underline">View all <span aria-hidden="true">→</span></Link></div>
+      <div className="mb-3 flex items-center justify-between"><div><h2 className="text-sm font-extrabold text-slate-900">Discover your next best seller</h2><p className="mt-0.5 text-[10px] text-slate-500">Explore this catalog selection.</p></div><Link href="/products" className="text-[10px] font-bold text-primary-700">View all →</Link></div>
       <div className="my-5 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Filter product discovery">
         {FILTERS.map(label => <button key={label} onClick={() => setFilter(label)} aria-pressed={filter === label} className={`min-h-10 shrink-0 rounded-full border px-4 text-xs font-semibold transition ${filter === label ? 'border-[#ff5000] bg-[#c54300] text-white' : 'border-neutral-200 bg-white text-neutral-600 hover:border-orange-300 hover:text-orange-700'}`}>{label}</button>)}
       </div>

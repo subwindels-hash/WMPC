@@ -24,6 +24,8 @@ const updateProfileSchema = z.object({
   phone: z.string().optional(),
   countryCode: z.string().regex(/^[A-Za-z]{2}$/, 'Choose a valid country').optional(),
   avatarUrl: z.string().url().optional(),
+  coverImageUrl: z.string().url().optional(),
+  logoUrl: z.string().url().optional(),
 });
 
 export async function updateProfile(req: Request, res: Response, next: NextFunction) {

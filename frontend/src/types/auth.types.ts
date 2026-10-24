@@ -47,6 +47,7 @@ export interface VendorProfile {
   whatAreYouSelling: string;
   isVerified: boolean;
   logoUrl?: string;
+  coverImageUrl?: string;
 }
 
 export interface AuthTokens {

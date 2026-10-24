@@ -85,6 +85,7 @@ export async function getUserProfile(userId: number) {
           whatAreYouSelling: user.vendor_profile.what_are_you_selling,
           isVerified: user.vendor_profile.is_verified,
           logoUrl: user.vendor_profile.logo_url,
+          coverImageUrl: user.vendor_profile.cover_image_url,
         }
       : null,
   };
@@ -99,6 +100,8 @@ interface UpdateProfileInput {
   phone?: string;
   countryCode?: string;
   avatarUrl?: string;
+  coverImageUrl?: string;
+  logoUrl?: string;
 }
 
 export async function updateUserProfile(userId: number, input: UpdateProfileInput) {
@@ -126,6 +129,18 @@ export async function updateUserProfile(userId: number, input: UpdateProfileInpu
       role: { select: { name: true } },
     },
   });
+
+  // Update vendor profile image fields when the user is a vendor
+  if (updated.role.name === 'VENDOR' && (input.coverImageUrl !== undefined || input.logoUrl !== undefined)) {
+    await prisma.vendorProfile.update({
+      where: { user_id: userId },
+      data: {
+        ...(input.coverImageUrl !== undefined && { cover_image_url: input.coverImageUrl }),
+        ...(input.logoUrl !== undefined && { logo_url: input.logoUrl }),
+      },
+    });
+  }
+
   await appendRealtimeEvent(prisma, {
     eventType: updated.role.name === 'VENDOR' ? 'vendor.profile_updated' : 'user.profile_updated',
     entityType: updated.role.name === 'VENDOR' ? 'vendor' : 'user', entityId: updated.id,
