@@ -232,7 +232,16 @@ export async function createDistribution(cardId: number, channel: string, recipi
   return prisma.giftCardDistribution.create({ data: withTenantId({ card_id: cardId, channel, recipient, status: 'QUEUED' }) });
   });}
 
-export async function redeemCard(cardId: number, orderId: number | undefined, userId: number | undefined, amount: number, pin?: string) {
+export async function redeemCard(
+  cardId: number,
+  orderId: number | undefined,
+  userId: number | undefined,
+  amount: number,
+  pin?: string,
+  // Developer API provenance: the credential performing the redemption is
+  // stamped on the authoritative row so reversals can be authorized later.
+  opts: { apiKeyId?: number } = {},
+) {
   if (!Number.isFinite(amount) || amount <= 0) {
     throw createError(400, 'INVALID_AMOUNT', 'Redemption amount must be positive');
   }
@@ -310,7 +319,7 @@ export async function redeemCard(cardId: number, orderId: number | undefined, us
   }
 
   const remaining = Math.round((bal.balance - amount) * 100) / 100;
-  const redemption = await prisma.giftCardRedemption.create({ data: withTenantId({ card_id: cardId, order_id: orderId, user_id: userId, amount, balance_after: remaining, status: remaining <= 0 ? 'COMPLETED' : 'PARTIAL', reference: generateRedemptionReference() }) });
+  const redemption = await prisma.giftCardRedemption.create({ data: withTenantId({ card_id: cardId, order_id: orderId, user_id: userId, amount, balance_after: remaining, status: remaining <= 0 ? 'COMPLETED' : 'PARTIAL', reference: generateRedemptionReference(), api_key_id: opts.apiKeyId ?? null }) });
   await prisma.giftCardLifecycleEvent.create({ data: withTenantId({ card_id: cardId, event: 'REDEEMED', actor: userId != null ? String(userId) : 'order' }) });
   await recordRedemptionAttempt(prisma, cardId, userId, true);
   return { kind: 'success', redemption: { id: redemption.id, status: redemption.status, reference: redemption.reference ?? '', balance_after: remaining } } as Outcome;

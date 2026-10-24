@@ -182,6 +182,18 @@ export function startSweepSchedulers(): void {
     }, 30 * 1000).unref();
   }).catch(() => undefined);
 
+  // Public Gift Card API — retry developer webhook deliveries that are due
+  // (exponential backoff: 1m → 24h, 8 attempts, then DEAD). Idempotent.
+  setInterval(() => {
+    import('../services/giftCardWebhook.service.js')
+      .then(({ retryDueWebhookDeliveries }) =>
+        retryDueWebhookDeliveries()
+          .then((r) => { if (r.attempted > 0) console.log(`[sweep] developer webhooks: ${r.delivered}/${r.attempted} retried delivery(ies) succeeded`); })
+          .catch((err: Error) => console.error('[sweep] developer webhook retry failed:', err.message))
+      )
+      .catch(() => undefined);
+  }, 60 * 1000).unref();
+
   // Session 35 — WMPC Gift Card expiration sweep: ACTIVE cards past their
   // expires_at become EXPIRED and their merchant holds are released. Every
   // payment path ALSO checks expiration per-request, so no card is usable

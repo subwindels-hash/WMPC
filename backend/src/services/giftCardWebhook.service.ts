@@ -23,8 +23,11 @@
 // ============================================================
 
 import crypto from 'crypto';
+import dns from 'node:dns/promises';
+import net from 'node:net';
 import { Prisma } from '@prisma/client';
-import { withTenantContext, getServiceContext, withTenantId, runWithTenantContext } from '../config/database.js';
+import { withTenantContext, withFreshTenantContext, getServiceContext, withTenantId, runWithTenantContext } from '../config/database.js';
+import { createError } from '../middleware/errorHandler.js';
 
 export const GIFT_CARD_EVENTS = [
   'gift_card.created',
@@ -40,6 +43,81 @@ export type GiftCardEventType = (typeof GIFT_CARD_EVENTS)[number];
 export const WEBHOOK_MAX_ATTEMPTS = 8;
 export const WEBHOOK_RETRY_MINUTES = [1, 5, 15, 60, 180, 360, 720, 1440];
 export const WEBHOOK_SKEW_MS = 5 * 60 * 1000;
+
+/* ------------------------------------------------------------------ *
+ * Destination safety (SSRF): endpoints must be public HTTPS URLs.
+ * ------------------------------------------------------------------ */
+
+const isProductionRuntime = () => process.env.NODE_ENV === 'production';
+
+/** True for loopback, private, link-local, CGNAT, multicast/reserved and unspecified addresses. */
+export function isPrivateAddress(address: string): boolean {
+  const ip = address.replace(/^\[|\]$/g, '');
+  if (net.isIPv4(ip)) {
+    const [a, b] = ip.split('.').map(Number);
+    return a === 0 || a === 10 || a === 127 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254)
+      || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 198 && (b === 18 || b === 19)) || a >= 224;
+  }
+  if (net.isIPv6(ip)) {
+    const lower = ip.toLowerCase();
+    if (lower === '::' || lower === '::1') return true;
+    const mapped = lower.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
+    if (mapped) return isPrivateAddress(mapped[1]);
+    return /^(fc|fd)/.test(lower) || /^fe[89ab]/.test(lower) || lower.startsWith('ff');
+  }
+  return false;
+}
+
+/**
+ * Validate a developer webhook URL at registration time. Production requires
+ * HTTPS to a public host (no IP literals in private ranges, no localhost, no
+ * credentials in the URL). Non-production runtimes additionally accept
+ * http://localhost-style URLs for local receivers and tests.
+ */
+export function assertWebhookUrl(raw: string): string {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    throw createError(400, 'INVALID_WEBHOOK_URL', 'url must be an absolute URL');
+  }
+  if (url.username || url.password) throw createError(400, 'INVALID_WEBHOOK_URL', 'url must not contain credentials');
+  const host = url.hostname.replace(/^\[|\]$/g, '').toLowerCase();
+  const local = host === 'localhost' || host.endsWith('.localhost') || isPrivateAddress(host);
+  if (isProductionRuntime()) {
+    if (url.protocol !== 'https:') throw createError(400, 'INVALID_WEBHOOK_URL', 'Webhook endpoints must use HTTPS');
+    if (local || host.endsWith('.internal') || host.endsWith('.local')) {
+      throw createError(400, 'INVALID_WEBHOOK_URL', 'Webhook endpoints must be publicly reachable hosts');
+    }
+  } else if (url.protocol !== 'https:' && !(url.protocol === 'http:' && local)) {
+    throw createError(400, 'INVALID_WEBHOOK_URL', 'Webhook endpoints must use HTTPS (plain HTTP is accepted only for local development receivers)');
+  }
+  return url.toString();
+}
+
+/** Delivery-time re-check (DNS rebinding): every resolved address must be public in production. */
+async function destinationAllowed(raw: string): Promise<boolean> {
+  if (!isProductionRuntime()) return true;
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== 'https:') return false;
+    const host = url.hostname.replace(/^\[|\]$/g, '');
+    const addresses = net.isIP(host) ? [host] : (await dns.lookup(host, { all: true })).map((a) => a.address);
+    return addresses.length > 0 && addresses.every((address) => !isPrivateAddress(address));
+  } catch {
+    return false;
+  }
+}
+
+/** Normalize a subscription list to supported event types ('*' = all). */
+export function normalizeWebhookEvents(events: string[] | undefined): string[] {
+  const list = [...new Set(events ?? [])];
+  if (list.length === 0) return ['*'];
+  const supported = new Set<string>([...GIFT_CARD_EVENTS, '*']);
+  const unknown = list.filter((event) => !supported.has(event));
+  if (unknown.length) throw createError(400, 'INVALID_WEBHOOK_EVENT', `Unsupported event(s): ${unknown.join(', ')}`);
+  return list;
+}
 
 export function signGiftCardWebhook(body: string, timestamp: string, secret: string): string {
   return crypto.createHmac('sha256', secret).update(`${timestamp}.${body}`).digest('hex');
@@ -70,7 +148,9 @@ export interface GiftCardWebhookInput {
  */
 export async function dispatchGiftCardEvent(input: GiftCardWebhookInput): Promise<Array<{ eventId: string; endpointId: number; status: string; attempts: number }>> {
   // Read what we need first (card + issuer + endpoints) in one scoped pass.
-  const fanout = await withTenantContext(getServiceContext('giftCardWebhook'), async (db) => {
+  // Fresh transaction: dispatch is called after the business transaction
+  // commits and must never join (or be rolled back with) a caller's tx.
+  const fanout = await withFreshTenantContext(getServiceContext('giftCardWebhook'), async (db) => {
     const card = await db.giftCard.findUnique({ where: { id: input.cardId }, select: { id: true, issuer_user_id: true, owner_id: true, card_number: true, environment: true, status: true, currency: true, amount: true } });
     if (!card?.issuer_user_id) return null;
     const endpoints = await db.webhookEndpoint.findMany({
@@ -127,7 +207,7 @@ export async function dispatchGiftCardEvent(input: GiftCardWebhookInput): Promis
  * the outcome — a pooled connection is never pinned during the HTTP call.
  */
 export async function attemptWebhookDelivery(deliveryId: number): Promise<{ status: string; attempts: number; error?: string }> {
-  const prepared = await withTenantContext(getServiceContext('giftCardWebhook'), async (db) => {
+  const prepared = await withFreshTenantContext(getServiceContext('giftCardWebhook'), async (db) => {
     const delivery = await db.webhookDelivery.findUnique({ where: { id: deliveryId } });
     if (!delivery || delivery.status === 'DELIVERED' || delivery.status === 'DEAD') {
       return { skip: true as const, status: delivery?.status ?? 'MISSING', attempts: delivery?.attempts ?? 0 };
@@ -139,10 +219,17 @@ export async function attemptWebhookDelivery(deliveryId: number): Promise<{ stat
 
   const { delivery, endpoint } = prepared;
   if (!endpoint?.is_active || !endpoint.url || !endpoint.secret) {
-    await withTenantContext(getServiceContext('giftCardWebhook'), async (db) => {
+    await withFreshTenantContext(getServiceContext('giftCardWebhook'), async (db) => {
       await db.webhookDelivery.update({ where: { id: deliveryId }, data: { status: 'DEAD', last_error: 'Endpoint disabled or missing secret' } });
     });
     return { status: 'DEAD', attempts: delivery.attempts, error: 'Endpoint disabled or missing secret' };
+  }
+
+  if (!(await destinationAllowed(endpoint.url))) {
+    await withFreshTenantContext(getServiceContext('giftCardWebhook'), async (db) => {
+      await db.webhookDelivery.update({ where: { id: deliveryId }, data: { status: 'DEAD', last_error: 'Destination blocked: endpoints must resolve to public HTTPS hosts' } });
+    });
+    return { status: 'DEAD', attempts: delivery.attempts, error: 'Destination blocked' };
   }
 
   const body = JSON.stringify(delivery.payload);
@@ -162,6 +249,7 @@ export async function attemptWebhookDelivery(deliveryId: number): Promise<{ stat
         'X-WMPC-Signature': `v1=${signature}`,
       },
       body,
+      redirect: 'manual', // never follow redirects to an unvalidated destination
       signal: AbortSignal.timeout(10_000),
     });
     outcome = res.ok ? { status: 'DELIVERED' } : { status: 'FAILED', error: `HTTP ${res.status}` };
@@ -169,7 +257,7 @@ export async function attemptWebhookDelivery(deliveryId: number): Promise<{ stat
     outcome = { status: 'FAILED', error: (e as Error).message.slice(0, 200) };
   }
 
-  return withTenantContext(getServiceContext('giftCardWebhook'), async (db) => {
+  return withFreshTenantContext(getServiceContext('giftCardWebhook'), async (db) => {
     const attempts = delivery.attempts + 1;
     if (outcome.status === 'DELIVERED') {
       await db.webhookDelivery.update({ where: { id: deliveryId }, data: { status: 'DELIVERED', attempts, delivered_at: new Date(), next_retry_at: null, last_error: null } });

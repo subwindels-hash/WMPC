@@ -29,6 +29,7 @@ import {
   createScopedApiKey,
   revokeScopedApiKey,
   publicCardView,
+  type ApiActor,
 } from '../src/services/giftCardPublicApi.service.js';
 
 /**
@@ -167,6 +168,7 @@ describe('gift card public API — pure contracts', () => {
     expect(routes).toContain("requireDeveloperApi('gift_cards:write')"); // issue + cancel
     expect(routes).toContain("requireDeveloperApi('gift_cards:redeem')");
     expect(routes).toContain("requireDeveloperApi('gift_cards:read')");
+    expect(routes).toContain("requireDeveloperApi('gift_cards:refund')"); // reversal
     // Non-numeric :id segments must fall through (never shadow /mine, /policy).
     expect(routes).toContain('numericIdOnly');
   });
@@ -182,6 +184,7 @@ describeDb('gift card public API — database', () => {
   let otherKey = '';
   let sandboxKeyId = 0;
   let prodKeyId = 0;
+  const sandboxActor = (): ApiActor => ({ userId: DEV_SANDBOX, apiKeyId: sandboxKeyId, environment: 'SANDBOX' });
 
   beforeAllDb(async () => {
     resetDeveloperApiRateState();
@@ -198,9 +201,13 @@ describeDb('gift card public API — database', () => {
         ON CONFLICT (id) DO NOTHING`);
     }
     // Production access requires an approved developer application.
-    await raw(`INSERT INTO developer_accounts (tenant_id, user_id, organization_name, verified)
-      VALUES (1, ${DEV_PROD}, 'GC API Prod Org', true)
-      ON CONFLICT (user_id) DO UPDATE SET verified = true`);
+    await raw(`INSERT INTO developer_accounts (tenant_id, user_id, organization_name, verified, production_issuance_enabled)
+      VALUES (1, ${DEV_PROD}, 'GC API Prod Org', true, true)
+      ON CONFLICT (user_id) DO UPDATE SET verified = true, production_issuance_enabled = true`);
+    // Production issuance is wallet-funded (face value is debited).
+    await raw(`INSERT INTO wallets (tenant_id, user_id, balance, currency, updated_at)
+      VALUES (1, ${DEV_PROD}, 100000, 'NGN', NOW())
+      ON CONFLICT (user_id) DO UPDATE SET balance = 100000`);
     await raw(`INSERT INTO developer_accounts (tenant_id, user_id, organization_name, verified)
       VALUES (1, ${DEV_SANDBOX}, 'GC API Sandbox Org', false)
       ON CONFLICT (user_id) DO UPDATE SET verified = false`);
@@ -223,6 +230,8 @@ describeDb('gift card public API — database', () => {
     await raw(`DELETE FROM api_idempotency_keys WHERE api_key_id IN (${sandboxKeyId}, ${prodKeyId})`).catch(() => undefined);
     await raw(`DELETE FROM api_keys WHERE user_id IN (${DEV_SANDBOX}, ${DEV_PROD}, ${DEV_OTHER})`).catch(() => undefined);
     await raw(`DELETE FROM gift_cards WHERE issuer_user_id IN (${DEV_SANDBOX}, ${DEV_PROD}, ${DEV_OTHER})`).catch(() => undefined);
+    await raw(`DELETE FROM wallet_ledger WHERE wallet_id IN (SELECT id FROM wallets WHERE user_id IN (${DEV_SANDBOX}, ${DEV_PROD}, ${DEV_OTHER}))`).catch(() => undefined);
+    await raw(`DELETE FROM wallets WHERE user_id IN (${DEV_SANDBOX}, ${DEV_PROD}, ${DEV_OTHER})`).catch(() => undefined);
     await raw(`DELETE FROM developer_accounts WHERE user_id IN (${DEV_SANDBOX}, ${DEV_PROD}, ${DEV_OTHER})`).catch(() => undefined);
     await raw(`DELETE FROM users WHERE id IN (${DEV_SANDBOX}, ${DEV_PROD}, ${DEV_OTHER})`).catch(() => undefined);
   });
@@ -305,26 +314,26 @@ describeDb('gift card public API — database', () => {
     expect(rows[0].status).toBe('ACTIVE');
     expect(rows[0].environment).toBe('SANDBOX');
 
-    const validated = await validateCard({ cardId: card.id, amount: 1000, environment: 'SANDBOX' });
+    const validated = await validateCard(sandboxActor(), { cardId: card.id, amount: 1000 });
     expect(validated.valid).toBe(true);
   });
 
   itDb('validate: distinguishes insufficient / mismatched currency without mutating', async () => {
     const card = await issueCard({ userId: DEV_SANDBOX, apiKeyId: sandboxKeyId, environment: 'SANDBOX', amount: 5000, currency: 'NGN' });
-    const before = await validateCard({ cardId: card.id, environment: 'SANDBOX' });
+    const before = await validateCard(sandboxActor(), { cardId: card.id });
 
-    const insufficient = await validateCard({ cardId: card.id, amount: 9999, environment: 'SANDBOX' });
+    const insufficient = await validateCard(sandboxActor(), { cardId: card.id, amount: 9999 });
     expect(insufficient.valid).toBe(false);
     expect(insufficient.code).toBe('INSUFFICIENT_BALANCE');
 
-    const wrongCurrency = await validateCard({ cardId: card.id, currency: 'USD', environment: 'SANDBOX' });
+    const wrongCurrency = await validateCard(sandboxActor(), { cardId: card.id, currency: 'USD' });
     expect(wrongCurrency.valid).toBe(false);
     expect(wrongCurrency.code).toBe('GIFT_CARD_CURRENCY_MISMATCH');
 
-    const after = await validateCard({ cardId: card.id, environment: 'SANDBOX' });
+    const after = await validateCard(sandboxActor(), { cardId: card.id });
     expect(after.balance).toBe(before.balance); // validate is non-mutating
 
-    const missing = await validateCard({ cardId: 99999999, environment: 'SANDBOX' });
+    const missing = await validateCard(sandboxActor(), { cardId: 99999999 });
     expect(missing.valid).toBe(false);
     expect(missing.code).toBe('NOT_FOUND');
   });
@@ -333,8 +342,15 @@ describeDb('gift card public API — database', () => {
     const sandboxCard = await issueCard({ userId: DEV_SANDBOX, apiKeyId: sandboxKeyId, environment: 'SANDBOX', amount: 1000 });
     const prodCard = await issueCard({ userId: DEV_PROD, apiKeyId: prodKeyId, environment: 'PRODUCTION', amount: 1000 });
 
-    await expect(getCardCross(sandboxCard.id, 'PRODUCTION')).rejects.toThrow(/ENVIRONMENT_FORBIDDEN|production/i);
-    await expect(getCardCross(prodCard.id, 'SANDBOX')).rejects.toThrow(/ENVIRONMENT_FORBIDDEN|sandbox/i);
+    // Production issuance is funded from the developer wallet (no free value).
+    expect(prodCard.funding.source).toBe('DEVELOPER_WALLET');
+    expect(prodCard.funding.amount_debited).toBe(1000);
+
+    // Same developer, wrong environment → ENVIRONMENT_FORBIDDEN.
+    await expect(getCardCross({ userId: DEV_SANDBOX, apiKeyId: sandboxKeyId, environment: 'PRODUCTION' }, sandboxCard.id)).rejects.toThrow(/production/i);
+    await expect(getCardCross({ userId: DEV_PROD, apiKeyId: prodKeyId, environment: 'SANDBOX' }, prodCard.id)).rejects.toThrow(/sandbox/i);
+    // Another developer → indistinguishable from a nonexistent card.
+    await expect(getCardCross({ userId: DEV_OTHER, apiKeyId: sandboxKeyId, environment: 'SANDBOX' }, sandboxCard.id)).rejects.toMatchObject({ statusCode: 404, code: 'NOT_FOUND' });
   });
 
   /* ---------------- redemption ---------------- */
@@ -432,7 +448,7 @@ describeDb('gift card public API — database', () => {
     // Another application cannot cancel.
     await expect(
       cancelCard({ cardId: card.id, actorUserId: DEV_OTHER, apiKeyId: sandboxKeyId, environment: 'SANDBOX' }),
-    ).rejects.toThrow(/cancel/i);
+    ).rejects.toMatchObject({ statusCode: 404, code: 'NOT_FOUND' });
 
     const cancelled = await cancelCard({ cardId: card.id, actorUserId: DEV_SANDBOX, apiKeyId: sandboxKeyId, environment: 'SANDBOX', reason: 'customer request' });
     expect(cancelled.status).toBe('REVOKED');
@@ -443,7 +459,7 @@ describeDb('gift card public API — database', () => {
     ).rejects.toThrow(/transition|cannot/i);
 
     // Cancelled card is not redeemable or valid.
-    const validated = await validateCard({ cardId: card.id, environment: 'SANDBOX' });
+    const validated = await validateCard(sandboxActor(), { cardId: card.id });
     expect(validated.valid).toBe(false);
     await expect(
       redeemCardForApi({ cardId: card.id, amount: 100, environment: 'SANDBOX', apiKeyId: sandboxKeyId, actorUserId: DEV_SANDBOX }),
@@ -454,7 +470,7 @@ describeDb('gift card public API — database', () => {
     const mine = await issueCard({ userId: DEV_SANDBOX, apiKeyId: sandboxKeyId, environment: 'SANDBOX', amount: 9000, currency: 'NGN' });
     await redeemCardForApi({ cardId: mine.id, amount: 4000, environment: 'SANDBOX', apiKeyId: sandboxKeyId, actorUserId: DEV_SANDBOX });
 
-    const rows = await listTransactions({ actorUserId: DEV_SANDBOX, environment: 'SANDBOX' });
+    const { items: rows } = await listTransactions({ actorUserId: DEV_SANDBOX, environment: 'SANDBOX' });
     expect(rows.length).toBeGreaterThan(0);
     expect(rows.every((r) => r.transaction_reference)).toBe(true);
     expect(rows.some((r) => r.card_id === mine.id)).toBe(true);
@@ -674,7 +690,7 @@ describeDb('gift card public API — database', () => {
 });
 
 /** Cross-environment read used inside the DB suite. */
-async function getCardCross(cardId: number, environment: 'SANDBOX' | 'PRODUCTION') {
+async function getCardCross(actor: ApiActor, cardId: number) {
   const { getCard } = await import('../src/services/giftCardPublicApi.service.js');
-  return getCard(cardId, environment);
+  return getCard(actor, cardId);
 }

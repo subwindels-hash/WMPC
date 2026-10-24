@@ -12,8 +12,14 @@
 //   * is_active (instant revocation)
 //   * scope membership per route (gift_cards:read / gift_cards:write /
 //     gift_cards:redeem / developers:read)
+//   * HTTPS required in production (req.secure honours TRUST_PROXY_HOPS)
+//   * developer-account kill switches: api_access_enabled (everything) and
+//     sandbox_access_enabled (sandbox only) — managed independently of the
+//     PRODUCTION approval (verified)
 //   * PRODUCTION access requires an approved developer application
 //   * per-key sliding-window rate limit (admin-configurable, default 60/min)
+//     with RateLimit-Limit / RateLimit-Remaining / RateLimit-Reset headers
+//   * SANDBOX-only failure simulation via X-WMPC-Simulate
 //   * invalid-credential throttle per client IP (brute-force prevention)
 //   * security events recorded in the audit log
 // ============================================================
@@ -93,16 +99,33 @@ function extractRawKey(req: Request): string {
   return String(req.headers['x-api-key'] ?? '').trim();
 }
 
+/** Sandbox failure simulations (no data is read or written). */
+export const SANDBOX_SIMULATIONS: Record<string, { status: number; code: string; message: string; retryAfter?: number }> = {
+  service_unavailable: { status: 503, code: 'SERVICE_UNAVAILABLE', message: 'Simulated: the gift card service is temporarily unavailable', retryAfter: 30 },
+  timeout: { status: 504, code: 'UPSTREAM_TIMEOUT', message: 'Simulated: an upstream dependency timed out' },
+  rate_limited: { status: 429, code: 'RATE_LIMITED', message: 'Simulated: rate limit exceeded', retryAfter: 60 },
+  internal_error: { status: 500, code: 'INTERNAL_ERROR', message: 'Simulated: unexpected server error' },
+};
+
+function setHeader(res: Response | undefined, name: string, value: string | number): void {
+  if (res && typeof (res as { setHeader?: unknown }).setHeader === 'function' && !res.headersSent) res.setHeader(name, String(value));
+}
+
 /**
  * Route guard: authenticate the developer credential and require every listed
  * scope. Failure modes are intentionally uniform (401 vs 403 split only) to
  * avoid credential/enumeration oracle leaks.
  */
 export function requireDeveloperApi(...requiredScopes: string[]) {
-  return async function developerApiGuard(req: Request, _res: Response, next: NextFunction): Promise<void> {
+  return async function developerApiGuard(req: Request, res: Response, next: NextFunction): Promise<void> {
     const ip = clientIp(req);
     try {
       const now = Date.now();
+
+      // Transport security: credentials must never travel in plaintext.
+      if (process.env.NODE_ENV === 'production' && !req.secure) {
+        throw createError(403, 'HTTPS_REQUIRED', 'The WMPC Developer API is only available over HTTPS');
+      }
 
       // Brute-force shield for invalid credentials (per client IP).
       const bad = pruneWindow(badKeyWindows.get(ip) ?? [], now, 60_000);
@@ -141,11 +164,22 @@ export function requireDeveloperApi(...requiredScopes: string[]) {
         throw createError(403, 'ENVIRONMENT_FORBIDDEN', 'This sandbox credential cannot access production resources');
       }
 
+      // Developer-account governance (super-admin managed). The lookup runs
+      // under the credential's own tenant so RLS scopes it correctly.
+      const account = await withTenantContext({
+        tenantId: key.tenant_id ?? null, userId: key.user_id, platformRole: null, tenantRole: null,
+        serviceIdentity: 'developerApiAuth', requestId: undefined,
+      }, async (db) => db.developerAccount.findUnique({ where: { user_id: key.user_id } }));
+      if (account && !account.api_access_enabled) {
+        await auditSecurity({ action: 'api_key_access_disabled', userId: key.user_id, apiKeyId: key.id, ip });
+        throw createError(403, 'API_ACCESS_DISABLED', 'API access has been disabled for this developer account');
+      }
+      if (environment === 'SANDBOX' && account && !account.sandbox_access_enabled) {
+        throw createError(403, 'SANDBOX_ACCESS_DISABLED', 'Sandbox access has been disabled for this developer account');
+      }
+
       // Production access requires an approved developer application.
       if (environment === 'PRODUCTION') {
-        const account = await withTenantContext(getServiceContext('developerApiAuth'), async (db) =>
-          db.developerAccount.findUnique({ where: { user_id: key.user_id } }),
-        );
         if (!account?.verified) {
           await auditSecurity({ action: 'api_key_production_denied', userId: key.user_id, apiKeyId: key.id, ip });
           throw createError(403, 'PRODUCTION_ACCESS_NOT_APPROVED', 'Production API access requires an approved developer application');
@@ -164,20 +198,38 @@ export function requireDeveloperApi(...requiredScopes: string[]) {
       const limitPerMin = key.rate_limit_per_min ?? DEFAULT_RATE_LIMIT_PER_MIN;
       const windowKey = `key:${key.id}`;
       const window = pruneWindow(keyWindows.get(windowKey) ?? [], now, 60_000);
+      const resetSeconds = window.length ? Math.max(1, Math.ceil((window[0] + 60_000 - now) / 1000)) : 60;
+      setHeader(res, 'RateLimit-Limit', limitPerMin);
+      setHeader(res, 'RateLimit-Reset', resetSeconds);
       if (window.length >= limitPerMin) {
+        setHeader(res, 'RateLimit-Remaining', 0);
+        setHeader(res, 'Retry-After', resetSeconds);
         throw createError(429, 'RATE_LIMITED', `Rate limit of ${limitPerMin} requests/minute exceeded`);
       }
       window.push(now);
       keyWindows.set(windowKey, window);
+      setHeader(res, 'RateLimit-Remaining', Math.max(0, limitPerMin - window.length));
 
       // Daily quota (if configured).
       if (key.quota_per_day != null) {
         const dayWindow = pruneWindow(keyWindows.get(`${windowKey}:day`) ?? [], now, DAY_MS);
         if (dayWindow.length >= key.quota_per_day) {
+          setHeader(res, 'Retry-After', Math.max(1, Math.ceil((dayWindow[0] + DAY_MS - now) / 1000)));
           throw createError(429, 'QUOTA_EXCEEDED', `Daily quota of ${key.quota_per_day} requests exceeded`);
         }
         dayWindow.push(now);
         keyWindows.set(`${windowKey}:day`, dayWindow);
+      }
+
+      // Sandbox failure simulation — answered before any data access.
+      const simulate = String(req.headers['x-wmpc-simulate'] ?? '').trim().toLowerCase();
+      if (simulate) {
+        if (environment !== 'SANDBOX') throw createError(400, 'SIMULATION_NOT_ALLOWED', 'X-WMPC-Simulate is only accepted with sandbox credentials');
+        const sim = SANDBOX_SIMULATIONS[simulate];
+        if (!sim) throw createError(400, 'INVALID_SIMULATION', `X-WMPC-Simulate must be one of: ${Object.keys(SANDBOX_SIMULATIONS).join(', ')}`);
+        if (sim.retryAfter) setHeader(res, 'Retry-After', sim.retryAfter);
+        setHeader(res, 'X-WMPC-Simulated', 'true');
+        throw createError(sim.status, sim.code, sim.message);
       }
 
       req.developer = {

@@ -14466,6 +14466,32 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/developer/admin/apps/{userId}:
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema: { type: string }
+    patch:
+      operationId: giftCardApiAdmin_configureApp
+      summary: Configure app
+      tags: [Gift Card Api Admin]
+      description: Handled by giftCardApiAdmin.controller.configureApp
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/developer/admin/apps/{userId}/approval:
     parameters:
       - name: userId
@@ -14723,6 +14749,53 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/developer/webhooks/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    delete:
+      operationId: developerPlatform_deleteHook
+      summary: Delete hook
+      tags: [Developer Platform]
+      description: Handled by developerPlatform.controller.deleteHook
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/developer/webhooks/{id}/rotate-secret:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: developerPlatform_rotateHookSecret
+      summary: Rotate hook secret
+      tags: [Developer Platform]
+      description: Handled by developerPlatform.controller.rotateHookSecret
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/developers/api-keys:
     post:
@@ -21487,6 +21560,52 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/redemptions/{reference}/reverse:
+    parameters:
+      - name: reference
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: giftCardPublicApi_reverse
+      summary: Reverse
+      tags: [Gift Card Public Api]
+      description: Handled by giftCardPublicApi.controller.reverse
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/sandbox/test-cards:
+    post:
+      operationId: giftCardPublicApi_sandboxTestCards
+      summary: Sandbox test cards
+      tags: [Gift Card Public Api]
+      description: Handled by giftCardPublicApi.controller.sandboxTestCards
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/security-checks:
     post:
