@@ -36,10 +36,10 @@ describe('detected-country flag — Other services section', () => {
     expect(flag?.querySelectorAll('rect')).toHaveLength(3);
   });
 
-  it('switches to the visitor flag when another country is detected', () => {
+  it('switches to the visitor flag (real SVG) when another country is detected', () => {
     mocks.country.value = 'GH';
     render(<NigeriaServices />);
-    expect(screen.getByTitle('Ghana').textContent).toBe('🇬🇭');
+    expect(screen.getByTitle('Ghana').className).toContain('fi-gh');
     expect(screen.getByRole('heading', { name: 'Other services' })).toBeVisible();
   });
 });
@@ -55,14 +55,14 @@ describe('detected-country flag — footers', () => {
     mocks.country.value = 'KE';
     renderGlobalFooter();
     expect(screen.getByText('Kenya · Global')).toBeTruthy();
-    expect(screen.getByTitle('Kenya').textContent).toBe('🇰🇪');
+    expect(screen.getByTitle('Kenya').className).toContain('fi-ke');
   });
 
   it('MarketplaceFooter pill follows the detected country', () => {
     mocks.country.value = 'GB';
     render(<MarketplaceFooter />);
     expect(screen.getByText('United Kingdom · Global')).toBeTruthy();
-    expect(screen.getByTitle('United Kingdom').textContent).toBe('🇬🇧');
+    expect(screen.getByTitle('United Kingdom').className).toContain('fi-gb');
   });
 
   it('MarketplaceFooter pill defaults to Nigeria', () => {
