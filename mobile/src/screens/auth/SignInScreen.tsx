@@ -198,6 +198,7 @@ export function SignInScreen({ variant }: { variant: SignInVariant }) {
         <View style={styles.brandBlock}>
           <BrandLockup
             height={44}
+            style={{ alignSelf: "center" }}
             onPress={() => openPath(navigation as never, "/")}
           />
           <View
