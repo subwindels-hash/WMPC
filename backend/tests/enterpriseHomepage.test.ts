@@ -42,7 +42,10 @@ describe('WMPC enterprise marketplace homepage variant (HOMEPAGE 2)', () => {
     ]) expect(home).toContain(section);
     expect(home).toContain('style={{ order: order(');
     expect(home).toContain('AnnouncementBar');
-    expect(home).toContain('CartDrawer');
+    // The cart drawer is rendered once for every homepage shell by SiteChrome
+    // (shared chrome refactor); homepages must not mount a second drawer.
+    expect(read('frontend/src/components/layout/SiteChrome.tsx')).toContain('<CartDrawer />');
+    expect(home).not.toContain('<CartDrawer');
     // The Agent is mounted once in root Providers, not duplicated per homepage.
   });
 

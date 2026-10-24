@@ -17,7 +17,7 @@
   "src/controllers/wallet.controller.ts": "3f743e0f04a301de96d4e66047853a255f3b58416fd9abc3d83c1ec737fae2a2",
   "src/index.ts": "fa55d52d79d9d221df533530419353dc402c97b5e84b478bf0a15d9db9fcb420",
   "src/middleware/auth.middleware.ts": "51feed0e0ef8e7f451581867a6ab55ac79e390d0770515ee4fcd457113f1116a",
-  "src/middleware/developerApiAuth.middleware.ts": "a88bd6ac6e9bc683be98abf4f9585a669c0c92b8b32835d7bd155290ec57ab87",
+  "src/middleware/developerApiAuth.middleware.ts": "c8756b148e4d5f89579ad6dfe159d99b1cb610ef1a96fb3c54f7cbaf839bd579",
   "src/middleware/errorHandler.ts": "08c0057f6600e7f28a24f3f56597b7cd7cd22e4b17f28f819043c6b3535983e0",
   "src/middleware/rateLimit.middleware.ts": "3734cd7fa5129ca19479dc00aeef0e5ab730be6617760056b51e99e771ec958f",
   "src/middleware/rbac.middleware.ts": "de911b842b4d1d6bc758360564b3865c753a40a7cd9c11a0d34e29f761d19359",

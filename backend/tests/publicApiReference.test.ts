@@ -23,7 +23,7 @@ describe('reviewed public API reference', () => {
       'search_search', 'order_listOrders', 'order_getOrder', 'wallet_getMyWallet', 'wallet_getTransactions',
       'payment_listConfiguredGateways', 'shipment_getByOrder', 'creator_myLibrary', 'appointment_upcoming', 'event_myTickets',
       'giftCards_issue', 'giftCards_get', 'giftCards_balance', 'giftCards_redeem', 'giftCards_validate',
-      'giftCards_transactions', 'giftCards_cancel', 'developers_me',
+      'giftCards_transactions', 'giftCards_cancel', 'giftCards_reverse', 'giftCards_sandboxTestCards', 'developers_me',
     ].sort());
     expect(spec.tags).toHaveLength(13);
     const text = JSON.stringify(spec);
@@ -36,12 +36,12 @@ describe('reviewed public API reference', () => {
     for (const id of ['auth_login', 'auth_loginWithTwoFactor', 'auth_refreshToken', 'product_listProducts', 'product_listCategories', 'product_getProduct', 'search_search', 'payment_listConfiguredGateways']) expect(operation(id).security).toEqual([]);
     for (const id of ['auth_logout', 'user_getProfile', 'order_listOrders', 'wallet_getMyWallet', 'event_myTickets']) expect(operation(id).security).toEqual([{ bearerAuth: [] }]);
 
-    const developerOperations = new Set(['giftCards_issue', 'giftCards_get', 'giftCards_balance', 'giftCards_redeem', 'giftCards_validate', 'giftCards_transactions', 'giftCards_cancel', 'developers_me']);
+    const developerOperations = new Set(['giftCards_issue', 'giftCards_get', 'giftCards_balance', 'giftCards_redeem', 'giftCards_validate', 'giftCards_transactions', 'giftCards_cancel', 'giftCards_reverse', 'giftCards_sandboxTestCards', 'developers_me']);
     for (const op of operations) {
       expect(op['x-response-completeness']).toBe('partial');
       if (developerOperations.has(op.operationId)) {
         expect(op.security).toEqual([{ developerApiKey: [] }]);
-        expect(op.responses[op.operationId === 'giftCards_issue' ? '201' : '200']).toBeDefined();
+        expect(op.responses[['giftCards_issue', 'giftCards_sandboxTestCards'].includes(op.operationId) ? '201' : '200']).toBeDefined();
       } else {
         expect(op.responses['200']).toBeDefined();
         expect(op.responses['201']).toBeUndefined();

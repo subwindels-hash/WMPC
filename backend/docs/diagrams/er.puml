@@ -4322,6 +4322,12 @@ entity "developer_accounts" as DeveloperAccount {
   * organization_name : String
   * verified : Boolean
   * production_access_requested_at : DateTime
+  * api_access_enabled : Boolean
+  * sandbox_access_enabled : Boolean
+  * production_issuance_enabled : Boolean
+  * max_issue_amount : Decimal
+  * daily_issue_limit : Decimal
+  * allowed_currencies : String[]
   * api_keys_count : Int
   * apps_count : Int
   * revenue_share : Decimal
@@ -7234,6 +7240,8 @@ entity "gift_cards" as GiftCard {
   * status : String
   * owner_id : Int
   * issuer_user_id : Int
+  * issuance_reference : String
+  * funding_source : String
   * issued_at : DateTime
   * expiry_reminder_sent_at : DateTime
   * expires_at : DateTime
@@ -7304,6 +7312,8 @@ entity "gift_card_redemptions" as GiftCardRedemption {
   * status : String
   * reference : String
   * merchant_payment_id : Int
+  * api_key_id : Int
+  * reversal_of_id : Int
   * created_at : DateTime
   * tenant_id : Int
 }

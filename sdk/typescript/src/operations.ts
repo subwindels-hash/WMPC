@@ -3602,6 +3602,11 @@ export class WmpcOperations {
     return this.client.request('/api/v1/developer/admin/apps', { method: 'GET' });
   }
 
+  /** PATCH /api/v1/developer/admin/apps/{userId} · operationId: giftCardApiAdmin_configureApp · public endpoint (no bearer token required) */
+  async giftCardApiAdmin_configureApp(userId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/developer/admin/apps/{userId}', { method: 'PATCH', pathParams: { userId }, body });
+  }
+
   /** POST /api/v1/developer/admin/apps/{userId}/approval · operationId: giftCardApiAdmin_approveApp · public endpoint (no bearer token required) */
   async giftCardApiAdmin_approveApp(userId: string, body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/developer/admin/apps/{userId}/approval', { method: 'POST', pathParams: { userId }, body });
@@ -3665,6 +3670,16 @@ export class WmpcOperations {
   /** POST /api/v1/developer/webhooks · operationId: developerPlatform_createHook · requires bearer JWT (tenant scoping server-side via RLS) */
   async developerPlatform_createHook(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/developer/webhooks', { method: 'POST', body });
+  }
+
+  /** DELETE /api/v1/developer/webhooks/{id} · operationId: developerPlatform_deleteHook · requires bearer JWT (tenant scoping server-side via RLS) */
+  async developerPlatform_deleteHook(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/developer/webhooks/{id}', { method: 'DELETE', pathParams: { id } });
+  }
+
+  /** POST /api/v1/developer/webhooks/{id}/rotate-secret · operationId: developerPlatform_rotateHookSecret · requires bearer JWT (tenant scoping server-side via RLS) */
+  async developerPlatform_rotateHookSecret(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/developer/webhooks/{id}/rotate-secret', { method: 'POST', pathParams: { id }, body });
   }
 
   /** POST /api/v1/developers/api-keys · operationId: developers_createKey · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -5355,6 +5370,16 @@ export class WmpcOperations {
   /** POST /api/v1/gift-cards/redemptions · operationId: giftCardPlatform_redeem · requires bearer JWT (tenant scoping server-side via RLS) */
   async giftCardPlatform_redeem(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/gift-cards/redemptions', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/gift-cards/redemptions/{reference}/reverse · operationId: giftCardPublicApi_reverse · public endpoint (no bearer token required) */
+  async giftCardPublicApi_reverse(reference: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/redemptions/{reference}/reverse', { method: 'POST', pathParams: { reference }, body });
+  }
+
+  /** POST /api/v1/gift-cards/sandbox/test-cards · operationId: giftCardPublicApi_sandboxTestCards · public endpoint (no bearer token required) */
+  async giftCardPublicApi_sandboxTestCards(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/sandbox/test-cards', { method: 'POST', body });
   }
 
   /** POST /api/v1/gift-cards/security-checks · operationId: giftCardPlatform_runSecurityCheck · requires bearer JWT (tenant scoping server-side via RLS) */

@@ -57,7 +57,7 @@ describe('batch auditLog stamps', () => {
     expect(doc).toContain('AuditLog migration');
   });
 
-  it('every prisma.auditLog.create call site is tenant-attributed (54/54)', () => {
+  it('every prisma.auditLog.create call site is tenant-attributed (55/55)', () => {
     const sites = censusAuditCreateSites(path.join(backendRoot, 'src'));
     // Pin the call-site count so new audit writes must consciously update
     // this contract (and carry a tenant attribution strategy).
@@ -78,7 +78,12 @@ describe('batch auditLog stamps', () => {
     // marketplace audit writes (all 49/49 sites stamp withTenantId/tenant_id).
     // Re-pinned 2026-10-22: 49 → 50 for the transactional event-ticket
     // cleanup audit writer; it stamps the event's tenant explicitly.
-    expect(sites.length).toBe(54);
+    // Re-pinned 2026-10-24: 54 → 55 for the Public Gift Card API hardening
+    // security-audit writer in developerApiAuth.middleware.ts (auditSecurity).
+    // It writes best-effort inside withTenantContext(getServiceContext(...))
+    // and stamps via withTenantId(); census still reports 0 unattributed
+    // sites and the same 3 out-of-request writers.
+    expect(sites.length).toBe(55);
     const unattributed = sites.filter(
       (s) => !s.body.includes('withTenantId') && !s.body.includes('tenant_id:')
     );

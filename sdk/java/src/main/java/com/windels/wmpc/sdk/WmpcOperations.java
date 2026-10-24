@@ -4328,6 +4328,12 @@ public final class WmpcOperations
         return client.request("GET", "/api/v1/developer/admin/apps", Map.of(), Map.of(), null);
     }
 
+    /** PATCH /api/v1/developer/admin/apps/{userId} · operationId: giftCardApiAdmin_configureApp · public endpoint (no bearer token required) */
+    public Object giftCardApiAdmin_configureApp(String userId, String body)
+    {
+        return client.request("PATCH", "/api/v1/developer/admin/apps/{userId}", WmpcClient.of("userId", userId), Map.of(), body);
+    }
+
     /** POST /api/v1/developer/admin/apps/{userId}/approval · operationId: giftCardApiAdmin_approveApp · public endpoint (no bearer token required) */
     public Object giftCardApiAdmin_approveApp(String userId, String body)
     {
@@ -4404,6 +4410,18 @@ public final class WmpcOperations
     public Object developerPlatform_createHook(String body)
     {
         return client.request("POST", "/api/v1/developer/webhooks", Map.of(), Map.of(), body);
+    }
+
+    /** DELETE /api/v1/developer/webhooks/{id} · operationId: developerPlatform_deleteHook · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object developerPlatform_deleteHook(String id)
+    {
+        return client.request("DELETE", "/api/v1/developer/webhooks/{id}", WmpcClient.of("id", id), Map.of(), null);
+    }
+
+    /** POST /api/v1/developer/webhooks/{id}/rotate-secret · operationId: developerPlatform_rotateHookSecret · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object developerPlatform_rotateHookSecret(String id, String body)
+    {
+        return client.request("POST", "/api/v1/developer/webhooks/{id}/rotate-secret", WmpcClient.of("id", id), Map.of(), body);
     }
 
     /** POST /api/v1/developers/api-keys · operationId: developers_createKey · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -6432,6 +6450,18 @@ public final class WmpcOperations
     public Object giftCardPlatform_redeem(String body)
     {
         return client.request("POST", "/api/v1/gift-cards/redemptions", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/gift-cards/redemptions/{reference}/reverse · operationId: giftCardPublicApi_reverse · public endpoint (no bearer token required) */
+    public Object giftCardPublicApi_reverse(String reference, String body)
+    {
+        return client.request("POST", "/api/v1/gift-cards/redemptions/{reference}/reverse", WmpcClient.of("reference", reference), Map.of(), body);
+    }
+
+    /** POST /api/v1/gift-cards/sandbox/test-cards · operationId: giftCardPublicApi_sandboxTestCards · public endpoint (no bearer token required) */
+    public Object giftCardPublicApi_sandboxTestCards(String body)
+    {
+        return client.request("POST", "/api/v1/gift-cards/sandbox/test-cards", Map.of(), Map.of(), body);
     }
 
     /** POST /api/v1/gift-cards/security-checks · operationId: giftCardPlatform_runSecurityCheck · requires bearer JWT (tenant scoping server-side via RLS) */

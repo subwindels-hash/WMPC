@@ -60,7 +60,10 @@ describe('WMPC Merry Christmas seasonal homepage variant (HOMEPAGE 6)', () => {
     expect(home).toContain('style={{ order: order(');
     expect(home).toContain("sections.get(key)?.enabled !== false");
     expect(home).toContain('ChristmasAnnouncementBar');
-    expect(home).toContain('CartDrawer');
+    // The cart drawer is rendered once for every homepage shell by SiteChrome
+    // (shared chrome refactor); homepages must not mount a second drawer.
+    expect(read('frontend/src/components/layout/SiteChrome.tsx')).toContain('<CartDrawer />');
+    expect(home).not.toContain('<CartDrawer');
     expect(home).not.toContain('AIShoppingAssistant');
     expect(read('frontend/src/app/Providers.tsx')).toContain('GlobalAiAgentChat');
   });
