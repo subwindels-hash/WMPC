@@ -1,7 +1,18 @@
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
-import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext, onPostCommit } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
+import { CACHE_NAMESPACE, cacheDelete, cacheKeys } from './cache.service.js';
+
+/** Drop every cached reference row for a tenant after a mutation commits. */
+function invalidateTenantCache(tenantId: number, slug: string): void {
+  onPostCommit(() => {
+    void cacheDelete(
+      cacheKeys.tenant(tenantId),
+      `${CACHE_NAMESPACE}:tenant-slug:${slug.trim().toLowerCase()}:v1`,
+    ).catch(() => undefined);
+  });
+}
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -53,7 +64,9 @@ export async function provisionTenant(input: { name:string; slug:string; domain?
 
   const existing = await prisma.tenant.findFirst({ where:{ OR:[{ slug:input.slug }, { name:input.name }, ...(input.domain?[{ domain:input.domain }]:[])] } });
   if (existing) throw createError(409,'EXISTS','Tenant exists');
-  return prisma.tenant.create({ data: { name:input.name, slug:input.slug, domain:input.domain, plan:input.plan??'STARTER', status:'ACTIVE', settings: input.settings as any ?? {} } });
+  const created = await prisma.tenant.create({ data: { name:input.name, slug:input.slug, domain:input.domain, plan:input.plan??'STARTER', status:'ACTIVE', settings: input.settings as any ?? {} } });
+  invalidateTenantCache(created.id, created.slug);
+  return created;
   });}
 
 export async function listTenants(status?:string) {
@@ -68,7 +81,9 @@ export async function updateTenantPlan(tenantId:number, plan:string) {
   const prisma = dbtx;
 
   if (!(TENANT_PLANS as readonly string[]).includes(plan)) throw createError(400,'INVALID_PLAN',`Plan must be ${TENANT_PLANS.join(', ')}`);
-  return prisma.tenant.update({ where:{ id:tenantId }, data:{ plan } });
+  const updated = await prisma.tenant.update({ where:{ id:tenantId }, data:{ plan } });
+  invalidateTenantCache(updated.id, updated.slug);
+  return updated;
   });}
 
 export async function createSubscription(tenantId:number, plan:string, billingCycle='MONTHLY') {

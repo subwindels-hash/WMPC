@@ -10,6 +10,7 @@ import express from 'express';
 import http from 'http';
 import cors from 'cors';
 import helmet from 'helmet';
+import compression from 'compression';
 import morgan from 'morgan';
 import cookieParser from 'cookie-parser';
 import { router } from './routes/index.js';
@@ -27,6 +28,9 @@ import { smmResellerRoutes } from './routes/smmReseller.routes.js';
 import { noStoreApiResponses } from './middleware/noStore.middleware.js';
 import { tenantMiddleware } from './middleware/tenant.middleware.js';
 import { databaseContextMiddleware } from './middleware/databaseContext.middleware.js';
+import { requestMetrics } from './middleware/requestMetrics.middleware.js';
+import { registerPoolQueryHook, closeSharedPgPools } from './config/prismaAdapter.js';
+import { recordDbQuery } from './utils/perfMetrics.js';
 import { getStorageDir, serveUpload } from './middleware/upload.middleware.js';
 import { initSocketServer } from './socket/index.js';
 import { startWorkers } from './queue/queue.js';
@@ -43,6 +47,11 @@ const app = express();
 // let a caller invent a new identity per request.
 app.set('trust proxy', env.TRUST_PROXY_HOPS);
 app.use(helmet());
+// Compress all API/JSON and uploaded-file responses. Bodies below 1 KiB are
+// left untouched (compression overhead exceeds the gain); already-compressed
+// image/video formats are skipped by content-type. This is the single biggest
+// transfer-size win for catalog/search responses on mobile networks.
+app.use(compression({ threshold: 1024 }));
 app.use(cors({
   // Development only: also accept sandbox preview hosts (e.g. the Expo web
   // client served from https://<port>-<sandbox>.e2b.app) so browser clients
@@ -74,6 +83,13 @@ if (env.NODE_ENV !== 'test') {
 // ---- Rate Limiting ----
 app.use(rateLimiter);
 app.use(apiUsageMonitor); // Session 7 — API usage monitoring (in-memory window)
+app.use(requestMetrics); // p50/p95/p99 per route + X-Response-Time (no PII)
+
+// Register the driver-level DB timing hook once. Every statement issued
+// through the shared pg pool is now counted in the performance metrics.
+registerPoolQueryHook((durationMs, sql, success) => {
+  recordDbQuery(durationMs, sql, success);
+});
 
 // ---- Tenant Context (WMPC Isolation Foundation) ----
 // Resolves tenant from X-Tenant-ID / subdomain before auth, then
@@ -166,5 +182,23 @@ const BIND_HOST = process.env.APP_BIND_HOST || '0.0.0.0';
 server.listen(PORT, BIND_HOST, () => {
   console.log(`🚀 WMPC API running on ${BIND_HOST}:${PORT} [${env.NODE_ENV}]`);
 });
+
+// ---- Graceful shutdown ----
+// Stop accepting new connections, then release the shared pg pool so the
+// container exits cleanly instead of leaking sockets (or being SIGKILLed
+// mid-query). In-flight requests get a bounded drain window.
+let shuttingDown = false;
+async function shutdown(signal: string): Promise<void> {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log(`[shutdown] ${signal} received — draining`);
+  server.close(() => {
+    void closeSharedPgPools().finally(() => process.exit(0));
+  });
+  // Hard stop if graceful drain stalls.
+  setTimeout(() => process.exit(1), 10_000).unref();
+}
+process.on('SIGTERM', () => void shutdown('SIGTERM'));
+process.on('SIGINT', () => void shutdown('SIGINT'));
 
 export { app, server };

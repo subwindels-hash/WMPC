@@ -1140,6 +1140,12 @@ model Product {
   @@index([average_rating])
   @@index([created_at])
   @@index([tenant_id])
+  // Performance (2026-10): composite indexes for the catalog browse/search
+  // filter combinations. Trigram GIN indexes on name/description live in the
+  // catalog performance migration because Prisma cannot express gin_trgm_ops.
+  @@index([status, category_id], map: "products_status_category_id_idx")
+  @@index([status, vendor_id], map: "products_status_vendor_id_idx")
+  @@index([status, product_type], map: "products_status_product_type_idx")
   @@map("products")
 }
 
@@ -2544,6 +2550,9 @@ model FlashSale {
 
   @@index([ends_at])
   @@index([tenant_id])
+  // Partial active-sale index (flash_sales_active_product_idx) and the
+  // trigram GIN indexes are defined in the catalog performance migration;
+  // Prisma's schema DSL cannot express partial or gin_trgm indexes.
   @@map("flash_sales")
 
 }

@@ -1,0 +1,334 @@
+{
+  "label": "baseline",
+  "timestamp": "2026-10-24T20:30:43.204Z",
+  "baseUrl": "http://127.0.0.1:5000",
+  "warmRequests": 100,
+  "concurrency": 8,
+  "node": "v22.22.3",
+  "results": [
+    {
+      "endpoint": "health",
+      "path": "/health",
+      "tenantHeader": false,
+      "cold": {
+        "status": 200,
+        "ok": true,
+        "latencyMs": 11.78,
+        "bytes": 129,
+        "error": null
+      },
+      "warm": {
+        "samples": 100,
+        "minMs": 12.169596999999953,
+        "p50Ms": 26.16,
+        "p95Ms": 109.11,
+        "p99Ms": 151.9,
+        "maxMs": 166.71072,
+        "avgMs": 40.53,
+        "avgBytes": 129,
+        "rps": 190
+      },
+      "errors": 0,
+      "statuses": {
+        "200": 100
+      }
+    },
+    {
+      "endpoint": "categories",
+      "path": "/api/v1/products/categories",
+      "tenantHeader": true,
+      "cold": {
+        "status": 200,
+        "ok": true,
+        "latencyMs": 25.94,
+        "bytes": 2394,
+        "error": null
+      },
+      "warm": {
+        "samples": 100,
+        "minMs": 15.47928300000001,
+        "p50Ms": 41.19,
+        "p95Ms": 96.04,
+        "p99Ms": 103.56,
+        "maxMs": 113.14904899999999,
+        "avgMs": 47.27,
+        "avgBytes": 2394,
+        "rps": 166
+      },
+      "errors": 0,
+      "statuses": {
+        "200": 100
+      }
+    },
+    {
+      "endpoint": "storefront-feed",
+      "path": "/api/v1/storefront/feed?limit=24",
+      "tenantHeader": true,
+      "cold": {
+        "status": 200,
+        "ok": true,
+        "latencyMs": 78.78,
+        "bytes": 26032,
+        "error": null
+      },
+      "warm": {
+        "samples": 100,
+        "minMs": 43.980085000000145,
+        "p50Ms": 83.18,
+        "p95Ms": 157.96,
+        "p99Ms": 170.66,
+        "maxMs": 215.2378940000001,
+        "avgMs": 91.92,
+        "avgBytes": 26018,
+        "rps": 86
+      },
+      "errors": 0,
+      "statuses": {
+        "200": 100
+      }
+    },
+    {
+      "endpoint": "product-list",
+      "path": "/api/v1/products?page=1&limit=20",
+      "tenantHeader": true,
+      "cold": {
+        "status": 200,
+        "ok": true,
+        "latencyMs": 28.56,
+        "bytes": 21919,
+        "error": null
+      },
+      "warm": {
+        "samples": 100,
+        "minMs": 60.62608300000011,
+        "p50Ms": 113.44,
+        "p95Ms": 218.3,
+        "p99Ms": 248.1,
+        "maxMs": 255.17966400000023,
+        "avgMs": 128.32,
+        "avgBytes": 21919,
+        "rps": 62
+      },
+      "errors": 0,
+      "statuses": {
+        "200": 100
+      }
+    },
+    {
+      "endpoint": "product-list-page3",
+      "path": "/api/v1/products?page=3&limit=20",
+      "tenantHeader": true,
+      "cold": {
+        "status": 200,
+        "ok": true,
+        "latencyMs": 16.97,
+        "bytes": 22148,
+        "error": null
+      },
+      "warm": {
+        "samples": 100,
+        "minMs": 54.29412700000012,
+        "p50Ms": 115.62,
+        "p95Ms": 169.72,
+        "p99Ms": 173,
+        "maxMs": 230.28760899999997,
+        "avgMs": 116.57,
+        "avgBytes": 22148,
+        "rps": 68
+      },
+      "errors": 0,
+      "statuses": {
+        "200": 100
+      }
+    },
+    {
+      "endpoint": "product-detail",
+      "path": "/api/v1/products/9001",
+      "tenantHeader": true,
+      "cold": {
+        "status": 200,
+        "ok": true,
+        "latencyMs": 22.49,
+        "bytes": 1297,
+        "error": null
+      },
+      "warm": {
+        "samples": 100,
+        "minMs": 65.9415570000001,
+        "p50Ms": 107.75,
+        "p95Ms": 154.5,
+        "p99Ms": 182.03,
+        "maxMs": 256.8364840000004,
+        "avgMs": 112.88,
+        "avgBytes": 1297,
+        "rps": 70
+      },
+      "errors": 0,
+      "statuses": {
+        "200": 100
+      }
+    },
+    {
+      "endpoint": "search-keyword",
+      "path": "/api/v1/search?q=wireless&page=1&limit=20",
+      "tenantHeader": true,
+      "cold": {
+        "status": 200,
+        "ok": true,
+        "latencyMs": 196.2,
+        "bytes": 24020,
+        "error": null
+      },
+      "warm": {
+        "samples": 100,
+        "minMs": 466.4020300000011,
+        "p50Ms": 727.1,
+        "p95Ms": 1002.91,
+        "p99Ms": 1047.79,
+        "maxMs": 1054.1070449999988,
+        "avgMs": 750.31,
+        "avgBytes": 24020,
+        "rps": 10
+      },
+      "errors": 0,
+      "statuses": {
+        "200": 100
+      }
+    },
+    {
+      "endpoint": "search-keyword-2",
+      "path": "/api/v1/search?q=laptop&page=1&limit=20",
+      "tenantHeader": true,
+      "cold": {
+        "status": 200,
+        "ok": true,
+        "latencyMs": 235.37,
+        "bytes": 23290,
+        "error": null
+      },
+      "warm": {
+        "samples": 100,
+        "minMs": 626.75533,
+        "p50Ms": 1045.02,
+        "p95Ms": 1497.38,
+        "p99Ms": 1547.73,
+        "maxMs": 1644.6375030000017,
+        "avgMs": 1072.21,
+        "avgBytes": 23290,
+        "rps": 7
+      },
+      "errors": 0,
+      "statuses": {
+        "200": 100
+      }
+    },
+    {
+      "endpoint": "search-broad",
+      "path": "/api/v1/search?q=premium&page=1&limit=20",
+      "tenantHeader": true,
+      "cold": {
+        "status": 200,
+        "ok": true,
+        "latencyMs": 121.42,
+        "bytes": 22828,
+        "error": null
+      },
+      "warm": {
+        "samples": 100,
+        "minMs": 304.3046289999984,
+        "p50Ms": 711.03,
+        "p95Ms": 918.58,
+        "p99Ms": 972.85,
+        "maxMs": 1007.9087330000038,
+        "avgMs": 700.5,
+        "avgBytes": 22828,
+        "rps": 11
+      },
+      "errors": 0,
+      "statuses": {
+        "200": 100
+      }
+    },
+    {
+      "endpoint": "search-unified",
+      "path": "/api/v1/search/unified?q=phone&page=1&limit=20",
+      "tenantHeader": true,
+      "cold": {
+        "status": 200,
+        "ok": true,
+        "latencyMs": 170.19,
+        "bytes": 47107,
+        "error": null
+      },
+      "warm": {
+        "samples": 100,
+        "minMs": 628.9285129999989,
+        "p50Ms": 1034.24,
+        "p95Ms": 1397.07,
+        "p99Ms": 1493.15,
+        "maxMs": 1518.3035850000015,
+        "avgMs": 1061.64,
+        "avgBytes": 47107,
+        "rps": 8
+      },
+      "errors": 0,
+      "statuses": {
+        "200": 100
+      }
+    },
+    {
+      "endpoint": "top-selling",
+      "path": "/api/v1/storefront/top-selling?limit=20",
+      "tenantHeader": true,
+      "cold": {
+        "status": 200,
+        "ok": true,
+        "latencyMs": 11.01,
+        "bytes": 45,
+        "error": null
+      },
+      "warm": {
+        "samples": 100,
+        "minMs": 7.077637999995204,
+        "p50Ms": 15.74,
+        "p95Ms": 37.83,
+        "p99Ms": 50.93,
+        "maxMs": 106.31578999999329,
+        "avgMs": 18.7,
+        "avgBytes": 45,
+        "rps": 416
+      },
+      "errors": 0,
+      "statuses": {
+        "200": 100
+      }
+    },
+    {
+      "endpoint": "categories-no-tenant",
+      "path": "/api/v1/products/categories",
+      "tenantHeader": false,
+      "cold": {
+        "status": 200,
+        "ok": true,
+        "latencyMs": 21.17,
+        "bytes": 2394,
+        "error": null
+      },
+      "warm": {
+        "samples": 100,
+        "minMs": 15.905901999998605,
+        "p50Ms": 31.88,
+        "p95Ms": 85.03,
+        "p99Ms": 97.47,
+        "maxMs": 105.91480000000593,
+        "avgMs": 37.03,
+        "avgBytes": 2394,
+        "rps": 212
+      },
+      "errors": 0,
+      "statuses": {
+        "200": 100
+      }
+    }
+  ]
+}

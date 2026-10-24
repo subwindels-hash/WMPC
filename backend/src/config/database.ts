@@ -113,6 +113,14 @@ function clampGucValue(v: string | number | null): string {
 // policies are evaluated against the runtime role.
 export const RUNTIME_ROLE_STATEMENT = 'SET LOCAL ROLE "wmpc_runtime"';
 
+/**
+ * Role name applied at the start of every managed transaction. Kept separate
+ * from {@link RUNTIME_ROLE_STATEMENT} (which tests pin verbatim) so the
+ * single-round-trip batch below can switch role through `set_config('role',…)`
+ * — the parameterised equivalent of `SET LOCAL ROLE`.
+ */
+export const RUNTIME_ROLE_NAME = 'wmpc_runtime';
+
 export const GUC_KEYS = [
   'app.tenant_id',
   'app.user_id',
@@ -146,6 +154,44 @@ export function buildGucBindings(ctx: RequestContext): GucBinding[] {
   }));
 }
 
+/**
+ * Single-statement form of the full transaction identity setup: role switch
+ * plus all five tenant GUCs in ONE parameterised SELECT.
+ *
+ * The previous implementation issued `SET LOCAL ROLE` and then one
+ * `set_config` per GUC — six sequential network round trips on EVERY
+ * transaction (every authenticated request and most service calls). On a
+ * remote database each round trip is a real RTT, so this collapses that
+ * overhead to a single flight. `set_config('role', …, true)` is the
+ * documented parameterised equivalent of `SET LOCAL ROLE` and is scoped to
+ * the transaction exactly like the GUCs (is_local = true).
+ */
+export interface GucBatch {
+  sql: string;
+  params: string[];
+}
+
+export function buildGucBatch(ctx: RequestContext): GucBatch {
+  const values: Record<(typeof GUC_KEYS)[number], string | number | null> = {
+    'app.tenant_id': ctx.tenantId ?? '',
+    'app.user_id': ctx.userId ?? '',
+    'app.platform_role': ctx.platformRole ?? '',
+    'app.tenant_role': ctx.tenantRole ?? '',
+    'app.service_identity': ctx.serviceIdentity ?? '',
+  };
+  const pairs: Array<[string, string]> = [
+    ['role', RUNTIME_ROLE_NAME],
+    ...GUC_KEYS.map((key) => [key, clampGucValue(values[key])] as [string, string]),
+  ];
+  const selectors = pairs
+    .map((_, index) => `set_config($${index * 2 + 1}, $${index * 2 + 2}, true)`)
+    .join(', ');
+  return {
+    sql: `SELECT ${selectors}`,
+    params: pairs.flatMap(([key, value]) => [key, value]),
+  };
+}
+
 // ------------------------------------------------------------------
 // Tenant-scoped transaction helper
 // Wraps `prisma.$transaction` with GUC setup and post-commit hooks.
@@ -175,12 +221,11 @@ async function executeInTx<T>(
         const raw = tx as unknown as {
           $executeRawUnsafe: (sql: string, ...params: unknown[]) => Promise<unknown>;
         };
-        // Constant statement, no input path.
-        await raw.$executeRawUnsafe(RUNTIME_ROLE_STATEMENT);
-        // Parameterised: the values travel as bind parameters, never as SQL text.
-        for (const binding of buildGucBindings(ctx)) {
-          await raw.$executeRawUnsafe(binding.sql, ...binding.params);
-        }
+        // One parameterised round trip: role switch + all tenant GUCs. Every
+        // value (including the compile-time-constant role name) travels as a
+        // bind parameter; nothing user-derived is concatenated into SQL.
+        const batch = buildGucBatch(ctx);
+        await raw.$executeRawUnsafe(batch.sql, ...batch.params);
         return callback(tx);
       },
       { maxWait: 5000, timeout: 15000, isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },

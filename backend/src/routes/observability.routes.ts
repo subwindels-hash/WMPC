@@ -4,6 +4,7 @@ import { Router, Request, Response, NextFunction } from 'express';
 import * as c from '../controllers/observability.controller.js';
 import { prometheusMetricsText } from '../services/observability.service.js';
 import { businessMetricsText } from '../services/businessMetrics.service.js';
+import { prometheusPerfText } from '../utils/perfMetrics.js';
 import { authenticate } from '../middleware/auth.middleware.js';
 import { env } from '../config/env.js';
 const router = Router();
@@ -25,7 +26,7 @@ router.get('/metrics', async (req: Request, res: Response, next: NextFunction) =
     // financial tables, so they are cached, timeout-bounded and degrade to
     // explicit staleness gauges — a scrape never fails because of them.
     const business = await businessMetricsText();
-    return res.send(`${prometheusMetricsText()}${business}`);
+    return res.send(`${prometheusMetricsText()}${prometheusPerfText()}${business}`);
   } catch (error) { return next(error); }
 });
 router.use(authenticate);
