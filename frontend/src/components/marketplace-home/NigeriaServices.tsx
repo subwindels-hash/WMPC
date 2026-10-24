@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 import NigeriaServiceIcon from './NigeriaServiceIcon';
+import CountryFlag from '@/components/ui/CountryFlag';
+import useDetectedCountry from '@/hooks/useDetectedCountry';
 import MarketplaceIcon from './MarketplaceIcon';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 
@@ -41,21 +43,10 @@ const SERVICES = [
   { type: 'USAGE_MONITORING', label: 'Usage', icon: '📊' },
 ] as const;
 
-function NigeriaFlag() {
-  return (
-    <span
-      aria-hidden="true"
-      className="inline-flex h-3.5 w-5 shrink-0 overflow-hidden rounded-[2px] ring-1 ring-slate-200"
-    >
-      <span className="h-full w-1/3 bg-emerald-600" />
-      <span className="h-full w-1/3 bg-white" />
-      <span className="h-full w-1/3 bg-emerald-600" />
-    </span>
-  );
-}
-
 export default function NigeriaServices() {
   const id = useId();
+  // Visitor's country → their flag beside "Other services" (Nigeria default).
+  const country = useDetectedCountry();
   const railRef = useRef<HTMLDivElement>(null);
   const [scroll, setScroll] = useState({ left: false, right: false });
   const updateScroll = useCallback(() => {
@@ -87,7 +78,7 @@ export default function NigeriaServices() {
           id={`${id}-heading`}
           className="flex min-w-0 items-center gap-1.5 text-sm font-extrabold text-slate-900"
         >
-          <NigeriaFlag />
+          <CountryFlag code={country} className="h-3.5 w-5 rounded-[2px] ring-1 ring-slate-200" />
           <span className="min-w-0 break-words">Other services</span>
         </h2>
         <div className="flex shrink-0 items-center gap-2">
