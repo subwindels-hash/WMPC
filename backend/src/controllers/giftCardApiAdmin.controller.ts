@@ -12,6 +12,16 @@ const configureSchema = z.object({
   quota_per_day: z.number().int().nullable().optional(),
 });
 
+const accountSchema = z.object({
+  api_access_enabled: z.boolean().optional(),
+  sandbox_access_enabled: z.boolean().optional(),
+  production_issuance_enabled: z.boolean().optional(),
+  max_issue_amount: z.number().positive().nullable().optional(),
+  daily_issue_limit: z.number().positive().nullable().optional(),
+  allowed_currencies: z.array(z.string().length(3)).max(10).optional(),
+  reason: z.string().max(500).optional(),
+}).strict();
+
 function adminId(req: Request): number {
   if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Auth required');
   return req.user.userId;
@@ -29,6 +39,13 @@ export async function approveApp(req: Request, res: Response, next: NextFunction
   try {
     const input = approveSchema.parse(req.body);
     successResponse(res, await svc.setDeveloperApproval(adminId(req), Number(req.params.userId), input.approved, input.reason));
+  } catch (e) { next(e); }
+}
+
+export async function configureApp(req: Request, res: Response, next: NextFunction) {
+  try {
+    const id = adminId(req);
+    successResponse(res, await svc.configureDeveloperAccount(id, req.user?.roleName ?? 'SUPER_ADMIN', Number(req.params.userId), accountSchema.parse(req.body)));
   } catch (e) { next(e); }
 }
 

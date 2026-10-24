@@ -16,8 +16,9 @@ const publicKeyRecord = (key: KeyRecord): KeyRecord => ({ id: key.id, name: key.
 
 const GIFT_SCOPES = [
   { id: 'gift_cards:read', label: 'gift_cards:read — card details, balance, validate, transactions' },
-  { id: 'gift_cards:write', label: 'gift_cards:write — issue and cancel cards' },
+  { id: 'gift_cards:write', label: 'gift_cards:write — issue and cancel cards, create sandbox test cards' },
   { id: 'gift_cards:redeem', label: 'gift_cards:redeem — redeem value (most sensitive)' },
+  { id: 'gift_cards:refund', label: 'gift_cards:refund — reverse (refund) a redemption you performed' },
   { id: 'developers:read', label: 'developers:read — read your developer profile' },
 ];
 const HOOK_EVENTS = ['gift_card.created', 'gift_card.activated', 'gift_card.redeemed', 'gift_card.balance_changed', 'gift_card.cancelled', 'gift_card.expired', 'gift_card.refunded'];
@@ -123,6 +124,26 @@ export default function DeveloperPortal() {
     finally { setBusy(false); }
   }
 
+  async function disableHook(id: number) {
+    setBusy(true); setError(''); setStatus('');
+    try {
+      await api.delete(`/developer/webhooks/${id}`);
+      setHooks((current) => current.map((h) => (h.id === id ? { ...h, is_active: false } : h)));
+      setStatus('Webhook endpoint disabled. Pending deliveries for it are dead-lettered.');
+    } catch { setError('Unable to disable the webhook endpoint.'); }
+    finally { setBusy(false); }
+  }
+
+  async function rotateHookSecret(id: number) {
+    setBusy(true); setError(''); setStatus(''); setRawHookSecret(null);
+    try {
+      const { data } = await api.post(`/developer/webhooks/${id}/rotate-secret`);
+      setRawHookSecret((data.data as { secret: string }).secret);
+      setStatus('Signing secret rotated. Update your receiver before the next delivery.');
+    } catch { setError('Unable to rotate the signing secret.'); }
+    finally { setBusy(false); }
+  }
+
   async function requestProduction(event: React.FormEvent) {
     event.preventDefault();
     setBusy(true); setError(''); setStatus('');
@@ -158,14 +179,17 @@ export default function DeveloperPortal() {
     {/* ---------------- Gift Card API ---------------- */}
     <Section id="gift-card-api" title="Gift Card API Documentation">
       <p className={P}>The complete reviewed contract — request/response schemas, parameters and copy-ready examples — is in the <Link href="/developer/api" className="font-semibold underline">API Documentation</Link>. An importable OpenAPI artifact is served at <code className="rounded bg-slate-100 px-1">/developer/api/openapi.json</code> (usable in Postman, Swagger UI and similar tools).</p>
-      <div className={`${CODE} whitespace-pre`}>{`POST   /api/v1/gift-cards                 issue a card (Idempotency-Key required)
-GET    /api/v1/gift-cards/{id}             permitted card details (never the code)
-GET    /api/v1/gift-cards/{id}/balance     remaining balance
-POST   /api/v1/gift-cards/redeem           redeem value (Idempotency-Key required)
-POST   /api/v1/gift-cards/validate         eligibility check (no mutation)
-GET    /api/v1/gift-cards/transactions     your application's transaction history
-POST   /api/v1/gift-cards/{id}/cancel      cancel a card you issued
-GET    /api/v1/developers/me               your account and API access info`}</div>
+      <div className={`${CODE} whitespace-pre`}>{`POST   /api/v1/gift-cards                          issue a card (Idempotency-Key required)
+GET    /api/v1/gift-cards/{id}                  permitted card details (never the code)
+GET    /api/v1/gift-cards/{id}/balance          remaining balance
+POST   /api/v1/gift-cards/redeem                redeem by card_id or presented code (Idempotency-Key)
+POST   /api/v1/gift-cards/validate              eligibility check (no mutation)
+GET    /api/v1/gift-cards/transactions          authorized history (cursor pagination)
+POST   /api/v1/gift-cards/{id}/cancel           cancel a card you issued
+POST   /api/v1/gift-cards/redemptions/{ref}/reverse   reverse a redemption you performed
+POST   /api/v1/gift-cards/sandbox/test-cards    provision sandbox scenario cards
+GET    /api/v1/developers/me                    your account and API access info`}</div>
+      <p className={P}><strong>Visibility rules.</strong> By card id you can only act on cards your application issued — any other id (including other applications&rsquo; cards and customer cards) returns an indistinguishable <code className="rounded bg-slate-100 px-1">404 NOT_FOUND</code>, so ids cannot be enumerated. To redeem a card a holder presents, send its secret <code className="rounded bg-slate-100 px-1">code</code> (and <code className="rounded bg-slate-100 px-1">pin</code> when set): that authorizes <em>validate</em> and <em>redeem</em> only, never read-by-id or cancellation, and never for a card assigned to a WMPC account.</p>
     </Section>
 
     {/* ---------------- Authentication + keys (interactive) ---------------- */}
@@ -215,6 +239,15 @@ X-API-Key: wmck_your_api_key`}</div>
     {/* ---------------- Sandbox ---------------- */}
     <Section id="sandbox" title="Sandbox / Test Environment">
       <p className={P}>Sandbox keys create <strong>SANDBOX</strong> cards. They live in the same engine but can never affect production balances, ledgers or analytics. Requests with a sandbox credential carrying <code className="rounded bg-slate-100 px-1">X-WMPC-Environment: production</code> are refused.</p>
+      <p className={P}><strong>Provision deterministic test cards</strong> with a single call using a sandbox key (the response returns test codes and the test PIN — sandbox data only):</p>
+      <div className={`${CODE} whitespace-pre`}>{`curl --request POST 'https://api.your-deployment.example/api/v1/gift-cards/sandbox/test-cards' \\
+  --header 'Authorization: Bearer wmck_your_sandbox_key'
+
+# → 8 scenario cards: ACTIVE · LOW_BALANCE · EXPIRED · CANCELLED · SUSPENDED
+#   PIN_PROTECTED (pin "1234") · USD_CURRENCY · ASSIGNED_TO_ACCOUNT`}</div>
+      <p className={P}><strong>Simulate service failures</strong> without touching data by adding
+        <code className="rounded bg-slate-100 px-1">X-WMPC-Simulate: service_unavailable | timeout | rate_limited | internal_error</code>
+        to any request made with a sandbox key (503 / 504 / 429 / 500). Production credentials are refused.</p>
       <p className={P}>Exercise these scenarios during integration — each is covered by WMPC’s automated integration tests:</p>
       <ul className={`${P} list-disc space-y-1 pl-5`}>
         <li><strong>Successful redemption</strong> — redeem part of a sandbox card’s balance (status PARTIAL), then the remainder (COMPLETED).</li>
@@ -223,7 +256,10 @@ X-API-Key: wmck_your_api_key`}</div>
         <li><strong>Expired / cancelled cards</strong> — <code>GIFT_CARD_EXPIRED</code> / <code>GIFT_CARD_CANCELLED</code>.</li>
         <li><strong>Duplicate requests</strong> — repeat a redemption with the same <code>Idempotency-Key</code>: the original response returns unchanged with <code>Idempotent-Replay: true</code>; no second ledger entry.</li>
         <li><strong>Permission failures</strong> — a read-only key redeeming fails with <code>INSUFFICIENT_SCOPE</code>; invalid credentials fail with <code>401</code>.</li>
-        <li><strong>Service errors</strong> — conflicts under concurrency return <code>409 GIFT_CARD_BALANCE_RACE</code>; retry safely with the same idempotency key.</li>
+        <li><strong>Assigned cards</strong> — a card assigned to a WMPC account fails with <code>GIFT_CARD_OWNERSHIP</code> unless redeemed by that account.</li>
+        <li><strong>Reversals</strong> — reverse a redemption (partial or full) and verify the balance is restored once; over-reversal fails with <code>REVERSAL_EXCEEDS_REDEMPTION</code> and a repeat with <code>ALREADY_REVERSED</code>.</li>
+        <li><strong>Service errors</strong> — conflicts under concurrency return <code>409 GIFT_CARD_BALANCE_RACE</code>; retry safely with the same idempotency key. Use <code>X-WMPC-Simulate</code> for deterministic 5xx/429 handling.</li>
+        <li><strong>Permission failures</strong> — a read-only key redeeming fails with <code>INSUFFICIENT_SCOPE</code>; 10 unrecognised codes in 15 minutes return <code>429 CODE_ATTEMPTS_EXCEEDED</code>; invalid credentials fail with <code>401</code>.</li>
       </ul>
     </Section>
 
@@ -265,7 +301,7 @@ if not data["valid"]:
 
     {/* ---------------- Webhooks (interactive) ---------------- */}
     <Section id="webhooks" title="Webhooks and Events">
-      <p className={P}>Register an HTTPS endpoint to receive signed gift-card events. Supported events mirror the real implementation — you only receive what actually happens:</p>
+      <p className={P}>Register a public HTTPS endpoint (plain HTTP is accepted only for localhost-style receivers outside production; private, loopback and link-local destinations are refused) to receive signed gift-card events. Supported events mirror the real implementation — you only receive what actually happens:</p>
       <div className={`${CODE} whitespace-pre`}>{HOOK_EVENTS.join('\n')}</div>
       <p className={P}>Each delivery carries:</p>
       <div className={`${CODE} whitespace-pre`}>{`X-WMPC-Event-Id      evt_…   (stable across retries — dedupe on this)
@@ -297,8 +333,12 @@ function verify(rawBody, timestamp, signature, secret) {
         <code className="block break-all text-sm">{rawHookSecret}</code>
         <button type="button" className="rounded border border-slate-500 px-3 py-2 text-sm font-semibold" onClick={() => setRawHookSecret(null)}>Dismiss secret</button>
       </div>}
-      {authenticated && <ul className="mt-3 space-y-2">{hooks.map((h) => <li key={h.id} className="rounded border border-slate-200 p-3 text-sm"><strong className="break-all">{h.url}</strong>
-        <p className="mt-1 text-xs text-slate-600">{h.events.join(', ') || 'all subscribed events'} · {h.is_active ? 'Active' : 'Disabled'}</p></li>)}</ul>}
+      {authenticated && <ul className="mt-3 space-y-2">{hooks.map((h) => <li key={h.id} className="flex flex-wrap items-center justify-between gap-3 rounded border border-slate-200 p-3 text-sm"><div className="min-w-0 break-all"><strong>{h.url}</strong>
+        <p className="mt-1 text-xs text-slate-600">{h.events.join(', ') || 'all subscribed events'} · {h.is_active ? 'Active' : 'Disabled'}</p></div>
+        {h.is_active && <div className="flex gap-2">
+          <button type="button" disabled={busy} onClick={() => rotateHookSecret(h.id)} className="rounded border border-slate-400 px-3 py-2 font-semibold disabled:opacity-50">Rotate secret</button>
+          <button type="button" disabled={busy} onClick={() => disableHook(h.id)} className="rounded border border-red-500 px-3 py-2 font-semibold text-red-800 disabled:opacity-50" aria-label={`Disable ${h.url}`}>Disable</button>
+        </div>}</li>)}</ul>}
     </Section>
 
     {/* ---------------- Errors ---------------- */}
@@ -314,6 +354,18 @@ function verify(rawBody, timestamp, signature, secret) {
             ['403', 'INSUFFICIENT_SCOPE', 'The key lacks the required scope for this route.'],
             ['403', 'ENVIRONMENT_FORBIDDEN', 'Sandbox/production mismatch between credential and record.'],
             ['403', 'PRODUCTION_ACCESS_NOT_APPROVED', 'Production calls need an approved application (see Production Access).'],
+            ['403', 'ISSUANCE_NOT_ENABLED', 'Production issuance is off until WMPC enables it for your account.'],
+            ['403', 'API_ACCESS_DISABLED / SANDBOX_ACCESS_DISABLED', 'WMPC switched off API or sandbox access for your account; contact support.'],
+            ['403', 'DAILY_ISSUANCE_LIMIT_EXCEEDED', 'Issuing today would exceed your configured daily limit.'],
+            ['403', 'HTTPS_REQUIRED', 'Production only accepts HTTPS requests (credentials never travel in plaintext).'],
+            ['402', 'INSUFFICIENT_FUNDS / ISSUANCE_FUNDING_REQUIRED', 'Production issuance is funded from your WMPC wallet — top it up first.'],
+            ['400', 'CURRENCY_NOT_ALLOWED / ISSUANCE_LIMIT_EXCEEDED', 'Currency or amount outside the configured issuance rules.'],
+            ['403', 'GIFT_CARD_OWNERSHIP', 'The card is assigned to a WMPC account and can only be redeemed by its owner.'],
+            ['409', 'GIFT_CARD_ASSIGNED', 'Assigned cards cannot be cancelled through the API; ask WMPC support.'],
+            ['409', 'GIFT_CARD_CANCELLED / GIFT_CARD_EXPIRED / GIFT_CARD_SUSPENDED', 'Value cannot be restored to a card in this state.'],
+            ['400/409', 'REVERSAL_EXCEEDS_REDEMPTION / ALREADY_REVERSED / REVERSAL_WINDOW_EXPIRED', 'Reversals restore at most the original redemption, once, within 180 days.'],
+            ['403', 'SANDBOX_ONLY', 'Test-card provisioning requires a sandbox credential.'],
+            ['429', 'CODE_ATTEMPTS_EXCEEDED', '10 unrecognised card codes from this credential in 15 minutes — wait before retrying.'],
             ['404', 'NOT_FOUND', 'Card not found or not visible to this credential (uniform response — no enumeration).'],
             ['409', 'GIFT_CARD_BALANCE_RACE', 'Concurrent change; retry with the same Idempotency-Key.'],
             ['409', 'INVALID_TRANSITION', 'Lifecycle rules forbid this (e.g. cancelling a redeemed card).'],
@@ -342,12 +394,15 @@ function verify(rawBody, timestamp, signature, secret) {
       <p className={P}>All endpoints live under <code className="rounded bg-slate-100 px-1">/api/v1</code>. Backward-incompatible changes will ship under a new version prefix; v1 fields are only added, never removed. The reviewed reference at <Link href="/developer/api" className="underline">API Documentation</Link> is the source of truth for supported operations.</p>
       <ul className={`${P} list-disc space-y-1 pl-5`}>
         <li><strong>1.0</strong> — Gift Card Public API: issuance, retrieval, balance, validation, redemption, transactions, cancellation, developer profile; signed webhooks; idempotent financial operations.</li>
+        <li><strong>1.1</strong> — Per-application data scoping (issuer-only access by id), holder access by presented code, redemption reversals, sandbox test-card provisioning and failure simulation, webhook secret rotation and endpoint disable, wallet-funded production issuance with configured limits.</li>
       </ul>
     </Section>
 
     {/* ---------------- Production ---------------- */}
     <Section id="production" title="Production Access and Support">
       <p className={P}>Production credentials are separate from sandbox and only work after an administrator approves your application. Approval is independent per environment — sandbox testing continues regardless of the review.</p>
+      <p className={P}><strong>Production issuance is wallet-funded.</strong> Enablement is granted by WMPC per application; the face value of every production card is debited from your WMPC wallet (with a ledger entry) in the same transaction that creates the card, and unredeemed value is returned to that wallet if you cancel the card. Configure per-card and per-day limits and allowed currencies with WMPC before going live — the live values are returned by <code className="rounded bg-slate-100 px-1">GET /api/v1/developers/me</code>.</p>
+      <p className={P}>Issuance, sandbox access and overall API access are three independent switches an administrator can change at any time; switches and limits are visible in the response of <code className="rounded bg-slate-100 px-1">GET /api/v1/developers/me</code> under <code className="rounded bg-slate-100 px-1">access</code>.</p>
       {!authenticated ? <p className={P}><Link href="/login" className="font-semibold underline">Sign in</Link> to request production access.</p> : me?.approved_for_production
         ? <p className={`${P} font-semibold text-green-800`}>Your application is approved for production access.</p>
         : <form onSubmit={requestProduction} className="mt-3 flex flex-wrap items-end gap-3">

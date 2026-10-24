@@ -7,7 +7,7 @@
           "Gift Cards (developer API)"
         ],
         "summary": "Issue a gift card",
-        "description": "Creates and activates a gift card in the authoritative WMPC system (same records as the marketplace). Sandbox keys create SANDBOX cards that never affect production balances. Requires the gift_cards:write scope and an Idempotency-Key. Face value is stored value — it is never cash and cannot be converted to money.",
+        "description": "Issues a gift card in the authoritative WMPC system (the same gift_cards records the marketplace, mobile app and web checkout use \u2014 there is no separate wallet or ledger). Requires the gift_cards:write scope and an Idempotency-Key. SANDBOX credentials issue sandbox cards (test value, never part of production balances). PRODUCTION issuance is only available after WMPC approves the application, is OFF until an administrator enables issuance, honours per-card and per-day limits plus allowed currencies, and is FUNDED FROM YOUR WMPC WALLET: the face value is debited (with a ledger entry) in the same transaction that creates the card. Card codes are never returned; opt in to delivery by supplying recipient_email (delivered to the recipient through WMPC).",
         "security": [
           {
             "developerApiKey": []
@@ -18,7 +18,7 @@
             "name": "Idempotency-Key",
             "in": "header",
             "required": true,
-            "description": "Unique key (8–128 chars of [A-Za-z0-9._:-]) per logical operation. Identical retries return the original response; a reused key with a different body is rejected with 422. Required on issuance and redemption.",
+            "description": "Unique key (8\u2013128 chars of [A-Za-z0-9._:-]) per logical operation. Identical retries return the original response; a reused key with a different body is rejected with 422. Required on issuance and redemption.",
             "schema": {
               "type": "string"
             }
@@ -27,7 +27,7 @@
             "name": "X-WMPC-Environment",
             "in": "header",
             "required": false,
-            "description": "sandbox | production — optional narrowing. A sandbox credential is always rejected for production resources.",
+            "description": "sandbox | production \u2014 optional narrowing. A sandbox credential is always rejected for production resources.",
             "schema": {
               "type": "string"
             }
@@ -118,66 +118,110 @@
                       "const": true
                     },
                     "data": {
-                      "id": {
-                        "type": "integer",
-                        "description": "Internal card id (safe to store)."
-                      },
-                      "card_number": {
-                        "type": "string",
-                        "nullable": true,
-                        "description": "Public serial (WMPC-GC-…). Safe to display. The private card code is never returned by this API."
-                      },
-                      "status": {
-                        "type": "string",
-                        "enum": [
-                          "ACTIVE",
-                          "REDEEMED",
-                          "EXPIRED",
-                          "REVOKED",
-                          "SUSPENDED",
-                          "UNACTIVATED"
-                        ]
-                      },
-                      "amount": {
-                        "type": "number",
-                        "description": "Face + reloaded value (decimal-safe string in transit)."
-                      },
-                      "balance": {
-                        "type": "number",
-                        "description": "Remaining redeemable balance."
-                      },
-                      "redeemed_amount": {
-                        "type": "number"
-                      },
-                      "currency": {
-                        "type": "string",
-                        "example": "NGN"
-                      },
-                      "environment": {
-                        "type": "string",
-                        "enum": [
-                          "SANDBOX",
-                          "PRODUCTION"
-                        ]
-                      },
-                      "issued_at": {
-                        "type": "string",
-                        "nullable": true
-                      },
-                      "expires_at": {
-                        "type": "string",
-                        "nullable": true
-                      },
-                      "activated_at": {
-                        "type": "string",
-                        "nullable": true
-                      },
-                      "redeemed_at": {
-                        "type": "string",
-                        "nullable": true
-                      },
-                      "created_at": {
-                        "type": "string"
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer",
+                          "description": "Internal card id (safe to store)."
+                        },
+                        "card_number": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "Public serial (WMPC-GC-\u2026). Safe to display. The private card code is never returned by this API."
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "ACTIVE",
+                            "REDEEMED",
+                            "EXPIRED",
+                            "REVOKED",
+                            "SUSPENDED",
+                            "UNACTIVATED"
+                          ]
+                        },
+                        "amount": {
+                          "type": "number",
+                          "description": "Face + reloaded value."
+                        },
+                        "balance": {
+                          "type": "number",
+                          "description": "Remaining redeemable balance."
+                        },
+                        "redeemed_amount": {
+                          "type": "number"
+                        },
+                        "currency": {
+                          "type": "string",
+                          "example": "NGN"
+                        },
+                        "environment": {
+                          "type": "string",
+                          "enum": [
+                            "SANDBOX",
+                            "PRODUCTION"
+                          ]
+                        },
+                        "issued_at": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "expires_at": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "activated_at": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "redeemed_at": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "created_at": {
+                          "type": "string"
+                        },
+                        "transaction_reference": {
+                          "type": "string",
+                          "description": "Unique issuance reference (WGC-I-\u2026). Idempotent replays return the same value."
+                        },
+                        "funding": {
+                          "type": "object",
+                          "properties": {
+                            "source": {
+                              "type": "string",
+                              "enum": [
+                                "DEVELOPER_WALLET",
+                                "SANDBOX"
+                              ]
+                            },
+                            "amount_debited": {
+                              "type": "number",
+                              "description": "Amount debited from your wallet (0 for sandbox)."
+                            },
+                            "wallet_balance_after": {
+                              "type": "number",
+                              "nullable": true
+                            }
+                          }
+                        },
+                        "delivery": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "channel": {
+                              "const": "email"
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "SENT",
+                                "QUEUED",
+                                "SKIPPED_SANDBOX"
+                              ]
+                            }
+                          }
+                        }
                       }
                     }
                   }
@@ -186,25 +230,32 @@
                   "success": true,
                   "data": {
                     "id": 4125,
-                    "card_number": "WMPC-GC-9717-4425-8830",
+                    "card_number": "WMPC-GC-9F21C0AB77E4",
                     "status": "ACTIVE",
                     "amount": 25000,
                     "balance": 25000,
                     "redeemed_amount": 0,
                     "currency": "NGN",
                     "environment": "SANDBOX",
-                    "issued_at": "2026-10-23T10:15:00.000Z",
-                    "expires_at": "2027-10-23T10:15:00.000Z",
-                    "activated_at": "2026-10-23T10:15:00.000Z",
+                    "issued_at": "2026-10-24T09:00:00.000Z",
+                    "expires_at": "2027-10-24T09:00:00.000Z",
+                    "activated_at": "2026-10-24T09:00:00.000Z",
                     "redeemed_at": null,
-                    "created_at": "2026-10-23T10:15:00.000Z"
+                    "created_at": "2026-10-24T09:00:00.000Z",
+                    "transaction_reference": "WGC-I-M9K2Z1-4F2A9C11D0",
+                    "funding": {
+                      "source": "SANDBOX",
+                      "amount_debited": 0,
+                      "wallet_balance_after": null
+                    },
+                    "delivery": null
                   }
                 }
               }
             }
           },
           "400": {
-            "description": "Validation error (INVALID_AMOUNT / INVALID_CURRENCY / INVALID_EXPIRY).",
+            "description": "INVALID_AMOUNT, INVALID_CURRENCY, INVALID_EXPIRY, CURRENCY_NOT_ALLOWED, ISSUANCE_LIMIT_EXCEEDED or IDEMPOTENCY_KEY_REQUIRED.",
             "content": {
               "application/json": {
                 "schema": {
@@ -229,8 +280,8 @@
                 "example": {
                   "success": false,
                   "error": {
-                    "code": "GIFT_CARD_EXPIRED",
-                    "message": "Gift card has expired"
+                    "code": "INVALID_AMOUNT",
+                    "message": "amount must be a positive number"
                   }
                 }
               }
@@ -270,7 +321,40 @@
             }
           },
           "403": {
-            "description": "INSUFFICIENT_SCOPE or ENVIRONMENT_FORBIDDEN.",
+            "description": "INSUFFICIENT_SCOPE, ENVIRONMENT_FORBIDDEN, PRODUCTION_ACCESS_NOT_APPROVED, ISSUANCE_NOT_ENABLED, DAILY_ISSUANCE_LIMIT_EXCEEDED or WALLET_FROZEN.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "ISSUANCE_NOT_ENABLED",
+                    "message": "Production issuance has not been enabled for this developer account"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "IDEMPOTENCY_KEY_REUSE \u2014 the Idempotency-Key was used with a different body.",
             "content": {
               "application/json": {
                 "schema": {
@@ -302,8 +386,8 @@
               }
             }
           },
-          "422": {
-            "description": "IDEMPOTENCY_KEY_REUSE — the Idempotency-Key was used with a different body.",
+          "402": {
+            "description": "INSUFFICIENT_FUNDS (production issuance is wallet-funded) or ISSUANCE_FUNDING_REQUIRED (no wallet yet).",
             "content": {
               "application/json": {
                 "schema": {
@@ -328,8 +412,8 @@
                 "example": {
                   "success": false,
                   "error": {
-                    "code": "GIFT_CARD_EXPIRED",
-                    "message": "Gift card has expired"
+                    "code": "INSUFFICIENT_FUNDS",
+                    "message": "Wallet balance is insufficient to fund this gift card"
                   }
                 }
               }
@@ -339,7 +423,7 @@
         "x-response-completeness": "partial",
         "x-request-schema-source": "zod (issueSchema)",
         "x-rate-limit": "60 requests/minute per credential (admin-configurable); financial calls also consume the daily quota.",
-        "x-notes": "Idempotent. Audited (gift_card_api_issued). Fires gift_card.created + gift_card.activated webhooks to the issuing developer’s subscribed endpoints.",
+        "x-notes": "Idempotent (claim taken before execution; concurrent duplicates cannot double-issue). Audited (gift_card_api_issued). Fires gift_card.created + gift_card.activated webhooks to the issuing developer\u2019s subscribed endpoints after commit. Face value is stored value for goods and services \u2014 never cash, never convertible to money through this API.",
         "x-example-query": ""
       }
     },
@@ -349,7 +433,7 @@
         "tags": [
           "Gift Cards (developer API)"
         ],
-        "summary": "Retrieve a gift card’s permitted details",
+        "summary": "Retrieve a gift card\u2019s permitted details",
         "description": "Returns the public card view: status, balances, currency, environment and timestamps. Card codes, PINs and hashes are never returned. Requires gift_cards:read.",
         "security": [
           {
@@ -370,7 +454,7 @@
             "name": "X-WMPC-Environment",
             "in": "header",
             "required": false,
-            "description": "sandbox | production — optional narrowing. A sandbox credential is always rejected for production resources.",
+            "description": "sandbox | production \u2014 optional narrowing. A sandbox credential is always rejected for production resources.",
             "schema": {
               "type": "string"
             }
@@ -425,7 +509,7 @@
                       "card_number": {
                         "type": "string",
                         "nullable": true,
-                        "description": "Public serial (WMPC-GC-…). Safe to display. The private card code is never returned by this API."
+                        "description": "Public serial (WMPC-GC-\u2026). Safe to display. The private card code is never returned by this API."
                       },
                       "status": {
                         "type": "string",
@@ -504,7 +588,7 @@
             }
           },
           "404": {
-            "description": "Gift card not found or not visible to this credential’s environment.",
+            "description": "Gift card not found or not visible to this credential\u2019s environment.",
             "content": {
               "application/json": {
                 "schema": {
@@ -571,7 +655,7 @@
             "name": "X-WMPC-Environment",
             "in": "header",
             "required": false,
-            "description": "sandbox | production — optional narrowing. A sandbox credential is always rejected for production resources.",
+            "description": "sandbox | production \u2014 optional narrowing. A sandbox credential is always rejected for production resources.",
             "schema": {
               "type": "string"
             }
@@ -699,7 +783,7 @@
         "x-response-completeness": "partial",
         "x-request-schema-source": "source-reviewed",
         "x-rate-limit": "60 requests/minute per credential.",
-        "x-notes": "Balance is derived from completed/partial redemptions — never a cached copy.",
+        "x-notes": "Balance is derived from completed/partial redemptions \u2014 never a cached copy.",
         "x-example-query": ""
       }
     },
@@ -710,7 +794,7 @@
           "Gift Cards (developer API)"
         ],
         "summary": "Redeem a gift card",
-        "description": "Redeems value through the existing redemption service — the same atomic claim the marketplace uses (no duplicate redemption engine). Concurrent requests cannot double-spend; partial redemption returns status PARTIAL. Requires gift_cards:redeem and an Idempotency-Key.",
+        "description": "Redeems value from a card through the authoritative WMPC redemption service (row lock + conditional claim, so concurrent requests can never spend the same balance twice). Requires the gift_cards:redeem scope and an Idempotency-Key. Identify the card either by `card_id` (cards YOUR application issued) or by the secret `code` the holder presents. A card assigned to a WMPC account can only be redeemed by that account inside WMPC; presenting its code is not authorization. Supported: partial redemption (status PARTIAL) until the balance reaches zero (COMPLETED).",
         "security": [
           {
             "developerApiKey": []
@@ -721,7 +805,7 @@
             "name": "Idempotency-Key",
             "in": "header",
             "required": true,
-            "description": "Unique key (8–128 chars of [A-Za-z0-9._:-]) per logical operation. Identical retries return the original response; a reused key with a different body is rejected with 422. Required on issuance and redemption.",
+            "description": "Unique key (8\u2013128 chars of [A-Za-z0-9._:-]) per logical operation. Identical retries return the original response (`Idempotent-Replay: true`); a reused key with a different body is rejected with 422. Required on this financial operation.",
             "schema": {
               "type": "string"
             }
@@ -730,7 +814,7 @@
             "name": "X-WMPC-Environment",
             "in": "header",
             "required": false,
-            "description": "sandbox | production — optional narrowing. A sandbox credential is always rejected for production resources.",
+            "description": "sandbox | production \u2014 optional narrowing. A sandbox credential is always rejected for production resources. With sandbox credentials, `X-WMPC-Simulate: service_unavailable|timeout|rate_limited|internal_error` returns a documented simulated failure (no data is read or written).",
             "schema": {
               "type": "string"
             }
@@ -743,27 +827,51 @@
               "schema": {
                 "type": "object",
                 "required": [
-                  "card_id",
                   "amount"
                 ],
                 "properties": {
                   "card_id": {
-                    "type": "integer"
+                    "type": "integer",
+                    "description": "Card id (cards your application issued). Use instead of `code`."
+                  },
+                  "code": {
+                    "type": "string",
+                    "minLength": 6,
+                    "maxLength": 64,
+                    "description": "Secret card code presented by the holder. Only unassigned cards can be redeemed this way. Failed look-ups count toward the per-credential code-attempt limit."
                   },
                   "amount": {
                     "type": "number",
                     "minimum": 1,
                     "description": "Amount to redeem (must not exceed the available balance)."
                   },
+                  "currency": {
+                    "type": "string",
+                    "description": "Optional expected currency \u2014 a mismatch is rejected with GIFT_CARD_CURRENCY_MISMATCH."
+                  },
                   "pin": {
                     "type": "string",
+                    "minLength": 4,
+                    "maxLength": 8,
                     "description": "Card PIN when the card is PIN-protected."
                   },
                   "customer_user_id": {
                     "type": "integer",
-                    "description": "WMPC account that owns the card, when the card is owned."
+                    "description": "Owner of a card your application issued to that WMPC account (never used to impersonate another owner)."
                   }
-                }
+                },
+                "anyOf": [
+                  {
+                    "required": [
+                      "card_id"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "code"
+                    ]
+                  }
+                ]
               },
               "example": {
                 "card_id": 4125,
@@ -774,7 +882,7 @@
         },
         "responses": {
           "200": {
-            "description": "Redemption recorded. transaction_reference is unique and stable — use it for reconciliation.",
+            "description": "Value redeemed. `transaction_reference` is unique per successful financial operation. Repeating the request with the same Idempotency-Key returns this exact response with `Idempotent-Replay: true` and creates no second ledger entry.",
             "headers": {
               "RateLimit-Limit": {
                 "description": "Requests per minute allowed for this credential.",
@@ -799,6 +907,12 @@
                 "schema": {
                   "type": "string"
                 }
+              },
+              "Idempotent-Replay": {
+                "description": "`true` when the stored response of an earlier identical request is returned.",
+                "schema": {
+                  "type": "string"
+                }
               }
             },
             "content": {
@@ -817,17 +931,29 @@
                       "type": "object",
                       "properties": {
                         "transaction_reference": {
-                          "type": "string",
-                          "example": "WGC-R-MCLT9K2P-4F2011A3"
+                          "type": "string"
                         },
                         "redemption_id": {
                           "type": "integer"
                         },
+                        "card_id": {
+                          "type": "integer"
+                        },
+                        "card_number": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "amount": {
+                          "type": "number"
+                        },
+                        "currency": {
+                          "type": "string"
+                        },
                         "status": {
                           "type": "string",
                           "enum": [
-                            "COMPLETED",
-                            "PARTIAL"
+                            "PARTIAL",
+                            "COMPLETED"
                           ]
                         },
                         "balance_after": {
@@ -840,17 +966,21 @@
                 "example": {
                   "success": true,
                   "data": {
-                    "transaction_reference": "WGC-R-MCLT9K2P-4F2011A3",
-                    "redemption_id": 9011,
+                    "transaction_reference": "WGC-R-M9K4P0-77C1B4E2A9",
+                    "redemption_id": 8812,
+                    "card_id": 4125,
+                    "card_number": "WMPC-GC-9F21C0AB77E4",
+                    "amount": 3000,
+                    "currency": "NGN",
                     "status": "PARTIAL",
-                    "balance_after": 9000
+                    "balance_after": 22000
                   }
                 }
               }
             }
           },
           "400": {
-            "description": "INVALID_AMOUNT / GIFT_CARD_EXPIRED / NO_BALANCE.",
+            "description": "INVALID_AMOUNT, CARD_REFERENCE_REQUIRED, GIFT_CARD_CURRENCY_MISMATCH, INSUFFICIENT_BALANCE, GIFT_CARD_PIN_REQUIRED, GIFT_CARD_PIN_INVALID, GIFT_CARD_EXPIRED, NO_BALANCE or IDEMPOTENCY_KEY_REQUIRED.",
             "content": {
               "application/json": {
                 "schema": {
@@ -875,15 +1005,15 @@
                 "example": {
                   "success": false,
                   "error": {
-                    "code": "GIFT_CARD_EXPIRED",
-                    "message": "Gift card has expired"
+                    "code": "INSUFFICIENT_BALANCE",
+                    "message": "amount exceeds balance 22000"
                   }
                 }
               }
             }
           },
           "409": {
-            "description": "GIFT_CARD_BALANCE_RACE — the balance changed concurrently; retry with the same Idempotency-Key.",
+            "description": "GIFT_CARD_BALANCE_RACE (concurrent change; retry with the same Idempotency-Key) or IDEMPOTENCY_IN_PROGRESS.",
             "content": {
               "application/json": {
                 "schema": {
@@ -908,8 +1038,8 @@
                 "example": {
                   "success": false,
                   "error": {
-                    "code": "GIFT_CARD_EXPIRED",
-                    "message": "Gift card has expired"
+                    "code": "GIFT_CARD_BALANCE_RACE",
+                    "message": "Gift card balance changed concurrently or is insufficient"
                   }
                 }
               }
@@ -947,12 +1077,111 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "INSUFFICIENT_SCOPE, ENVIRONMENT_FORBIDDEN or GIFT_CARD_OWNERSHIP (assigned to a WMPC account).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "GIFT_CARD_OWNERSHIP",
+                    "message": "This gift card is assigned to a WMPC account and can only be redeemed by its owner"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The card does not exist, is not yours, or the presented code is unknown \u2014 deliberately identical to prevent enumeration.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "Gift card not found"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED, QUOTA_EXCEEDED or CODE_ATTEMPTS_EXCEEDED (too many unrecognised codes from this credential).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "CODE_ATTEMPTS_EXCEEDED",
+                    "message": "Too many unrecognised gift card codes from this credential. Try again later."
+                  }
+                }
+              }
+            }
           }
         },
         "x-response-completeness": "partial",
         "x-request-schema-source": "zod (redeemSchema)",
         "x-rate-limit": "Redemption traffic is additionally rate-limited (gift-card redemption limiter) to slow code guessing.",
-        "x-notes": "Atomic claim on the card row (row lock + conditional update). Failure attempts are recorded for velocity/abuse review. Fires gift_card.redeemed + gift_card.balance_changed. Face value is stored value, never cash.",
+        "x-notes": "Atomic claim on the card row (row lock + conditional update). Failure attempts are recorded for velocity/abuse review; a card with \u22655 failed attempts in 10 minutes is suspended. The redemption is attributed to your API credential (so it can be reversed later). Fires gift_card.redeemed + gift_card.balance_changed. Face value is stored value, never cash.",
         "x-example-query": ""
       }
     },
@@ -963,7 +1192,7 @@
           "Gift Cards (developer API)"
         ],
         "summary": "Validate a card without redeeming",
-        "description": "Checks status, expiry, currency and remaining balance and reports redemption eligibility. Never mutates state. Requires gift_cards:read.",
+        "description": "Checks status, expiry, currency, PIN requirement and remaining balance and reports redemption eligibility. Never mutates state and never reserves funds. Requires gift_cards:read. Accepts cards your application issued (card_id / card_number) or a secret code presented by a holder (use `code`; failed look-ups count toward the per-credential code-attempt limit).",
         "security": [
           {
             "developerApiKey": []
@@ -974,7 +1203,7 @@
             "name": "X-WMPC-Environment",
             "in": "header",
             "required": false,
-            "description": "sandbox | production — optional narrowing. A sandbox credential is always rejected for production resources.",
+            "description": "sandbox | production \u2014 optional narrowing. A sandbox credential is always rejected for production resources. With sandbox credentials, `X-WMPC-Simulate: service_unavailable|timeout|rate_limited|internal_error` returns a documented simulated failure (no data is read or written).",
             "schema": {
               "type": "string"
             }
@@ -989,19 +1218,25 @@
                 "properties": {
                   "card_id": {
                     "type": "integer",
-                    "description": "Card id (or use card_number)."
+                    "description": "Card id (or use card_number / code)."
                   },
                   "card_number": {
                     "type": "string",
-                    "description": "Public serial (or use card_id)."
+                    "description": "Public serial (or use card_id / code)."
+                  },
+                  "code": {
+                    "type": "string",
+                    "minLength": 6,
+                    "maxLength": 64,
+                    "description": "Secret code presented by the holder (unassigned cards)."
                   },
                   "amount": {
                     "type": "number",
-                    "description": "Optional planned redemption amount — checked against the balance."
+                    "description": "Optional planned redemption amount \u2014 checked against the balance."
                   },
                   "currency": {
                     "type": "string",
-                    "description": "Optional expected currency — mismatches are reported."
+                    "description": "Optional expected currency."
                   }
                 }
               },
@@ -1015,7 +1250,7 @@
         },
         "responses": {
           "200": {
-            "description": "Eligibility verdict. invalid responses carry reason codes: NOT_FOUND, EXPIRED, CANCELLED, NO_BALANCE, SUSPENDED, NOT_ACTIVATED, CURRENCY_MISMATCH, INSUFFICIENT_BALANCE, ENVIRONMENT_FORBIDDEN.",
+            "description": "Eligibility verdict. Reason codes: OK, NOT_FOUND, EXPIRED, CANCELLED, NO_BALANCE, SUSPENDED, NOT_ACTIVATED, CURRENCY_MISMATCH, INSUFFICIENT_BALANCE, GIFT_CARD_OWNERSHIP (assigned to an account), ENVIRONMENT_FORBIDDEN.",
             "headers": {
               "RateLimit-Limit": {
                 "description": "Requests per minute allowed for this credential.",
@@ -1065,13 +1300,20 @@
                           "nullable": true
                         },
                         "code": {
-                          "type": "string",
-                          "example": "OK"
+                          "type": "string"
                         },
                         "card_id": {
-                          "type": "integer"
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "card_number": {
+                          "type": "string",
+                          "nullable": true
                         },
                         "status": {
+                          "type": "string"
+                        },
+                        "raw_status": {
                           "type": "string"
                         },
                         "balance": {
@@ -1086,6 +1328,17 @@
                         "expires_at": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "pin_required": {
+                          "type": "boolean"
+                        },
+                        "access": {
+                          "type": "string",
+                          "enum": [
+                            "ISSUER",
+                            "HOLDER"
+                          ],
+                          "description": "ISSUER = your application issued the card; HOLDER = authorized by the presented code."
                         }
                       }
                     }
@@ -1098,18 +1351,22 @@
                     "reason": null,
                     "code": "OK",
                     "card_id": 4125,
+                    "card_number": "WMPC-GC-9F21C0AB77E4",
                     "status": "ACTIVE",
-                    "balance": 12000,
+                    "raw_status": "ACTIVE",
+                    "balance": 25000,
                     "currency": "NGN",
                     "environment": "SANDBOX",
-                    "expires_at": "2027-10-23T10:15:00.000Z"
+                    "expires_at": "2027-10-24T09:00:00.000Z",
+                    "pin_required": false,
+                    "access": "ISSUER"
                   }
                 }
               }
             }
           },
           "400": {
-            "description": "INVALID_REQUEST — neither card_id nor card_number supplied, or invalid amount.",
+            "description": "INVALID_REQUEST \u2014 neither card_id nor card_number supplied, or invalid amount.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1206,11 +1463,44 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "RATE_LIMITED (shared with the redemption limiter) or CODE_ATTEMPTS_EXCEEDED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "CODE_ATTEMPTS_EXCEEDED",
+                    "message": "Too many unrecognised gift card codes from this credential. Try again later."
+                  }
+                }
+              }
+            }
           }
         },
         "x-response-completeness": "partial",
         "x-request-schema-source": "zod (validateSchema)",
-        "x-rate-limit": "60 requests/minute per credential.",
+        "x-rate-limit": "Shares the redemption limiter (30/minute/IP) in addition to the 60 requests/minute per-credential limit, because validate accepts presented codes.",
         "x-notes": "Non-mutating. Safe for pre-checkout UX.",
         "x-example-query": ""
       }
@@ -1222,7 +1512,7 @@
           "Gift Cards (developer API)"
         ],
         "summary": "Retrieve authorized transaction history",
-        "description": "Lists redemptions for cards issued by the calling application only (never another application’s activity). Requires gift_cards:read.",
+        "description": "Returns the authorized transaction history of the calling application, newest first: issuance (WGC-I-\u2026), redemptions it performed (WGC-R-\u2026, including holder-code redemptions on other issuers\u2019 cards), reversals (WGC-V-\u2026), merchant refunds on cards it issued, and cancellations (WGC-X-\u2026). Requires gift_cards:read. Never includes another application\u2019s or customer\u2019s activity.",
         "security": [
           {
             "developerApiKey": []
@@ -1233,7 +1523,7 @@
             "name": "card_id",
             "in": "query",
             "required": false,
-            "description": "Narrow to one card (must belong to this application).",
+            "description": "Restrict to one card that is visible to this application.",
             "schema": {
               "type": "integer"
             }
@@ -1242,16 +1532,28 @@
             "name": "limit",
             "in": "query",
             "required": false,
-            "description": "1–200 (default 50).",
+            "description": "Page size (1\u2013200, default 50).",
             "schema": {
-              "type": "integer"
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "description": "Cursor: pass `meta.next_before` from the previous page (ISO-8601).",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
             }
           },
           {
             "name": "X-WMPC-Environment",
             "in": "header",
             "required": false,
-            "description": "sandbox | production — optional narrowing. A sandbox credential is always rejected for production resources.",
+            "description": "sandbox | production \u2014 optional narrowing. A sandbox credential is always rejected for production resources. With sandbox credentials, `X-WMPC-Simulate: service_unavailable|timeout|rate_limited|internal_error` returns a documented simulated failure (no data is read or written).",
             "schema": {
               "type": "string"
             }
@@ -1259,7 +1561,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Transaction history scoped to the calling application.",
+            "description": "Authorized transaction history (newest first).",
             "headers": {
               "RateLimit-Limit": {
                 "description": "Requests per minute allowed for this credential.",
@@ -1304,14 +1606,18 @@
                         "type": "object",
                         "properties": {
                           "type": {
-                            "const": "REDEMPTION"
+                            "type": "string",
+                            "enum": [
+                              "ISSUANCE",
+                              "REDEMPTION",
+                              "REVERSAL",
+                              "REFUND",
+                              "CANCELLATION"
+                            ]
                           },
                           "transaction_reference": {
                             "type": "string",
                             "nullable": true
-                          },
-                          "redemption_id": {
-                            "type": "integer"
                           },
                           "card_id": {
                             "type": "integer"
@@ -1324,14 +1630,35 @@
                             "type": "number"
                           },
                           "balance_after": {
-                            "type": "number"
+                            "type": "number",
+                            "nullable": true
                           },
                           "status": {
                             "type": "string"
                           },
+                          "redemption_id": {
+                            "type": "integer",
+                            "nullable": true
+                          },
+                          "reversal_of": {
+                            "type": "string",
+                            "nullable": true
+                          },
                           "created_at": {
                             "type": "string"
                           }
+                        }
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "next_before": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "limit": {
+                          "type": "integer"
                         }
                       }
                     }
@@ -1342,22 +1669,51 @@
                   "data": [
                     {
                       "type": "REDEMPTION",
-                      "transaction_reference": "WGC-R-MCLT9K2P-4F2011A3",
-                      "redemption_id": 9011,
+                      "transaction_reference": "WGC-R-M9K4P0-77C1B4E2A9",
                       "card_id": 4125,
-                      "card_number": "WMPC-GC-9717-4425-8830",
+                      "card_number": "WMPC-GC-9F21C0AB77E4",
                       "amount": 3000,
-                      "balance_after": 9000,
+                      "balance_after": 22000,
                       "status": "PARTIAL",
-                      "created_at": "2026-10-23T11:02:00.000Z"
+                      "redemption_id": 8812,
+                      "reversal_of": null,
+                      "created_at": "2026-10-24T10:15:00.000Z"
+                    },
+                    {
+                      "type": "REVERSAL",
+                      "transaction_reference": "WGC-V-M9K6Q2-11C7A0B4E2",
+                      "card_id": 4125,
+                      "card_number": "WMPC-GC-9F21C0AB77E4",
+                      "amount": 1000,
+                      "balance_after": 23000,
+                      "status": "COMPLETED",
+                      "redemption_id": 8813,
+                      "reversal_of": "WGC-R-M9K4P0-77C1B4E2A9",
+                      "created_at": "2026-10-24T10:30:00.000Z"
+                    },
+                    {
+                      "type": "ISSUANCE",
+                      "transaction_reference": "WGC-I-M9K2Z1-4F2A9C11D0",
+                      "card_id": 4125,
+                      "card_number": "WMPC-GC-9F21C0AB77E4",
+                      "amount": 25000,
+                      "balance_after": 25000,
+                      "status": "COMPLETED",
+                      "redemption_id": null,
+                      "reversal_of": null,
+                      "created_at": "2026-10-24T09:00:00.000Z"
                     }
-                  ]
+                  ],
+                  "meta": {
+                    "next_before": null,
+                    "limit": 50
+                  }
                 }
               }
             }
           },
           "404": {
-            "description": "Card not found or not issued by this application.",
+            "description": "`card_id` is not visible to this application.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1382,8 +1738,41 @@
                 "example": {
                   "success": false,
                   "error": {
-                    "code": "GIFT_CARD_EXPIRED",
-                    "message": "Gift card has expired"
+                    "code": "NOT_FOUND",
+                    "message": "Gift card not found or not visible to this application"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_CURSOR (malformed `before`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "INVALID_CURSOR",
+                    "message": "before must be an ISO datetime"
                   }
                 }
               }
@@ -1404,7 +1793,7 @@
           "Gift Cards (developer API)"
         ],
         "summary": "Cancel an eligible card",
-        "description": "Cancels (revokes) a card issued by this application when the lifecycle rules permit it (UNACTIVATED/ACTIVE/SUSPENDED → REVOKED; terminal cards cannot be cancelled). Requires gift_cards:write.",
+        "description": "Cancels a card your application issued, subject to lifecycle rules (terminal cards cannot be cancelled). Requires gift_cards:write. Unredeemed value: sandbox cards are voided; production cards funded from your WMPC wallet are REFUNDED to that wallet in the same transaction (transaction_reference WGC-X-\u2026). A card assigned to a WMPC customer cannot be cancelled here \u2014 contact WMPC support (the customer is refunded by WMPC).",
         "security": [
           {
             "developerApiKey": []
@@ -1415,16 +1804,25 @@
             "name": "id",
             "in": "path",
             "required": true,
-            "description": "Card id.",
+            "description": "Card id (must have been issued by this application).",
             "schema": {
               "type": "integer"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "Optional. When supplied, replays return the original cancellation response instead of a second attempt.",
+            "schema": {
+              "type": "string"
             }
           },
           {
             "name": "X-WMPC-Environment",
             "in": "header",
             "required": false,
-            "description": "sandbox | production — optional narrowing. A sandbox credential is always rejected for production resources.",
+            "description": "sandbox | production \u2014 optional narrowing. A sandbox credential is always rejected for production resources. With sandbox credentials, `X-WMPC-Simulate: service_unavailable|timeout|rate_limited|internal_error` returns a documented simulated failure (no data is read or written).",
             "schema": {
               "type": "string"
             }
@@ -1444,14 +1842,14 @@
                 }
               },
               "example": {
-                "reason": "customer request — duplicate order"
+                "reason": "customer request"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Card cancelled. Remaining balance is forfeited — refunds/reversals are separate, permission-gated operations.",
+            "description": "Card cancelled. `refunded_amount` was returned to the funding source (production, wallet-funded cards only).",
             "headers": {
               "RateLimit-Limit": {
                 "description": "Requests per minute allowed for this credential.",
@@ -1476,6 +1874,12 @@
                 "schema": {
                   "type": "string"
                 }
+              },
+              "Idempotent-Replay": {
+                "description": "`true` when a stored replay is returned.",
+                "schema": {
+                  "type": "string"
+                }
               }
             },
             "content": {
@@ -1491,66 +1895,86 @@
                       "const": true
                     },
                     "data": {
-                      "id": {
-                        "type": "integer",
-                        "description": "Internal card id (safe to store)."
-                      },
-                      "card_number": {
-                        "type": "string",
-                        "nullable": true,
-                        "description": "Public serial (WMPC-GC-…). Safe to display. The private card code is never returned by this API."
-                      },
-                      "status": {
-                        "type": "string",
-                        "enum": [
-                          "ACTIVE",
-                          "REDEEMED",
-                          "EXPIRED",
-                          "REVOKED",
-                          "SUSPENDED",
-                          "UNACTIVATED"
-                        ]
-                      },
-                      "amount": {
-                        "type": "number",
-                        "description": "Face + reloaded value (decimal-safe string in transit)."
-                      },
-                      "balance": {
-                        "type": "number",
-                        "description": "Remaining redeemable balance."
-                      },
-                      "redeemed_amount": {
-                        "type": "number"
-                      },
-                      "currency": {
-                        "type": "string",
-                        "example": "NGN"
-                      },
-                      "environment": {
-                        "type": "string",
-                        "enum": [
-                          "SANDBOX",
-                          "PRODUCTION"
-                        ]
-                      },
-                      "issued_at": {
-                        "type": "string",
-                        "nullable": true
-                      },
-                      "expires_at": {
-                        "type": "string",
-                        "nullable": true
-                      },
-                      "activated_at": {
-                        "type": "string",
-                        "nullable": true
-                      },
-                      "redeemed_at": {
-                        "type": "string",
-                        "nullable": true
-                      },
-                      "created_at": {
-                        "type": "string"
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer",
+                          "description": "Internal card id (safe to store)."
+                        },
+                        "card_number": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "Public serial (WMPC-GC-\u2026). Safe to display. The private card code is never returned by this API."
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "ACTIVE",
+                            "REDEEMED",
+                            "EXPIRED",
+                            "REVOKED",
+                            "SUSPENDED",
+                            "UNACTIVATED"
+                          ]
+                        },
+                        "amount": {
+                          "type": "number",
+                          "description": "Face + reloaded value."
+                        },
+                        "balance": {
+                          "type": "number",
+                          "description": "Remaining redeemable balance."
+                        },
+                        "redeemed_amount": {
+                          "type": "number"
+                        },
+                        "currency": {
+                          "type": "string",
+                          "example": "NGN"
+                        },
+                        "environment": {
+                          "type": "string",
+                          "enum": [
+                            "SANDBOX",
+                            "PRODUCTION"
+                          ]
+                        },
+                        "issued_at": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "expires_at": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "activated_at": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "redeemed_at": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "created_at": {
+                          "type": "string"
+                        },
+                        "transaction_reference": {
+                          "type": "string"
+                        },
+                        "voided_balance": {
+                          "type": "number"
+                        },
+                        "refunded_amount": {
+                          "type": "number"
+                        },
+                        "refunded_to": {
+                          "type": "string",
+                          "nullable": true,
+                          "enum": [
+                            "DEVELOPER_WALLET",
+                            null
+                          ]
+                        }
                       }
                     }
                   }
@@ -1559,25 +1983,29 @@
                   "success": true,
                   "data": {
                     "id": 4125,
-                    "card_number": "WMPC-GC-9717-4425-8830",
+                    "card_number": "WMPC-GC-9F21C0AB77E4",
                     "status": "REVOKED",
                     "amount": 25000,
-                    "balance": 0,
-                    "redeemed_amount": 0,
+                    "balance": 22000,
+                    "redeemed_amount": 3000,
                     "currency": "NGN",
-                    "environment": "SANDBOX",
-                    "issued_at": "2026-10-23T10:15:00.000Z",
-                    "expires_at": "2027-10-23T10:15:00.000Z",
-                    "activated_at": "2026-10-23T10:15:00.000Z",
+                    "environment": "PRODUCTION",
+                    "issued_at": "2026-10-24T09:00:00.000Z",
+                    "expires_at": "2027-10-24T09:00:00.000Z",
+                    "activated_at": "2026-10-24T09:00:00.000Z",
                     "redeemed_at": null,
-                    "created_at": "2026-10-23T10:15:00.000Z"
+                    "created_at": "2026-10-24T09:00:00.000Z",
+                    "transaction_reference": "WGC-X-M9K8R4-55E1B9A207",
+                    "voided_balance": 22000,
+                    "refunded_amount": 22000,
+                    "refunded_to": "DEVELOPER_WALLET"
                   }
                 }
               }
             }
           },
           "403": {
-            "description": "GIFT_CARD_CANCEL_FORBIDDEN — only the issuing application may cancel.",
+            "description": "INSUFFICIENT_SCOPE or ENVIRONMENT_FORBIDDEN.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1602,15 +2030,15 @@
                 "example": {
                   "success": false,
                   "error": {
-                    "code": "GIFT_CARD_EXPIRED",
-                    "message": "Gift card has expired"
+                    "code": "ENVIRONMENT_FORBIDDEN",
+                    "message": "This sandbox credential cannot access production resources"
                   }
                 }
               }
             }
           },
           "409": {
-            "description": "INVALID_TRANSITION — the card is in a terminal state.",
+            "description": "INVALID_TRANSITION (terminal state) or GIFT_CARD_ASSIGNED (assigned to a WMPC customer).",
             "content": {
               "application/json": {
                 "schema": {
@@ -1635,8 +2063,41 @@
                 "example": {
                   "success": false,
                   "error": {
-                    "code": "GIFT_CARD_EXPIRED",
-                    "message": "Gift card has expired"
+                    "code": "INVALID_TRANSITION",
+                    "message": "cannot cancel a REDEEMED card"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The card does not exist or was not issued by this application (identical responses).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "Gift card not found"
                   }
                 }
               }
@@ -1646,7 +2107,7 @@
         "x-response-completeness": "partial",
         "x-request-schema-source": "zod (cancelSchema)",
         "x-rate-limit": "60 requests/minute per credential.",
-        "x-notes": "Audited (gift_card_api_cancelled). Fires gift_card.cancelled when subscribed. Cancelled cards cannot be redeemed or reactivated.",
+        "x-notes": "Row lock + lifecycle rules make a second cancellation a 409, never a double refund. Audited (gift_card_api_cancelled). Fires gift_card.cancelled when subscribed.",
         "x-example-query": ""
       }
     },
@@ -1657,7 +2118,7 @@
           "Developer API"
         ],
         "summary": "Authenticated developer account and API access",
-        "description": "Returns the calling credential’s developer profile: production approval state, masked API keys (prefix + scopes + environment + limits) and registered webhook endpoints. Secrets are never included. Requires developers:read.",
+        "description": "Returns the authenticated developer account, its API access configuration (environment kill switches, production issuance rules and funding source), the CURRENT credential, every key (prefix + scopes only \u2014 never the secret) and registered webhook endpoints (never their signing secret). Requires the developers:read scope.",
         "security": [
           {
             "developerApiKey": []
@@ -1668,7 +2129,7 @@
             "name": "X-WMPC-Environment",
             "in": "header",
             "required": false,
-            "description": "sandbox | production — optional narrowing. A sandbox credential is always rejected for production resources.",
+            "description": "sandbox | production \u2014 optional narrowing. A sandbox credential is always rejected for production resources.",
             "schema": {
               "type": "string"
             }
@@ -1676,7 +2137,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Developer access summary (keys masked to their prefix).",
+            "description": "Developer account and API access information (secrets are never included).",
             "headers": {
               "RateLimit-Limit": {
                 "description": "Requests per minute allowed for this credential.",
@@ -1728,16 +2189,151 @@
                         "approved_for_production": {
                           "type": "boolean"
                         },
+                        "production_access_requested_at": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "access": {
+                          "type": "object",
+                          "properties": {
+                            "api_access_enabled": {
+                              "type": "boolean"
+                            },
+                            "sandbox_access_enabled": {
+                              "type": "boolean"
+                            },
+                            "production_access_approved": {
+                              "type": "boolean"
+                            },
+                            "production_issuance": {
+                              "type": "object",
+                              "properties": {
+                                "enabled": {
+                                  "type": "boolean"
+                                },
+                                "max_card_amount": {
+                                  "type": "number",
+                                  "nullable": true
+                                },
+                                "daily_limit": {
+                                  "type": "number",
+                                  "nullable": true
+                                },
+                                "allowed_currencies": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                },
+                                "funding_source": {
+                                  "const": "DEVELOPER_WALLET"
+                                }
+                              }
+                            },
+                            "sandbox_issuance": {
+                              "type": "object",
+                              "properties": {
+                                "max_card_amount": {
+                                  "type": "number"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "current_credential": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "api_key_id": {
+                              "type": "integer"
+                            },
+                            "environment": {
+                              "type": "string",
+                              "enum": [
+                                "SANDBOX",
+                                "PRODUCTION"
+                              ]
+                            },
+                            "scopes": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        },
                         "api_keys": {
                           "type": "array",
                           "items": {
-                            "type": "object"
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "integer"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "key_prefix": {
+                                "type": "string"
+                              },
+                              "scopes": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "environment": {
+                                "type": "string"
+                              },
+                              "is_active": {
+                                "type": "boolean"
+                              },
+                              "rate_limit_per_min": {
+                                "type": "integer",
+                                "nullable": true
+                              },
+                              "quota_per_day": {
+                                "type": "integer",
+                                "nullable": true
+                              },
+                              "rotated_at": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "last_used_at": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "created_at": {
+                                "type": "string"
+                              }
+                            }
                           }
                         },
                         "webhooks": {
                           "type": "array",
                           "items": {
-                            "type": "object"
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "integer"
+                              },
+                              "url": {
+                                "type": "string"
+                              },
+                              "events": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "is_active": {
+                                "type": "boolean"
+                              },
+                              "created_at": {
+                                "type": "string"
+                              }
+                            }
                           }
                         }
                       }
@@ -1750,6 +2346,33 @@
                     "user_id": 77,
                     "organization_name": "Example Integrations Ltd",
                     "approved_for_production": true,
+                    "production_access_requested_at": "2026-10-01T08:00:00.000Z",
+                    "access": {
+                      "api_access_enabled": true,
+                      "sandbox_access_enabled": true,
+                      "production_access_approved": true,
+                      "production_issuance": {
+                        "enabled": true,
+                        "max_card_amount": 50000,
+                        "daily_limit": 500000,
+                        "allowed_currencies": [
+                          "NGN"
+                        ],
+                        "funding_source": "DEVELOPER_WALLET"
+                      },
+                      "sandbox_issuance": {
+                        "max_card_amount": 1000000
+                      }
+                    },
+                    "current_credential": {
+                      "api_key_id": 12,
+                      "environment": "PRODUCTION",
+                      "scopes": [
+                        "gift_cards:read",
+                        "gift_cards:redeem",
+                        "gift_cards:refund"
+                      ]
+                    },
                     "api_keys": [
                       {
                         "id": 12,
@@ -1757,14 +2380,15 @@
                         "key_prefix": "wmck_9f21c0ab",
                         "scopes": [
                           "gift_cards:read",
-                          "gift_cards:redeem"
+                          "gift_cards:redeem",
+                          "gift_cards:refund"
                         ],
                         "environment": "PRODUCTION",
                         "is_active": true,
                         "rate_limit_per_min": 60,
                         "quota_per_day": null,
                         "rotated_at": null,
-                        "last_used_at": "2026-10-23T12:00:00.000Z",
+                        "last_used_at": "2026-10-24T12:00:00.000Z",
                         "created_at": "2026-10-01T09:00:00.000Z"
                       }
                     ],
@@ -1819,7 +2443,7 @@
             }
           },
           "403": {
-            "description": "INSUFFICIENT_SCOPE — developers:read required.",
+            "description": "INSUFFICIENT_SCOPE \u2014 developers:read required.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1855,7 +2479,588 @@
         "x-response-completeness": "partial",
         "x-request-schema-source": "source-reviewed",
         "x-rate-limit": "60 requests/minute per credential.",
-        "x-notes": "Credential management itself (create/rotate/revoke keys, register webhooks, request production access) happens in the WMPC Developer Portal at /developer with a signed-in session.",
+        "x-notes": "Secrets are shown only at creation/rotation. Key and webhook lifecycle (create / rotate / revoke / delete) is performed in the WMPC Developer Portal at /developer with a signed-in session, or via the /api/v1/developer endpoints documented there.",
+        "x-example-query": ""
+      }
+    },
+    "/api/v1/gift-cards/redemptions/{reference}/reverse": {
+      "post": {
+        "operationId": "giftCards_reverse",
+        "tags": [
+          "Gift Cards (developer API)"
+        ],
+        "summary": "Reverse (refund) a redemption",
+        "description": "Restores value to the card for a redemption YOUR application performed, through the authoritative balance ledger (a negative redemption row). Requires the gift_cards:refund scope and an Idempotency-Key. Partial reversals are allowed; the total reversed per redemption can never exceed the original amount, and a card balance can never exceed its face value. Not allowed on cancelled, expired or suspended cards. Reversals are available for 180 days and are recorded as gift_card.refunded + gift_card.balance_changed events. This restores stored value to the SAME card \u2014 it is not a cash payout.",
+        "security": [
+          {
+            "developerApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "reference",
+            "in": "path",
+            "required": true,
+            "description": "The redemption\u2019s transaction_reference (WGC-R-\u2026).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "Unique key (8\u2013128 chars of [A-Za-z0-9._:-]) per logical operation. Identical retries return the original response (`Idempotent-Replay: true`); a reused key with a different body is rejected with 422. Required on this financial operation.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-WMPC-Environment",
+            "in": "header",
+            "required": false,
+            "description": "sandbox | production \u2014 optional narrowing. A sandbox credential is always rejected for production resources. With sandbox credentials, `X-WMPC-Simulate: service_unavailable|timeout|rate_limited|internal_error` returns a documented simulated failure (no data is read or written).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "number",
+                    "minimum": 0.01,
+                    "description": "Amount to reverse (default: everything still reversible on that redemption)."
+                  },
+                  "reason": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                }
+              },
+              "example": {
+                "amount": 1000,
+                "reason": "order returned"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Value restored to the card.",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Requests per minute allowed for this credential.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Remaining requests in the current window.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the window resets.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "On 429 responses, seconds before retrying.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Idempotent-Replay": {
+                "description": "`true` when a stored replay is returned.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "transaction_reference": {
+                          "type": "string"
+                        },
+                        "reversal_id": {
+                          "type": "integer"
+                        },
+                        "reversal_of": {
+                          "type": "string"
+                        },
+                        "card_id": {
+                          "type": "integer"
+                        },
+                        "card_number": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "amount": {
+                          "type": "number"
+                        },
+                        "currency": {
+                          "type": "string"
+                        },
+                        "reversed_total": {
+                          "type": "number"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "PARTIALLY_REVERSED",
+                            "REVERSED"
+                          ]
+                        },
+                        "balance_after": {
+                          "type": "number"
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "transaction_reference": "WGC-V-M9K6Q2-11C7A0B4E2",
+                    "reversal_id": 8813,
+                    "reversal_of": "WGC-R-M9K4P0-77C1B4E2A9",
+                    "card_id": 4125,
+                    "card_number": "WMPC-GC-9F21C0AB77E4",
+                    "amount": 1000,
+                    "currency": "NGN",
+                    "reversed_total": 1000,
+                    "status": "PARTIALLY_REVERSED",
+                    "balance_after": 23000
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_AMOUNT or REVERSAL_EXCEEDS_REDEMPTION.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "REVERSAL_EXCEEDS_REDEMPTION",
+                    "message": "At most 1000 of this redemption can still be reversed"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "INSUFFICIENT_SCOPE or ENVIRONMENT_FORBIDDEN.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "INSUFFICIENT_SCOPE",
+                    "message": "Missing required scope(s): gift_cards:refund"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown reference, or the redemption was not performed by this developer account (identical responses).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "Redemption not found"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ALREADY_REVERSED, REVERSAL_WINDOW_EXPIRED, GIFT_CARD_CANCELLED, GIFT_CARD_EXPIRED, GIFT_CARD_SUSPENDED, IDEMPOTENCY_IN_PROGRESS.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "ALREADY_REVERSED",
+                    "message": "This redemption has already been fully reversed"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "IDEMPOTENCY_KEY_REUSE \u2014 same key, different body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "IDEMPOTENCY_KEY_REUSE",
+                    "message": "This Idempotency-Key was already used with a different request body"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-response-completeness": "partial",
+        "x-request-schema-source": "zod (reverseSchema)",
+        "x-rate-limit": "60 requests/minute per credential (admin-configurable).",
+        "x-notes": "Atomic: the card row is locked and prior reversals are summed inside the transaction, so concurrent duplicates restore value once. Audited (gift_card_api_reversed).",
+        "x-example-query": ""
+      }
+    },
+    "/api/v1/gift-cards/sandbox/test-cards": {
+      "post": {
+        "operationId": "giftCards_sandboxTestCards",
+        "tags": [
+          "Gift Cards (developer API)"
+        ],
+        "summary": "Provision sandbox test cards",
+        "description": "Creates one SANDBOX card per documented test scenario (ACTIVE, LOW_BALANCE, EXPIRED, CANCELLED, SUSPENDED, PIN_PROTECTED, USD_CURRENCY, ASSIGNED_TO_ACCOUNT) with realistic synthetic values, so integrations can exercise success and failure paths end to end. Requires the gift_cards:write scope and a SANDBOX credential (production credentials are rejected with SANDBOX_ONLY). The returned codes and PIN are test data with no monetary value \u2014 they exist nowhere else and are never issued for production cards.",
+        "security": [
+          {
+            "developerApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-WMPC-Environment",
+            "in": "header",
+            "required": false,
+            "description": "sandbox | production \u2014 optional narrowing. A sandbox credential is always rejected for production resources. With sandbox credentials, `X-WMPC-Simulate: service_unavailable|timeout|rate_limited|internal_error` returns a documented simulated failure (no data is read or written).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Eight deterministic scenario cards created in the sandbox environment.",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Requests per minute allowed for this credential.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Remaining requests in the current window.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the window resets.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "On 429 responses, seconds before retrying.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "environment": {
+                          "const": "SANDBOX"
+                        },
+                        "note": {
+                          "type": "string"
+                        },
+                        "cards": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "scenario": {
+                                "type": "string",
+                                "enum": [
+                                  "ACTIVE",
+                                  "LOW_BALANCE",
+                                  "EXPIRED",
+                                  "CANCELLED",
+                                  "SUSPENDED",
+                                  "PIN_PROTECTED",
+                                  "USD_CURRENCY",
+                                  "ASSIGNED_TO_ACCOUNT"
+                                ]
+                              },
+                              "card_id": {
+                                "type": "integer"
+                              },
+                              "card_number": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string",
+                                "description": "SANDBOX test code only."
+                              },
+                              "pin": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "amount": {
+                                "type": "number"
+                              },
+                              "currency": {
+                                "type": "string"
+                              },
+                              "owner_user_id": {
+                                "type": "integer",
+                                "nullable": true
+                              },
+                              "expected": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "data": {
+                    "environment": "SANDBOX",
+                    "note": "Sandbox test data. These codes have no monetary value and only work with sandbox credentials. Use X-WMPC-Simulate to exercise service errors.",
+                    "cards": [
+                      {
+                        "scenario": "ACTIVE",
+                        "card_id": 5001,
+                        "card_number": "WMPC-GC-1A2B3C4D5E6F",
+                        "code": "WMPC-TEST-0A1B2C3D4E5F",
+                        "pin": null,
+                        "amount": 50000,
+                        "currency": "NGN",
+                        "owner_user_id": null,
+                        "expected": "Redeem succeeds: partial (PARTIAL) then the remainder (COMPLETED). Reverse a redemption to restore value."
+                      },
+                      {
+                        "scenario": "PIN_PROTECTED",
+                        "card_id": 5006,
+                        "card_number": "WMPC-GC-6F5E4D3C2B1A",
+                        "code": "WMPC-TEST-9F8E7D6C5B4A",
+                        "pin": "1234",
+                        "amount": 5000,
+                        "currency": "NGN",
+                        "owner_user_id": null,
+                        "expected": "Redeem requires pin \"1234\"."
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SANDBOX_ONLY (production credential), INSUFFICIENT_SCOPE or ENVIRONMENT_FORBIDDEN.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "SANDBOX_ONLY",
+                    "message": "Test cards can only be provisioned with a sandbox credential"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "SANDBOX_QUOTA_EXCEEDED (2,000 sandbox cards per credential per day).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": false,
+                  "error": {
+                    "code": "SANDBOX_QUOTA_EXCEEDED",
+                    "message": "Sandbox card quota reached for the last 24 hours"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-response-completeness": "partial",
+        "x-request-schema-source": "none (no request body)",
+        "x-rate-limit": "60 requests/minute per credential; sandbox card creation is quota-limited per rolling 24 hours.",
+        "x-notes": "Creates ordinary SANDBOX gift_cards rows (same engine, isolated environment). Audited (gift_card_api_sandbox_test_cards).",
         "x-example-query": ""
       }
     }
@@ -1876,7 +3081,7 @@
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "wmck_",
-        "description": "Server-to-server API key (Authorization: Bearer wmck_… or X-API-Key: wmck_…). Sandbox and production keys are separate credentials; a sandbox key can never reach production records. Secrets are shown once at creation or rotation."
+        "description": "Server-to-server API key (Authorization: Bearer wmck_\u2026 or X-API-Key: wmck_\u2026). Sandbox and production keys are separate credentials; a sandbox key can never reach production records. Secrets are shown once at creation or rotation."
       }
     }
   }

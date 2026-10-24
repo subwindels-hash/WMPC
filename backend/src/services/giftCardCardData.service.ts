@@ -254,7 +254,8 @@ export async function getCardTransactions(cardId: number, userId?: number, userR
  * never be used during the gap between sweeps (§22).
  */
 export async function expireGiftCardsSweep(): Promise<number> {
-  return withTenantContext(getServiceContext('job.giftCardExpiry', { platformRole: 'SUPER_ADMIN' }), async (dbtx) => {
+  const expiredIds: number[] = [];
+  const expiredCount = await withTenantContext(getServiceContext('job.giftCardExpiry', { platformRole: 'SUPER_ADMIN' }), async (dbtx) => {
     const prisma = dbtx;
     const expired = await prisma.giftCard.findMany({
       where: { status: 'ACTIVE', expires_at: { not: null, lt: new Date() } },
@@ -298,10 +299,20 @@ export async function expireGiftCardsSweep(): Promise<number> {
       await prisma.giftCardLifecycleEvent.create({
         data: withTenantId({ card_id: card.id, event: 'EXPIRED', actor: 'system', metadata: { expires_at: card.expires_at } as Prisma.InputJsonValue }),
       });
+      expiredIds.push(card.id);
       count += 1;
     }
     return count;
   });
+  // Signed developer webhooks (gift_card.expired) — only after the expiry
+  // commits; fan-out is limited to the issuing developer's endpoints.
+  if (expiredIds.length) {
+    const { dispatchGiftCardEvent } = await import('./giftCardWebhook.service.js');
+    for (const cardId of expiredIds) {
+      await dispatchGiftCardEvent({ type: 'gift_card.expired', cardId, data: { status: 'EXPIRED' } }).catch(() => undefined);
+    }
+  }
+  return expiredCount;
 }
 
 // ============================================================

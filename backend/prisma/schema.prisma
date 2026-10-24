@@ -8798,6 +8798,15 @@ model DeveloperAccount {
   verified           Boolean  @default(false)
   // Production access request marker — the super-admin approval queue.
   production_access_requested_at DateTime? @map("production_access_requested_at")
+  // Gift Card Public API governance (super-admin managed). Sandbox and
+  // production access are switched independently; production issuance is
+  // OFF until explicitly enabled and is funded from the developer's wallet.
+  api_access_enabled          Boolean  @default(true) @map("api_access_enabled")
+  sandbox_access_enabled      Boolean  @default(true) @map("sandbox_access_enabled")
+  production_issuance_enabled Boolean  @default(false) @map("production_issuance_enabled")
+  max_issue_amount            Decimal? @db.Decimal(12,2) @map("max_issue_amount")
+  daily_issue_limit           Decimal? @db.Decimal(12,2) @map("daily_issue_limit")
+  allowed_currencies          String[] @default(["NGN"]) @map("allowed_currencies")
   api_keys_count     Int      @default(0) @map("api_keys_count")
   apps_count         Int      @default(0) @map("apps_count")
   revenue_share      Decimal  @default("0.70") @db.Decimal(3,2) @map("revenue_share") // 70% to dev
@@ -13570,6 +13579,10 @@ model GiftCard {
   // Developer/integrator that issued the card — webhook routing target for
   // gift_card.* events (issuer's registered endpoints), audit provenance.
   issuer_user_id Int?   @map("issuer_user_id")
+  // Unique transaction reference for API issuance (WGC-I-…) and how the face
+  // value was funded (DEVELOPER_WALLET | SANDBOX | null for marketplace cards).
+  issuance_reference String? @unique @map("issuance_reference")
+  funding_source     String? @map("funding_source")
   issued_at    DateTime? @map("issued_at") // official issue date (displayed on the card)
   expiry_reminder_sent_at DateTime? @map("expiry_reminder_sent_at") // de-dupe for the expiry-reminder sweep
   expires_at   DateTime? @map("expires_at") // backend-enforced; set per the admin-configurable expiration policy
@@ -13584,6 +13597,7 @@ model GiftCard {
   @@index([status])
   @@index([batch_id])
   @@index([owner_id])
+  @@index([issuer_user_id, environment])
   @@map("gift_cards")
 }
 
@@ -13686,6 +13700,11 @@ model GiftCardRedemption {
   // positive and link to their merchant payment; merchant refund restores are
   // negative amounts linked to the same payment (policy-controlled).
   merchant_payment_id Int? @map("merchant_payment_id")
+  // Developer API: credential that performed the redemption (authorizes
+  // reversals) and, for reversal rows (negative amount), the redemption id
+  // being reversed.
+  api_key_id     Int? @map("api_key_id")
+  reversal_of_id Int? @map("reversal_of_id")
   created_at  DateTime @default(now()) @map("created_at")
 
 
@@ -13693,6 +13712,8 @@ model GiftCardRedemption {
   @@index([tenant_id])
   @@index([card_id, status])
   @@index([merchant_payment_id])
+  @@index([api_key_id])
+  @@index([reversal_of_id])
   @@map("gift_card_redemptions")
 }
 
