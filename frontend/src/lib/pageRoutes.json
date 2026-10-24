@@ -188,6 +188,7 @@
   "/procurement",
   "/products",
   "/products/[id]",
+  "/products/top-selling",
   "/profile",
   "/r/[code]",
   "/recommendations",
