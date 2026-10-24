@@ -27,16 +27,25 @@ function NewsletterBuilder() {
   const [campaignName, setCampaignName] = useState('');
   const [scheduledAt, setScheduledAt] = useState('');
   const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState('');
 
   async function load() {
-    const [templateResponse, ...audiences] = await Promise.all([
-      api.get('/newsletters/templates'),
-      ...(['ALL', 'CUSTOMERS', 'VENDORS'] as const).map(value => api.get('/newsletters/subscribers', { params: { audience: value } })),
-    ]);
-    setTemplates(templateResponse.data?.data ?? []);
-    setCounts(Object.fromEntries((['ALL', 'CUSTOMERS', 'VENDORS'] as const).map((value, index) => [value, audiences[index].data?.data?.total ?? 0])));
+    setLoadError('');
+    try {
+      const [templateResponse, ...audiences] = await Promise.all([
+        api.get('/newsletters/templates'),
+        ...(['ALL', 'CUSTOMERS', 'VENDORS'] as const).map(value => api.get('/newsletters/subscribers', { params: { audience: value } })),
+      ]);
+      setTemplates(Array.isArray(templateResponse.data?.data) ? templateResponse.data.data : []);
+      setCounts(Object.fromEntries((['ALL', 'CUSTOMERS', 'VENDORS'] as const).map((value, index) => [value, audiences[index].data?.data?.total ?? 0])));
+    } catch {
+      // Persistent inline error so a failed load is not mistaken for an
+      // honestly empty template list / zero subscribers.
+      setLoadError('Could not load newsletter workspace (templates or subscriber counts).');
+      toast.error('Could not load newsletter workspace');
+    }
   }
-  useEffect(() => { load().catch(() => toast.error('Could not load newsletter workspace')); }, []);
+  useEffect(() => { load(); }, []);
   useEffect(() => {
     const timer = setTimeout(() => api.post('/newsletters/preview', design).then(response => setPreview(response.data?.data?.html ?? '')).catch(() => undefined), 250);
     return () => clearTimeout(timer);
@@ -71,6 +80,8 @@ function NewsletterBuilder() {
   const blockTypes = Object.keys(NEW_BLOCKS) as Block['type'][];
   return <div className="space-y-6">
     <div className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="text-2xl font-bold">Newsletter Email Builder</h1><p className="text-sm text-gray-500">Build responsive WMPC emails and send only to subscribed customers, users and vendors.</p></div><div className="flex gap-2"><Button variant="secondary" onClick={() => { setSelectedName(''); setDesign({ name: 'New newsletter', subject: '', preheader: '', description: '', blocks: [NEW_BLOCKS.hero, NEW_BLOCKS.text, NEW_BLOCKS.footer] }); }}>New</Button><Button disabled={busy} onClick={save}>Save template</Button></div></div>
+
+    {loadError && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{loadError}{' '}<button type="button" onClick={() => void load()} className="font-semibold underline">Retry</button></div>}
 
     <div className="grid gap-6 xl:grid-cols-[220px_minmax(0,1fr)_minmax(360px,0.9fr)]">
       <aside className="space-y-4 rounded-xl border bg-white p-4"><h2 className="font-semibold">Templates</h2>{templates.length === 0 && <p className="text-xs text-gray-500">No newsletter templates yet.</p>}{templates.map(template => <button key={template.name} onClick={() => choose(template)} className={`block w-full rounded-lg border p-2 text-left text-xs ${selectedName === template.name ? 'border-slate-500 bg-[#E5E7EB]' : ''}`}><strong className="block">{template.design.name}</strong><span className="line-clamp-2 text-gray-500">{template.subject}</span></button>)}<hr/><h3 className="text-sm font-semibold">Add content</h3><div className="grid grid-cols-2 gap-2">{blockTypes.map(type => <button key={type} onClick={() => setDesign(current => ({ ...current, blocks: [...current.blocks, { ...NEW_BLOCKS[type] }] }))} className="rounded-lg border px-2 py-2 text-xs capitalize hover:border-primary-400">+ {type}</button>)}</div></aside>

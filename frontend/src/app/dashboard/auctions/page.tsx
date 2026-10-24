@@ -23,14 +23,19 @@ import {
 function MyBidsPage() {
   const [rows, setRows] = useState<MyBidRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [activeBucket, setActiveBucket] = useState<MyBidRow['auction']['bucket']>('WINNING');
 
   const load = useCallback(async () => {
     try {
       const res = await api.get('/auctions/me/bids');
-      setRows((res.data.data ?? []) as MyBidRow[]);
+      setRows((Array.isArray(res.data?.data) ? res.data.data : []) as MyBidRow[]);
+      setLoadError('');
     } catch {
+      // Polling keeps retrying, but the failure must be visible meanwhile —
+      // an empty list must not claim "no bids" during an outage.
       setRows([]);
+      setLoadError('Your bids could not be loaded right now. Retrying automatically.');
     } finally {
       setLoading(false);
     }
@@ -58,6 +63,13 @@ function MyBidsPage() {
           Your live bids, wins awaiting payment, and completed auction purchases — all from your account records.
         </p>
       </header>
+
+      {loadError && (
+        <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          {loadError}{' '}
+          <button type="button" onClick={() => void load()} className="font-semibold underline">Retry now</button>
+        </div>
+      )}
 
       <div className="mb-5 flex flex-wrap gap-2" role="tablist" aria-label="Bid status">
         {MY_BID_BUCKETS.map((bucket) => (

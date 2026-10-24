@@ -28,7 +28,12 @@ function Legal() {
       api.get('/legal/acceptance'),
       api.get('/legal/data-requests'),
     ]);
-    if (s.status === 'fulfilled') setStatus(s.value.data?.data ?? null);
+    if (s.status === 'fulfilled') {
+      // Only accept the documented acceptance shape; anything else falls back
+      // to the honest "status is unavailable" panel instead of crashing.
+      const acceptance = s.value.data?.data;
+      setStatus(acceptance && typeof acceptance === 'object' && !Array.isArray(acceptance) && Array.isArray(acceptance.pending) ? acceptance : null);
+    }
     if (r.status === 'fulfilled') setRequests(Array.isArray(r.value.data?.data) ? r.value.data.data : []);
     if (s.status === 'rejected' || r.status === 'rejected') {
       setLoadError('Your privacy information could not be loaded. Please retry — nothing has been changed.');

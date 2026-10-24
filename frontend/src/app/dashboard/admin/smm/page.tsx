@@ -132,10 +132,13 @@ function SmmServiceManagement() {
       api.get('/smm/admin/orders'),
       api.get('/smm/admin/stats'),
     ]);
-    if (p.status === 'fulfilled' && p.value?.data?.data) setProviders(p.value.data.data);
-    if (s.status === 'fulfilled' && s.value?.data?.data) setServices(s.value.data.data);
-    if (o.status === 'fulfilled' && o.value?.data?.data) setOrders(o.value.data.data);
-    if (st.status === 'fulfilled' && st.value?.data?.data) setStats(st.value.data.data);
+    // Accept each feed only in its expected shape; a degraded payload keeps
+    // the previous (or empty) state instead of crashing the panels below.
+    if (p.status === 'fulfilled' && Array.isArray(p.value?.data?.data)) setProviders(p.value.data.data);
+    if (s.status === 'fulfilled' && Array.isArray(s.value?.data?.data)) setServices(s.value.data.data);
+    if (o.status === 'fulfilled' && Array.isArray(o.value?.data?.data)) setOrders(o.value.data.data);
+    const statsPayload = st.status === 'fulfilled' ? st.value?.data?.data : null;
+    if (statsPayload && typeof statsPayload === 'object' && !Array.isArray(statsPayload)) setStats(statsPayload);
     const failed = [p, s, o, st].filter((r) => r.status === 'rejected').length;
     if (failed) setLoadError(`${failed} of 4 SMM data feeds could not be loaded. Lists below may be incomplete.`);
   }, []);
@@ -309,7 +312,7 @@ function SmmServiceManagement() {
             <Card><p className="text-xs uppercase text-gray-500">Active providers</p><p className="text-2xl font-bold">{stats.activeProviders}</p></Card>
             <Card><p className="text-xs uppercase text-gray-500">Enabled services</p><p className="text-2xl font-bold">{stats.enabledServices}</p></Card>
             <Card><p className="text-xs uppercase text-gray-500">Delivered revenue</p><p className="text-2xl font-bold">{formatNaira(stats.deliveredRevenue)}</p></Card>
-            <Card><p className="text-xs uppercase text-gray-500">Orders</p><p className="text-2xl font-bold">{stats.byStatus.reduce((sum, row) => sum + row.count, 0)}</p></Card>
+            <Card><p className="text-xs uppercase text-gray-500">Orders</p><p className="text-2xl font-bold">{(stats.byStatus ?? []).reduce((sum, row) => sum + row.count, 0)}</p></Card>
           </div>
         )}
 

@@ -115,18 +115,23 @@ function GiftCardConsole() {
         api.get('/gift-cards/admin/wallet-redemptions'),
         api.get('/gift-cards/admin/policy'),
       ]);
-      setSummary(s.data?.data ?? null);
-      setTemplates(t.data?.data ?? []);
-      setBatches(b.data?.data ?? []);
-      setCards(c.data?.data ?? []);
-      setRedemptions(r.data?.data ?? []);
-      setDistributions(d.data?.data ?? []);
-      setChecks(sc.data?.data ?? []);
-      setTransfers(tr.data?.data ?? []);
-      setAttempts(at.data?.data ?? []);
-      setWalletRedemptions(wr.data?.data ?? []);
+      // Normalize every feed to its expected shape: arrays for lists, an
+      // object for the summary/policy. A degraded payload must empty the
+      // panel, never crash the console (Object.entries of undefined did).
+      const asList = (v: unknown) => (Array.isArray(v) ? v : []);
+      const summaryPayload = s.data?.data;
+      setSummary(summaryPayload && typeof summaryPayload === 'object' && !Array.isArray(summaryPayload) ? summaryPayload : null);
+      setTemplates(asList(t.data?.data));
+      setBatches(asList(b.data?.data));
+      setCards(asList(c.data?.data));
+      setRedemptions(asList(r.data?.data));
+      setDistributions(asList(d.data?.data));
+      setChecks(asList(sc.data?.data));
+      setTransfers(asList(tr.data?.data));
+      setAttempts(asList(at.data?.data));
+      setWalletRedemptions(asList(wr.data?.data));
       const polData = pol.data?.data;
-      if (polData) {
+      if (polData && typeof polData === 'object' && !Array.isArray(polData)) {
         setPolicy({ expiration_months: polData.expiration_months, allow_no_expiration: polData.allow_no_expiration });
         setPolicyDraft({ expirationMonths: polData.expiration_months === null ? '' : String(polData.expiration_months), allowNone: Boolean(polData.allow_no_expiration) });
       }
@@ -311,7 +316,7 @@ function GiftCardConsole() {
             <Card className="p-4">
               <p className="text-xs text-gray-500">Total cards</p>
               <p className="text-2xl font-bold">{summary?.totalCards ?? 0}</p>
-              <p className="text-[11px] text-gray-400">{summary ? Object.entries(summary.cardsByStatus).map(([k, v]) => `${k} ${v}`).join(' · ') : ''}</p>
+              <p className="text-[11px] text-gray-400">{summary ? Object.entries(summary.cardsByStatus ?? {}).map(([k, v]) => `${k} ${v}`).join(' · ') : ''}</p>
             </Card>
             <Card className="p-4">
               <p className="text-xs text-gray-500">Outstanding balance</p>

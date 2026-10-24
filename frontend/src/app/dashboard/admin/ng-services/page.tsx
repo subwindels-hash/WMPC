@@ -92,15 +92,15 @@ function NgServices() {
     ];
     const applyResults: Array<(data: any) => void> = [
       (data) => setCatalog(Array.isArray(data) ? data : []),
-      (data) => setUsage(data ?? null),
+      (data) => setUsage(data && typeof data === 'object' && !Array.isArray(data) ? data : null),
       (data) => setVtpass(data ?? null),
       (data) => setTwilio(data ?? null),
       (data) => setVonage(data ?? null),
       (data) => setAiralo(data ?? null),
       (data) => setTruphone(data ?? null),
-      (data) => setReconciliation(data ?? null),
+      (data) => setReconciliation(data && typeof data === 'object' && !Array.isArray(data) ? data : null),
       (data) => setHealth(Array.isArray(data) ? data : []),
-      (data) => setCertification(data ?? null),
+      (data) => setCertification(data && typeof data === 'object' && !Array.isArray(data) && data.summary && Array.isArray(data.checks) ? data : null),
     ];
     // Each request updates its panel as soon as it settles. Deferring invocation
     // also captures synchronous adapter throws; a failed feed cannot block the
@@ -335,8 +335,8 @@ function NgServices() {
       {usage && (
         <div className="grid grid-cols-3 gap-3">
           <Card title="Total volume"><p className="text-2xl font-bold text-gray-900">{formatNaira(usage.totalVolume)}</p></Card>
-          <Card title="Total orders"><p className="text-2xl font-bold text-gray-900">{usage.totalCount}</p></Card>
-          <Card title="By type"><p className="text-xs text-gray-500">{usage.byType.map((t) => `${t.service_type}:${t._count}`).join(' · ') || '—'}</p></Card>
+          <Card title="Total orders"><p className="text-2xl font-bold text-gray-900">{usage.totalCount ?? 0}</p></Card>
+          <Card title="By type"><p className="text-xs text-gray-500">{(usage.byType ?? []).map((t) => `${t.service_type}:${t._count}`).join(' · ') || '—'}</p></Card>
         </div>
       )}
 
@@ -614,10 +614,10 @@ function NgServices() {
         </Card>
       )}
 
-      {usage && usage.recent.length > 0 && (
+      {usage && (usage.recent?.length ?? 0) > 0 && (
         <Card title="Recent transactions">
           <div className="divide-y divide-gray-100 text-sm">
-            {usage.recent.map((o) => (
+            {(usage.recent ?? []).map((o) => (
               <div key={o.id} className="flex justify-between py-1.5">
                 <span>{o.service_type.replace(/_/g, ' ')} · {o.destination} · {formatNaira(Number(o.amount))}</span>
                 <span className="text-gray-500">{o.status} · {formatDate(o.created_at)}</span>

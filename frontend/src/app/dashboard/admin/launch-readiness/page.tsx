@@ -20,8 +20,12 @@ function LaunchReadiness() {
       api.get('/admin/launch-readiness').catch(() => null),
       api.get('/admin/queue-status').catch(() => null),
     ]).then(([r, q]) => {
-      if (r?.data?.data) setReadiness(r.data.data);
-      if (q?.data?.data) setQueue(q.data.data.queues);
+      // Only accept payloads that carry the expected shape; a degraded or
+      // partial response must fall back to "unavailable", never crash.
+      const rp = r?.data?.data;
+      if (rp && typeof rp === 'object' && !Array.isArray(rp) && rp.checks && typeof rp.checks === 'object' && !Array.isArray(rp.checks)) setReadiness(rp);
+      const qp = q?.data?.data?.queues;
+      if (qp && typeof qp === 'object' && !Array.isArray(qp)) setQueue(qp);
       setLoading(false);
     });
   }, []);

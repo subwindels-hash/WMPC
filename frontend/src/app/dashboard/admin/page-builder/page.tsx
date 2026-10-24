@@ -21,10 +21,14 @@ function PageBuilder() {
   const [selected, setSelected] = useState<PageRow | null>(null);
   const [blocks, setBlocks] = useState<DraftBlock[]>([]);
   const [title, setTitle] = useState('');
+  const [loadError, setLoadError] = useState('');
 
   async function load() {
+    setLoadError('');
     const res = await api.get('/pages').catch(() => null);
-    if (res?.data?.data) setPages(res.data.data);
+    // A failed load must not masquerade as "no pages yet".
+    if (Array.isArray(res?.data?.data)) setPages(res.data.data);
+    else setLoadError('The page list could not be loaded.');
   }
   useEffect(() => { load(); }, []);
 
@@ -71,6 +75,13 @@ function PageBuilder() {
         <h1 className="text-2xl font-bold text-gray-900">Page builder</h1>
         <p className="text-sm text-gray-500">Compose landing pages from drag-and-drop blocks (precursor to the enterprise CMS).</p>
       </div>
+
+      {loadError && (
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          {loadError}{' '}
+          <button type="button" onClick={() => void load()} className="font-semibold underline">Retry</button>
+        </div>
+      )}
 
       <Card title="Create page">
         <div className="flex gap-2">

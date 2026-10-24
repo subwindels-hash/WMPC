@@ -21,15 +21,19 @@ interface Flag {
 function Manager() {
   const [flags, setFlags] = useState<Flag[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [draft, setDraft] = useState({ key: '', label: '', rolloutPercentage: 100, enabled: true });
 
   async function load() {
     setLoading(true);
+    setLoadError('');
     try {
       const res = await api.get('/feature-flags/admin');
-      setFlags(res.data?.data ?? []);
-    } catch {
+      setFlags(Array.isArray(res.data?.data) ? res.data.data : []);
+    } catch (e: any) {
+      // A failed load must not masquerade as "no flags configured".
       setFlags([]);
+      setLoadError(e?.response?.data?.error?.message || 'Feature flags could not be loaded.');
     } finally {
       setLoading(false);
     }
@@ -91,6 +95,13 @@ function Manager() {
         <h1 className="text-2xl font-bold text-gray-900">Feature flags</h1>
         <p className="text-sm text-gray-500">Enable/disable without deploy, percentage rollouts, A/B.</p>
       </div>
+
+      {loadError && (
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          {loadError} The list below may be incomplete.{' '}
+          <button type="button" onClick={() => void load()} className="font-semibold underline">Retry</button>
+        </div>
+      )}
 
       <Card title="New / update flag">
         <form onSubmit={save} className="grid grid-cols-1 sm:grid-cols-4 gap-3">

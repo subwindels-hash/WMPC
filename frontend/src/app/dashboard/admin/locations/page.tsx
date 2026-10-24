@@ -15,6 +15,7 @@ interface Analytics { totalCountries: number; enabledForDisplay: number; enabled
 function Locations() {
   const [countries, setCountries] = useState<Country[]>([]);
   const [analytics, setAnalytics] = useState<Analytics | null>(null);
+  const [loadError, setLoadError] = useState('');
   const [draft, setDraft] = useState({ iso2: '', iso3: '', name: '', region: '' });
 
   async function load() {
@@ -22,8 +23,11 @@ function Locations() {
       api.get('/locations/countries?all=true').catch(() => null),
       api.get('/locations/admin/analytics').catch(() => null),
     ]);
-    if (c?.data?.data) setCountries(c.data.data);
-    if (a?.data?.data) setAnalytics(a.data.data);
+    // Distinguish "failed feeds" from an honestly empty location list.
+    const failed: string[] = [];
+    if (c && Array.isArray(c.data?.data)) setCountries(c.data.data); else failed.push('countries');
+    if (a && a.data?.data && typeof a.data.data === 'object' && !Array.isArray(a.data.data)) setAnalytics(a.data.data); else failed.push('analytics');
+    setLoadError(failed.length ? `Location data could not be loaded (${failed.join(', ')}).` : '');
   }
   useEffect(() => { load(); }, []);
 
@@ -52,6 +56,13 @@ function Locations() {
         <h1 className="text-2xl font-bold text-gray-900">Location management</h1>
         <p className="text-sm text-gray-500">Control where your catalogue is displayed and shipped, and review location analytics.</p>
       </div>
+
+      {loadError && (
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          {loadError}{' '}
+          <button type="button" onClick={() => void load()} className="font-semibold underline">Retry</button>
+        </div>
+      )}
 
       {analytics && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">

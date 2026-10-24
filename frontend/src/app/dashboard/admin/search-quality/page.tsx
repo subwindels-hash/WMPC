@@ -13,7 +13,17 @@ function SearchQualityDashboard() {
   const [summary, setSummary] = useState<Summary | null>(null);
   const [error, setError] = useState('');
   const load = useCallback(async () => {
-    try { const response = await api.get('/search/measurement', { params: { days } }); setSummary(response.data.data); setError(''); }
+    try {
+      const response = await api.get('/search/measurement', { params: { days } });
+      const payload = response.data?.data as Summary | null;
+      // Only accept a payload carrying the measured shape; anything else
+      // degrades to the visible error state instead of crashing the tables.
+      if (!payload || typeof payload !== 'object' || Array.isArray(payload) || !Array.isArray(payload.topQueries) || !Array.isArray(payload.zeroResultQueries)) {
+        setError('Search measurement returned an unexpected payload');
+        return;
+      }
+      setSummary(payload); setError('');
+    }
     catch (e: any) { setError(e?.response?.data?.error?.message || 'Search measurement is unavailable'); }
   }, [days]);
   useEffect(() => { void load(); }, [load]);
@@ -33,5 +43,5 @@ function SearchQualityDashboard() {
   </div>;
 }
 function Metric({ label, value, danger }: { label: string; value: string | number; danger?: boolean }) { return <div className={`rounded-xl border p-4 ${danger ? 'border-red-200 bg-red-50' : 'bg-white'}`}><p className="text-xs text-gray-500">{label}</p><strong className={danger ? 'text-xl text-red-700' : 'text-xl'}>{value}</strong></div>; }
-function QueryTable({ title, rows, empty, zero }: { title: string; rows: QueryMetric[]; empty: string; zero?: boolean }) { return <section className="rounded-xl border bg-white p-5"><h2 className="font-semibold">{title}</h2>{rows.length ? <div className="mt-3 overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b text-left text-xs text-gray-500"><th className="py-2">Query</th><th>Searches</th><th>{zero ? 'Zero results' : 'Clicks'}</th></tr></thead><tbody>{rows.map((row) => <tr key={row.query} className="border-b"><td className="py-2 font-medium">{row.query}</td><td>{row.searches}</td><td>{zero ? row.zeroResults : row.clicks}</td></tr>)}</tbody></table></div> : <p className="mt-3 rounded-lg bg-gray-50 p-4 text-sm text-gray-500">{empty}</p>}</section>; }
+function QueryTable({ title, rows, empty, zero }: { title: string; rows?: QueryMetric[]; empty: string; zero?: boolean }) { const safeRows = rows ?? []; return <section className="rounded-xl border bg-white p-5"><h2 className="font-semibold">{title}</h2>{safeRows.length ? <div className="mt-3 overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b text-left text-xs text-gray-500"><th className="py-2">Query</th><th>Searches</th><th>{zero ? 'Zero results' : 'Clicks'}</th></tr></thead><tbody>{safeRows.map((row) => <tr key={row.query} className="border-b"><td className="py-2 font-medium">{row.query}</td><td>{row.searches}</td><td>{zero ? row.zeroResults : row.clicks}</td></tr>)}</tbody></table></div> : <p className="mt-3 rounded-lg bg-gray-50 p-4 text-sm text-gray-500">{empty}</p>}</section>; }
 export default function SearchQualityPage() { return <ProtectedRoute allowedRoles={['ADMIN', 'SUPER_ADMIN']}><DashboardLayout><SearchQualityDashboard /></DashboardLayout></ProtectedRoute>; }

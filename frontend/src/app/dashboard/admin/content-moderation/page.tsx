@@ -24,7 +24,14 @@ function Moderation() {
     setLoadError('');
     try {
       const res = await api.get('/admin/moderation');
-      setData(res.data?.data ?? null);
+      const payload = res.data?.data;
+      // Degrade to the visible error state instead of crashing when the
+      // payload does not carry the moderation shape.
+      if (payload && (typeof payload !== 'object' || Array.isArray(payload) || !payload.summary)) {
+        setLoadError('The moderation summary returned an unexpected payload.');
+        return;
+      }
+      setData(payload ?? null);
     } catch (e: any) {
       setLoadError(e?.response?.data?.error?.message || 'The moderation queue could not be loaded.');
     }
@@ -55,16 +62,16 @@ function Moderation() {
       )}
 
       <div className="grid grid-cols-2 gap-3">
-        <Card title="Flagged reviews"><p className="text-2xl font-bold text-amber-600">{data?.summary.flaggedReviews ?? 0}</p></Card>
-        <Card title="Flagged messages"><p className="text-2xl font-bold text-amber-600">{data?.summary.flaggedMessages ?? 0}</p></Card>
+        <Card title="Flagged reviews"><p className="text-2xl font-bold text-amber-600">{data?.summary?.flaggedReviews ?? 0}</p></Card>
+        <Card title="Flagged messages"><p className="text-2xl font-bold text-amber-600">{data?.summary?.flaggedMessages ?? 0}</p></Card>
       </div>
 
       <Card title="Reviews awaiting review">
-        {(data?.reviews.length ?? 0) === 0 ? (
+        {(data?.reviews?.length ?? 0) === 0 ? (
           <p className="text-sm text-gray-500">None.</p>
         ) : (
           <div className="space-y-2">
-            {data?.reviews.map((r) => (
+            {(data?.reviews ?? []).map((r) => (
               <div key={r.id} className="rounded-lg border border-gray-100 p-3">
                 <p className="text-sm text-gray-900">{r.body || r.title} <span className="text-xs text-gray-400">· {r.product?.name}</span></p>
                 <p className="text-xs text-gray-500">by {r.user ? `${r.user.first_name} ${r.user.last_name}` : 'unknown'} · {r.status}</p>
@@ -84,11 +91,11 @@ function Moderation() {
       <SuspiciousApplausePanel />
 
       <Card title="Flagged chat messages">
-        {(data?.messages.length ?? 0) === 0 ? (
+        {(data?.messages?.length ?? 0) === 0 ? (
           <p className="text-sm text-gray-500">None.</p>
         ) : (
           <div className="space-y-2">
-            {data?.messages.map((m) => (
+            {(data?.messages ?? []).map((m) => (
               <div key={m.id} className="rounded-lg border border-gray-100 p-3">
                 <p className="text-sm text-gray-900">{m.body}</p>
                 <p className="text-xs text-gray-500">by {m.sender ? `${m.sender.first_name} ${m.sender.last_name}` : 'unknown'} · {formatDate(m.created_at)} · {m.moderation_status}</p>

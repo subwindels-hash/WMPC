@@ -473,8 +473,16 @@ function ConfigurationInner() {
   const load = useCallback(async () => {
     try {
       const res = await api.get('/super-admin/configuration');
-      setOverview(res.data.data as Overview);
-      setError(null);
+      const payload = res.data?.data as Overview | null;
+      // Require the documented overview shape (integrations + vault + summary);
+      // a degraded payload shows the error alert instead of crashing panels.
+      if (payload && typeof payload === 'object' && !Array.isArray(payload)
+        && Array.isArray(payload.integrations) && payload.vault && payload.summary) {
+        setOverview(payload);
+        setError(null);
+      } else {
+        setError('API configuration returned an unexpected payload');
+      }
     } catch (err) {
       setError(errorMessage(err, 'Could not load API configuration'));
     } finally {

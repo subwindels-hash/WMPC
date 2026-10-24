@@ -32,7 +32,18 @@ function OperationsDashboard() {
   const load = useCallback(async () => {
     try {
       const response = await api.get('/admin/operations-overview');
-      setOverview(response.data.data); setError('');
+      const payload = response.data?.data as Overview | null;
+      // The telemetry panel dereferences nested snapshots; accept only a
+      // payload that carries them so a degraded response shows the visible
+      // error state instead of crashing the page.
+      const usable = payload && typeof payload === 'object' && !Array.isArray(payload)
+        && Array.isArray(payload.reasons) && payload.database && payload.queueSummary
+        && payload.alerts && payload.support && Array.isArray(payload.providers);
+      if (!usable) {
+        setError('Operations telemetry returned an unexpected payload');
+        return;
+      }
+      setOverview(payload); setError('');
     } catch (e: any) {
       setError(e?.response?.data?.error?.message || 'Operations telemetry is unavailable');
     } finally { setLoading(false); }
