@@ -776,13 +776,45 @@ export async function expireAuthorizationsSweep(): Promise<number> {
 // ---------------------------------------------------------------------------
 // Refunds — policy-controlled value restoration
 // ---------------------------------------------------------------------------
-export async function refundPayment(input: {
+type RefundPaymentInput = {
   paymentId: number;
   merchantOnboardingId: number;
   amount?: number;
   reason?: string;
   idempotencyKey: string;
-}) {
+};
+
+/** Refund rows returned from an idempotent replay (no new value moved). */
+const replayedRefunds = new WeakSet<object>();
+
+/**
+ * Policy-controlled refund. After a NEW production refund commits, the
+ * card issuer's developer webhooks receive gift_card.refunded and
+ * gift_card.balance_changed (replays emit nothing).
+ */
+export async function refundPayment(input: RefundPaymentInput) {
+  const refund = await refundPaymentInTx(input);
+  if (!replayedRefunds.has(refund)) {
+    const meta = await withTenantContext(getServiceContext('giftCardMerchantApi.service'), async (db) => {
+      const payment = await db.giftCardMerchantPayment.findUnique({ where: { id: refund.payment_id } });
+      if (!payment?.gift_card_id) return null;
+      const { computeCardBalance } = await import('./giftCardCardData.service.js');
+      const balance = await computeCardBalance(db, payment.gift_card_id);
+      return { cardId: payment.gift_card_id, currency: payment.currency, balanceAfter: balance?.balance ?? null };
+    }).catch(() => null);
+    if (meta) {
+      const { dispatchGiftCardEvents } = await import('./giftCardPublicApi.service.js');
+      const data = { amount: Number(refund.amount), currency: meta.currency, balance_after: meta.balanceAfter, reference: `refund_${refund.id}`, source: 'merchant_refund' };
+      await dispatchGiftCardEvents([
+        { type: 'gift_card.refunded', cardId: meta.cardId, data },
+        { type: 'gift_card.balance_changed', cardId: meta.cardId, data: { ...data, change: 'REFUNDED' } },
+      ]);
+    }
+  }
+  return refund;
+}
+
+async function refundPaymentInTx(input: RefundPaymentInput) {
   return withTenantContext(getServiceContext('giftCardMerchantApi.service'), async (dbtx) => {
     const prisma = dbtx;
     const payment = await prisma.giftCardMerchantPayment.findUnique({ where: { id: input.paymentId } });
@@ -800,6 +832,7 @@ export async function refundPayment(input: {
     const existing = await prisma.giftCardPaymentRefund.findUnique({ where: { idempotency_key: input.idempotencyKey } });
     if (existing) {
       if (existing.payment_id !== payment.id) throw createError(409, 'IDEMPOTENCY_CONFLICT', 'Idempotency key was already used for a different refund');
+      replayedRefunds.add(existing);
       return existing;
     }
 

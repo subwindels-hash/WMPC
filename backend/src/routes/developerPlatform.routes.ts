@@ -9,6 +9,8 @@ router.post('/api-keys/:id/rotate', c.rotateKey);
 router.delete('/api-keys/:id', c.revokeKey);
 router.post('/webhooks', c.createHook);
 router.get('/webhooks', c.listHooks);
+router.delete('/webhooks/:id', c.deleteHook);
+router.post('/webhooks/:id/rotate-secret', c.rotateHookSecret);
 router.post('/production-access', c.productionAccessRequest);
 router.get('/usage', c.usage);
 export { router as developerPlatformRoutes };

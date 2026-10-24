@@ -25,7 +25,7 @@ export async function createApiKey(userId: number, input: { name: string; scopes
     rawKey, // returned ONCE to the caller
   };
   });}
-export async function listApiKeys(userId: number) { return prisma.apiKey.findMany({ where: { user_id: userId }, select: { id: true, name: true, key_prefix: true, scopes: true, environment: true, is_active: true, rotated_at: true, last_used_at: true, created_at: true }, orderBy: { created_at: 'desc' } }); }
+export async function listApiKeys(userId: number) { return withTenantContext(getServiceContext('developerPlatform.service'), async (dbtx) => dbtx.apiKey.findMany({ where: { user_id: userId }, select: { id: true, name: true, key_prefix: true, scopes: true, environment: true, is_active: true, rate_limit_per_min: true, quota_per_day: true, rotated_at: true, last_used_at: true, created_at: true }, orderBy: { created_at: 'desc' } })); }
 export async function revokeApiKey(userId: number, keyId: number) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
@@ -61,16 +61,66 @@ export async function verifyApiKey(rawKey: string) {
   });}
 
 // Webhooks
-export async function createWebhook(userId: number, input: { url: string; events?: string[] }) {
-  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('developerPlatform.service'), async (dbtx) => {
-  const prisma = dbtx;
+const MAX_WEBHOOK_ENDPOINTS = 10;
 
-  const secret = crypto.randomBytes(32).toString('hex');
-  return { webhook: await prisma.webhookEndpoint.create({ data: withTenantId({ user_id: userId, url: input.url, events: input.events ?? [], secret }) }), secret };
-  });}
-export async function listWebhooks(userId: number) { return prisma.webhookEndpoint.findMany({ where: { user_id: userId }, select: { id: true, url: true, events: true, is_active: true, created_at: true }, orderBy: { created_at: 'desc' } }); }
+/** Public (secret-free) projection of a webhook endpoint. */
+function webhookView(h: { id: number; url: string; events: string[]; is_active: boolean; created_at: Date }) {
+  return { id: h.id, url: h.url, events: h.events, is_active: h.is_active, created_at: h.created_at };
+}
+
+async function auditWebhook(userId: number, action: string, endpointId: number, metadata: Record<string, unknown>) {
+  const { auditApiAction } = await import('./giftCardPublicApi.service.js');
+  await auditApiAction(userId, action, 'webhook_endpoint', endpointId, metadata);
+}
+
+/**
+ * Register a webhook endpoint. The URL must be a public HTTPS destination
+ * (SSRF guard) and events must be supported gift_card.* types ('*' = all).
+ * The signing secret is returned ONCE and never listed again.
+ */
+export async function createWebhook(userId: number, input: { url: string; events?: string[] }) {
+  const { assertWebhookUrl, normalizeWebhookEvents } = await import('./giftCardWebhook.service.js');
+  const url = assertWebhookUrl(input.url);
+  const events = normalizeWebhookEvents(input.events);
+  const created = await withTenantContext(getServiceContext('developerPlatform.service'), async (dbtx) => {
+    const active = await dbtx.webhookEndpoint.count({ where: { user_id: userId, is_active: true } });
+    if (active >= MAX_WEBHOOK_ENDPOINTS) throw createError(409, 'WEBHOOK_LIMIT_REACHED', `At most ${MAX_WEBHOOK_ENDPOINTS} active webhook endpoints per developer`);
+    const secret = `whsec_${crypto.randomBytes(32).toString('hex')}`;
+    const webhook = await dbtx.webhookEndpoint.create({ data: withTenantId({ user_id: userId, url, events, secret }) });
+    return { webhook: webhookView(webhook), secret };
+  });
+  await auditWebhook(userId, 'webhook_endpoint_created', created.webhook.id, { url, events });
+  return created;
+}
+export async function listWebhooks(userId: number) {
+  return withTenantContext(getServiceContext('developerPlatform.service'), async (dbtx) =>
+    dbtx.webhookEndpoint.findMany({ where: { user_id: userId }, select: { id: true, url: true, events: true, is_active: true, created_at: true }, orderBy: { created_at: 'desc' } }));
+}
+/** Disable an endpoint immediately (pending deliveries are dead-lettered). */
+export async function deleteWebhook(userId: number, endpointId: number) {
+  const result = await withTenantContext(getServiceContext('developerPlatform.service'), async (dbtx) => {
+    const hook = await dbtx.webhookEndpoint.findUnique({ where: { id: endpointId } });
+    if (!hook || hook.user_id !== userId) throw createError(404, 'NOT_FOUND', 'Webhook endpoint not found');
+    const updated = await dbtx.webhookEndpoint.update({ where: { id: endpointId }, data: { is_active: false } });
+    await dbtx.webhookDelivery.updateMany({ where: { endpoint_id: endpointId, status: { in: ['PENDING', 'FAILED'] } }, data: { status: 'DEAD', last_error: 'Endpoint disabled by developer', next_retry_at: null } });
+    return webhookView(updated);
+  });
+  await auditWebhook(userId, 'webhook_endpoint_disabled', endpointId, {});
+  return result;
+}
+/** Rotate the signing secret — the new secret is returned ONCE. */
+export async function rotateWebhookSecret(userId: number, endpointId: number) {
+  const result = await withTenantContext(getServiceContext('developerPlatform.service'), async (dbtx) => {
+    const hook = await dbtx.webhookEndpoint.findUnique({ where: { id: endpointId } });
+    if (!hook || hook.user_id !== userId) throw createError(404, 'NOT_FOUND', 'Webhook endpoint not found');
+    if (!hook.is_active) throw createError(409, 'WEBHOOK_DISABLED', 'A disabled endpoint cannot be rotated');
+    const secret = `whsec_${crypto.randomBytes(32).toString('hex')}`;
+    const updated = await dbtx.webhookEndpoint.update({ where: { id: endpointId }, data: { secret } });
+    return { webhook: webhookView(updated), secret };
+  });
+  await auditWebhook(userId, 'webhook_secret_rotated', endpointId, {});
+  return result;
+}
 /** Sign a webhook payload with HMAC-SHA256. Pure (unit-tested). */
 export function signWebhook(payload: string, secret: string): string { return crypto.createHmac('sha256', secret).update(payload).digest('hex'); }
 

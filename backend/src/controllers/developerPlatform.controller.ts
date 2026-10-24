@@ -10,7 +10,7 @@ const keySchema = z.object({
   scopes: z.array(z.string()).optional(),
   environment: z.enum(['SANDBOX', 'PRODUCTION']).optional(),
 });
-const hookSchema = z.object({ url: z.string().url(), events: z.array(z.string()).optional() });
+const hookSchema = z.object({ url: z.string().url().max(2048), events: z.array(z.string()).max(20).optional() });
 
 export async function createKey(req: Request, res: Response, next: NextFunction) {
   try {
@@ -27,7 +27,13 @@ export async function createKey(req: Request, res: Response, next: NextFunction)
   } catch (e) { next(e); }
 }
 export async function listKeys(req: Request, res: Response, next: NextFunction) { try { if (!req.user) throw createError(401,'UNAUTHORIZED','Auth required'); successResponse(res, await svc.listApiKeys(req.user.userId)); } catch (e) { next(e); } }
-export async function revokeKey(req: Request, res: Response, next: NextFunction) { try { if (!req.user) throw createError(401,'UNAUTHORIZED','Auth required'); successResponse(res, await svc.revokeApiKey(req.user.userId, Number(req.params.id))); } catch (e) { next(e); } }
+export async function revokeKey(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401,'UNAUTHORIZED','Auth required');
+    // Instant, audited revocation (shared with the super-admin kill switch).
+    successResponse(res, await publicApi.revokeScopedApiKey(req.user.userId, Number(req.params.id)));
+  } catch (e) { next(e); }
+}
 export async function rotateKey(req: Request, res: Response, next: NextFunction) {
   try {
     if (!req.user) throw createError(401,'UNAUTHORIZED','Auth required');
@@ -36,6 +42,8 @@ export async function rotateKey(req: Request, res: Response, next: NextFunction)
   } catch (e) { next(e); }
 }
 export async function createHook(req: Request, res: Response, next: NextFunction) { try { if (!req.user) throw createError(401,'UNAUTHORIZED','Auth required'); successResponse(res, await svc.createWebhook(req.user.userId, hookSchema.parse(req.body)), 201); } catch (e) { next(e); } }
+export async function deleteHook(req: Request, res: Response, next: NextFunction) { try { if (!req.user) throw createError(401,'UNAUTHORIZED','Auth required'); successResponse(res, await svc.deleteWebhook(req.user.userId, Number(req.params.id))); } catch (e) { next(e); } }
+export async function rotateHookSecret(req: Request, res: Response, next: NextFunction) { try { if (!req.user) throw createError(401,'UNAUTHORIZED','Auth required'); successResponse(res, await svc.rotateWebhookSecret(req.user.userId, Number(req.params.id))); } catch (e) { next(e); } }
 export async function listHooks(req: Request, res: Response, next: NextFunction) { try { if (!req.user) throw createError(401,'UNAUTHORIZED','Auth required'); successResponse(res, await svc.listWebhooks(req.user.userId)); } catch (e) { next(e); } }
 export async function productionAccessRequest(req: Request, res: Response, next: NextFunction) {
   try {

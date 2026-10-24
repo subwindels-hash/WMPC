@@ -8,7 +8,8 @@ import { giftCardRedemptionLimiter } from '../middleware/rateLimit.middleware.js
 //
 // Mounted at /gift-cards BEFORE the session-authenticated platform router so
 // API-key traffic never trips that router's blanket `authenticate`. Literal
-// paths (/transactions, /validate, /redeem) are registered before /:id.
+// paths (/transactions, /validate, /redeem, /redemptions/…, /sandbox/…) are
+// registered before /:id.
 // ============================================================
 const router = Router();
 
@@ -24,8 +25,14 @@ function numericIdOnly(req: { params: { id?: string } }, _res: unknown, next: (a
 
 router.post('/', requireDeveloperApi('gift_cards:write'), c.issue);
 router.get('/transactions', requireDeveloperApi('gift_cards:read'), c.transactions);
-router.post('/validate', requireDeveloperApi('gift_cards:read'), c.validateCard);
+// validate accepts a presented card code, so it shares the redemption
+// limiter (code-guessing defence) in addition to the per-credential shield.
+router.post('/validate', requireDeveloperApi('gift_cards:read'), giftCardRedemptionLimiter, c.validateCard);
 router.post('/redeem', requireDeveloperApi('gift_cards:redeem'), giftCardRedemptionLimiter, c.redeem);
+// Reversal (refund) of a redemption this application performed.
+router.post('/redemptions/:reference/reverse', requireDeveloperApi('gift_cards:refund'), c.reverse);
+// Sandbox-only deterministic test cards (codes are test data).
+router.post('/sandbox/test-cards', requireDeveloperApi('gift_cards:write'), c.sandboxTestCards);
 // :id is guarded by numericIdOnly so platform router literals (/mine, /policy,
 // /cards, /templates, …) fall through to the session-authenticated router.
 router.get('/:id', numericIdOnly, requireDeveloperApi('gift_cards:read'), c.getCard);
