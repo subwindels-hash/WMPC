@@ -171,7 +171,8 @@ export function buildFrontSvg(input: BuildSvgOptions): string {
   const value = formatGiftCardValue(input.amount, input.currency);
   const recipient = input.recipientName ? truncate(input.recipientName, 34) : null;
   const messageLines = input.message ? wrapText(input.message, 46, 2) : [];
-  const qr = input.qrPng ? `<image x="${CARD_WIDTH - 214}" y="${CARD_HEIGHT - 302}" width="172" height="172" href="data:image/png;base64,${input.qrPng.toString('base64')}" />` : '';
+  // QR sits inside the bevel with a clear margin, caption underneath.
+  const qr = input.qrPng ? `<image x="${CARD_WIDTH - 232}" y="${CARD_HEIGHT - 322}" width="160" height="160" href="data:image/png;base64,${input.qrPng.toString('base64')}" />` : '';
   const vip = theme.key === 'BLACK_GOLD_VIP';
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${CARD_WIDTH}" height="${CARD_HEIGHT}" viewBox="0 0 ${CARD_WIDTH} ${CARD_HEIGHT}">
@@ -225,8 +226,8 @@ export function buildFrontSvg(input: BuildSvgOptions): string {
         fill="${theme.mutedInk}">REDEEMABLE ON THE WMPC MARKETPLACE</text>`}
   ${messageLines.map((line, i) => `<text x="${recipient ? 70 : 70}" y="${665 - (messageLines.length - 1 - i) * 22}" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="17" font-style="italic" fill="${theme.mutedInk}">${xml(line)}</text>`).join('')}
 
-  <text x="${CARD_WIDTH - 240}" y="${CARD_HEIGHT - 116}" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="12"
-        letter-spacing="2" text-anchor="end" fill="${theme.mutedInk}">SCAN TO VERIFY</text>
+  <text x="${CARD_WIDTH - 232}" y="${CARD_HEIGHT - 140}" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="11.5"
+        letter-spacing="1.8" fill="${theme.mutedInk}">SCAN TO VERIFY</text>
   ${qr}
   <text x="${CARD_WIDTH - 42}" y="${CARD_HEIGHT - 38}" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="14"
         letter-spacing="1.6" text-anchor="end" fill="${theme.mutedInk}">${xml(input.cardNumber)}</text>
