@@ -354,6 +354,7 @@ model VendorProfile {
   what_are_you_selling  String     @map("what_are_you_selling") // Mandatory per spec
   business_description  String?    @map("business_description")
   logo_url              String?    @map("logo_url")
+  cover_image_url       String?    @map("cover_image_url")
   is_verified           Boolean    @default(false) @map("is_verified")
   default_country_id    Int?       @map("default_country_id") // For location visibility
   created_at            DateTime   @default(now()) @map("created_at")

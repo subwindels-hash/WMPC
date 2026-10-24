@@ -18,7 +18,15 @@ export default function ProfilePage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
-  const [editForm, setEditForm] = useState({ firstName: '', lastName: '', phone: '', countryCode: DEFAULT_REGISTRATION_COUNTRY });
+  const [editForm, setEditForm] = useState({
+    firstName: '',
+    lastName: '',
+    phone: '',
+    countryCode: DEFAULT_REGISTRATION_COUNTRY,
+    avatarUrl: '',
+    coverImageUrl: '',
+    logoUrl: '',
+  });
   const [newsletterSubscribed, setNewsletterSubscribed] = useState(false);
   const [newsletterBusy, setNewsletterBusy] = useState(false);
 
@@ -47,6 +55,9 @@ export default function ProfilePage() {
         lastName: res.data.data.lastName,
         phone: res.data.data.phone || '',
         countryCode: res.data.data.countryCode || DEFAULT_REGISTRATION_COUNTRY,
+        avatarUrl: res.data.data.avatarUrl || '',
+        coverImageUrl: res.data.data.vendorProfile?.coverImageUrl || '',
+        logoUrl: res.data.data.vendorProfile?.logoUrl || '',
       });
     } catch (err) {
       console.error('Failed to fetch profile:', err);
@@ -67,6 +78,9 @@ export default function ProfilePage() {
       setMessage({ type: 'error', text: err.response?.data?.error?.message || 'Update failed' });
     }
   }
+
+  const isVendor = user?.roleName === 'VENDOR';
+  const vp = user?.vendorProfile;
 
   return (
     <ProtectedRoute>
@@ -116,6 +130,31 @@ export default function ProfilePage() {
                       value={editForm.phone}
                       onChange={(e) => setEditForm((p) => ({ ...p, phone: e.target.value }))}
                     />
+                    <Input
+                      id="avatarUrl"
+                      label="Avatar image URL"
+                      type="url"
+                      value={editForm.avatarUrl}
+                      onChange={(e) => setEditForm((p) => ({ ...p, avatarUrl: e.target.value }))}
+                    />
+                    {isVendor && (
+                      <>
+                        <Input
+                          id="coverImageUrl"
+                          label="Cover image URL"
+                          type="url"
+                          value={editForm.coverImageUrl}
+                          onChange={(e) => setEditForm((p) => ({ ...p, coverImageUrl: e.target.value }))}
+                        />
+                        <Input
+                          id="logoUrl"
+                          label="Logo image URL"
+                          type="url"
+                          value={editForm.logoUrl}
+                          onChange={(e) => setEditForm((p) => ({ ...p, logoUrl: e.target.value }))}
+                        />
+                      </>
+                    )}
                     <div>
                       <label htmlFor="countryCode" className="block text-sm font-medium text-gray-700 mb-1">Country</label>
                       <select
@@ -161,6 +200,12 @@ export default function ProfilePage() {
                       <span className="text-sm text-gray-500">Status</span>
                       <Badge variant="success">{user.accountStatus}</Badge>
                     </div>
+                    {user.avatarUrl && (
+                      <div className="flex justify-between">
+                        <span className="text-sm text-gray-500">Avatar</span>
+                        <img src={user.avatarUrl} alt="Avatar" className="h-8 w-8 rounded-full object-cover border border-gray-200" />
+                      </div>
+                    )}
                     <div className="pt-4">
                       <Button variant="secondary" onClick={() => setIsEditing(true)}>
                         Edit Profile
@@ -177,27 +222,39 @@ export default function ProfilePage() {
                 </div>
               </Card>
 
-              {user.vendorProfile && (
+              {isVendor && vp && (
                 <Card title="Vendor Profile" subtitle="Your store information">
                   <div className="space-y-3">
                     <div className="flex justify-between">
                       <span className="text-sm text-gray-500">Business Name</span>
-                      <span className="text-sm font-medium">{user.vendorProfile.businessName}</span>
+                      <span className="text-sm font-medium">{vp.businessName}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-sm text-gray-500">Type</span>
-                      <Badge>{user.vendorProfile.vendorType}</Badge>
+                      <Badge>{vp.vendorType}</Badge>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-sm text-gray-500">Selling</span>
-                      <span className="text-sm font-medium">{user.vendorProfile.whatAreYouSelling}</span>
+                      <span className="text-sm font-medium">{vp.whatAreYouSelling}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-sm text-gray-500">Verified</span>
-                      <Badge variant={user.vendorProfile.isVerified ? 'success' : 'warning'}>
-                        {user.vendorProfile.isVerified ? 'Yes' : 'Pending'}
+                      <Badge variant={vp.isVerified ? 'success' : 'warning'}>
+                        {vp.isVerified ? 'Yes' : 'Pending'}
                       </Badge>
                     </div>
+                    {vp.logoUrl && (
+                      <div className="flex justify-between">
+                        <span className="text-sm text-gray-500">Logo</span>
+                        <img src={vp.logoUrl} alt="Logo" className="h-10 w-10 rounded object-cover border border-gray-200" />
+                      </div>
+                    )}
+                    {vp.coverImageUrl && (
+                      <div className="flex justify-between">
+                        <span className="text-sm text-gray-500">Cover image</span>
+                        <img src={vp.coverImageUrl} alt="Cover" className="h-12 w-24 rounded object-cover border border-gray-200" />
+                      </div>
+                    )}
                   </div>
                 </Card>
               )}

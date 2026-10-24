@@ -63,9 +63,7 @@ export default function DiscoverBestSellers({ products, loading }: { products: P
 
   return (
     <section aria-labelledby="discover-best-sellers-heading" className="min-w-0 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
-      <h2 id="discover-best-sellers-heading" className="text-sm font-extrabold text-slate-900">Discover your next best seller</h2>
-      <Link href="/products" className="mt-0.5 inline-block text-[10px] font-bold text-primary-700">View all →</Link>
-      <p className="mb-3 mt-1 text-[10px] text-slate-500">Explore this catalog selection.</p>
+      <div className="mb-3 flex items-center justify-between"><div><h2 id="discover-best-sellers-heading" className="text-sm font-extrabold text-slate-900">Discover your next best seller</h2><p className="mt-0.5 text-[10px] text-slate-500">Explore this catalog selection.</p></div><Link href="/products" className="text-[10px] font-bold text-primary-700">View all →</Link></div>
 
       <div className="mb-3 flex items-center gap-1">
         <ScrollButton direction="left" label="Scroll selections left" onClick={() => scroll(tabsRef, -1, 160)} />
