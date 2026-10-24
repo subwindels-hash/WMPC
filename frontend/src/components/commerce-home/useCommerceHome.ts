@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import api from '@/lib/api';
+import { cachedGet, PUBLIC_CACHE_TTL_MS } from '@/lib/publicDataCache';
 import { useWalletBalance } from '@/hooks/useWalletBalance';
 import { useRealtimeRevision } from '@/hooks/useRealtimeRevision';
 import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
@@ -72,10 +73,10 @@ export function useCommerceHome() {
 
       const requests: Promise<unknown>[] = [
         api.get('/storefront/feed', { params: { limit: 48, template: 'COMMERCE' } }),
-        api.get('/products/categories'),
+        cachedGet('/products/categories', undefined, PUBLIC_CACHE_TTL_MS.categories),
         api.get('/livestreams', { params: { limit: 12 } }),
         api.get('/announcements', { params: { location: 'HOMEPAGE', limit: 6 } }),
-        api.get('/storefront/homepage'),
+        cachedGet('/storefront/homepage', undefined, PUBLIC_CACHE_TTL_MS.homepage),
         api.get('/search/trending'),
         api.get('/monetization/banners', { params: { placement: 'STOREFRONT_TOP', limit: 3 } }),
       ];

@@ -515,13 +515,17 @@ interface SearchState {
   tags: Array<{ type: string; label: string }>;
   vendors: SearchSuggestion[];
   loading: boolean;
+  requestId: string | null;
 }
 
-const initialSearchState: SearchState = { suggestions: [], tags: [], vendors: [], loading: false };
+const initialSearchState: SearchState = { suggestions: [], tags: [], vendors: [], loading: false, requestId: null };
 
-export const fetchAutocomplete = createAsyncThunk('search/autocomplete', async (q: string, { rejectWithValue }) => {
+export const fetchAutocomplete = createAsyncThunk('search/autocomplete', async (q: string, { rejectWithValue, signal }) => {
   try {
-    const res = await api.get('/search/autocomplete', { params: { q } });
+    // Pass the AbortSignal through so typing a new term cancels the previous
+    // in-flight request instead of letting it consume bandwidth and arrive
+    // late to overwrite fresher suggestions.
+    const res = await api.get('/search/autocomplete', { params: { q }, signal });
     return res.data.data;
   } catch (err: any) {
     return rejectWithValue('Autocomplete failed');
@@ -534,12 +538,22 @@ const searchSlice = createSlice({
   reducers: {},
   extraReducers: (builder) => {
     builder
-      .addCase(fetchAutocomplete.pending, (state) => { state.loading = true; })
+      .addCase(fetchAutocomplete.pending, (state, action) => {
+        state.loading = true;
+        // Track the newest request so a slow older response can never
+        // overwrite suggestions for a newer query (stale-response guard).
+        state.requestId = action.meta.requestId;
+      })
       .addCase(fetchAutocomplete.fulfilled, (state, action) => {
+        if (state.requestId !== action.meta.requestId) return;
         state.loading = false;
         state.suggestions = action.payload.suggestions ?? [];
         state.tags = action.payload.tags ?? [];
         state.vendors = action.payload.vendors ?? [];
+      })
+      .addCase(fetchAutocomplete.rejected, (state, action) => {
+        if (state.requestId !== action.meta.requestId) return;
+        state.loading = false;
       });
   },
 });

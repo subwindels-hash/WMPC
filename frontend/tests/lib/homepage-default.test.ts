@@ -33,7 +33,9 @@ describe('WMPC Premium Marketplace default activation', () => {
   it('uses the MARKETPLACE offline fallback and admin-controlled renderer', () => {
     const renderer = read('frontend/src/components/homepage-renderer/HomepageRenderer.tsx');
     expect(renderer).toContain("const FALLBACK_TEMPLATE: HomepageTemplate = 'MARKETPLACE'");
-    expect(renderer).toContain(".get('/storefront/homepage')");
+    // The renderer still resolves the admin-selected homepage from the same
+    // endpoint; the call now goes through the de-duplicating public cache.
+    expect(renderer).toContain("cachedGet('/storefront/homepage'");
     expect(renderer).toContain("if (template === 'MARKETPLACE') return <MarketplaceHome />");
   });
 

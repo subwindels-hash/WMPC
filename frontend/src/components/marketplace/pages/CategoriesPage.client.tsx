@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import api from '@/lib/api';
+import { cachedGet, PUBLIC_CACHE_TTL_MS } from '@/lib/publicDataCache';
 import PublicFeaturePage from '@/components/layout/PublicFeaturePage';
 import Loading from '@/components/ui/Loading';
 import type { CatalogCategory } from '@/components/marketplace/CategorySidebar';
@@ -14,7 +14,7 @@ export default function CategoriesPageClient() {
   const [revision, setRevision] = useState(0);
   useEffect(() => {
     let cancelled = false; setLoading(true); setError(false);
-    api.get('/products/categories').then(res => { if (!cancelled) { if (!Array.isArray(res.data?.data)) throw new Error('Invalid categories'); setCategories(res.data.data); } }).catch(() => { if (!cancelled) setError(true); }).finally(() => { if (!cancelled) setLoading(false); });
+    cachedGet('/products/categories', undefined, PUBLIC_CACHE_TTL_MS.categories).then(res => { if (!cancelled) { if (!Array.isArray(res.data?.data)) throw new Error('Invalid categories'); setCategories(res.data.data); } }).catch(() => { if (!cancelled) setError(true); }).finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [revision]);
   const roots = categories.filter(category => !category.parent_id);
