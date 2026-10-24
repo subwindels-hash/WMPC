@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import GiftCardPlatformManager from '@/components/giftCardPlatform/GiftCardPlatformManager';
+import GiftCardStore from '@/components/giftCardStore/GiftCardStore';
 import GiftCardRedemptionGate from '@/components/giftCardPlatform/GiftCardRedemptionGate';
 import CapabilityWorkspaceGate from '@/components/layout/CapabilityWorkspaceGate';
 import PublicFeaturePage from '@/components/layout/PublicFeaturePage';
@@ -39,6 +40,10 @@ export default function GiftCardsPage() {
         </>
       }
     >
+      {/* WMPC Gift Card store: global regions/currencies, seven premium finishes,
+          wallet purchase and instant secure delivery. */}
+      <GiftCardStore />
+
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {STEPS.map(([number, title, copy]) => (
           <div key={title} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">

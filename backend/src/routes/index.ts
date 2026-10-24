@@ -185,6 +185,7 @@ import { certificationFrameworkRoutes } from './certificationFramework.routes.js
 import { maturityModelRoutes } from './maturityModel.routes.js';
 import { governanceCharterRoutes } from './governanceCharter.routes.js';
 import { giftCardPlatformRoutes } from './giftCardPlatform.routes.js';
+import { giftCardStoreRoutes } from './giftCardStore.routes.js';
 import { giftCardPublicApiRoutes } from './giftCardPublicApi.routes.js';
 import { developerApiRoutes } from './developers.routes.js';
 import { giftCardApiAdminRoutes } from './giftCardApiAdmin.routes.js';
@@ -437,6 +438,10 @@ router.use('/gift-cards/admin', giftCardAdminRoutes);
 router.use('/gift-cards/admin/merchant-network', giftCardMerchantNetworkAdminRoutes);
 router.use('/gift-cards/payments', giftCardMerchantPaymentsRoutes);
 router.use('/gift-card-trading', giftCardTradingRoutes);
+// WMPC Gift Card store (consumer catalogue, purchase, delivery, secure reveal).
+// Mounted before the developer API and platform routers: its own literal paths
+// (/catalogue, /mine, /store/admin/*) never collide with their `:id` routes.
+router.use('/gift-cards/store', giftCardStoreRoutes);
 // Gift Card Public API (external developers, API-key auth) mounts FIRST at
 // /gift-cards so API-key traffic never trips the platform router's blanket
 // authenticate; literal paths never collide (:id is numeric-constrained).

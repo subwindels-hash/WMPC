@@ -608,9 +608,13 @@ export async function adminSummary() {
 // (or ever was) part of this module.
 // ============================================================
 
-/** sha256 of the plaintext code — stored alongside for verification. */
+/**
+ * sha256 of the plaintext code — stored alongside for verification.
+ * Normalised (trim + upper-case) so a holder typing a printed code in lower
+ * case still validates, and so every writer agrees on ONE scheme.
+ */
 export function hashGiftCardCode(code: string): string {
-  return crypto.createHash('sha256').update(code).digest('hex');
+  return crypto.createHash('sha256').update(String(code).trim().toUpperCase()).digest('hex');
 }
 
 const FAILED_ATTEMPT_WINDOW_MS = 10 * 60 * 1000; // 10 minutes
@@ -870,27 +874,53 @@ export async function issueGiftCardsForPaidOrder(orderId: number): Promise<numbe
     });
     if (!order) throw createError(404, 'NOT_FOUND', 'Order not found');
     if (order.status !== 'PAID') throw createError(400, 'INVALID_TRANSITION', `Order is ${order.status} — gift cards issue only on paid orders`);
+    // Purchase intent (store checkout) — carries denomination identity, theme,
+    // region and gifting metadata. Read explicitly: the relation is not part of
+    // the Order model (it points at the order, not the other way round).
+    const orderPurchase = await prisma.giftCardPurchase.findUnique({ where: { order_id: orderId } });
 
     let issued = 0;
     for (const item of order.items) {
       if (item.issued_card_id) continue; // idempotency marker — already issued
       if ((item.product as { product_type?: string } | null)?.product_type !== 'GIFT_CARD') continue;
 
-      const code = generateCardCode();
+      // ---- WMPC Gift Card store issuance (2026-10-24) ----
+      // CSPRNG credentials (code + PIN), hash + AES-256-GCM envelope storage,
+      // catalogue identity (product/denomination/theme/region), purchase
+      // linkage and gifting metadata. The artwork and the buyer delivery
+      // package are produced after commit by giftCardStore.finalisePurchase.
+      const secrets = await import('./giftCardSecrets.js');
+      const code = secrets.generateSecureGiftCardCode();
+      const pin = secrets.generateSecureGiftCardPin();
+      const qrReference = secrets.generateQrReference();
       const { generateCardNumber, defaultCardExpiration } = await import('./giftCardCardData.service.js');
       const issuedAt = new Date();
+      const purchase = orderPurchase;
       const card = await prisma.giftCard.create({
         data: withTenantId({
           code,
-          code_hash: hashGiftCardCode(code),
+          code_hash: secrets.hashGiftCardCodeValue(code),
+          code_encrypted: secrets.encryptGiftCardSecret(code),
+          pin_hash: secrets.hashGiftCardPinValue(pin),
+          pin_encrypted: secrets.encryptGiftCardSecret(pin),
           card_number: generateCardNumber(),
+          qr_reference: qrReference,
           issued_at: issuedAt,
           expires_at: await defaultCardExpiration(issuedAt),
           amount: Number(item.total_price),
           currency: order.currency,
-          status: 'ACTIVE', // directly issued on purchase — no manual activation step
+          status: 'ACTIVE', // directly issued on confirmed purchase — no manual activation step
           owner_id: order.customer_id,
           activated_at: issuedAt,
+          order_id: orderId,
+          product_id: purchase?.product_id ?? null,
+          denomination_id: purchase?.denomination_id ?? null,
+          region_code: purchase?.region_code ?? null,
+          theme_key: purchase?.theme_key ?? null,
+          recipient_name: purchase?.recipient_name ?? null,
+          recipient_message: purchase?.message ?? null,
+          sender_name: purchase?.sender_name ?? null,
+          recipient_email: purchase?.recipient_email ?? null,
         }),
       });
       await prisma.giftCardLifecycleEvent.create({ data: withTenantId({ card_id: card.id, event: 'GENERATED', actor: 'system', metadata: { order_id: orderId } as Prisma.InputJsonValue }) });
@@ -900,6 +930,12 @@ export async function issueGiftCardsForPaidOrder(orderId: number): Promise<numbe
       });
       await prisma.giftCardLifecycleEvent.create({ data: withTenantId({ card_id: card.id, event: 'DELIVERED', actor: 'system', metadata: { channel: 'account', order_id: orderId } as Prisma.InputJsonValue }) });
       await prisma.orderItem.update({ where: { id: item.id }, data: { issued_card_id: card.id } });
+      if (purchase) {
+        await prisma.giftCardPurchase.update({
+          where: { id: purchase.id },
+          data: { status: 'ISSUED', card_id: card.id },
+        });
+      }
       issued += 1;
     }
     return issued;

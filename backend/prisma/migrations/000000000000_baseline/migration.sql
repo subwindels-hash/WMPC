@@ -9413,8 +9413,124 @@ CREATE TABLE "gift_cards" (
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "activated_at" TIMESTAMP(3),
   "redeemed_at" TIMESTAMP(3),
+  "product_id" INTEGER,
+  "denomination_id" INTEGER,
+  "region_code" TEXT,
+  "theme_key" TEXT,
+  "order_id" INTEGER,
+  "recipient_name" TEXT,
+  "recipient_message" TEXT,
+  "sender_name" TEXT,
+  "code_encrypted" TEXT,
+  "pin_encrypted" TEXT,
+  "front_image_path" TEXT,
+  "back_image_path" TEXT,
+  "artwork_version" INTEGER NOT NULL DEFAULT 1,
+  "qr_reference" TEXT,
+  "delivered_at" TIMESTAMP(3),
+  "claim_token_hash" TEXT,
+  "claim_expires_at" TIMESTAMP(3),
+  "claimed_at" TIMESTAMP(3),
   "tenant_id" INTEGER,
   CONSTRAINT "gift_cards_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: GiftCardProduct
+CREATE TABLE "gift_card_products" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "code" TEXT NOT NULL,
+  "name" TEXT NOT NULL,
+  "tagline" TEXT,
+  "description" TEXT,
+  "issuer" TEXT NOT NULL DEFAULT 'WINDELS Marketplace Community (WMPC)',
+  "is_active" BOOLEAN NOT NULL DEFAULT true,
+  "sort_order" INTEGER NOT NULL DEFAULT 0,
+  "requires_expiry" BOOLEAN NOT NULL DEFAULT false,
+  "redemption_url" TEXT,
+  "support_url" TEXT,
+  "terms" JSONB NOT NULL DEFAULT '{}',
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "gift_card_products_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: GiftCardDenomination
+CREATE TABLE "gift_card_denominations" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "product_id" INTEGER NOT NULL,
+  "currency" CHAR(3) NOT NULL,
+  "face_value" DECIMAL(12, 2) NOT NULL,
+  "region_code" TEXT NOT NULL DEFAULT 'GLOBAL',
+  "theme_key" TEXT NOT NULL,
+  "alternate_theme_keys" JSONB NOT NULL DEFAULT '[]',
+  "label" TEXT,
+  "is_active" BOOLEAN NOT NULL DEFAULT true,
+  "sort_order" INTEGER NOT NULL DEFAULT 0,
+  "checkout_product_id" INTEGER,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "gift_card_denominations_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: GiftCardRegion
+CREATE TABLE "gift_card_regions" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "country_code" CHAR(2) NOT NULL,
+  "country_name" TEXT NOT NULL,
+  "region" TEXT NOT NULL DEFAULT 'Global',
+  "currency" CHAR(3) NOT NULL,
+  "purchase_enabled" BOOLEAN NOT NULL DEFAULT true,
+  "redemption_enabled" BOOLEAN NOT NULL DEFAULT true,
+  "is_active" BOOLEAN NOT NULL DEFAULT true,
+  "restriction_note" TEXT,
+  "sort_order" INTEGER NOT NULL DEFAULT 0,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "gift_card_regions_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: GiftCardFxPolicy
+CREATE TABLE "gift_card_fx_policies" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "from_currency" CHAR(3) NOT NULL,
+  "to_currency" CHAR(3) NOT NULL,
+  "is_enabled" BOOLEAN NOT NULL DEFAULT false,
+  "markup_bps" INTEGER NOT NULL DEFAULT 0,
+  "max_rate_age_hours" INTEGER NOT NULL DEFAULT 24,
+  "updated_by" INTEGER,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "gift_card_fx_policies_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: GiftCardPurchase
+CREATE TABLE "gift_card_purchases" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "order_id" INTEGER NOT NULL,
+  "product_id" INTEGER NOT NULL,
+  "denomination_id" INTEGER NOT NULL,
+  "buyer_id" INTEGER NOT NULL,
+  "currency" CHAR(3) NOT NULL,
+  "face_value" DECIMAL(12, 2) NOT NULL,
+  "charge_amount" DECIMAL(12, 2) NOT NULL,
+  "charge_currency" CHAR(3) NOT NULL,
+  "region_code" TEXT NOT NULL,
+  "theme_key" TEXT NOT NULL,
+  "recipient_name" TEXT,
+  "recipient_email" TEXT,
+  "sender_name" TEXT,
+  "message" TEXT,
+  "status" TEXT NOT NULL DEFAULT 'PENDING_PAYMENT',
+  "card_id" INTEGER,
+  "idempotency_key" TEXT,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "gift_card_purchases_pkey" PRIMARY KEY ("id")
 );
 
 -- Table: GiftCardTransfer
@@ -14778,6 +14894,10 @@ CREATE UNIQUE INDEX "gift_cards_card_number_key" ON "gift_cards" ("card_number")
 
 CREATE UNIQUE INDEX "gift_cards_issuance_reference_key" ON "gift_cards" ("issuance_reference");
 
+CREATE UNIQUE INDEX "gift_cards_qr_reference_key" ON "gift_cards" ("qr_reference");
+
+CREATE UNIQUE INDEX "gift_cards_claim_token_hash_key" ON "gift_cards" ("claim_token_hash");
+
 CREATE INDEX "gift_cards_tenant_id_idx" ON "gift_cards" ("tenant_id");
 
 CREATE INDEX "gift_cards_status_idx" ON "gift_cards" ("status");
@@ -14787,6 +14907,50 @@ CREATE INDEX "gift_cards_batch_id_idx" ON "gift_cards" ("batch_id");
 CREATE INDEX "gift_cards_owner_id_idx" ON "gift_cards" ("owner_id");
 
 CREATE INDEX "gift_cards_issuer_user_id_environment_idx" ON "gift_cards" ("issuer_user_id", "environment");
+
+CREATE INDEX "gift_cards_order_id_idx" ON "gift_cards" ("order_id");
+
+CREATE INDEX "gift_cards_product_id_denomination_id_idx" ON "gift_cards" ("product_id", "denomination_id");
+
+CREATE INDEX "gift_cards_region_code_idx" ON "gift_cards" ("region_code");
+
+CREATE UNIQUE INDEX "gift_card_products_code_key" ON "gift_card_products" ("code");
+
+CREATE INDEX "gift_card_products_tenant_id_idx" ON "gift_card_products" ("tenant_id");
+
+CREATE INDEX "gift_card_products_is_active_idx" ON "gift_card_products" ("is_active");
+
+CREATE UNIQUE INDEX "gift_card_denominations_checkout_product_id_key" ON "gift_card_denominations" ("checkout_product_id");
+
+CREATE UNIQUE INDEX "gift_card_denominations_product_id_currency_face_value_region_code_key" ON "gift_card_denominations" ("product_id", "currency", "face_value", "region_code");
+
+CREATE INDEX "gift_card_denominations_tenant_id_idx" ON "gift_card_denominations" ("tenant_id");
+
+CREATE INDEX "gift_card_denominations_currency_is_active_idx" ON "gift_card_denominations" ("currency", "is_active");
+
+CREATE INDEX "gift_card_denominations_region_code_idx" ON "gift_card_denominations" ("region_code");
+
+CREATE UNIQUE INDEX "gift_card_regions_country_code_key" ON "gift_card_regions" ("country_code");
+
+CREATE INDEX "gift_card_regions_tenant_id_idx" ON "gift_card_regions" ("tenant_id");
+
+CREATE INDEX "gift_card_regions_currency_idx" ON "gift_card_regions" ("currency");
+
+CREATE INDEX "gift_card_regions_is_active_idx" ON "gift_card_regions" ("is_active");
+
+CREATE UNIQUE INDEX "gift_card_fx_policies_from_currency_to_currency_key" ON "gift_card_fx_policies" ("from_currency", "to_currency");
+
+CREATE INDEX "gift_card_fx_policies_tenant_id_idx" ON "gift_card_fx_policies" ("tenant_id");
+
+CREATE UNIQUE INDEX "gift_card_purchases_order_id_key" ON "gift_card_purchases" ("order_id");
+
+CREATE UNIQUE INDEX "gift_card_purchases_idempotency_key_key" ON "gift_card_purchases" ("idempotency_key");
+
+CREATE INDEX "gift_card_purchases_tenant_id_idx" ON "gift_card_purchases" ("tenant_id");
+
+CREATE INDEX "gift_card_purchases_buyer_id_created_at_idx" ON "gift_card_purchases" ("buyer_id", "created_at");
+
+CREATE INDEX "gift_card_purchases_status_idx" ON "gift_card_purchases" ("status");
 
 CREATE INDEX "gift_card_transfers_tenant_id_idx" ON "gift_card_transfers" ("tenant_id");
 
@@ -16125,6 +16289,8 @@ ALTER TABLE "api_analytics" ADD CONSTRAINT "api_analytics_api_id_fkey" FOREIGN K
 ALTER TABLE "api_monetizations" ADD CONSTRAINT "api_monetizations_api_id_fkey" FOREIGN KEY ("api_id") REFERENCES "api_gateways" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "form_submissions" ADD CONSTRAINT "form_submissions_form_id_fkey" FOREIGN KEY ("form_id") REFERENCES "dynamic_forms" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "gift_card_denominations" ADD CONSTRAINT "gift_card_denominations_product_id_fkey" FOREIGN KEY ("product_id") REFERENCES "gift_card_products" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "gift_card_redemptions" ADD CONSTRAINT "gift_card_redemptions_order_id_fkey" FOREIGN KEY ("order_id") REFERENCES "orders" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
 

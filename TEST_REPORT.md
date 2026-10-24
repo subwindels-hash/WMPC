@@ -134,3 +134,58 @@ npm --prefix frontend run build
 - The 31 `describeDb`-gated suites are skipped offline; they must run once on staging (`WMPC_RUN_DB_TESTS=1`) before production sign-off (they need the Prisma native engine — egress-blocked in the sandbox).
 - No hosted CI run URL (`.github/workflows/ci.yml` push rejected — `workflows` permission awaited; file staged on `arena/019ff52c-shop`).
 - Error-path coverage for tenant middleware is contract-tested (header parsing, sanitization) but not integration-tested against a live Express server.
+
+---
+
+## 2026-10-24 — WMPC Global Digital Gift Card Store (session evidence)
+
+Scope: the WMPC-native gift card store (buyer journey, secure delivery,
+redemption, admin console). All commands run in this workspace on
+2026-10-24.
+
+| Check | Command | Result |
+|---|---|---|
+| Backend typecheck | `npm --prefix backend run typecheck` | ✅ 0 errors (`[typescript] unchanged project checks`) |
+| Gift card acceptance suite | `npx vitest run tests/giftCardStoreAcceptance.test.ts` | ✅ **25/25 passed** (25) |
+| Gift card regression subset | `npx vitest run tests/giftCard` | ✅ **88 passed** / 128 DB-gated skipped (18 files: 8 passed, 10 skipped) |
+| Live end-to-end walk | `node scripts/gift-card-store-e2e.mjs` | ✅ **31/31 checks passed** |
+| Frontend typecheck | `npm --prefix frontend run typecheck` | ✅ 0 errors |
+| Frontend lint | `npx next lint` | ✅ no errors or warnings from the new `giftCardStore` files |
+| Frontend generators | `routes:check`, `ui:check`, `tokens:check` | ✅ all in sync |
+| Migration | `prisma/migrations/20261024120000_gift_card_store` | ✅ applied on local PostgreSQL (`1 applied / 106 skipped`) |
+
+### Live end-to-end run (31/31)
+
+`backend/scripts/gift-card-store-e2e.mjs` against the running API and the local
+PostgreSQL (demo buyer `testcustomer@windels.test`, NGN wallet):
+
+1. sign-in · 2. verified wallet top-up · 3. seven NG denominations with premium
+finishes + pre-purchase restrictions · 4. cross-currency purchase refused with a
+clear reason (no auto-conversion) · 5. server-authoritative quote · 6. purchase →
+`PAID` order + `ACTIVE` card + secret-free package · 7. idempotent replay returns
+the same card/order · 8. card listed in the buyer account (no credentials in the
+list) · 9. front/back/QR/barcode served to the owner only with `no-store`, and
+401 anonymously · 10. owner reveal of code + PIN (`no-store`) · 11. partial
+redemption moves exactly half · 12. duplicate redemption replays the same
+reference without moving money · 13. over-redemption refused
+(`GIFT_CARD_INSUFFICIENT_BALANCE`) · 14. remainder redeems to `FULLY_REDEEMED`
+· 15. exhausted card refused · 16. balance reads ₦0 · 17. receipt matches order,
+serial, currency, region and expiry and carries no credential · 18. public
+verification resolves the card without balance or secret · 19. QR payload points
+at the verification page and contains neither serial nor code · 20. a card
+outside the account is not readable.
+
+Artifacts written by the run: `/tmp/wmpc-gift-card-e2e.json`,
+`/tmp/wmpc-gift-card-back.png`.
+
+### Known gaps / caveats
+
+* `describeDb` suites (including gift-card DB integration) remain gated behind
+  `WMPC_RUN_DB_TESTS=1`; the lifecycle is covered instead by the live E2E walk
+  above, which exercises the real service + PostgreSQL path.
+* Delivery email logs `send failed` locally (no SMTP); in-account delivery is
+  authoritative and no credential is ever emailed.
+* Mobile/tablet/desktop responsiveness was verified by inspection of the
+  responsive layout classes (`sm:`/`lg:`/`xl:` breakpoints, 5:3 card aspect,
+  horizontally scrollable admin tables) rather than by a browser screenshot in
+  this session.

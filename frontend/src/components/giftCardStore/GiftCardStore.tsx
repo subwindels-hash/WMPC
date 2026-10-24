@@ -1,0 +1,581 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import GiftCardVisual from './GiftCardVisual';
+import MyGiftCards from './MyGiftCards';
+import { COUNTRY_FALLBACKS, FALLBACK_THEMES, findTheme, formatValue, type StoreTheme } from './storeTheme';
+
+// ============================================================
+// WMPC Gift Card store — buyer journey.
+//
+//   choose country / currency → choose denomination (premium finish)
+//   → personalise → pay from the WMPC Wallet → receive the complete digital
+//   package (front, back, serial, order reference, QR, instructions,
+//   restrictions) → reveal credentials / redeem to wallet in My Gift Cards.
+//
+// Credentials are never rendered here: the only place the full code and PIN
+// appear is the authenticated reveal inside MyGiftCards.
+// ============================================================
+
+const API = (process.env.NEXT_PUBLIC_API_URL || '/api/v1').replace(/\/$/, '');
+
+type Denomination = {
+  id: number;
+  currency: string;
+  face_value: number;
+  formatted_value: string;
+  label: string;
+  region_code: string;
+  theme: StoreTheme;
+  default_theme_key: string;
+  alternate_themes: StoreTheme[];
+  preview_url: string;
+  back_preview_url: string;
+};
+
+type Catalogue = {
+  product: { name: string; tagline: string | null; description: string | null; issuer: string; support_url: string | null };
+  buyer: { country: string; country_name: string; region: string; detected_currency: string; selected_currency: string; purchase_enabled: boolean; redemption_enabled: boolean };
+  regions: Array<{ country_code: string; country_name: string; region: string; currency: string; purchase_enabled: boolean; redemption_enabled: boolean; restriction_note: string | null }>;
+  currencies: Array<{ code: string; symbol: string; denominations: number[]; countries: string[]; available: boolean }>;
+  denominations: Denomination[];
+  themes: StoreTheme[];
+  cross_currency: { enabled_pairs: Array<{ from: string; to: string; markup_bps: number }>; policy: string };
+  restrictions: string[];
+  formatting: { sample: string; symbol: string; precision: number };
+};
+
+type PurchaseResult = {
+  status: string;
+  order: { id: number; order_number: string; status: string; total_amount: number; currency: string; paid_at: string | null; receipt_url: string };
+  purchase: { face_value: number; currency: string; formatted_value: string; recipient_name: string | null; recipient_email: string | null; message: string | null; region_code: string };
+  card: {
+    card_id: number;
+    serial: string | null;
+    status: string;
+    value: { amount: number; currency: string; formatted: string };
+    balance: { amount: number; formatted: string };
+    theme: { key: string; name: string; description: string };
+    expiry_label: string;
+    region: { code: string; name: string; restriction_note: string | null };
+    order: { order_number: string | null; paid_at: string | null };
+    front_image_url: string;
+    back_image_url: string;
+    qr: { payload: string | null; image_url: string };
+    barcode: { image_url: string };
+    redemption_instructions: string[];
+    support_url: string;
+    credentials: { reveal_required: boolean; endpoint: string; pin_required: boolean };
+    gift: { recipient_name: string | null; recipient_email: string | null; sender_name: string | null; message: string | null };
+  } | null;
+};
+
+function token(): string | null {
+  try { return localStorage.getItem('wmpc_access_token'); } catch { return null; }
+}
+
+function authHeaders(): Record<string, string> {
+  const t = token();
+  return t ? { Authorization: `Bearer ${t}` } : {};
+}
+
+async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const res = await fetch(`${API}/gift-cards/store${path}`, {
+    ...init,
+    headers: { 'Content-Type': 'application/json', ...authHeaders(), ...(init.headers as Record<string, string> | undefined) },
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const message = body?.error?.message ?? 'Something went wrong. Please try again.';
+    const code = body?.error?.code ?? 'ERROR';
+    throw Object.assign(new Error(message), { code });
+  }
+  return body.data as T;
+}
+
+/** Authenticated images must be fetched with the session, so render as blobs. */
+function AuthedImage({ src, alt, className }: { src: string; alt: string; className?: string }) {
+  const [url, setUrl] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let revoked: string | null = null;
+    let active = true;
+    (async () => {
+      try {
+        const res = await fetch(`${API}${src.replace(/^\/api\/v1/, '')}`, { headers: authHeaders() });
+        if (!res.ok) throw new Error('image');
+        const blob = await res.blob();
+        const objectUrl = URL.createObjectURL(blob);
+        revoked = objectUrl;
+        if (active) setUrl(objectUrl);
+      } catch {
+        if (active) setFailed(true);
+      }
+    })();
+    return () => { active = false; if (revoked) URL.revokeObjectURL(revoked); };
+  }, [src]);
+  if (failed) return <div className={`grid place-items-center rounded-xl border border-dashed border-slate-300 bg-slate-50 text-[11px] text-slate-500 ${className ?? ''}`}>Artwork unavailable</div>;
+  if (!url) return <div className={`animate-pulse rounded-xl bg-slate-200/70 ${className ?? ''}`} />;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={url} alt={alt} className={className} />;
+}
+
+export default function GiftCardStore() {
+  const [catalogue, setCatalogue] = useState<Catalogue | null>(null);
+  const [themes, setThemes] = useState<StoreTheme[]>(FALLBACK_THEMES);
+  const [country, setCountry] = useState<string>('');
+  const [currency, setCurrency] = useState<string>('');
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [showBack, setShowBack] = useState(false);
+  const [maximise, setMaximise] = useState<'front' | 'back' | null>(null);
+  const [recipientName, setRecipientName] = useState('');
+  const [recipientEmail, setRecipientEmail] = useState('');
+  const [senderName, setSenderName] = useState('');
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<PurchaseResult | null>(null);
+  const [signedIn, setSignedIn] = useState(false);
+  const [wallet, setWallet] = useState<{ currency: string; balance: number } | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  const loadCatalogue = useCallback(async (nextCountry?: string) => {
+    try {
+      const params = new URLSearchParams();
+      if (nextCountry) params.set('country', nextCountry);
+      if (currency) params.set('currency', currency);
+      const data = await api<Catalogue>(`/catalogue?${params.toString()}`);
+      setCatalogue(data);
+      setThemes(data.themes);
+      setCountry(data.buyer.country);
+      setSelectedId((prev) => (data.denominations.some((d) => d.id === prev) ? prev : data.denominations[0]?.id ?? null));
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }, [currency]);
+
+  useEffect(() => {
+    setSignedIn(Boolean(token()));
+    void loadCatalogue();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!signedIn) return;
+    (async () => {
+      try {
+        const res = await fetch(`${API}/wallet`, { headers: authHeaders() });
+        const body = await res.json().catch(() => ({}));
+        if (res.ok && body?.data) {
+          setWallet({ currency: body.data.currency ?? 'NGN', balance: Number(body.data.availableBalance ?? body.data.balance ?? 0) });
+        }
+      } catch { /* wallet is optional context */ }
+    })();
+  }, [signedIn, refreshKey]);
+
+  const denominations = useMemo(() => catalogue?.denominations ?? [], [catalogue]);
+  const selected = useMemo(() => denominations.find((d) => d.id === selectedId) ?? denominations[0] ?? null, [denominations, selectedId]);
+  const selectedTheme = selected?.theme ?? themes[0] ?? FALLBACK_THEMES[0];
+  const walletMatches = !wallet || !selected ? true : wallet.currency === selected.currency;
+  const walletCovers = !wallet || !selected ? true : wallet.balance >= selected.face_value;
+
+  const changeCountry = async (code: string) => {
+    setCountry(code);
+    setCurrency('');
+    await loadCatalogue(code);
+  };
+
+  const changeCurrency = async (code: string) => {
+    setCurrency(code);
+    await loadCatalogue(country);
+  };
+
+  const purchase = async () => {
+    if (!selected) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const idempotencyKey = `web-${selected.id}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+      const data = await api<PurchaseResult>('/purchase', {
+        method: 'POST',
+        headers: { 'Idempotency-Key': idempotencyKey },
+        body: JSON.stringify({
+          denominationId: selected.id,
+          country: country || undefined,
+          recipientName: recipientName.trim() || undefined,
+          recipientEmail: recipientEmail.trim() || undefined,
+          senderName: senderName.trim() || undefined,
+          message: message.trim() || undefined,
+          idempotencyKey,
+        }),
+      });
+      setResult(data);
+      setRefreshKey((k) => k + 1);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (e) {
+      const err = e as Error & { code?: string };
+      if (err.code === 'UNAUTHORIZED') setError('Please sign in to buy a WMPC Gift Card.');
+      else setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (error && !catalogue) {
+    return (
+      <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-800">
+        <p className="font-bold">We could not load the gift card store.</p>
+        <p className="mt-1 text-xs">{error}</p>
+        <button type="button" onClick={() => { setError(null); void loadCatalogue(); }} className="mt-3 rounded-lg bg-rose-700 px-4 py-2 text-xs font-bold text-white">Retry</button>
+      </div>
+    );
+  }
+
+  if (result?.card) {
+    return <PurchaseConfirmation result={result} onDone={() => { setResult(null); setRecipientEmail(''); setRecipientName(''); setMessage(''); }} theme={findTheme(themes, result.card.theme.key)} onChanged={() => setRefreshKey((k) => k + 1)} />;
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* ---------------- hero ---------------- */}
+      <section className="overflow-hidden rounded-3xl border border-slate-800 bg-slate-950 p-6 text-white sm:p-8">
+        <div className="grid gap-6 lg:grid-cols-[1.05fr_1fr] lg:items-center">
+          <div>
+            <p className="text-[10px] font-black uppercase tracking-[0.24em] text-amber-300">WMPC Gift Card</p>
+            <h2 className="mt-2 text-2xl font-black leading-tight sm:text-3xl">Seven finishes. Every denomination. One marketplace.</h2>
+            <p className="mt-3 max-w-xl text-xs leading-6 text-slate-300">
+              A premium digital gift card issued by WINDELS Marketplace Community. Choose the market and currency that matches
+              where the card will be spent — each card is issued in that currency and redeemable in that region only.
+              Your card arrives instantly in your WMPC account once payment is confirmed.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2 text-[10px] font-bold">
+              {['Instant delivery', 'Front & back artwork', 'Secure code reveal', 'Wallet redemption'].map((label) => (
+                <span key={label} className="rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/20">{label}</span>
+              ))}
+            </div>
+          </div>
+          <div className="mx-auto w-full max-w-sm">
+            <GiftCardVisual
+              theme={findTheme(themes, 'BLACK_GOLD_VIP')}
+              amount={selected?.face_value ?? 500}
+              currency={selected?.currency ?? 'USD'}
+              recipientName={recipientName || null}
+              serial={null}
+              status="PREVIEW"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* ---------------- region + currency ---------------- */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-extrabold text-slate-900">Where will this card be used?</h3>
+            <p className="mt-1 text-[11px] text-slate-600">
+              Your card is issued in the currency of the country you pick. It cannot be converted into another currency automatically.
+            </p>
+          </div>
+          {wallet && (
+            <span className="rounded-full bg-slate-100 px-3 py-1.5 text-[10px] font-bold text-slate-700">
+              Wallet: {formatValue(wallet.balance, wallet.currency)}
+            </span>
+          )}
+        </div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <label className="text-[11px] font-bold text-slate-700">
+            Country / region
+            <select
+              value={country}
+              onChange={(e) => void changeCountry(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900"
+            >
+              {(catalogue?.regions ?? COUNTRY_FALLBACKS.map((c) => ({ ...c, region: '', purchase_enabled: true, redemption_enabled: true, restriction_note: null }))).map((r) => (
+                <option key={r.country_code} value={r.country_code} disabled={!r.purchase_enabled}>
+                  {r.country_name} · {r.currency}{r.purchase_enabled ? '' : ' (unavailable)'}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="text-[11px] font-bold text-slate-700">
+            Currency
+            <select
+              value={currency || catalogue?.buyer.selected_currency || ''}
+              onChange={(e) => void changeCurrency(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900"
+            >
+              {(catalogue?.currencies ?? []).filter((c) => c.available).map((c) => (
+                <option key={c.code} value={c.code}>{c.code} · {c.symbol}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+        {catalogue && (
+          <ul className="mt-3 space-y-1 text-[11px] leading-5 text-slate-600">
+            {catalogue.restrictions.map((line) => <li key={line}>• {line}</li>)}
+          </ul>
+        )}
+      </section>
+
+      {/* ---------------- denominations ---------------- */}
+      <section>
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-extrabold text-slate-900">Choose your denomination</h3>
+            <p className="mt-1 text-[11px] text-slate-600">Each denomination has its own default premium finish. Administrators can approve alternatives.</p>
+          </div>
+          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">{denominations.length} available</p>
+        </div>
+
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {denominations.map((d) => {
+            const active = d.id === selected?.id;
+            return (
+              <button
+                key={d.id}
+                type="button"
+                onClick={() => setSelectedId(d.id)}
+                aria-pressed={active}
+                className={`group rounded-2xl border p-2.5 text-left transition ${active ? 'border-slate-900 bg-slate-50 shadow-md' : 'border-slate-200 bg-white hover:border-slate-400 hover:shadow-sm'}`}
+              >
+                <GiftCardVisual theme={d.theme} amount={d.face_value} currency={d.currency} />
+                <div className="mt-2.5 flex items-start justify-between gap-2 px-0.5">
+                  <div>
+                    <p className="text-xs font-extrabold text-slate-900">{d.formatted_value} — {d.theme.name}</p>
+                    <p className="mt-0.5 text-[10px] leading-4 text-slate-600">{d.theme.description}</p>
+                  </div>
+                  <span className={`mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full border text-[9px] font-black ${active ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-300 text-transparent'}`} aria-hidden="true">✓</span>
+                </div>
+              </button>
+            );
+          })}
+          {denominations.length === 0 && (
+            <p className="rounded-xl border border-dashed border-slate-300 p-6 text-xs text-slate-500">
+              No denominations are configured for this market yet.
+            </p>
+          )}
+        </div>
+      </section>
+
+      {/* ---------------- preview + purchase ---------------- */}
+      {selected && (
+        <section className="grid gap-5 lg:grid-cols-[1fr_1fr]">
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-extrabold text-slate-900">Front &amp; back design</h3>
+              <div className="flex gap-1 rounded-full bg-slate-100 p-1">
+                <button type="button" onClick={() => setShowBack(false)} className={`rounded-full px-3 py-1 text-[10px] font-bold ${!showBack ? 'bg-white shadow-sm' : 'text-slate-600'}`}>Front</button>
+                <button type="button" onClick={() => setShowBack(true)} className={`rounded-full px-3 py-1 text-[10px] font-bold ${showBack ? 'bg-white shadow-sm' : 'text-slate-600'}`}>Back</button>
+              </div>
+            </div>
+            <div className="mt-3">
+              {showBack
+                ? <GiftCardVisual theme={selectedTheme} amount={selected.face_value} currency={selected.currency} side="back" serial={null} />
+                : <GiftCardVisual theme={selectedTheme} amount={selected.face_value} currency={selected.currency} recipientName={recipientName || null} message={message || null} />}
+            </div>
+            <button type="button" onClick={() => setMaximise(showBack ? 'back' : 'front')} className="mt-3 w-full rounded-lg border border-slate-300 px-3 py-2 text-[11px] font-bold text-slate-800 hover:bg-slate-50">
+              View printed artwork (PNG)
+            </button>
+            {selected.alternate_themes.length > 0 && (
+              <p className="mt-2 text-[10px] text-slate-500">Approved alternatives: {selected.alternate_themes.map((t) => t.name).join(', ')}</p>
+            )}
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h3 className="text-sm font-extrabold text-slate-900">Personalise it</h3>
+            <p className="mt-1 text-[11px] text-slate-600">Optional. Gift details appear on the card and in the recipient’s email — never the card code.</p>
+            <div className="mt-3 grid gap-3">
+              <label className="text-[11px] font-bold text-slate-700">
+                Recipient name
+                <input value={recipientName} maxLength={60} onChange={(e) => setRecipientName(e.target.value)} placeholder="e.g. Ada" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium" />
+              </label>
+              <label className="text-[11px] font-bold text-slate-700">
+                Recipient email (to send it as a gift)
+                <input value={recipientEmail} type="email" maxLength={160} onChange={(e) => setRecipientEmail(e.target.value)} placeholder="friend@example.com" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium" />
+              </label>
+              <label className="text-[11px] font-bold text-slate-700">
+                Your name
+                <input value={senderName} maxLength={60} onChange={(e) => setSenderName(e.target.value)} placeholder="Shown as the sender" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium" />
+              </label>
+              <label className="text-[11px] font-bold text-slate-700">
+                Message <span className="font-normal text-slate-500">({message.length}/280)</span>
+                <textarea value={message} maxLength={280} rows={2} onChange={(e) => setMessage(e.target.value)} placeholder="Happy birthday — enjoy something special." className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium" />
+              </label>
+            </div>
+
+            <div className="mt-4 rounded-xl bg-slate-50 p-3">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-bold text-slate-700">{selected.formatted_value} {selected.currency} card</span>
+                <span className="font-black text-slate-900">{selected.formatted_value}</span>
+              </div>
+              <p className="mt-1 text-[10px] leading-4 text-slate-600">
+                Charged once from your WMPC Wallet in {selected.currency}. No fees. The card is issued only after payment is confirmed.
+              </p>
+              {wallet && !walletMatches && (
+                <p className="mt-2 rounded-lg bg-amber-50 px-2 py-1.5 text-[10px] font-semibold text-amber-800">
+                  Your wallet is in {wallet.currency}. Choose a {wallet.currency} card, or fund a {selected.currency} wallet first.
+                </p>
+              )}
+              {wallet && walletMatches && !walletCovers && (
+                <p className="mt-2 rounded-lg bg-amber-50 px-2 py-1.5 text-[10px] font-semibold text-amber-800">
+                  Wallet balance {formatValue(wallet.balance, wallet.currency)} — top up to buy this card.
+                </p>
+              )}
+            </div>
+
+            {error && <p className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-[11px] font-semibold text-rose-800">{error}</p>}
+
+            {signedIn ? (
+              <button
+                type="button"
+                onClick={() => void purchase()}
+                disabled={busy || !walletMatches || !walletCovers}
+                className="mt-4 w-full rounded-xl bg-slate-950 px-4 py-3 text-xs font-black uppercase tracking-[0.14em] text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600"
+              >
+                {busy ? 'Confirming payment…' : `Buy for ${selected.formatted_value}`}
+              </button>
+            ) : (
+              <Link href="/login?next=/gift-cards" className="mt-4 block w-full rounded-xl bg-slate-950 px-4 py-3 text-center text-xs font-black uppercase tracking-[0.14em] text-white hover:bg-slate-800">
+                Sign in to buy
+              </Link>
+            )}
+            <p className="mt-2 text-center text-[10px] text-slate-500">Secure checkout · WMPC Wallet · Instant digital delivery</p>
+          </div>
+        </section>
+      )}
+
+      {maximise && selected && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-slate-950/80 p-4" role="dialog" aria-modal="true" aria-label="Printed card artwork">
+          <div className="w-full max-w-3xl rounded-2xl bg-white p-4">
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-extrabold text-slate-900">{selected.formatted_value} — {selected.theme.name} ({maximise})</p>
+              <button type="button" onClick={() => setMaximise(null)} className="rounded-lg border border-slate-300 px-3 py-1 text-[11px] font-bold">Close</button>
+            </div>
+            <div className="mt-3 overflow-hidden rounded-xl bg-slate-100">
+              {/* public preview endpoint — no credentials, cacheable */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`${API}/gift-cards/store/designs/${selected.id}/${maximise}.png`} alt={`${selected.formatted_value} gift card ${maximise} artwork`} className="w-full" />
+            </div>
+            <p className="mt-2 text-[10px] text-slate-500">Preview artwork. The printed code and PIN are always masked; the real credentials are revealed only in your WMPC account.</p>
+          </div>
+        </div>
+      )}
+
+      <MyGiftCards key={refreshKey} signedIn={signedIn} themes={themes} />
+    </div>
+  );
+}
+
+function PurchaseConfirmation({ result, theme, onDone, onChanged }: { result: PurchaseResult; theme: StoreTheme; onDone: () => void; onChanged: () => void }) {
+  const card = result.card!;
+  return (
+    <div className="space-y-5">
+      <section className="rounded-3xl border border-emerald-200 bg-emerald-50 p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="text-[10px] font-black uppercase tracking-[0.22em] text-emerald-800">Payment confirmed</p>
+            <h2 className="mt-1 text-2xl font-black text-emerald-950">Your {card.value.formatted} WMPC Gift Card is ready</h2>
+            <p className="mt-1 text-xs text-emerald-900">
+              Order {result.order.order_number} · serial {card.serial} · {card.expiry_label}
+            </p>
+          </div>
+          <button type="button" onClick={onDone} className="rounded-lg bg-emerald-900 px-4 py-2 text-[11px] font-bold text-white">Buy another card</button>
+        </div>
+      </section>
+
+      <section className="grid gap-5 lg:grid-cols-[1.2fr_1fr]">
+        <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h3 className="text-sm font-extrabold text-slate-900">Front &amp; back artwork</h3>
+          <div className="grid gap-3">
+            <figure>
+              <AuthedImage src={card.front_image_url} alt={`${card.value.formatted} gift card front`} className="w-full rounded-xl ring-1 ring-slate-200" />
+              <figcaption className="mt-1 text-[10px] font-semibold text-slate-500">Front · {card.theme.name}</figcaption>
+            </figure>
+            <figure>
+              <AuthedImage src={card.back_image_url} alt={`${card.value.formatted} gift card back`} className="w-full rounded-xl ring-1 ring-slate-200" />
+              <figcaption className="mt-1 text-[10px] font-semibold text-slate-500">Back · code and PIN masked on the artwork</figcaption>
+            </figure>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <a href={card.front_image_url} download={`${card.serial}-front.png`} onClick={(e) => { e.preventDefault(); void download(card.front_image_url, `${card.serial}-front.png`); }} className="rounded-lg border border-slate-300 px-3 py-2 text-[11px] font-bold text-slate-800">Download front</a>
+            <a href={card.back_image_url} download={`${card.serial}-back.png`} onClick={(e) => { e.preventDefault(); void download(card.back_image_url, `${card.serial}-back.png`); }} className="rounded-lg border border-slate-300 px-3 py-2 text-[11px] font-bold text-slate-800">Download back</a>
+            <Link href={`/gift-cards/card/${card.serial}?id=${card.card_id}`} className="rounded-lg bg-slate-950 px-3 py-2 text-[11px] font-bold text-white">Open secure card view</Link>
+          </div>
+        </div>
+
+        <div className="space-y-4">
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h3 className="text-sm font-extrabold text-slate-900">Card details</h3>
+            <dl className="mt-3 space-y-2 text-[11px]">
+              {[
+                ['Value', `${card.value.formatted} ${card.value.currency}`],
+                ['Status', card.status.replace(/_/g, ' ')],
+                ['Serial number', card.serial ?? '—'],
+                ['Order / receipt', result.order.order_number],
+                ['Issued', card.order.paid_at ? new Date(card.order.paid_at).toLocaleString() : '—'],
+                ['Expiry', card.expiry_label],
+                ['Region', `${card.region.name} (${card.region.code})`],
+                ['Recipient', card.gift.recipient_name ?? 'You'],
+              ].map(([k, v]) => (
+                <div key={k} className="flex justify-between gap-3 border-b border-slate-100 pb-1.5 last:border-0">
+                  <dt className="font-semibold text-slate-500">{k}</dt>
+                  <dd className="text-right font-bold text-slate-900">{v}</dd>
+                </div>
+              ))}
+            </dl>
+            {card.region.restriction_note && <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-[10px] leading-4 text-slate-600">{card.region.restriction_note}</p>}
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h3 className="text-sm font-extrabold text-slate-900">Verify &amp; redeem</h3>
+            <div className="mt-3 flex items-center gap-3">
+              <AuthedImage src={card.qr.image_url} alt="Gift card verification QR code" className="h-24 w-24 rounded-lg ring-1 ring-slate-200" />
+              <div className="text-[10px] leading-4 text-slate-600">
+                <p className="font-bold text-slate-900">Scan to verify</p>
+                <p className="mt-1">The QR opens the official WMPC verification page for this card. It contains no card code or PIN.</p>
+                {card.qr.payload && <p className="mt-1 break-all text-slate-500">{card.qr.payload}</p>}
+              </div>
+            </div>
+            <h4 className="mt-4 text-[11px] font-extrabold text-slate-900">How to redeem</h4>
+            <ol className="mt-1 list-decimal space-y-1 pl-4 text-[10px] leading-4 text-slate-600">
+              {card.redemption_instructions.map((line) => <li key={line}>{line}</li>)}
+            </ol>
+            <p className="mt-3 text-[10px] text-slate-500">
+              Your card code and PIN are never shown in this summary, an email, an image or a link. Reveal them from the secure card view when you are ready to spend.
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h3 className="text-sm font-extrabold text-slate-900">Gift message</h3>
+            {card.gift.message || card.gift.recipient_email ? (
+              <div className="mt-2 rounded-xl bg-slate-50 p-3 text-[11px] text-slate-700">
+                {card.gift.recipient_name && <p className="font-bold text-slate-900">For {card.gift.recipient_name}</p>}
+                {card.gift.message && <p className="mt-1 italic">“{card.gift.message}”</p>}
+                {card.gift.recipient_email && <p className="mt-2 text-[10px] text-slate-500">A secure claim link was emailed to {card.gift.recipient_email}.</p>}
+              </div>
+            ) : (
+              <p className="mt-2 text-[11px] text-slate-600">This card was bought for you. Add it to your account below and reveal the code whenever you need it.</p>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <MyGiftCards signedIn themes={[theme]} onChanged={onChanged} />
+    </div>
+  );
+}
+
+async function download(path: string, filename: string) {
+  const res = await fetch(`${API}${path.replace(/^\/api\/v1/, '')}`, { headers: authHeaders() });
+  if (!res.ok) return;
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}

@@ -319,7 +319,8 @@ export async function authorizePayment(input: {
     // generic decline — no existence disclosure (anti-enumeration).
     const card = await prisma.giftCard.findFirst({ where: { code } });
     if (!card) return declineAuthorization(prisma, intent, onboarding.id, input, 'INVALID_CARD', 'Invalid gift card');
-    if (card.code_hash && card.code_hash !== crypto.createHash('sha256').update(code).digest('hex')) {
+    const { hashGiftCardCode } = await import('./giftCardPlatform.service.js');
+    if (card.code_hash && card.code_hash !== hashGiftCardCode(code)) {
       return declineAuthorization(prisma, intent, onboarding.id, input, 'INVALID_CARD', 'Invalid gift card');
     }
 

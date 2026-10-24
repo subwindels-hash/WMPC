@@ -13591,6 +13591,37 @@ model GiftCard {
   activated_at DateTime? @map("activated_at")
   redeemed_at  DateTime? @map("redeemed_at")
 
+  // ---- WMPC Gift Card store (2026-10-24) — premium consumer gift cards ----
+  // Catalogue identity: which product/denomination this card was issued from,
+  // its issuing currency, permitted redemption region and design theme.
+  product_id       Int?    @map("product_id")
+  denomination_id  Int?    @map("denomination_id")
+  region_code      String? @map("region_code") // permitted redemption region (ISO-2 or GLOBAL)
+  theme_key        String? @map("theme_key") // premium design theme (see giftCardDesign.ts)
+  // Purchase provenance: the paid order that funded this card.
+  order_id         Int?    @map("order_id")
+  // Gifting metadata (never credentials).
+  recipient_name   String? @map("recipient_name")
+  recipient_message String? @map("recipient_message")
+  sender_name      String? @map("sender_name")
+  // Secret handling: the credential is hash-verified (code_hash) and an
+  // AES-256-GCM envelope of the deliverable code is stored for authorized
+  // reveal. PINs are stored ONLY as a hash + AES-GCM envelope — never raw.
+  code_encrypted   String? @map("code_encrypted")
+  pin_encrypted    String? @map("pin_encrypted")
+  // Generated premium artwork (private storage paths — never public URLs).
+  front_image_path String? @map("front_image_path")
+  back_image_path  String? @map("back_image_path")
+  artwork_version  Int     @default(1) @map("artwork_version")
+  // Non-secret signed reference encoded in the QR code; resolved server-side.
+  qr_reference     String? @unique @map("qr_reference")
+  // Delivered-at marker for the buyer delivery package.
+  delivered_at     DateTime? @map("delivered_at")
+  // Gift-recipient claim: a hashed one-time token lets the named recipient
+  // claim the card into their own WMPC account. Never stored in plaintext.
+  claim_token_hash String? @unique @map("claim_token_hash")
+  claim_expires_at DateTime? @map("claim_expires_at")
+  claimed_at       DateTime? @map("claimed_at")
 
   tenant_id    Int?     @map("tenant_id")
   @@index([tenant_id])
@@ -13598,7 +13629,153 @@ model GiftCard {
   @@index([batch_id])
   @@index([owner_id])
   @@index([issuer_user_id, environment])
+  @@index([order_id])
+  @@index([product_id, denomination_id])
+  @@index([region_code])
   @@map("gift_cards")
+}
+
+// ============================================================
+// WMPC Gift Card store (2026-10-24)
+//
+// The consumer-facing, worldwide gift card product:
+//   GiftCardProduct       — what WMPC sells (WMPC Gift Card)
+//   GiftCardDenomination  — face value + currency + region + design theme
+//   GiftCardRegion        — supported countries, default currency, purchase
+//                           and redemption switches, restriction copy
+//   GiftCardFxPolicy      — explicit cross-currency conversion policy
+//   GiftCardPurchase      — purchase intent linked 1:1 to a paid order
+//
+// Nothing here activates a card on its own: cards are minted only by the
+// payment-confirmation path (issueGiftCardsForPaidOrder) after the order is
+// PAID, and the card is only ever delivered to the authenticated buyer.
+// ============================================================
+
+model GiftCardProduct {
+  id           Int      @id @default(autoincrement())
+  tenant_id    Int?     @map("tenant_id")
+  code         String   @unique // WMPC-GIFT-CARD
+  name         String
+  tagline      String?
+  description  String?
+  issuer       String   @default("WINDELS Marketplace Community (WMPC)")
+  is_active    Boolean  @default(true) @map("is_active")
+  sort_order   Int      @default(0) @map("sort_order")
+  // "No expiry (per policy)" is expressed by the platform expiration policy;
+  // this flag is the product-level switch admins can use to require expiry.
+  requires_expiry Boolean @default(false) @map("requires_expiry")
+  redemption_url String? @map("redemption_url")
+  support_url  String?  @map("support_url")
+  terms        Json     @default("{}")
+  created_at   DateTime @default(now()) @map("created_at")
+  updated_at   DateTime @updatedAt @map("updated_at")
+
+  denominations GiftCardDenomination[]
+
+  @@index([tenant_id])
+  @@index([is_active])
+  @@map("gift_card_products")
+}
+
+model GiftCardDenomination {
+  id           Int      @id @default(autoincrement())
+  tenant_id    Int?     @map("tenant_id")
+  product_id   Int      @map("product_id")
+  currency     String   @db.Char(3)
+  face_value   Decimal  @db.Decimal(12, 2) @map("face_value")
+  // GLOBAL (every supported country for the currency) or an ISO-3166 alpha-2
+  // country code for a region-specific denomination.
+  region_code  String   @default("GLOBAL") @map("region_code")
+  // Default premium theme for this denomination. Alternates are the admin-
+  // approved alternative designs a buyer/admin may choose instead.
+  theme_key    String   @map("theme_key")
+  alternate_theme_keys Json @default("[]") @map("alternate_theme_keys")
+  label        String?
+  is_active    Boolean  @default(true) @map("is_active")
+  sort_order   Int      @default(0) @map("sort_order")
+  // Marketplace product used to sell this denomination through the existing
+  // cart/order/wallet/ledger pipeline (provisioned on demand, one per
+  // currency+face value).
+  checkout_product_id Int? @unique @map("checkout_product_id")
+  created_at   DateTime @default(now()) @map("created_at")
+  updated_at   DateTime @updatedAt @map("updated_at")
+
+  product      GiftCardProduct @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@unique([product_id, currency, face_value, region_code])
+  @@index([tenant_id])
+  @@index([currency, is_active])
+  @@index([region_code])
+  @@map("gift_card_denominations")
+}
+
+model GiftCardRegion {
+  id                 Int      @id @default(autoincrement())
+  tenant_id          Int?     @map("tenant_id")
+  country_code       String   @unique @db.Char(2)
+  country_name       String   @map("country_name")
+  region             String   @default("Global")
+  currency           String   @db.Char(3)
+  purchase_enabled   Boolean  @default(true) @map("purchase_enabled")
+  redemption_enabled Boolean  @default(true) @map("redemption_enabled")
+  is_active          Boolean  @default(true) @map("is_active")
+  restriction_note   String?  @map("restriction_note")
+  sort_order         Int      @default(0) @map("sort_order")
+  created_at         DateTime @default(now()) @map("created_at")
+  updated_at         DateTime @updatedAt @map("updated_at")
+
+  @@index([tenant_id])
+  @@index([currency])
+  @@index([is_active])
+  @@map("gift_card_regions")
+}
+
+model GiftCardFxPolicy {
+  id                 Int      @id @default(autoincrement())
+  tenant_id          Int?     @map("tenant_id")
+  from_currency      String   @db.Char(3) @map("from_currency")
+  to_currency        String   @db.Char(3) @map("to_currency")
+  // Cross-currency conversion is OFF unless an admin explicitly enables it.
+  is_enabled         Boolean  @default(false) @map("is_enabled")
+  markup_bps         Int      @default(0) @map("markup_bps") // basis points added to the market rate
+  max_rate_age_hours Int      @default(24) @map("max_rate_age_hours")
+  updated_by         Int?     @map("updated_by")
+  created_at         DateTime @default(now()) @map("created_at")
+  updated_at         DateTime @updatedAt @map("updated_at")
+
+  @@unique([from_currency, to_currency])
+  @@index([tenant_id])
+  @@map("gift_card_fx_policies")
+}
+
+model GiftCardPurchase {
+  id              Int      @id @default(autoincrement())
+  tenant_id       Int?     @map("tenant_id")
+  order_id        Int      @unique @map("order_id")
+  product_id      Int      @map("product_id")
+  denomination_id Int      @map("denomination_id")
+  buyer_id        Int      @map("buyer_id")
+  currency        String   @db.Char(3)
+  face_value      Decimal  @db.Decimal(12, 2) @map("face_value")
+  charge_amount   Decimal  @db.Decimal(12, 2) @map("charge_amount")
+  charge_currency String   @db.Char(3) @map("charge_currency")
+  region_code     String   @map("region_code")
+  theme_key       String   @map("theme_key")
+  recipient_name  String?  @map("recipient_name")
+  recipient_email String?  @map("recipient_email")
+  sender_name     String?  @map("sender_name")
+  message         String?
+  // PENDING_PAYMENT → ISSUED (card minted after confirmed payment) | FAILED
+  status          String   @default("PENDING_PAYMENT")
+  card_id         Int?     @map("card_id")
+  idempotency_key String?  @unique @map("idempotency_key")
+  created_at      DateTime @default(now()) @map("created_at")
+  updated_at      DateTime @updatedAt @map("updated_at")
+
+  @@index([tenant_id])
+  @@index([buyer_id, created_at])
+  @@index([status])
+  @@map("gift_card_purchases")
 }
 
 // WMPC-first-party card ownership transfer: owner → recipient, recipient
