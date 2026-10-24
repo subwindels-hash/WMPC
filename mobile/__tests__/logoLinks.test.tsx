@@ -104,7 +104,7 @@ describe("WMPC logo is clickable everywhere it appears", () => {
 
     const link = findLogoLink(tree);
     expect(link).toBeDefined();
-    if (name === "Sign in") {
+    if (name === "Sign in" || name === "Register") {
       expect(tree.root.findByType(BrandLockup).props.style).toMatchObject({ alignSelf: "center" });
     }
     // Tapping must not throw (routing is stubbed by the test navigator).
