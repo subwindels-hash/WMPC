@@ -20,14 +20,15 @@ describe('API documentation', () => {
   it('searches path/purpose and combines search with functional groups', () => {
     render(<ApiReference />);
     search('wallet');
-    expect(screen.getByText('2 of 27 operations')).toBeInTheDocument();
+    // 2 wallet operations + 2 gift-card operations whose purpose mentions the wallet.
+    expect(screen.getByText('4 of 29 operations')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Products & vendors endpoints' })).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Functional group'), { target: { value: 'Orders' } });
     expect(screen.getByText('No endpoints matched.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
-    expect(screen.getByText('27 of 27 operations')).toBeInTheDocument();
+    expect(screen.getByText('29 of 29 operations')).toBeInTheDocument();
     search('/api/v1/auth/login');
-    expect(screen.getByText('1 of 27 operations')).toBeInTheDocument();
+    expect(screen.getByText('1 of 29 operations')).toBeInTheDocument();
     expect(document.getElementById('auth_login')).toHaveAttribute('open');
   });
 
@@ -62,11 +63,11 @@ describe('API documentation', () => {
     expect(response.headers.get('Content-Disposition')).toContain('attachment');
     const spec = await response.json();
     expect(spec.openapi).toBe('3.1.0');
-    // 19 marketplace ops + 8 Gift Card Public API ops (gift card developer
+    // 19 marketplace ops + 10 Gift Card Public API ops (gift card developer
     // integration — all tested against real PostgreSQL before publication).
-    expect(Object.values(spec.paths).flatMap((entry) => Object.keys(entry as object))).toHaveLength(27);
+    expect(Object.values(spec.paths).flatMap((entry) => Object.keys(entry as object))).toHaveLength(29);
     const paths = Object.keys(spec.paths);
-    for (const required of ['/api/v1/gift-cards', '/api/v1/gift-cards/{id}', '/api/v1/gift-cards/{id}/balance', '/api/v1/gift-cards/redeem', '/api/v1/gift-cards/validate', '/api/v1/gift-cards/transactions', '/api/v1/gift-cards/{id}/cancel', '/api/v1/developers/me']) {
+    for (const required of ['/api/v1/gift-cards', '/api/v1/gift-cards/{id}', '/api/v1/gift-cards/{id}/balance', '/api/v1/gift-cards/redeem', '/api/v1/gift-cards/validate', '/api/v1/gift-cards/transactions', '/api/v1/gift-cards/{id}/cancel', '/api/v1/gift-cards/redemptions/{reference}/reverse', '/api/v1/gift-cards/sandbox/test-cards', '/api/v1/developers/me']) {
       expect(paths).toContain(required);
     }
     expect(JSON.stringify(spec)).not.toMatch(/key_hash|secret_hash|\/admin\/|src\/controllers|SESSION_TRACKER/);

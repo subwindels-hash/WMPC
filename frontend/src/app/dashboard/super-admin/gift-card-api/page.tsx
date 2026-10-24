@@ -44,9 +44,15 @@ function GiftCardApiAdmin() {
         api.get('/developer/admin/usage'),
         api.get('/developer/admin/audit?limit=50'),
       ]);
-      setApps((a.data.data as AppRow[]) ?? []);
-      setUsage((u.data.data as Usage) ?? null);
-      setAudit((log.data.data as typeof audit) ?? []);
+      setApps(Array.isArray(a.data?.data) ? (a.data.data as AppRow[]) : []);
+      // The usage panels dereference nested counters; only accept a payload
+      // that carries them, otherwise hide the section (usage stays null).
+      const usagePayload = u.data?.data as Usage | null;
+      const usageUsable = usagePayload && typeof usagePayload === 'object' && !Array.isArray(usagePayload)
+        && usagePayload.keys && usagePayload.cards_issued && Array.isArray(usagePayload.redemptions_7d)
+        && usagePayload.webhook_deliveries && usagePayload.security_event_counts_7d;
+      setUsage(usageUsable ? usagePayload : null);
+      setAudit(Array.isArray(log.data?.data) ? (log.data.data as typeof audit) : []);
     } catch (e) { setError(errorMessage(e)); }
   }, []);
 

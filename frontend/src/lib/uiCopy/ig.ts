@@ -202,6 +202,7 @@ Proudly powered by\tSite n'aka
 💰 Wallet, orders & refunds in your dashboard\t💰 Akpa ego, iwu na nlọghachi ego na bọọdụ njikwa gị
 WMPC is a global professional e-commerce marketplace connecting vendors, creators and service providers with buyers. Compare published products, review supplier information and discuss your sourcing needs.\tWMPC bụ ahịa azụmahịa ụwa niile nke ọkachamara na-ejikọ ndị na-ere ahịa, ndị na-emepụta ihe na ndị na-enye ọrụ na ndị na-azụ ahịa. Tụnyere ngwaahịa ebipụtara, lelee ozi onye na-eweta ya ma kparịta mkpa ịzụ ahịa gị.
 Shop all products\tNgwaahịa niile
+Top selling products\tNgwaahịa kacha ere
 Categories\tỤdị
 Deals & flash sales\tMbelata na ire ngwa ngwa
 Stores & vendors\tỤlọ ahịa na ndị na-ere ahịa

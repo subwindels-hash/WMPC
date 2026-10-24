@@ -60,6 +60,28 @@ export async function getStorefrontFeed(req: Request, res: Response, next: NextF
   }
 }
 
+/**
+ * GET /storefront/top-selling — real-sales best sellers for the homepage
+ * "Top selling products" section and the /products/top-selling Show-all page.
+ * Ranked by units sold across paid/fulfilled orders (see service doc).
+ */
+export async function getTopSellingProducts(req: Request, res: Response, next: NextFunction) {
+  try {
+    const limit = req.query.limit !== undefined && req.query.limit !== '' ? Number(req.query.limit) : undefined;
+    const offset = req.query.offset !== undefined && req.query.offset !== '' ? Number(req.query.offset) : undefined;
+    if (limit !== undefined && (!Number.isFinite(limit) || limit < 1)) {
+      throw createError(400, 'INVALID_INPUT', 'limit must be a positive number');
+    }
+    if (offset !== undefined && (!Number.isFinite(offset) || offset < 0)) {
+      throw createError(400, 'INVALID_INPUT', 'offset must be a non-negative number');
+    }
+    const { items, total } = await storefrontService.getTopSellingProducts({ limit, offset });
+    successResponse(res, items, 200, { total });
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function getRecommendations(req: Request, res: Response, next: NextFunction) {
   try {
     const productId = Number(req.params.id);

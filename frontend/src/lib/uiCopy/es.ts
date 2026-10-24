@@ -202,6 +202,7 @@ Proudly powered by\tCon orgullo, impulsado por
 💰 Wallet, orders & refunds in your dashboard\t💰 Cartera, pedidos y reembolsos en tu panel
 WMPC is a global professional e-commerce marketplace connecting vendors, creators and service providers with buyers. Compare published products, review supplier information and discuss your sourcing needs.\tWMPC es un mercado global profesional de comercio electrónico que conecta a vendedores, creadores y proveedores de servicios con compradores. Compara productos publicados, revisa la información del proveedor y consulta tus necesidades de abastecimiento.
 Shop all products\tTodos los productos
+Top selling products\tProductos más vendidos
 Categories\tCategorías
 Deals & flash sales\tOfertas y ventas flash
 Stores & vendors\tTiendas y vendedores

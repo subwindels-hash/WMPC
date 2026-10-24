@@ -73,15 +73,19 @@ function AdminAuctions() {
   const [config, setConfig] = useState<AuctionConfig | null>(null);
   const [savingConfig, setSavingConfig] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
   const load = useCallback(async () => {
+    setLoadError('');
     try {
       const res = await api.get('/admin/auctions', {
         params: statusFilter === 'ALL' ? {} : { status: statusFilter },
       });
-      setAuctions((res.data.data ?? []) as AdminAuction[]);
-    } catch {
+      setAuctions((Array.isArray(res.data?.data) ? res.data.data : []) as AdminAuction[]);
+    } catch (e: any) {
+      // A failed load must be distinguishable from "no auctions match".
       setAuctions([]);
+      setLoadError(e?.response?.data?.error?.message || 'The auction list could not be loaded.');
     } finally {
       setLoading(false);
     }
@@ -183,6 +187,13 @@ function AdminAuctions() {
           Bid history is immutable — winners can only be changed through the dispute-resolution path.
         </p>
       </header>
+
+      {loadError && (
+        <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          {loadError}{' '}
+          <button type="button" onClick={() => void load()} className="font-semibold underline">Retry</button>
+        </div>
+      )}
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <label htmlFor="status-filter" className="text-sm text-neutral-600">Status</label>

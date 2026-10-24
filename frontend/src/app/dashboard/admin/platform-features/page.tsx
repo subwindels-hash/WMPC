@@ -87,6 +87,7 @@ function Manager() {
   const [features, setFeatures] = useState<FeatureRow[]>([]);
   const [modules, setModules] = useState<Array<{ key: string; name: string }>>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [search, setSearch] = useState('');
   const [moduleFilter, setModuleFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
@@ -114,11 +115,16 @@ function Manager() {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadError('');
     try {
       const res = await api.get('/admin/features', { params: { environment: env } });
-      setFeatures(res.data?.data?.features ?? []);
-      setModules(res.data?.data?.modules ?? []);
+      const payload = res.data?.data;
+      setFeatures(Array.isArray(payload?.features) ? payload.features : []);
+      setModules(Array.isArray(payload?.modules) ? payload.modules : []);
     } catch (err: any) {
+      // Persistent inline alert: a transient toast alone let an outage look
+      // like "no features registered".
+      setLoadError(err?.response?.data?.error?.message || 'Failed to load feature controls');
       toast.error(err?.response?.data?.error?.message || 'Failed to load feature controls');
       setFeatures([]);
     } finally {
@@ -270,6 +276,13 @@ function Manager() {
           ))}
         </div>
       </div>
+
+      {loadError && (
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          {loadError}{' '}
+          <button type="button" onClick={() => void load()} className="font-semibold underline">Retry</button>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
         {[

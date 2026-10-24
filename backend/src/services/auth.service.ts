@@ -197,6 +197,8 @@ export interface LoginResult {
     roleName: string;
     avatarUrl: string | null;
     accountStatus: string;
+    /** Account country (ISO-2) chosen at sign-up — drives the visitor's flag. */
+    countryCode: string | null;
   };
 }
 
@@ -265,6 +267,7 @@ export async function login(input: LoginInput): Promise<LoginResult> {
         roleName: user.role.name,
         avatarUrl: user.avatar_url,
         accountStatus: user.account_status,
+        countryCode: user.country_code,
       },
     } as unknown as LoginResult;
   }
@@ -352,6 +355,7 @@ export async function issueSessionForUser(
         roleName: user.role.name,
         avatarUrl: user.avatar_url,
         accountStatus: user.account_status,
+        countryCode: user.country_code,
       },
     };
   });
@@ -438,6 +442,7 @@ export async function loginWithTwoFactor(input: {
       roleName: user.role.name,
       avatarUrl: user.avatar_url,
       accountStatus: user.account_status,
+      countryCode: user.country_code,
     },
   };
   });}

@@ -202,6 +202,7 @@ Proudly powered by\tCikin alfahari daga
 💰 Wallet, orders & refunds in your dashboard\t💰 Walat, oda da mayar da kuɗi a allon sarrafawa
 WMPC is a global professional e-commerce marketplace connecting vendors, creators and service providers with buyers. Compare published products, review supplier information and discuss your sourcing needs.\tWMPC babbar kasuwar yanar gizo ce ta ƙwararru a duniya wacce ke haɗa dillalai, masu ƙirƙira da masu bayar da ayyuka da masu siye. Kwatanta kayayyakin da aka wallafa, duba bayanin mai bayarwa kuma ku tattauna bukatun sayanku.
 Shop all products\tDuk kayayyaki
+Top selling products\tKayayyakin da aka fi sayarwa
 Categories\tRukunoni
 Deals & flash sales\tRangwame da tallace-tallacen gaggawa
 Stores & vendors\tShaguna da dillalai

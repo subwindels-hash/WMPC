@@ -15,6 +15,7 @@ import { ROLE_LABELS } from '@/lib/constants';
 import FinancialOverview from '@/components/storefront/FinancialOverview';
 import LocationSystemControls from '@/components/storefront/LocationSystemControls';
 import HomepageManager from '@/components/storefront/HomepageManager';
+import ContentManager from '@/components/storefront/ContentManager';
 
 interface AdminRow {
   id: number;
@@ -55,7 +56,16 @@ function ConfigurationSummary() {
     api
       .get('/super-admin/configuration')
       .then((res) => {
-        if (active) setData(res.data.data as ConfigurationSummaryData);
+        if (!active) return;
+        const payload = res.data?.data as ConfigurationSummaryData | null;
+        // Require the documented summary shape; a degraded payload shows the
+        // honest "could not be loaded" state instead of crashing the card.
+        if (payload && typeof payload === 'object' && !Array.isArray(payload)
+          && Array.isArray(payload.integrations) && payload.vault && payload.summary) {
+          setData(payload);
+        } else {
+          setFailed(true);
+        }
       })
       .catch(() => {
         if (active) setFailed(true);
@@ -298,6 +308,9 @@ export default function SuperAdminDashboard() {
 
           {/* Session 4 — Multi-homepage template switching (Step 27) */}
           <HomepageManager />
+
+          {/* Content — create/edit/save/publish pages & posts without leaving the dashboard */}
+          <ContentManager />
 
           {/* Session 4 — Location system controls (Steps 34–35, Session 10 seam) */}
           <LocationSystemControls />

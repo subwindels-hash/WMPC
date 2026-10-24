@@ -78,7 +78,11 @@ export async function setBlocks(pageId: number, blocks: Array<{ type: string; co
   }
   // Sequential on the tenant-scoped tx (was array-form $transaction).
   await prisma.pageBlock.deleteMany({ where: { page_id: pageId } });
-  await prisma.pageBlock.createMany({ data: blocks.map((b) => ({ page_id: pageId, type: b.type as never, config: b.config as Prisma.InputJsonValue, position: b.position })) });
+  // page_blocks carries a tenant_isolation RLS policy whose WITH CHECK
+  // compares tenant_id against the GUC set by withTenantContext — rows must
+  // be stamped with withTenantId() (like createPage does) or the insert is
+  // rejected and every "Save blocks" call from the page builder 500s.
+  await prisma.pageBlock.createMany({ data: blocks.map((b) => withTenantId({ page_id: pageId, type: b.type as never, config: b.config as Prisma.InputJsonValue, position: b.position })) });
   return prisma.page.findUnique({ where: { id: pageId }, include: { blocks: { orderBy: { position: 'asc' } } } });
   });}
 

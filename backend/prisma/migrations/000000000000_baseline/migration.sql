@@ -5670,6 +5670,12 @@ CREATE TABLE "developer_accounts" (
   "organization_name" TEXT,
   "verified" BOOLEAN NOT NULL DEFAULT false,
   "production_access_requested_at" TIMESTAMP(3),
+  "api_access_enabled" BOOLEAN NOT NULL DEFAULT true,
+  "sandbox_access_enabled" BOOLEAN NOT NULL DEFAULT true,
+  "production_issuance_enabled" BOOLEAN NOT NULL DEFAULT false,
+  "max_issue_amount" DECIMAL(12,2),
+  "daily_issue_limit" DECIMAL(12,2),
+  "allowed_currencies" TEXT[] NOT NULL DEFAULT ARRAY['NGN']::TEXT[],
   "api_keys_count" INTEGER NOT NULL DEFAULT 0,
   "apps_count" INTEGER NOT NULL DEFAULT 0,
   "revenue_share" DECIMAL(3,2) NOT NULL DEFAULT 0.7000000000000001,
@@ -9398,6 +9404,8 @@ CREATE TABLE "gift_cards" (
   "status" TEXT NOT NULL DEFAULT 'UNACTIVATED',
   "owner_id" INTEGER,
   "issuer_user_id" INTEGER,
+  "issuance_reference" TEXT,
+  "funding_source" TEXT,
   "issued_at" TIMESTAMP(3),
   "expiry_reminder_sent_at" TIMESTAMP(3),
   "expires_at" TIMESTAMP(3),
@@ -9486,6 +9494,8 @@ CREATE TABLE "gift_card_redemptions" (
   "status" TEXT NOT NULL DEFAULT 'PENDING',
   "reference" TEXT,
   "merchant_payment_id" INTEGER,
+  "api_key_id" INTEGER,
+  "reversal_of_id" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "tenant_id" INTEGER,
   CONSTRAINT "gift_card_redemptions_pkey" PRIMARY KEY ("id")
@@ -14766,6 +14776,8 @@ CREATE UNIQUE INDEX "gift_cards_code_key" ON "gift_cards" ("code");
 
 CREATE UNIQUE INDEX "gift_cards_card_number_key" ON "gift_cards" ("card_number");
 
+CREATE UNIQUE INDEX "gift_cards_issuance_reference_key" ON "gift_cards" ("issuance_reference");
+
 CREATE INDEX "gift_cards_tenant_id_idx" ON "gift_cards" ("tenant_id");
 
 CREATE INDEX "gift_cards_status_idx" ON "gift_cards" ("status");
@@ -14773,6 +14785,8 @@ CREATE INDEX "gift_cards_status_idx" ON "gift_cards" ("status");
 CREATE INDEX "gift_cards_batch_id_idx" ON "gift_cards" ("batch_id");
 
 CREATE INDEX "gift_cards_owner_id_idx" ON "gift_cards" ("owner_id");
+
+CREATE INDEX "gift_cards_issuer_user_id_environment_idx" ON "gift_cards" ("issuer_user_id", "environment");
 
 CREATE INDEX "gift_card_transfers_tenant_id_idx" ON "gift_card_transfers" ("tenant_id");
 
@@ -14803,6 +14817,10 @@ CREATE INDEX "gift_card_redemptions_tenant_id_idx" ON "gift_card_redemptions" ("
 CREATE INDEX "gift_card_redemptions_card_id_status_idx" ON "gift_card_redemptions" ("card_id", "status");
 
 CREATE INDEX "gift_card_redemptions_merchant_payment_id_idx" ON "gift_card_redemptions" ("merchant_payment_id");
+
+CREATE INDEX "gift_card_redemptions_api_key_id_idx" ON "gift_card_redemptions" ("api_key_id");
+
+CREATE INDEX "gift_card_redemptions_reversal_of_id_idx" ON "gift_card_redemptions" ("reversal_of_id");
 
 CREATE INDEX "corporate_gift_card_programs_tenant_id_idx" ON "corporate_gift_card_programs" ("tenant_id");
 

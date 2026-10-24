@@ -59,9 +59,11 @@ function NetworkConsole() {
   const [report, setReport] = useState<ReconReport | null>(null);
   const [merchantFilter, setMerchantFilter] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadError('');
     try {
       const params = merchantFilter ? { params: { merchantOnboardingId: merchantFilter } } : undefined;
       const [i, p, r, s] = await Promise.all([
@@ -70,17 +72,21 @@ function NetworkConsole() {
         api.get('/gift-cards/admin/merchant-network/refunds', params),
         api.get('/gift-cards/admin/merchant-network/settlements', params),
       ]);
-      setIntents(i.data?.data ?? []);
-      setPayments(p.data?.data ?? []);
-      setRefunds(r.data?.data ?? []);
-      setSettlements(s.data?.data ?? []);
+      const asList = (v: unknown) => (Array.isArray(v) ? v : []);
+      setIntents(asList(i.data?.data));
+      setPayments(asList(p.data?.data));
+      setRefunds(asList(r.data?.data));
+      setSettlements(asList(s.data?.data));
       if (merchantFilter) {
         const e = await api.get('/gift-cards/admin/merchant-network/webhook-events', params);
-        setEvents(e.data?.data ?? []);
+        setEvents(asList(e.data?.data));
       } else {
         setEvents([]);
       }
     } catch (err: any) {
+      // Persistent inline error: a transient toast alone let an outage look
+      // like an empty merchant network.
+      setLoadError(err?.response?.data?.error?.message || 'Failed to load merchant network');
       toast.error(err?.response?.data?.error?.message || 'Failed to load merchant network');
     } finally {
       setLoading(false);
@@ -134,6 +140,13 @@ function NetworkConsole() {
           <Button onClick={processWebhooks} variant="secondary">Process webhooks</Button>
         </div>
       </div>
+
+      {loadError && (
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          {loadError} Panels below may be stale or empty.{' '}
+          <button type="button" onClick={() => void load()} className="font-semibold underline">Retry</button>
+        </div>
+      )}
 
       {report && (
         <Card className={`p-4 ${report.reconciled ? 'border-green-200' : 'border-red-300'}`}>

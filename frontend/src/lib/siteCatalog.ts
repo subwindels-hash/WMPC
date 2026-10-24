@@ -61,6 +61,7 @@ export const PAGE_GROUPS: PageGroup[] = [
 export const SITE_PAGES: SitePage[] = [
   // ── Shop ────────────────────────────────────────────────────────────────
   { href: '/products', label: 'Shop all products', group: 'Shop', description: 'Browse verified products from trusted vendors across every WMPC category, with buyer protection and tracked delivery.', menu: true, featured: true },
+  { href: '/products/top-selling', label: 'Top selling products', group: 'Shop', description: 'Best sellers ranked by real sales — the most-ordered products across paid and delivered WMPC orders.', menu: false },
   { href: '/auctions', label: 'Live auctions', group: 'Shop', description: 'Bid on products from WMPC vendors in live auctions with transparent timers and secure checkout.', menu: true, featured: true },
   { href: '/categories', label: 'Categories', group: 'Shop', description: 'Explore every marketplace department — electronics, fashion, home, beauty, agriculture, services and more.', menu: true, featured: true },
   { href: '/deals', label: 'Deals & flash sales', group: 'Shop', description: 'Live discounts, flash sales and limited-time offers from verified WMPC vendors.', menu: true, featured: true, badge: 'HOT' },

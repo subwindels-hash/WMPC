@@ -202,6 +202,7 @@ Proudly powered by\tInaendeshwa kwa fahari na
 💰 Wallet, orders & refunds in your dashboard\t💰 Pochi, oda na marejesho katika dashibodi yako
 WMPC is a global professional e-commerce marketplace connecting vendors, creators and service providers with buyers. Compare published products, review supplier information and discuss your sourcing needs.\tWMPC ni soko la kimataifa la biashara mtandaoni linalounganisha wauzaji, wabunifu na watoa huduma na wanunuzi. Linganisha bidhaa zilizochapishwa, angalia taarifa za msambazaji na jadili mahitaji yako ya ununuzi.
 Shop all products\tBidhaa zote
+Top selling products\tBidhaa zinazouzwa zaidi
 Categories\tKategoria
 Deals & flash sales\tOfa na mauzo ya haraka
 Stores & vendors\tMaduka na wauzaji

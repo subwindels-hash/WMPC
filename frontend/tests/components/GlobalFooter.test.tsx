@@ -147,6 +147,11 @@ describe('GlobalFooter', () => {
           parentTag !== 'STYLE' &&
           parentTag !== 'SCRIPT' &&
           !text.startsWith('©') &&
+          // The country pill is personalized from the visitor's detected
+          // country ("<Country> · Global"); only the base-country rendering
+          // ("Nigeria · Global") is a fixed catalog string — the walker skips
+          // the dynamic variants rather than demanding 57 catalog entries.
+          !text.endsWith('· Global') &&
           !copySet.has(text)
         ) {
           missing.push(text);

@@ -44,7 +44,12 @@ const app = express();
 app.set('trust proxy', env.TRUST_PROXY_HOPS);
 app.use(helmet());
 app.use(cors({
-  origin: env.FRONTEND_URL,
+  // Development only: also accept sandbox preview hosts (e.g. the Expo web
+  // client served from https://<port>-<sandbox>.e2b.app) so browser clients
+  // can call this API cross-origin. Production stays locked to FRONTEND_URL.
+  origin: env.NODE_ENV === 'development'
+    ? [env.FRONTEND_URL, /^https:\/\/\d+-[a-z0-9]+\.e2b\.app$/]
+    : env.FRONTEND_URL,
   credentials: true,
 }));
 // Session 32 fix: stash exact raw bytes during global JSON parsing so webhook

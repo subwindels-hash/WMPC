@@ -19,6 +19,9 @@ import {
   saveLanguage,
 } from '@/components/sourcing-home/preferences';
 import { setDisplayCurrency, setDisplayLanguage } from '@/lib/i18n';
+import { countryName } from '@/lib/countryDetection';
+import CountryFlag from '@/components/ui/CountryFlag';
+import useDetectedCountry from '@/hooks/useDetectedCountry';
 import { syncPlatformDomPreferences } from '@/lib/platformTranslations';
 import { BrandLockup } from '@/components/brand/BrandLogo';
 import type { HomeCategory } from '@/components/marketplace-home/types';
@@ -44,6 +47,7 @@ const LEGAL_LINKS = [
  */
 export function GlobalFooter({ categories = [] }: GlobalFooterProps) {
   const isAuthenticated = useIsAuthenticated();
+  const country = useDetectedCountry(); // visitor's country drives the flag pill
   const [language, setLanguage] = useState('en');
   const [currency, setCurrency] = useState('NGN');
 
@@ -173,16 +177,8 @@ export function GlobalFooter({ categories = [] }: GlobalFooterProps) {
                 </div>
 
                 <span className="inline-flex items-center gap-2 rounded-[3px] border border-[#848688] bg-[#232F3E] px-3 py-1.5 text-[12px] text-[#CCCCCC]">
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 18 12"
-                    className="h-3 w-4 shrink-0 rounded-[1px] ring-1 ring-white/20"
-                  >
-                    <rect width="6" height="12" x="0" y="0" fill="#008751" />
-                    <rect width="6" height="12" x="6" y="0" fill="#FFFFFF" />
-                    <rect width="6" height="12" x="12" y="0" fill="#008751" />
-                  </svg>
-                  <span>Nigeria · Global</span>
+                  <CountryFlag code={country} className="h-3 w-4 rounded-[1px] ring-1 ring-white/20" />
+                  <span>{`${countryName(country)} · Global`}</span>
                 </span>
               </div>
             </div>

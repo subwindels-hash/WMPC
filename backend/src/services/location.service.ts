@@ -143,7 +143,10 @@ export async function setProductDisplayLocations(vendorId: number, productId: nu
   if (input.worldwide) return prisma.productDisplayLocation.create({ data: withTenantId({ product_id: productId, country_id: 0, is_worldwide: true, created_by: vendorId }) });
   const rules = input.rules ?? [];
   if (rules.length === 0) return { cleared: true };
-  return prisma.productDisplayLocation.createMany({ data: rules.map((r) => ({ product_id: productId, country_id: r.countryId, state_id: r.stateId ?? null, city_id: r.cityId ?? null, rule_type: r.ruleType, created_by: vendorId })) });
+  // product_display_locations carries a tenant_isolation RLS policy whose
+  // WITH CHECK compares tenant_id against the withTenantContext GUC — rows
+  // must be stamped (like the worldwide create above) or multi-rule saves 500.
+  return prisma.productDisplayLocation.createMany({ data: rules.map((r) => withTenantId({ product_id: productId, country_id: r.countryId, state_id: r.stateId ?? null, city_id: r.cityId ?? null, rule_type: r.ruleType, created_by: vendorId })) });
   });}
 export async function setProductShippingLocations(vendorId: number, productId: number, input: { worldwide?: boolean; rules?: Array<{ countryId: number; stateId?: number | null; cityId?: number | null; ruleType: 'INCLUDE' | 'EXCLUDE'; shippingRate?: number; deliveryDaysMin?: number; deliveryDaysMax?: number }> }) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
@@ -156,7 +159,8 @@ export async function setProductShippingLocations(vendorId: number, productId: n
   if (input.worldwide) return prisma.productShippingLocation.create({ data: withTenantId({ product_id: productId, country_id: 0, is_worldwide: true, created_by: vendorId }) });
   const rules = input.rules ?? [];
   if (rules.length === 0) return { cleared: true };
-  return prisma.productShippingLocation.createMany({ data: rules.map((r) => ({ product_id: productId, country_id: r.countryId, state_id: r.stateId ?? null, city_id: r.cityId ?? null, rule_type: r.ruleType, shipping_rate: r.shippingRate ?? null, delivery_days_min: r.deliveryDaysMin ?? null, delivery_days_max: r.deliveryDaysMax ?? null, created_by: vendorId })) as never });
+  // product_shipping_locations: same tenant_isolation WITH CHECK — stamp rows.
+  return prisma.productShippingLocation.createMany({ data: rules.map((r) => withTenantId({ product_id: productId, country_id: r.countryId, state_id: r.stateId ?? null, city_id: r.cityId ?? null, rule_type: r.ruleType, shipping_rate: r.shippingRate ?? null, delivery_days_min: r.deliveryDaysMin ?? null, delivery_days_max: r.deliveryDaysMax ?? null, created_by: vendorId })) as never });
   });}
 
 // ------------------------------------------------------------------

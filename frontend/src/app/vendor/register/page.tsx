@@ -7,15 +7,20 @@ import Input from '@/components/ui/Input';
 import Alert from '@/components/ui/Alert';
 import Link from 'next/link';
 import { useEffect } from 'react';
-import { vendorSellingPrompt, hasSellingAnswer, VendorType } from '@/lib/vendorSellingPrompt';
+import { vendorSellingPrompt, hasSellingAnswer, composeSellingAnswer, SERVICE_CATALOG, VendorType } from '@/lib/vendorSellingPrompt';
 import { REGISTRATION_COUNTRIES, DEFAULT_REGISTRATION_COUNTRY, dialCodeFor, swapPhoneDialCode } from '@/lib/countries';
 import api from '@/lib/api';
 
 export default function VendorRegisterPage() {
   const [form, setForm] = useState({ firstName: '', lastName: '', email: '', password: '', businessName: '', whatAreYouSelling: '', vendorType: 'GENERAL', countryCode: DEFAULT_REGISTRATION_COUNTRY, phone: '' });
+  // Service vendors answer "What services do you render?" by picking from the
+  // platform's service catalogue (chips) plus optional free-text detail.
+  const [serviceCategories, setServiceCategories] = useState<string[]>([]);
+  const [serviceDetails, setServiceDetails] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
+  const isService = form.vendorType === 'SERVICE';
   const selling = vendorSellingPrompt(form.vendorType as VendorType);
 
   // Professional services link here with ?vendorType=SERVICE so the form opens on the services question.
@@ -26,10 +31,17 @@ export default function VendorRegisterPage() {
     }
   }, []);
 
+  function toggleServiceCategory(name: string) {
+    setServiceCategories(prev => prev.includes(name) ? prev.filter(c => c !== name) : [...prev, name]);
+  }
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!hasSellingAnswer(form.whatAreYouSelling)) {
-      setError(form.vendorType === 'SERVICE' ? 'Tell us which services you render' : 'Tell us what you are selling');
+    const sellingAnswer = isService
+      ? composeSellingAnswer(serviceCategories, serviceDetails)
+      : form.whatAreYouSelling.trim();
+    if (!hasSellingAnswer(sellingAnswer)) {
+      setError(isService ? 'Tell us which services you render' : 'Tell us what you are selling');
       return;
     }
     setIsLoading(true);
@@ -44,7 +56,7 @@ export default function VendorRegisterPage() {
         phone: form.phone.trim(),
         roleName: 'VENDOR',
         businessName: form.businessName.trim(),
-        whatAreYouSelling: form.whatAreYouSelling.trim(),
+        whatAreYouSelling: sellingAnswer,
         vendorType: form.vendorType,
       });
       router.push('/vendor/login');
@@ -82,9 +94,6 @@ export default function VendorRegisterPage() {
             </div>
             <Input id="phone" label="Phone number" type="tel" placeholder="+234 ..." value={form.phone} onChange={(e) => setForm(p => ({ ...p, phone: e.target.value }))} required />
             <Input id="biz" label="Business name" value={form.businessName} onChange={(e) => setForm(p => ({ ...p, businessName: e.target.value }))} required />
-            <Input id="selling" label={selling.label} placeholder={selling.placeholder} value={form.whatAreYouSelling} onChange={(e) => setForm(p => ({ ...p, whatAreYouSelling: e.target.value }))} required />
-            <Input id="email" label="Email" type="email" value={form.email} onChange={(e) => setForm(p => ({ ...p, email: e.target.value }))} required />
-            <Input id="password" label="Password" type="password" value={form.password} onChange={(e) => setForm(p => ({ ...p, password: e.target.value }))} required minLength={8} />
             <div>
               <label htmlFor="vendor-type" className="block text-sm font-medium text-gray-700 mb-1">Vendor type</label>
               <select id="vendor-type" value={form.vendorType} onChange={(e) => setForm(p => ({ ...p, vendorType: e.target.value }))} className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
@@ -94,6 +103,35 @@ export default function VendorRegisterPage() {
                 <option value="SERVICE">Service</option>
               </select>
             </div>
+            {isService ? (
+              <div>
+                <span id="selling-question" className="block text-sm font-medium text-gray-700 mb-1">{selling.label}</span>
+                <p className="mb-2 text-xs text-gray-500">Pick everything your business offers — these match the service categories shoppers browse on WINDELS.</p>
+                <div role="group" aria-labelledby="selling-question" className="flex flex-wrap gap-2">
+                  {SERVICE_CATALOG.map(category => {
+                    const picked = serviceCategories.includes(category.name);
+                    return (
+                      <button
+                        key={category.slug}
+                        type="button"
+                        aria-pressed={picked}
+                        onClick={() => toggleServiceCategory(category.name)}
+                        className={`rounded-full border px-3 py-1.5 text-xs font-medium transition ${picked ? 'border-primary-600 bg-primary-600 text-white' : 'border-gray-300 bg-white text-gray-700 hover:border-primary-400'}`}
+                      >
+                        {category.name}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="mt-3">
+                  <Input id="selling" label="Tell us more about your services (optional)" placeholder={selling.placeholder} value={serviceDetails} onChange={(e) => setServiceDetails(e.target.value)} />
+                </div>
+              </div>
+            ) : (
+              <Input id="selling" label={selling.label} placeholder={selling.placeholder} value={form.whatAreYouSelling} onChange={(e) => setForm(p => ({ ...p, whatAreYouSelling: e.target.value }))} required />
+            )}
+            <Input id="email" label="Email" type="email" value={form.email} onChange={(e) => setForm(p => ({ ...p, email: e.target.value }))} required />
+            <Input id="password" label="Password" type="password" value={form.password} onChange={(e) => setForm(p => ({ ...p, password: e.target.value }))} required minLength={8} />
             <Button type="submit" isLoading={isLoading} className="w-full">Register Your Business</Button>
           </form>
           <div className="mt-4 text-center">

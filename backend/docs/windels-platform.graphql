@@ -4413,6 +4413,12 @@ type DeveloperAccount {
   organization_name: String
   verified: Boolean!
   production_access_requested_at: DateTime
+  api_access_enabled: Boolean!
+  sandbox_access_enabled: Boolean!
+  production_issuance_enabled: Boolean!
+  max_issue_amount: Decimal
+  daily_issue_limit: Decimal
+  allowed_currencies: [String!]!
   api_keys_count: Int!
   apps_count: Int!
   revenue_share: Decimal!
@@ -6151,6 +6157,8 @@ type GiftCard {
   status: String!
   owner_id: Int
   issuer_user_id: Int
+  issuance_reference: String
+  funding_source: String
   issued_at: DateTime
   expiry_reminder_sent_at: DateTime
   expires_at: DateTime
@@ -6441,6 +6449,8 @@ type GiftCardRedemption {
   status: String!
   reference: String
   merchant_payment_id: Int
+  api_key_id: Int
+  reversal_of_id: Int
   created_at: DateTime!
   tenant_id: Int
 }
@@ -14425,6 +14435,8 @@ type Query {
   storefront_getRecentlyViewed: JSON
   """GET /api/v1/storefront/recommendations/personalized · operationId `storefront_getPersonalized` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   storefront_getPersonalized: JSON
+  """GET /api/v1/storefront/top-selling · operationId `storefront_getTopSellingProducts` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  storefront_getTopSellingProducts: JSON
   """GET /api/v1/stream-products/{productId}/playback/summary · operationId `stream_summary` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   stream_summary(productId: String!): JSON
   """GET /api/v1/stream-products/{productId}/sessions · operationId `stream_listSessions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -15336,6 +15348,8 @@ type Mutation {
   deliveryFramework_createRepository(input: JSON!): JSON
   """POST /api/v1/delivery-framework/repositories/{id}/populate · operationId `deliveryFramework_markPopulated` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   deliveryFramework_markPopulated(id: String!, input: JSON!): JSON
+  """PATCH /api/v1/developer/admin/apps/{userId} · operationId `giftCardApiAdmin_configureApp` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardApiAdmin_configureApp(userId: String!, input: JSON!): JSON
   """POST /api/v1/developer/admin/apps/{userId}/approval · operationId `giftCardApiAdmin_approveApp` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   giftCardApiAdmin_approveApp(userId: String!, input: JSON!): JSON
   """PATCH /api/v1/developer/admin/keys/{keyId} · operationId `giftCardApiAdmin_configureKey` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
@@ -15352,6 +15366,10 @@ type Mutation {
   developerPlatform_productionAccessRequest(input: JSON!): JSON
   """POST /api/v1/developer/webhooks · operationId `developerPlatform_createHook` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   developerPlatform_createHook(input: JSON!): JSON
+  """DELETE /api/v1/developer/webhooks/{id} · operationId `developerPlatform_deleteHook` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  developerPlatform_deleteHook(id: String!): JSON
+  """POST /api/v1/developer/webhooks/{id}/rotate-secret · operationId `developerPlatform_rotateHookSecret` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  developerPlatform_rotateHookSecret(id: String!, input: JSON!): JSON
   """POST /api/v1/developers/api-keys · operationId `developers_createKey` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   developers_createKey(input: JSON!): JSON
   """POST /api/v1/developers/api-keys/{id}/rotate · operationId `developers_rotateKey` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -15738,6 +15756,10 @@ type Mutation {
   giftCardPublicApi_redeem(input: JSON!): JSON
   """POST /api/v1/gift-cards/redemptions · operationId `giftCardPlatform_redeem` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   giftCardPlatform_redeem(input: JSON!): JSON
+  """POST /api/v1/gift-cards/redemptions/{reference}/reverse · operationId `giftCardPublicApi_reverse` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardPublicApi_reverse(reference: String!, input: JSON!): JSON
+  """POST /api/v1/gift-cards/sandbox/test-cards · operationId `giftCardPublicApi_sandboxTestCards` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardPublicApi_sandboxTestCards(input: JSON!): JSON
   """POST /api/v1/gift-cards/security-checks · operationId `giftCardPlatform_runSecurityCheck` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   giftCardPlatform_runSecurityCheck(input: JSON!): JSON
   """POST /api/v1/gift-cards/templates · operationId `giftCardPlatform_createTemplate` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""

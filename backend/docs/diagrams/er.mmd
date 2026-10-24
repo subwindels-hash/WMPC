@@ -4999,6 +4999,12 @@ erDiagram
         String organization_name
         Boolean verified
         DateTime production_access_requested_at
+        Boolean api_access_enabled
+        Boolean sandbox_access_enabled
+        Boolean production_issuance_enabled
+        Decimal max_issue_amount
+        Decimal daily_issue_limit
+        String allowed_currencies[]
         Int api_keys_count
         Int apps_count
         Decimal revenue_share
@@ -7911,6 +7917,8 @@ erDiagram
         String status
         Int owner_id
         Int issuer_user_id
+        String issuance_reference
+        String funding_source
         DateTime issued_at
         DateTime expiry_reminder_sent_at
         DateTime expires_at
@@ -7981,6 +7989,8 @@ erDiagram
         String status
         String reference
         Int merchant_payment_id
+        Int api_key_id
+        Int reversal_of_id
         DateTime created_at
         Int tenant_id
     }

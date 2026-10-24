@@ -27,6 +27,8 @@ const navItemsByRole: Record<string, NavItem[]> = {
     { label: 'Plans', href: '/dashboard/admin/plans', icon: '💳' },
     { label: 'Subscriptions', href: '/dashboard/admin/subscriptions', icon: '⭐' },
     { label: 'Newsletter Builder', href: '/dashboard/admin/newsletters', icon: '✉️' },
+    { label: 'Blog', href: '/dashboard/admin/blog', icon: '📝' },
+    { label: 'Page Builder', href: '/dashboard/admin/page-builder', icon: '🧱' },
     { label: 'Products', href: '/products', icon: '🏷️' },
     { label: 'Events', href: '/events', icon: '🎪' },
     { label: 'Live', href: '/live', icon: '📺' },

@@ -64,18 +64,29 @@ export default function DiscoverabilityAdminPage() {
     mobileErrors: number;
   }>(null);
 
+  // Feeds that failed their last load; rendered as a persistent alert so an
+  // outage is never mistaken for healthy/empty data.
+  const [loadErrors, setLoadErrors] = useState<string[]>([]);
+  const markFeed = (label: string, failed: boolean) =>
+    setLoadErrors((current) => failed
+      ? (current.includes(label) ? current : [...current, label])
+      : current.filter((entry) => entry !== label));
+
   async function loadSeoConfig() {
     const res = await api.get('/seo-intelligence/settings').catch(() => null);
-    if (res?.data?.data) setSeoConfig(res.data.data);
+    if (res?.data?.data) { setSeoConfig(res.data.data); markFeed('SEO settings', false); }
+    else markFeed('SEO settings', true);
   }
   async function loadSecurityConfig() {
     const res = await api.get('/seo-intelligence/security-config').catch(() => null);
-    if (res?.data?.data) setConfig(res.data.data);
+    if (res?.data?.data) { setConfig(res.data.data); markFeed('security headers', false); }
+    else markFeed('security headers', true);
   }
   async function loadSitemap() {
     setSitemapLoading(true);
     const res = await api.get('/seo-intelligence/sitemap', { params: { baseUrl: window.location.origin } }).catch(() => null);
-    if (res?.data?.data) setSitemap(res.data.data);
+    if (res?.data?.data) { setSitemap(res.data.data); markFeed('sitemap', false); }
+    else markFeed('sitemap', true);
     setSitemapLoading(false);
   }
   async function runAudit() {
@@ -83,12 +94,18 @@ export default function DiscoverabilityAdminPage() {
     // setting store (no external third-party calls here; Search Console
     // integration is configured elsewhere via env, not via this page).
     const res = await api.get('/seo-intelligence/audit').catch(() => null);
-    if (res?.data?.data) setAudit(res.data.data);
-    else setAudit({ pagesMissingMetadata: 0, pagesMissingSchema: 0, privatePagesAccidentallyIndexable: 0, brokenLinks: 0, duplicateTitles: 0, mobileErrors: 0 });
+    if (res?.data?.data) { setAudit(res.data.data); markFeed('discoverability audit', false); }
+    else {
+      // Never fabricate an all-zero audit when the endpoint failed — that
+      // previously rendered "0 problems" during an outage.
+      setAudit(null);
+      markFeed('discoverability audit', true);
+    }
   }
   async function loadProductSeo() {
     const res = await api.get(`/seo-intelligence/products/${Number(productId)}`).catch(() => null);
-    if (res?.data?.data) setSeo(res.data.data);
+    if (res?.data?.data) { setSeo(res.data.data); markFeed('product SEO', false); }
+    else markFeed('product SEO', true);
   }
 
   useEffect(() => {
@@ -134,6 +151,12 @@ export default function DiscoverabilityAdminPage() {
               One administration surface for search-engine, answer-engine and generative-engine discoverability — shared
               metadata, sitemap, robots, structured data and product SEO health.
             </p>
+            {loadErrors.length > 0 && (
+              <div role="alert" className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                Some feeds could not be loaded: {loadErrors.join(', ')}. Panels below may be stale or hidden.{' '}
+                <button type="button" onClick={() => { loadSeoConfig(); loadSecurityConfig(); loadSitemap(); runAudit(); }} className="font-semibold underline">Retry all</button>
+              </div>
+            )}
             {audit && (
               <div className="mt-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
                 <Metric label="URLs in sitemap" value={sitemap?.count ?? '—'} tone="ok" />

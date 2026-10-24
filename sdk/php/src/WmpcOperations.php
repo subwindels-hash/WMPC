@@ -4321,6 +4321,12 @@ final class WmpcOperations
         return $this->client->request('GET', '/api/v1/developer/admin/apps');
     }
 
+    /** PATCH /api/v1/developer/admin/apps/{userId} · operationId: giftCardApiAdmin_configureApp · public endpoint (no bearer token required) */
+    public function giftCardApiAdmin_configureApp(string $userId, array $body): mixed
+    {
+        return $this->client->request('PATCH', '/api/v1/developer/admin/apps/{userId}', ['userId' => $userId], body: $body);
+    }
+
     /** POST /api/v1/developer/admin/apps/{userId}/approval · operationId: giftCardApiAdmin_approveApp · public endpoint (no bearer token required) */
     public function giftCardApiAdmin_approveApp(string $userId, array $body): mixed
     {
@@ -4397,6 +4403,18 @@ final class WmpcOperations
     public function developerPlatform_createHook(array $body): mixed
     {
         return $this->client->request('POST', '/api/v1/developer/webhooks', body: $body);
+    }
+
+    /** DELETE /api/v1/developer/webhooks/{id} · operationId: developerPlatform_deleteHook · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function developerPlatform_deleteHook(string $id): mixed
+    {
+        return $this->client->request('DELETE', '/api/v1/developer/webhooks/{id}', ['id' => $id]);
+    }
+
+    /** POST /api/v1/developer/webhooks/{id}/rotate-secret · operationId: developerPlatform_rotateHookSecret · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function developerPlatform_rotateHookSecret(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/developer/webhooks/{id}/rotate-secret', ['id' => $id], body: $body);
     }
 
     /** POST /api/v1/developers/api-keys · operationId: developers_createKey · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -6425,6 +6443,18 @@ final class WmpcOperations
     public function giftCardPlatform_redeem(array $body): mixed
     {
         return $this->client->request('POST', '/api/v1/gift-cards/redemptions', body: $body);
+    }
+
+    /** POST /api/v1/gift-cards/redemptions/{reference}/reverse · operationId: giftCardPublicApi_reverse · public endpoint (no bearer token required) */
+    public function giftCardPublicApi_reverse(string $reference, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/gift-cards/redemptions/{reference}/reverse', ['reference' => $reference], body: $body);
+    }
+
+    /** POST /api/v1/gift-cards/sandbox/test-cards · operationId: giftCardPublicApi_sandboxTestCards · public endpoint (no bearer token required) */
+    public function giftCardPublicApi_sandboxTestCards(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/gift-cards/sandbox/test-cards', body: $body);
     }
 
     /** POST /api/v1/gift-cards/security-checks · operationId: giftCardPlatform_runSecurityCheck · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -10055,6 +10085,12 @@ final class WmpcOperations
     public function storefront_getPersonalized(): mixed
     {
         return $this->client->request('GET', '/api/v1/storefront/recommendations/personalized');
+    }
+
+    /** GET /api/v1/storefront/top-selling · operationId: storefront_getTopSellingProducts · public endpoint (no bearer token required) */
+    public function storefront_getTopSellingProducts(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/storefront/top-selling');
     }
 
     /** POST /api/v1/stream-products/{productId}/playback · operationId: stream_track · requires bearer JWT (tenant scoping server-side via RLS) */

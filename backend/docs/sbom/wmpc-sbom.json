@@ -2,7 +2,7 @@
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
   "version": 1,
-  "serialNumber": "urn:uuid:271c7b5d5dd2",
+  "serialNumber": "urn:uuid:392deeb6c47e",
   "metadata": {
     "component": {
       "type": "application",
@@ -10089,6 +10089,18 @@
       "name": "find-up",
       "version": "5.0.0",
       "purl": "pkg:npm/find-up@5.0.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "flag-icons",
+      "version": "7.6.0",
+      "purl": "pkg:npm/flag-icons@7.6.0",
       "licenses": [
         {
           "license": "MIT"

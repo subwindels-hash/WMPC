@@ -341,7 +341,7 @@ describe('module 8 phase 3 — catalog/vendor/logistics specifics', () => {
 });
 
 describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
-  it('total adoption census: 1084 withTenantContext(getServiceContext) wrappers across src/services', () => {
+  it('total adoption census: 1086 withTenantContext(getServiceContext) wrappers across src/services', () => {
     // 870 as of phase 4; -2 since module 10 (2026-08-12): storefront
     // activateHomepage/updateHomepageConfig moved from the tenant-ambient
     // getServiceContext wrapper to the explicit homepagePlatformContext()
@@ -518,7 +518,13 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // authentication-provider/OAuth, bot-protection, and later platform
     // service additions; every wrapper remains subject to this scoped-context
     // invariant.
-    expect(spans).toBe(1084);
+    // Re-pinned 2026-10-24 (Public Gift Card API hardening): 1084 -> 1086
+    // spans, files unchanged at 236. reverseRedemption gained a scoped
+    // transaction in giftCardPublicApi.service.ts and the new developer
+    // webhook retry sweep reads due deliveries under
+    // getServiceContext('job.giftCardWebhookRetry') in
+    // giftCardWebhook.service.ts (both files already participated).
+    expect(spans).toBe(1086);
     expect(files).toBe(236);
   });
 
@@ -572,7 +578,7 @@ describe('module 8 phase 5a — jobs/queue/middleware/controllers adoption', () 
     });
   }
 
-  it('census: exactly 28 wrappers across 9 non-service files (no strays)', () => {
+  it('census: exactly 27 wrappers across 9 non-service files (no strays)', () => {
     let spans = 0;
     let files = 0;
     for (const dir of ['jobs', 'queue', 'middleware', 'controllers']) {
@@ -592,9 +598,13 @@ describe('module 8 phase 5a — jobs/queue/middleware/controllers adoption', () 
       };
       walk(path.join(backendRoot, 'src', dir));
     }
-    // Current census: jobs 18 + queue 5 + middleware 2 + controllers 3.
-    // Middleware's two developer API audit paths are scoped as request writes.
-    expect(spans).toBe(28);
+    // Current census: jobs 18 + queue 5 + middleware 1 + controllers 3.
+    // Re-pinned 2026-10-24 (Public Gift Card API hardening): middleware 2 -> 1.
+    // developerApiAuth.middleware.ts consolidated its two developer-API audit
+    // paths into the single scoped auditSecurity() writer
+    // (withTenantContext(getServiceContext('developerApiAuth')) + withTenantId);
+    // the batch-auditLog census still shows every audit site tenant-attributed.
+    expect(spans).toBe(27);
     expect(files).toBe(9);
   });
 
@@ -874,9 +884,13 @@ describe('module 12 — auth identity read posture', () => {
 describe('module 13 — storefront/catalog read posture', () => {
   const svc = read('src/services/storefront.service.ts');
 
-  it('all 7 catalog read functions run inside catalogPlatformContext()', () => {
+  it('all 8 catalog read functions run inside catalogPlatformContext()', () => {
     const hits = (svc.match(/withTenantContext\(catalogPlatformContext\(\)/g) ?? []).length;
-    expect(hits).toBe(8); // 7 read functions + recordProductView's product-tenant resolution
+    // Re-pinned 2026-10-24: 8 → 9. +1 getTopSellingProducts — the public
+    // top-selling/best-sellers ranking (OrderItem aggregation over paid/
+    // fulfilled orders) reads the cross-tenant ACTIVE catalog, so it takes
+    // the exact module-13 read posture (explicit catalogPlatformContext()).
+    expect(hits).toBe(9); // 8 read functions + recordProductView's product-tenant resolution
     for (const fn of [
       'getStorefrontFeed',
       'enrichWithFlashSales',
@@ -885,6 +899,7 @@ describe('module 13 — storefront/catalog read posture', () => {
       'getCustomersAlsoViewed',
       'getPersonalizedRecommendations',
       'getRecentlyViewed',
+      'getTopSellingProducts',
     ]) {
       const start = svc.indexOf(`export async function ${fn}`);
       const next = svc.indexOf('\nexport ', start + 10);
@@ -924,6 +939,7 @@ describe('module 13 — storefront/catalog read posture', () => {
       'getCustomersAlsoViewed',
       'getPersonalizedRecommendations',
       'getRecentlyViewed',
+      'getTopSellingProducts',
     ]) {
       const start = svc.indexOf(`export async function ${fn}`);
       const next = svc.indexOf('\nexport ', start + 10);

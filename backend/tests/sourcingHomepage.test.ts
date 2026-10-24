@@ -43,7 +43,10 @@ describe('WMPC sourcing marketplace homepage variant (HOMEPAGE 4)', () => {
     ]) expect(home).toContain(section);
     expect(home).toContain('style={{ order: order(');
     expect(home).toContain('AnnouncementBar');
-    expect(home).toContain('CartDrawer');
+    // The cart drawer is rendered once for every homepage shell by SiteChrome
+    // (shared chrome refactor); homepages must not mount a second drawer.
+    expect(read('frontend/src/components/layout/SiteChrome.tsx')).toContain('<CartDrawer />');
+    expect(home).not.toContain('<CartDrawer');
     expect(home).not.toContain('AIShoppingAssistant');
     expect(read('frontend/src/app/Providers.tsx')).toContain('GlobalAiAgentChat');
   });

@@ -2889,6 +2889,10 @@ class WmpcOperations:
         """GET /api/v1/developer/admin/apps · operationId: giftCardApiAdmin_listApps · public endpoint (no bearer token required)"""
         return self._client.request("GET", "/api/v1/developer/admin/apps")
 
+    def giftCardApiAdmin_configureApp(self, userId: str, body: object) -> object:
+        """PATCH /api/v1/developer/admin/apps/{userId} · operationId: giftCardApiAdmin_configureApp · public endpoint (no bearer token required)"""
+        return self._client.request("PATCH", "/api/v1/developer/admin/apps/{userId}", path_params={"userId": userId}, body=body)
+
     def giftCardApiAdmin_approveApp(self, userId: str, body: object) -> object:
         """POST /api/v1/developer/admin/apps/{userId}/approval · operationId: giftCardApiAdmin_approveApp · public endpoint (no bearer token required)"""
         return self._client.request("POST", "/api/v1/developer/admin/apps/{userId}/approval", path_params={"userId": userId}, body=body)
@@ -2940,6 +2944,14 @@ class WmpcOperations:
     def developerPlatform_createHook(self, body: object) -> object:
         """POST /api/v1/developer/webhooks · operationId: developerPlatform_createHook · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/developer/webhooks", body=body)
+
+    def developerPlatform_deleteHook(self, id: str) -> object:
+        """DELETE /api/v1/developer/webhooks/{id} · operationId: developerPlatform_deleteHook · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("DELETE", "/api/v1/developer/webhooks/{id}", path_params={"id": id})
+
+    def developerPlatform_rotateHookSecret(self, id: str, body: object) -> object:
+        """POST /api/v1/developer/webhooks/{id}/rotate-secret · operationId: developerPlatform_rotateHookSecret · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/developer/webhooks/{id}/rotate-secret", path_params={"id": id}, body=body)
 
     def developers_createKey(self, body: object) -> object:
         """POST /api/v1/developers/api-keys · operationId: developers_createKey · requires bearer JWT (tenant scoping server-side via RLS)"""
@@ -4292,6 +4304,14 @@ class WmpcOperations:
     def giftCardPlatform_redeem(self, body: object) -> object:
         """POST /api/v1/gift-cards/redemptions · operationId: giftCardPlatform_redeem · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/gift-cards/redemptions", body=body)
+
+    def giftCardPublicApi_reverse(self, reference: str, body: object) -> object:
+        """POST /api/v1/gift-cards/redemptions/{reference}/reverse · operationId: giftCardPublicApi_reverse · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/gift-cards/redemptions/{reference}/reverse", path_params={"reference": reference}, body=body)
+
+    def giftCardPublicApi_sandboxTestCards(self, body: object) -> object:
+        """POST /api/v1/gift-cards/sandbox/test-cards · operationId: giftCardPublicApi_sandboxTestCards · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/gift-cards/sandbox/test-cards", body=body)
 
     def giftCardPlatform_runSecurityCheck(self, body: object) -> object:
         """POST /api/v1/gift-cards/security-checks · operationId: giftCardPlatform_runSecurityCheck · requires bearer JWT (tenant scoping server-side via RLS)"""
@@ -6712,6 +6732,10 @@ class WmpcOperations:
     def storefront_getPersonalized(self) -> object:
         """GET /api/v1/storefront/recommendations/personalized · operationId: storefront_getPersonalized · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/storefront/recommendations/personalized")
+
+    def storefront_getTopSellingProducts(self) -> object:
+        """GET /api/v1/storefront/top-selling · operationId: storefront_getTopSellingProducts · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/storefront/top-selling")
 
     def stream_track(self, productId: str, body: object) -> object:
         """POST /api/v1/stream-products/{productId}/playback · operationId: stream_track · requires bearer JWT (tenant scoping server-side via RLS)"""
