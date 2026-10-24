@@ -447,3 +447,143 @@ this continuation:
 **207 files · 2,645 tests · 0 failures** (2 consecutive clean runs); offline
 2,031 pass; baseline/lint/openapi (1,158 paths)/events green; frontend
 typecheck + build green; mobile typecheck + tests green.
+
+---
+
+## 11. Update 2026-10-24 — Global Digital Gift Card Store (buyer + admin)
+
+The WMPC-native gift card is now a **sellable product**: a buyer picks a market,
+a currency-appropriate denomination and a premium finish, pays from the WMPC
+Wallet, and receives the complete digital package. No Apple/Google gift cards,
+no wallet passes — the platform issues and redeems its own stored value.
+
+### 11.1 Catalogue, regions and currency
+
+* `gift_card_products` / `gift_card_denominations` / `gift_card_regions` /
+  `gift_card_fx_policies` (migration `20261024120000_gift_card_store`).
+* 20 regions seeded, each with exactly one issuing currency:
+  NGN NG, USD US, GBP GB, CAD CA, AUD AU, EUR (DE·FR·ES·IT·NL·IE·PT·BE·AT·FI),
+  GHS GH, KES KE, ZAR ZA, AED AE, INR IN.
+* 77 denominations (7 per currency ladder); USD is the specification's
+  `$5 · $10 · $20 · $50 · $100 · $500 · $1,000`, NGN
+  `₦5,000 … ₦1,000,000`, and each other currency its own configured ladder. A
+  currency never borrows another currency's ladder and is never converted at
+  purchase time.
+* Buyer country auto-detection: explicit `?country=` → signed-in profile →
+  request locale → `US` default. Currency follows the region, never the other
+  way round.
+* Cross-currency redemption exists **only** through an explicit, admin-created
+  `gift_card_fx_policies` pair (markup in bps + max rate age). Missing or stale
+  pairs fail closed (`FX_RATE_STALE`).
+* Every purchase stores issuing currency, face value, region, theme and the
+  restriction copy that was shown to the buyer.
+
+### 11.2 Premium finishes
+
+Seven finishes (`giftCardDesign.ts`) with 5-stop metallic gradients, specular
+sweep, bevel edge and foil flag: `PREMIUM_BLACK` ($5), `REAL_SILVER` ($10),
+`REAL_GOLD` ($20), `BLACK_GOLD` ($50), `PLATINUM_SILVER` ($100),
+`SIGNATURE_GOLD` ($500), `BLACK_GOLD_VIP` ($1,000). Tier → finish is stable for
+every currency ladder; golds are warm metal gradients (never flat yellow) and
+silvers are cool metal gradients (never flat gray). Admins may change the
+default finish per denomination and approve alternates.
+
+### 11.3 Artwork
+
+* `giftCardArtwork.service.ts` renders both faces server-side with `sharp`
+  (1200×720 PNG, private storage outside the public upload tree).
+* Front: brand mark, product name, value + currency, masked serial, finish,
+  QR, recipient/message line, "digital gift card" indicator.
+* Back: 13 labelled fields — card name, **masked** code, **masked** PIN, value,
+  currency, issuer, 4-step redemption instructions, expiry (or "No Expiry"),
+  serial, order/receipt number, Code-128 barcode + QR, region restrictions,
+  support & redemption URLs.
+* No artwork ever contains the redeemable code or PIN, and the images are only
+  served to the authenticated owner/admin with `Cache-Control: no-store`.
+
+### 11.4 Delivery and credentials
+
+* Cards are minted **inside the payment transaction** (`payOrderWithWallet` →
+  `issueGiftCardsForPaidOrder`), so an unpaid or failed order can never produce
+  a card. The purchase intent row flips `PENDING_PAYMENT → ISSUED` in the same
+  transaction and links the card.
+* Credentials: CSPRNG code (`WMPC-XXXX-XXXX-XXXX`, ~59.5 bits) + 6-digit PIN,
+  stored as sha256 hash **and** AES-256-GCM envelope; only
+  `POST /cards/:id/reveal` (owner/admin, rate-limited, lifecycle-audited,
+  `no-store`) can return them.
+* Email delivery is best-effort and de-duplicated per card; it never contains
+  the code or PIN — the link routes to the authenticated card page. Account
+  delivery is authoritative.
+* A one-time `claim_token_hash` + `claim_expires_at` powers gift mode: the
+  recipient claims the card into their own account and only then can reveal it.
+
+### 11.5 States, guards and ledger
+
+Displayed states: `PENDING_PAYMENT`, `ACTIVE`, `PARTIALLY_REDEEMED`,
+`FULLY_REDEEMED`, `EXPIRED`, `SUSPENDED`, `CANCELLED` (`REVOKED`),
+`REFUNDED`. Guards: `DENOMINATION_NOT_FOUND`, `DENOMINATION_UNAVAILABLE`,
+`REGION_UNSUPPORTED`, `REGION_PURCHASE_DISABLED`,
+`DENOMINATION_REGION_RESTRICTED`, `CURRENCY_UNSUPPORTED`,
+`GIFT_CARD_WALLET_CURRENCY_MISMATCH`, `GIFT_CARD_REGION_RESTRICTED`,
+`REGION_REDEMPTION_DISABLED`, `GIFT_CARD_OWNERSHIP`, `GIFT_CARD_EMPTY`,
+`GIFT_CARD_INSUFFICIENT_BALANCE`, `GIFT_CARD_BALANCE_RACE`,
+`GIFT_CARD_PIN_REQUIRED/INVALID`, `FX_RATE_STALE`, `IDEMPOTENCY_CONFLICT`.
+
+Redemption is a conditional `UPDATE … WHERE amount - Σredemptions >= $amount`
+inside one transaction plus a ledger credit, so concurrent redemptions cannot
+double-spend; a requested amount above the balance is rejected (never silently
+clamped); replays return the identical response body.
+
+Region enforcement on redemption: the country comes from the request, then the
+account's country on file. When neither is known, a same-currency redemption
+(crediting the holder's own regional wallet) is allowed, and any other
+combination still fails — value can never cross a region/currency boundary
+without an FX policy.
+
+### 11.6 Surfaces
+
+| Surface | Path |
+|---|---|
+| Buyer store | `/gift-cards` (hero, region/currency, denominations, front/back previews, personalise, wallet pay, confirmation package) |
+| My cards | same page — balances, secure reveal, redeem-to-wallet |
+| Secure card view | `/gift-cards/card/[serial]?id=…` |
+| Public verification (QR target) | `/gift-cards/verify/[reference]` |
+| Gift claim | `/gift-cards/claim?token=…` |
+| Admin console | `/dashboard/super-admin/gift-card-store` (denominations, finishes, regions, FX policy, orders, card search, suspend/cancel/audited reveal) |
+
+### 11.7 API
+
+`/api/v1/gift-cards/store` — public: `GET /catalogue`, `/themes`,
+`/designs/:id/front.png|back.png`, `/verify/:reference`, `POST /verify`,
+`POST /webhooks/payment`. Buyer (auth): `POST /quote`, `/purchase`
+(`Idempotency-Key`), `GET /mine`, `/cards/:id`, `/cards/:id/{front,back,qr,barcode}.png`,
+`POST /cards/:id/reveal`, `/cards/:id/redeem-to-wallet`, `POST /claim`,
+`GET /orders/:orderId`, `/orders/:orderId/receipt`. Admin
+(`ADMIN|SUPER_ADMIN`): `GET /admin/catalogue`, `/admin/orders`, `/admin/cards`,
+`/admin/cards/:id`; `POST /admin/catalogue/seed`, `/admin/denominations`,
+`PATCH /admin/denominations/:id`, `/admin/regions`, `/admin/fx-policies`,
+`/admin/cards/:id/{suspend,unsuspend,cancel,reveal}`.
+
+### 11.8 Verification (2026-10-24)
+
+* `tests/giftCardStoreAcceptance.test.ts` — 25/25 (denominations, finishes,
+  gradients, front/back parity, 13 back fields, formatting, restrictions,
+  CSPRNG/masking/hashing, QR reference).
+* `scripts/gift-card-store-e2e.mjs` — **31/31 checks** against the live stack
+  (login → verified top-up → catalogue → cross-currency guard → quote →
+  purchase → idempotent replay → my cards → authenticated artwork → reveal →
+  partial redemption → duplicate replay → over-redeem guard → remainder →
+  empty-card guard → balance → receipt → public verification → QR payload →
+  ownership isolation).
+* Backend `npm run typecheck` clean; `tests/giftCard*` 88 passed; frontend
+  `typecheck` + `next lint` + `routes:check` + `ui:check` + `tokens:check` clean.
+
+### 11.9 Known residuals
+
+* `gift_cards.code` still carries the plaintext code for legacy by-code lookups
+  (`giftCardCheckout`, merchant API). The store also stores `code_hash` and
+  `code_encrypted`; migrating the legacy readers to hash-only lookup is the
+  next hardening step.
+* SMTP is not configured in local/dev, so the delivery **email** logs
+  `send failed`; in-account delivery, downloads and the reveal flow are
+  unaffected (and no credential is ever in an email body).
