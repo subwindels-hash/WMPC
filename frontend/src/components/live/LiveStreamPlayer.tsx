@@ -10,6 +10,7 @@ import ApplauseButton from '@/components/applause/ApplauseButton';
 import api from '@/lib/api';
 import { getViewerSocket } from '@/lib/socket';
 import Link from 'next/link';
+import SmartImage from '@/components/ui/SmartImage';
 
 export default function LiveStreamPlayer() {
   const dispatch = useDispatch();
@@ -385,8 +386,7 @@ export default function LiveStreamPlayer() {
                   <Link key={entry.id} href={`/products/${product.id}`} className="border rounded-xl p-3 hover:shadow-md transition-shadow bg-gray-50">
                     <div className="h-20 bg-gray-200 rounded-lg mb-2 overflow-hidden">
                       {image && (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={image} alt={product.name} className="w-full h-full object-cover" />
+                        <SmartImage src={image} alt={product.name} className="w-full h-full object-cover" />
                       )}
                     </div>
                     <div className="text-xs font-medium line-clamp-2">{product.name}</div>

@@ -9,6 +9,7 @@ import { articleSchema, breadcrumbSchema, buildMetadata, SITE_URL } from '@/lib/
 import { articleSummary, firstBodyImage, parseArticleBody } from '@/lib/blog/articleContent';
 import { serverApiUrl } from '@/lib/serverApi';
 import type { BlogPostFull } from '@/lib/blog/types';
+import SmartImage from '@/components/ui/SmartImage';
 
 /**
  * Public article page — one URL per published article (`/blog/<slug>`).
@@ -132,8 +133,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
             <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-y border-slate-200 py-3">
               <div className="flex items-center gap-2.5">
                 {post.author?.avatar_url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={post.author.avatar_url} alt="" className="h-9 w-9 rounded-full object-cover" />
+                  <SmartImage src={post.author.avatar_url} alt="" wrapperClassName="relative block h-9 w-9 overflow-hidden rounded-full" className="object-cover" />
                 ) : (
                   <span aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-full bg-primary-100 text-xs font-black text-primary-800">{initials(author)}</span>
                 )}
@@ -153,7 +153,8 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
 
             {heroImage && (
               <figure className="mt-6">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {/* Hero keeps its natural aspect ratio at full width. */}
+                {/* eslint-disable-next-line @next/next/no-img-element -- intrinsic hero image */}
                 <img src={heroImage} alt="" className="w-full rounded-2xl border border-slate-200 object-cover" />
               </figure>
             )}

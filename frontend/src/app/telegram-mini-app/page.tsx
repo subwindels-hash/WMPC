@@ -14,6 +14,7 @@ import Link from 'next/link';
 import { useDispatch } from 'react-redux';
 import api from '@/lib/api';
 import { addToCart as addItemToCart } from '@/store/cartSlice';
+import SmartImage from '@/components/ui/SmartImage';
 
 declare global {
   interface Window {
@@ -275,8 +276,7 @@ export default function TelegramMiniAppPage() {
                   <div key={p.id} className="flex gap-3 p-3 rounded-lg border bg-white">
                     <div className="w-16 h-16 rounded bg-gray-100 overflow-hidden shrink-0">
                       {img ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={img} alt="" className="w-full h-full object-cover" />
+                        <SmartImage src={img} alt="" className="w-full h-full object-cover" />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center text-gray-300 text-xs">N/A</div>
                       )}

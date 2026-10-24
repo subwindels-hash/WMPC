@@ -9,6 +9,7 @@ import type { HomeLiveStream } from '@/components/marketplace-home/types';
 import { LiveStreamCard } from '@/components/enterprise-home/DiscoverySections';
 import { formatNaira } from '@/lib/constants';
 import type { CommerceStory } from './types';
+import SmartImage from '@/components/ui/SmartImage';
 
 const TABS = ['Live Now', 'Starting Soon', 'Popular', 'Following'] as const;
 type Tab = (typeof TABS)[number];
@@ -97,13 +98,13 @@ function StoryViewer({ stories, startIndex, onClose }: { stories: CommerceStory[
   return (
     <div className="fixed inset-0 z-[96] flex items-center justify-center bg-slate-950/95" role="dialog" aria-modal="true" aria-label={`Story from ${story.vendorName}`}>
       <div className="relative h-[92vh] w-full max-w-md overflow-hidden rounded-2xl bg-slate-900 shadow-2xl">
-        <img src={story.image} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        <SmartImage src={story.image} alt="" className="absolute inset-0 h-full w-full object-cover" bare />
         <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-black/70" />
         <div className="absolute inset-x-0 top-0 z-10 flex gap-1 p-2">
           {stories.map((item, i) => <span key={item.id} className="h-0.5 flex-1 overflow-hidden rounded-full bg-white/30"><span className={`block h-full bg-white transition-all ${i === index ? 'duration-75' : ''}`} style={{ width: i < index ? '100%' : i === index ? `${progress}%` : '0%' }} /></span>)}
         </div>
         <div className="absolute left-3 top-5 z-10 flex items-center gap-2.5">
-          <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-primary-600 to-primary-500 text-xs font-black text-white ring-2 ring-white">{story.avatar ? <img src={story.avatar} alt="" className="h-full w-full object-cover" /> : story.initials}</span>
+          <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-primary-600 to-primary-500 text-xs font-black text-white ring-2 ring-white">{story.avatar ? <SmartImage src={story.avatar} alt="" className="h-full w-full object-cover" /> : story.initials}</span>
           <span>
             <strong className="block text-xs font-bold text-white">{story.vendorName}</strong>
             {story.live && <span className="flex items-center gap-1 text-[9px] font-bold text-rose-300"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-rose-500" />LIVE NOW</span>}
@@ -149,7 +150,7 @@ export function VendorStories({ stories, loading }: { stories: CommerceStory[]; 
             <button key={story.id} onClick={() => setViewerIndex(index)} className="group shrink-0 snap-start text-center" aria-label={`Open story from ${story.vendorName}`}>
               <span className={`block rounded-full p-0.5 transition group-hover:scale-105 ${story.live ? 'bg-gradient-to-tr from-rose-500 via-primary-500 to-primary-600' : 'bg-gradient-to-tr from-primary-400 to-primary-500'}`}>
                 <span className="block h-16 w-16 overflow-hidden rounded-full ring-[3px] ring-white">
-                  <img src={story.image} alt="" loading="lazy" className="h-full w-full object-cover" />
+                  <SmartImage src={story.image} alt="" className="h-full w-full object-cover" loading="lazy" />
                 </span>
               </span>
               <span className="mt-1.5 block max-w-20 truncate text-[9px] font-semibold text-slate-700">{story.vendorName}</span>

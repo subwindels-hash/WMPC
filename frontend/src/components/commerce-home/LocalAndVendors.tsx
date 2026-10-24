@@ -6,6 +6,7 @@ import type { CommerceStore } from './types';
 import { PopularStores } from '@/components/enterprise-home/DiscoverySections';
 import { FeaturedVendors } from '@/components/enterprise-home/CommunitySections';
 import type { EnterpriseBanner, EnterpriseStore } from '@/components/enterprise-home/types';
+import SmartImage from '@/components/ui/SmartImage';
 
 export function ShopLocal({ stores, locationLabel, loading }: { stores: CommerceStore[]; locationLabel: string; loading: boolean }) {
   const sorted = [...stores].sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity));
@@ -27,7 +28,7 @@ export function ShopLocal({ stores, locationLabel, loading }: { stores: Commerce
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {sorted.slice(0, 6).map(store => (
             <div key={store.id} className="flex items-center gap-3 rounded-xl bg-white/10 p-3 ring-1 ring-white/15 backdrop-blur transition hover:bg-white/15">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-900 text-[11px] font-black text-white ring-2 ring-white/30">{store.logo ? <img src={store.logo} alt="" className="h-full w-full object-cover" /> : store.initials}</span>
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-900 text-[11px] font-black text-white ring-2 ring-white/30">{store.logo ? <SmartImage src={store.logo} alt="" className="h-full w-full object-cover" /> : store.initials}</span>
               <span className="min-w-0 flex-1">
                 <strong className="block truncate text-xs text-white">{store.name}{store.verified && <span className="ml-1 text-emerald-300">✓</span>}</strong>
                 <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[9px] text-emerald-100">

@@ -315,6 +315,10 @@ export default function GiftCardWalletRedemptionPanel() {
             <h3 className="text-lg font-semibold">Scan at checkout (Code128)</h3>
             {/* The barcode encodes the public serial — never the secret. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
+            {/* Intrinsic-size barcode from a dynamic PNG endpoint: raw img
+                (next/image fill needs a sized parent; QR/barcode must keep
+                exact rendered dimensions for scanner reliability). */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={`${(process.env.NEXT_PUBLIC_API_URL ?? '').replace(/\/api\/v1$/, '')}/api/v1/gift-cards/cards/${barcodeOpen.id}/barcode.png`} alt="WMPC Gift Card barcode" className="mx-auto mt-3 h-20" />
             <p className="mt-2 font-mono text-xs text-gray-400">{barcodeOpen.code}</p>
             <button onClick={() => setBarcodeOpen(null)} className="mt-4 rounded bg-black px-4 py-2 text-sm text-white">Close</button>
@@ -370,6 +374,7 @@ export default function GiftCardWalletRedemptionPanel() {
           <div className="w-full max-w-sm rounded-lg bg-white p-6 text-center shadow-xl dark:bg-gray-900">
             <h3 className="text-lg font-semibold">Scan with the WMPC app</h3>
             {/* The QR encodes a secure reference, never the redemption secret. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={`${(process.env.NEXT_PUBLIC_API_URL ?? '').replace(/\/api\/v1$/, '')}/api/v1/gift-cards/cards/${qrOpen.id}/qr.png`} alt="WMPC Gift Card QR" className="mx-auto mt-3 h-56 w-56" />
             <p className="mt-2 font-mono text-xs text-gray-400">{qrOpen.code}</p>

@@ -7,6 +7,7 @@ import { formatNaira } from '@/lib/constants';
 import type { Product } from '@/types/product.types';
 import type { EnterpriseService } from '@/components/enterprise-home/types';
 import { productImage, productPrice } from '@/components/enterprise-home/ProductRails';
+import SmartImage from '@/components/ui/SmartImage';
 
 export function CommerceServices({ services, loading }: { services: EnterpriseService[]; loading: boolean }) {
   return (
@@ -102,7 +103,7 @@ export function CommerceAgriculture({ products, loading }: { products: Product[]
         <div className="mt-3 flex snap-x gap-3 overflow-x-auto border-t border-slate-100 pt-3">
           {agri.map(product => (
             <Link key={product.id} href={product.id > 0 ? `/products/${product.id}` : '/animal-livestock'} className="flex min-w-[240px] shrink-0 items-center gap-3 rounded-xl bg-emerald-50/50 p-2.5 transition hover:bg-emerald-50">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white">{productImage(product) ? <img src={productImage(product)} alt="" loading="lazy" className="h-full w-full object-cover" /> : '🌾'}</span>
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white">{productImage(product) ? <SmartImage src={productImage(product)!} alt="" className="h-full w-full object-cover" loading="lazy" /> : '🌾'}</span>
               <span className="min-w-0 flex-1">
                 <strong className="block truncate text-[10px] text-slate-900">{product.name}</strong>
                 <span className="text-[10px] font-extrabold text-emerald-700">{formatNaira(productPrice(product))}</span>

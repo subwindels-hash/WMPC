@@ -15,6 +15,7 @@ import { parseNaturalLanguage } from '@/components/enterprise-home/EnterpriseHea
 import type { HomeCategory } from '@/components/marketplace-home/types';
 import { DEMO_NOTIFICATIONS } from './demoData';
 import { BrandLockup } from '@/components/brand/BrandLogo';
+import SmartImage from '@/components/ui/SmartImage';
 
 /* ------------------------------------------------------------------ */
 /* §4 — WMPC brand                                                     */
@@ -248,8 +249,7 @@ export function ImageSearchDialog({ onClose }: { onClose: () => void }) {
           className={`mt-4 flex min-h-40 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed px-4 py-6 text-center transition ${dragging ? 'border-[#c1121f] bg-red-50' : 'border-slate-300 bg-slate-50'}`}
         >
           {preview ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={preview} alt="Selected preview" className="h-24 w-24 rounded-xl object-cover shadow" />
+            <SmartImage src={preview} alt="Selected preview" wrapperClassName="relative block h-24 w-24 overflow-hidden rounded-xl shadow" className="object-cover" />
           ) : (
             <span className="text-3xl" aria-hidden="true">📷</span>
           )}

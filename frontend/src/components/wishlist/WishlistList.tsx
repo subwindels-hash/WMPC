@@ -8,6 +8,7 @@ import Link from 'next/link';
 import Button from '@/components/ui/Button';
 import ProductActions from '@/components/products/ProductActions';
 import { formatNaira } from '@/lib/constants';
+import SmartImage from '@/components/ui/SmartImage';
 
 export default function WishlistList() {
   const dispatch = useDispatch();
@@ -39,8 +40,7 @@ export default function WishlistList() {
             <Link href={`/products/${product.id}`}>
               <div className="aspect-square bg-gray-100">
                 {image ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={image} alt={product.name} className="w-full h-full object-cover" />
+                  <SmartImage src={image} alt={product.name} className="w-full h-full object-cover" />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center text-4xl">🛍️</div>
                 )}

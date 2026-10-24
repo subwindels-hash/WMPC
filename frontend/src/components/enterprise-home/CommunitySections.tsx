@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
 import type { EnterpriseBanner, EnterpriseCreator, EnterpriseService } from './types';
+import SmartImage from '@/components/ui/SmartImage';
 
 export function ServicesSection({ services, loading }: { services: EnterpriseService[]; loading: boolean }) {
   return (
@@ -52,7 +53,7 @@ export function CreatorSection({ creators, loading }: { creators: EnterpriseCrea
         <div className="flex snap-x gap-3 overflow-x-auto pb-1">
           {creators.map(creator => (
             <div key={creator.id} className="min-w-[200px] snap-start rounded-2xl border border-slate-200 bg-gradient-to-b from-white to-[#E5E7EB]/80 p-4 text-center transition hover:-translate-y-0.5 hover:shadow-lg">
-              <span className="mx-auto flex h-16 w-16 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-primary-600 to-primary-500 text-lg font-black text-white ring-4 ring-white shadow-lg">{creator.avatar ? <img src={creator.avatar} alt="" className="h-full w-full object-cover" /> : creator.initials}</span>
+              <span className="mx-auto flex h-16 w-16 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-primary-600 to-primary-500 text-lg font-black text-white ring-4 ring-white shadow-lg">{creator.avatar ? <SmartImage src={creator.avatar} alt="" className="h-full w-full object-cover" /> : creator.initials}</span>
               <h3 className="mt-2 truncate text-xs font-extrabold text-slate-900">{creator.name}{creator.verified && <span className="ml-1 text-emerald-600" title="Verified creator">✓</span>}</h3>
               <p className="truncate text-[9px] text-slate-400">@{creator.handle}</p>
               <p className="mt-1 line-clamp-2 min-h-7 text-[9px] leading-3.5 text-slate-500">{creator.bio || 'WMPC creator'}</p>

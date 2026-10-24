@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
 import { SAMPLE_FOOD_VENDORS } from '@/components/food/demoFoodVendors';
 import { formatNaira } from '@/lib/constants';
+import SmartImage from '@/components/ui/SmartImage';
 
 /**
  * Page for a built-in sample kitchen (negative ids). Live kitchens use /stores/:id;
@@ -58,8 +59,7 @@ export default function SampleFoodVendorPage() {
             <li key={dish.productId} className="flex gap-3 rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
               <div className="h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-gray-100">
                 {dish.image ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={dish.image} alt={dish.name} className="h-full w-full object-cover" />
+                  <SmartImage src={dish.image} alt={dish.name} className="h-full w-full object-cover" />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center text-2xl" aria-hidden="true">🍲</div>
                 )}

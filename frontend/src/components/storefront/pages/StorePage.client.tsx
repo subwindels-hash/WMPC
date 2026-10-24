@@ -13,6 +13,7 @@ import { formatNaira } from '@/lib/constants';
 import type { Homepage, HomepageTemplate } from '@/types/store.types';
 import type { Product } from '@/types/product.types';
 import { useRealtimeRevision } from '@/hooks/useRealtimeRevision';
+import SmartImage from '@/components/ui/SmartImage';
 
 function Storefront() {
   const router = useRouter();
@@ -69,8 +70,7 @@ function Storefront() {
         <div className="flex gap-3 overflow-x-auto pb-1">
           {banners.map((b, i) => (
             <a key={i} href={b.target_url} target="_blank" rel="noopener noreferrer" className="relative flex-shrink-0 overflow-hidden rounded-xl">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={b.image_url} alt={b.title} className="h-28 w-full max-w-xl object-cover" />
+              <SmartImage src={b.image_url} alt={b.title} wrapperClassName="relative block h-28 w-full max-w-xl overflow-hidden" className="object-cover" />
               <span className="absolute bottom-1 left-2 text-xs font-semibold text-white drop-shadow">{b.title}</span>
             </a>
           ))}

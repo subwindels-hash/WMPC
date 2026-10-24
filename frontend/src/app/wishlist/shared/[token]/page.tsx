@@ -6,6 +6,7 @@ import { useParams } from 'next/navigation';
 import api from '@/lib/api';
 import { formatNaira } from '@/lib/constants';
 import ProductActions from '@/components/products/ProductActions';
+import SmartImage from '@/components/ui/SmartImage';
 
 /**
  * Public shared wishlist (§47). Readable by anyone holding the unguessable
@@ -100,8 +101,7 @@ export default function SharedWishlistPage() {
                 <Link href={`/products/${item.product.id}`} className="block">
                   <div className="aspect-square bg-gray-50">
                     {image ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={image} alt="" loading="lazy" className="h-full w-full object-cover" />
+                      <SmartImage src={image} alt="" className="h-full w-full object-cover" loading="lazy" />
                     ) : (
                       <div className="flex h-full items-center justify-center text-4xl" aria-hidden="true">🎁</div>
                     )}

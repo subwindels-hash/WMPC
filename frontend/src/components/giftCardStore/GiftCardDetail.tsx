@@ -67,7 +67,8 @@ function AuthedImage({ src, alt, className }: { src: string; alt: string; classN
   }, [src]);
   if (failed) return <div className={`grid place-items-center rounded-xl border border-dashed border-slate-300 bg-slate-50 text-[11px] text-slate-500 ${className ?? ''}`}>Artwork unavailable</div>;
   if (!url) return <div className={`animate-pulse rounded-xl bg-slate-200/70 ${className ?? ''}`} />;
-  // eslint-disable-next-line @next/next/no-img-element
+  // Fetched blob artwork with caller-provided intrinsic sizing: raw img.
+  // eslint-disable-next-line @next/next/no-img-element -- blob-backed intrinsic artwork
   return <img src={url} alt={alt} className={className} />;
 }
 

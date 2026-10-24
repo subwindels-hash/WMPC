@@ -117,6 +117,8 @@ function AuthedImage({ src, alt, className }: { src: string; alt: string; classN
   }, [src]);
   if (failed) return <div className={`grid place-items-center rounded-xl border border-dashed border-slate-300 bg-slate-50 text-[11px] text-slate-500 ${className ?? ''}`}>Artwork unavailable</div>;
   if (!url) return <div className={`animate-pulse rounded-xl bg-slate-200/70 ${className ?? ''}`} />;
+  // Intrinsic sizing (w-full / fixed h-w squares) and possible blob: URLs:
+  // a raw img is the correct treatment here.
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={url} alt={alt} className={className} />;
 }
@@ -454,6 +456,8 @@ export default function GiftCardStore() {
             </div>
             <div className="mt-3 overflow-hidden rounded-xl bg-slate-100">
               {/* public preview endpoint — no credentials, cacheable */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {/* Dynamic card artwork endpoint with intrinsic width: raw img. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={`${API}/gift-cards/store/designs/${selected.id}/${maximise}.png`} alt={`${selected.formatted_value} gift card ${maximise} artwork`} className="w-full" />
             </div>

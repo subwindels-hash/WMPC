@@ -14,7 +14,7 @@ All figures are measured from production builds (`next build`) and real HTTP che
 | Same reference endpoint requested multiple times on one page load | `/storefront/homepage` called independently by `SiteChrome`, `HomepageRenderer` and the active template hook — **3 identical requests on home**; `/products/categories` called from 16 sites |
 | B2B header/nav (~350 lines) bundled into the global chrome although the default theme never shows it | static imports in `SiteChrome`, loaded on every public page |
 | Autocomplete had a stale-response race and no request cancellation | `fetchAutocomplete` had no request-id guard and passed no `AbortSignal` (the reviews thunk right below it already did) |
-| 80 raw `<img>` tags bypassing the image optimizer | grep census; the configured AVIF/WebP pipeline (`next.config.mjs`) only applies to `next/image` |
+| 80 raw `<img>` tags bypassing the image optimizer | grep census; the configured AVIF/WebP pipeline (`next.config.mjs`) only applies to `next/image` — **after this pass: 55 `SmartImage` (next/image) usages in 40 files, 18 deliberately-retained raw `<img>` in 16 files** |
 | Fonts | No web-font loading at all — system Tailwind `font-sans` stack, so zero font-related layout shift or download cost; nothing to fix |
 | Service worker | Already correct: v3 cache stores static assets only, API responses explicitly never cached |
 | hls.js / recharts | Already correctly split: hls.js uses dynamic `import()` inside the player; recharts appears only on dashboard routes, isolated per route |
@@ -44,26 +44,38 @@ New `src/components/b2b-home/B2BChrome.lazy.tsx` dynamically imports `B2BHeader`
 ### 2.4 Autocomplete correctness + cancellation
 `fetchAutocomplete` now passes the RTK `AbortSignal` to axios (superseded keystrokes cancel the in-flight request) and the slice keeps the newest `requestId`, ignoring late older responses and resetting `loading` on rejection. Proven by `tests/store/autocompleteRace.test.ts`: a slow "wire" response can no longer overwrite fresher "wireless" suggestions.
 
-### 2.5 Image optimization on high-traffic discovery surfaces
-Converted seven raw `<img>` instances to `next/image` inside already-dimensioned containers (so no CLS): search result cards and vendor logos (`UnifiedSearchResults`), live-stream thumbnails and vendor logos (`MarketplaceHero`), promo art and vendor rail (`PromotionsAndVendors`), category tiles (`ProductCategoriesShowcase`, preserving its existing load skeleton and error fallback). These now negotiate AVIF/WebP, are resized to their display size via `sizes`, and share the 24 h optimizer cache. Verified live: `/_next/image?...` returns optimized bytes (HTTP 200, `image/png`). The other ~73 raw tags are on low-traffic/admin/chat surfaces with fixed-size boxes; they are catalogued for follow-up rather than mass-converted under time pressure.
+### 2.5 Platform-wide image optimization rollout
+**New `src/components/ui/SmartImage.tsx`** — a single wrapper around `next/image` that:
+- routes remote `http(s)` images through the Next optimizer (negotiated AVIF/WebP, display-size resizing via `sizes`, 24 h optimizer cache) while passing `blob:`/`data:` URIs straight to a raw `<img>` so object URLs and previews never hit the optimizer;
+- defaults to `fill` mode inside a relative wrapper (`relative block h-full w-full overflow-hidden`); `bare` mode renders without the wrapper for already-positioned parents; `width`/`height` mode renders an intrinsic image with `fill={false}` and no wrapper, so max-height/intrinsic layouts keep working;
+- accepts `wrapperClassName` to move fixed box sizes (`h-32`, `h-12 w-12`, rounded corners, shadows) onto the wrapper — required because a fill-mode image is `position:absolute` and height classes on the image itself cannot size an auto-height parent (this was audited site-by-site to prevent zero-height images / CLS);
+- keeps `loading`/`decoding`/`priority`/`onLoad`/`onError` passthrough, including a local-URI raw fallback with the same error handler.
+
+A one-shot codemod (`scripts/codemod-smart-image.mjs`) plus manual fixes converted the discovery, storefront, blog, services, affiliate, vendor, wishlist, cart, food, events, live-stream, chat and admin surfaces — **55 usages in 40 files**. Each converted site was individually checked for sized parents (fill) or switched to `wrapperClassName`/reverted (intrinsic).
+
+**18 raw `<img>` deliberately retained**, each with a documented `eslint-disable -- reason` (enforced by the a11y tripwire test): 2FA and ticket-scan QR codes (intrinsic canvas-fed images), blob/data evidence and gift-card artwork uploads, CMS/rich-body media with unknown intrinsic dimensions, design previews, and two `AuthedImage`/chat contexts where optimizer auth headers can't be supplied. These cannot safely use the optimizer or fixed `sizes`.
+
+**Verification:** 6 new unit tests in `tests/components/SmartImage.test.tsx` (optimizer routing, `sizes` passthrough, blob/data fallback, bare and intrinsic modes) — all pass. `npm run build` compiles all 251 routes; production smoke on `next start` shows `/_next/image?...` returning optimized bytes (HTTP 200, `image/png`, 29 kB from a local asset) and all key routes 200 with zero server errors.
 
 ## 3. Verification gates
 
 - `npm run typecheck` — **clean**.
 - `npm run lint` — **0 errors**; 2 warnings, both pre-existing in untouched files.
 - `npm run build` — **compiles successfully**, all 251 routes generated.
-- `npm test` — **1,107 passing**, 10 new tests (7 cache + 3 autocomplete). The only 2 failures (`PublicMarketingPrivacy` gift-card case, `navigation` orphan-route census) are **pre-existing on the untouched branch**, verified by stashing all changes and re-running. Two tests that pinned old implementation details were updated to assert the same behavior against the new optimizer/dedup internals.
+- `npm test` — **1,113 passing**, 16 new tests (7 cache + 3 autocomplete + 6 SmartImage). The only 2 failures (`PublicMarketingPrivacy` gift-card case, `navigation` orphan-route census) are **pre-existing on the untouched branch**, verified by stashing all changes and re-running. Two tests that pinned old implementation details were updated to assert the same behavior against the new optimizer/dedup internals.
 - Production smoke (`next start` :3000 against backend :5000): home SSR 200 (11 ms), search page 200, product detail SSR 200, API proxy 200 (categories 102 ms), image optimizer 200, **zero server errors**.
 
 ## 4. Files changed
 
-**New:** `src/lib/publicDataCache.ts`, `src/components/b2b-home/B2BChrome.lazy.tsx`, `tests/lib/publicDataCache.test.ts`, `tests/store/autocompleteRace.test.ts`.
+**New:** `src/lib/publicDataCache.ts`, `src/components/b2b-home/B2BChrome.lazy.tsx`, `src/components/ui/SmartImage.tsx`, `scripts/codemod-smart-image.mjs`, `tests/lib/publicDataCache.test.ts`, `tests/store/autocompleteRace.test.ts`, `tests/components/SmartImage.test.tsx`.
 
-**Modified:** `src/components/homepage-renderer/HomepageRenderer.tsx` (+ `ClassicHomepage.tsx`), `src/components/layout/SiteChrome.tsx`, the six homepage data hooks (`useMarketplaceHome`, `useEnterpriseHome`, `useCommerceHome`, `useSourcingHome`, `useB2BHome`, `useChristmasHome`), `src/store/session3Slices.ts`, `src/components/search/UnifiedSearchResults.tsx`, `src/components/marketplace-home/{MarketplaceHero,PromotionsAndVendors,ProductCategoriesShowcase}.tsx`, `src/components/marketplace/pages/CategoriesPage.client.tsx`, `src/components/storefront/pages/StorePage.client.tsx`, and the two updated tests.
+**Modified (phase 1 — data/render):** `src/components/homepage-renderer/HomepageRenderer.tsx` (+ `ClassicHomepage.tsx`), `src/components/layout/SiteChrome.tsx`, the six homepage data hooks (`useMarketplaceHome`, `useEnterpriseHome`, `useCommerceHome`, `useSourcingHome`, `useB2BHome`, `useChristmasHome`), `src/store/session3Slices.ts`, `src/components/search/UnifiedSearchResults.tsx`, `src/components/marketplace-home/{MarketplaceHero,PromotionsAndVendors,ProductCategoriesShowcase}.tsx`, `src/components/marketplace/pages/CategoriesPage.client.tsx`, `src/components/storefront/pages/StorePage.client.tsx`, and the two updated tests.
+
+**Modified (phase 2 — image rollout):** 40 component/route files across discovery, storefront, blog, services, affiliate, vendor, wishlist, cart, food, events, live, chat and admin now render via `SmartImage`; 16 files retain documented raw `<img>` (QR, blob/data, intrinsic CMS, auth-header cases).
 
 ## 5. Honest caveats / not yet covered
 
 - No browser binary is installable in this sandbox (Playwright CDN host not allowlisted), so field-style LCP/INP/CLS and rendered request counts could not be captured; evidence is production-build bundle metrics, jsdom unit tests of the dedup/race mechanisms, and HTTP smoke tests. A Lighthouse/WebPageTest run against a staging deployment is still required to sign off the LCP ≤ 2.5 s / INP ≤ 200 ms / CLS ≤ 0.1 targets.
-- ~73 low-traffic raw `<img>` tags remain; conversion is mechanical but deliberately not mass-applied without visual regression tooling.
+- 18 raw `<img>` tags remain by design (QR codes, blob/data uploads, intrinsic CMS media, auth-header images); each carries a documented reason. Remote CDN optimizer output could not be smoke-tested in the sandbox because external CDN hosts are network-allowlisted out — the optimizer itself is verified with local assets, and production reaches the CDN normally.
 - The mobile React Native app pass is still outstanding (cold/warm start, low-end rendering, memory leaks, throttled-network tests).
 - No production deployment performed.
