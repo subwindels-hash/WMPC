@@ -8407,6 +8407,11 @@ export class WmpcOperations {
     return this.client.request('/api/v1/storefront/recommendations/personalized', { method: 'GET' });
   }
 
+  /** GET /api/v1/storefront/top-selling · operationId: storefront_getTopSellingProducts · public endpoint (no bearer token required) */
+  async storefront_getTopSellingProducts(): Promise<unknown> {
+    return this.client.request('/api/v1/storefront/top-selling', { method: 'GET' });
+  }
+
   /** POST /api/v1/stream-products/{productId}/playback · operationId: stream_track · requires bearer JWT (tenant scoping server-side via RLS) */
   async stream_track(productId: string, body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/stream-products/{productId}/playback', { method: 'POST', pathParams: { productId }, body });

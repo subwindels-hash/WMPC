@@ -10087,6 +10087,12 @@ final class WmpcOperations
         return $this->client->request('GET', '/api/v1/storefront/recommendations/personalized');
     }
 
+    /** GET /api/v1/storefront/top-selling · operationId: storefront_getTopSellingProducts · public endpoint (no bearer token required) */
+    public function storefront_getTopSellingProducts(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/storefront/top-selling');
+    }
+
     /** POST /api/v1/stream-products/{productId}/playback · operationId: stream_track · requires bearer JWT (tenant scoping server-side via RLS) */
     public function stream_track(string $productId, array $body): mixed
     {

@@ -757,3 +757,77 @@ export async function getRecentlyViewed(userId: number, limit = 10) {
     .filter((p): p is NonNullable<typeof p> => Boolean(p));
   });
 }
+
+/**
+ * Top Selling Products — homepage section + `/products/top-selling` page.
+ *
+ * Ranking is derived from REAL sales: OrderItem rows aggregated per product
+ * across orders in the paid/fulfilled lifecycle (same status set the revenue
+ * analytics use — PAID, PROCESSING, SHIPPED, OUT_FOR_DELIVERY, DELIVERED,
+ * COMPLETED). Draft/pending carts, cancelled and refunded orders never count.
+ * This is the source of truth for best sellers: `products.sales_count` exists
+ * but is never incremented by any code path, so ranking on it would return
+ * zeros. Ties break on product_id for deterministic pagination.
+ *
+ * Same cross-tenant catalog posture as the public feed: explicit
+ * catalogPlatformContext() (platform GUC) + ACTIVE products only — delisted
+ * products drop out of the ranking and the remaining items re-number so ranks
+ * are always contiguous.
+ *
+ * Memoized for 60s: the homepage section and the Show-all page hit this on
+ * every load, the groupBy aggregation is the heaviest storefront query, and a
+ * one-minute freshness lag is invisible to shoppers (matching the feed's
+ * shuffle-cache convention).
+ */
+const TOP_SELLING_CACHE_TTL_MS = 60_000;
+const TOP_SELLING_MAX_RANKED = 200;
+let topSellingCache: { at: number; items: Array<Record<string, unknown>> } | null = null;
+
+export interface TopSellingProductsParams {
+  limit?: number;
+  offset?: number;
+}
+
+/** Paginated slice of the ranked top-selling items (rank order preserved). */
+export async function getTopSellingProducts(params: TopSellingProductsParams = {}) {
+  const limit = Math.min(48, Math.max(1, Math.trunc(params.limit ?? 10)));
+  const offset = Math.max(0, Math.trunc(params.offset ?? 0));
+  if (!topSellingCache || Date.now() - topSellingCache.at > TOP_SELLING_CACHE_TTL_MS) {
+    const items = await withTenantContext(catalogPlatformContext(), async (dbtx) => {
+      const grouped = await dbtx.orderItem.groupBy({
+        by: ['product_id'],
+        where: { order: { status: { in: ['PAID', 'PROCESSING', 'SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED', 'COMPLETED'] } } },
+        _sum: { quantity: true },
+        orderBy: [{ _sum: { quantity: 'desc' } }, { product_id: 'asc' }],
+        take: TOP_SELLING_MAX_RANKED,
+      });
+      if (grouped.length === 0) return [];
+      const unitsByProductId = new Map(grouped.map((g) => [g.product_id, g._sum.quantity ?? 0]));
+      const products = await dbtx.product.findMany({
+        where: { id: { in: Array.from(unitsByProductId.keys()) }, status: 'ACTIVE' },
+        include: {
+          category: { select: { id: true, name: true, slug: true } },
+          vendor: { select: { id: true, vendor_profile: { select: { business_name: true } } } },
+        },
+      });
+      const productById = new Map(products.map((p) => [p.id, p]));
+      const ranked: Array<Record<string, unknown>> = [];
+      for (const g of grouped) {
+        const product = productById.get(g.product_id);
+        if (!product) continue; // delisted/inactive: drop out, ranks stay contiguous
+        ranked.push({ ...product, units_sold: unitsByProductId.get(g.product_id) ?? 0, rank: ranked.length + 1 });
+      }
+      return ranked;
+    });
+    topSellingCache = { at: Date.now(), items };
+  }
+  return {
+    items: topSellingCache.items.slice(offset, offset + limit),
+    total: topSellingCache.items.length,
+  };
+}
+
+/** Test/ops hook — drop the memoized ranking so the next read re-aggregates. */
+export function invalidateTopSellingCache(): void {
+  topSellingCache = null;
+}

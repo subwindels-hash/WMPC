@@ -6738,6 +6738,10 @@ public sealed class WmpcOperations
     public Task<object?> StorefrontGetPersonalized() =>
         _client.Request("GET", "/api/v1/storefront/recommendations/personalized");
 
+    /// <summary>GET /api/v1/storefront/top-selling · operationId: storefront_getTopSellingProducts · public endpoint (no bearer token required)</summary>
+    public Task<object?> StorefrontGetTopSellingProducts() =>
+        _client.Request("GET", "/api/v1/storefront/top-selling");
+
     /// <summary>POST /api/v1/stream-products/{productId}/playback · operationId: stream_track · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> StreamTrack(string productId, object? body) =>
         _client.Request("POST", "/api/v1/stream-products/{productId}/playback", new Dictionary<string, object?> { ["productId"] = productId }, body: body);

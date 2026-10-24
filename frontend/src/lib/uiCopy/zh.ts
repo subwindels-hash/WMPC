@@ -203,6 +203,7 @@ Proudly powered by\t由以下公司自豪提供支持
 💰 Wallet, orders & refunds in your dashboard\t💰 钱包、订单和退款均可在控制台查看
 WMPC is a global professional e-commerce marketplace connecting vendors, creators and service providers with buyers. Compare published products, review supplier information and discuss your sourcing needs.\tWMPC 是一个全球专业电子商务商城，将商家、创作者和服务提供商与买家连接起来。比较已发布的商品，查看供应商信息，并讨论您的采购需求。
 Shop all products\t全部商品
+Top selling products\t热销产品
 Categories\t分类
 Deals & flash sales\t优惠与限时抢购
 Stores & vendors\t店铺与商家

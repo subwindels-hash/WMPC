@@ -203,6 +203,7 @@ Proudly powered by\tProudly powered by
 💰 Wallet, orders & refunds in your dashboard\t💰 Wallet, orders and refunds for your dashboard
 WMPC is a global professional e-commerce marketplace connecting vendors, creators and service providers with buyers. Compare published products, review supplier information and discuss your sourcing needs.\tWMPC na global professional e-commerce market wey dey connect sellers, creators and service providers with buyers. Compare products wey dem publish, check supplier information and talk about wetin you wan source.
 Shop all products\tAll products
+Top selling products\tProducts wey dey sell pass
 Categories\tCategory
 Deals & flash sales\tDeals and flash sales
 Stores & vendors\tShop and sellers

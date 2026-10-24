@@ -33603,6 +33603,21 @@ paths:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/storefront/top-selling:
+    get:
+      operationId: storefront_getTopSellingProducts
+      summary: Get top selling products
+      tags: [Storefront]
+      description: Handled by storefront.controller.getTopSellingProducts
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/stream-products/{productId}/playback:
     parameters:
       - name: productId

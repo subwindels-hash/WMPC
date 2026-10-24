@@ -6733,6 +6733,10 @@ class WmpcOperations:
         """GET /api/v1/storefront/recommendations/personalized · operationId: storefront_getPersonalized · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/storefront/recommendations/personalized")
 
+    def storefront_getTopSellingProducts(self) -> object:
+        """GET /api/v1/storefront/top-selling · operationId: storefront_getTopSellingProducts · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/storefront/top-selling")
+
     def stream_track(self, productId: str, body: object) -> object:
         """POST /api/v1/stream-products/{productId}/playback · operationId: stream_track · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/stream-products/{productId}/playback", path_params={"productId": productId}, body=body)

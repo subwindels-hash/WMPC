@@ -884,9 +884,13 @@ describe('module 12 — auth identity read posture', () => {
 describe('module 13 — storefront/catalog read posture', () => {
   const svc = read('src/services/storefront.service.ts');
 
-  it('all 7 catalog read functions run inside catalogPlatformContext()', () => {
+  it('all 8 catalog read functions run inside catalogPlatformContext()', () => {
     const hits = (svc.match(/withTenantContext\(catalogPlatformContext\(\)/g) ?? []).length;
-    expect(hits).toBe(8); // 7 read functions + recordProductView's product-tenant resolution
+    // Re-pinned 2026-10-24: 8 → 9. +1 getTopSellingProducts — the public
+    // top-selling/best-sellers ranking (OrderItem aggregation over paid/
+    // fulfilled orders) reads the cross-tenant ACTIVE catalog, so it takes
+    // the exact module-13 read posture (explicit catalogPlatformContext()).
+    expect(hits).toBe(9); // 8 read functions + recordProductView's product-tenant resolution
     for (const fn of [
       'getStorefrontFeed',
       'enrichWithFlashSales',
@@ -895,6 +899,7 @@ describe('module 13 — storefront/catalog read posture', () => {
       'getCustomersAlsoViewed',
       'getPersonalizedRecommendations',
       'getRecentlyViewed',
+      'getTopSellingProducts',
     ]) {
       const start = svc.indexOf(`export async function ${fn}`);
       const next = svc.indexOf('\nexport ', start + 10);
@@ -934,6 +939,7 @@ describe('module 13 — storefront/catalog read posture', () => {
       'getCustomersAlsoViewed',
       'getPersonalizedRecommendations',
       'getRecentlyViewed',
+      'getTopSellingProducts',
     ]) {
       const start = svc.indexOf(`export async function ${fn}`);
       const next = svc.indexOf('\nexport ', start + 10);

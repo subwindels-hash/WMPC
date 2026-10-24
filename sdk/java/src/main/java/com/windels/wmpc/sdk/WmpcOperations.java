@@ -10094,6 +10094,12 @@ public final class WmpcOperations
         return client.request("GET", "/api/v1/storefront/recommendations/personalized", Map.of(), Map.of(), null);
     }
 
+    /** GET /api/v1/storefront/top-selling · operationId: storefront_getTopSellingProducts · public endpoint (no bearer token required) */
+    public Object storefront_getTopSellingProducts()
+    {
+        return client.request("GET", "/api/v1/storefront/top-selling", Map.of(), Map.of(), null);
+    }
+
     /** POST /api/v1/stream-products/{productId}/playback · operationId: stream_track · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object stream_track(String productId, String body)
     {

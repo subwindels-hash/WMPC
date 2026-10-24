@@ -15,6 +15,7 @@ import UpcomingEventsTickets from './UpcomingEventsTickets';
 import RfqRequest from './RfqRequest';
 import ProfessionalServices from './ProfessionalServices';
 import DiscoverBestSellers from './DiscoverBestSellers';
+import TopSellingProducts from './TopSellingProducts';
 import MoreProducts from './MoreProducts';
 import GiftCardBrands from './GiftCardBrands';
 import BrowsingHistoryRecommendations from './BrowsingHistoryRecommendations';
@@ -34,7 +35,6 @@ export default function MarketplaceHome() {
   const sections = useMemo(() => new Map((config.sections ?? []).map(section => [section.key, section])), [config.sections]);
   const enabled = (key: string) => sections.get(key)?.enabled !== false;
   const order = (key: string, fallback: number) => sections.get(key)?.order ?? fallback;
-  const commerceOrder = Math.min(order('popularCategories', 30), order('featuredProducts', 40), order('announcements', 70));
 
   return <div className="min-h-screen overflow-x-hidden bg-[#f7f7fb] text-slate-900">
     <AnnouncementBar/>
@@ -45,28 +45,23 @@ export default function MarketplaceHome() {
       {/* Food vendors sit above the product grid: quick food ordering is a
           top-of-page job on mobile, not a discovery section further down. */}
       {enabled('foodVendors') && <div style={{ order: order('foodVendors', 25) }}><FoodQuickOrder limit={4}/></div>}
-      {(enabled('popularCategories') || enabled('discoverBestSellers')) && (
-        <div
-          className={`grid gap-3 ${enabled('popularCategories') && enabled('discoverBestSellers') ? 'xl:grid-cols-[300px_minmax(0,1fr)]' : ''}`}
-          style={{ order: commerceOrder }}
-        >
-          {enabled('popularCategories') && (
-            <div style={{ order: order('popularCategories', 30) }}>
-              {enabled('discoverBestSellers') ? (
-                <>
-                  <div className="hidden h-full xl:block"><PopularCategories categories={data.categories} loading={loading} dense/></div>
-                  <div className="xl:hidden"><PopularCategories categories={data.categories} loading={loading}/></div>
-                </>
-              ) : (
-                <PopularCategories categories={data.categories} loading={loading}/>
-              )}
-            </div>
-          )}
-          {enabled('discoverBestSellers') && (
-            <div className="min-w-0" style={{ order: order('discoverBestSellers', 35) }}>
-              <DiscoverBestSellers products={data.products} loading={loading}/>
-            </div>
-          )}
+      {/* Commerce stack: Popular categories → Top selling products → Discover
+          your next best seller, each a full-width section in that exact order
+          (top-selling placement is a product requirement, so the former xl
+          sidebar grid is now three stacked siblings). */}
+      {enabled('popularCategories') && (
+        <div style={{ order: order('popularCategories', 30) }}>
+          <PopularCategories categories={data.categories} loading={loading}/>
+        </div>
+      )}
+      {enabled('topSellingProducts') && (
+        <div className="min-w-0" style={{ order: order('topSellingProducts', 32) }}>
+          <TopSellingProducts/>
+        </div>
+      )}
+      {enabled('discoverBestSellers') && (
+        <div className="min-w-0" style={{ order: order('discoverBestSellers', 35) }}>
+          <DiscoverBestSellers products={data.products} loading={loading}/>
         </div>
       )}
       {enabled('featuredProducts') && <div className="min-w-0" style={{ order: order('featuredProducts', 40) }}><FeaturedProducts products={data.products} loading={loading}/></div>}

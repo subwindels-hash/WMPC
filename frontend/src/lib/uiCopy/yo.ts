@@ -202,6 +202,7 @@ Proudly powered by\tÌgbéraga láti ọ̀dọ̀
 💰 Wallet, orders & refunds in your dashboard\t💰 Àpamọ́wọ́, àṣẹ àti ìdápadà owó nínú pátákó ìṣàkóso rẹ
 WMPC is a global professional e-commerce marketplace connecting vendors, creators and service providers with buyers. Compare published products, review supplier information and discuss your sourcing needs.\tWMPC jẹ́ ọjà ìtàjà ẹ̀rọ àgbáyé tó yẹ́ kí ó jẹ́ ọ̀jọ̀gbọ́n tí ń so àwọn olùtà, àwọn olùdá àti àwọn olùpèsè iṣẹ́ pọ̀ mọ́ àwọn olùrà. Fi àwọn ọjà tí a tẹ jáde wé ara wọn, wo ìsọfúnni olùpèsè kí o sì jíròrò àwọn àìní ràjà rẹ.
 Shop all products\tGbogbo ọjà
+Top selling products\tÀwọn ọjà tó ń tà jùlọ
 Categories\tÀwọn ẹ̀ka
 Deals & flash sales\tÀwọn ìdínwó àti títà kíákíá
 Stores & vendors\tÀwọn ṣọ́ọ̀bù àti olùtà

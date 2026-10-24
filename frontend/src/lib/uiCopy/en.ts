@@ -230,6 +230,7 @@ export const EN_UI_COPY: readonly string[] = [
   '💰 Wallet, orders & refunds in your dashboard',
   'WMPC is a global professional e-commerce marketplace connecting vendors, creators and service providers with buyers. Compare published products, review supplier information and discuss your sourcing needs.',
   'Shop all products',
+  'Top selling products',
   'Categories',
   'Deals & flash sales',
   'Stores & vendors',

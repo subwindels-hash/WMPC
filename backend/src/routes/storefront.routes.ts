@@ -10,6 +10,9 @@ const router = Router();
 router.get('/homepage', storefrontController.getActiveHomepage);
 router.get('/homepages', storefrontController.listHomepages);
 router.get('/feed', storefrontController.getStorefrontFeed);
+// Top-selling products ranked by units sold across paid/fulfilled orders
+// (homepage section + /products/top-selling listing page).
+router.get('/top-selling', storefrontController.getTopSellingProducts);
 router.get('/products/:id/recommendations', storefrontController.getRecommendations);
 router.get('/recently-viewed', authenticate, storefrontController.getRecentlyViewed);
 router.get('/products/:id/frequently-bought', storefrontController.getFrequentlyBought);

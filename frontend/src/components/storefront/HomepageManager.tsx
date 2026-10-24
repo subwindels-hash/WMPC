@@ -28,7 +28,7 @@ interface HeroSlide {
 
 const MARKETPLACE_SECTION_LABELS: Record<string, string> = {
   hero: 'Hero / Live / Subscriptions', nigeriaServices: 'Other services (airtime & bills)', trust: 'Trust bar', foodVendors: 'Food vendors (quick order)',
-  popularCategories: 'Popular categories', discoverBestSellers: 'Discover best sellers', featuredProducts: 'Featured products',
+  popularCategories: 'Popular categories', topSellingProducts: 'Top selling products', discoverBestSellers: 'Discover best sellers', featuredProducts: 'Featured products',
   productPickForYou: 'Product pick for you', categoryShowcase: 'Product categories showcase', moreProducts: 'More products to explore', giftCards: 'Gift cards (WMPC + external brands)', promotions: 'Promotional cards',
   upcomingEvents: 'Upcoming events & tickets', rfqRequest: 'Request for quotation (RFQ)', professionalServices: 'Professional services',
   topVendors: 'Top vendors', announcements: 'Announcements',

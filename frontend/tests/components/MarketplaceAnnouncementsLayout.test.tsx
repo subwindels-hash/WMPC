@@ -44,6 +44,7 @@ vi.mock('@/components/marketplace-home/UpcomingEventsTickets', () => ({ default:
 vi.mock('@/components/marketplace-home/RfqRequest', () => ({ default: () => null }));
 vi.mock('@/components/marketplace-home/ProfessionalServices', () => ({ default: () => null }));
 vi.mock('@/components/marketplace-home/DiscoverBestSellers', () => ({ default: () => null }));
+vi.mock('@/components/marketplace-home/TopSellingProducts', () => ({ default: () => null }));
 vi.mock('@/components/marketplace-home/MoreProducts', () => ({ default: () => null }));
 vi.mock('@/components/marketplace-home/GiftCardBrands', () => ({ default: () => null }));
 vi.mock('@/components/marketplace-home/BrowsingHistoryRecommendations', () => ({ default: () => null }));
