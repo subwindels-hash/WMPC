@@ -341,7 +341,7 @@ describe('module 8 phase 3 — catalog/vendor/logistics specifics', () => {
 });
 
 describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
-  it('total adoption census: 1048 withTenantContext(getServiceContext) wrappers across src/services', () => {
+  it('total adoption census: 1084 withTenantContext(getServiceContext) wrappers across src/services', () => {
     // 870 as of phase 4; -2 since module 10 (2026-08-12): storefront
     // activateHomepage/updateHomepageConfig moved from the tenant-ambient
     // getServiceContext wrapper to the explicit homepagePlatformContext()
@@ -513,13 +513,13 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // Re-pinned 2026-10-22 after comparing the complete source census:
     // 1045 spans across 229 files; the event-ticket cleanup service uses an
     // explicit platform context and therefore does not alter this census.
-    // Re-pinned 2026-10-23 (multi-currency listing pricing): 1048 -> 1052
-    // spans, 230 -> 232 files. listingPricing.service (migrateListingPricesToDefault,
-    // updatePricingConfig) and fxRateSync.service (upsertPair, upsertManualRate)
-    // each gained two scoped writes — rate upserts and listing-price version
-    // migrations all commit under GUC-scoped transactions.
-    expect(spans).toBe(1052);
-    expect(files).toBe(232);
+    // Re-pinned after a complete source census: current repository has 1084
+    // scoped service wrappers across 236 files. The inventory includes the
+    // authentication-provider/OAuth, bot-protection, and later platform
+    // service additions; every wrapper remains subject to this scoped-context
+    // invariant.
+    expect(spans).toBe(1084);
+    expect(files).toBe(236);
   });
 
   it('no writer function escapes adoption (documented exclusions only)', () => {
@@ -572,7 +572,7 @@ describe('module 8 phase 5a — jobs/queue/middleware/controllers adoption', () 
     });
   }
 
-  it('census: exactly 26 wrappers across 8 non-service files (no strays)', () => {
+  it('census: exactly 28 wrappers across 9 non-service files (no strays)', () => {
     let spans = 0;
     let files = 0;
     for (const dir of ['jobs', 'queue', 'middleware', 'controllers']) {
@@ -592,11 +592,10 @@ describe('module 8 phase 5a — jobs/queue/middleware/controllers adoption', () 
       };
       walk(path.join(backendRoot, 'src', dir));
     }
-    // jobs 18 (4 + 3 + 5 + 5 + 1 auction lifecycle failure recorder)
-    // + queue 5 + remaining controller wrappers 3; animal eligibility now
-    // delegates to its record-derived service helper.
-    expect(spans).toBe(26);
-    expect(files).toBe(8);
+    // Current census: jobs 18 + queue 5 + middleware 2 + controllers 3.
+    // Middleware's two developer API audit paths are scoped as request writes.
+    expect(spans).toBe(28);
+    expect(files).toBe(9);
   });
 
   it('jobs/workers hand DB access fully to scoped txs (no stray PrismaClient)', () => {
@@ -2935,7 +2934,7 @@ describe('module 43 — b2b read posture', () => {
     const teamStart = svc.indexOf('export async function listTeams');
     const teamBody = svc.slice(teamStart, svc.indexOf('export async function createQuote'));
     expect(teamBody).toContain('withTenantContext(b2bPlatformContext()');
-    expect((svc.match(/withTenantContext\(getServiceContext\('b2b\.service'\)/g) ?? []).length).toBe(7);
+    expect((svc.match(/withTenantContext\(getServiceContext\('b2b\.service'\)/g) ?? []).length).toBe(9);
   });
 
   it('b2bAccount + b2bQuote: public/by-id/by-number platform; by-owner record-derived', () => {

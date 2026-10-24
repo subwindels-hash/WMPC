@@ -106,6 +106,9 @@ function discoveryResponse(): FetchLike {
         }),
       };
     }
+    if (url.includes('oauth2.googleapis.com/token')) {
+      return { ok: false, status: 400, json: async () => ({ error: 'invalid_grant' }) };
+    }
     return { ok: false, status: 404, json: async () => ({}) };
   };
 }

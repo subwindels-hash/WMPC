@@ -98,12 +98,14 @@ provider. None of it is needed while the providers stay disabled.
    write-only credential field.
 4. Set the redirect URL in the panel, **Validate**, then **Enable**.
 
-The Client ID must end in `.apps.googleusercontent.com` and the redirect URL must
-be `https` (plain `http` is accepted only for `localhost`) and on the platform's
-configured frontend origin. Google does not offer a credential-only check, so the
-panel verifies OIDC discovery and records a warning that the secret is proven at
-the first real sign-in; a wrong secret fails that sign-in and surfaces as
-`TOKEN_EXCHANGE_FAILED` in the provider's last error.
+The Client ID must end in `.apps.googleusercontent.com`; the redirect URL must
+be `https` (plain `http` is accepted only for `localhost`), on the platform's
+configured frontend origin, and use WMPC's exact `/api/v1/auth/oauth/google/callback`
+path without a query string. Validate checks Google's OIDC discovery document,
+then submits a deliberately invalid authorization code to the token endpoint:
+`invalid_grant` confirms Google recognized the client ID/secret while issuing no
+token, and `invalid_client` blocks activation. The dummy code is never a real
+user authorization.
 
 Required scopes: `openid email profile`. PKCE (S256), `state` and `nonce` are
 used on every request; the ID token's signature (RS256 JWKS), issuer, audience,

@@ -616,6 +616,19 @@ export function validateProviderConfiguration(id: AuthProviderId, input: Provide
           `The redirect URL must be an absolute URL on an allowed platform origin (${(input.allowedCallbackOrigins ?? []).join(', ') || 'no origins configured'}).`,
         );
       }
+      // The OAuth provider must return to the callback handler itself, not
+      // merely any URL on a deployment-owned origin. Otherwise a typo such as
+      // /login can strand an authorization code at an unrelated route, and
+      // broad origin-only validation weakens the callback allowlist contract.
+      try {
+        const parsed = new URL(redirect);
+        const expectedPath = `/api/v1/auth/oauth/${id}/callback`;
+        if (parsed.pathname.replace(/\/$/, '') !== expectedPath || parsed.search) {
+          errors.push(`The redirect URL must use the WMPC ${id} OAuth callback path (${expectedPath}) and must not contain a query string.`);
+        }
+      } catch {
+        // The absolute URL error above is the more useful message.
+      }
     }
   }
 

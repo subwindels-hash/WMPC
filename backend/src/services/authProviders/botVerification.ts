@@ -75,7 +75,10 @@ function challengeFresh(body: Record<string, unknown>, nowSeconds: number): bool
   if (typeof raw !== 'string') return true; // Turnstile omits it for some modes.
   const parsed = Date.parse(raw);
   if (!Number.isFinite(parsed)) return false;
-  return nowSeconds - Math.floor(parsed / 1000) <= MAX_CHALLENGE_AGE_SECONDS;
+  const ageSeconds = nowSeconds - Math.floor(parsed / 1000);
+  // A provider response with a timestamp materially in the future is not a
+  // fresh proof. Allow only a small clock-skew window, then cap token age.
+  return ageSeconds >= -60 && ageSeconds <= MAX_CHALLENGE_AGE_SECONDS;
 }
 
 async function siteverify(
