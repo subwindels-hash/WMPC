@@ -26,6 +26,8 @@ export interface User {
   firstName: string;
   lastName: string;
   phone?: string;
+  /** Account country (ISO 3166-1 alpha-2) chosen at sign-up. */
+  countryCode?: string | null;
   avatarUrl?: string;
   roleName: RoleName;
   accountStatus: string;

@@ -1,20 +1,57 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
+import { ReactReduxContext } from 'react-redux';
 import { detectBrowserCountry, PLATFORM_COUNTRY } from '@/lib/countryDetection';
+import type { RootState } from '@/store';
+
+/** `true` for a plausible ISO 3166-1 alpha-2 code. */
+function isCountryCode(value: unknown): value is string {
+  return typeof value === 'string' && /^[A-Za-z]{2}$/.test(value.trim());
+}
 
 /**
- * The visitor's detected country (ISO 3166-1 alpha-2) for flag display.
+ * The visitor's country (ISO 3166-1 alpha-2) for flag display.
  *
- * SSR renders the platform base country (Nigeria) and the browser detection
- * runs after hydration, so server and client markup never mismatch; the flag
- * swaps in immediately on the client, the same pattern localeDetection uses
- * for language/currency adoption.
+ * Precedence:
+ *   1. the signed-in account's country (chosen at sign-up, stored on
+ *      users.country_code and delivered by /auth/login + /users/profile);
+ *   2. browser detection — navigator.languages region subtags, then the
+ *      IANA time zone (lib/countryDetection);
+ *   3. the platform base country (Nigeria).
+ *
+ * SSR renders the platform base country and resolution happens after
+ * hydration, so server and client markup never mismatch. The hook reads the
+ * store through ReactReduxContext and degrades gracefully when no Provider
+ * is mounted (guests on server-rendered fragments, isolated component
+ * tests), and it re-resolves on sign-in/sign-out because it subscribes to
+ * store changes.
  */
 export default function useDetectedCountry(): string {
+  const reduxContext = useContext(ReactReduxContext);
   const [country, setCountry] = useState(PLATFORM_COUNTRY);
+
   useEffect(() => {
-    setCountry(detectBrowserCountry());
-  }, []);
+    const resolve = () => {
+      let accountCountry: unknown;
+      try {
+        accountCountry = reduxContext
+          ? (reduxContext.store.getState() as RootState).auth?.user?.countryCode
+          : undefined;
+      } catch {
+        accountCountry = undefined;
+      }
+      setCountry(
+        isCountryCode(accountCountry)
+          ? accountCountry.trim().toUpperCase()
+          : detectBrowserCountry(),
+      );
+    };
+    resolve();
+    if (!reduxContext) return;
+    const unsubscribe = reduxContext.store.subscribe(resolve);
+    return unsubscribe;
+  }, [reduxContext]);
+
   return country;
 }
