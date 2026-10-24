@@ -266,29 +266,30 @@ VALUES (
 )
 ON CONFLICT ("code") DO NOTHING;
 
+-- `updated_at` has no database default (Prisma @updatedAt): supply it explicitly.
 INSERT INTO "gift_card_regions"
-  ("country_code", "country_name", "region", "currency", "purchase_enabled", "redemption_enabled", "is_active", "restriction_note", "sort_order")
+  ("country_code", "country_name", "region", "currency", "purchase_enabled", "redemption_enabled", "is_active", "restriction_note", "sort_order", "updated_at")
 VALUES
-  ('NG', 'Nigeria', 'Africa', 'NGN', true, true, true, 'Redeemable on the WMPC marketplace and at participating WMPC merchants in Nigeria.', 1),
-  ('US', 'United States', 'North America', 'USD', true, true, true, 'Redeemable on the WMPC marketplace for US-region purchases.', 2),
-  ('GB', 'United Kingdom', 'Europe', 'GBP', true, true, true, 'Redeemable on the WMPC marketplace for UK-region purchases.', 3),
-  ('CA', 'Canada', 'North America', 'CAD', true, true, true, 'Redeemable on the WMPC marketplace for Canadian purchases.', 4),
-  ('AU', 'Australia', 'Oceania', 'AUD', true, true, true, 'Redeemable on the WMPC marketplace for Australian purchases.', 5),
-  ('DE', 'Germany', 'Europe', 'EUR', true, true, true, NULL, 6),
-  ('FR', 'France', 'Europe', 'EUR', true, true, true, NULL, 7),
-  ('ES', 'Spain', 'Europe', 'EUR', true, true, true, NULL, 8),
-  ('IT', 'Italy', 'Europe', 'EUR', true, true, true, NULL, 9),
-  ('NL', 'Netherlands', 'Europe', 'EUR', true, true, true, NULL, 10),
-  ('IE', 'Ireland', 'Europe', 'EUR', true, true, true, NULL, 11),
-  ('PT', 'Portugal', 'Europe', 'EUR', true, true, true, NULL, 12),
-  ('BE', 'Belgium', 'Europe', 'EUR', true, true, true, NULL, 13),
-  ('AT', 'Austria', 'Europe', 'EUR', true, true, true, NULL, 14),
-  ('FI', 'Finland', 'Europe', 'EUR', true, true, true, NULL, 15),
-  ('GH', 'Ghana', 'Africa', 'GHS', true, true, true, NULL, 16),
-  ('KE', 'Kenya', 'Africa', 'KES', true, true, true, NULL, 17),
-  ('ZA', 'South Africa', 'Africa', 'ZAR', true, true, true, NULL, 18),
-  ('AE', 'United Arab Emirates', 'Middle East', 'AED', true, true, true, NULL, 19),
-  ('IN', 'India', 'Asia', 'INR', true, true, true, NULL, 20)
+  ('NG', 'Nigeria', 'Africa', 'NGN', true, true, true, 'Redeemable on the WMPC marketplace and at participating WMPC merchants in Nigeria.', 1, CURRENT_TIMESTAMP),
+  ('US', 'United States', 'North America', 'USD', true, true, true, 'Redeemable on the WMPC marketplace for US-region purchases.', 2, CURRENT_TIMESTAMP),
+  ('GB', 'United Kingdom', 'Europe', 'GBP', true, true, true, 'Redeemable on the WMPC marketplace for UK-region purchases.', 3, CURRENT_TIMESTAMP),
+  ('CA', 'Canada', 'North America', 'CAD', true, true, true, 'Redeemable on the WMPC marketplace for Canadian purchases.', 4, CURRENT_TIMESTAMP),
+  ('AU', 'Australia', 'Oceania', 'AUD', true, true, true, 'Redeemable on the WMPC marketplace for Australian purchases.', 5, CURRENT_TIMESTAMP),
+  ('DE', 'Germany', 'Europe', 'EUR', true, true, true, NULL, 6, CURRENT_TIMESTAMP),
+  ('FR', 'France', 'Europe', 'EUR', true, true, true, NULL, 7, CURRENT_TIMESTAMP),
+  ('ES', 'Spain', 'Europe', 'EUR', true, true, true, NULL, 8, CURRENT_TIMESTAMP),
+  ('IT', 'Italy', 'Europe', 'EUR', true, true, true, NULL, 9, CURRENT_TIMESTAMP),
+  ('NL', 'Netherlands', 'Europe', 'EUR', true, true, true, NULL, 10, CURRENT_TIMESTAMP),
+  ('IE', 'Ireland', 'Europe', 'EUR', true, true, true, NULL, 11, CURRENT_TIMESTAMP),
+  ('PT', 'Portugal', 'Europe', 'EUR', true, true, true, NULL, 12, CURRENT_TIMESTAMP),
+  ('BE', 'Belgium', 'Europe', 'EUR', true, true, true, NULL, 13, CURRENT_TIMESTAMP),
+  ('AT', 'Austria', 'Europe', 'EUR', true, true, true, NULL, 14, CURRENT_TIMESTAMP),
+  ('FI', 'Finland', 'Europe', 'EUR', true, true, true, NULL, 15, CURRENT_TIMESTAMP),
+  ('GH', 'Ghana', 'Africa', 'GHS', true, true, true, NULL, 16, CURRENT_TIMESTAMP),
+  ('KE', 'Kenya', 'Africa', 'KES', true, true, true, NULL, 17, CURRENT_TIMESTAMP),
+  ('ZA', 'South Africa', 'Africa', 'ZAR', true, true, true, NULL, 18, CURRENT_TIMESTAMP),
+  ('AE', 'United Arab Emirates', 'Middle East', 'AED', true, true, true, NULL, 19, CURRENT_TIMESTAMP),
+  ('IN', 'India', 'Asia', 'INR', true, true, true, NULL, 20, CURRENT_TIMESTAMP)
 ON CONFLICT ("country_code") DO NOTHING;
 
 -- Seven premium denominations per configured currency. The theme order is the

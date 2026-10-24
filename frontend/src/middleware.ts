@@ -107,7 +107,14 @@ export function middleware(request: NextRequest) {
   // --- Security + privacy headers (shared with SEO/AEO/GEO hygiene) -------
   response.headers.set('X-Content-Type-Options', 'nosniff');
   response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-  response.headers.set('X-Frame-Options', 'SAMEORIGIN');
+  // Clickjacking defence. Off only when a sandbox/dev preview explicitly opts
+  // in (the live preview runs the app inside a cross-origin iframe): production
+  // never sets WMPC_PREVIEW_EMBED, so this stays SAMEORIGIN there.
+  if (process.env.WMPC_PREVIEW_EMBED === '1') {
+    response.headers.set('Content-Security-Policy', 'frame-ancestors https: http:;');
+  } else {
+    response.headers.set('X-Frame-Options', 'SAMEORIGIN');
+  }
   response.headers.set('Permissions-Policy',
     'camera=(), microphone=(), geolocation=(self), payment=(self)'
   );
