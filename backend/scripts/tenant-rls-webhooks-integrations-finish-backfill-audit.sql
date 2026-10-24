@@ -10,7 +10,10 @@
 -- queue vs orphan-holding tenant). See PRODUCTION_READINESS.md §4.
 -- ============================================================
 
--- 1) Per-table count of legacy (unattributed) rows vs total.
+-- 1) Per-table count of legacy (unattributed) rows vs total. The final two
+--    rows were added by 20261023183000_gift_card_api_tenant_rls: both tables
+--    carry tenant-attributed integration state and are audited here alongside
+--    the existing webhook tables.
 SELECT 'bank_transfer_instructions' AS tbl, count(*) FILTER (WHERE tenant_id IS NULL) AS unattributed, count(*) AS total FROM bank_transfer_instructions
 UNION ALL SELECT 'external_chargebacks', count(*) FILTER (WHERE tenant_id IS NULL), count(*) FROM external_chargebacks
 UNION ALL SELECT 'kill_switches', count(*) FILTER (WHERE tenant_id IS NULL), count(*) FROM kill_switches
@@ -20,6 +23,8 @@ UNION ALL SELECT 'routing_decisions', count(*) FILTER (WHERE tenant_id IS NULL),
 UNION ALL SELECT 'settlement_holds', count(*) FILTER (WHERE tenant_id IS NULL), count(*) FROM settlement_holds
 UNION ALL SELECT 'settlement_schedule_configs', count(*) FILTER (WHERE tenant_id IS NULL), count(*) FROM settlement_schedule_configs
 UNION ALL SELECT 'webhook_inbound_events', count(*) FILTER (WHERE tenant_id IS NULL), count(*) FROM webhook_inbound_events
+UNION ALL SELECT 'api_idempotency_keys', count(*) FILTER (WHERE tenant_id IS NULL), count(*) FROM api_idempotency_keys
+UNION ALL SELECT 'webhook_deliveries', count(*) FILTER (WHERE tenant_id IS NULL), count(*) FROM webhook_deliveries
 ORDER BY tbl;
 
 -- 2) Suggested backfill probes (read-only). Decide which tenant a legacy

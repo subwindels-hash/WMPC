@@ -2659,6 +2659,18 @@ final class WmpcOperations
         return $this->client->request('PUT', '/api/v1/b2b/purchase-orders/{id}', ['id' => $id], body: $body);
     }
 
+    /** GET /api/v1/b2b/teams · operationId: b2b_listTeams · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function b2b_listTeams(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/b2b/teams');
+    }
+
+    /** POST /api/v1/b2b/teams · operationId: b2b_createTeam · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function b2b_createTeam(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/b2b/teams', body: $body);
+    }
+
     /** POST /api/v1/backup/dr-plans · operationId: backupRecovery_createDrPlan · requires bearer JWT (tenant scoping server-side via RLS) */
     public function backupRecovery_createDrPlan(array $body): mixed
     {
@@ -4823,6 +4835,12 @@ final class WmpcOperations
     public function enterprisePlatform_decideElevation(string $id, array $body): mixed
     {
         return $this->client->request('PUT', '/api/v1/enterprise/elevations/{id}/decide', ['id' => $id], body: $body);
+    }
+
+    /** GET /api/v1/enterprise/iam/abac-policies · operationId: enterprisePlatform_listAbacPolicies · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function enterprisePlatform_listAbacPolicies(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/enterprise/iam/abac-policies');
     }
 
     /** GET /api/v1/enterprise/sso · operationId: enterprisePlatform_listSso · requires bearer JWT (tenant scoping server-side via RLS) */

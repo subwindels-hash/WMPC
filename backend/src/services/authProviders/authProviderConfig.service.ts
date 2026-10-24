@@ -659,7 +659,7 @@ export interface ProviderValidationOutcome {
 interface ProbeDeps {
   fetchImpl?: FetchLike;
   clock?: () => number;
-  endpoints?: { googleDiscovery?: string; appleKeys?: string };
+  endpoints?: { googleDiscovery?: string; googleToken?: string; appleKeys?: string };
 }
 
 /**
@@ -704,14 +704,49 @@ export async function runConnectionChecks(
     } catch (error) {
       checks.push({ name: 'google_discovery', ok: false, detail: `Google could not be reached: ${(error as Error).message}` });
     }
-    checks.push({
-      name: 'google_client_credentials',
-      ok: Boolean(config.clientId) && Boolean(secrets.clientSecret),
-      detail:
-        'Client ID and secret are present. Google has no credential-only verification endpoint; the secret is proven at the first authorization-code exchange.',
-    });
-    warnings.push('Google does not expose a way to verify a client secret without a user sign-in; the first successful sign-in is the final proof.');
-    return { checks, credentialsVerified: false, warnings };
+    // Google exposes no standalone credential-validation API. A token request
+    // with a deliberately invalid authorization code is a safe credential
+    // probe: `invalid_grant` means Google accepted this client ID/secret and
+    // rejected only the dummy code; `invalid_client` means the pair is wrong.
+    // The secret is posted only to Google's fixed HTTPS token endpoint and the
+    // response body is never copied into admin-visible errors or logs.
+    try {
+      const probe = new URLSearchParams({
+        code: 'wmpc-configuration-probe',
+        client_id: String(config.clientId ?? ''),
+        client_secret: secrets.clientSecret ?? '',
+        redirect_uri: String(config.redirectUri ?? ''),
+        grant_type: 'authorization_code',
+        code_verifier: 'wmpc-configuration-probe-verifier',
+      });
+      const response = await fetchImpl(
+        deps.endpoints?.googleToken ?? 'https://oauth2.googleapis.com/token',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
+          body: probe.toString(),
+        },
+      );
+      const result = (await response.json()) as Record<string, unknown>;
+      const accepted = result.error === 'invalid_grant';
+      checks.push({
+        name: 'google_client_credentials',
+        ok: accepted,
+        detail: accepted
+          ? 'Google recognized the client credentials and rejected only the deliberately invalid probe authorization code.'
+          : result.error === 'invalid_client'
+            ? 'Google rejected the OAuth client ID/secret pair.'
+            : 'Google did not confirm the client credentials; check the client ID, secret, redirect URI and OAuth client setup.',
+      });
+    } catch {
+      checks.push({
+        name: 'google_client_credentials',
+        ok: false,
+        detail: 'Google could not confirm the client credentials; the token endpoint was unreachable or returned an invalid response.',
+      });
+    }
+    warnings.push('Credential validation sends a deliberately invalid authorization code to Google; no user authorization or token is issued by this check.');
+    return { checks, credentialsVerified: checks.every((check) => check.ok), warnings };
   }
 
   if (id === 'apple') {

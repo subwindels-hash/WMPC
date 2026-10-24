@@ -36,6 +36,7 @@ import {
   type FetchLike,
 } from '../src/services/authProviders/botVerification.js';
 import { AUTH_PROVIDER_SECRET_KEYS } from '../src/services/authProviders/authProvider.constants.js';
+import { runConnectionChecks } from '../src/services/authProviders/authProviderConfig.service.js';
 
 // ---------------------------------------------------------------------------
 // Configurable authentication providers — offline suite.
@@ -238,6 +239,24 @@ describe('configuration validation', () => {
     expect(result.errors.join(' ')).toMatch(/allowed platform origin/);
   });
 
+  it('requires the exact provider callback path on the allowed origin', () => {
+    const wrongPath = validateProviderConfiguration('google', {
+      config: { ...completeGoogleConfig, redirectUri: 'https://shop.example.com/login' },
+      credentials: allPresent('google'),
+      allowedCallbackOrigins: ['https://shop.example.com'],
+    });
+    expect(wrongPath.ok).toBe(false);
+    expect(wrongPath.errors.join(' ')).toMatch(/WMPC google OAuth callback path/);
+
+    const withQuery = validateProviderConfiguration('apple', {
+      config: { ...completeAppleConfig, redirectUri: `${completeAppleConfig.redirectUri}?next=/login` },
+      credentials: allPresent('apple'),
+      allowedCallbackOrigins: ['https://shop.example.com'],
+    });
+    expect(withQuery.ok).toBe(false);
+    expect(withQuery.errors.join(' ')).toMatch(/must not contain a query string/);
+  });
+
   it('rejects plain-http callbacks except on loopback', () => {
     const blocked = validateProviderConfiguration('google', {
       config: { ...completeGoogleConfig, redirectUri: 'http://shop.example.com/cb' },
@@ -314,6 +333,71 @@ describe('configuration validation', () => {
     expect(isAllowedCallbackUrl('https://shop.example.com/cb', ['https://other.example'])).toBe(false);
     expect(isAllowedCallbackUrl('javascript:alert(1)', ['https://shop.example.com'])).toBe(false);
     expect(isAllowedCallbackUrl('https://shop.example.com@attacker.example/cb', ['https://shop.example.com'])).toBe(false);
+  });
+});
+
+describe('Google credential connection validation', () => {
+  const config = {
+    ...completeGoogleConfig,
+    clientId: '123456789012-abcdefghijklmnop.apps.googleusercontent.com',
+  };
+
+  it('accepts Google credentials only when the token endpoint recognizes the pair', async () => {
+    const calls: Array<{ url: string; init?: { method?: string; body?: string } }> = [];
+    const result = await runConnectionChecks(
+      'google',
+      config,
+      { clientSecret: 'not-a-real-secret-for-this-mock-test' },
+      {
+        endpoints: { googleDiscovery: 'https://google.test/discovery', googleToken: 'https://google.test/token' },
+        fetchImpl: async (url, init) => {
+          calls.push({ url, init });
+          if (url.endsWith('/discovery')) {
+            return {
+              ok: true,
+              status: 200,
+              json: async () => ({
+                issuer: 'https://accounts.google.com',
+                authorization_endpoint: 'https://accounts.google.com/o/oauth2/v2/auth',
+                token_endpoint: 'https://oauth2.googleapis.com/token',
+              }),
+            };
+          }
+          return { ok: false, status: 400, json: async () => ({ error: 'invalid_grant' }) };
+        },
+      },
+    );
+    expect(result.checks.every((check) => check.ok)).toBe(true);
+    expect(result.credentialsVerified).toBe(true);
+    expect(calls).toHaveLength(2);
+    expect(calls[1].init?.method).toBe('POST');
+    expect(calls[1].init?.body).toContain('client_secret=not-a-real-secret-for-this-mock-test');
+    expect(result.checks.map((check) => check.name)).toContain('google_client_credentials');
+  });
+
+  it('refuses to validate a client pair that Google reports as invalid', async () => {
+    const result = await runConnectionChecks(
+      'google',
+      config,
+      { clientSecret: 'incorrect-secret' },
+      {
+        endpoints: { googleDiscovery: 'https://google.test/discovery', googleToken: 'https://google.test/token' },
+        fetchImpl: async (url) =>
+          url.endsWith('/discovery')
+            ? {
+                ok: true,
+                status: 200,
+                json: async () => ({
+                  issuer: 'https://accounts.google.com',
+                  authorization_endpoint: 'https://accounts.google.com/o/oauth2/v2/auth',
+                  token_endpoint: 'https://oauth2.googleapis.com/token',
+                }),
+              }
+            : { ok: false, status: 401, json: async () => ({ error: 'invalid_client' }) },
+      },
+    );
+    expect(result.credentialsVerified).toBe(false);
+    expect(result.checks.find((check) => check.name === 'google_client_credentials')?.ok).toBe(false);
   });
 });
 
@@ -666,6 +750,20 @@ describe('reCAPTCHA server verification', () => {
     });
     expect(stale.success).toBe(false);
     expect(stale.errorCodes).toContain('stale-challenge');
+
+    const future = await verifyRecaptchaToken({
+      ...base,
+      clock: () => Date.now(),
+      fetchImpl: fakeFetch({
+        success: true,
+        score: 0.9,
+        action: 'wmpc_auth_login',
+        hostname: 'shop.example.com',
+        challenge_ts: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
+      }),
+    });
+    expect(future.success).toBe(false);
+    expect(future.errorCodes).toContain('stale-challenge');
   });
 
   it('fails closed when the provider is unreachable', async () => {
