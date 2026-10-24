@@ -4,14 +4,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import type { RootState } from '@/store';
 import { fetchWishlist } from '@/store/session3Slices';
-import CartDrawer from '@/components/cart/CartDrawer';
 import type { Product } from '@/types/product.types';
 
 import ChristmasAnnouncementBar from './ChristmasAnnouncementBar';
 import ChristmasAtmosphere from './ChristmasAtmosphere';
 import ChristmasHeader from './ChristmasHeader';
 import ChristmasNavigation from './ChristmasNavigation';
-import MobileChristmasNav, { ChristmasLiveToasts, MobileChristmasSearch } from './MobileChristmas';
+import { ChristmasLiveToasts, MobileChristmasSearch } from './MobileChristmas';
+import { openMobileMenu } from '@/lib/mobileNavigationEvents';
 import { ChristmasBenefits, ChristmasCountdown, ChristmasHero, ChristmasQuickCards } from './ChristmasHero';
 import {
   ChristmasAIGiftFinder, ChristmasBudgets, ChristmasCategories, ChristmasCollection,
@@ -54,7 +54,6 @@ export default function ChristmasHome() {
   const dispatch = useDispatch();
   const auth = useSelector((state: RootState) => state.auth);
   const { data, loading } = useChristmasHome();
-  const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
 
 
@@ -83,7 +82,7 @@ export default function ChristmasHome() {
 
       <div className="relative z-10">
         <ChristmasAnnouncementBar config={config.announcement} />
-        <ChristmasHeader categories={data.categories} onMenuOpen={() => setMenuOpen(true)} onSearchOpen={() => setSearchOpen(true)} />
+        <ChristmasHeader categories={data.categories} onMenuOpen={openMobileMenu} onSearchOpen={() => setSearchOpen(true)} />
         <ChristmasNavigation categories={data.categories} />
 
         <main className="mx-auto flex max-w-[1600px] flex-col gap-5 px-3 pb-28 pt-4 sm:px-5 lg:px-8 lg:pb-14">
@@ -157,15 +156,8 @@ export default function ChristmasHome() {
         {/* Footer: global professional footer (SiteChrome/GlobalFooter) renders for every theme */}
       </div>
 
-      <MobileChristmasNav
-        categories={data.categories}
-        menuOpen={menuOpen}
-        onMenuClose={() => setMenuOpen(false)}
-        onSearchOpen={() => setSearchOpen(true)}
-      />
       {searchOpen && <MobileChristmasSearch categories={data.categories} onClose={() => setSearchOpen(false)} />}
       <ChristmasLiveToasts />
-      <CartDrawer />
     </div>
   );
 }

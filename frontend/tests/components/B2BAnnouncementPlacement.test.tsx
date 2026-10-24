@@ -9,7 +9,8 @@ vi.mock('@/lib/api', () => ({ default: { get: vi.fn() } }));
 vi.mock('@/components/b2b-home/B2BHeader', () => ({ default: () => <header aria-label="Marketplace header" /> }));
 vi.mock('@/components/b2b-home/B2BNavigation', () => ({ default: () => <nav aria-label="Primary marketplace navigation" /> }));
 vi.mock('@/components/b2b-home/MobileB2BNav', () => ({ default: () => null }));
-vi.mock('@/components/cart/CartDrawer', () => ({ default: () => null }));
+vi.mock('@/components/layout/MobileBottomNavigation', () => ({ default: () => <nav data-testid="customer-mobile-navigation" /> }));
+vi.mock('@/components/cart/CartDrawer', () => ({ default: () => <div data-testid="shared-cart-drawer" /> }));
 vi.mock('@/components/marketplace/MarketplaceFooter', () => ({ default: () => null }));
 vi.mock('@/components/layout/GlobalMenu', () => ({ default: () => <nav aria-label="Original menu" /> }));
 vi.mock('@/components/layout/GlobalFooter', () => ({ default: () => null }));
@@ -46,5 +47,13 @@ describe('announcement bar above marketplace menu', () => {
     await screen.findByRole('navigation', { name: 'Original menu' });
     expect(screen.getAllByRole('region', { name: 'Site announcements' })).toHaveLength(1);
     expect(screen.queryByRole('complementary', { name: 'Admin announcements' })).not.toBeInTheDocument();
+  });
+
+  it('keeps the shared cart and global mobile navigation available in role shells', () => {
+    state.pathname = '/dashboard/vendor';
+    vi.mocked(api.get).mockRejectedValue(new Error('offline'));
+    render(<SiteChrome><main>Vendor workspace</main></SiteChrome>);
+    expect(screen.getByTestId('shared-cart-drawer')).toBeInTheDocument();
+    expect(screen.getByTestId('customer-mobile-navigation')).toBeInTheDocument();
   });
 });

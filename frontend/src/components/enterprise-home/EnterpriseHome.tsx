@@ -1,11 +1,10 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import AnnouncementBar from '@/components/notifications/AnnouncementBar';
-import CartDrawer from '@/components/cart/CartDrawer';
+import { openMobileMenu } from '@/lib/mobileNavigationEvents';
 import EnterpriseHeader from './EnterpriseHeader';
 import EnterpriseNavigation from './EnterpriseNavigation';
-import MobileEnterpriseNav from './MobileEnterpriseNav';
 import { EnterpriseHero, QuickCategories } from './EnterpriseHero';
 import { FlashSale, TodaysDeals, TrendingNow } from './DealSections';
 import { BestSellers, HighlyRated, NewArrivals, RecommendedSection } from './ProductRails';
@@ -24,7 +23,6 @@ const SECTION_FALLBACKS: Record<string, number> = {
 
 export default function EnterpriseHome() {
   const { data, loading } = useEnterpriseHome();
-  const [menuOpen, setMenuOpen] = useState(false);
 
 
   const config = (data.homepage?.config ?? {}) as EnterpriseHomepageConfig;
@@ -35,7 +33,7 @@ export default function EnterpriseHome() {
   return (
     <div className="min-h-screen overflow-x-hidden bg-[#f6f7fb] text-slate-900">
       <AnnouncementBar />
-      <EnterpriseHeader data={data} onMenuOpen={() => setMenuOpen(true)} />
+      <EnterpriseHeader data={data} onMenuOpen={openMobileMenu} />
       <EnterpriseNavigation categories={data.categories} />
       <main className="mx-auto flex max-w-[1600px] flex-col gap-4 px-3 pb-24 pt-4 sm:px-5 lg:pb-12 lg:px-8">
         {enabled('hero') && <div style={{ order: order('hero') }}><EnterpriseHero config={config.hero} loading={loading} /></div>}
@@ -60,8 +58,6 @@ export default function EnterpriseHome() {
         {enabled('discover') && <div style={{ order: order('discover') }}><DiscoverSection items={data.discover} loading={loading} /></div>}
       </main>
       {/* Footer: global professional footer (SiteChrome/GlobalFooter) renders for every theme */}
-      <MobileEnterpriseNav categories={data.categories} menuOpen={menuOpen} onMenuClose={() => setMenuOpen(false)} />
-      <CartDrawer />
     </div>
   );
 }

@@ -358,7 +358,7 @@ test.describe('global navigation and private wallet boundaries', () => {
           await trigger.click();
           const menu = page.getByRole('dialog', { name: 'Marketplace menu' });
           await expect(menu).toBeVisible();
-          await expect(menu.getByRole('link', { name: 'Services', exact: true })).toHaveAttribute('href', '/services');
+          await expect(menu.getByRole('link', { name: 'All services', exact: true })).toHaveAttribute('href', '/services');
           await expect(menu.getByRole('link', { name: 'All pages', exact: true })).toHaveAttribute('href', '/all-pages');
           const menuSurface = await menu.locator('div.absolute.inset-y-0.left-0').evaluate(element => getComputedStyle(element).backgroundColor);
           expect(menuSurface).toBe('rgb(35, 47, 62)');

@@ -4,7 +4,7 @@ export type MarketplaceIconName =
   | 'pin' | 'search' | 'camera' | 'mic' | 'heart' | 'cart' | 'user' | 'menu'
   | 'wallet' | 'orders' | 'messages' | 'bell' | 'home' | 'shop' | 'chevronDown'
   | 'chevronRight' | 'chevronLeft' | 'truck' | 'shield' | 'return' | 'support'
-  | 'quality' | 'play' | 'star' | 'close' | 'arrowRight' | 'grid' | 'plus';
+  | 'quality' | 'play' | 'star' | 'close' | 'arrowRight' | 'grid' | 'plus' | 'sparkles';
 
 const paths: Record<MarketplaceIconName, React.ReactNode> = {
   pin: <><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></>,
@@ -32,6 +32,7 @@ const paths: Record<MarketplaceIconName, React.ReactNode> = {
   close: <path d="M6 6l12 12M18 6 6 18"/>, arrowRight: <path d="M5 12h14m-5-5 5 5-5 5"/>,
   grid: <><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></>,
   plus: <path d="M12 5v14M5 12h14"/>,
+  sparkles: <><path d="m12 3 1.35 4.15L17.5 8.5l-4.15 1.35L12 14l-1.35-4.15L6.5 8.5l4.15-1.35L12 3Z"/><path d="m19 14 .75 2.25L22 17l-2.25.75L19 20l-.75-2.25L16 17l2.25-.75L19 14ZM5 14l.65 1.85L7.5 16.5l-1.85.65L5 19l-.65-1.85L2.5 16.5l1.85-.65L5 14Z"/></>,
 };
 
 export default function MarketplaceIcon({ name, className = 'h-5 w-5', ...props }: { name: MarketplaceIconName; className?: string } & SVGProps<SVGSVGElement>) {

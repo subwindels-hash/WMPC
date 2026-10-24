@@ -3,11 +3,9 @@
 import { useMemo } from 'react';
 import Link from 'next/link';
 import AnnouncementBar from '@/components/notifications/AnnouncementBar';
-import CartDrawer from '@/components/cart/CartDrawer';
 import MarketplaceHeader from './MarketplaceHeader';
 import MarketplaceHero from './MarketplaceHero';
 import { MobileCategoryScroller } from './MobileMarketplaceNav';
-import MobileBottomNavigation from './MobileMarketplaceNav';
 import { PopularCategories, TrustServiceBar } from './TrustAndCategories';
 import { AnnouncementsPanel, FeaturedProducts } from './FeaturedMarketplace';
 import { PromotionalCards, TopRatedVendors } from './PromotionsAndVendors';
@@ -90,7 +88,5 @@ export default function MarketplaceHome() {
       {/* Trust bar is pinned last, directly above the footer. */}
       {enabled('trust') && <div style={{ order: 1100 }}><TrustServiceBar/></div>}
     </main>
-    <MobileBottomNavigation walletBalance={data.walletBalance}/>
-    <CartDrawer/>
   </div>;
 }

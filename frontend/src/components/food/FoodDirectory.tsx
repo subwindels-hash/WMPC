@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import CartDrawer from '@/components/cart/CartDrawer';
 import FoodVendorCard from './FoodVendorCard';
 import { useFoodVendors } from './useFoodVendors';
 
@@ -155,7 +154,6 @@ export default function FoodDirectory() {
         )}
       </div>
 
-      <CartDrawer />
     </main>
   );
 }

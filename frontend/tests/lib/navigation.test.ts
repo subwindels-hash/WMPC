@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ALL_PAGES, ALL_PAGES_ENTRY, FOOTER_COLUMNS, MAIN_MENU, themePrimaryLinks, visibleLinks, visibleSections } from '@/lib/navigation';
+import { ALL_PAGES, ALL_PAGES_ENTRY, FOOTER_COLUMNS, MAIN_MENU, showMobileBottomNavigation, themePrimaryLinks, visibleLinks, visibleSections } from '@/lib/navigation';
 import { directoryGroups, SITE_PAGES } from '@/lib/siteCatalog';
 
 const SYSTEM_ROUTES = new Set([
@@ -92,5 +92,29 @@ describe('global navigation registry', () => {
     expect(ALL_PAGES.length).toBeGreaterThan(3);
     expect(ALL_PAGES_ENTRY.href).toBe('/all-pages');
     expect(FOOTER_COLUMNS).toBe(ALL_PAGES);
+  });
+});
+
+describe('global mobile navigation route policy', () => {
+  it.each([
+    '/', '/products', '/products/101', '/search', '/categories', '/stores/7', '/s/abuja-market',
+    '/cart', '/checkout', '/orders', '/wallet', '/notification-center', '/profile', '/account/link-telegram',
+    '/learning', '/courses/12', '/events/8', '/subscriptions', '/bookings', '/services/4', '/login', '/register',
+  ])('includes the customer route %s', (pathname) => {
+    expect(showMobileBottomNavigation(pathname)).toBe(true);
+  });
+
+  it.each([
+    '/dashboard', '/dashboard/admin/operations', '/admin', '/admin/login', '/super-admin/login',
+    '/control-admin/login', '/vendor', '/vendor/products', '/delivery', '/delivery/login',
+    '/portal', '/access-denied', '/telegram-mini-app', '/auth/oauth/callback',
+  ])('also includes the application route %s', (pathname) => {
+    expect(showMobileBottomNavigation(pathname)).toBe(true);
+  });
+
+  it('includes future routes and remains available before the pathname resolves', () => {
+    expect(showMobileBottomNavigation('/future-unregistered-page')).toBe(true);
+    expect(showMobileBottomNavigation('/vendor-settlements')).toBe(true);
+    expect(showMobileBottomNavigation(null)).toBe(true);
   });
 });

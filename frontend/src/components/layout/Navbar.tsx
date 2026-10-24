@@ -7,7 +7,6 @@ import { ROLE_LABELS } from '@/lib/constants';
 import SearchBar from '@/components/search/SearchBar';
 import NotificationBell from '@/components/notifications/NotificationBell';
 import CartButton from '@/components/cart/CartButton';
-import CartDrawer from '@/components/cart/CartDrawer';
 import CurrencySwitcher from '@/components/i18n/CurrencySwitcher';
 import LanguageSwitcher from '@/components/i18n/LanguageSwitcher';
 import Link from 'next/link';
@@ -83,7 +82,6 @@ export default function Navbar() {
           </div>
         </div>
       </div>
-      <CartDrawer />
     </nav>
   );
 }

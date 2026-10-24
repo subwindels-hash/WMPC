@@ -1,8 +1,7 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import AnnouncementBar from '@/components/notifications/AnnouncementBar';
-import CartDrawer from '@/components/cart/CartDrawer';
 import { LiveTabsSection } from '@/components/commerce-home/LiveAndStories';
 import { FlashDeals, RecommendedSection, CommerceTrending, CommerceNewArrivals } from '@/components/commerce-home/CommerceRails';
 import { ShopLocal } from '@/components/commerce-home/LocalAndVendors';
@@ -11,7 +10,7 @@ import SourcingHeader from './SourcingHeader';
 import SourcingNavigation from './SourcingNavigation';
 import SourcingHero, { AccountPanel, PromoBannerStrip, QuickServices } from './SourcingHero';
 import { DealsByCategory, GlobalSourcing, Manufacturers, SellerCTA, VerifiedSellers, WholesaleDirect } from './SourcingSections';
-import MobileSourcingNav from './MobileSourcingNav';
+import { openMobileMenu } from '@/lib/mobileNavigationEvents';
 import { useSourcingHome } from './useSourcingHome';
 import type { SourcingHomepageConfig } from './types';
 
@@ -23,7 +22,6 @@ const SECTION_FALLBACKS: Record<string, number> = {
 
 export default function SourcingHome() {
   const { data, loading } = useSourcingHome();
-  const [menuOpen, setMenuOpen] = useState(false);
 
 
   const config = (data.homepage?.config ?? {}) as SourcingHomepageConfig;
@@ -34,7 +32,7 @@ export default function SourcingHome() {
   return (
     <div className="min-h-screen overflow-x-hidden bg-[#f6f7fb] text-slate-900">
       <AnnouncementBar />
-      <SourcingHeader onMenuOpen={() => setMenuOpen(true)} />
+      <SourcingHeader onMenuOpen={openMobileMenu} />
       <SourcingNavigation />
       <main className="mx-auto flex max-w-[1600px] flex-col gap-4 px-3 pb-24 pt-4 sm:px-5 lg:pb-12 lg:px-8">
         <div style={{ order: 5 }}>
@@ -58,8 +56,6 @@ export default function SourcingHome() {
         {enabled('promoBanner') && <div style={{ order: order('promoBanner') }}><PromoBannerStrip /></div>}
       </main>
       {/* Footer: global professional footer (SiteChrome/GlobalFooter) renders for every theme */}
-      <MobileSourcingNav categories={data.categories} menuOpen={menuOpen} onMenuClose={() => setMenuOpen(false)} />
-      <CartDrawer />
     </div>
   );
 }

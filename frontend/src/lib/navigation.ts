@@ -125,3 +125,13 @@ export function showSiteChrome(pathname: string | null): boolean {
   if (!pathname) return true;
   return !CHROME_FREE_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(prefix));
 }
+
+/**
+ * The mobile bottom bar is a universal utility on every application route.
+ * This deliberately has a wider scope than the desktop site chrome: public,
+ * authentication, role-workspace and embedded pages all keep the same global
+ * navigation, including future routes that do not need to register here.
+ */
+export function showMobileBottomNavigation(_pathname: string | null): boolean {
+  return true;
+}

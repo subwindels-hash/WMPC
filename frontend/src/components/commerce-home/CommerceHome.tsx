@@ -1,12 +1,11 @@
 'use client';
 
 // WINDELS Commerce Marketplace Homepage
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import AnnouncementBar from '@/components/notifications/AnnouncementBar';
-import CartDrawer from '@/components/cart/CartDrawer';
+import { openMobileMenu } from '@/lib/mobileNavigationEvents';
 import CommerceHeader from './CommerceHeader';
 import CommerceNavigation from './CommerceNavigation';
-import MobileCommerceNav from './MobileCommerceNav';
 import { CommerceCategoryGrid, CommerceHero, QuickCategoryCards } from './CommerceHero';
 import { CommerceBestSellers, CommerceNewArrivals, CommerceTrending, ContinueShopping, BuyAgain, FlashDeals, RecommendedSection } from './CommerceRails';
 import { TodaysDeals } from '@/components/enterprise-home/DealSections';
@@ -30,7 +29,6 @@ const SECTION_FALLBACKS: Record<string, number> = {
 
 export default function CommerceHome() {
   const { data, loading } = useCommerceHome();
-  const [menuOpen, setMenuOpen] = useState(false);
 
 
   const config = (data.homepage?.config ?? {}) as CommerceHomepageConfig;
@@ -41,7 +39,7 @@ export default function CommerceHome() {
   return (
     <div className="min-h-screen overflow-x-hidden bg-[#f6f7fb] text-slate-900">
       <AnnouncementBar />
-      <CommerceHeader data={data} onMenuOpen={() => setMenuOpen(true)} />
+      <CommerceHeader data={data} onMenuOpen={openMobileMenu} />
       <CommerceNavigation categories={data.categories} />
       <main className="mx-auto flex max-w-[1600px] flex-col gap-4 px-3 pb-24 pt-4 sm:px-5 lg:pb-12 lg:px-8">
         {enabled('hero') && <div style={{ order: order('hero') }}><CommerceHero config={config.hero} loading={loading} /></div>}
@@ -69,8 +67,6 @@ export default function CommerceHome() {
         {enabled('delivery') && <div style={{ order: order('delivery') }}><CommerceDelivery /></div>}
       </main>
       {/* Footer: global professional footer (SiteChrome/GlobalFooter) renders for every theme */}
-      <MobileCommerceNav categories={data.categories} menuOpen={menuOpen} onMenuClose={() => setMenuOpen(false)} />
-      <CartDrawer />
     </div>
   );
 }
