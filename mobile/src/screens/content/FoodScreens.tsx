@@ -1,7 +1,7 @@
+import { Image } from "expo-image";
 import React, { useMemo, useState } from "react";
 import {
   FlatList,
-  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -107,7 +107,7 @@ export function FoodScreen({ navigation }: ListProps) {
                   <Image
                     source={{ uri: item.cover_image_url }}
                     style={{ width: "100%", height: "100%" }}
-                    resizeMode="cover"
+                    contentFit="cover"
                   />
                 ) : (
                   <Ionicons
@@ -134,7 +134,7 @@ export function FoodScreen({ navigation }: ListProps) {
                     <Image
                       source={{ uri: item.logo_url }}
                       style={{ width: "100%", height: "100%" }}
-                      resizeMode="cover"
+                      contentFit="cover"
                     />
                   ) : (
                     <Text style={styles.logoText}>
@@ -337,7 +337,7 @@ export function FoodVendorScreen({ navigation, route }: VendorProps) {
                           <Image
                             source={{ uri: dish.image_url }}
                             style={{ width: "100%", height: "100%" }}
-                            resizeMode="cover"
+                            contentFit="cover"
                           />
                         ) : (
                           <Ionicons

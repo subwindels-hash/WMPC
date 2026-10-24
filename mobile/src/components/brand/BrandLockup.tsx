@@ -1,5 +1,6 @@
+import { Image } from "expo-image";
 import React from "react";
-import { Image, Pressable, StyleSheet, View, ViewStyle } from "react-native";
+import { Pressable, StyleSheet, View, ViewStyle } from "react-native";
 import { colors, radius } from "../../theme/tokens";
 
 /**
@@ -28,7 +29,7 @@ export function BrandLockup({
       <Image
         source={require("../../../assets/brand-logo.png")}
         style={{ height, width: height * (1200 / 281) }}
-        resizeMode="contain"
+        contentFit="contain"
         accessible={false}
       />
     </View>
@@ -73,7 +74,7 @@ export function BrandMark({
       <Image
         source={require("../../../assets/notification-icon.png")}
         style={{ width: size * 0.55, height: size * 0.55 }}
-        resizeMode="contain"
+        contentFit="contain"
         accessibilityLabel="WMPC"
       />
     </View>

@@ -1,7 +1,7 @@
+import { Image } from "expo-image";
 import React, { useEffect, useRef, useState } from "react";
 import {
   FlatList,
-  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -92,7 +92,7 @@ export function LiveScreen({ navigation }: ListProps) {
                   <Image
                     source={{ uri: item.thumbnail_url }}
                     style={{ width: "100%", height: "100%" }}
-                    resizeMode="cover"
+                    contentFit="cover"
                   />
                 ) : (
                   <Ionicons name="radio-outline" size={28} color="#ffffff" />

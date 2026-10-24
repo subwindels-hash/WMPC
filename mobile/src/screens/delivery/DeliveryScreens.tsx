@@ -1,7 +1,7 @@
+import { Image } from "expo-image";
 import React, { useState } from "react";
 import {
   FlatList,
-  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -368,7 +368,7 @@ export function DeliveryJobScreen({ navigation, route }: JobProps) {
             <Image
               source={{ uri: data.proof_of_delivery_url }}
               style={styles.proof}
-              resizeMode="cover"
+              contentFit="cover"
             />
           ) : (
             <Text style={styles.hint}>

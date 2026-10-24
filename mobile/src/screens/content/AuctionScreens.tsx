@@ -1,7 +1,7 @@
+import { Image } from "expo-image";
 import React, { useEffect, useState } from "react";
 import {
   FlatList,
-  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -164,7 +164,7 @@ function AuctionCard({
           <Image
             source={{ uri: image }}
             style={{ width: "100%", height: "100%" }}
-            resizeMode="contain"
+            contentFit="contain"
           />
         ) : (
           <Ionicons
@@ -280,7 +280,7 @@ export function AuctionDetailScreen({ navigation, route }: DetailProps) {
             <Image
               source={{ uri: image }}
               style={{ width: "100%", height: "100%" }}
-              resizeMode="contain"
+              contentFit="contain"
             />
           ) : (
             <Ionicons

@@ -1,6 +1,6 @@
+import { Image } from "expo-image";
 import React from "react";
 import {
-  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -71,7 +71,7 @@ export function ProductRail({
                 <Image
                   source={{ uri: image }}
                   style={styles.image}
-                  resizeMode="contain"
+                  contentFit="contain"
                 />
               ) : (
                 <View style={styles.placeholder}>

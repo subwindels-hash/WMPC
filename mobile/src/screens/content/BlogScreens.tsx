@@ -1,7 +1,7 @@
+import { Image } from "expo-image";
 import React, { useState } from "react";
 import {
   FlatList,
-  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -164,7 +164,7 @@ function PostCard({ post, onPress }: { post: BlogPost; onPress: () => void }) {
           <Image
             source={{ uri: image }}
             style={{ width: "100%", height: "100%" }}
-            resizeMode="cover"
+            contentFit="cover"
           />
         ) : (
           <Ionicons
@@ -235,7 +235,7 @@ export function BlogPostScreen({ navigation, route }: PostProps) {
           <Image
             source={{ uri: image }}
             style={styles.hero}
-            resizeMode="cover"
+            contentFit="cover"
           />
         ) : null}
         <View style={{ padding: spacing.lg, gap: spacing.md }}>

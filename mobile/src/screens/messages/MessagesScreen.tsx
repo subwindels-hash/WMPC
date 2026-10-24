@@ -19,6 +19,7 @@ import { EmptyState, ErrorState } from "../../components/ui/EmptyState";
 import { ListSkeleton } from "../../components/ui/Loading";
 import { useAsync } from "../../hooks/useAsync";
 import { useRealtimeRefresh } from "../../realtime/useRealtimeRefresh";
+import { isRealtimeConnected } from "../../realtime/connection";
 import { useToast } from "../../components/feedback/Toast";
 import {
   getConversationMessages,
@@ -229,7 +230,11 @@ export function ChatScreen({ navigation, route }: ChatProps) {
     void markConversationRead(route.params.conversationId).catch(
       () => undefined,
     );
-    const timer = setInterval(() => void refresh(), 15000);
+    // Fallback only: while the realtime socket is connected, message pushes
+    // refresh this thread, so the timer fires only during socket outages.
+    const timer = setInterval(() => {
+      if (!isRealtimeConnected()) void refresh();
+    }, 15000);
     return () => clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [route.params.conversationId]);
