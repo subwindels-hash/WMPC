@@ -369,6 +369,7 @@ export default function GlobalAiAgentChat() {
       aria-label={open ? 'Close WMPC AI Agent' : 'Open WMPC AI Agent'}
       aria-expanded={open}
       aria-haspopup="dialog"
+      title="Ask WMPC AI"
       data-wmpc-chat-launcher=""
       className={`ml-auto ${showMobileBottomNavigation(pathname) ? 'hidden lg:flex' : 'flex'} items-center gap-2 rounded-full border border-[#9CA3AF] wmpc-metallic-silver p-2.5 pr-4 text-[#131A22] shadow-xl shadow-slate-900/20 transition hover:scale-105 hover:brightness-105 lg:h-16 lg:w-16 lg:items-center lg:justify-center lg:gap-0 lg:rounded-full lg:border-[3px] lg:border-white lg:p-0 lg:shadow-[0_10px_25px_-5px_rgba(15,23,42,0.45),0_8px_16px_-8px_rgba(15,23,42,0.35)] lg:ring-1 lg:ring-slate-900/10 lg:hover:scale-[1.06] lg:focus-visible:outline-none lg:focus-visible:ring-4 lg:focus-visible:ring-primary-500/60 lg:focus-visible:ring-offset-2`}
     >
