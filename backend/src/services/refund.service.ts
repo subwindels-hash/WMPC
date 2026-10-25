@@ -1,6 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
-import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext, onPostCommit } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { debitWalletInTx, creditWalletInTx } from './wallet.service.js';
@@ -160,7 +160,14 @@ export async function approveRefund(refundId: number, adminId: number) {
     throw err;
   }
 
-  return prisma.refund.findUniqueOrThrow({ where: { id: refundId } });
+  const completedRefund = await prisma.refund.findUniqueOrThrow({ where: { id: refundId } });
+  // Session 38 — a refund reduces the vendor payable (or cancels it when the
+  // whole order is refunded); re-derive the payout schedule idempotently.
+  onPostCommit(async () => {
+    const { onOrderRiskChanged } = await import('./vendorPayout.service.js');
+    await onOrderRiskChanged(order.id);
+  });
+  return completedRefund;
   });}
 
 async function approveFromEscrow(
@@ -284,5 +291,11 @@ export async function rejectRefund(refundId: number, adminId: number) {
     data: { status: 'REJECTED', processed_by: adminId },
   });
   if (rejected.count === 0) throw createError(409, 'REFUND_STATE_CHANGED', 'Refund state changed concurrently');
-  return prisma.refund.findUniqueOrThrow({ where: { id: refundId } });
+  const rejectedRefund = await prisma.refund.findUniqueOrThrow({ where: { id: refundId } });
+  // Session 38 — a rejected refund no longer blocks the payout.
+  onPostCommit(async () => {
+    const { onOrderRiskChanged } = await import('./vendorPayout.service.js');
+    await onOrderRiskChanged(rejectedRefund.order_id);
+  });
+  return rejectedRefund;
   });}

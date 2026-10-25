@@ -11,6 +11,7 @@ import Loading from '@/components/ui/Loading';
 import CurrencyFxPanel from '@/components/super-admin/CurrencyFxPanel';
 import api from '@/lib/api';
 import AuthProviderSettings from '@/components/super-admin/AuthProviderSettings';
+import PayoutPolicyPanel from '@/components/super-admin/PayoutPolicyPanel';
 
 // ---------------------------------------------------------------------------
 // Super Admin → Configuration
@@ -561,6 +562,10 @@ function ConfigurationInner() {
           <IntegrationCard key={integration.id} integration={integration} onSaved={load} notify={notify} />
         ))}
       </div>
+
+      {/* Automatic vendor payouts: the same policy row the payout worker reads,
+          edited here instead of in a second, divergent settings store. */}
+      <PayoutPolicyPanel notify={notify} />
 
       <Card title="Platform settings" subtitle="Global configuration the old placeholder card promised — each value is a JSON object">
         <div className="space-y-3">

@@ -15033,9 +15033,129 @@ model VendorSettlement {
   created_at       DateTime @default(now()) @map("created_at")
   updated_at       DateTime @updatedAt @map("updated_at")
 
+  // ---- Session 38 (2026-10-25) — Automatic vendor payout engine ----
+  // `settlement_key` is the structural duplicate guard: one settlement per
+  // order (`order:<id>`) or payment intent (`intent:<id>`). Existing rows keep
+  // NULL, so the additive unique index can never collide with history.
+  settlement_key     String?  @unique @map("settlement_key")
+  // Resolved payout policy category (PHYSICAL|DIGITAL|FOOD|SERVICE) — the four
+  // categories the automatic payout rules are defined for.
+  payout_category    String?  @map("payout_category")
+  // Verified trigger that started the payout clock (see VendorSettlementTrigger).
+  trigger_type       String?  @map("trigger_type") // PAYMENT_CONFIRMED|DELIVERED_AND_COMPLETED|SERVICE_COMPLETED
+  triggered_at       DateTime? @map("triggered_at")
+  // Machine-readable hold code (DISPUTE|REFUND|CHARGEBACK|CANCELLED|FRAUD|
+  // COMPLIANCE|BANK_UNVERIFIED|BELOW_MINIMUM|MANUAL_REVIEW|PROVIDER_UNAVAILABLE).
+  hold_code          String?  @map("hold_code")
+  payout_provider    String?  @map("payout_provider")
+  attempt_count      Int      @default(0) @map("attempt_count")
+  next_retry_at      DateTime? @map("next_retry_at")
+  last_evaluated_at  DateTime? @map("last_evaluated_at")
+  review_flag        String?  @map("review_flag") // permanent-failure / manual-review marker for operators
+
   @@index([tenant_id, status])
   @@index([vendor_id, status])
+  @@index([status, settlement_date])
+  @@index([status, next_retry_at])
   @@map("vendor_settlements")
+}
+
+// ============================================================
+// Session 38 — Automatic Vendor Payout & Settlement System
+//
+// Additive to the Session 31 settlement engine: the *trigger* that starts a
+// payout clock (verified payment / verified delivery+completion / verified
+// service completion) is recorded once per settlement with the exact UTC
+// instant, the delay applied at that instant and the resulting due time, so a
+// later policy/timezone change can never move a clock that already started.
+// Every provider submission attempt and every provider webhook receipt is
+// persisted for audit + duplicate protection.
+// ============================================================
+
+model VendorSettlementTrigger {
+  id             Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  settlement_id  Int      @unique @map("settlement_id")
+  vendor_id      Int      @map("vendor_id")
+  order_id       Int?     @map("order_id")
+  payout_category String  @map("payout_category") // PHYSICAL|DIGITAL|FOOD|SERVICE
+  trigger_type   String   @map("trigger_type") // PAYMENT_CONFIRMED|DELIVERED_AND_COMPLETED|SERVICE_COMPLETED
+  trigger_source String   @map("trigger_source") // PAYMENT_TRANSACTION|PAYMENT_INTENT|ORDER_STATUS|KITCHEN_DELIVERY|CUSTOMER_CONFIRMATION|ADMIN_RESOLUTION|SYSTEM_SWEEP
+  triggered_at   DateTime @map("triggered_at")
+  delay_days     Int      @default(0) @map("delay_days")
+  due_at         DateTime @map("due_at")
+  evidence       Json     @default("{}") @map("evidence")
+  actor_id       Int?     @map("actor_id")
+  created_at     DateTime @default(now()) @map("created_at")
+
+  @@index([tenant_id, due_at])
+  @@index([due_at])
+  @@map("vendor_settlement_triggers")
+}
+
+// Authenticated delivery/completion confirmations that are *not* expressible
+// through the order status machine (a customer accepting an unshipped service,
+// an administrator resolving a disputed completion). Vendor self-confirmation
+// is deliberately not accepted as evidence by the payout engine.
+model VendorDeliveryConfirmation {
+  id                Int      @id @default(autoincrement())
+  tenant_id         Int?     @map("tenant_id")
+  order_id          Int      @map("order_id")
+  kind              String // DELIVERY | COMPLETION
+  confirmed_by      Int      @map("confirmed_by")
+  confirmed_by_role String   @map("confirmed_by_role") // CUSTOMER|ADMIN|SUPER_ADMIN|DELIVERY
+  note              String?
+  created_at        DateTime @default(now()) @map("created_at")
+
+  @@unique([order_id, kind])
+  @@index([tenant_id])
+  @@map("vendor_delivery_confirmations")
+}
+
+model VendorPayoutExecution {
+  id                   Int      @id @default(autoincrement())
+  tenant_id            Int?     @map("tenant_id")
+  settlement_id        Int      @map("settlement_id")
+  transfer_id          Int?     @map("transfer_id")
+  vendor_id            Int      @map("vendor_id")
+  attempt              Int      @default(1)
+  provider             String
+  idempotency_key      String   @unique @map("idempotency_key")
+  provider_transfer_id String?  @map("provider_transfer_id")
+  status               String   @default("SUBMITTING") @map("status") // SUBMITTING|ACCEPTED|CONFIRMED|FAILED|PERMANENT_FAILURE
+  request_payload      Json?    @map("request_payload")
+  response_payload     Json?    @map("response_payload")
+  error                String?
+  started_at           DateTime @default(now()) @map("started_at")
+  finished_at          DateTime? @map("finished_at")
+
+  @@index([settlement_id, attempt])
+  @@index([provider, status])
+  @@index([tenant_id])
+  @@map("vendor_payout_executions")
+}
+
+model PayoutProviderEvent {
+  id                   Int      @id @default(autoincrement())
+  provider             String
+  provider_event_id    String   @map("provider_event_id")
+  event_type           String   @map("event_type")
+  provider_transfer_id String?  @map("provider_transfer_id")
+  transfer_ref         String?  @map("transfer_ref")
+  settlement_id        Int?     @map("settlement_id")
+  tenant_id            Int?     @map("tenant_id")
+  signature_valid      Boolean  @default(false) @map("signature_valid")
+  status               String   @default("RECEIVED") @map("status") // RECEIVED|PROCESSED|DUPLICATE|IGNORED|FAILED
+  payload              Json     @default("{}")
+  error                String?
+  received_at          DateTime @default(now()) @map("received_at")
+  processed_at         DateTime? @map("processed_at")
+
+  @@unique([provider, provider_event_id])
+  @@index([provider, status])
+  @@index([settlement_id])
+  @@index([tenant_id])
+  @@map("payout_provider_events")
 }
 
 model BankTransferInstruction {

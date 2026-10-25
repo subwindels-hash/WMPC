@@ -1,6 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
-import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext, onPostCommit } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
@@ -38,7 +38,13 @@ export async function openDispute(userId: number, orderId: number, reason: strin
   }
   const existing = await prisma.dispute.findUnique({ where: { order_id: orderId } });
   if (existing) throw createError(409, 'DISPUTE_EXISTS', 'A dispute already exists for this order');
-  return prisma.dispute.create({ data: withTenantId({ order_id: orderId, opened_by: userId, reason: reason.trim(), details }) });
+  const dispute = await prisma.dispute.create({ data: withTenantId({ order_id: orderId, opened_by: userId, reason: reason.trim(), details }) });
+  // Session 38 — an open dispute pauses the vendor payout immediately.
+  onPostCommit(async () => {
+    const { onOrderRiskChanged } = await import('./vendorPayout.service.js');
+    await onOrderRiskChanged(orderId);
+  });
+  return dispute;
   });}
 
 export async function listDisputes(opts: { status?: string; userId?: number } = {}) {
@@ -69,8 +75,14 @@ export async function resolveDispute(disputeId: number, resolverId: number, role
   if (!canTransitionDispute(dispute.status, to)) {
     throw createError(400, 'INVALID_TRANSITION', `Cannot go from ${dispute.status} to ${to}`);
   }
-  return prisma.dispute.update({
+  const updated = await prisma.dispute.update({
     where: { id: disputeId },
     data: { status: to as never, resolution: resolution ?? dispute.resolution, resolved_by: ['RESOLVED', 'ESCALATED', 'CLOSED'].includes(to) ? resolverId : dispute.resolved_by },
   });
+  // Session 38 — a resolved/closed dispute releases the payout hold.
+  onPostCommit(async () => {
+    const { onOrderRiskChanged } = await import('./vendorPayout.service.js');
+    await onOrderRiskChanged(dispute.order_id);
+  });
+  return updated;
   });}

@@ -71,6 +71,15 @@ export const envSchema = z.object({
   PAYSTACK_SECRET_KEY: z.string().optional(),
   FLUTTERWAVE_SECRET_KEY: z.string().optional(),
   FLUTTERWAVE_WEBHOOK_SECRET_HASH: z.string().optional(),
+  // Session 38 — automatic vendor payouts.
+  // Sandbox payout rail: simulates a bank transfer and signs its own webhook.
+  // Refused in production by the adapter regardless of this flag.
+  PAYOUT_SANDBOX_ENABLED: z.enum(['true', 'false']).default('false'),
+  PAYOUT_SANDBOX_WEBHOOK_SECRET: z.string().min(16).optional(),
+  // Bank code used when a vendor settlement account does not carry one
+  // (Paystack/Flutterwave recipient creation). Unset = the adapter requires
+  // the code to be configured per vendor rather than guessing.
+  PAYOUT_DEFAULT_BANK_CODE: z.string().optional(),
   STRIPE_SECRET_KEY: z.string().optional(),
   STRIPE_WEBHOOK_SECRET: z.string().optional(),
   PAYPAL_CLIENT_ID: z.string().optional(),

@@ -505,3 +505,169 @@ export async function getEscrowStats() {
     };
   });
 }
+
+// ============================================================
+// Session 38 — settlement-funded partial escrow release
+//
+// The automatic payout engine pays the vendor's NET settlement amount while the
+// escrow hold covers the customer's full payment (product value + fees + tax +
+// shipping). These two helpers let the engine move only the vendor's earnings
+// out of escrow (idempotently, keyed by the settlement) and then retain the
+// platform's share as an audited event — instead of the legacy full-release
+// path crediting the entire customer payment to the vendor's wallet.
+// ============================================================
+
+export interface EscrowFundingResult {
+  released: boolean;
+  amountReleased: number;
+  escrowStatus: string;
+  reason: string;
+}
+
+/**
+ * Release exactly `amount` from an order's escrow hold to the vendor wallet.
+ *
+ * Idempotency: the caller supplies a deterministic ledger `reference`
+ * (unique on wallet_ledger); a replay returns `released: false` with
+ * `reason: 'already_funded'` instead of crediting twice. The status claim is a
+ * conditional `updateMany` on the observed `amount_released`, so two concurrent
+ * workers cannot both move the same naira.
+ */
+export async function releaseEscrowAmountToVendor(input: {
+  escrowId: number;
+  amount: number;
+  releasedBy: number;
+  reason: string;
+  reference: string;
+}): Promise<EscrowFundingResult> {
+  const amount = Math.round(Math.max(0, Number(input.amount)) * 100) / 100;
+  if (amount <= 0) return { released: false, amountReleased: 0, escrowStatus: 'UNCHANGED', reason: 'amount_not_positive' };
+
+  return withTenantContext(getServiceContext('escrow.service'), async (dbtx) => {
+    const prisma = dbtx;
+    const escrow = await prisma.escrowLedger.findUnique({ where: { id: input.escrowId }, include: { order: true } });
+    if (!escrow) throw createError(404, 'ESCROW_NOT_FOUND', 'Escrow record not found');
+    if (escrow.status === 'REFUNDED' || escrow.status === 'FROZEN') {
+      return { released: false, amountReleased: 0, escrowStatus: escrow.status, reason: `escrow_${escrow.status.toLowerCase()}` };
+    }
+
+    const already = await prisma.walletLedger.findUnique({ where: { reference: input.reference }, select: { id: true } });
+    if (already) {
+      return { released: false, amountReleased: amount, escrowStatus: escrow.status, reason: 'already_funded' };
+    }
+
+    const remaining = Math.round((Number(escrow.amount_held) - Number(escrow.amount_released)) * 100) / 100;
+    if (remaining < amount) {
+      return { released: false, amountReleased: 0, escrowStatus: escrow.status, reason: `insufficient_escrow_hold (remaining ${remaining})` };
+    }
+
+    return (async (tx) => {
+      const observedReleased = Number(escrow.amount_released);
+      const newReleased = Math.round((observedReleased + amount) * 100) / 100;
+      const fullyReleased = newReleased >= Number(escrow.amount_held);
+      const claim = await tx.escrowLedger.updateMany({
+        where: { id: input.escrowId, amount_released: escrow.amount_released },
+        data: {
+          amount_released: newReleased,
+          status: fullyReleased ? 'RELEASED' : 'PARTIALLY_RELEASED',
+          ...(fullyReleased ? { released_at: new Date(), release_reason: input.reason } : {}),
+        },
+      });
+      if (claim.count === 0) {
+        // Lost the race: the other worker's release is authoritative.
+        return { released: false, amountReleased: 0, escrowStatus: 'RACE_LOST', reason: 'escrow_state_changed' };
+      }
+
+      // Credit the vendor wallet through the canonical primitive (immutable row).
+      const vendorWallet = await tx.wallet.findUnique({ where: { user_id: escrow.order.vendor_id } });
+      if (!vendorWallet) throw createError(422, 'ESCROW_VENDOR_WALLET_MISSING', 'Vendor wallet not found — funding rolled back');
+      const updated = await tx.wallet.update({ where: { id: vendorWallet.id }, data: { balance: { increment: amount } } });
+      const balanceAfter = Number(updated.balance);
+      await tx.walletLedger.create({
+        data: withTenantId({
+          wallet_id: vendorWallet.id,
+          type: 'CREDIT',
+          category: 'ESCROW_RELEASE',
+          amount,
+          balance_before: Math.round((balanceAfter - amount) * 100) / 100,
+          balance_after: balanceAfter,
+          reference: input.reference,
+          description: input.reason,
+          related_user_id: escrow.order.customer_id,
+          related_entity: 'order',
+          related_entity_id: escrow.order_id,
+          metadata: { escrow_id: input.escrowId, contra: 'escrow_payable_settled', partial: !fullyReleased },
+        }),
+      });
+      await appendWalletInvalidation(tx, vendorWallet.id);
+
+      await tx.escrowEvent.create({
+        data: withTenantId({
+          escrow_id: input.escrowId,
+          event_type: 'partial_release',
+          amount,
+          performed_by: input.releasedBy,
+          note: input.reason,
+          metadata: { reference: input.reference, remaining_after: Math.round((Number(escrow.amount_held) - newReleased) * 100) / 100 },
+        }),
+      });
+
+      // Customer wallet payments also carry a pending_balance sub-account.
+      if (escrow.order.payment_method === 'WALLET') {
+        const pending = await tx.wallet.updateMany({
+          where: { user_id: escrow.order.customer_id, pending_balance: { gte: amount } },
+          data: { pending_balance: { decrement: amount } },
+        });
+        if (pending.count) {
+          const customerWallet = await tx.wallet.findUnique({ where: { user_id: escrow.order.customer_id }, select: { id: true } });
+          if (customerWallet) await appendWalletInvalidation(tx, customerWallet.id);
+        }
+      }
+
+      return { released: true, amountReleased: amount, escrowStatus: fullyReleased ? 'RELEASED' : 'PARTIALLY_RELEASED', reason: 'released' };
+    })(dbtx);
+  });
+}
+
+/**
+ * Retain the remaining escrow balance (platform fees, tax withholding, reserve)
+ * once a payout has been confirmed by the provider. No vendor wallet movement:
+ * the retained amount is recorded as an escrow event + fully released hold.
+ */
+export async function retainEscrowPlatformShare(input: {
+  escrowId: number;
+  actorId: number;
+  reason: string;
+  metadata?: Record<string, unknown>;
+}): Promise<{ retained: number; escrowStatus: string; reason: string }> {
+  return withTenantContext(getServiceContext('escrow.service'), async (dbtx) => {
+    const prisma = dbtx;
+    const escrow = await prisma.escrowLedger.findUnique({ where: { id: input.escrowId } });
+    if (!escrow) throw createError(404, 'ESCROW_NOT_FOUND', 'Escrow record not found');
+    const remaining = Math.round((Number(escrow.amount_held) - Number(escrow.amount_released)) * 100) / 100;
+    if (remaining <= 0 || escrow.status === 'RELEASED' || escrow.status === 'REFUNDED') {
+      return { retained: 0, escrowStatus: escrow.status, reason: 'nothing_to_retain' };
+    }
+    const claim = await prisma.escrowLedger.updateMany({
+      where: { id: input.escrowId, amount_released: escrow.amount_released },
+      data: {
+        amount_released: escrow.amount_held,
+        status: 'RELEASED',
+        released_at: new Date(),
+        release_reason: input.reason,
+      },
+    });
+    if (claim.count === 0) return { retained: 0, escrowStatus: 'RACE_LOST', reason: 'escrow_state_changed' };
+    await prisma.escrowEvent.create({
+      data: withTenantId({
+        escrow_id: input.escrowId,
+        event_type: 'platform_fee_retained',
+        amount: remaining,
+        performed_by: input.actorId,
+        note: input.reason,
+        metadata: (input.metadata ?? {}) as never,
+      }),
+    });
+    return { retained: remaining, escrowStatus: 'RELEASED', reason: 'retained' };
+  });
+}

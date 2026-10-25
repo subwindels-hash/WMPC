@@ -1,4 +1,4 @@
-import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext, onPostCommit } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { authIdentityContext } from './auth.service.js';
 import { PrismaClient, Prisma, KitchenOrderStatus } from '@prisma/client';
@@ -755,6 +755,19 @@ export async function advanceKitchenOrder(orderId: number, vendorId: number, to:
   });
   if (claim.count === 0) {
     throw createError(409, 'KITCHEN_STATE_CHANGED', 'Kitchen order state changed concurrently — refresh the queue');
+  }
+  // Session 38 — a verified kitchen DELIVERED event is part of the FOOD payout
+  // trigger (delivery + completion). The sweep is still the durability net;
+  // this fast path only removes the up-to-60s lag.
+  if (to === 'DELIVERED') {
+    onPostCommit(async () => {
+      try {
+        const { evaluateOrderPayout } = await import('./vendorPayout.service.js');
+        await evaluateOrderPayout(orderId);
+      } catch (err) {
+        console.error('[vendor-payout] kitchen delivery hook failed:', (err as Error).message);
+      }
+    });
   }
   return prisma.kitchenOrder.findUniqueOrThrow({ where: { order_id: orderId } });
   });}

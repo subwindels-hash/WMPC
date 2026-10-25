@@ -2,12 +2,16 @@
 import { useEffect, useState } from 'react';
 const API = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '');
 
-// Session 31 pure helpers (mirror of vendorSettlement.service.ts)
+// Client-side mirror of `payoutPolicy.service.ts` defaults. It is a FALLBACK for
+// rendering only: the authoritative rule is fetched from
+// `/vendor-payouts/policy` (Super Admin editable) and shown below when available.
+// Delays are whole 24h blocks after the VERIFIED trigger — never calendar days,
+// so a DST change cannot move the release instant.
 function settlementDelayFor(category: string, productType?: string) {
-  const map: Record<string, number> = { FOOD: 1, DIGITAL: 1, PHYSICAL: 7, SERVICE: 3, GENERAL: 3 };
-  const byType: Record<string, number> = { EVENT_TICKET: 3, COURSE: 1, SUBSCRIPTION: 1, STREAM: 1, BOOKING: 3 };
+  const map: Record<string, number> = { PHYSICAL: 5, DIGITAL: 2, FOOD: 0, SERVICE: 0, GENERAL: 0 };
+  const byType: Record<string, number> = { EVENT_TICKET: 2, COURSE: 2, SUBSCRIPTION: 2, STREAM: 2, MEMBERSHIP: 2, BOOKING: 0 };
   if (productType && byType[productType] != null) return byType[productType];
-  return map[category] ?? 3;
+  return map[category] ?? 0;
 }
 function netSettlementFromLedger(input: any) {
   const wmpcFee = Math.round(input.gross * input.wmpcFeePct / 100 * 100) / 100;
@@ -17,7 +21,8 @@ function netSettlementFromLedger(input: any) {
   const net = Math.round((input.gross - wmpcFee - processingFee - affiliate - tax - (input.refundAdjustment ?? 0) - (input.otherFees ?? 0)) * 100) / 100;
   return { wmpcFee, processingFee, affiliateCommission: affiliate, tax, net };
 }
-function settlementDueDate(paymentDate: Date, delay: number) { const d = new Date(paymentDate); d.setDate(d.getDate() + delay); return d; }
+// UTC arithmetic: 5 × 24h is a duration, not "five calendar days".
+function settlementDueDate(paymentDate: Date, delay: number) { return new Date(paymentDate.getTime() + delay * 24 * 60 * 60 * 1000); }
 function transferIdempotency(existing: any, key: string) {
   if (!existing) return { ok: true, reason: 'new transfer' };
   if (['COMPLETED', 'SUBMITTED', 'PROCESSING'].includes(existing.status)) return { ok: false, reason: `already ${existing.status} — never double-pay` };
@@ -55,6 +60,8 @@ export default function VendorSettlementEngine() {
   const [vendorId, setVendorId] = useState('1');
   const [available, setAvailable] = useState('500000');
   const [msg, setMsg] = useState('');
+  // Effective policy from the backend (SUPER_ADMIN/ADMIN/CONTROL_ADMIN only).
+  const [policy, setPolicy] = useState<any>(null);
 
   const token = () => localStorage.getItem('wmpc_access_token');
   const post = async (path: string, body: Record<string, unknown>) => {
@@ -70,11 +77,13 @@ export default function VendorSettlementEngine() {
     fetch(`${API}/api/v1/vendor-settlements/rules`, { headers: h }).then(r => r.json()).then(d => setRules(d.data ?? [])).catch(() => {});
     fetch(`${API}/api/v1/vendor-settlements/accounts`, { headers: h }).then(r => r.json()).then(d => setAccounts(d.data ?? [])).catch(() => {});
     fetch(`${API}/api/v1/vendor-settlements/batches`, { headers: h }).then(r => r.json()).then(d => setBatches(d.data ?? [])).catch(() => {});
+    // Live payout policy — the same row the payout worker and Super Admin screen use.
+    fetch(`${API}/api/v1/vendor-payouts/policy`, { headers: h }).then(r => r.ok ? r.json() : null).then(d => setPolicy(d?.data ?? null)).catch(() => {});
   }, []);
 
   const seedRules = async () => {
     for (const c of ['FOOD', 'DIGITAL', 'PHYSICAL', 'SERVICE', 'GENERAL']) { await post('rules', { vendorCategory: c, settlementDelayDays: settlementDelayFor(c) }); }
-    setMsg('Default rules seeded: FOOD/DIGITAL T+1, PHYSICAL T+7, SERVICE/GENERAL T+3'); setTimeout(() => window.location.reload(), 800);
+    setMsg('Default rules seeded: PHYSICAL 5×24h, DIGITAL 2×24h, FOOD/SERVICE on verified completion (0 extra)'); setTimeout(() => window.location.reload(), 800);
   };
   const addAccount = async () => {
     const d = await post('accounts', { vendorId: parseInt(vendorId), legalBusinessName: 'Vendor One Ltd', bankName: 'GTBank', bankAccountIdentifier: '01XXXXXX34', accountHolderName: 'Vendor One', verificationStatus: 'VERIFIED' });
@@ -104,6 +113,9 @@ export default function VendorSettlementEngine() {
   };
 
   const delay = settlementDelayFor(category);
+  const liveRule = policy?.categories?.[category];
+  const policyDelay: number | null = liveRule ? Number(liveRule.delay_days) : null;
+  const policyTriggerLabel: string | null = policy?.display?.categories?.[category]?.description ?? null;
   const calc = netSettlementFromLedger({ gross: parseFloat(gross) || 0, wmpcFeePct: 5, processingFeePct: 1.5, affiliateCommissionPct: 2, taxPct: 7.5 });
   const due = settlementDueDate(new Date(), delay);
   const holds = riskHoldReasons({ chargeback: true, bankUnverified: true });
@@ -120,10 +132,15 @@ export default function VendorSettlementEngine() {
             <input className="border rounded p-2 w-16" value={vendorId} onChange={e => setVendorId(e.target.value)} />
           </div>
           <div className="text-xs mt-2 space-y-1">
-            <div><b>{category} vendor → T+{delay}</b> settlement (settlementDelayFor) — due <b>{due.toLocaleDateString()}</b></div>
+            <div>
+              <b>{category} → {policyDelay ?? delay} × 24h</b> after{' '}
+              {policyTriggerLabel ?? (category === 'DIGITAL' ? 'verified payment' : category === 'SERVICE' ? 'verified service completion' : 'verified delivery + completion')}{' '}
+              — due <b>{due.toLocaleDateString()}</b>
+              {policyDelay == null && <span className="text-amber-600"> (local mirror — live policy unavailable)</span>}
+            </div>
             <div>Net calc: gross ₦{Number(gross).toLocaleString()} − WMPC ₦{calc.wmpcFee} − processing ₦{calc.processingFee} − affiliate ₦{calc.affiliateCommission} − tax ₦{calc.tax} = <b>₦{calc.net.toLocaleString()}</b> (netSettlementFromLedger — derived from ledger, never wallet subtraction)</div>
             <div className="flex gap-2 mt-1"><button onClick={seedRules} className="bg-black text-white px-2 rounded text-xs">Seed Default Rules</button><button onClick={createSettlement} className="bg-primary-600 text-white px-2 rounded text-xs">Create Settlement</button><button onClick={runJob} className="bg-blue-700 text-white px-2 rounded text-xs">Run Daily Job</button></div>
-            <div className="text-gray-500">Rules: vendor_category + product_type → delay/trigger/min-max/frequency/holds/manual review — admin-changeable without code. Trigger configurable (PAYMENT_CONFIRMED/SHIPPED/DELIVERED/ORDER_COMPLETED).</div>
+            <div className="text-gray-500">Rules: vendor_category + product_type → delay/trigger/min-max/frequency/holds/manual review — admin-changeable without code. Trigger is fixed per category (PHYSICAL/FOOD = verified delivery + completion, DIGITAL = verified payment, SERVICE = verified completion).</div>
           </div>
         </div>
         <div className="border rounded p-4 bg-blue-50 dark:bg-blue-900/10">

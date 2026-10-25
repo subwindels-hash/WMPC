@@ -265,6 +265,9 @@ async function seed() {
     });
     vendorAId = vendA.id;
 
+    // `select` is deliberate: this local database's `vendor_profiles` table has
+    // drifted from the Prisma model, and returning the full row makes Prisma ask
+    // for a column the table does not have ("column `(not available)`").
     await tx.vendorProfile.create({
       data: {
         user_id: vendorAId,
@@ -273,6 +276,7 @@ async function seed() {
         what_are_you_selling: 'Footwear',
         is_verified: true,
       },
+      select: { id: true },
     });
 
     const prod = await tx.product.create({

@@ -109,14 +109,26 @@ export function settlementState(current: string, next: string): { allowed: boole
   return { allowed, reason: allowed ? `${current} → ${next}` : `cannot transition ${current} → ${next}` };
 }
 
+/**
+ * Default settlement delay in 24-hour days per payout category.
+ *
+ * Session 38 alignment: these now mirror the business payout policy
+ * (`payoutPolicy.service`) — physical products 5 × 24h from verified delivery
+ * AND completion, digital products 2 × 24h from verified payment, and food /
+ * professional services pay as soon as the verified trigger exists (no invented
+ * waiting period). A Super Admin policy or an explicit settlement rule passed
+ * as `custom` still wins; this table is only the fallback used by the legacy
+ * Session 31 paths that have no policy snapshot.
+ */
+export const DEFAULT_SETTLEMENT_DELAY_DAYS = { FOOD: 0, DIGITAL: 2, PHYSICAL: 5, SERVICE: 0, GENERAL: 0 } as const;
+
 export function settlementDelayFor(vendorCategory: string, productType?: string, custom?: { delay?: number } | null): number {
   if (custom?.delay != null) return custom.delay;
-  const map: Record<string, number> = { FOOD: 1, DIGITAL: 1, PHYSICAL: 7, SERVICE: 3, GENERAL: 3 };
   if (productType) {
-    const byType: Record<string, number> = { EVENT_TICKET: 3, COURSE: 1, SUBSCRIPTION: 1, STREAM: 1, BOOKING: 3 };
+    const byType: Record<string, number> = { EVENT_TICKET: 2, COURSE: 2, SUBSCRIPTION: 2, STREAM: 2, MEMBERSHIP: 2, BOOKING: 0 };
     if (byType[productType] != null) return byType[productType];
   }
-  return map[vendorCategory] ?? 3;
+  return (DEFAULT_SETTLEMENT_DELAY_DAYS as Record<string, number>)[vendorCategory] ?? 0;
 }
 
 export function eligibilityCheck(flags: {
@@ -146,10 +158,17 @@ export function netSettlementFromLedger(input: { gross: number; wmpcFeePct: numb
   return { wmpcFee, processingFee, affiliateCommission, tax, refundAdjustment, otherFees, net };
 }
 
+/**
+ * The exact instant a settlement becomes due.
+ *
+ * 24-hour days are added in UTC milliseconds — deliberately NOT via
+ * `Date.setDate()` (calendar arithmetic) and not in the display timezone, so a
+ * timezone change, a server TZ change or a DST transition can never lengthen or
+ * shorten the delay the business configured.
+ */
 export function settlementDueDate(paymentDate: Date, delayDays: number): Date {
-  const d = new Date(paymentDate);
-  d.setDate(d.getDate() + delayDays);
-  return d;
+  const days = Math.max(0, Math.round(Number(delayDays) || 0));
+  return new Date(new Date(paymentDate).getTime() + days * 24 * 60 * 60 * 1000);
 }
 
 export function transferIdempotency(existing: { status: string } | null, key: string): { ok: boolean; reason: string } {
