@@ -62,7 +62,7 @@ The frontend proxies `/api/v1`, `/socket.io` and `/uploads` to the backend
 (see `next.config.mjs`), so the browser only ever talks to port 3000 and
 `NEXT_PUBLIC_API_URL` can stay unset.
 
-**Tenant context.** 724 tables enforce row-level security. Requests carry
+**Tenant context.** 731 tables enforce row-level security. Requests carry
 their tenant via the `X-Tenant-ID` header (id or slug — `1` / `wmpc` for the
 seeded default tenant); without it, tenant-scoped reads are empty by design.
 

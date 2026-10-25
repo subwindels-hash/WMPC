@@ -85,6 +85,72 @@ final class WmpcOperations
         return $this->client->request('POST', '/api/v1/accessibility/audits', body: $body);
     }
 
+    /** GET /api/v1/account-security/me · operationId: accountSecurity_myIdentity · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function accountSecurity_myIdentity(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/account-security/me');
+    }
+
+    /** GET /api/v1/account-security/payout-destinations · operationId: accountSecurity_myDestinationChanges · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function accountSecurity_myDestinationChanges(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/account-security/payout-destinations');
+    }
+
+    /** GET /api/v1/account-security/payout-destinations/{changeUid} · operationId: accountSecurity_myDestinationChange · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function accountSecurity_myDestinationChange(string $changeUid): mixed
+    {
+        return $this->client->request('GET', '/api/v1/account-security/payout-destinations/{changeUid}', ['changeUid' => $changeUid]);
+    }
+
+    /** POST /api/v1/account-security/payout-destinations/{changeUid}/verify-identity · operationId: accountSecurity_verifyDestinationIdentity · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function accountSecurity_verifyDestinationIdentity(string $changeUid, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/account-security/payout-destinations/{changeUid}/verify-identity', ['changeUid' => $changeUid], body: $body);
+    }
+
+    /** POST /api/v1/account-security/payout-destinations/{changeUid}/verify-ownership · operationId: accountSecurity_verifyDestinationOwnership · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function accountSecurity_verifyDestinationOwnership(string $changeUid, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/account-security/payout-destinations/{changeUid}/verify-ownership', ['changeUid' => $changeUid], body: $body);
+    }
+
+    /** GET /api/v1/account-security/pin · operationId: accountSecurity_myPinStatus · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function accountSecurity_myPinStatus(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/account-security/pin');
+    }
+
+    /** POST /api/v1/account-security/pin/reveal · operationId: accountSecurity_revealMyPin · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function accountSecurity_revealMyPin(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/account-security/pin/reveal', body: $body);
+    }
+
+    /** POST /api/v1/account-security/pin/verify · operationId: accountSecurity_verifyMyPin · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function accountSecurity_verifyMyPin(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/account-security/pin/verify', body: $body);
+    }
+
+    /** GET /api/v1/account-security/status · operationId: accountSecurity_mySecurityStatus · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function accountSecurity_mySecurityStatus(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/account-security/status');
+    }
+
+    /** POST /api/v1/account-security/step-up · operationId: accountSecurity_issueStepUp · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function accountSecurity_issueStepUp(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/account-security/step-up', body: $body);
+    }
+
+    /** POST /api/v1/account-security/username · operationId: accountSecurity_changeMyUsername · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function accountSecurity_changeMyUsername(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/account-security/username', body: $body);
+    }
+
     /** GET /api/v1/admin/accounts · operationId: admin_listAdmins · requires bearer JWT (tenant scoping server-side via RLS) */
     public function admin_listAdmins(): mixed
     {
@@ -5815,14 +5881,62 @@ final class WmpcOperations
         return $this->client->request('POST', '/api/v1/gift-card-trading/admin/redemptions/{id}/transition', ['id' => $id], body: $body);
     }
 
+    /** GET /api/v1/gift-card-trading/admin/withdrawal-policy · operationId: giftCardTrading_adminWithdrawalPolicy · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardTrading_adminWithdrawalPolicy(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/gift-card-trading/admin/withdrawal-policy');
+    }
+
+    /** PUT /api/v1/gift-card-trading/admin/withdrawal-policy · operationId: giftCardTrading_adminSaveWithdrawalPolicy · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardTrading_adminSaveWithdrawalPolicy(array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/gift-card-trading/admin/withdrawal-policy', body: $body);
+    }
+
+    /** POST /api/v1/gift-card-trading/admin/withdrawals/{id}/retry · operationId: giftCardTrading_adminRetryWithdrawal · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardTrading_adminRetryWithdrawal(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/gift-card-trading/admin/withdrawals/{id}/retry', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/gift-card-trading/admin/withdrawals/{id}/review · operationId: giftCardTrading_adminReviewWithdrawal · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardTrading_adminReviewWithdrawal(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/gift-card-trading/admin/withdrawals/{id}/review', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/gift-card-trading/admin/withdrawals/pause · operationId: giftCardTrading_adminWithdrawalPause · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardTrading_adminWithdrawalPause(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/gift-card-trading/admin/withdrawals/pause', body: $body);
+    }
+
+    /** POST /api/v1/gift-card-trading/admin/withdrawals/process-now · operationId: giftCardTrading_adminProcessWithdrawals · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardTrading_adminProcessWithdrawals(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/gift-card-trading/admin/withdrawals/process-now', body: $body);
+    }
+
+    /** GET /api/v1/gift-card-trading/admin/withdrawals/queue · operationId: giftCardTrading_adminWithdrawalQueue · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardTrading_adminWithdrawalQueue(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/gift-card-trading/admin/withdrawals/queue');
+    }
+
+    /** GET /api/v1/gift-card-trading/admin/withdrawals/summary · operationId: giftCardTrading_adminWithdrawalSummary · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardTrading_adminWithdrawalSummary(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/gift-card-trading/admin/withdrawals/summary');
+    }
+
     /** GET /api/v1/gift-card-trading/payouts/bank-accounts · operationId: giftCardTrading_myBankAccounts · requires bearer JWT (tenant scoping server-side via RLS) */
     public function giftCardTrading_myBankAccounts(): mixed
     {
         return $this->client->request('GET', '/api/v1/gift-card-trading/payouts/bank-accounts');
     }
 
-    /** POST /api/v1/gift-card-trading/payouts/bank-accounts · operationId: giftCardTrading_addBankAccount · requires bearer JWT (tenant scoping server-side via RLS) */
-    public function giftCardTrading_addBankAccount(array $body): mixed
+    /** POST /api/v1/gift-card-trading/payouts/bank-accounts · operationId: giftCardTrading_post_payouts_bank_accounts · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardTrading_post_payouts_bank_accounts(array $body): mixed
     {
         return $this->client->request('POST', '/api/v1/gift-card-trading/payouts/bank-accounts', body: $body);
     }
@@ -5833,14 +5947,20 @@ final class WmpcOperations
         return $this->client->request('GET', '/api/v1/gift-card-trading/payouts/banks');
     }
 
+    /** GET /api/v1/gift-card-trading/payouts/withdrawability · operationId: giftCardTrading_myWithdrawability · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardTrading_myWithdrawability(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/gift-card-trading/payouts/withdrawability');
+    }
+
     /** GET /api/v1/gift-card-trading/payouts/withdrawals · operationId: giftCardTrading_myWithdrawals · requires bearer JWT (tenant scoping server-side via RLS) */
     public function giftCardTrading_myWithdrawals(): mixed
     {
         return $this->client->request('GET', '/api/v1/gift-card-trading/payouts/withdrawals');
     }
 
-    /** POST /api/v1/gift-card-trading/payouts/withdrawals · operationId: giftCardTrading_initiateWithdrawal · requires bearer JWT (tenant scoping server-side via RLS) */
-    public function giftCardTrading_initiateWithdrawal(array $body): mixed
+    /** POST /api/v1/gift-card-trading/payouts/withdrawals · operationId: giftCardTrading_post_payouts_withdrawals · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardTrading_post_payouts_withdrawals(array $body): mixed
     {
         return $this->client->request('POST', '/api/v1/gift-card-trading/payouts/withdrawals', body: $body);
     }
@@ -6461,6 +6581,204 @@ final class WmpcOperations
     public function giftCardPlatform_runSecurityCheck(array $body): mixed
     {
         return $this->client->request('POST', '/api/v1/gift-cards/security-checks', body: $body);
+    }
+
+    /** GET /api/v1/gift-cards/store/admin/cards · operationId: giftCardStore_adminCards · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_adminCards(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/gift-cards/store/admin/cards');
+    }
+
+    /** GET /api/v1/gift-cards/store/admin/cards/{id} · operationId: giftCardStore_adminCardDetail · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_adminCardDetail(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/gift-cards/store/admin/cards/{id}', ['id' => $id]);
+    }
+
+    /** POST /api/v1/gift-cards/store/admin/cards/{id}/cancel · operationId: giftCardStore_adminCancel · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_adminCancel(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/gift-cards/store/admin/cards/{id}/cancel', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/gift-cards/store/admin/cards/{id}/reveal · operationId: giftCardStore_adminReveal · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_adminReveal(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/gift-cards/store/admin/cards/{id}/reveal', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/gift-cards/store/admin/cards/{id}/suspend · operationId: giftCardStore_adminSuspend · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_adminSuspend(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/gift-cards/store/admin/cards/{id}/suspend', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/gift-cards/store/admin/cards/{id}/unsuspend · operationId: giftCardStore_adminUnsuspend · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_adminUnsuspend(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/gift-cards/store/admin/cards/{id}/unsuspend', ['id' => $id], body: $body);
+    }
+
+    /** GET /api/v1/gift-cards/store/admin/catalogue · operationId: giftCardStore_adminCatalogue · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_adminCatalogue(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/gift-cards/store/admin/catalogue');
+    }
+
+    /** POST /api/v1/gift-cards/store/admin/catalogue/seed · operationId: giftCardStore_adminSeedCatalogue · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_adminSeedCatalogue(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/gift-cards/store/admin/catalogue/seed', body: $body);
+    }
+
+    /** POST /api/v1/gift-cards/store/admin/denominations · operationId: giftCardStore_adminCreateDenomination · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_adminCreateDenomination(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/gift-cards/store/admin/denominations', body: $body);
+    }
+
+    /** PATCH /api/v1/gift-cards/store/admin/denominations/{id} · operationId: giftCardStore_adminUpdateDenomination · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_adminUpdateDenomination(string $id, array $body): mixed
+    {
+        return $this->client->request('PATCH', '/api/v1/gift-cards/store/admin/denominations/{id}', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/gift-cards/store/admin/fx-policies · operationId: giftCardStore_adminUpsertFxPolicy · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_adminUpsertFxPolicy(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/gift-cards/store/admin/fx-policies', body: $body);
+    }
+
+    /** GET /api/v1/gift-cards/store/admin/orders · operationId: giftCardStore_adminOrders · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_adminOrders(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/gift-cards/store/admin/orders');
+    }
+
+    /** POST /api/v1/gift-cards/store/admin/regions · operationId: giftCardStore_adminUpsertRegion · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_adminUpsertRegion(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/gift-cards/store/admin/regions', body: $body);
+    }
+
+    /** GET /api/v1/gift-cards/store/cards/{id} · operationId: giftCardStore_cardPackage · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_cardPackage(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/gift-cards/store/cards/{id}', ['id' => $id]);
+    }
+
+    /** GET /api/v1/gift-cards/store/cards/{id}/back.png · operationId: giftCardStore_cardBackPng · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_cardBackPng(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/gift-cards/store/cards/{id}/back.png', ['id' => $id]);
+    }
+
+    /** GET /api/v1/gift-cards/store/cards/{id}/barcode.png · operationId: giftCardStore_cardBarcodePng · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_cardBarcodePng(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/gift-cards/store/cards/{id}/barcode.png', ['id' => $id]);
+    }
+
+    /** GET /api/v1/gift-cards/store/cards/{id}/front.png · operationId: giftCardStore_cardFrontPng · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_cardFrontPng(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/gift-cards/store/cards/{id}/front.png', ['id' => $id]);
+    }
+
+    /** GET /api/v1/gift-cards/store/cards/{id}/qr.png · operationId: giftCardStore_cardQrPng · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_cardQrPng(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/gift-cards/store/cards/{id}/qr.png', ['id' => $id]);
+    }
+
+    /** POST /api/v1/gift-cards/store/cards/{id}/redeem-to-wallet · operationId: giftCardStore_redeemToWallet · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_redeemToWallet(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/gift-cards/store/cards/{id}/redeem-to-wallet', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/gift-cards/store/cards/{id}/reveal · operationId: giftCardStore_revealCardCredentials · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_revealCardCredentials(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/gift-cards/store/cards/{id}/reveal', ['id' => $id], body: $body);
+    }
+
+    /** GET /api/v1/gift-cards/store/catalogue · operationId: giftCardStore_getCatalogue · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_getCatalogue(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/gift-cards/store/catalogue');
+    }
+
+    /** POST /api/v1/gift-cards/store/claim · operationId: giftCardStore_claim · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_claim(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/gift-cards/store/claim', body: $body);
+    }
+
+    /** GET /api/v1/gift-cards/store/designs/{id}/back.png · operationId: giftCardStore_getDesignPreviewBack · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_getDesignPreviewBack(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/gift-cards/store/designs/{id}/back.png', ['id' => $id]);
+    }
+
+    /** GET /api/v1/gift-cards/store/designs/{id}/front.png · operationId: giftCardStore_getDesignPreviewFront · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_getDesignPreviewFront(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/gift-cards/store/designs/{id}/front.png', ['id' => $id]);
+    }
+
+    /** GET /api/v1/gift-cards/store/mine · operationId: giftCardStore_myCards · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_myCards(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/gift-cards/store/mine');
+    }
+
+    /** GET /api/v1/gift-cards/store/orders/{orderId} · operationId: giftCardStore_purchaseByOrder · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_purchaseByOrder(string $orderId): mixed
+    {
+        return $this->client->request('GET', '/api/v1/gift-cards/store/orders/{orderId}', ['orderId' => $orderId]);
+    }
+
+    /** GET /api/v1/gift-cards/store/orders/{orderId}/receipt · operationId: giftCardStore_orderReceipt · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_orderReceipt(string $orderId): mixed
+    {
+        return $this->client->request('GET', '/api/v1/gift-cards/store/orders/{orderId}/receipt', ['orderId' => $orderId]);
+    }
+
+    /** POST /api/v1/gift-cards/store/purchase · operationId: giftCardStore_purchase · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_purchase(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/gift-cards/store/purchase', body: $body);
+    }
+
+    /** POST /api/v1/gift-cards/store/quote · operationId: giftCardStore_quote · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_quote(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/gift-cards/store/quote', body: $body);
+    }
+
+    /** GET /api/v1/gift-cards/store/themes · operationId: giftCardStore_getThemeLibrary · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_getThemeLibrary(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/gift-cards/store/themes');
+    }
+
+    /** POST /api/v1/gift-cards/store/verify · operationId: giftCardStore_verifyCardByReferencePost · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_verifyCardByReferencePost(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/gift-cards/store/verify', body: $body);
+    }
+
+    /** GET /api/v1/gift-cards/store/verify/{reference} · operationId: giftCardStore_verifyCard · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_verifyCard(string $reference): mixed
+    {
+        return $this->client->request('GET', '/api/v1/gift-cards/store/verify/{reference}', ['reference' => $reference]);
+    }
+
+    /** POST /api/v1/gift-cards/store/webhooks/payment · operationId: giftCardStore_webhook · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_webhook(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/gift-cards/store/webhooks/payment', body: $body);
     }
 
     /** GET /api/v1/gift-cards/templates · operationId: giftCardPlatform_listTemplates · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -9409,6 +9727,48 @@ final class WmpcOperations
         return $this->client->request('GET', '/api/v1/search/autocomplete');
     }
 
+    /** POST /api/v1/search/barcode · operationId: search_barcodeSearch · public endpoint (no bearer token required) */
+    public function search_barcodeSearch(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/search/barcode', body: $body);
+    }
+
+    /** POST /api/v1/search/barcode/decode · operationId: search_barcodeDecode · public endpoint (no bearer token required) */
+    public function search_barcodeDecode(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/search/barcode/decode', body: $body);
+    }
+
+    /** GET /api/v1/search/barcode/validate · operationId: search_barcodeValidate · public endpoint (no bearer token required) */
+    public function search_barcodeValidate(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/search/barcode/validate');
+    }
+
+    /** GET /api/v1/search/barcodes · operationId: search_listProductBarcodes · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function search_listProductBarcodes(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/search/barcodes');
+    }
+
+    /** PUT /api/v1/search/barcodes · operationId: search_setProductBarcodes · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function search_setProductBarcodes(array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/search/barcodes', body: $body);
+    }
+
+    /** GET /api/v1/search/barcodes/availability · operationId: search_checkBarcodeAvailability · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function search_checkBarcodeAvailability(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/search/barcodes/availability');
+    }
+
+    /** GET /api/v1/search/capabilities · operationId: search_capabilities · public endpoint (no bearer token required) */
+    public function search_capabilities(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/search/capabilities');
+    }
+
     /** POST /api/v1/search/click · operationId: search_recordClick · public endpoint (no bearer token required) */
     public function search_recordClick(array $body): mixed
     {
@@ -9587,6 +9947,96 @@ final class WmpcOperations
     public function securityComm_scanContent(array $body): mixed
     {
         return $this->client->request('POST', '/api/v1/security-comm/scan', body: $body);
+    }
+
+    /** GET /api/v1/security-review · operationId: securityReview_getReviewCenter · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function securityReview_getReviewCenter(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/security-review');
+    }
+
+    /** GET /api/v1/security-review/audit · operationId: securityReview_listAuditTrail · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function securityReview_listAuditTrail(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/security-review/audit');
+    }
+
+    /** POST /api/v1/security-review/audit/verify · operationId: securityReview_verifyAuditTrail · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function securityReview_verifyAuditTrail(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/security-review/audit/verify', body: $body);
+    }
+
+    /** POST /api/v1/security-review/destinations/{changeUid}/decision · operationId: securityReview_decideDestination · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function securityReview_decideDestination(string $changeUid, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/security-review/destinations/{changeUid}/decision', ['changeUid' => $changeUid], body: $body);
+    }
+
+    /** GET /api/v1/security-review/holds · operationId: securityReview_listPaymentHolds · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function securityReview_listPaymentHolds(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/security-review/holds');
+    }
+
+    /** POST /api/v1/security-review/holds/{holdUid}/decision · operationId: securityReview_decideHold · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function securityReview_decideHold(string $holdUid, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/security-review/holds/{holdUid}/decision', ['holdUid' => $holdUid], body: $body);
+    }
+
+    /** POST /api/v1/security-review/protection/trigger · operationId: securityReview_triggerProtection · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function securityReview_triggerProtection(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/security-review/protection/trigger', body: $body);
+    }
+
+    /** POST /api/v1/security-review/staff/role · operationId: securityReview_assignStaffRole · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function securityReview_assignStaffRole(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/security-review/staff/role', body: $body);
+    }
+
+    /** POST /api/v1/security-review/support/challenges · operationId: securityReview_createChallenge · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function securityReview_createChallenge(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/security-review/support/challenges', body: $body);
+    }
+
+    /** POST /api/v1/security-review/support/challenges/{challengeUid}/verify · operationId: securityReview_submitChallenge · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function securityReview_submitChallenge(string $challengeUid, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/security-review/support/challenges/{challengeUid}/verify', ['challengeUid' => $challengeUid], body: $body);
+    }
+
+    /** POST /api/v1/security-review/support/locate · operationId: securityReview_locateForSupport · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function securityReview_locateForSupport(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/security-review/support/locate', body: $body);
+    }
+
+    /** GET /api/v1/security-review/support/sessions · operationId: securityReview_listSessions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function securityReview_listSessions(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/security-review/support/sessions');
+    }
+
+    /** POST /api/v1/security-review/support/sessions · operationId: securityReview_post_support_sessions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function securityReview_post_support_sessions(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/security-review/support/sessions', body: $body);
+    }
+
+    /** POST /api/v1/security-review/support/sessions/{sessionUid}/end · operationId: securityReview_endSession · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function securityReview_endSession(string $sessionUid, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/security-review/support/sessions/{sessionUid}/end', ['sessionUid' => $sessionUid], body: $body);
+    }
+
+    /** GET /api/v1/security-review/support/sessions/account/{area} · operationId: securityReview_get_support_sessions_account_area · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function securityReview_get_support_sessions_account_area(string $area): mixed
+    {
+        return $this->client->request('GET', '/api/v1/security-review/support/sessions/account/{area}', ['area' => $area]);
     }
 
     /** POST /api/v1/security/2fa/confirm · operationId: security_confirmTwoFactorSetup · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -10279,6 +10729,24 @@ final class WmpcOperations
         return $this->client->request('PUT', '/api/v1/super-admin/configuration/settings/{key}', ['key' => $key], body: $body);
     }
 
+    /** GET /api/v1/super-admin/payout-policy · operationId: superAdminConfiguration_getPolicy · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function superAdminConfiguration_getPolicy(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/super-admin/payout-policy');
+    }
+
+    /** PUT /api/v1/super-admin/payout-policy · operationId: superAdminConfiguration_updatePolicy · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function superAdminConfiguration_updatePolicy(array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/super-admin/payout-policy', body: $body);
+    }
+
+    /** POST /api/v1/super-admin/payout-policy/sweep · operationId: superAdminConfiguration_runSweep · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function superAdminConfiguration_runSweep(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/super-admin/payout-policy/sweep', body: $body);
+    }
+
     /** POST /api/v1/supply-chain/forecasts · operationId: supplyChain_forecast · requires bearer JWT (tenant scoping server-side via RLS) */
     public function supplyChain_forecast(array $body): mixed
     {
@@ -10571,6 +11039,132 @@ final class WmpcOperations
     public function user_updateProfile(array $body): mixed
     {
         return $this->client->request('PUT', '/api/v1/users/profile', body: $body);
+    }
+
+    /** GET /api/v1/vendor-payouts/dashboard · operationId: vendorPayout_dashboard · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function vendorPayout_dashboard(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/vendor-payouts/dashboard');
+    }
+
+    /** GET /api/v1/vendor-payouts/earnings · operationId: vendorPayout_earnings · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function vendorPayout_earnings(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/vendor-payouts/earnings');
+    }
+
+    /** GET /api/v1/vendor-payouts/finance · operationId: vendorPayout_financeDashboard · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function vendorPayout_financeDashboard(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/vendor-payouts/finance');
+    }
+
+    /** GET /api/v1/vendor-payouts/funding · operationId: vendorPayout_fundingAccounts · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function vendorPayout_fundingAccounts(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/vendor-payouts/funding');
+    }
+
+    /** PUT /api/v1/vendor-payouts/funding/balance · operationId: vendorPayout_setProviderBalance · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function vendorPayout_setProviderBalance(array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/vendor-payouts/funding/balance', body: $body);
+    }
+
+    /** POST /api/v1/vendor-payouts/orders/{orderId}/confirm-completion · operationId: vendorPayout_completionConfirmation · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function vendorPayout_completionConfirmation(string $orderId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/vendor-payouts/orders/{orderId}/confirm-completion', ['orderId' => $orderId], body: $body);
+    }
+
+    /** POST /api/v1/vendor-payouts/orders/{orderId}/confirm-delivery · operationId: vendorPayout_deliveryConfirmation · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function vendorPayout_deliveryConfirmation(string $orderId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/vendor-payouts/orders/{orderId}/confirm-delivery', ['orderId' => $orderId], body: $body);
+    }
+
+    /** GET /api/v1/vendor-payouts/policy · operationId: vendorPayout_getPolicy · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function vendorPayout_getPolicy(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/vendor-payouts/policy');
+    }
+
+    /** PUT /api/v1/vendor-payouts/policy · operationId: vendorPayout_updatePolicy · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function vendorPayout_updatePolicy(array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/vendor-payouts/policy', body: $body);
+    }
+
+    /** POST /api/v1/vendor-payouts/reconcile · operationId: vendorPayout_reconcile · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function vendorPayout_reconcile(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/vendor-payouts/reconcile', body: $body);
+    }
+
+    /** POST /api/v1/vendor-payouts/run-sweep · operationId: vendorPayout_runSweep · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function vendorPayout_runSweep(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/vendor-payouts/run-sweep', body: $body);
+    }
+
+    /** GET /api/v1/vendor-payouts/settlements · operationId: vendorPayout_listSettlements · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function vendorPayout_listSettlements(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/vendor-payouts/settlements');
+    }
+
+    /** GET /api/v1/vendor-payouts/settlements/{id} · operationId: vendorPayout_settlementDetail · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function vendorPayout_settlementDetail(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/vendor-payouts/settlements/{id}', ['id' => $id]);
+    }
+
+    /** POST /api/v1/vendor-payouts/settlements/{id}/approve · operationId: vendorPayout_approve · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function vendorPayout_approve(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/vendor-payouts/settlements/{id}/approve', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/vendor-payouts/settlements/{id}/cancel · operationId: vendorPayout_cancel · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function vendorPayout_cancel(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/vendor-payouts/settlements/{id}/cancel', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/vendor-payouts/settlements/{id}/hold · operationId: vendorPayout_hold · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function vendorPayout_hold(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/vendor-payouts/settlements/{id}/hold', ['id' => $id], body: $body);
+    }
+
+    /** GET /api/v1/vendor-payouts/settlements/{id}/ledger · operationId: vendorPayout_settlementLedger · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function vendorPayout_settlementLedger(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/vendor-payouts/settlements/{id}/ledger', ['id' => $id]);
+    }
+
+    /** POST /api/v1/vendor-payouts/settlements/{id}/release · operationId: vendorPayout_release · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function vendorPayout_release(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/vendor-payouts/settlements/{id}/release', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/vendor-payouts/settlements/{id}/retry · operationId: vendorPayout_retry · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function vendorPayout_retry(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/vendor-payouts/settlements/{id}/retry', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/vendor-payouts/settlements/{id}/sync-funding · operationId: vendorPayout_syncFunding · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function vendorPayout_syncFunding(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/vendor-payouts/settlements/{id}/sync-funding', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/vendor-payouts/webhooks/{provider} · operationId: vendorPayout_payoutWebhook · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function vendorPayout_payoutWebhook(string $provider, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/vendor-payouts/webhooks/{provider}', ['provider' => $provider], body: $body);
     }
 
     /** GET /api/v1/vendor-settlements/accounts · operationId: vendorSettlement_listAccounts · requires bearer JWT (tenant scoping server-side via RLS) */

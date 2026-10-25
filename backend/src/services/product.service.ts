@@ -281,6 +281,12 @@ export async function updateProduct(productId: number, vendorId: number, data: P
   });
   scheduleSearchIndex(() => reindexProduct(productIndexDoc(updated as never)));
   invalidateCatalogCaches(productId);
+  // Replacing the whole images JSON (not adding a media row) must also refresh
+  // the VISUAL index, or image search would keep matching the previous cover.
+  // Same post-commit, best-effort contract as the create path above.
+  if (data.images !== undefined) {
+    scheduleVisualIndex(updated.id, data.images);
+  }
   return updated;
   });}
 

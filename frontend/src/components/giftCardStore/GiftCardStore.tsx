@@ -252,7 +252,7 @@ export default function GiftCardStore() {
               Your card arrives instantly in your WMPC account once payment is confirmed.
             </p>
             <div className="mt-4 flex flex-wrap gap-2 text-[10px] font-bold">
-              {['Instant delivery', 'Front & back artwork', 'Secure code reveal', 'Wallet redemption'].map((label) => (
+              {['Instant delivery', 'Front & back artwork', 'Secure code reveal', 'Instant balance redemption'].map((label) => (
                 <span key={label} className="rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/20">{label}</span>
               ))}
             </div>

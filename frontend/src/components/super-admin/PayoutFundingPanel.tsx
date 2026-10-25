@@ -168,8 +168,11 @@ export default function PayoutFundingPanel({ notify }: { notify: (type: 'success
   const providerKnown = primary?.providerConfirmedBalance != null;
 
   const liabilityRows = useMemo(() => {
-    if (!overview) return [];
-    const l = overview.liabilities;
+    // `overview` can be present while a section is missing — an empty or partial
+    // response from the finance endpoint must not take the whole configuration
+    // screen down with it, because this panel is one tab among many on the page.
+    const l = overview?.liabilities;
+    if (!l) return [];
     return [
       { key: 'totalOwed', label: 'Total owed to vendors', figure: l.totalOwed },
       { key: 'awaitingTrigger', label: 'Awaiting trigger (not started)', figure: l.awaitingTrigger },
@@ -320,7 +323,7 @@ export default function PayoutFundingPanel({ notify }: { notify: (type: 'success
               <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Funding arrangement</p>
               <p className="mt-1 text-base font-semibold text-gray-900">{primary.mode.replaceAll('_', ' ').toLowerCase()}</p>
               <p className="mt-1 text-xs text-gray-500">
-                {overview?.funding.provider ?? '—'} · {overview?.funding.accountKey ?? '—'}
+                {overview?.funding?.provider ?? '—'} · {overview?.funding?.accountKey ?? '—'}
               </p>
             </div>
             <div className="rounded-lg border border-gray-200 p-4">
@@ -395,11 +398,11 @@ export default function PayoutFundingPanel({ notify }: { notify: (type: 'success
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <div className="rounded-lg border border-gray-200 p-3">
             <p className="text-xs text-gray-500">WMPC commission earned</p>
-            <p className="text-base font-semibold text-gray-900">{money(overview?.revenue.commissionEarned.amount ?? 0, currency)}</p>
+            <p className="text-base font-semibold text-gray-900">{money(overview?.revenue?.commissionEarned?.amount ?? 0, currency)}</p>
           </div>
-          <div className={`rounded-lg border p-3 ${Math.abs(overview?.liabilities.ledgerDrift ?? 0) > 0.05 ? 'border-red-300' : 'border-gray-200'}`}>
+          <div className={`rounded-lg border p-3 ${Math.abs(overview?.liabilities?.ledgerDrift ?? 0) > 0.05 ? 'border-red-300' : 'border-gray-200'}`}>
             <p className="text-xs text-gray-500">Liability vs funding-ledger drift</p>
-            <p className="text-base font-semibold text-gray-900">{money(overview?.liabilities.ledgerDrift ?? 0, currency)}</p>
+            <p className="text-base font-semibold text-gray-900">{money(overview?.liabilities?.ledgerDrift ?? 0, currency)}</p>
             <p className="text-xs text-gray-500">Settlement liabilities minus the ledger&apos;s liability bucket.</p>
           </div>
         </div>
@@ -419,7 +422,7 @@ export default function PayoutFundingPanel({ notify }: { notify: (type: 'success
           </Button>
         </div>
 
-        {(reconcile || (overview?.unreconciled.anomalies.length ?? 0) > 0) && (
+        {(reconcile || (overview?.unreconciled?.anomalies?.length ?? 0) > 0) && (
           <div className="mt-4 space-y-3">
             {reconcile && !reconcile.skipped && (
               <p className="text-sm text-gray-700">
@@ -429,7 +432,7 @@ export default function PayoutFundingPanel({ notify }: { notify: (type: 'success
             )}
             {reconcile?.skipped && <Alert variant="warning">{reconcile.reason ?? 'Reconciliation is disabled'}</Alert>}
             <ul className="space-y-2">
-              {(overview?.unreconciled.anomalies ?? []).slice(0, 10).map((anomaly, index) => (
+              {(overview?.unreconciled?.anomalies ?? []).slice(0, 10).map((anomaly, index) => (
                 <li key={`${anomaly.code}-${anomaly.settlementRef ?? 'platform'}-${index}`} className="rounded border border-amber-200 bg-amber-50 p-3">
                   <div className="flex items-center gap-2">
                     <Badge variant={anomaly.severity === 'CRITICAL' ? 'danger' : 'warning'}>{anomaly.code}</Badge>

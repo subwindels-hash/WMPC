@@ -83,7 +83,15 @@ const GROUPS: GroupSpec[] = [
     tables: [
       'aml_transaction_monitorings', 'behavior_profiles', 'compliance_checks',
       'customer_churn_predictions', 'device_fingerprints', 'device_trusts',
-      'gift_card_redemption_attempts', 'network_analyses', 'risk_adaptive_auths', 'risk_scorings',
+      'gift_card_redemption_attempts', 'network_analyses',
+      // Session 40 payout protection. Both rows ARE the fraud heuristic:
+      // risk_level, risk_flags, ownership_evidence, review_history,
+      // decision_reason and the two-approver trail. Exporting them would tell an
+      // account attacker exactly which signal held the payout and how the
+      // reviewer reasoned, which is the tipping-off/evasion case this group
+      // exists to prevent. Retained for AML/CFT, severed from the person.
+      'payment_holds', 'payout_destination_changes',
+      'risk_adaptive_auths', 'risk_scorings',
       'suspicious_activity_reports', 'verification_attempts',
     ],
   },
@@ -95,8 +103,12 @@ const GROUPS: GroupSpec[] = [
       'Legitimate interest in security and accountability: an audit trail the subject can delete is not an audit trail. Exported, because the subject is entitled to know what was recorded about them.',
     tables: [
       'animal_policy_audits', 'announcement_audit_logs', 'audit_logs', 'command_executions',
-      'document_access_logs', 'login_activity', 'platform_feature_audits', 'session_managements',
-      'temporary_elevations',
+      'document_access_logs', 'login_activity', 'platform_feature_audits',
+      // Session 40. The hash-chained security audit trail: an audit log the
+      // subject could delete is not an audit log, so it is retained — but the
+      // subject is entitled to see what was recorded about them, so it exports.
+      'security_audit_events',
+      'session_managements', 'temporary_elevations',
     ],
   },
   {
@@ -116,6 +128,11 @@ const GROUPS: GroupSpec[] = [
     tables: [
       'api_keys', 'calendar_syncs', 'credential_wallets', 'digital_identities',
       'identity_federations', 'oauth_apps', 'password_reset_tokens', 'refresh_tokens',
+      // Session 40. Authentication material: the support challenge carries a
+      // code_hmac and the PIN row a pin_hmac plus pin_ciphertext. Deleted first
+      // and never exported, so a subject access response cannot become a
+      // credential dump.
+      'support_verification_challenges', 'user_security_pins',
       'webhook_endpoints',
       // Configurable social sign-in. The identity link is authentication
       // material (deleted, never exported), and the two OAuth tables hold
@@ -212,6 +229,10 @@ export const TABLE_LINKS: Record<string, string | null> = {
   auction_bids: 'bidder_id',
   platform_feature_audits: 'admin_id',
   announcement_audit_logs: 'actor_id',
+  // Session 40 security trail: the subject is the actor, and there is no
+  // user_id column to fall back on (target_id points at whatever was acted
+  // upon, which is not necessarily a person).
+  security_audit_events: 'actor_id',
   animal_policy_audits: 'changed_by',
   // Reachable only through a vendor or a gift card, not a natural person.
   warehouses: null,

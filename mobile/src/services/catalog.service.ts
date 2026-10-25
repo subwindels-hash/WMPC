@@ -359,12 +359,159 @@ export async function searchByVoice(
 ): Promise<{ text: string; products: Product[] }> {
   const data = await postData<{
     transcript?: { text?: string };
-    results?: Product[];
+    results?: UnifiedCatalogResult | Product[];
+    items?: Product[];
   }>("/search/voice", {
     audioBase64,
     language,
   });
-  return { text: data?.transcript?.text ?? "", products: data?.results ?? [] };
+  // The unified search API returns `results` as the grouped payload
+  // ({ products, services, vendors, meta }) and `items` as the flat list kept
+  // for older builds. Accept both so a transcript always produces real results
+  // — and an empty list when the backend genuinely found nothing.
+  const results = data?.results;
+  const products = Array.isArray(results)
+    ? results
+    : [...(results?.products ?? []), ...(results?.services ?? [])];
+  return {
+    text: data?.transcript?.text ?? "",
+    products: products.length ? products : (data?.items ?? []),
+  };
+}
+
+/* ---------------- Unified search, mode 4: barcode / QR ---------------- */
+
+/** One listing as the barcode lookup returns it (narrower than `Product`). */
+export interface BarcodeProductMatch {
+  id: number;
+  name: string;
+  slug?: string | null;
+  price: number | string;
+  currency: string;
+  product_type?: string;
+  stock?: number;
+  status?: string;
+  image?: string | null;
+  average_rating?: number | string;
+  rating_count?: number;
+  vendor?: { id: number; name: string; is_verified?: boolean } | null;
+  category?: { id: number; name: string } | null;
+  /** Relative storefront link: `/products/:id`, or `/services/:id` for services. */
+  url: string;
+}
+
+/** Server-side QR classification. `action` decides what the app may do. */
+export interface BarcodeQrInfo {
+  kind: string;
+  action: "SEARCH_CATALOG" | "COPY" | "OPEN_INTERNAL" | "NONE";
+  warning?: string;
+  path?: string;
+  label?: string;
+  text?: string;
+}
+
+export interface BarcodeLookupResult {
+  code: string;
+  scannedValue: string;
+  format: string;
+  matchedBy: "barcode" | "sku" | "serial" | "qr-listing" | "qr-text" | null;
+  found: boolean;
+  product: BarcodeProductMatch | null;
+  additionalMatches: BarcodeProductMatch[];
+  alternatives: BarcodeProductMatch[];
+  qr: BarcodeQrInfo | null;
+  message: string;
+}
+
+export interface DecodedBarcode {
+  text: string;
+  format: string;
+  symbology?: string;
+  valid?: boolean;
+}
+
+export interface BarcodeDecodeResult {
+  codes: DecodedBarcode[];
+  decoded: boolean;
+  message?: string;
+  engine: string;
+  lookup: BarcodeLookupResult | null;
+}
+
+/** Resolve a scanned or typed identifier to a real listing. */
+export async function searchByBarcode(
+  code: string,
+  options: { format?: string; alternativeQuery?: string } = {},
+): Promise<BarcodeLookupResult> {
+  const data = await postData<BarcodeLookupResult>("/search/barcode", {
+    code,
+    ...(options.format ? { format: options.format } : {}),
+    ...(options.alternativeQuery ? { alternativeQuery: options.alternativeQuery } : {}),
+  });
+  if (!data) throw new Error("The barcode lookup returned no result");
+  return data;
+}
+
+/**
+ * Server-side decode of a photo containing a symbol — the fallback for devices
+ * where the on-device scanner is unavailable, and the path for gallery images.
+ */
+export async function decodeBarcodeImage(
+  uri: string,
+  fileName = "barcode.jpg",
+  mimeType = "image/jpeg",
+): Promise<BarcodeDecodeResult> {
+  const form = new FormData();
+  form.append("image", { uri, name: fileName, type: mimeType } as unknown as Blob);
+  const res = await api.post("/search/barcode/decode", form);
+  const data = res.data?.data as BarcodeDecodeResult | undefined;
+  if (!data) throw new Error("WMPC could not read that photo");
+  return data;
+}
+
+/**
+ * Which search modes this deployment can actually serve. The app renders a
+ * mode's real state from this instead of showing a control that cannot work.
+ */
+export interface SearchModeCapability {
+  id: "text" | "voice" | "image" | "barcode" | "ai";
+  label: string;
+  engine: string;
+  available: boolean;
+  status: string;
+  reason?: string;
+  configuration?: string;
+  privacy: string;
+  languages?: string[];
+  formats?: string[];
+  maxUploadBytes?: number;
+  accepts?: string[];
+}
+
+export interface SearchCapabilities {
+  modes: SearchModeCapability[];
+  relevance: { provider: string; ok: boolean; detail?: string };
+  index: {
+    visual: { indexedProducts: number; activeProducts: number; coverage: number };
+    indexingDelaySeconds: number;
+  };
+  ai: { runtimeAvailable: boolean; provider: string; model: string; grounded: boolean };
+  retention: {
+    uploadedImages: string;
+    voiceAudio: string;
+    searchQueries: string;
+    assistantHistoryDays: number;
+  };
+}
+
+export async function getSearchCapabilities(): Promise<SearchCapabilities | null> {
+  try {
+    return await getData<SearchCapabilities>("/search/capabilities");
+  } catch {
+    // Offline or older backend: the caller falls back to its own defaults and
+    // never claims a mode works because the probe failed.
+    return null;
+  }
 }
 
 export async function recordSearchClick(

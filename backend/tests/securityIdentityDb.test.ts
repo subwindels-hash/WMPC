@@ -16,7 +16,7 @@
 // ============================================================
 
 import { expect } from 'vitest';
-import { afterAllDb, beforeAllDb, describeDb, itDb, uniq, TEST_SUPER_CONTEXT } from './dbGate.js';
+import { afterAllDb, beforeAllDb, describeDb, itDb, uniq, uniqueHandle, TEST_SUPER_CONTEXT } from './dbGate.js';
 import { withTenantContext, withFreshTenantContext } from '../src/config/database.js';
 import { hashPassword } from '../src/utils/hash.js';
 import { register } from '../src/services/auth.service.js';
@@ -88,7 +88,10 @@ async function createUser(tag: string, options: { roleName?: 'CUSTOMER' | 'VENDO
     // unique platform-wide.
     const identity = options.withIdentity === false ? null : {
       customerId: await allocateCustomerId(tx),
-      username: `sec${uniq().replace(/[^0-9]/g, '')}${Math.floor(Math.random() * 1000)}`.slice(0, 18),
+      // uniqueHandle(), not a head-slice of uniq(): the 18-char slice cut off the
+      // appended random AND the counter, so users created in the same second
+      // collided on users_username_key.
+      username: uniqueHandle('sec'),
     };
     const user = await tx.user.create({
       data: {
@@ -170,7 +173,7 @@ describeDb('Customer identification, Security PIN and identification privacy (Se
     expect(Object.values(pin!)).not.toContain(expect.stringMatching(/^\d{4}$/));
 
     // An explicitly requested username is honoured, and a taken one is refused.
-    const requested = `sec${uniq().replace(/[^0-9]/g, '')}`.slice(0, 18);
+    const requested = uniqueHandle('sec');
     const third = await register({
       email: `${EMAIL_PREFIX}ac01-${uniq()}@example.test`,
       password: TEST_PASSWORD,
@@ -324,7 +327,9 @@ describeDb('Customer identification, Security PIN and identification privacy (Se
   itDb('identifiers: controlled username change, cooldown, and masked staff lookup', async () => {
     const user = await createUser('uname');
     createdUserIds.push(user.userId);
-    const newName = `renamed${uniq().replace(/[^0-9]/g, '')}`.slice(0, 18);
+    // A 7-char prefix left only the top 6 timestamp digits — stable for hours,
+    // so this collided on every second call. uniqueHandle() keeps the counter.
+    const newName = uniqueHandle('renamed');
 
     const first = await changeMyUsername({ userId: user.userId, username: newName });
     expect(first.changed).toBe(true);
@@ -333,7 +338,7 @@ describeDb('Customer identification, Security PIN and identification privacy (Se
 
     // Cooldown blocks a second immediate change (controlled rules).
     await expect(
-      changeMyUsername({ userId: user.userId, username: `again${uniq().replace(/[^0-9]/g, '')}`.slice(0, 18) }),
+      changeMyUsername({ userId: user.userId, username: uniqueHandle('again') }),
     ).rejects.toMatchObject({ statusCode: 429 });
 
     const identity = await getMyIdentity(user.userId);

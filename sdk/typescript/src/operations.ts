@@ -72,6 +72,61 @@ export class WmpcOperations {
     return this.client.request('/api/v1/accessibility/audits', { method: 'POST', body });
   }
 
+  /** GET /api/v1/account-security/me · operationId: accountSecurity_myIdentity · requires bearer JWT (tenant scoping server-side via RLS) */
+  async accountSecurity_myIdentity(): Promise<unknown> {
+    return this.client.request('/api/v1/account-security/me', { method: 'GET' });
+  }
+
+  /** GET /api/v1/account-security/payout-destinations · operationId: accountSecurity_myDestinationChanges · requires bearer JWT (tenant scoping server-side via RLS) */
+  async accountSecurity_myDestinationChanges(): Promise<unknown> {
+    return this.client.request('/api/v1/account-security/payout-destinations', { method: 'GET' });
+  }
+
+  /** GET /api/v1/account-security/payout-destinations/{changeUid} · operationId: accountSecurity_myDestinationChange · requires bearer JWT (tenant scoping server-side via RLS) */
+  async accountSecurity_myDestinationChange(changeUid: string): Promise<unknown> {
+    return this.client.request('/api/v1/account-security/payout-destinations/{changeUid}', { method: 'GET', pathParams: { changeUid } });
+  }
+
+  /** POST /api/v1/account-security/payout-destinations/{changeUid}/verify-identity · operationId: accountSecurity_verifyDestinationIdentity · requires bearer JWT (tenant scoping server-side via RLS) */
+  async accountSecurity_verifyDestinationIdentity(changeUid: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/account-security/payout-destinations/{changeUid}/verify-identity', { method: 'POST', pathParams: { changeUid }, body });
+  }
+
+  /** POST /api/v1/account-security/payout-destinations/{changeUid}/verify-ownership · operationId: accountSecurity_verifyDestinationOwnership · requires bearer JWT (tenant scoping server-side via RLS) */
+  async accountSecurity_verifyDestinationOwnership(changeUid: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/account-security/payout-destinations/{changeUid}/verify-ownership', { method: 'POST', pathParams: { changeUid }, body });
+  }
+
+  /** GET /api/v1/account-security/pin · operationId: accountSecurity_myPinStatus · requires bearer JWT (tenant scoping server-side via RLS) */
+  async accountSecurity_myPinStatus(): Promise<unknown> {
+    return this.client.request('/api/v1/account-security/pin', { method: 'GET' });
+  }
+
+  /** POST /api/v1/account-security/pin/reveal · operationId: accountSecurity_revealMyPin · requires bearer JWT (tenant scoping server-side via RLS) */
+  async accountSecurity_revealMyPin(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/account-security/pin/reveal', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/account-security/pin/verify · operationId: accountSecurity_verifyMyPin · requires bearer JWT (tenant scoping server-side via RLS) */
+  async accountSecurity_verifyMyPin(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/account-security/pin/verify', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/account-security/status · operationId: accountSecurity_mySecurityStatus · requires bearer JWT (tenant scoping server-side via RLS) */
+  async accountSecurity_mySecurityStatus(): Promise<unknown> {
+    return this.client.request('/api/v1/account-security/status', { method: 'GET' });
+  }
+
+  /** POST /api/v1/account-security/step-up · operationId: accountSecurity_issueStepUp · requires bearer JWT (tenant scoping server-side via RLS) */
+  async accountSecurity_issueStepUp(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/account-security/step-up', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/account-security/username · operationId: accountSecurity_changeMyUsername · requires bearer JWT (tenant scoping server-side via RLS) */
+  async accountSecurity_changeMyUsername(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/account-security/username', { method: 'POST', body });
+  }
+
   /** GET /api/v1/admin/accounts · operationId: admin_listAdmins · requires bearer JWT (tenant scoping server-side via RLS) */
   async admin_listAdmins(): Promise<unknown> {
     return this.client.request('/api/v1/admin/accounts', { method: 'GET' });
@@ -4847,13 +4902,53 @@ export class WmpcOperations {
     return this.client.request('/api/v1/gift-card-trading/admin/redemptions/{id}/transition', { method: 'POST', pathParams: { id }, body });
   }
 
+  /** GET /api/v1/gift-card-trading/admin/withdrawal-policy · operationId: giftCardTrading_adminWithdrawalPolicy · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardTrading_adminWithdrawalPolicy(): Promise<unknown> {
+    return this.client.request('/api/v1/gift-card-trading/admin/withdrawal-policy', { method: 'GET' });
+  }
+
+  /** PUT /api/v1/gift-card-trading/admin/withdrawal-policy · operationId: giftCardTrading_adminSaveWithdrawalPolicy · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardTrading_adminSaveWithdrawalPolicy(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/gift-card-trading/admin/withdrawal-policy', { method: 'PUT', body });
+  }
+
+  /** POST /api/v1/gift-card-trading/admin/withdrawals/{id}/retry · operationId: giftCardTrading_adminRetryWithdrawal · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardTrading_adminRetryWithdrawal(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/gift-card-trading/admin/withdrawals/{id}/retry', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/gift-card-trading/admin/withdrawals/{id}/review · operationId: giftCardTrading_adminReviewWithdrawal · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardTrading_adminReviewWithdrawal(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/gift-card-trading/admin/withdrawals/{id}/review', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/gift-card-trading/admin/withdrawals/pause · operationId: giftCardTrading_adminWithdrawalPause · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardTrading_adminWithdrawalPause(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/gift-card-trading/admin/withdrawals/pause', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/gift-card-trading/admin/withdrawals/process-now · operationId: giftCardTrading_adminProcessWithdrawals · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardTrading_adminProcessWithdrawals(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/gift-card-trading/admin/withdrawals/process-now', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/gift-card-trading/admin/withdrawals/queue · operationId: giftCardTrading_adminWithdrawalQueue · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardTrading_adminWithdrawalQueue(): Promise<unknown> {
+    return this.client.request('/api/v1/gift-card-trading/admin/withdrawals/queue', { method: 'GET' });
+  }
+
+  /** GET /api/v1/gift-card-trading/admin/withdrawals/summary · operationId: giftCardTrading_adminWithdrawalSummary · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardTrading_adminWithdrawalSummary(): Promise<unknown> {
+    return this.client.request('/api/v1/gift-card-trading/admin/withdrawals/summary', { method: 'GET' });
+  }
+
   /** GET /api/v1/gift-card-trading/payouts/bank-accounts · operationId: giftCardTrading_myBankAccounts · requires bearer JWT (tenant scoping server-side via RLS) */
   async giftCardTrading_myBankAccounts(): Promise<unknown> {
     return this.client.request('/api/v1/gift-card-trading/payouts/bank-accounts', { method: 'GET' });
   }
 
-  /** POST /api/v1/gift-card-trading/payouts/bank-accounts · operationId: giftCardTrading_addBankAccount · requires bearer JWT (tenant scoping server-side via RLS) */
-  async giftCardTrading_addBankAccount(body: Record<string, unknown>): Promise<unknown> {
+  /** POST /api/v1/gift-card-trading/payouts/bank-accounts · operationId: giftCardTrading_post_payouts_bank_accounts · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardTrading_post_payouts_bank_accounts(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/gift-card-trading/payouts/bank-accounts', { method: 'POST', body });
   }
 
@@ -4862,13 +4957,18 @@ export class WmpcOperations {
     return this.client.request('/api/v1/gift-card-trading/payouts/banks', { method: 'GET' });
   }
 
+  /** GET /api/v1/gift-card-trading/payouts/withdrawability · operationId: giftCardTrading_myWithdrawability · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardTrading_myWithdrawability(): Promise<unknown> {
+    return this.client.request('/api/v1/gift-card-trading/payouts/withdrawability', { method: 'GET' });
+  }
+
   /** GET /api/v1/gift-card-trading/payouts/withdrawals · operationId: giftCardTrading_myWithdrawals · requires bearer JWT (tenant scoping server-side via RLS) */
   async giftCardTrading_myWithdrawals(): Promise<unknown> {
     return this.client.request('/api/v1/gift-card-trading/payouts/withdrawals', { method: 'GET' });
   }
 
-  /** POST /api/v1/gift-card-trading/payouts/withdrawals · operationId: giftCardTrading_initiateWithdrawal · requires bearer JWT (tenant scoping server-side via RLS) */
-  async giftCardTrading_initiateWithdrawal(body: Record<string, unknown>): Promise<unknown> {
+  /** POST /api/v1/gift-card-trading/payouts/withdrawals · operationId: giftCardTrading_post_payouts_withdrawals · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardTrading_post_payouts_withdrawals(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/gift-card-trading/payouts/withdrawals', { method: 'POST', body });
   }
 
@@ -5385,6 +5485,171 @@ export class WmpcOperations {
   /** POST /api/v1/gift-cards/security-checks · operationId: giftCardPlatform_runSecurityCheck · requires bearer JWT (tenant scoping server-side via RLS) */
   async giftCardPlatform_runSecurityCheck(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/gift-cards/security-checks', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/gift-cards/store/admin/cards · operationId: giftCardStore_adminCards · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardStore_adminCards(): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/store/admin/cards', { method: 'GET' });
+  }
+
+  /** GET /api/v1/gift-cards/store/admin/cards/{id} · operationId: giftCardStore_adminCardDetail · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardStore_adminCardDetail(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/store/admin/cards/{id}', { method: 'GET', pathParams: { id } });
+  }
+
+  /** POST /api/v1/gift-cards/store/admin/cards/{id}/cancel · operationId: giftCardStore_adminCancel · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardStore_adminCancel(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/store/admin/cards/{id}/cancel', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/gift-cards/store/admin/cards/{id}/reveal · operationId: giftCardStore_adminReveal · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardStore_adminReveal(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/store/admin/cards/{id}/reveal', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/gift-cards/store/admin/cards/{id}/suspend · operationId: giftCardStore_adminSuspend · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardStore_adminSuspend(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/store/admin/cards/{id}/suspend', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/gift-cards/store/admin/cards/{id}/unsuspend · operationId: giftCardStore_adminUnsuspend · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardStore_adminUnsuspend(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/store/admin/cards/{id}/unsuspend', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** GET /api/v1/gift-cards/store/admin/catalogue · operationId: giftCardStore_adminCatalogue · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardStore_adminCatalogue(): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/store/admin/catalogue', { method: 'GET' });
+  }
+
+  /** POST /api/v1/gift-cards/store/admin/catalogue/seed · operationId: giftCardStore_adminSeedCatalogue · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardStore_adminSeedCatalogue(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/store/admin/catalogue/seed', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/gift-cards/store/admin/denominations · operationId: giftCardStore_adminCreateDenomination · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardStore_adminCreateDenomination(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/store/admin/denominations', { method: 'POST', body });
+  }
+
+  /** PATCH /api/v1/gift-cards/store/admin/denominations/{id} · operationId: giftCardStore_adminUpdateDenomination · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardStore_adminUpdateDenomination(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/store/admin/denominations/{id}', { method: 'PATCH', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/gift-cards/store/admin/fx-policies · operationId: giftCardStore_adminUpsertFxPolicy · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardStore_adminUpsertFxPolicy(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/store/admin/fx-policies', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/gift-cards/store/admin/orders · operationId: giftCardStore_adminOrders · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardStore_adminOrders(): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/store/admin/orders', { method: 'GET' });
+  }
+
+  /** POST /api/v1/gift-cards/store/admin/regions · operationId: giftCardStore_adminUpsertRegion · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardStore_adminUpsertRegion(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/store/admin/regions', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/gift-cards/store/cards/{id} · operationId: giftCardStore_cardPackage · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardStore_cardPackage(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/store/cards/{id}', { method: 'GET', pathParams: { id } });
+  }
+
+  /** GET /api/v1/gift-cards/store/cards/{id}/back.png · operationId: giftCardStore_cardBackPng · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardStore_cardBackPng(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/store/cards/{id}/back.png', { method: 'GET', pathParams: { id } });
+  }
+
+  /** GET /api/v1/gift-cards/store/cards/{id}/barcode.png · operationId: giftCardStore_cardBarcodePng · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardStore_cardBarcodePng(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/store/cards/{id}/barcode.png', { method: 'GET', pathParams: { id } });
+  }
+
+  /** GET /api/v1/gift-cards/store/cards/{id}/front.png · operationId: giftCardStore_cardFrontPng · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardStore_cardFrontPng(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/store/cards/{id}/front.png', { method: 'GET', pathParams: { id } });
+  }
+
+  /** GET /api/v1/gift-cards/store/cards/{id}/qr.png · operationId: giftCardStore_cardQrPng · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardStore_cardQrPng(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/store/cards/{id}/qr.png', { method: 'GET', pathParams: { id } });
+  }
+
+  /** POST /api/v1/gift-cards/store/cards/{id}/redeem-to-wallet · operationId: giftCardStore_redeemToWallet · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardStore_redeemToWallet(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/store/cards/{id}/redeem-to-wallet', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/gift-cards/store/cards/{id}/reveal · operationId: giftCardStore_revealCardCredentials · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardStore_revealCardCredentials(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/store/cards/{id}/reveal', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** GET /api/v1/gift-cards/store/catalogue · operationId: giftCardStore_getCatalogue · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardStore_getCatalogue(): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/store/catalogue', { method: 'GET' });
+  }
+
+  /** POST /api/v1/gift-cards/store/claim · operationId: giftCardStore_claim · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardStore_claim(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/store/claim', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/gift-cards/store/designs/{id}/back.png · operationId: giftCardStore_getDesignPreviewBack · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardStore_getDesignPreviewBack(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/store/designs/{id}/back.png', { method: 'GET', pathParams: { id } });
+  }
+
+  /** GET /api/v1/gift-cards/store/designs/{id}/front.png · operationId: giftCardStore_getDesignPreviewFront · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardStore_getDesignPreviewFront(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/store/designs/{id}/front.png', { method: 'GET', pathParams: { id } });
+  }
+
+  /** GET /api/v1/gift-cards/store/mine · operationId: giftCardStore_myCards · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardStore_myCards(): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/store/mine', { method: 'GET' });
+  }
+
+  /** GET /api/v1/gift-cards/store/orders/{orderId} · operationId: giftCardStore_purchaseByOrder · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardStore_purchaseByOrder(orderId: string): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/store/orders/{orderId}', { method: 'GET', pathParams: { orderId } });
+  }
+
+  /** GET /api/v1/gift-cards/store/orders/{orderId}/receipt · operationId: giftCardStore_orderReceipt · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardStore_orderReceipt(orderId: string): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/store/orders/{orderId}/receipt', { method: 'GET', pathParams: { orderId } });
+  }
+
+  /** POST /api/v1/gift-cards/store/purchase · operationId: giftCardStore_purchase · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardStore_purchase(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/store/purchase', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/gift-cards/store/quote · operationId: giftCardStore_quote · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardStore_quote(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/store/quote', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/gift-cards/store/themes · operationId: giftCardStore_getThemeLibrary · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardStore_getThemeLibrary(): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/store/themes', { method: 'GET' });
+  }
+
+  /** POST /api/v1/gift-cards/store/verify · operationId: giftCardStore_verifyCardByReferencePost · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardStore_verifyCardByReferencePost(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/store/verify', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/gift-cards/store/verify/{reference} · operationId: giftCardStore_verifyCard · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardStore_verifyCard(reference: string): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/store/verify/{reference}', { method: 'GET', pathParams: { reference } });
+  }
+
+  /** POST /api/v1/gift-cards/store/webhooks/payment · operationId: giftCardStore_webhook · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardStore_webhook(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/store/webhooks/payment', { method: 'POST', body });
   }
 
   /** GET /api/v1/gift-cards/templates · operationId: giftCardPlatform_listTemplates · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -7842,6 +8107,41 @@ export class WmpcOperations {
     return this.client.request('/api/v1/search/autocomplete', { method: 'GET' });
   }
 
+  /** POST /api/v1/search/barcode · operationId: search_barcodeSearch · public endpoint (no bearer token required) */
+  async search_barcodeSearch(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/search/barcode', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/search/barcode/decode · operationId: search_barcodeDecode · public endpoint (no bearer token required) */
+  async search_barcodeDecode(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/search/barcode/decode', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/search/barcode/validate · operationId: search_barcodeValidate · public endpoint (no bearer token required) */
+  async search_barcodeValidate(): Promise<unknown> {
+    return this.client.request('/api/v1/search/barcode/validate', { method: 'GET' });
+  }
+
+  /** GET /api/v1/search/barcodes · operationId: search_listProductBarcodes · requires bearer JWT (tenant scoping server-side via RLS) */
+  async search_listProductBarcodes(): Promise<unknown> {
+    return this.client.request('/api/v1/search/barcodes', { method: 'GET' });
+  }
+
+  /** PUT /api/v1/search/barcodes · operationId: search_setProductBarcodes · requires bearer JWT (tenant scoping server-side via RLS) */
+  async search_setProductBarcodes(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/search/barcodes', { method: 'PUT', body });
+  }
+
+  /** GET /api/v1/search/barcodes/availability · operationId: search_checkBarcodeAvailability · requires bearer JWT (tenant scoping server-side via RLS) */
+  async search_checkBarcodeAvailability(): Promise<unknown> {
+    return this.client.request('/api/v1/search/barcodes/availability', { method: 'GET' });
+  }
+
+  /** GET /api/v1/search/capabilities · operationId: search_capabilities · public endpoint (no bearer token required) */
+  async search_capabilities(): Promise<unknown> {
+    return this.client.request('/api/v1/search/capabilities', { method: 'GET' });
+  }
+
   /** POST /api/v1/search/click · operationId: search_recordClick · public endpoint (no bearer token required) */
   async search_recordClick(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/search/click', { method: 'POST', body });
@@ -7990,6 +8290,81 @@ export class WmpcOperations {
   /** POST /api/v1/security-comm/scan · operationId: securityComm_scanContent · requires bearer JWT (tenant scoping server-side via RLS) */
   async securityComm_scanContent(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/security-comm/scan', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/security-review · operationId: securityReview_getReviewCenter · requires bearer JWT (tenant scoping server-side via RLS) */
+  async securityReview_getReviewCenter(): Promise<unknown> {
+    return this.client.request('/api/v1/security-review', { method: 'GET' });
+  }
+
+  /** GET /api/v1/security-review/audit · operationId: securityReview_listAuditTrail · requires bearer JWT (tenant scoping server-side via RLS) */
+  async securityReview_listAuditTrail(): Promise<unknown> {
+    return this.client.request('/api/v1/security-review/audit', { method: 'GET' });
+  }
+
+  /** POST /api/v1/security-review/audit/verify · operationId: securityReview_verifyAuditTrail · requires bearer JWT (tenant scoping server-side via RLS) */
+  async securityReview_verifyAuditTrail(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/security-review/audit/verify', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/security-review/destinations/{changeUid}/decision · operationId: securityReview_decideDestination · requires bearer JWT (tenant scoping server-side via RLS) */
+  async securityReview_decideDestination(changeUid: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/security-review/destinations/{changeUid}/decision', { method: 'POST', pathParams: { changeUid }, body });
+  }
+
+  /** GET /api/v1/security-review/holds · operationId: securityReview_listPaymentHolds · requires bearer JWT (tenant scoping server-side via RLS) */
+  async securityReview_listPaymentHolds(): Promise<unknown> {
+    return this.client.request('/api/v1/security-review/holds', { method: 'GET' });
+  }
+
+  /** POST /api/v1/security-review/holds/{holdUid}/decision · operationId: securityReview_decideHold · requires bearer JWT (tenant scoping server-side via RLS) */
+  async securityReview_decideHold(holdUid: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/security-review/holds/{holdUid}/decision', { method: 'POST', pathParams: { holdUid }, body });
+  }
+
+  /** POST /api/v1/security-review/protection/trigger · operationId: securityReview_triggerProtection · requires bearer JWT (tenant scoping server-side via RLS) */
+  async securityReview_triggerProtection(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/security-review/protection/trigger', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/security-review/staff/role · operationId: securityReview_assignStaffRole · requires bearer JWT (tenant scoping server-side via RLS) */
+  async securityReview_assignStaffRole(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/security-review/staff/role', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/security-review/support/challenges · operationId: securityReview_createChallenge · requires bearer JWT (tenant scoping server-side via RLS) */
+  async securityReview_createChallenge(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/security-review/support/challenges', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/security-review/support/challenges/{challengeUid}/verify · operationId: securityReview_submitChallenge · requires bearer JWT (tenant scoping server-side via RLS) */
+  async securityReview_submitChallenge(challengeUid: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/security-review/support/challenges/{challengeUid}/verify', { method: 'POST', pathParams: { challengeUid }, body });
+  }
+
+  /** POST /api/v1/security-review/support/locate · operationId: securityReview_locateForSupport · requires bearer JWT (tenant scoping server-side via RLS) */
+  async securityReview_locateForSupport(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/security-review/support/locate', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/security-review/support/sessions · operationId: securityReview_listSessions · requires bearer JWT (tenant scoping server-side via RLS) */
+  async securityReview_listSessions(): Promise<unknown> {
+    return this.client.request('/api/v1/security-review/support/sessions', { method: 'GET' });
+  }
+
+  /** POST /api/v1/security-review/support/sessions · operationId: securityReview_post_support_sessions · requires bearer JWT (tenant scoping server-side via RLS) */
+  async securityReview_post_support_sessions(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/security-review/support/sessions', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/security-review/support/sessions/{sessionUid}/end · operationId: securityReview_endSession · requires bearer JWT (tenant scoping server-side via RLS) */
+  async securityReview_endSession(sessionUid: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/security-review/support/sessions/{sessionUid}/end', { method: 'POST', pathParams: { sessionUid }, body });
+  }
+
+  /** GET /api/v1/security-review/support/sessions/account/{area} · operationId: securityReview_get_support_sessions_account_area · requires bearer JWT (tenant scoping server-side via RLS) */
+  async securityReview_get_support_sessions_account_area(area: string): Promise<unknown> {
+    return this.client.request('/api/v1/security-review/support/sessions/account/{area}', { method: 'GET', pathParams: { area } });
   }
 
   /** POST /api/v1/security/2fa/confirm · operationId: security_confirmTwoFactorSetup · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -8567,6 +8942,21 @@ export class WmpcOperations {
     return this.client.request('/api/v1/super-admin/configuration/settings/{key}', { method: 'PUT', pathParams: { key }, body });
   }
 
+  /** GET /api/v1/super-admin/payout-policy · operationId: superAdminConfiguration_getPolicy · requires bearer JWT (tenant scoping server-side via RLS) */
+  async superAdminConfiguration_getPolicy(): Promise<unknown> {
+    return this.client.request('/api/v1/super-admin/payout-policy', { method: 'GET' });
+  }
+
+  /** PUT /api/v1/super-admin/payout-policy · operationId: superAdminConfiguration_updatePolicy · requires bearer JWT (tenant scoping server-side via RLS) */
+  async superAdminConfiguration_updatePolicy(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/super-admin/payout-policy', { method: 'PUT', body });
+  }
+
+  /** POST /api/v1/super-admin/payout-policy/sweep · operationId: superAdminConfiguration_runSweep · requires bearer JWT (tenant scoping server-side via RLS) */
+  async superAdminConfiguration_runSweep(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/super-admin/payout-policy/sweep', { method: 'POST', body });
+  }
+
   /** POST /api/v1/supply-chain/forecasts · operationId: supplyChain_forecast · requires bearer JWT (tenant scoping server-side via RLS) */
   async supplyChain_forecast(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/supply-chain/forecasts', { method: 'POST', body });
@@ -8810,6 +9200,111 @@ export class WmpcOperations {
   /** PUT /api/v1/users/profile · operationId: user_updateProfile · requires bearer JWT (tenant scoping server-side via RLS) */
   async user_updateProfile(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/users/profile', { method: 'PUT', body });
+  }
+
+  /** GET /api/v1/vendor-payouts/dashboard · operationId: vendorPayout_dashboard · requires bearer JWT (tenant scoping server-side via RLS) */
+  async vendorPayout_dashboard(): Promise<unknown> {
+    return this.client.request('/api/v1/vendor-payouts/dashboard', { method: 'GET' });
+  }
+
+  /** GET /api/v1/vendor-payouts/earnings · operationId: vendorPayout_earnings · requires bearer JWT (tenant scoping server-side via RLS) */
+  async vendorPayout_earnings(): Promise<unknown> {
+    return this.client.request('/api/v1/vendor-payouts/earnings', { method: 'GET' });
+  }
+
+  /** GET /api/v1/vendor-payouts/finance · operationId: vendorPayout_financeDashboard · requires bearer JWT (tenant scoping server-side via RLS) */
+  async vendorPayout_financeDashboard(): Promise<unknown> {
+    return this.client.request('/api/v1/vendor-payouts/finance', { method: 'GET' });
+  }
+
+  /** GET /api/v1/vendor-payouts/funding · operationId: vendorPayout_fundingAccounts · requires bearer JWT (tenant scoping server-side via RLS) */
+  async vendorPayout_fundingAccounts(): Promise<unknown> {
+    return this.client.request('/api/v1/vendor-payouts/funding', { method: 'GET' });
+  }
+
+  /** PUT /api/v1/vendor-payouts/funding/balance · operationId: vendorPayout_setProviderBalance · requires bearer JWT (tenant scoping server-side via RLS) */
+  async vendorPayout_setProviderBalance(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/vendor-payouts/funding/balance', { method: 'PUT', body });
+  }
+
+  /** POST /api/v1/vendor-payouts/orders/{orderId}/confirm-completion · operationId: vendorPayout_completionConfirmation · requires bearer JWT (tenant scoping server-side via RLS) */
+  async vendorPayout_completionConfirmation(orderId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/vendor-payouts/orders/{orderId}/confirm-completion', { method: 'POST', pathParams: { orderId }, body });
+  }
+
+  /** POST /api/v1/vendor-payouts/orders/{orderId}/confirm-delivery · operationId: vendorPayout_deliveryConfirmation · requires bearer JWT (tenant scoping server-side via RLS) */
+  async vendorPayout_deliveryConfirmation(orderId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/vendor-payouts/orders/{orderId}/confirm-delivery', { method: 'POST', pathParams: { orderId }, body });
+  }
+
+  /** GET /api/v1/vendor-payouts/policy · operationId: vendorPayout_getPolicy · requires bearer JWT (tenant scoping server-side via RLS) */
+  async vendorPayout_getPolicy(): Promise<unknown> {
+    return this.client.request('/api/v1/vendor-payouts/policy', { method: 'GET' });
+  }
+
+  /** PUT /api/v1/vendor-payouts/policy · operationId: vendorPayout_updatePolicy · requires bearer JWT (tenant scoping server-side via RLS) */
+  async vendorPayout_updatePolicy(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/vendor-payouts/policy', { method: 'PUT', body });
+  }
+
+  /** POST /api/v1/vendor-payouts/reconcile · operationId: vendorPayout_reconcile · requires bearer JWT (tenant scoping server-side via RLS) */
+  async vendorPayout_reconcile(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/vendor-payouts/reconcile', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/vendor-payouts/run-sweep · operationId: vendorPayout_runSweep · requires bearer JWT (tenant scoping server-side via RLS) */
+  async vendorPayout_runSweep(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/vendor-payouts/run-sweep', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/vendor-payouts/settlements · operationId: vendorPayout_listSettlements · requires bearer JWT (tenant scoping server-side via RLS) */
+  async vendorPayout_listSettlements(): Promise<unknown> {
+    return this.client.request('/api/v1/vendor-payouts/settlements', { method: 'GET' });
+  }
+
+  /** GET /api/v1/vendor-payouts/settlements/{id} · operationId: vendorPayout_settlementDetail · requires bearer JWT (tenant scoping server-side via RLS) */
+  async vendorPayout_settlementDetail(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/vendor-payouts/settlements/{id}', { method: 'GET', pathParams: { id } });
+  }
+
+  /** POST /api/v1/vendor-payouts/settlements/{id}/approve · operationId: vendorPayout_approve · requires bearer JWT (tenant scoping server-side via RLS) */
+  async vendorPayout_approve(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/vendor-payouts/settlements/{id}/approve', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/vendor-payouts/settlements/{id}/cancel · operationId: vendorPayout_cancel · requires bearer JWT (tenant scoping server-side via RLS) */
+  async vendorPayout_cancel(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/vendor-payouts/settlements/{id}/cancel', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/vendor-payouts/settlements/{id}/hold · operationId: vendorPayout_hold · requires bearer JWT (tenant scoping server-side via RLS) */
+  async vendorPayout_hold(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/vendor-payouts/settlements/{id}/hold', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** GET /api/v1/vendor-payouts/settlements/{id}/ledger · operationId: vendorPayout_settlementLedger · requires bearer JWT (tenant scoping server-side via RLS) */
+  async vendorPayout_settlementLedger(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/vendor-payouts/settlements/{id}/ledger', { method: 'GET', pathParams: { id } });
+  }
+
+  /** POST /api/v1/vendor-payouts/settlements/{id}/release · operationId: vendorPayout_release · requires bearer JWT (tenant scoping server-side via RLS) */
+  async vendorPayout_release(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/vendor-payouts/settlements/{id}/release', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/vendor-payouts/settlements/{id}/retry · operationId: vendorPayout_retry · requires bearer JWT (tenant scoping server-side via RLS) */
+  async vendorPayout_retry(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/vendor-payouts/settlements/{id}/retry', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/vendor-payouts/settlements/{id}/sync-funding · operationId: vendorPayout_syncFunding · requires bearer JWT (tenant scoping server-side via RLS) */
+  async vendorPayout_syncFunding(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/vendor-payouts/settlements/{id}/sync-funding', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/vendor-payouts/webhooks/{provider} · operationId: vendorPayout_payoutWebhook · requires bearer JWT (tenant scoping server-side via RLS) */
+  async vendorPayout_payoutWebhook(provider: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/vendor-payouts/webhooks/{provider}', { method: 'POST', pathParams: { provider }, body });
   }
 
   /** GET /api/v1/vendor-settlements/accounts · operationId: vendorSettlement_listAccounts · requires bearer JWT (tenant scoping server-side via RLS) */

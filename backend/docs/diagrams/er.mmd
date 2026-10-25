@@ -123,6 +123,7 @@ erDiagram
     PRODUCT ||--o{ WISHLISTITEM : "wishlist_items"
     PRODUCT ||--o{ LIVESTREAMPRODUCT : "live_stream_products"
     PRODUCT ||--o| PRODUCTVISUALINDEX : "visual_index"
+    PRODUCT ||--o{ PRODUCTBARCODE : "barcodes"
     PRODUCT ||--o{ DISH : "dishes"
     PRODUCT ||--o{ PRODUCTVIEW : "product_views"
     PRODUCT ||--o{ RECOMMENDATIONFEEDBACK : "recommendation_feedback"
@@ -184,6 +185,7 @@ erDiagram
     PRODUCT ||--o{ INSTALLMENTPLAN : "installment_plans"
     PRODUCT ||--o| INSTALLMENTCONFIG : "installment_config"
     PRODUCT ||--o| AUCTION : "auction"
+    PRODUCTBARCODE ||--|| PRODUCT : "product"
     PRODUCTVISUALINDEX ||--|| PRODUCT : "product"
     SUBSCRIPTIONPLAN ||--o{ USERSUBSCRIPTION : "subscriptions"
     USERSUBSCRIPTION ||--|| USER : "user"
@@ -600,6 +602,8 @@ erDiagram
     DYNAMICFORM ||--o{ FORMSUBMISSION : "submissions"
     DYNAMICFORM ||--o{ WORKFLOWFORM : "workflows"
     FORMSUBMISSION ||--|| DYNAMICFORM : "form"
+    GIFTCARDPRODUCT ||--o{ GIFTCARDDENOMINATION : "denominations"
+    GIFTCARDDENOMINATION ||--|| GIFTCARDPRODUCT : "product"
     GIFTCARDREDEMPTION ||--o| ORDER : "order"
     MARKETPLACERFQ ||--|| USER : "user"
     MARKETPLACERFQ ||--o{ MARKETPLACERFQQUOTE : "quotes"
@@ -711,6 +715,9 @@ erDiagram
         Boolean two_factor_enabled
         String two_factor_secret
         DateTime last_login_at
+        String customer_id
+        String username
+        DateTime username_changed_at
         DateTime created_at
         DateTime updated_at
     }
@@ -723,6 +730,7 @@ erDiagram
         String what_are_you_selling
         String business_description
         String logo_url
+        String cover_image_url
         Boolean is_verified
         Int default_country_id
         DateTime created_at
@@ -974,6 +982,18 @@ erDiagram
         Int ticket_type_id
         Int subscription_plan_id
         String sale_mode
+    }
+    PRODUCTBARCODE {
+        Int id
+        Int tenant_id
+        Int product_id
+        String code
+        String format
+        String label
+        Boolean is_primary
+        Int created_by
+        DateTime created_at
+        DateTime updated_at
     }
     PRODUCTVISUALINDEX {
         Int id
@@ -7926,7 +7946,108 @@ erDiagram
         DateTime created_at
         DateTime activated_at
         DateTime redeemed_at
+        Int product_id
+        Int denomination_id
+        String region_code
+        String theme_key
+        Int order_id
+        String recipient_name
+        String recipient_message
+        String sender_name
+        String code_encrypted
+        String pin_encrypted
+        String front_image_path
+        String back_image_path
+        Int artwork_version
+        String qr_reference
+        DateTime delivered_at
+        String claim_token_hash
+        DateTime claim_expires_at
+        DateTime claimed_at
         Int tenant_id
+    }
+    GIFTCARDPRODUCT {
+        Int id
+        Int tenant_id
+        String code
+        String name
+        String tagline
+        String description
+        String issuer
+        Boolean is_active
+        Int sort_order
+        Boolean requires_expiry
+        String redemption_url
+        String support_url
+        Json terms
+        DateTime created_at
+        DateTime updated_at
+    }
+    GIFTCARDDENOMINATION {
+        Int id
+        Int tenant_id
+        Int product_id
+        String currency
+        Decimal face_value
+        String region_code
+        String theme_key
+        Json alternate_theme_keys
+        String label
+        Boolean is_active
+        Int sort_order
+        Int checkout_product_id
+        DateTime created_at
+        DateTime updated_at
+    }
+    GIFTCARDREGION {
+        Int id
+        Int tenant_id
+        String country_code
+        String country_name
+        String region
+        String currency
+        Boolean purchase_enabled
+        Boolean redemption_enabled
+        Boolean is_active
+        String restriction_note
+        Int sort_order
+        DateTime created_at
+        DateTime updated_at
+    }
+    GIFTCARDFXPOLICY {
+        Int id
+        Int tenant_id
+        String from_currency
+        String to_currency
+        Boolean is_enabled
+        Int markup_bps
+        Int max_rate_age_hours
+        Int updated_by
+        DateTime created_at
+        DateTime updated_at
+    }
+    GIFTCARDPURCHASE {
+        Int id
+        Int tenant_id
+        Int order_id
+        Int product_id
+        Int denomination_id
+        Int buyer_id
+        String currency
+        Decimal face_value
+        Decimal charge_amount
+        String charge_currency
+        String region_code
+        String theme_key
+        String recipient_name
+        String recipient_email
+        String sender_name
+        String message
+        String status
+        Int card_id
+        String idempotency_key
+        DateTime created_at
+        DateTime updated_at
     }
     GIFTCARDTRANSFER {
         Int id
@@ -8739,6 +8860,115 @@ erDiagram
         DateTime paid_at
         DateTime created_at
         DateTime updated_at
+        String settlement_key
+        String payout_category
+        String trigger_type
+        DateTime triggered_at
+        String hold_code
+        String payout_provider
+        Int attempt_count
+        DateTime next_retry_at
+        DateTime last_evaluated_at
+        String review_flag
+    }
+    VENDORSETTLEMENTTRIGGER {
+        Int id
+        Int tenant_id
+        Int settlement_id
+        Int vendor_id
+        Int order_id
+        String payout_category
+        String trigger_type
+        String trigger_source
+        DateTime triggered_at
+        Int delay_days
+        DateTime due_at
+        Json evidence
+        Int actor_id
+        DateTime created_at
+    }
+    VENDORDELIVERYCONFIRMATION {
+        Int id
+        Int tenant_id
+        Int order_id
+        String kind
+        Int confirmed_by
+        String confirmed_by_role
+        String note
+        DateTime created_at
+    }
+    VENDORPAYOUTEXECUTION {
+        Int id
+        Int tenant_id
+        Int settlement_id
+        Int transfer_id
+        Int vendor_id
+        Int attempt
+        String provider
+        String idempotency_key
+        String provider_transfer_id
+        String status
+        Json request_payload
+        Json response_payload
+        String error
+        DateTime started_at
+        DateTime finished_at
+        DateTime last_status_check_at
+        String provider_status
+        DateTime ambiguous_since
+    }
+    MARKETPLACEFUNDINGACCOUNT {
+        Int id
+        Int tenant_id
+        String account_key
+        String display_name
+        String provider
+        String external_reference
+        String funding_mode
+        String currency
+        String status
+        Decimal provider_confirmed_balance
+        DateTime provider_confirmed_at
+        String provider_balance_source
+        String notes
+        DateTime created_at
+        DateTime updated_at
+    }
+    MARKETPLACEFUNDINGENTRY {
+        Int id
+        Int tenant_id
+        Int account_id
+        String movement_key
+        String entry_key
+        String bucket
+        String direction
+        Decimal amount
+        String currency
+        Decimal balance_after
+        String reference
+        Int settlement_id
+        Int transfer_id
+        Int order_id
+        Int vendor_id
+        String description
+        Boolean provider_confirmed
+        DateTime created_at
+    }
+    PAYOUTPROVIDEREVENT {
+        Int id
+        String provider
+        String provider_event_id
+        String event_type
+        String provider_transfer_id
+        String transfer_ref
+        Int settlement_id
+        Int tenant_id
+        Boolean signature_valid
+        String status
+        Json payload
+        String error
+        DateTime received_at
+        DateTime processed_at
     }
     BANKTRANSFERINSTRUCTION {
         Int id
@@ -9674,6 +9904,11 @@ erDiagram
         String recipient_code
         Boolean is_default
         DateTime verified_at
+        String payout_status
+        String payout_restricted_reason
+        DateTime payout_verified_at
+        Int payout_verified_by
+        Int last_destination_change_id
         DateTime created_at
         DateTime updated_at
     }
@@ -9698,6 +9933,18 @@ erDiagram
         Int reversal_ledger_id
         String failure_reason
         Json metadata
+        String review_status
+        String review_reason
+        Int reviewed_by
+        DateTime reviewed_at
+        Json risk_flags
+        Json policy_snapshot
+        String funding_movement_key
+        String destination_guard_status
+        Int destination_change_id
+        String security_hold_uid
+        DateTime funding_booked_at
+        String funding_reversal_key
         DateTime initiated_at
         DateTime completed_at
         DateTime failed_at
@@ -9802,4 +10049,159 @@ erDiagram
         Float score
         DateTime expires_at
         DateTime created_at
+    }
+    IDENTITYSEQUENCE {
+        String key
+        Int next_value
+        DateTime updated_at
+    }
+    USERSECURITYPIN {
+        Int id
+        Int tenant_id
+        Int user_id
+        String pin_hmac
+        String pin_ciphertext
+        Int key_version
+        DateTime issued_at
+        DateTime expires_at
+        Int rotation_count
+        Int failed_attempts
+        DateTime locked_until
+        DateTime last_failed_at
+        DateTime last_verified_at
+        DateTime last_viewed_at
+        DateTime created_at
+        DateTime updated_at
+    }
+    SECURITYAUDITEVENT {
+        Int id
+        String event_uid
+        Int tenant_id
+        DateTime occurred_at
+        String actor_type
+        Int actor_id
+        String actor_role
+        String actor_session_id
+        String target_type
+        Int target_id
+        String target_customer_id
+        String target_username
+        String action
+        String outcome
+        String reason
+        String case_ref
+        String approval_status
+        String request_ref
+        String transaction_ref
+        Int destination_change_id
+        String ip_address
+        String user_agent
+        Json metadata
+        String previous_hash
+        String entry_hash
+    }
+    SUPPORTVERIFICATIONCHALLENGE {
+        Int id
+        String challenge_uid
+        Int tenant_id
+        Int user_id
+        Int requested_by
+        String case_ref
+        String purpose
+        String channel
+        String destination_masked
+        String code_hmac
+        String status
+        Int attempts
+        Int max_attempts
+        DateTime expires_at
+        DateTime verified_at
+        DateTime created_at
+        DateTime updated_at
+    }
+    SUPPORTACCESSSESSION {
+        Int id
+        String session_uid
+        Int tenant_id
+        Int admin_id
+        String admin_role
+        Int target_user_id
+        String case_ref
+        String reason
+        Json scope
+        String status
+        Boolean requires_second_approval
+        Int approved_by
+        DateTime approved_at
+        String token_hash
+        DateTime started_at
+        DateTime expires_at
+        DateTime ended_at
+        Int ended_by
+        String end_reason
+        Int action_count
+        DateTime created_at
+        DateTime updated_at
+    }
+    PAYOUTDESTINATIONCHANGE {
+        Int id
+        String change_uid
+        Int tenant_id
+        Int user_id
+        Int vendor_id
+        Int account_id
+        String account_type
+        String change_type
+        Int previous_account_id
+        String previous_bank_name
+        String previous_masked_account
+        String new_bank_code
+        String new_bank_name
+        String new_masked_account
+        String new_account_name
+        String status
+        String provider_verification_status
+        DateTime identity_reauthenticated_at
+        DateTime ownership_verified_at
+        Json ownership_evidence
+        String risk_level
+        Json risk_flags
+        Boolean requires_second_approval
+        Int requested_by
+        Int reviewed_by
+        DateTime reviewed_at
+        String decision_reason
+        Int second_approver_id
+        DateTime second_approved_at
+        String case_ref
+        String notified_channel
+        DateTime created_at
+        DateTime updated_at
+    }
+    PAYMENTHOLD {
+        Int id
+        String hold_uid
+        Int tenant_id
+        Int user_id
+        String subject_type
+        Int subject_id
+        String withdrawal_uid
+        BigInt amount_minor
+        String currency
+        String reason_code
+        String status
+        Int destination_change_id
+        String case_ref
+        String risk_level
+        String review_reason
+        Int created_by
+        Int decided_by
+        DateTime decided_at
+        Int second_approver_id
+        DateTime second_approved_at
+        DateTime released_at
+        String release_reason
+        Json review_history
+        DateTime created_at
+        DateTime updated_at
     }

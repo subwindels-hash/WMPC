@@ -329,6 +329,9 @@ CREATE TABLE "users" (
   "two_factor_enabled" BOOLEAN NOT NULL DEFAULT false,
   "two_factor_secret" TEXT,
   "last_login_at" TIMESTAMP(3),
+  "customer_id" CHAR(6),
+  "username" TEXT,
+  "username_changed_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP(3) NOT NULL,
   CONSTRAINT "users_pkey" PRIMARY KEY ("id")
@@ -344,6 +347,7 @@ CREATE TABLE "vendor_profiles" (
   "what_are_you_selling" TEXT NOT NULL,
   "business_description" TEXT,
   "logo_url" TEXT,
+  "cover_image_url" TEXT,
   "is_verified" BOOLEAN NOT NULL DEFAULT false,
   "default_country_id" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -644,6 +648,21 @@ CREATE TABLE "products" (
   "subscription_plan_id" INTEGER,
   "sale_mode" TEXT NOT NULL DEFAULT 'BUY_NOW',
   CONSTRAINT "products_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: ProductBarcode
+CREATE TABLE "product_barcodes" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "product_id" INTEGER NOT NULL,
+  "code" TEXT NOT NULL,
+  "format" TEXT NOT NULL DEFAULT 'OTHER',
+  "label" TEXT,
+  "is_primary" BOOLEAN NOT NULL DEFAULT false,
+  "created_by" INTEGER,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "product_barcodes_pkey" PRIMARY KEY ("id")
 );
 
 -- Table: ProductVisualIndex
@@ -10519,7 +10538,134 @@ CREATE TABLE "vendor_settlements" (
   "paid_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP(3) NOT NULL,
+  "settlement_key" TEXT,
+  "payout_category" TEXT,
+  "trigger_type" TEXT,
+  "triggered_at" TIMESTAMP(3),
+  "hold_code" TEXT,
+  "payout_provider" TEXT,
+  "attempt_count" INTEGER NOT NULL DEFAULT 0,
+  "next_retry_at" TIMESTAMP(3),
+  "last_evaluated_at" TIMESTAMP(3),
+  "review_flag" TEXT,
   CONSTRAINT "vendor_settlements_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: VendorSettlementTrigger
+CREATE TABLE "vendor_settlement_triggers" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "settlement_id" INTEGER NOT NULL,
+  "vendor_id" INTEGER NOT NULL,
+  "order_id" INTEGER,
+  "payout_category" TEXT NOT NULL,
+  "trigger_type" TEXT NOT NULL,
+  "trigger_source" TEXT NOT NULL,
+  "triggered_at" TIMESTAMP(3) NOT NULL,
+  "delay_days" INTEGER NOT NULL DEFAULT 0,
+  "due_at" TIMESTAMP(3) NOT NULL,
+  "evidence" JSONB NOT NULL DEFAULT '{}',
+  "actor_id" INTEGER,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "vendor_settlement_triggers_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: VendorDeliveryConfirmation
+CREATE TABLE "vendor_delivery_confirmations" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "order_id" INTEGER NOT NULL,
+  "kind" TEXT NOT NULL,
+  "confirmed_by" INTEGER NOT NULL,
+  "confirmed_by_role" TEXT NOT NULL,
+  "note" TEXT,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "vendor_delivery_confirmations_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: VendorPayoutExecution
+CREATE TABLE "vendor_payout_executions" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "settlement_id" INTEGER NOT NULL,
+  "transfer_id" INTEGER,
+  "vendor_id" INTEGER NOT NULL,
+  "attempt" INTEGER NOT NULL DEFAULT 1,
+  "provider" TEXT NOT NULL,
+  "idempotency_key" TEXT NOT NULL,
+  "provider_transfer_id" TEXT,
+  "status" TEXT NOT NULL DEFAULT 'SUBMITTING',
+  "request_payload" JSONB,
+  "response_payload" JSONB,
+  "error" TEXT,
+  "started_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "finished_at" TIMESTAMP(3),
+  "last_status_check_at" TIMESTAMP(3),
+  "provider_status" TEXT,
+  "ambiguous_since" TIMESTAMP(3),
+  CONSTRAINT "vendor_payout_executions_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: MarketplaceFundingAccount
+CREATE TABLE "marketplace_funding_accounts" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "account_key" TEXT NOT NULL,
+  "display_name" TEXT NOT NULL,
+  "provider" TEXT NOT NULL DEFAULT 'SANDBOX',
+  "external_reference" TEXT,
+  "funding_mode" TEXT NOT NULL DEFAULT 'ESCROW_PER_ORDER',
+  "currency" CHAR(3) NOT NULL DEFAULT 'NGN',
+  "status" TEXT NOT NULL DEFAULT 'ACTIVE',
+  "provider_confirmed_balance" DECIMAL(14, 2),
+  "provider_confirmed_at" TIMESTAMP(3),
+  "provider_balance_source" TEXT,
+  "notes" TEXT,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "marketplace_funding_accounts_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: MarketplaceFundingEntry
+CREATE TABLE "marketplace_funding_entries" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "account_id" INTEGER,
+  "movement_key" TEXT NOT NULL,
+  "entry_key" TEXT NOT NULL,
+  "bucket" TEXT NOT NULL,
+  "direction" TEXT NOT NULL,
+  "amount" DECIMAL(14, 2) NOT NULL,
+  "currency" CHAR(3) NOT NULL DEFAULT 'NGN',
+  "balance_after" DECIMAL(14, 2) NOT NULL,
+  "reference" TEXT,
+  "settlement_id" INTEGER,
+  "transfer_id" INTEGER,
+  "order_id" INTEGER,
+  "vendor_id" INTEGER,
+  "description" TEXT,
+  "provider_confirmed" BOOLEAN NOT NULL DEFAULT false,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "marketplace_funding_entries_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: PayoutProviderEvent
+CREATE TABLE "payout_provider_events" (
+  "id" SERIAL NOT NULL,
+  "provider" TEXT NOT NULL,
+  "provider_event_id" TEXT NOT NULL,
+  "event_type" TEXT NOT NULL,
+  "provider_transfer_id" TEXT,
+  "transfer_ref" TEXT,
+  "settlement_id" INTEGER,
+  "tenant_id" INTEGER,
+  "signature_valid" BOOLEAN NOT NULL DEFAULT false,
+  "status" TEXT NOT NULL DEFAULT 'RECEIVED',
+  "payload" JSONB NOT NULL DEFAULT '{}',
+  "error" TEXT,
+  "received_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "processed_at" TIMESTAMP(3),
+  CONSTRAINT "payout_provider_events_pkey" PRIMARY KEY ("id")
 );
 
 -- Table: BankTransferInstruction
@@ -11619,6 +11765,11 @@ CREATE TABLE "customer_bank_accounts" (
   "recipient_code" TEXT,
   "is_default" BOOLEAN NOT NULL DEFAULT false,
   "verified_at" TIMESTAMP(3),
+  "payout_status" TEXT NOT NULL DEFAULT 'UNVERIFIED',
+  "payout_restricted_reason" TEXT,
+  "payout_verified_at" TIMESTAMP(3),
+  "payout_verified_by" INTEGER,
+  "last_destination_change_id" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP(3) NOT NULL,
   CONSTRAINT "customer_bank_accounts_pkey" PRIMARY KEY ("id")
@@ -11646,6 +11797,18 @@ CREATE TABLE "wallet_withdrawals" (
   "reversal_ledger_id" INTEGER,
   "failure_reason" TEXT,
   "metadata" JSONB,
+  "review_status" TEXT NOT NULL DEFAULT 'NOT_REQUIRED',
+  "review_reason" TEXT,
+  "reviewed_by" INTEGER,
+  "reviewed_at" TIMESTAMP(3),
+  "risk_flags" JSONB,
+  "policy_snapshot" JSONB,
+  "funding_movement_key" TEXT,
+  "destination_guard_status" TEXT,
+  "destination_change_id" INTEGER,
+  "security_hold_uid" TEXT,
+  "funding_booked_at" TIMESTAMP(3),
+  "funding_reversal_key" TEXT,
   "initiated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "completed_at" TIMESTAMP(3),
   "failed_at" TIMESTAMP(3),
@@ -11774,11 +11937,191 @@ CREATE TABLE "bot_challenge_uses" (
   CONSTRAINT "bot_challenge_uses_pkey" PRIMARY KEY ("id")
 );
 
+-- Table: IdentitySequence
+CREATE TABLE "identity_sequences" (
+  "key" TEXT NOT NULL,
+  "next_value" INTEGER NOT NULL DEFAULT 1,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "identity_sequences_pkey" PRIMARY KEY ("key")
+);
+
+-- Table: UserSecurityPin
+CREATE TABLE "user_security_pins" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "user_id" INTEGER NOT NULL,
+  "pin_hmac" TEXT NOT NULL,
+  "pin_ciphertext" TEXT NOT NULL,
+  "key_version" INTEGER NOT NULL DEFAULT 1,
+  "issued_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "expires_at" TIMESTAMP(3) NOT NULL,
+  "rotation_count" INTEGER NOT NULL DEFAULT 0,
+  "failed_attempts" INTEGER NOT NULL DEFAULT 0,
+  "locked_until" TIMESTAMP(3),
+  "last_failed_at" TIMESTAMP(3),
+  "last_verified_at" TIMESTAMP(3),
+  "last_viewed_at" TIMESTAMP(3),
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "user_security_pins_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: SecurityAuditEvent
+CREATE TABLE "security_audit_events" (
+  "id" SERIAL NOT NULL,
+  "event_uid" TEXT NOT NULL,
+  "tenant_id" INTEGER,
+  "occurred_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "actor_type" TEXT NOT NULL,
+  "actor_id" INTEGER,
+  "actor_role" TEXT,
+  "actor_session_id" TEXT,
+  "target_type" TEXT NOT NULL,
+  "target_id" INTEGER,
+  "target_customer_id" TEXT,
+  "target_username" TEXT,
+  "action" TEXT NOT NULL,
+  "outcome" TEXT,
+  "reason" TEXT,
+  "case_ref" TEXT,
+  "approval_status" TEXT,
+  "request_ref" TEXT,
+  "transaction_ref" TEXT,
+  "destination_change_id" INTEGER,
+  "ip_address" TEXT,
+  "user_agent" TEXT,
+  "metadata" JSONB,
+  "previous_hash" TEXT,
+  "entry_hash" TEXT NOT NULL,
+  CONSTRAINT "security_audit_events_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: SupportVerificationChallenge
+CREATE TABLE "support_verification_challenges" (
+  "id" SERIAL NOT NULL,
+  "challenge_uid" TEXT NOT NULL,
+  "tenant_id" INTEGER,
+  "user_id" INTEGER NOT NULL,
+  "requested_by" INTEGER NOT NULL,
+  "case_ref" TEXT NOT NULL,
+  "purpose" TEXT NOT NULL DEFAULT 'ACCOUNT_VERIFICATION',
+  "channel" TEXT NOT NULL DEFAULT 'EMAIL',
+  "destination_masked" TEXT NOT NULL,
+  "code_hmac" TEXT NOT NULL,
+  "status" TEXT NOT NULL DEFAULT 'PENDING',
+  "attempts" INTEGER NOT NULL DEFAULT 0,
+  "max_attempts" INTEGER NOT NULL DEFAULT 5,
+  "expires_at" TIMESTAMP(3) NOT NULL,
+  "verified_at" TIMESTAMP(3),
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "support_verification_challenges_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: SupportAccessSession
+CREATE TABLE "support_access_sessions" (
+  "id" SERIAL NOT NULL,
+  "session_uid" TEXT NOT NULL,
+  "tenant_id" INTEGER,
+  "admin_id" INTEGER NOT NULL,
+  "admin_role" TEXT NOT NULL,
+  "target_user_id" INTEGER NOT NULL,
+  "case_ref" TEXT NOT NULL,
+  "reason" TEXT NOT NULL,
+  "scope" JSONB,
+  "status" TEXT NOT NULL DEFAULT 'ACTIVE',
+  "requires_second_approval" BOOLEAN NOT NULL DEFAULT false,
+  "approved_by" INTEGER,
+  "approved_at" TIMESTAMP(3),
+  "token_hash" TEXT NOT NULL,
+  "started_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "expires_at" TIMESTAMP(3) NOT NULL,
+  "ended_at" TIMESTAMP(3),
+  "ended_by" INTEGER,
+  "end_reason" TEXT,
+  "action_count" INTEGER NOT NULL DEFAULT 0,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "support_access_sessions_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: PayoutDestinationChange
+CREATE TABLE "payout_destination_changes" (
+  "id" SERIAL NOT NULL,
+  "change_uid" TEXT NOT NULL,
+  "tenant_id" INTEGER,
+  "user_id" INTEGER,
+  "vendor_id" INTEGER,
+  "account_id" INTEGER,
+  "account_type" TEXT NOT NULL DEFAULT 'CUSTOMER',
+  "change_type" TEXT NOT NULL,
+  "previous_account_id" INTEGER,
+  "previous_bank_name" TEXT,
+  "previous_masked_account" TEXT,
+  "new_bank_code" TEXT NOT NULL,
+  "new_bank_name" TEXT NOT NULL,
+  "new_masked_account" TEXT NOT NULL,
+  "new_account_name" TEXT,
+  "status" TEXT NOT NULL DEFAULT 'VERIFICATION_REQUIRED',
+  "provider_verification_status" TEXT,
+  "identity_reauthenticated_at" TIMESTAMP(3),
+  "ownership_verified_at" TIMESTAMP(3),
+  "ownership_evidence" JSONB,
+  "risk_level" TEXT NOT NULL DEFAULT 'LOW',
+  "risk_flags" JSONB,
+  "requires_second_approval" BOOLEAN NOT NULL DEFAULT false,
+  "requested_by" INTEGER,
+  "reviewed_by" INTEGER,
+  "reviewed_at" TIMESTAMP(3),
+  "decision_reason" TEXT,
+  "second_approver_id" INTEGER,
+  "second_approved_at" TIMESTAMP(3),
+  "case_ref" TEXT NOT NULL,
+  "notified_channel" TEXT,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "payout_destination_changes_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: PaymentHold
+CREATE TABLE "payment_holds" (
+  "id" SERIAL NOT NULL,
+  "hold_uid" TEXT NOT NULL,
+  "tenant_id" INTEGER,
+  "user_id" INTEGER,
+  "subject_type" TEXT NOT NULL,
+  "subject_id" INTEGER NOT NULL,
+  "withdrawal_uid" TEXT,
+  "amount_minor" BIGINT,
+  "currency" CHAR(3) NOT NULL DEFAULT 'NGN',
+  "reason_code" TEXT NOT NULL,
+  "status" TEXT NOT NULL DEFAULT 'PENDING_SECURITY_REVIEW',
+  "destination_change_id" INTEGER,
+  "case_ref" TEXT NOT NULL,
+  "risk_level" TEXT NOT NULL DEFAULT 'MEDIUM',
+  "review_reason" TEXT,
+  "created_by" INTEGER,
+  "decided_by" INTEGER,
+  "decided_at" TIMESTAMP(3),
+  "second_approver_id" INTEGER,
+  "second_approved_at" TIMESTAMP(3),
+  "released_at" TIMESTAMP(3),
+  "release_reason" TEXT,
+  "review_history" JSONB,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "payment_holds_pkey" PRIMARY KEY ("id")
+);
+
 CREATE UNIQUE INDEX "roles_name_key" ON "roles" ("name");
 
 CREATE UNIQUE INDEX "permissions_role_id_resource_action_key" ON "permissions" ("role_id", "resource", "action");
 
 CREATE UNIQUE INDEX "users_email_key" ON "users" ("email");
+
+CREATE UNIQUE INDEX "users_customer_id_key" ON "users" ("customer_id");
+
+CREATE UNIQUE INDEX "users_username_key" ON "users" ("username");
 
 CREATE INDEX "users_role_id_idx" ON "users" ("role_id");
 
@@ -11931,6 +12274,14 @@ CREATE INDEX "products_status_category_id_idx" ON "products" ("status", "categor
 CREATE INDEX "products_status_vendor_id_idx" ON "products" ("status", "vendor_id");
 
 CREATE INDEX "products_status_product_type_idx" ON "products" ("status", "product_type");
+
+CREATE UNIQUE INDEX "product_barcodes_product_id_code_key" ON "product_barcodes" ("product_id", "code");
+
+CREATE INDEX "product_barcodes_code_idx" ON "product_barcodes" ("code");
+
+CREATE INDEX "product_barcodes_product_id_idx" ON "product_barcodes" ("product_id");
+
+CREATE INDEX "product_barcodes_tenant_id_idx" ON "product_barcodes" ("tenant_id");
 
 CREATE UNIQUE INDEX "product_visual_index_product_id_key" ON "product_visual_index" ("product_id");
 
@@ -15242,9 +15593,61 @@ CREATE INDEX "vendor_settlement_rules_tenant_id_is_active_idx" ON "vendor_settle
 
 CREATE UNIQUE INDEX "vendor_settlements_settlement_ref_key" ON "vendor_settlements" ("settlement_ref");
 
+CREATE UNIQUE INDEX "vendor_settlements_settlement_key_key" ON "vendor_settlements" ("settlement_key");
+
 CREATE INDEX "vendor_settlements_tenant_id_status_idx" ON "vendor_settlements" ("tenant_id", "status");
 
 CREATE INDEX "vendor_settlements_vendor_id_status_idx" ON "vendor_settlements" ("vendor_id", "status");
+
+CREATE INDEX "vendor_settlements_status_settlement_date_idx" ON "vendor_settlements" ("status", "settlement_date");
+
+CREATE INDEX "vendor_settlements_status_next_retry_at_idx" ON "vendor_settlements" ("status", "next_retry_at");
+
+CREATE UNIQUE INDEX "vendor_settlement_triggers_settlement_id_key" ON "vendor_settlement_triggers" ("settlement_id");
+
+CREATE INDEX "vendor_settlement_triggers_tenant_id_due_at_idx" ON "vendor_settlement_triggers" ("tenant_id", "due_at");
+
+CREATE INDEX "vendor_settlement_triggers_due_at_idx" ON "vendor_settlement_triggers" ("due_at");
+
+CREATE UNIQUE INDEX "vendor_delivery_confirmations_order_id_kind_key" ON "vendor_delivery_confirmations" ("order_id", "kind");
+
+CREATE INDEX "vendor_delivery_confirmations_tenant_id_idx" ON "vendor_delivery_confirmations" ("tenant_id");
+
+CREATE UNIQUE INDEX "vendor_payout_executions_idempotency_key_key" ON "vendor_payout_executions" ("idempotency_key");
+
+CREATE INDEX "vendor_payout_executions_settlement_id_attempt_idx" ON "vendor_payout_executions" ("settlement_id", "attempt");
+
+CREATE INDEX "vendor_payout_executions_provider_status_idx" ON "vendor_payout_executions" ("provider", "status");
+
+CREATE INDEX "vendor_payout_executions_status_idx" ON "vendor_payout_executions" ("status");
+
+CREATE INDEX "vendor_payout_executions_tenant_id_idx" ON "vendor_payout_executions" ("tenant_id");
+
+CREATE UNIQUE INDEX "marketplace_funding_accounts_account_key_key" ON "marketplace_funding_accounts" ("account_key");
+
+CREATE INDEX "marketplace_funding_accounts_tenant_id_idx" ON "marketplace_funding_accounts" ("tenant_id");
+
+CREATE INDEX "marketplace_funding_accounts_status_idx" ON "marketplace_funding_accounts" ("status");
+
+CREATE UNIQUE INDEX "marketplace_funding_entries_entry_key_key" ON "marketplace_funding_entries" ("entry_key");
+
+CREATE INDEX "marketplace_funding_entries_movement_key_idx" ON "marketplace_funding_entries" ("movement_key");
+
+CREATE INDEX "marketplace_funding_entries_account_id_bucket_idx" ON "marketplace_funding_entries" ("account_id", "bucket");
+
+CREATE INDEX "marketplace_funding_entries_settlement_id_idx" ON "marketplace_funding_entries" ("settlement_id");
+
+CREATE INDEX "marketplace_funding_entries_tenant_id_idx" ON "marketplace_funding_entries" ("tenant_id");
+
+CREATE INDEX "marketplace_funding_entries_created_at_idx" ON "marketplace_funding_entries" ("created_at");
+
+CREATE UNIQUE INDEX "payout_provider_events_provider_provider_event_id_key" ON "payout_provider_events" ("provider", "provider_event_id");
+
+CREATE INDEX "payout_provider_events_provider_status_idx" ON "payout_provider_events" ("provider", "status");
+
+CREATE INDEX "payout_provider_events_settlement_id_idx" ON "payout_provider_events" ("settlement_id");
+
+CREATE INDEX "payout_provider_events_tenant_id_idx" ON "payout_provider_events" ("tenant_id");
 
 CREATE UNIQUE INDEX "bank_transfer_instructions_transfer_ref_key" ON "bank_transfer_instructions" ("transfer_ref");
 
@@ -15672,6 +16075,12 @@ CREATE INDEX "wallet_withdrawals_user_id_created_at_idx" ON "wallet_withdrawals"
 
 CREATE INDEX "wallet_withdrawals_status_created_at_idx" ON "wallet_withdrawals" ("status", "created_at");
 
+CREATE INDEX "wallet_withdrawals_review_status_created_at_idx" ON "wallet_withdrawals" ("review_status", "created_at");
+
+CREATE INDEX "wallet_withdrawals_status_provider_status_idx" ON "wallet_withdrawals" ("status", "provider_status");
+
+CREATE INDEX "wallet_withdrawals_funding_movement_key_idx" ON "wallet_withdrawals" ("funding_movement_key");
+
 CREATE INDEX "wallet_withdrawals_tenant_id_idx" ON "wallet_withdrawals" ("tenant_id");
 
 CREATE UNIQUE INDEX "wallet_withdrawal_webhook_events_gateway_event_id_key" ON "wallet_withdrawal_webhook_events" ("gateway", "event_id");
@@ -15709,6 +16118,60 @@ CREATE INDEX "oauth_login_codes_expires_at_idx" ON "oauth_login_codes" ("expires
 CREATE UNIQUE INDEX "bot_challenge_uses_token_hash_key" ON "bot_challenge_uses" ("token_hash");
 
 CREATE INDEX "bot_challenge_uses_expires_at_idx" ON "bot_challenge_uses" ("expires_at");
+
+CREATE UNIQUE INDEX "user_security_pins_user_id_key" ON "user_security_pins" ("user_id");
+
+CREATE INDEX "user_security_pins_expires_at_idx" ON "user_security_pins" ("expires_at");
+
+CREATE INDEX "user_security_pins_tenant_id_idx" ON "user_security_pins" ("tenant_id");
+
+CREATE UNIQUE INDEX "security_audit_events_event_uid_key" ON "security_audit_events" ("event_uid");
+
+CREATE INDEX "security_audit_events_target_type_target_id_occurred_at_idx" ON "security_audit_events" ("target_type", "target_id", "occurred_at");
+
+CREATE INDEX "security_audit_events_actor_id_occurred_at_idx" ON "security_audit_events" ("actor_id", "occurred_at");
+
+CREATE INDEX "security_audit_events_action_occurred_at_idx" ON "security_audit_events" ("action", "occurred_at");
+
+CREATE INDEX "security_audit_events_case_ref_idx" ON "security_audit_events" ("case_ref");
+
+CREATE INDEX "security_audit_events_tenant_id_idx" ON "security_audit_events" ("tenant_id");
+
+CREATE UNIQUE INDEX "support_verification_challenges_challenge_uid_key" ON "support_verification_challenges" ("challenge_uid");
+
+CREATE INDEX "support_verification_challenges_user_id_status_idx" ON "support_verification_challenges" ("user_id", "status");
+
+CREATE INDEX "support_verification_challenges_requested_by_created_at_idx" ON "support_verification_challenges" ("requested_by", "created_at");
+
+CREATE UNIQUE INDEX "support_access_sessions_session_uid_key" ON "support_access_sessions" ("session_uid");
+
+CREATE UNIQUE INDEX "support_access_sessions_token_hash_key" ON "support_access_sessions" ("token_hash");
+
+CREATE INDEX "support_access_sessions_admin_id_status_idx" ON "support_access_sessions" ("admin_id", "status");
+
+CREATE INDEX "support_access_sessions_target_user_id_status_idx" ON "support_access_sessions" ("target_user_id", "status");
+
+CREATE INDEX "support_access_sessions_expires_at_idx" ON "support_access_sessions" ("expires_at");
+
+CREATE UNIQUE INDEX "payout_destination_changes_change_uid_key" ON "payout_destination_changes" ("change_uid");
+
+CREATE UNIQUE INDEX "payout_destination_changes_case_ref_key" ON "payout_destination_changes" ("case_ref");
+
+CREATE INDEX "payout_destination_changes_user_id_status_idx" ON "payout_destination_changes" ("user_id", "status");
+
+CREATE INDEX "payout_destination_changes_status_created_at_idx" ON "payout_destination_changes" ("status", "created_at");
+
+CREATE INDEX "payout_destination_changes_tenant_id_idx" ON "payout_destination_changes" ("tenant_id");
+
+CREATE UNIQUE INDEX "payment_holds_hold_uid_key" ON "payment_holds" ("hold_uid");
+
+CREATE UNIQUE INDEX "payment_holds_case_ref_key" ON "payment_holds" ("case_ref");
+
+CREATE INDEX "payment_holds_status_created_at_idx" ON "payment_holds" ("status", "created_at");
+
+CREATE INDEX "payment_holds_user_id_status_idx" ON "payment_holds" ("user_id", "status");
+
+CREATE INDEX "payment_holds_subject_type_subject_id_idx" ON "payment_holds" ("subject_type", "subject_id");
 
 ALTER TABLE "permissions" ADD CONSTRAINT "permissions_role_id_fkey" FOREIGN KEY ("role_id") REFERENCES "roles" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
@@ -15753,6 +16216,8 @@ ALTER TABLE "products" ADD CONSTRAINT "products_vendor_id_fkey" FOREIGN KEY ("ve
 ALTER TABLE "products" ADD CONSTRAINT "products_category_id_fkey" FOREIGN KEY ("category_id") REFERENCES "product_categories" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 ALTER TABLE "products" ADD CONSTRAINT "products_brand_id_fkey" FOREIGN KEY ("brand_id") REFERENCES "product_brands" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+ALTER TABLE "product_barcodes" ADD CONSTRAINT "product_barcodes_product_id_fkey" FOREIGN KEY ("product_id") REFERENCES "products" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "product_visual_index" ADD CONSTRAINT "product_visual_index_product_id_fkey" FOREIGN KEY ("product_id") REFERENCES "products" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 

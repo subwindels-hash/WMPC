@@ -373,10 +373,22 @@ describeDb('WMPC Gift Card — purchase → issuance (WMPC sells first-party car
     const after = await prisma.giftCard.count({ where: { owner_id: 9001 } });
     expect(after).toBe(cards.length);
 
+    // Platform-minted cards have carried a CSPRNG activation PIN since the
+    // 2026-10-24 gift-card store issuance change, and checkCardPin() is the
+    // central gate EVERY redemption path calls — first-party redeem and checkout
+    // validation both. The buyer receives that PIN in the post-commit delivery
+    // package, so resolve it the same way the delivery does. Redeeming with no
+    // PIN reported GIFT_CARD_PIN_REQUIRED here, which read like broken issuance
+    // while the gate was doing exactly its job.
+    const { resolveDeliverablePin } = await import('../src/services/giftCardSecrets.js');
+    const minted = await prisma.giftCard.findUnique({ where: { id: card!.id } });
+    const deliveredPin = resolveDeliverablePin({ pin_encrypted: minted?.pin_encrypted ?? null }) ?? undefined;
+    expect(deliveredPin).toBeTruthy();
+
     // The buyer can redeem it directly on WMPC — 15k of 50k leaves 35k
-    const first = await redeemCard(card!.id, undefined, 9001, 15000);
+    const first = await redeemCard(card!.id, undefined, 9001, 15000, deliveredPin);
     expect(first.status).toBe('PARTIAL');
-    const v = await validateCheckoutGiftCard({ code: card!.code, amount: 1, userId: 9001 });
+    const v = await validateCheckoutGiftCard({ code: card!.code, amount: 1, userId: 9001, pin: deliveredPin });
     expect(v.balance).toBe(35000);
 
     void item;

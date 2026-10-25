@@ -206,6 +206,65 @@ export function uniq(): string {
   return `${process.pid}-${Date.now()}-${uniqueCounter}`;
 }
 
+/**
+ * A unique handle for fixtures that must fit a bounded column (usernames are
+ * 3–20 chars and must start with a letter — see validateUsername()).
+ *
+ * The obvious way to build one from `uniq()` is to strip the separators and take
+ * the FIRST digits, then slice to the column width. That silently throws away
+ * the counter and all but the top digits of the millisecond timestamp: `uniq()`
+ * is `${pid}-${ms}-${counter}`, so for a 3-char prefix and an 18-char budget the
+ * surviving digits are the pid plus the first 10 of 13 timestamp digits, which
+ * only change once a second. Every fixture created in the same second then got
+ * the SAME value and the second insert died on a unique index
+ * (`users_username_key`) — which is how the Session-40 payout-protection and
+ * security-identity suites failed on a clean database. A longer prefix is worse:
+ * `renamed` left only the top 6 timestamp digits, stable for hours.
+ *
+ * So the counter goes FIRST, where no slice can remove it, then the low-order
+ * timestamp digits, then a slice of the pid to keep the cross-worker entropy the
+ * comment on `uniq()` is there for. `superAdminConfigurationDb.test.ts` already
+ * took the tail for the same reason; this makes that the shared, explained rule.
+ */
+export function uniqueHandle(prefix: string, max = 18): string {
+  const [pid = '', ms = '', counter = ''] = uniq().split('-');
+  const budget = Math.max(0, max - prefix.length);
+  const body = `${counter}${ms.slice(-8)}${pid.slice(-3)}`.slice(0, budget);
+  return `${prefix}${body}`;
+}
+
+/**
+ * Start the notification worker for a suite that asserts on DELIVERED
+ * notifications, and return its stop function for afterAll.
+ *
+ * `notify()` only enqueues: a BullMQ worker is what writes the Notification row.
+ * A suite that asserts an owner, vendor or finance admin "was told" therefore
+ * needs a worker in its own process — without one the row never appears and the
+ * assertion reads like a product bug while the product is fine. This is how the
+ * Session-38/40 payout suites failed on a clean database with Redis up: they
+ * polled for 30s (vendorPayoutTestKit.financeNotifications) for a row no worker
+ * was ever going to write.
+ *
+ * The queue is drained first on purpose. Unrelated suites call notify() without
+ * a worker, so their jobs sit in the queue; a worker started here would process
+ * them and inflate this suite's notification counts (several assertions are
+ * exactly-one-message checks).
+ *
+ * The queue modules are imported lazily: dbGate is loaded by every DB suite, and
+ * importing the worker eagerly would open Redis connections in suites that never
+ * send a notification.
+ */
+export async function startTestNotificationWorker(): Promise<() => Promise<void>> {
+  const { getNotificationQueue } = await import('../src/queue/queue.js');
+  const { startNotificationWorker } = await import('../src/queue/notification.worker.js');
+  await getNotificationQueue().drain(true).catch(() => null);
+  const worker = startNotificationWorker();
+  await worker.waitUntilReady();
+  return async () => {
+    await worker.close();
+  };
+}
+
 /** `afterAll` that runs its body inside the ambient tenant context. */
 export function afterAllDb(fn: () => void | Promise<void>, timeout?: number) {
   return afterAll(() => runInTenant(fn as () => void | Promise<void>), timeout);

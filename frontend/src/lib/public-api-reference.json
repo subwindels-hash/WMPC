@@ -2173,6 +2173,14 @@
                   "avatarUrl": {
                     "type": "string",
                     "format": "uri"
+                  },
+                  "coverImageUrl": {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  "logoUrl": {
+                    "type": "string",
+                    "format": "uri"
                   }
                 },
                 "additionalProperties": true

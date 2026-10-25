@@ -54,6 +54,18 @@ const NAMED_AUDIT_FILES = [
   'tenant-rls-multi-currency-listing-pricing-backfill-audit.sql',
   // Configurable authentication providers (the 2026-10-23 additive migration)
   'tenant-rls-auth-providers-backfill-audit.sql',
+  // First-party gift-card store catalogue (the 2026-10-24 additive migration).
+  // Its five tables shipped without an audit file, which left the coverage
+  // invariant 5 tables short; the file was added with the search work below.
+  'tenant-rls-gift-card-store-backfill-audit.sql',
+  // Unified search mode 4 — vendor-published barcode/QR identifiers
+  // (the 2026-10-25 additive migration)
+  'tenant-rls-product-barcode-search-backfill-audit.sql',
+  // Vendor payout delivery confirmations (the 2026-10-25 payout-confirmations
+  // migration). It shipped ENABLE + FORCE RLS with no audit file, which left the
+  // coverage invariant one table short once the search and payout migrations
+  // landed together.
+  'tenant-rls-vendor-payout-confirmations-backfill-audit.sql',
 ];
 const BATCH_AUDIT_FILE = 'tenant-rls-batch-backfill-audit.sql';
 
@@ -91,7 +103,9 @@ describe('module 11 — backfill-audit coverage invariant', () => {
     // no dupes: named file tables must not reappear in the batch file
     const dupes = batchTables.filter((t) => namedMap.has(t));
     expect(dupes).toEqual([]);
-    // no gaps: coverage equals the RLS table census (645)
+    // no gaps: coverage equals the RLS table census (731 as of the merged
+    // product-barcode-search + vendor-payout-confirmations migrations;
+    // rlsTables is computed from the migration files, never hardcoded)
     expect(covered.size).toBe(rlsTables.size);
     // no phantoms: every audited table is a real RLS table
     for (const t of covered.keys()) expect(rlsTables.has(t), `phantom audit target ${t}`).toBe(true);

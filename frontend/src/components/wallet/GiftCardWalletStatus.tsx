@@ -90,7 +90,15 @@ export default function GiftCardWalletStatus() {
   }, [load]);
 
   if (loading) return null;
-  if (unavailable || !availability) return null;
+  // `availability` comes from `res.data?.data ?? null`, so an empty-success
+  // payload (`{ data: {} }`) is truthy while carrying none of the fields below.
+  // Reading `availability.policy.paused` on it threw during render, and because
+  // the throw happens while mounting, it took the whole
+  // /dashboard/gift-card-trading page down — not just this card. The card
+  // already renders nothing when withdrawability is unavailable; a payload
+  // without the shape it needs is the same case, and rendering "NaN" balances or
+  // crashing the page would both be worse than rendering nothing.
+  if (unavailable || !availability?.policy || !Array.isArray(availability.holds)) return null;
 
   const pendingRedemptions = redemptions.filter((r) => IN_FLIGHT.has(r.status) || !CREDITED.has(r.status));
   const activeWithdrawals = withdrawals.filter((w) => ['PENDING', 'PROCESSING'].includes(w.status)).slice(0, 3);

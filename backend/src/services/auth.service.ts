@@ -316,12 +316,18 @@ export interface SessionUser {
   first_name: string;
   last_name: string;
   avatar_url: string | null;
-  account_status: string;
+  /**
+   * ISO-3166 alpha-2 registration country (`users.country_code`, added by
+   * 20261018140000_user_country). Every session response reports it as
+   * `countryCode` so the client can apply regional pricing and location
+   * defaults; the interface was missing it, which made the login path fail
+   * `tsc --noEmit` while running fine at runtime.
+   */
   country_code: string | null;
+  account_status: string;
   tenant_id: number | null;
   role_id: number;
   role: { name: string };
-  country_code?: string | null;
 }
 
 /**

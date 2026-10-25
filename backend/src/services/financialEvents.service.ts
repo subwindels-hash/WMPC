@@ -302,17 +302,30 @@ export async function dispatchFinancialEvent(eventId: number): Promise<Financial
       // the audit update and the remaining consumers). Roll back to the
       // savepoint on failure so one broken consumer cannot take the whole
       // dispatch down with it.
-      const savepoint = `consumer_${name.replace(/[^a-z0-9_]/gi, '_')}`;
+      //
+      // The savepoint name is a CONSTANT rather than being derived from the
+      // consumer name. Postgres cannot bind an identifier, so a per-consumer
+      // name would have to be interpolated into the statement text — exactly
+      // what the security gate (scripts/validate-security.mjs, rule 2
+      // "interpolated raw SQL") bans outright, because statement-text
+      // interpolation is how this codebase would grow a SQL injection. Dispatch
+      // here is strictly sequential: every iteration RELEASEs or ROLLBACKs
+      // before the next one starts, so reusing one name is equivalent to a
+      // unique name per consumer. The consumer is still identified per row in
+      // `deliveries` and in the failure log below.
       const raw = dbtx as unknown as { $executeRawUnsafe: (sql: string) => Promise<unknown> };
       try {
-        await raw.$executeRawUnsafe(`SAVEPOINT ${savepoint}`);
+        await raw.$executeRawUnsafe('SAVEPOINT consumer_dispatch');
         const detail = await handler(event);
-        await raw.$executeRawUnsafe(`RELEASE SAVEPOINT ${savepoint}`);
+        await raw.$executeRawUnsafe('RELEASE SAVEPOINT consumer_dispatch');
         deliveries.push({ consumer: name, ok: true, detail: detail ?? 'ok', at: new Date().toISOString() });
         results.push({ ok: true });
       } catch (err) {
         try {
-          await raw.$executeRawUnsafe(`ROLLBACK TO SAVEPOINT ${savepoint}`);
+          await raw.$executeRawUnsafe('ROLLBACK TO SAVEPOINT consumer_dispatch');
+          // Postgres keeps a savepoint alive after ROLLBACK TO it. Pop it so the
+          // next iteration's SAVEPOINT is unambiguous (the name is reused).
+          await raw.$executeRawUnsafe('RELEASE SAVEPOINT consumer_dispatch');
         } catch {
           /* transaction already gone — nothing left to isolate */
         }

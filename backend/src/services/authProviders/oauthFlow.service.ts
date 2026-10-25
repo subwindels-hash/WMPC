@@ -448,8 +448,14 @@ type UserWithRole = {
   first_name: string;
   last_name: string;
   avatar_url: string | null;
-  account_status: string;
+  /**
+   * `loadUser` uses `findUnique({ include: { role: true } })`, which selects
+   * every scalar column — `country_code` included. It was missing from this
+   * alias, so an OAuth sign-in could not satisfy `SessionUser` (which the
+   * shared session issuer reports as `countryCode`).
+   */
   country_code: string | null;
+  account_status: string;
   tenant_id: number | null;
   role_id: number;
   role: { name: string };

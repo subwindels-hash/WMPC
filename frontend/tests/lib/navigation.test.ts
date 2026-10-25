@@ -10,6 +10,11 @@ const SYSTEM_ROUTES = new Set([
   // Return leg of the social sign-in redirect. It is never linked from the
   // menu: the backend sends the browser here with a one-time code.
   '/auth/oauth/callback',
+  // Gift card claim landing (`/gift-cards/claim?token=…`). The ONLY way in is
+  // the recipient's emailed link (or the `login?next=` return to it); the page
+  // is `robots: noindex` and must never appear in the menu, footer or public
+  // directory, so it belongs here rather than in the site catalog.
+  '/gift-cards/claim',
 ]);
 
 const hrefs = (guest: boolean) =>

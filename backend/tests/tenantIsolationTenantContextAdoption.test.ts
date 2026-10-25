@@ -20,9 +20,13 @@ const MONEY_PATH: { file: string; serviceId: string; wrappers: number; writers: 
   {
     file: 'src/services/escrow.service.ts',
     serviceId: 'escrow.service',
-    wrappers: 5,
+    wrappers: 7,
     readerAliases: 2, // listEscrow + getEscrowStats (module 25) — platform read wrappers
-    writers: ['holdInEscrow', 'releaseEscrow', 'refundEscrow', 'freezeEscrow', 'unfreezeEscrow'],
+    // + releaseEscrowAmountToVendor and retainEscrowPlatformShare (automatic
+    //   vendor payout engine): both move money out of escrow, so both are
+    //   money-path writers and both already run under the escrow tenant GUC.
+    writers: ['holdInEscrow', 'releaseEscrow', 'refundEscrow', 'freezeEscrow', 'unfreezeEscrow',
+      'releaseEscrowAmountToVendor', 'retainEscrowPlatformShare'],
   },
   {
     file: 'src/services/wallet.service.ts',
@@ -341,7 +345,7 @@ describe('module 8 phase 3 — catalog/vendor/logistics specifics', () => {
 });
 
 describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
-  it('total adoption census: 1086 withTenantContext(getServiceContext) wrappers across src/services', () => {
+  it('total adoption census: 1136 withTenantContext(getServiceContext) wrappers across src/services', () => {
     // 870 as of phase 4; -2 since module 10 (2026-08-12): storefront
     // activateHomepage/updateHomepageConfig moved from the tenant-ambient
     // getServiceContext wrapper to the explicit homepagePlatformContext()
@@ -524,8 +528,37 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // webhook retry sweep reads due deliveries under
     // getServiceContext('job.giftCardWebhookRetry') in
     // giftCardWebhook.service.ts (both files already participated).
-    expect(spans).toBe(1086);
-    expect(files).toBe(236);
+    // Re-pinned 2026-10-25 (unified search, mode 4 — barcode/QR identifiers):
+    // 1086 -> 1087 spans, 236 -> 237 files. The new barcodeSearch.service.ts
+    // writes vendor-published product identifiers (setProductBarcodes) and
+    // reads them back (listProductBarcodes / barcodeAvailability) inside one
+    // ambient getServiceContext('barcodeSearch.service') transaction, so a
+    // vendor can only ever publish or read identifiers for products their own
+    // tenant owns. Public scan LOOKUPS deliberately do not use this wrapper:
+    // they run under the module-14 cross-tenant mall read posture
+    // (searchPlatformContext), exactly like /search and /search/image.
+    // Re-pinned 2026-10-25 (unified search verification pass): 1087 -> 1085
+    // spans, files unchanged at 237. Two ambient wrappers were REPLACED by
+    // explicit contexts after they were proved wrong on a FORCE-RLS database:
+    //   • imageSearch.indexProductImage ran its product read under
+    //     getServiceContext('imageSearch.service'), whose tenant GUC is NULL.
+    //     A NULL-GUC read of a tenant-owned product returns no row, so the
+    //     per-product visual indexer threw 404 PRODUCT_NOT_FOUND for products
+    //     that exist — and scheduleVisualIndex swallowed it, so the visual
+    //     index never filled and image search honestly reported zero coverage.
+    //     It now reads the product platform-scoped (module 14 posture, same as
+    //     searchByImage) and writes the hash row under the PRODUCT's tenant GUC.
+    //   • barcodeSearch.indexProductBarcode had the identical NULL-GUC defect.
+    //     It now reads platform-scoped and writes under the product's tenant.
+    // Both files dropped out of the ambient census entirely (they no longer
+    // call getServiceContext at all), so participation falls 237 -> 235.
+    // Merging main's vendor-payout / marketplace-funding / security-identity
+    // work then added four more participating service files (235 -> 239) and
+    // fifty-one more wrappers (1085 -> 1136); both numbers are computed from
+    // the tree, so they are re-pinned to the merged reality rather than to
+    // either parent branch's snapshot.
+    expect(spans).toBe(1136);
+    expect(files).toBe(239);
   });
 
   it('no writer function escapes adoption (documented exclusions only)', () => {
@@ -556,7 +589,9 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
 // ------------------------------------------------------------------
 
 const PHASE5A_FILES: { file: string; wrappers: number }[] = [
-  { file: 'src/jobs/escrowRelease.job.ts', wrappers: 4 },
+  // 4 -> 5 with the automatic vendor payout engine: the escrow sweep now also
+  // reads frozen balances under its own scoped wrapper.
+  { file: 'src/jobs/escrowRelease.job.ts', wrappers: 5 },
   { file: 'src/jobs/eventReminder.job.ts', wrappers: 3 },
   { file: 'src/jobs/subscriptionRenewal.job.ts', wrappers: 5 },
   { file: 'src/jobs/fraudScan.job.ts', wrappers: 5 },
@@ -598,13 +633,15 @@ describe('module 8 phase 5a — jobs/queue/middleware/controllers adoption', () 
       };
       walk(path.join(backendRoot, 'src', dir));
     }
-    // Current census: jobs 18 + queue 5 + middleware 1 + controllers 3.
+    // Current census: jobs 19 + queue 5 + middleware 1 + controllers 3.
+    // 27 -> 28 with the automatic vendor payout engine's fifth scoped wrapper in
+    // escrowRelease.job.ts (see PHASE5A_FILES).
     // Re-pinned 2026-10-24 (Public Gift Card API hardening): middleware 2 -> 1.
     // developerApiAuth.middleware.ts consolidated its two developer-API audit
     // paths into the single scoped auditSecurity() writer
     // (withTenantContext(getServiceContext('developerApiAuth')) + withTenantId);
     // the batch-auditLog census still shows every audit site tenant-attributed.
-    expect(spans).toBe(27);
+    expect(spans).toBe(28);
     expect(files).toBe(9);
   });
 
@@ -800,13 +837,21 @@ describe('module 10 — homepages platform-global classification (storefront)', 
 // ------------------------------------------------------------------
 describe('module 12 — auth identity read posture', () => {
   const svc = read('src/services/auth.service.ts');
+  // Session 40 extracted both helpers into authContext.ts so the auth and rbac
+  // middleware can import them without a cycle back through the service. The
+  // service re-exports them and every call site is unchanged, so the GUC shape
+  // is asserted where the definitions now live — and the re-export is asserted
+  // here, so the helpers cannot quietly stop being part of the service surface
+  // (which is what this module's other assertions read).
+  const ctx = read('src/services/authContext.ts');
 
   it('identity-context helpers exist with the correct GUC shape', () => {
-    expect(svc).toContain('export function authIdentityContext(): RequestContext');
-    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
-    expect(svc).toContain("serviceIdentity: 'auth.identity'");
-    expect(svc).toContain('export function authUserWriteContext(tenantId: number | null): RequestContext');
-    expect(svc).toContain("platformRole: tenantId === null ? 'SUPER_ADMIN' : null");
+    expect(ctx).toContain('export function authIdentityContext(): RequestContext');
+    expect(ctx).toContain("platformRole: 'SUPER_ADMIN'");
+    expect(ctx).toContain("serviceIdentity: 'auth.identity'");
+    expect(ctx).toContain('export function authUserWriteContext(tenantId: number | null): RequestContext');
+    expect(ctx).toContain("platformRole: tenantId === null ? 'SUPER_ADMIN' : null");
+    expect(svc).toContain("export { authIdentityContext, authUserWriteContext } from './authContext.js'");
   });
 
   it('all seven identity-resolution reads run under authIdentityContext()', () => {
@@ -3100,9 +3145,18 @@ describe('module 44 — omnichannel/pos-edge read posture', () => {
 // docs/ops/embedded-pg-evidence-2026-08-12.md §41.
 // ------------------------------------------------------------------
 describe('module 45 — image/voice search read posture', () => {
-  it('imageSearch.service: searchByImage + reindexAllProductImages run platform-scoped; per-product indexer stays ambient', () => {
+  it('imageSearch.service: every product read is platform-scoped; the indexer writes under the product tenant', () => {
     const svc = read('src/services/imageSearch.service.ts');
-    expect((svc.match(/withTenantContext\(imageSearchPlatformContext\(\)/g) ?? []).length).toBe(2);
+    // 4 platform-scoped reads: searchByImage (the public visual-search mall),
+    // reindexAllProductImages (admin re-hash sweep), visualIndexStats — the
+    // coverage probe behind GET /search/capabilities, which must report "no
+    // product images are indexed yet" truthfully instead of letting the UI show
+    // an empty grid that looks like a working feature — and indexProductImage's
+    // product lookup. The indexer used to read that product under an ambient
+    // service context (NULL tenant GUC), which under FORCE RLS sees no row at
+    // all: it threw PRODUCT_NOT_FOUND for existing products, the post-commit
+    // hook swallowed it, and the visual index silently stayed empty.
+    expect((svc.match(/withTenantContext\(imageSearchPlatformContext\(\)/g) ?? []).length).toBe(4);
     expect(svc).toContain("serviceIdentity: 'imageSearch.public'");
     expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
     expect(svc).toContain('public visual-search mall');
@@ -3110,8 +3164,15 @@ describe('module 45 — image/voice search read posture', () => {
     const next = svc.indexOf('\nexport ', start + 10);
     const body = svc.slice(start, next > 0 ? next : start + 2500);
     expect(body).toContain('withTenantContext(imageSearchPlatformContext()');
-        // indexProductImage (the per-product writer) stays ambient tenant-scoped.
-    expect((svc.match(/withTenantContext\(getServiceContext\('imageSearch\.service'\)/g) ?? []).length).toBe(1);
+    // No ambient service context is left in this module: the index WRITE runs
+    // under the product's own tenant GUC (constructed inline from the row it
+    // just read), so the `tenant_isolation` WITH CHECK still stamps and
+    // enforces the product's tenant — isolation is preserved, and the read no
+    // longer depends on a NULL-GUC posture that FORCE RLS rejects.
+    expect((svc.match(/withTenantContext\(getServiceContext\('imageSearch\.service'\)/g) ?? []).length).toBe(0);
+    // No import either: this module has no ambient-context code path left.
+    expect(svc).not.toMatch(/getServiceContext[,}]|getServiceContext\(/);
+    expect(svc).toContain("serviceIdentity: 'imageSearch.index'");
   });
 
   it('voiceSearch.service: transcribeAudio stays unwrapped (no Prisma; feeds module-14 search)', () => {

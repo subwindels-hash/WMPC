@@ -129,3 +129,29 @@ export const aiWorkforceLimiter = rateLimit({
     return `ai-workforce:${tenant}:${user?.userId ?? req.ip ?? 'unknown'}`;
   },
 });
+
+// Unified search limiter — TRANSPORT-layer cap for the EXPENSIVE search modes
+// (image upload + perceptual hashing, voice audio transcription, barcode/QR
+// image decoding). Text search stays on the global limiter: it is a cheap
+// indexed read and throttling it would break normal browsing.
+//
+// Keyed by user id when present (falling back to IP) so one NAT'd office of
+// shoppers does not share a single bucket, while a script rotating addresses
+// still hits a per-account ceiling.
+export const searchUploadLimiter = rateLimit({
+  windowMs: 60 * 1000, // 1 minute
+  max: Number(process.env.SEARCH_UPLOAD_RATE_MAX) || 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: {
+      code: 'SEARCH_UPLOAD_RATE_LIMIT',
+      message: 'Too many voice, image or barcode searches. Please wait a minute and try again.',
+    },
+  },
+  keyGenerator: (req) => {
+    const user = (req as unknown as { user?: { userId?: number } }).user;
+    return `search-upload:${user?.userId ?? 'anon'}:${req.ip || 'unknown'}`;
+  },
+});

@@ -35,6 +35,7 @@ import {
 } from './aiAgentRuntime.service.js';
 import { createSession, listSessions, sendMessage, history as sessionHistory } from './aiAgent.service.js';
 import { searchDiscovery, relatedServiceBookings } from './discovery.service.js';
+import { searchUnified } from './search.service.js';
 import { compareServicePrices, detectDiscoveryIntent, parseDiscoveryFilters, type DiscoveryItem } from './discoveryIntent.js';
 import { getServiceAvailability } from './professionalService.service.js';
 
@@ -59,7 +60,7 @@ export interface AssistantContext {
 }
 
 export interface AssistantAction {
-  type: 'VIEW_SERVICE' | 'VIEW_PROVIDER' | 'COMPARE' | 'BOOK_SERVICE' | 'DRAFT_LISTING' | 'OPEN_SEARCH' | 'ESCALATE';
+  type: 'VIEW_PRODUCT' | 'VIEW_SERVICE' | 'VIEW_PROVIDER' | 'COMPARE' | 'BOOK_SERVICE' | 'DRAFT_LISTING' | 'OPEN_SEARCH' | 'ESCALATE';
   label: string;
   permission: PermissionTier;
   requiresConfirmation: boolean;
@@ -354,6 +355,8 @@ function money(value: unknown, currency = 'NGN'): string {
 /** Deterministic answer used when the model is unavailable or ungrounded. */
 export function deterministicAnswer(input: {
   message: string;
+  /** Grounded PRODUCTS. Optional for callers that only plan services. */
+  products?: Array<Record<string, unknown>>;
   services: Array<Record<string, unknown>>;
   providers: Array<Record<string, unknown>>;
   bookings: Array<Record<string, unknown>>;
@@ -361,11 +364,25 @@ export function deterministicAnswer(input: {
   account?: Record<string, unknown> | null;
   blockedReason?: string;
 }): string {
-  const { message, services, providers, bookings, comparison, account, blockedReason } = input;
+  const { message, products = [], services, providers, bookings, comparison, account, blockedReason } = input;
   if (blockedReason) {
     return `I can’t do that: ${blockedReason} is outside what the assistant is allowed to do. I can show you the relevant page or connect you with a human agent instead.`;
   }
   const lines: string[] = [];
+  // Grounded products are real listings resolved by the SAME discovery service
+  // the catalog search uses (`compactProduct`: id, title, price, currency, url,
+  // rating, vendor). This branch was missing, so a shopper who asked for a
+  // product got "I couldn't find a published product…" while the payload beside
+  // the text carried exactly that product — the answer contradicted the data.
+  // Every value printed here comes from the grounding row, never from the model.
+  if (products.length) {
+    lines.push(`I found ${products.length} published product${products.length === 1 ? '' : 's'} on WMPC:`);
+    for (const row of products.slice(0, 5)) {
+      const vendor = row.vendor ? ` by ${row.vendor}` : '';
+      const rating = Number(row.rating) > 0 ? ` · rated ${Number(row.rating).toFixed(1)}` : '';
+      lines.push(`• ${row.title} — ${money(row.price, String(row.currency ?? 'NGN'))}${vendor}${rating}`);
+    }
+  }
   if (comparison.length) {
     lines.push(`Here are the authorized prices for “${message.trim()}” (cheapest first):`);
     for (const row of comparison.slice(0, 5)) {
@@ -404,6 +421,76 @@ export function deterministicAnswer(input: {
 
 /* ------------------------------------------------------------- public turn */
 
+interface GroundedListing {
+  id: number;
+  title: string;
+  price: unknown;
+  currency: string;
+  url: string;
+  rating: number;
+  vendor: string | null;
+  entityType: 'PRODUCT' | 'SERVICE';
+}
+
+/**
+ * Grounding fallback: the MAIN catalog search (`searchUnified`, the exact
+ * service behind `GET /search/unified`).
+ *
+ * `searchDiscovery` is the richer surface — it parses price bands, cities,
+ * availability and provider kinds out of free text — but it applies a relevance
+ * floor (`score < 20` is dropped), so a two-word ask like "ankara dress" can
+ * come back empty while the plain catalog search happily matches the same
+ * listing on one of its tokens. The assistant must not answer "I couldn't find
+ * a published product" when WMPC's own search can find one, so an empty
+ * discovery result falls back to the catalog search and says which grounding it
+ * used (`grounding.source`). Both paths return only real published listings —
+ * this widens recall, it never invents anything.
+ */
+async function groundFromCatalogSearch(
+  q: string,
+  filters: { minPrice?: number | null; maxPrice?: number | null; minRating?: number | null } = {},
+  limit = 6,
+): Promise<{
+  products: GroundedListing[];
+  services: GroundedListing[];
+} | null> {
+  try {
+    // Carry the price/rating band the shopper actually typed ("under 30000
+    // naira", "rated 4 and above") into the fallback, so widening recall does
+    // not silently drop the constraint they asked for.
+    const result = await searchUnified({
+      q,
+      limit,
+      ...(filters.minPrice != null ? { minPrice: filters.minPrice } : {}),
+      ...(filters.maxPrice != null ? { maxPrice: filters.maxPrice } : {}),
+      ...(filters.minRating != null ? { minRating: filters.minRating } : {}),
+    } as never) as {
+      products?: Array<Record<string, unknown>>;
+      services?: Array<Record<string, unknown>>;
+    };
+    const map = (row: Record<string, unknown>, entityType: 'PRODUCT' | 'SERVICE'): GroundedListing => {
+      const id = Number(row.id);
+      const vendorProfile = (row.vendor as { vendor_profile?: { business_name?: string } } | null)?.vendor_profile;
+      return {
+        id,
+        title: String(row.name ?? ''),
+        price: row.price ?? null,
+        currency: String(row.currency ?? 'NGN'),
+        url: entityType === 'SERVICE' ? `/services/${id}` : `/products/${id}`,
+        rating: Number(row.average_rating ?? 0),
+        vendor: vendorProfile?.business_name ?? null,
+        entityType,
+      };
+    };
+    return {
+      products: (result?.products ?? []).map((row) => map(row, 'PRODUCT')),
+      services: (result?.services ?? []).map((row) => map(row, 'SERVICE')),
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function publicAssistantTurn(message: string): Promise<AssistantTurnResult> {
   const trimmed = String(message ?? '').trim().slice(0, 1000);
   if (!trimmed) throw createError(400, 'EMPTY_MESSAGE', 'Ask the assistant a question');
@@ -415,6 +502,19 @@ export async function publicAssistantTurn(message: string): Promise<AssistantTur
     providers: (result?.items ?? []).filter((item) => item.entityType === 'PROVIDER').map(compactService),
     bookings: [] as Array<Record<string, unknown>>,
   };
+  let groundingSource = 'discovery.public';
+  if (!groups.products.length && !groups.services.length && !groups.providers.length) {
+    const catalog = await groundFromCatalogSearch(trimmed, {
+      minPrice: result?.appliedFilters?.minPrice ?? null,
+      maxPrice: result?.appliedFilters?.maxPrice ?? null,
+      minRating: result?.appliedFilters?.minRating ?? null,
+    });
+    if (catalog && (catalog.products.length || catalog.services.length)) {
+      groups.products = catalog.products as unknown as Array<Record<string, unknown>>;
+      groups.services = catalog.services as unknown as Array<Record<string, unknown>>;
+      groundingSource = 'catalog.public';
+    }
+  }
   const answer = deterministicAnswer({ message: trimmed, ...groups, comparison: [], blockedReason: blocked.reason });
   return {
     sessionId: null,
@@ -429,7 +529,7 @@ export async function publicAssistantTurn(message: string): Promise<AssistantTur
     requiresConfirmation: false,
     pendingApproval: false,
     fallbackSearch: { query: trimmed, url: `/search?q=${encodeURIComponent(trimmed)}` },
-    grounding: { source: 'discovery.public', counts: { services: groups.services.length, providers: groups.providers.length, products: groups.products.length }, toolCalls: [] },
+    grounding: { source: groundingSource, counts: { services: groups.services.length, providers: groups.providers.length, products: groups.products.length }, toolCalls: [] },
     runtime: { available: false, provider: 'NONE', model: 'deterministic' },
     ...(blocked.blocked ? { blocked: { reason: blocked.reason ?? 'restricted action', escalated: true } } : {}),
   };
@@ -567,6 +667,7 @@ export async function assistantTurn(input: AssistantTurnInput): Promise<Assistan
   if (!turn.runtime.available || !validation.ok) {
     answer = deterministicAnswer({
       message,
+      products: groups.products,
       services: groups.services,
       providers: groups.providers,
       bookings: groups.bookings,
@@ -579,6 +680,12 @@ export async function assistantTurn(input: AssistantTurnInput): Promise<Assistan
   }
 
   const actions: AssistantAction[] = [];
+  // Grounded products are offered as real links too — an answer that names a
+  // listing the shopper cannot open is only half useful. The URL comes from the
+  // grounding row (`/products/:id`), never from model text.
+  for (const product of groups.products.slice(0, 3)) {
+    actions.push({ type: 'VIEW_PRODUCT', label: `View ${String(product.title)}`, permission: 'READ', requiresConfirmation: false, url: String(product.url ?? '/search') });
+  }
   for (const service of groups.services.slice(0, 3)) {
     actions.push({ type: 'VIEW_SERVICE', label: `View ${String(service.title)}`, permission: 'READ', requiresConfirmation: false, url: String(service.url ?? '/search') });
   }

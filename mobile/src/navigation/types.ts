@@ -23,7 +23,8 @@ export type RootStackParamList = {
     deals?: boolean;
     sort?: "relevance" | "price_asc" | "price_desc" | "rating" | "newest";
   };
-  Search: { mode?: "image"; initialQuery?: string } | undefined;
+  /** `mode` opens a unified-search mode directly: image picker or barcode scanner. */
+  Search: { mode?: "image" | "barcode"; initialQuery?: string } | undefined;
   /** The single platform assistant (same backend contract as web). */
   Assistant: { initialQuery?: string; screen?: string; entityId?: number } | undefined;
   /** Professional service listing with real availability + booking. */

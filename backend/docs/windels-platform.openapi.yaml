@@ -32434,6 +32434,125 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/search/barcode:
+    post:
+      operationId: search_barcodeSearch
+      summary: Barcode search
+      tags: [Search]
+      description: Handled by search.controller.barcodeSearch
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/search/barcode/decode:
+    post:
+      operationId: search_barcodeDecode
+      summary: Barcode decode
+      tags: [Search]
+      description: Handled by search.controller.barcodeDecode
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/search/barcode/validate:
+    get:
+      operationId: search_barcodeValidate
+      summary: Barcode validate
+      tags: [Search]
+      description: Handled by search.controller.barcodeValidate
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/search/barcodes:
+    get:
+      operationId: search_listProductBarcodes
+      summary: List product barcodes
+      tags: [Search]
+      description: Handled by search.controller.listProductBarcodes
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    put:
+      operationId: search_setProductBarcodes
+      summary: Set product barcodes
+      tags: [Search]
+      description: Handled by search.controller.setProductBarcodes
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/search/barcodes/availability:
+    get:
+      operationId: search_checkBarcodeAvailability
+      summary: Check barcode availability
+      tags: [Search]
+      description: Handled by search.controller.checkBarcodeAvailability
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/search/capabilities:
+    get:
+      operationId: search_capabilities
+      summary: Capabilities
+      tags: [Search]
+      description: Handled by search.controller.capabilities
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/search/click:
     post:
       operationId: search_recordClick

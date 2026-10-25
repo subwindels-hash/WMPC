@@ -51,11 +51,32 @@ describe('every exported controller handler is reachable through a route', () =>
   // wire nonsense endpoints. A handler is identified by its signature — its
   // first parameter is an Express `Request`.
   const HANDLER_SIGNATURE = /^export\s+(?:async\s+)?function\s+([A-Za-z0-9_]+)\s*\(\s*(?:_?req|request)\s*:\s*Request\b/gm;
+  // Every exported function name, used only to find what is NOT a handler.
+  const EXPORTED_FUNCTION = /^export\s+(?:async\s+)?function\s+([A-Za-z0-9_]+)\s*\(/gm;
   const handlers: Array<{ file: string; fn: string }> = [];
+  // Exported HELPERS are not handlers. `giftCardStore.controller.ts` exports
+  // maskedPreview(code) and previewCodeMask(sample) — pure masking utilities
+  // used by its own responses and by tests, with no (req, res) signature and
+  // therefore nothing for a router to mount. Counting them as unreachable
+  // endpoints made this guard fail on a file that has no missing route, which
+  // trains people to ignore it. A handler is an exported function whose first
+  // parameter is the request.
+  const helperExports: string[] = [];
   for (const file of fs.readdirSync(CONTROLLERS).filter((f) => f.endsWith('.ts'))) {
     const src = fs.readFileSync(path.join(CONTROLLERS, file), 'utf8');
+    // One rule, two buckets (both sides of this merge independently fixed the
+    // same bug: exported masking helpers were being policed as unrouted
+    // endpoints). `HANDLER_SIGNATURE` — a first parameter typed as an Express
+    // `Request` — decides what is a handler; every other exported function in a
+    // controller is a helper and is listed so the exemption census below can
+    // fail loudly if the signature rule ever starts swallowing real handlers.
+    const handlerNames = new Set<string>();
     for (const match of src.matchAll(HANDLER_SIGNATURE)) {
       handlers.push({ file, fn: match[1] });
+      handlerNames.add(match[1]);
+    }
+    for (const match of src.matchAll(EXPORTED_FUNCTION)) {
+      if (!handlerNames.has(match[1])) helperExports.push(`${file}::${match[1]}`);
     }
   }
 
@@ -69,6 +90,15 @@ describe('every exported controller handler is reachable through a route', () =>
       .filter(({ fn }) => !new RegExp(`\\b${fn}\\b`).test(routeSources))
       .map(({ file, fn }) => `${file}::${fn}`);
     expect(orphans).toEqual([]);
+  });
+
+  it('classifies only the known masking helpers as non-handlers', () => {
+    // Guards the guard: if the signature rule ever starts swallowing real
+    // handlers, the exemption list grows and this fails loudly.
+    expect(helperExports.sort()).toEqual([
+      'giftCardStore.controller.ts::maskedPreview',
+      'giftCardStore.controller.ts::previewCodeMask',
+    ]);
   });
 });
 

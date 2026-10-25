@@ -15,7 +15,7 @@
 import { Prisma, ProductStatus, ServiceDeliveryMode, ServicePricingUnit, ProviderKind } from '@prisma/client';
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
-import { withFreshTenantContext, withTenantContext, withTenantId } from '../config/database.js';
+import { getServiceContext, withFreshTenantContext, withTenantContext, withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { searchPlatformContext } from './search.service.js';
 import { productVendorContext, resolveProductVendor } from './product.service.js';
@@ -49,18 +49,56 @@ type RealtimePublishInput = {
   discriminator?: number;
 };
 
-async function publishRealtime(input: RealtimePublishInput) {
+/**
+ * Append to the platform realtime outbox under a context that MATCHES the row.
+ *
+ * This used to hand `appendRealtimeEvent` the module-level client while the
+ * caller's tenant context was still ambient. `withTenantId()` then stamped the
+ * vendor's tenant_id onto the row but no connection GUC backed it, so FORCE RLS
+ * rejected the insert ("new row violates row-level security policy for table
+ * realtime_events"). All five call sites wrapped it in `.catch(() => undefined)`,
+ * so profile, listing and booking changes emitted NOTHING and no log said so —
+ * the failure only surfaced as an empty outbox in
+ * professionalServicesDiscoveryDb.test.ts. `input.tenantId` was accepted and
+ * then dropped on the floor.
+ *
+ * Two things fix it:
+ *   • 'realtime.outbox' is the service identity the tenant_isolation policy on
+ *     realtime_events admits explicitly, and it is the same identity
+ *     realtimeEvent.service.ts uses for its own outbox access.
+ *   • the tenant is forced to the AGGREGATE's tenant, not the ambient one, so a
+ *     cross-tenant call cannot attribute an event to the wrong tenant.
+ */
+async function publishRealtime(input: RealtimePublishInput): Promise<void> {
   const audience = input.audience;
-  return appendRealtimeEvent(prisma, {
-    eventType: input.type,
-    entityType: input.aggregateType,
-    entityId: input.aggregateId ?? null,
-    userIds: [...(audience?.userIds ?? []), ...(audience?.vendorIds ?? [])],
-    roles: audience?.roles ?? [],
-    tenantAudience: !audience || audience.scope === 'TENANT',
-    publicAudience: audience?.scope === 'PUBLIC',
-    payload: input.payload,
-  });
+  const ctx = {
+    ...getServiceContext('realtime.outbox', { tenantId: input.tenantId }),
+    tenantId: input.tenantId,
+    serviceIdentity: 'realtime.outbox',
+  };
+  try {
+    await withFreshTenantContext(ctx, (tx) =>
+      appendRealtimeEvent(tx, {
+        eventType: input.type,
+        entityType: input.aggregateType,
+        entityId: input.aggregateId ?? null,
+        userIds: [...(audience?.userIds ?? []), ...(audience?.vendorIds ?? [])],
+        roles: audience?.roles ?? [],
+        tenantAudience: !audience || audience.scope === 'TENANT',
+        publicAudience: audience?.scope === 'PUBLIC',
+        payload: input.payload,
+      }),
+    );
+  } catch (err) {
+    // Still best-effort — the business write has already committed, so a failed
+    // invalidation event must not fail the caller. But best-effort no longer
+    // means invisible: the swallow that hid this for months is now a log line
+    // naming the event and the aggregate it was for.
+    console.error(
+      `[professional-services] realtime outbox append failed for ${input.type} (${input.aggregateType} ${input.aggregateId ?? 'n/a'}):`,
+      err instanceof Error ? err.message : String(err),
+    );
+  }
 }
 
 const DEFAULT_SLOTS = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00'];
@@ -206,7 +244,7 @@ export async function upsertProviderProfile(userId: number, input: ProviderProfi
       revision: new Date(profile.updated_at).getTime(),
     },
     discriminator: new Date(profile.updated_at).getTime(),
-  }).catch(() => undefined);
+  });
 
   return profile;
 }
@@ -378,7 +416,7 @@ export async function createServiceListing(userId: number, input: ServiceListing
       cityName: input.cityName ?? profile.city_name,
       status: created.status,
     },
-  }).catch(() => undefined);
+  });
   await indexServiceListing(created.id).catch(() => undefined);
   return getServiceListing(created.id);
 }
@@ -461,7 +499,7 @@ export async function updateServiceListing(productId: number, userId: number, in
       revision: new Date(updated.updated_at).getTime(),
     },
     discriminator: new Date(updated.updated_at).getTime(),
-  }).catch(() => undefined);
+  });
   await indexServiceListing(updated.id).catch(() => undefined);
   // The provider must still see a listing they just unpublished.
   return getServiceListing(updated.id, { includeInactive: true });
@@ -685,7 +723,7 @@ export async function bookServiceListing(input: BookServiceInput) {
       status: appointment.status,
       providerId: listing.provider.userId,
     },
-  }).catch(() => undefined);
+  });
   await publishRealtime({
     type: 'booking.updated',
     aggregateType: 'appointment',
@@ -701,7 +739,7 @@ export async function bookServiceListing(input: BookServiceInput) {
       status: appointment.status,
       customerId: input.customerId,
     },
-  }).catch(() => undefined);
+  });
 
   return {
     id: appointment.id,

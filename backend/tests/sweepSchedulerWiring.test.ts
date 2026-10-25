@@ -131,6 +131,15 @@ describe('sweep schedulers are wired to the entry point, not to module import', 
     // subscriptionRenewal.job.ts scheduled a 24h sweep without unref(), so a
     // referenced timer kept the event loop alive and blocked graceful
     // shutdown. It was the only file breaking the convention.
+    //
+    // A scheduler is a setTimeout as much as a setInterval: instantWithdrawal
+    // and vendorPayout prime their first tick with a short setTimeout(...).unref()
+    // so a restart does not wait a whole period before catching up. Counting
+    // only setInterval made those two correct files look like outliers (1
+    // interval against 2 unrefs), while a genuinely referenced setTimeout — the
+    // same shutdown-blocking bug the test exists for — would have passed
+    // unnoticed. Both handles are counted, so the invariant is the one the test
+    // name states: every scheduler in src/jobs and src/queue is unref'd.
     const dirs = ['src/jobs', 'src/queue'];
     const offenders: string[] = [];
     for (const dir of dirs) {
@@ -139,8 +148,12 @@ describe('sweep schedulers are wired to the entry point, not to module import', 
         const rel = `${dir}/${file}`;
         const src = fs.readFileSync(path.resolve(rel), 'utf8');
         const intervals = (src.match(/setInterval\(/g) ?? []).length;
+        const timeouts = (src.match(/setTimeout\(/g) ?? []).length;
+        const schedulers = intervals + timeouts;
         const unrefs = (src.match(/\.unref\(\)/g) ?? []).length;
-        if (intervals > 0 && unrefs !== intervals) offenders.push(`${rel} (${intervals} setInterval, ${unrefs} unref)`);
+        if (schedulers > 0 && unrefs !== schedulers) {
+          offenders.push(`${rel} (${intervals} setInterval, ${timeouts} setTimeout, ${unrefs} unref)`);
+        }
       }
     }
     expect(offenders).toEqual([]);
