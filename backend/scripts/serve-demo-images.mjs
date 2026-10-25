@@ -97,4 +97,13 @@ const server = http.createServer((req, res) => {
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`[demo-images] serving http://127.0.0.1:${PORT}/demo/<slug>.png`);
   console.log(`[demo-images] slugs: ${Object.keys(ARTWORK).join(', ')}`);
+  // Inside a hosted sandbox the browser reaches this server through the preview
+  // proxy, not through loopback, so product covers must be stored with the
+  // public origin or the storefront renders broken images for the viewer.
+  const sandboxId = process.env.E2B_SANDBOX_ID;
+  if (sandboxId) {
+    console.log(`[demo-images] browser-facing base: https://${PORT}-${sandboxId}.e2b.app/demo`);
+    console.log('[demo-images] re-point the catalog with: DEMO_IMAGE_BASE_URL=https://'
+      + `${PORT}-${sandboxId}.e2b.app/demo npx tsx --env-file=.env.local scripts/seed-search-demo.ts --update-images`);
+  }
 });

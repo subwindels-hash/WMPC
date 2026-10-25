@@ -39,6 +39,14 @@ const SUPER = {
 const prisma = new PrismaClient(prismaClientOptions());
 const log = (...args) => console.log('[seed-search-demo]', ...args);
 
+/**
+ * Cover-artwork base URL. Loopback by default so `indexProductImage` can fetch
+ * the bytes inside the sandbox; set DEMO_IMAGE_BASE_URL to the browser-facing
+ * origin (a hosted preview proxy) when the storefront is viewed from outside —
+ * `127.0.0.1` in a stored URL is the sandbox, not the shopper's machine.
+ */
+const IMAGE_BASE = (process.env.DEMO_IMAGE_BASE_URL || 'http://127.0.0.1:5050/demo').replace(/\/$/, '');
+
 export const DEMO_VENDOR_EMAIL = 'demo.vendor@windels.test';
 export const DEMO_VENDOR_PASSWORD = 'DemoVendor!2026';
 
@@ -48,7 +56,7 @@ const CATALOG = [
     description: 'Hand-tailored ankara two-piece set in premium cotton wax print. Made to order in Abuja.',
     price: 24500, currency: 'NGN', category: 'Fashion', stock: 12, productType: 'PHYSICAL',
     tags: ['ankara', 'african print', 'dress', 'tailored'],
-    images: ['http://127.0.0.1:5050/demo/ankara.png'],
+    images: [`${IMAGE_BASE}/ankara.png`],
     barcodes: [{ code: '5901234123457', format: 'EAN_13' }],
   },
   {
@@ -56,7 +64,7 @@ const CATALOG = [
     description: 'Locally dyed adire scarf, natural indigo on cotton. Each piece is unique.',
     price: 8500, currency: 'NGN', category: 'Fashion', stock: 30, productType: 'PHYSICAL',
     tags: ['adire', 'scarf', 'indigo', 'handmade'],
-    images: ['http://127.0.0.1:5050/demo/adire.png'],
+    images: [`${IMAGE_BASE}/adire.png`],
     barcodes: [{ code: '96385074', format: 'EAN_8' }],
   },
   {
@@ -64,7 +72,7 @@ const CATALOG = [
     description: 'Double-walled stainless steel bottle, keeps drinks cold for 18 hours. Shown as out of stock so availability filters have something to filter.',
     price: 12.99, currency: 'USD', category: 'Home & Kitchen', stock: 0, productType: 'PHYSICAL',
     tags: ['bottle', 'steel', 'kitchen'],
-    images: ['http://127.0.0.1:5050/demo/bottle.png'],
+    images: [`${IMAGE_BASE}/bottle.png`],
     barcodes: [{ code: 'WMPC-SKU-0042', format: 'CODE_128' }],
   },
   {
@@ -72,35 +80,35 @@ const CATALOG = [
     description: 'Professional deep cleaning for a 3-bedroom home in Abuja or Lagos. Two cleaners, four hours, products included.',
     price: 45000, currency: 'NGN', category: 'Professional services', stock: 8, productType: 'SERVICE',
     tags: ['cleaning', 'home service', 'abuja', 'lagos'],
-    images: ['http://127.0.0.1:5050/demo/cleaning.png'],
+    images: [`${IMAGE_BASE}/cleaning.png`],
   },
   {
     name: 'Plumbing Repair Visit',
     description: 'Licensed plumber: call-out plus the first hour of labour. Parts are quoted before any work starts.',
     price: 18000, currency: 'NGN', category: 'Professional services', stock: 15, productType: 'SERVICE',
     tags: ['plumber', 'repair', 'handyman'],
-    images: ['http://127.0.0.1:5050/demo/plumber.png'],
+    images: [`${IMAGE_BASE}/plumber.png`],
   },
   {
     name: 'Learn Tailoring: Beginner Course',
     description: 'Six-week online tailoring course with live sessions, patterns and a graded final project.',
     price: 35000, currency: 'NGN', category: 'Learning', stock: 100, productType: 'COURSE',
     tags: ['course', 'tailoring', 'learning', 'online'],
-    images: ['http://127.0.0.1:5050/demo/course.png'],
+    images: [`${IMAGE_BASE}/course.png`],
   },
   {
     name: 'Detty December Concert — Regular Ticket',
     description: 'One regular entry ticket, 20 December, Eko Convention Centre. E-ticket delivered instantly.',
     price: 15000, currency: 'NGN', category: 'Events', stock: 250, productType: 'EVENT_TICKET',
     tags: ['ticket', 'concert', 'event', 'december'],
-    images: ['http://127.0.0.1:5050/demo/concert.png'],
+    images: [`${IMAGE_BASE}/concert.png`],
   },
   {
     name: 'WMPC Seller Pro Membership (Monthly)',
     description: 'Monthly seller membership: storefront analytics, promoted listings and priority support.',
     price: 9900, currency: 'NGN', category: 'Plans', stock: 999, productType: 'SUBSCRIPTION',
     tags: ['membership', 'subscription', 'seller', 'plan'],
-    images: ['http://127.0.0.1:5050/demo/membership.png'],
+    images: [`${IMAGE_BASE}/membership.png`],
   },
 ];
 
@@ -139,7 +147,40 @@ async function ensureCategory(name) {
   return created.id;
 }
 
+/**
+ * Re-point existing demo listings at a new artwork origin WITHOUT recreating
+ * them (`--update-images`). The visual index keeps the hash it already computed
+ * from the bytes — only the stored URL changes, so a hosted browser can render
+ * the covers while image search still matches.
+ */
+async function updateImageUrls() {
+  let touched = 0;
+  for (const item of CATALOG) {
+    const slug = item.images[0].split('/').pop();
+    const url = `${IMAGE_BASE}/${slug}`;
+    // Read-then-write rather than a JSON path filter: the stored shape is
+    // `{ images: string[], videos?: string[] }` and preserving `videos` matters.
+    const product = await withTenantContext(SUPER, (tx) =>
+      tx.product.findFirst({ where: { name: item.name }, select: { id: true, images: true } }));
+    if (!product) continue;
+    const current = product.images as { images?: string[]; videos?: string[] } | null;
+    if ((current?.images ?? [])[0] === url) continue;
+    await withTenantContext(SUPER, (tx) =>
+      tx.product.update({
+        where: { id: product.id },
+        data: { images: { images: [url], videos: current?.videos ?? [] } },
+      }));
+    touched += 1;
+  }
+  log(`--update-images: repointed ${touched} listing(s) at ${IMAGE_BASE}`);
+}
+
 async function main() {
+  if (process.argv.includes('--update-images')) {
+    await updateImageUrls();
+    await prisma.$disconnect();
+    return;
+  }
   const vendor = await ensureVendor();
   let createdCount = 0;
 
