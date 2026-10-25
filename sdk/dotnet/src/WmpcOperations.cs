@@ -6670,6 +6670,22 @@ public sealed class WmpcOperations
     public Task<object?> SecurityReviewDecideHold(string holdUid, object? body) =>
         _client.Request("POST", "/api/v1/security-review/holds/{holdUid}/decision", new Dictionary<string, object?> { ["holdUid"] = holdUid }, body: body);
 
+    /// <summary>POST /api/v1/security-review/pin/challenge · operationId: securityReview_createPinChallenge · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SecurityReviewCreatePinChallenge(object? body) =>
+        _client.Request("POST", "/api/v1/security-review/pin/challenge", body: body);
+
+    /// <summary>POST /api/v1/security-review/pin/challenge/{challengeUid}/verify · operationId: securityReview_verifyPinChallenge · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SecurityReviewVerifyPinChallenge(string challengeUid, object? body) =>
+        _client.Request("POST", "/api/v1/security-review/pin/challenge/{challengeUid}/verify", new Dictionary<string, object?> { ["challengeUid"] = challengeUid }, body: body);
+
+    /// <summary>POST /api/v1/security-review/pin/status · operationId: securityReview_getPinStatus · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SecurityReviewGetPinStatus(object? body) =>
+        _client.Request("POST", "/api/v1/security-review/pin/status", body: body);
+
+    /// <summary>POST /api/v1/security-review/pin/verify · operationId: securityReview_verifyPin · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SecurityReviewVerifyPin(object? body) =>
+        _client.Request("POST", "/api/v1/security-review/pin/verify", body: body);
+
     /// <summary>POST /api/v1/security-review/protection/trigger · operationId: securityReview_triggerProtection · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> SecurityReviewTriggerProtection(object? body) =>
         _client.Request("POST", "/api/v1/security-review/protection/trigger", body: body);

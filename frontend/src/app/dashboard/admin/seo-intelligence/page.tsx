@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useSelector } from 'react-redux';
+import type { RootState } from '@/store';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import Card from '@/components/ui/Card';
@@ -45,6 +47,11 @@ const TABS: Array<{ id: Tab; label: string }> = [
 
 export default function DiscoverabilityAdminPage() {
   const [tab, setTab] = useState<Tab>('settings');
+  // Writes here are SUPER_ADMIN-only on the API (audited platform settings).
+  // ADMIN keeps the read-only view; without this guard an admin saw editable
+  // fields whose every "Save setting" click failed with 403 FORBIDDEN.
+  const roleName = String(useSelector((state: RootState) => state.auth?.user?.roleName ?? '')).toUpperCase();
+  const canEditSettings = roleName === 'SUPER_ADMIN';
   const [seoConfig, setSeoConfig] = useState<Record<string, unknown>>({});
   const [verification, setVerification] = useState({ google: '', bing: '' });
   const [config, setConfig] = useState<Record<string, unknown>>({});
@@ -209,12 +216,16 @@ export default function DiscoverabilityAdminPage() {
                         className="mt-1 w-full rounded-lg border p-2 text-sm"
                       />
                     )}
-                    <button
-                      onClick={() => updateSeoSetting(settingKey, seoConfig[settingKey])}
-                      className="mt-1 text-[10px] font-bold text-primary-700"
-                    >
-                      Save setting
-                    </button>
+                    {canEditSettings ? (
+                      <button
+                        onClick={() => updateSeoSetting(settingKey, seoConfig[settingKey])}
+                        className="mt-1 text-[10px] font-bold text-primary-700"
+                      >
+                        Save setting
+                      </button>
+                    ) : (
+                      <span className="mt-1 block text-[10px] text-gray-400">Super Admin only</span>
+                    )}
                   </label>
                 ))}
               </div>
@@ -384,11 +395,17 @@ export default function DiscoverabilityAdminPage() {
                   </div>
                 ))}
               </div>
-              <div className="mt-4 grid grid-cols-2 gap-2">
-                <Input label="Key" value={key} onChange={(e: any) => setKey(e.target.value)} />
-                <Input label="Value (true/false/number)" value={value} onChange={(e: any) => setValue(e.target.value)} />
-              </div>
-              <div className="mt-2"><Button size="sm" onClick={updateSecuritySetting}>Update (audited)</Button></div>
+              {canEditSettings ? (
+                <>
+                  <div className="mt-4 grid grid-cols-2 gap-2">
+                    <Input label="Key" value={key} onChange={(e: any) => setKey(e.target.value)} />
+                    <Input label="Value (true/false/number)" value={value} onChange={(e: any) => setValue(e.target.value)} />
+                  </div>
+                  <div className="mt-2"><Button size="sm" onClick={updateSecuritySetting}>Update (audited)</Button></div>
+                </>
+              ) : (
+                <p className="mt-2 text-xs text-gray-500">Security settings can only be changed by a Super Admin.</p>
+              )}
             </Card>
           )}
         </div>

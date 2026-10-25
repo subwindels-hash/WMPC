@@ -256,11 +256,24 @@ export async function createExperiment(actor: BuilderActor, input: {
   return withTenantContext(getServiceContext('builderStudio.service'), async (dbtx) => {
     // Every variant must belong to the same store as the experiment — an
     // experiment cannot quietly serve another merchant's page.
+    //
+    // Two variants pointing at the SAME document is a different mistake: the
+    // `in` query returns one row for it, so the old length comparison reported
+    // the misleading "belonging to this store" error and made an experiment
+    // impossible to create from a picker that defaults both variants to the
+    // open document. Compare DISTINCT ids and say what is actually wrong.
+    const variantDocumentIds = [...new Set(variants.map((variant) => variant.documentId))];
+    if (variantDocumentIds.length !== variants.length) {
+      throw createError(400, 'DUPLICATE_VARIANT_DOCUMENT', 'Each variant must use a different document');
+    }
     const variantDocs = await dbtx.builderDocument.findMany({
-      where: { id: { in: variants.map((variant) => variant.documentId) } },
+      where: { id: { in: variantDocumentIds } },
       select: { id: true, vendor_id: true },
     });
-    if (variantDocs.length !== variants.length || variantDocs.some((doc) => doc.vendor_id !== document.vendor_id)) {
+    if (variantDocs.length !== variantDocumentIds.length) {
+      throw createError(400, 'INVALID_VARIANT_DOCUMENT', 'Every variant must be a document belonging to this store');
+    }
+    if (variantDocs.some((doc) => doc.vendor_id !== document.vendor_id)) {
       throw createError(400, 'INVALID_VARIANT_DOCUMENT', 'Every variant must be a document belonging to this store');
     }
 

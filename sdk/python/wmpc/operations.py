@@ -6665,6 +6665,22 @@ class WmpcOperations:
         """POST /api/v1/security-review/holds/{holdUid}/decision · operationId: securityReview_decideHold · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/security-review/holds/{holdUid}/decision", path_params={"holdUid": holdUid}, body=body)
 
+    def securityReview_createPinChallenge(self, body: object) -> object:
+        """POST /api/v1/security-review/pin/challenge · operationId: securityReview_createPinChallenge · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/security-review/pin/challenge", body=body)
+
+    def securityReview_verifyPinChallenge(self, challengeUid: str, body: object) -> object:
+        """POST /api/v1/security-review/pin/challenge/{challengeUid}/verify · operationId: securityReview_verifyPinChallenge · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/security-review/pin/challenge/{challengeUid}/verify", path_params={"challengeUid": challengeUid}, body=body)
+
+    def securityReview_getPinStatus(self, body: object) -> object:
+        """POST /api/v1/security-review/pin/status · operationId: securityReview_getPinStatus · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/security-review/pin/status", body=body)
+
+    def securityReview_verifyPin(self, body: object) -> object:
+        """POST /api/v1/security-review/pin/verify · operationId: securityReview_verifyPin · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/security-review/pin/verify", body=body)
+
     def securityReview_triggerProtection(self, body: object) -> object:
         """POST /api/v1/security-review/protection/trigger · operationId: securityReview_triggerProtection · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/security-review/protection/trigger", body=body)

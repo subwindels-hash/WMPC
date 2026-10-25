@@ -3,6 +3,7 @@ import { z } from 'zod';
 import * as svc from '../services/giftCardApiAdmin.service.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
+import { numberParam } from '../utils/queryParams.js';
 
 const approveSchema = z.object({ approved: z.boolean(), reason: z.string().max(500).optional() });
 const configureSchema = z.object({
@@ -69,6 +70,6 @@ export async function usageStats(_req: Request, res: Response, next: NextFunctio
 
 export async function auditLog(req: Request, res: Response, next: NextFunction) {
   try {
-    successResponse(res, await svc.listApiAudit(Number(req.query.limit ?? 100)));
+    successResponse(res, await svc.listApiAudit(numberParam(req.query.limit, 100, 1, 500)));
   } catch (e) { next(e); }
 }

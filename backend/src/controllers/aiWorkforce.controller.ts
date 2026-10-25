@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import * as svc from '../services/aiWorkforce.service.js';
 import { successResponse, paginationMeta } from '../utils/response.js';
+import { createError } from '../middleware/errorHandler.js';
 
 function actor(req: Request): { userId: number } {
   const userId = (req as unknown as { user?: { userId?: number } }).user?.userId;
@@ -34,7 +35,13 @@ export async function getTask(req: Request, res: Response, next: NextFunction) {
 export async function submitTask(req: Request, res: Response, next: NextFunction) {
   try {
     const body = z.object({
+      // `agentKey` and `agentType` are both accepted: task rows and the
+      // /agents/:agentType routes expose the agent as `agentType`, so clients
+      // naturally send that name. Before this, an `agentType`-only request was
+      // silently stripped by Zod and routed to the default profile, which made
+      // "run this on the fraud agent" quietly run on commerce-assistant.
       agentKey: z.string().optional(),
+      agentType: z.string().optional(),
       message: z.string().min(1),
       idempotencyKey: z.string().min(8).max(200).optional(),
       sessionKey: z.string().max(200).optional(),
@@ -42,7 +49,11 @@ export async function submitTask(req: Request, res: Response, next: NextFunction
       maxAttempts: z.number().int().min(1).max(5).optional(),
       customerUserId: z.number().int().positive().optional(),
     }).parse(req.body);
-    const result = await svc.submitTask(actor(req), body);
+    if (body.agentKey && body.agentType && body.agentKey !== body.agentType) {
+      throw createError(400, 'CONFLICTING_AGENT', 'agentKey and agentType must identify the same agent');
+    }
+    const agentKey = body.agentKey ?? body.agentType;
+    const result = await svc.submitTask(actor(req), { ...body, agentKey });
     successResponse(res, result, result.duplicate ? 200 : 201);
   } catch (e) { next(e); }
 }

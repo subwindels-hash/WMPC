@@ -9985,6 +9985,30 @@ final class WmpcOperations
         return $this->client->request('POST', '/api/v1/security-review/holds/{holdUid}/decision', ['holdUid' => $holdUid], body: $body);
     }
 
+    /** POST /api/v1/security-review/pin/challenge · operationId: securityReview_createPinChallenge · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function securityReview_createPinChallenge(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/security-review/pin/challenge', body: $body);
+    }
+
+    /** POST /api/v1/security-review/pin/challenge/{challengeUid}/verify · operationId: securityReview_verifyPinChallenge · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function securityReview_verifyPinChallenge(string $challengeUid, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/security-review/pin/challenge/{challengeUid}/verify', ['challengeUid' => $challengeUid], body: $body);
+    }
+
+    /** POST /api/v1/security-review/pin/status · operationId: securityReview_getPinStatus · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function securityReview_getPinStatus(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/security-review/pin/status', body: $body);
+    }
+
+    /** POST /api/v1/security-review/pin/verify · operationId: securityReview_verifyPin · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function securityReview_verifyPin(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/security-review/pin/verify', body: $body);
+    }
+
     /** POST /api/v1/security-review/protection/trigger · operationId: securityReview_triggerProtection · requires bearer JWT (tenant scoping server-side via RLS) */
     public function securityReview_triggerProtection(array $body): mixed
     {

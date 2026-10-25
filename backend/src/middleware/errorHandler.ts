@@ -44,6 +44,36 @@ export function globalErrorHandler(
     });
   }
 
+  // Prisma "record not found" / constraint failures thrown outside a service
+  // only when a dashboard acts on a stale row (a review deleted in another tab,
+  // a refund already processed, a document removed by a colleague). Left
+  // unmapped they surfaced as HTTP 500 "An internal error occurred", which
+  // told the operator nothing and paged the error budget for a client-side
+  // race. Classify them instead of masking them: the cause is still logged at
+  // the mapped status, and the body stays as redacted as before.
+  const prismaMapping = mapPrismaError(err);
+  if (prismaMapping) {
+    return res.status(prismaMapping.statusCode).json({
+      success: false,
+      error: { code: prismaMapping.code, message: prismaMapping.message },
+    });
+  }
+
+  // Outbound provider/gateway call failures (DNS, refused connection, TLS,
+  // timeout). Providers such as the Nigerian value-added services and telecom
+  // adapters call `fetch` directly, so an unreachable upstream surfaced as
+  // HTTP 500 "An internal error occurred" on the admin "Test connection"
+  // buttons — indistinguishable from a bug in WMPC and alarming on an error
+  // budget. Classify it as an upstream problem (502) with an actionable
+  // message; the redacted cause is still logged.
+  const upstreamMapping = mapUpstreamError(err);
+  if (upstreamMapping) {
+    return res.status(upstreamMapping.statusCode).json({
+      success: false,
+      error: { code: upstreamMapping.code, message: upstreamMapping.message },
+    });
+  }
+
   // Known application errors
   const statusCode = err.statusCode || 500;
   const code = err.code || 'INTERNAL_ERROR';
@@ -87,4 +117,95 @@ export function createError(
   error.code = code;
   error.details = details;
   return error;
+}
+
+/**
+ * Map an unhandled Prisma request error to an HTTP status instead of letting it
+ * fall through as a 500. Only the unambiguous, client-facing cases are mapped;
+ * anything else keeps the redacted 500 path (and the server-side log).
+ *
+ *   P2025 record not found            → 404 NOT_FOUND
+ *   P2002 unique constraint violated  → 409 CONFLICT
+ *   P2003 foreign key constraint      → 409 CONFLICT
+ *   P2023 inconsistent column data    → 400 INVALID_REQUEST
+ */
+export function mapPrismaError(
+  err: unknown
+): { statusCode: number; code: string; message: string } | null {
+  const candidate = err as { name?: string; code?: string; clientVersion?: string } | null;
+  if (!candidate || typeof candidate !== 'object') return null;
+  const isPrismaError =
+    candidate.name === 'PrismaClientKnownRequestError' ||
+    (typeof candidate.code === 'string' &&
+      /^P\d{4}$/.test(candidate.code) &&
+      typeof candidate.clientVersion === 'string');
+  if (!isPrismaError) return null;
+
+  switch (candidate.code) {
+    case 'P2025':
+      return { statusCode: 404, code: 'NOT_FOUND', message: 'The requested resource was not found' };
+    case 'P2002':
+      return { statusCode: 409, code: 'CONFLICT', message: 'That record already exists' };
+    case 'P2003':
+      return { statusCode: 409, code: 'CONFLICT', message: 'The record is still referenced by other data' };
+    case 'P2023':
+      return { statusCode: 400, code: 'INVALID_REQUEST', message: 'Invalid request data' };
+    default:
+      return null;
+  }
+}
+
+/**
+ * Network-level failures from an outbound provider/gateway request.
+ *
+ * Node's `fetch` rejects with `TypeError: fetch failed` and parks the real
+ * reason on `cause.code`; `AbortSignal.timeout` rejects with an AbortError.
+ * Only those shapes are mapped — a programming error still becomes a 500.
+ */
+export function mapUpstreamError(
+  err: unknown
+): { statusCode: number; code: string; message: string } | null {
+  const candidate = err as
+    | { name?: string; message?: string; code?: string; cause?: { code?: string; name?: string } }
+    | null;
+  if (!candidate || typeof candidate !== 'object') return null;
+
+  const causeCode = candidate.cause?.code;
+  const networkCodes = new Set([
+    'ENOTFOUND',
+    'EAI_AGAIN',
+    'ECONNREFUSED',
+    'ECONNRESET',
+    'ETIMEDOUT',
+    'EHOSTUNREACH',
+    'ENETUNREACH',
+    'CERT_HAS_EXPIRED',
+    'DEPTH_ZERO_SELF_SIGNED_CERT',
+    'UNABLE_TO_VERIFY_LEAF_SIGNATURE',
+  ]);
+  const isFetchFailure =
+    candidate.name === 'TypeError' &&
+    typeof candidate.message === 'string' &&
+    /fetch failed|terminated|socket hang up/i.test(candidate.message);
+  const isTimeout =
+    candidate.name === 'TimeoutError' ||
+    candidate.name === 'AbortError' ||
+    causeCode === 'UND_ERR_CONNECT_TIMEOUT' ||
+    causeCode === 'ETIMEDOUT';
+
+  if (isTimeout) {
+    return {
+      statusCode: 502,
+      code: 'UPSTREAM_TIMEOUT',
+      message: 'The external provider did not respond in time. Try again, then check the provider status.',
+    };
+  }
+  if (isFetchFailure || (typeof causeCode === 'string' && networkCodes.has(causeCode))) {
+    return {
+      statusCode: 502,
+      code: 'UPSTREAM_UNAVAILABLE',
+      message: 'The external provider could not be reached. Check the saved credentials and provider status.',
+    };
+  }
+  return null;
 }

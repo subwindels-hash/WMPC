@@ -4,6 +4,7 @@ import * as adminService from '../services/admin.service.js';
 import * as financialOverviewService from '../services/financialOverview.service.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
+import { numberParam } from '../utils/queryParams.js';
 
 // ---- Create Admin Account ----
 
@@ -156,8 +157,8 @@ export async function upsertEmailTemplate(req: Request, res: Response, next: Nex
 export async function getRevenueSeries(req: Request, res: Response, next: NextFunction) {
   try {
     requireAdmin(req);
-    const days = req.query.days ? Number(req.query.days) : 30;
-    successResponse(res, await adminReportingService.revenueTimeSeries(Math.min(180, Math.max(1, days))));
+    const days = numberParam(req.query.days, 30, 1, 180);
+    successResponse(res, await adminReportingService.revenueTimeSeries(days));
   } catch (e) { next(e); }
 }
 
@@ -171,8 +172,8 @@ export async function getPayoutSummary(req: Request, res: Response, next: NextFu
 export async function getTaxSummary(req: Request, res: Response, next: NextFunction) {
   try {
     requireAdmin(req);
-    const rate = req.query.rate ? Number(req.query.rate) : 7.5;
-    const days = req.query.days ? Number(req.query.days) : 30;
+    const rate = numberParam(req.query.rate, 7.5, 0, 100);
+    const days = numberParam(req.query.days, 30, 1, 365);
     successResponse(res, await adminReportingService.taxSummary(rate, days));
   } catch (e) { next(e); }
 }
@@ -181,8 +182,8 @@ export async function getTaxSummary(req: Request, res: Response, next: NextFunct
 export async function getAuditLog(req: Request, res: Response, next: NextFunction) {
   try {
     requireAdmin(req);
-    const page = req.query.page ? Number(req.query.page) : 1;
-    const limit = Math.min(100, Math.max(1, req.query.limit ? Number(req.query.limit) : 50));
+    const page = numberParam(req.query.page, 1, 1, 100_000);
+    const limit = numberParam(req.query.limit, 50, 1, 100);
     const where: Record<string, unknown> = {};
     if (typeof req.query.action_type === 'string') where.action_type = req.query.action_type;
     if (typeof req.query.entity_type === 'string') where.entity_type = req.query.entity_type;
@@ -525,8 +526,8 @@ export async function getPermissionMatrix(_req: Request, res: Response, next: Ne
 export async function getRetentionCohorts(req: Request, res: Response, next: NextFunction) {
   try {
     requireAdmin(req);
-    const months = req.query.months ? Number(req.query.months) : 6;
-    successResponse(res, await adminReportingService.getRetentionCohorts(Math.min(12, Math.max(1, months))));
+    const months = numberParam(req.query.months, 6, 1, 12);
+    successResponse(res, await adminReportingService.getRetentionCohorts(months));
   } catch (e) { next(e); }
 }
 

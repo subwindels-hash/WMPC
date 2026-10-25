@@ -164,6 +164,52 @@ export const AUCTION_RATE_LIMIT_KEYS = [
  * operator's audit `reason`) would be persisted into the stored JSON and
  * become part of the live configuration.
  */
+/**
+ * Cross-field consistency of a complete configuration object.
+ *
+ * A PATCH may legitimately carry only one side of a min/max pair — the admin
+ * form edits fields independently. Checking only within the patch meant
+ * `{ min_duration_minutes: 999999 }` was accepted against a stored
+ * max_duration_minutes of 10080, persisting a configuration no auction could
+ * satisfy and failing later at creation time with an unrelated message. Every
+ * write is therefore re-validated against the MERGED result.
+ */
+export function validateAuctionConfigValues(
+  config: AuctionConfig
+): { ok: true } | { ok: false; error: string } {
+  const pairs: Array<[keyof AuctionConfig, keyof AuctionConfig]> = [
+    ['min_duration_minutes', 'max_duration_minutes'],
+    ['min_bid_increment', 'max_bid_increment'],
+    ['min_start_price', 'max_start_price'],
+    ['min_payment_deadline_minutes', 'max_payment_deadline_minutes'],
+  ];
+  for (const [minKey, maxKey] of pairs) {
+    const min = Number(config[minKey]);
+    const max = Number(config[maxKey]);
+    if (Number.isFinite(min) && Number.isFinite(max) && min > max) {
+      return { ok: false, error: `${String(minKey)} cannot exceed ${String(maxKey)}` };
+    }
+  }
+  if (config.payment_deadline_minutes !== undefined) {
+    const deadline = Number(config.payment_deadline_minutes);
+    if (Number.isFinite(deadline)) {
+      if (deadline < Number(config.min_payment_deadline_minutes)) {
+        return { ok: false, error: 'payment_deadline_minutes cannot be below min_payment_deadline_minutes' };
+      }
+      if (deadline > Number(config.max_payment_deadline_minutes)) {
+        return { ok: false, error: 'payment_deadline_minutes cannot exceed max_payment_deadline_minutes' };
+      }
+    }
+  }
+  const anti = config.anti_sniping;
+  if (anti && anti.enabled) {
+    if (Number(anti.window_minutes) <= 0 || Number(anti.extension_minutes) <= 0) {
+      return { ok: false, error: 'anti_sniping window_minutes and extension_minutes must be greater than zero when enabled' };
+    }
+  }
+  return { ok: true };
+}
+
 export function validateAuctionConfigPatch(
   patch: Partial<AuctionConfig>
 ): { ok: true; value: Partial<AuctionConfig> } | { ok: false; error: string } {
@@ -354,6 +400,10 @@ export async function updateAuctionConfig(
       ? mergeAuctionConfig(DEFAULT_AUCTION_CONFIG, (existing.value ?? {}) as Partial<AuctionConfig>)
       : DEFAULT_AUCTION_CONFIG;
     const next = mergeAuctionConfig(base, validation.value);
+    const consistency = validateAuctionConfigValues(next);
+    if (!consistency.ok) {
+      throw createError(400, 'AUCTION_CONFIG_INVALID', consistency.error);
+    }
     const value = {
       key: AUCTION_SETTING_KEY,
       value: next as unknown as Prisma.InputJsonValue,

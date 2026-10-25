@@ -676,6 +676,8 @@ export async function adminListGiftCards(filters: {
       where,
       orderBy: { created_at: 'desc' },
       take: Math.min(200, Math.max(1, filters.limit ?? 50)),
+      // Credential hashes stay server-side (see listCards in giftCardPlatform).
+      omit: { code_hash: true, pin_hash: true },
     });
   });
 }

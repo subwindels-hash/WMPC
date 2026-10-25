@@ -8322,6 +8322,26 @@ export class WmpcOperations {
     return this.client.request('/api/v1/security-review/holds/{holdUid}/decision', { method: 'POST', pathParams: { holdUid }, body });
   }
 
+  /** POST /api/v1/security-review/pin/challenge · operationId: securityReview_createPinChallenge · requires bearer JWT (tenant scoping server-side via RLS) */
+  async securityReview_createPinChallenge(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/security-review/pin/challenge', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/security-review/pin/challenge/{challengeUid}/verify · operationId: securityReview_verifyPinChallenge · requires bearer JWT (tenant scoping server-side via RLS) */
+  async securityReview_verifyPinChallenge(challengeUid: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/security-review/pin/challenge/{challengeUid}/verify', { method: 'POST', pathParams: { challengeUid }, body });
+  }
+
+  /** POST /api/v1/security-review/pin/status · operationId: securityReview_getPinStatus · requires bearer JWT (tenant scoping server-side via RLS) */
+  async securityReview_getPinStatus(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/security-review/pin/status', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/security-review/pin/verify · operationId: securityReview_verifyPin · requires bearer JWT (tenant scoping server-side via RLS) */
+  async securityReview_verifyPin(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/security-review/pin/verify', { method: 'POST', body });
+  }
+
   /** POST /api/v1/security-review/protection/trigger · operationId: securityReview_triggerProtection · requires bearer JWT (tenant scoping server-side via RLS) */
   async securityReview_triggerProtection(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/security-review/protection/trigger', { method: 'POST', body });
