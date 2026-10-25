@@ -5,9 +5,19 @@ import { compilerHeapMiB, runTypeScript } from '../scripts/run-typescript.mjs';
 
 const MiB = 1024 ** 2;
 
+// Session 40 moved the headroom fraction from 0.875 to 0.95: the
+// security/identity module grew the program past the old 3328 MiB budget on a
+// 3.9 GiB host, which surfaced as an OOM abort instead of a type error (see the
+// comment on compilerHeapMiB). The intent of every case below is unchanged —
+// budget for the CONTAINER limit, fall back to physical RAM, never trust a
+// container allowance larger than the host, honour an operator override — only
+// the numbers the fraction derives have moved:
+//   floor(3812 * 0.95 / 64) * 64 = 3584   (was 3328 at 0.875)
+//   floor(4096 * 0.95 / 64) * 64 = 3840   (was 3584 at 0.875)
+// The 4 GiB ceiling case is untouched, which is why only these three moved.
 describe('bounded-memory TypeScript runner', () => {
   it('budgets for a container limit rather than host RAM', () => {
-    expect(compilerHeapMiB({ totalMemory: 16384 * MiB, constrainedMemory: 3812 * MiB })).toBe(3328);
+    expect(compilerHeapMiB({ totalMemory: 16384 * MiB, constrainedMemory: 3812 * MiB })).toBe(3584);
   });
 
   it('caps the normal heap at the previous 4 GiB budget on larger hosts', () => {
@@ -15,11 +25,13 @@ describe('bounded-memory TypeScript runner', () => {
   });
 
   it('uses physical RAM when no constrained-memory API is available', () => {
-    expect(compilerHeapMiB({ totalMemory: 4096 * MiB })).toBe(3584);
+    expect(compilerHeapMiB({ totalMemory: 4096 * MiB })).toBe(3840);
   });
 
   it('never treats a container allowance greater than host RAM as available memory', () => {
-    expect(compilerHeapMiB({ totalMemory: 4096 * MiB, constrainedMemory: 16384 * MiB })).toBe(3584);
+    // Still bounded by the 4096 MiB HOST, not the 16384 MiB allowance: the
+    // budget is 3840, not the 15564 an unbounded 0.95 of the allowance would be.
+    expect(compilerHeapMiB({ totalMemory: 4096 * MiB, constrainedMemory: 16384 * MiB })).toBe(3840);
   });
 
   it('accepts an explicit operator heap override', () => {

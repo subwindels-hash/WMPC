@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { afterAllDb, beforeAllDb, describeDb, TEST_SUPER_CONTEXT, uniq } from './dbGate.js';
+import { afterAllDb, beforeAllDb, describeDb, startTestNotificationWorker, TEST_SUPER_CONTEXT, uniq } from './dbGate.js';
 import { withTenantContext } from '../src/config/database.js';
 import { ensureSettlementForPaidOrder, refreshSettlementSchedule, processSettlementPayout, handlePayoutWebhook, confirmCompletion, confirmDelivery, approvePayout, payoutDashboard, settlementLedgerEvidence, runVendorPayoutSweep } from '../src/services/vendorPayout.service.js';
 import { defaultVendorPayoutPolicy, loadVendorPayoutPolicy, saveVendorPayoutPolicy, invalidatePayoutPolicyCache } from '../src/services/payoutPolicy.service.js';
@@ -272,12 +272,20 @@ async function payoutDebits(reference: string) {
   );
 }
 
+// Vendor payout notifications are queued, not written inline, so the suite needs
+// its own worker — see startTestNotificationWorker(). waitForVendorNotification()
+// already polls; it was polling for a row nothing was going to write.
+let stopNotificationWorker: (() => Promise<void>) | null = null;
+
 describeDb('Session 38 — automatic vendor payout engine', () => {
   beforeAllDb(async () => {
     await resetPolicy();
+    stopNotificationWorker = await startTestNotificationWorker();
   }, 120_000);
 
   afterAllDb(async () => {
+    await stopNotificationWorker?.();
+    stopNotificationWorker = null;
     await resetPolicy();
     await withTenantContext(TEST_SUPER_CONTEXT, async (tx) => {
       if (created.ruleIds.length) await tx.commissionRule.deleteMany({ where: { id: { in: created.ruleIds } } });

@@ -154,7 +154,9 @@ export async function recordSecurityAudit(
     return await withFreshTenantContext(auditContext(tenantId, input.actorId ?? null), async (tx) => {
       // Serialise chain extension: without this, two concurrent appends could
       // both read the same predecessor and the trail would fork.
-      await tx.$executeRawUnsafe(`SELECT pg_advisory_xact_lock(${AUDIT_CHAIN_LOCK_KEY})`);
+      // Bound as $1, not interpolated: the key is a value here, and the
+      // security gate bans ${} inside raw-SQL template literals outright.
+      await tx.$executeRawUnsafe('SELECT pg_advisory_xact_lock($1)', AUDIT_CHAIN_LOCK_KEY);
       const last = await tx.securityAuditEvent.findFirst({
         orderBy: { id: 'desc' },
         select: { entry_hash: true },

@@ -30,6 +30,12 @@ const PLATFORM_GLOBAL_TABLES = [
   'auth_provider_configs', 'bot_challenge_uses',
   'certificate_entries', 'cities', 'countries', 'currencies', 'currency_rules',
   'encryption_keys', 'feature_flags', 'feature_rollouts', 'fx_rate_syncs', 'fx_rates',
+  // Session 40: the six-digit Customer ID allocator. One platform-wide counter
+  // space BY DESIGN — a customer id is unique across every tenant and is never
+  // reused, so a per-tenant row would let two tenants be handed the same
+  // identity. Carries no tenant_id and no RLS policy, like the reference tables
+  // around it; access is serialised by a transaction-scoped advisory lock.
+  'identity_sequences',
   'oauth_authorization_requests', 'oauth_login_codes',
   'permissions', 'platform_features', 'platform_feature_audits',
   'platform_feature_states', 'platform_settings', 'roles', 'rotation_policies',

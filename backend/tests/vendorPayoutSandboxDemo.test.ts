@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { afterAllDb, describeDb, TEST_SUPER_CONTEXT, uniq } from './dbGate.js';
+import { afterAllDb, beforeAllDb, describeDb, startTestNotificationWorker, TEST_SUPER_CONTEXT, uniq } from './dbGate.js';
 import { withTenantContext } from '../src/config/database.js';
 import {
   ensureSettlementForPaidOrder,
@@ -167,8 +167,18 @@ async function walletSnapshot(vendorId: number) {
   });
 }
 
+// The demonstration's step 11 asserts the vendor received four distinct payout
+// notifications. They are queued, so the suite runs the worker that writes them.
+let stopNotificationWorker: (() => Promise<void>) | null = null;
+
 describeDb('Session 38 — SANDBOX end-to-end payout demonstration', () => {
+  beforeAllDb(async () => {
+    stopNotificationWorker = await startTestNotificationWorker();
+  }, 120_000);
+
   afterAllDb(async () => {
+    await stopNotificationWorker?.();
+    stopNotificationWorker = null;
     invalidatePayoutPolicyCache();
     await saveVendorPayoutPolicy({ ...defaultVendorPayoutPolicy(), confirmLivePayouts: false });
     invalidatePayoutPolicyCache();

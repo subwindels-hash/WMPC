@@ -1,5 +1,5 @@
 import { beforeEach, expect, it } from 'vitest';
-import { afterAllDb, describeDb, TEST_SUPER_CONTEXT } from './dbGate.js';
+import { afterAllDb, beforeAllDb, describeDb, startTestNotificationWorker, TEST_SUPER_CONTEXT } from './dbGate.js';
 import { withTenantContext } from '../src/config/database.js';
 import {
   ensureSettlementForPaidOrder,
@@ -48,13 +48,25 @@ import {
 //   • audits on every hold/release, and vendor-facing earnings/history.
 // ============================================================
 
+// The finance alerts these assertions look for are delivered by the BullMQ
+// notification worker, so the suite runs one. financeNotifications() in the test
+// kit already polls for 30s; without a worker it polled for a row that was never
+// going to be written and then reported "0 alerts" as if finance had not been told.
+let stopNotificationWorker: (() => Promise<void>) | null = null;
+
 describeDb('Session 38c — centralized settlement funding & finance oversight', () => {
+  beforeAllDb(async () => {
+    stopNotificationWorker = await startTestNotificationWorker();
+  }, 120_000);
+
   beforeEach(async () => {
     await resetLedger();
     await resetPolicy();
   });
 
   afterAllDb(async () => {
+    await stopNotificationWorker?.();
+    stopNotificationWorker = null;
     await cleanupPayoutFixtures();
   }, 180_000);
 

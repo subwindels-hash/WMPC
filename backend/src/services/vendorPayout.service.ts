@@ -977,7 +977,10 @@ export async function refreshSettlementSchedule(
           const commissionPct = Number(settlement.gross_amount) > 0 ? round2((Number(settlement.wmpc_fee) / Number(settlement.gross_amount)) * 100) : 0;
           const processingPct = Number(settlement.gross_amount) > 0 ? round2((Number(settlement.processing_fee) / Number(settlement.gross_amount)) * 100) : 0;
           const taxPct = Number(settlement.gross_amount) > 0 ? round2((Number(settlement.tax) / Number(settlement.gross_amount)) * 100) : 0;
-          const reserve = Number(settlement.other_fees) ?? 0;
+          // `Number(x) ?? 0` never falls back: Number() always returns a number,
+          // so a nullish fee became NaN rather than 0. Convert after the
+          // fallback, matching line 809's `Number(settlement.gross_amount ?? 0)`.
+          const reserve = Number(settlement.other_fees ?? 0);
           const recomputed = computeSettlementAmounts({
             gross: Number(settlement.gross_amount),
             commissionPct,
@@ -1718,8 +1721,18 @@ export async function handlePayoutWebhook(
     event = await provider.verifyWebhook(headers, rawBody);
   } catch (error) {
     await withTenantContext(payoutPlatformContext(), async (tx) => {
+      // tenant_id below is an explicit NULL, not an omission. The signature did
+      // not verify, so nothing in the body can be trusted to identify a tenant —
+      // attributing this row from an unverified payload would let a forged
+      // callback write into another tenant's provider-event history. It is a
+      // platform-level security record under payoutPlatformContext(); the verified
+      // path below derives tenant_id from the transfer row instead. The
+      // tenant-stamp gate treats an unstamped create on a tenant-bound table as a
+      // defect precisely because NULL-by-omission and NULL-by-decision look
+      // identical in the row, so the decision is stated where the gate reads it.
       await tx.payoutProviderEvent.create({
         data: {
+          tenant_id: null, // deliberate: unverified payload, no trusted tenant
           provider: provider.key,
           provider_event_id: `invalid-signature:${Date.now()}:${Math.random().toString(16).slice(2)}`,
           event_type: 'UNVERIFIED',
@@ -1728,7 +1741,16 @@ export async function handlePayoutWebhook(
           payload: { raw_length: rawBody.length } as Prisma.InputJsonValue,
           error: (error instanceof Error ? error.message : String(error)).slice(0, 300),
         },
-      }).catch(() => undefined);
+      }).catch((writeError: unknown) => {
+        // Still best-effort — the caller gets 401 either way — but a rejected
+        // callback whose audit row failed to persist is exactly the evidence an
+        // operator needs, so it is logged rather than dropped.
+        console.error(
+          '[vendor-payout] failed to record REJECTED provider event for',
+          provider.key,
+          writeError instanceof Error ? writeError.message : String(writeError),
+        );
+      });
     });
     throw createError(401, 'INVALID_SIGNATURE', 'Payout webhook signature verification failed');
   }
@@ -2073,12 +2095,32 @@ export async function runVendorPayoutSweep(
   let due: Array<{ id: number }> = [];
   try {
     due = await withTenantContext(payoutPlatformContext(), async (tx) => {
-      const raw = tx as unknown as { $queryRawUnsafe: <T>(sql: string) => Promise<T> };
-      return raw.$queryRawUnsafe<Array<{ id: number }>>(
-        `SELECT id FROM vendor_settlements
+      // Every value is bound instead of interpolated into statement text.
+      // The scoped id list and the row limit are VALUES (not identifiers), so
+      // Postgres can bind them properly: Prisma.sql/Prisma.join turn the
+      // fragment into $1..$n and $queryRaw passes them as bind parameters.
+      // scripts/validate-security.mjs (rule 2) bans ${} inside a
+      // $queryRawUnsafe template literal because statement-text interpolation
+      // is how this codebase would grow a SQL injection — the ids were already
+      // numerically coerced, but coercion at the call site is not the guard the
+      // gate asks for, and it silently relied on every caller staying honest.
+      const scopedIds = scoped
+        ? options.settlementIds!
+            .map((id) => Math.trunc(Number(id)))
+            .filter((id) => Number.isFinite(id))
+        : [];
+      // A scoped run whose ids are all unusable must claim nothing. The previous
+      // inline `IN (NULL)` fallback did exactly that, just less obviously.
+      const scopeFilter = !scoped
+        ? Prisma.empty
+        : scopedIds.length === 0
+          ? Prisma.sql`AND FALSE`
+          : Prisma.sql`AND id IN (${Prisma.join(scopedIds)})`;
+      return tx.$queryRaw<Array<{ id: number }>>(Prisma.sql`
+        SELECT id FROM vendor_settlements
           WHERE status IN ('PENDING','ELIGIBLE','APPROVED','FAILED')
             AND settlement_key IS NOT NULL
-            ${scoped ? `AND id IN (${options.settlementIds!.map((id) => Math.trunc(Number(id))).filter((id) => Number.isFinite(id)).join(',') || 'NULL'})` : ''}
+            ${scopeFilter}
             AND (next_retry_at IS NULL OR next_retry_at <= CURRENT_TIMESTAMP)
             AND (
               (settlement_date IS NOT NULL AND settlement_date <= CURRENT_TIMESTAMP)
@@ -2086,8 +2128,7 @@ export async function runVendorPayoutSweep(
             )
           ORDER BY id
           LIMIT ${limit}
-          FOR UPDATE SKIP LOCKED`,
-      );
+          FOR UPDATE SKIP LOCKED`);
     });
   } catch (error) {
     summary.errors.push({ error: `due settlement claim failed: ${error instanceof Error ? error.message : String(error)}` });

@@ -58,7 +58,10 @@ state instead of assuming. A mode that is not configured says so.
 ```
 
 - **Indexing on catalog change:** `product.service.ts` schedules post-commit hooks — `reindexProduct` on create/update, `unindexProduct` on delete, `scheduleVisualIndex` on create **and** on image replacement; `productMedia.service.ts` re-indexes the visual hash when a primary media row is added. Barcodes are indexed by `indexProductBarcode` inside the vendor barcode endpoints. Nothing runs inside a DB transaction; nothing blocks the commerce flow.
-- **Documented indexing delay:** `GET /search/capabilities` → `index.indexingDelaySeconds = 30` (post-commit hook budget). Text search reads PostgreSQL directly, so catalog changes are visible immediately; the visual/ranking index converges within that window.
+- **Documented indexing delay:** `GET /search/capabilities` → `index.indexingDelaySeconds = 30` (post-commit hook budget). Public search results are cached for at most **30 seconds** (`SEARCH_RESULT_TTL_SECONDS`, via `cache.service.ts`: Redis when configured, an in-process TTL/LRU tier otherwise), and every catalog write invalidates the `wmpc:cache:search:` and `wmpc:cache:storefront:feed:` key prefixes in a post-commit hook, so a create / update / unpublish reaches shoppers inside that same 30-second convergence window. The visual/ranking index converges on the same budget.
+  - **What is *not* cached:** any location-scoped search (a `countryId` / `stateId` / `cityId` / `country` / `state` / `city` / `lat` / `lng` / `radiusKm` filter makes `isSearchCacheable()` return `false`, so it always executes fresh), per-user recent searches and search history, and the AI assistant's grounding lookups beyond the catalog page they reuse.
+  - **Why caching cannot cross a tenant or a user:** the cached payload is produced by `executeSearchProducts()`, which always runs under `withTenantContext(searchPlatformContext(), …)` — the module-14 cross-tenant *public mall* read posture — so there is no tenant-specific variant of a result page that could be served to the wrong tenant. The cache key is `searchFingerprint()`, a stable hash of the normalized query, filters, sort and page only; it carries **no** user identity, and product search is not personalized (`userId: null`). Per-user data lives in separate, uncached functions.
+  - **Test-suite consequence (found during the merge):** because the in-process tier works with no Redis present, a test that mutates catalog rows with a raw `tx.product.update(...)` now reads a stale cached page. Mutate through the service layer (`updateProduct`) and await `cacheInvalidatePrefix(`${CACHE_NAMESPACE}:search:`)` — the invalidation hook is fire-and-forget post-commit, so awaiting it makes the assertion deterministic instead of racy. `tests/barcodeSearchDb.test.ts` does exactly this.
 - **Indexes:** `product_barcodes` has unique `(code, tenant)`-scoped lookup indexes plus `product_id`/`format` indexes (migration `20261025090000_product_barcode_search`); the search paths reuse the existing product/vendor/category indexes.
 - **Caching:** `GET /search/capabilities` is public with a 60-second cache; the relevance backend seam caches nothing stale — PostgreSQL stays authoritative.
 - **Security:** API keys live only in server env (`env.ts`, zod-validated, registered in the super-admin configuration registry). Uploads are memory-only, type-sniffed, size-capped (`SEARCH_IMAGE_MAX_BYTES`, `SEARCH_VOICE_MAX_AUDIO_BYTES`), metadata-stripped, and never written to disk. A dedicated `searchUploadLimiter` returns `429 SEARCH_UPLOAD_RATE_LIMIT`. Errors are typed codes, never stack traces. Tenant isolation is enforced by RLS + `searchPlatformContext()`; a cross-tenant vendor barcode read returns **404**, not 403 (deliberate non-disclosure).
@@ -118,26 +121,35 @@ env comments point at this document.
 
 ## 5. Test results and what was verified by hand
 
-All numbers below are the final lines of the named logs, produced on 2026-10-25
-in this checkout. DB-gated suites ran against the embedded PostgreSQL on
-`127.0.0.1:55433` (`npm run db:local`, 109 migrations applied).
+Every number below was measured on 2026-10-25 in this checkout, after merging
+`origin/main` (`5f2410d5`). Run logs live in the sandbox `/tmp` and are not
+committed; the commands are given so each line can be reproduced.
+
+DB-gated suites ran against the embedded PostgreSQL on `127.0.0.1:55433`,
+recreated empty and then migrated (`npm run db:local:migrate`: **115 applied, 0
+skipped**; RLS 742 ENABLE / 69 FORCE / 742 policies / 768 public tables), with
+`backend/scripts/miniredis.mjs` listening on `6379`. Both are prerequisites, not
+optional fixtures — §10.1 records the 17 files that fail without Redis and the
+`roles_name_key` collisions a seeded database causes, and §10.7 records why Redis
+must be flushed whenever the database is recreated.
 
 | Check | Command | Result |
 |---|---|---|
-| Backend full suite | `npx vitest run --maxWorkers=1` | **3260 passed, 0 failed** (259 files passed, 81 DB-gated skipped, 418 skipped tests) — `/tmp/full-backend-suite.log` |
-| Frontend full suite | `npx vitest run --maxWorkers=1` | **1099 passed, 0 failed** (118 files) — `/tmp/frontend-tests.log` |
-| Mobile suite | `npx jest --runInBand` | **227 passed, 0 failed** (24 suites) — `/tmp/mobile-jest.log` |
-| Backend typecheck | `npm run typecheck` | clean (fixed a pre-existing `SessionUser.country_code` TS2339) |
-| Frontend typecheck | `npx tsc --noEmit` | clean |
-| Mobile typecheck | `npx tsc --noEmit` | clean |
-| Frontend lint | `npm run lint` | 0 errors (fixed `jsx-a11y/img-redundant-alt` in `ImageSearchMode`) |
-| Mobile lint | `npm run lint` | 0 errors, 16 pre-existing `array-type` warnings in untouched files |
-| Frontend production build | `npm run build` | ✓ compiled in 65 s, **274/274 static pages**, `/search` prerendered at 24.8 kB (161 kB first load) |
-| Inventory gate | `node backend/scripts/verify-inventory.mjs` | 8/8 derived values confirmed (754 models · 96 enums · 1467 paths · 1872 ops · 818 queries · 1054 mutations · 730 RLS tables) |
-| Derived artifacts | `openapi:check`, `graphql:check`, `docs-portal:check`, `sbom:check`, `diagrams:check`, `api-reference:check`, `sdk:check`, `db:migrate:baseline:check` | all PASS |
-| Mobile bundle gate | `npm run verify:imports` | 118 source files resolve cleanly |
-| Mobile copy gate | `npm run check:footer-copy` | up to date with the web catalog |
-| Frontend gates | `tokens:check`, `routes:check`, `ui:check` | PASS |
+| Backend full suite | `WMPC_RUN_DB_TESTS=1 npx vitest run --maxWorkers=1` | **4341 passed, 0 failed, 0 skipped** (354 files) in 320 s |
+| Frontend full suite | `npx vitest run --maxWorkers=1` | **1122 passed, 0 failed** (123 files) |
+| Mobile suite | `npm test -- --maxWorkers=1` | **240 passed, 0 failed** (28 suites) |
+| Backend typecheck | `WMPC_TSC_HEAP_MB=6144 npm run typecheck` | 0 errors — but only after an 8 GiB swapfile; see §10.4 |
+| Frontend typecheck | `npx tsc -p tsconfig.json --noEmit` | 0 errors |
+| Mobile typecheck | `npx tsc --noEmit` | 0 errors |
+| Backend lint | `npm run lint` | 0 errors (fixed a `no-constant-binary-expression` inherited from `main`, §10.8) |
+| Frontend lint | `npm run lint` | 0 errors, 2 pre-existing warnings in untouched files |
+| Mobile lint | `npm run lint` | 0 errors, 15 pre-existing warnings in untouched files |
+| Frontend production build | `npm run build` | ✓ compiled in 29.2 s, **277/277 static pages**, `/search` prerendered at 25.5 kB (167 kB first load) |
+| Inventory gate | `node backend/scripts/verify-inventory.mjs` | derived values confirmed against source (767 models · 96 enums · 1522 paths · 1931 operations · 841 queries · 1090 mutations · 731 RLS tables) |
+| Repository gates | all 14 `:check` scripts | PASS — `db:migrate:baseline`, `openapi`, `events`, `diagrams`, `sbom`, `graphql`, `infra`, `observability`, `security`, `privacy`, `sdk`, `api-reference`, `inventory`, `docs-portal` |
+| Mobile bundle gate | `npm run verify:imports` | 123 mobile source files resolve cleanly |
+| Mobile copy gate | `npm run check:footer-copy` | up to date with the web copy catalogue |
+| Frontend gates | `tokens:check`, `routes:check`, `ui:check` | PASS (75 palette steps, 7+7 semantic vars; component catalog in sync, 13 components) |
 
 Search-specific suites (all green): `barcodeSearch` 20, `barcodeDecoder` 7,
 `searchUploads` 9, `searchCapabilities` 8, `searchModes` 14, plus DB-gated
@@ -395,3 +407,372 @@ shopper typed. The response says which grounding produced the answer
 (`grounding.source`: `discovery.public` or `catalog.public`). This widens
 recall; it does not loosen any rule, and an empty catalog result is still
 reported as "not found".
+
+### 9.5 `IdentitySequence.updated_at` had no database default (found by the merged baseline)
+
+`@updatedAt` makes Prisma emit `updated_at TIMESTAMP NOT NULL` **without** a
+database default, because the client supplies the value. That is fine for a
+schema Prisma owns end to end, and it broke the moment two branches met:
+`scripts/generate-baseline-migration.ts` regenerates DDL for all 767 models, so
+the baseline now creates `identity_sequences` first — and the later migration
+`20261025160000_security_identity_payout_protection` does
+`CREATE TABLE IF NOT EXISTS … DEFAULT CURRENT_TIMESTAMP`, which became a no-op,
+then a bare `INSERT` that named no `updated_at` and failed with a NOT NULL
+violation. Every migration after it was blocked.
+
+The model now carries `@default(now())`, so the regenerated baseline matches the
+default the migration assumed. **No merged migration was edited** — rewriting one
+would change its checksum for everyone who already applied it. Verified:
+`db:local:migrate` applies 115 migrations, skips 0.
+
+### 9.6 A barcode-search test bypassed the catalog cache and then blamed the code
+
+`barcodeSearchDb` unpublishes a product and asserts the barcode stops resolving.
+It mutated the row with `tx.product.update(...)` directly, which skips the
+service layer — and the service layer is where catalog-cache invalidation lives
+(`invalidateCatalogCaches` clears `wmpc:cache:search:` and
+`wmpc:cache:storefront:feed:`). Public non-geographic search results are cached
+for 30 s (`SEARCH_RESULT_TTL_SECONDS`) with an in-process fallback when Redis is
+unavailable, so the unpublished product kept being served from cache and the
+test failed against correct code.
+
+The test now goes through `updateProduct()` and awaits
+`cacheInvalidatePrefix(`${CACHE_NAMESPACE}:search:`)` — invalidation is
+fire-and-forget after commit, so awaiting it is what makes the assertion
+deterministic rather than timing-dependent. 20/20.
+
+### 9.7 Professional-services changes wrote no realtime events at all (RLS rejection, swallowed five times)
+
+`publishRealtime()` in `professionalService.service.ts` handed
+`appendRealtimeEvent` the **module-level** Prisma client while the caller's
+tenant context was still ambient. `withTenantId()` stamped the vendor's
+`tenant_id` onto the row, but no connection GUC backed it, so the
+`tenant_isolation` policy on `realtime_events` (ENABLE **and** FORCE) rejected
+the insert:
+
+```
+new row violates row-level security policy for table "realtime_events"
+```
+
+All five call sites wrapped the call in `.catch(() => undefined)`, so profile
+updates, listing creation, listing update/pause, booking creation and booking
+update emitted **nothing** — and nothing anywhere said so. It surfaced only as an
+empty outbox in `professionalServicesDiscoveryDb.test.ts`. The function even
+accepted a `tenantId` argument and then dropped it.
+
+Fixed by running the append under the `realtime.outbox` service identity — the
+identity that policy admits explicitly, and the one `realtimeEvent.service.ts`
+already uses for its own outbox access — with the tenant forced to the
+**aggregate's** tenant rather than the ambient one, so a cross-tenant call cannot
+attribute an event to the wrong tenant. Emission stays best-effort (the business
+write has already committed) but the swallow is now a log line naming the event
+and the aggregate.
+
+Search relevance: this outbox is what tells subscribed clients that a listing or
+its availability changed, so until it was fixed a shopper's realtime view of
+professional-services results could stay stale indefinitely rather than converge
+within the documented indexing delay.
+
+## 10. Making the merged backend suite green (30 failing files → 0)
+
+After merging `main` into this branch the backend suite reported **30 failed
+files / 23 failed tests / 4137 passed / 181 skipped**. All 30 are now fixed. Two
+thirds of them were not code defects at all, and the honest lesson is about how
+the failures were read.
+
+### 10.1 Two environment causes accounted for 17 files
+
+**No Redis.** 17 files failed at *suite* level with every test skipped and zero
+assertion failures — BullMQ/ioredis emitted 99 unhandled
+`ECONNREFUSED 127.0.0.1:6379` errors and vitest attributes those to the file.
+This sandbox has no `redis-server` binary and no Docker, but the repository
+already ships `backend/scripts/miniredis.mjs` (a RESP2 server with Lua support)
+for exactly that situation, and `notificationQueueDeliveryRlsDb.test.ts` already
+referenced it. Starting it removed every connection error.
+
+**A seeded database.** With Redis up, the gift-card and commerce suites still
+failed — with `duplicate key value violates unique constraint "roles_name_key"`.
+They insert fixtures with fixed ids:
+
+```sql
+INSERT INTO roles (id, name, updated_at) VALUES (9001, 'CUSTOMER', NOW())
+ON CONFLICT (id) DO NOTHING
+```
+
+The conflict guard covers `id`, not `name`. `db:local:reference` had been run to
+seed the demo catalog used for the live verification in §5, so a `CUSTOMER` role
+already existed at id 5 and the insert violated the *name* index instead. The
+suite must run against a clean **migrated** database, not a seeded one
+(drop/recreate, then `db:local:migrate`: 115 applied, 0 skipped).
+
+Both were my setup, not the code. Worth stating plainly because a test file can
+be reported FAILED with zero failed tests, and the `(N tests | M failed)` summary
+plus a grep for connection errors is what distinguishes that from real breakage.
+
+### 10.2 The interesting failures only appeared once tests actually ran
+
+After those two fixes: **17 files / 27 tests failing and 0 skipped** — the 181
+tests that had been silently skipping ran for the first time. Several suites had
+been skipping on `main` too, which is how the defects below reached a merge.
+
+Product code (7 real defects):
+
+| File | Defect |
+| --- | --- |
+| `professionalService.service.ts` | Realtime outbox appends rejected by FORCE RLS and swallowed by `.catch(() => undefined)` at all five call sites (§9.7) |
+| `vendorPayout.service.ts` | Settlement-id list and `LIMIT` interpolated into raw SQL; now bound through `Prisma.sql`/`Prisma.join`/`$queryRaw` |
+| `vendorPayout.service.ts` | Rejected-webhook audit row created with no `tenant_id`; now an explicit, explained NULL |
+| `identitySecurity/securityAudit.service.ts` | Advisory-lock key interpolated into raw SQL; now bound as `$1` |
+| `financialEvents.service.ts` | Per-consumer savepoint name interpolated into raw SQL; now a constant (Postgres cannot bind an identifier) with a release after rollback so reuse is unambiguous |
+| `dataSubjectRights.service.ts` | Five Session-40 tables absent from the personal-data registry, so they had no disposition and no stated legal basis |
+| `superAdminConfiguration.registry.ts` | `PAYOUT_SANDBOX_WEBHOOK_SECRET` existed in the validated config schema but was invisible to administrators |
+
+The three raw-SQL fixes were what turned `security:check` green — the gate bans
+`${}` inside `$queryRawUnsafe`/`$executeRawUnsafe` outright, and it was right to:
+the settlement ids were numerically coerced at the call site, but coercion at the
+call site is not a guard, it just happened to hold.
+
+The five newly classified tables were placed by what they actually contain, not
+by name: `payment_holds` and `payout_destination_changes` carry `risk_level`,
+`risk_flags`, `ownership_evidence`, `review_history` and `decision_reason`, so
+they are fraud material — retained under AML/CFT and deliberately **not**
+exported, since handing a subject the reviewer's reasoning is tipping-off.
+`security_audit_events` is retained *and* exported (an audit trail the subject can
+delete is not an audit trail, but they are entitled to see what was recorded),
+linked by `actor_id` because it has no `user_id` column. `user_security_pins` and
+`support_verification_challenges` hold `pin_hmac`/`pin_ciphertext` and `code_hmac`
+— credentials, erased first and never exported.
+
+Test code (8 fixes):
+
+- `tests/dbGate.ts` gained two shared helpers, because both traps were general.
+  `uniqueHandle()` replaces `` `sec${uniq().replace(/[^0-9]/g,'')}`.slice(0,18) ``:
+  `uniq()` is `${pid}-${ms}-${counter}`, so taking the *first* digits throws away
+  the counter and all but the top 10 of 13 timestamp digits — every fixture
+  created in the same second got the same username and died on
+  `users_username_key`. A longer prefix was worse (`renamed` left digits stable
+  for hours). The counter now goes first, where no slice can remove it.
+  `startTestNotificationWorker()` exists because `notify()` only **enqueues**: a
+  BullMQ worker writes the row, so a suite asserting that an owner, vendor or
+  finance admin "was told" needs a worker in its own process. Four suites polled
+  for up to 30 s for a row nothing was ever going to write.
+- `giftCardFirstParty` redeemed a platform-minted card with no PIN. Cards have
+  carried a CSPRNG activation PIN since the gift-card store issuance change and
+  `checkCardPin()` gates every redemption path; the test now resolves the PIN the
+  way the buyer's delivery package does, on both the first-party and checkout
+  paths.
+- `sweepSchedulerWiring` counted only `setInterval` but compared against every
+  `.unref()`, so two files that also unref a `setTimeout` primer looked like
+  outliers while an un-unref'd `setTimeout` — the same shutdown-blocking bug the
+  test exists for — would have passed unnoticed.
+- `tenantIsolationTenantContextAdoption`: the two escrow writers the payout engine
+  added (`releaseEscrowAmountToVendor`, `retainEscrowPlatformShare`), a fifth
+  scoped wrapper in `escrowRelease.job.ts`, the phase-5a span census 27 → 28, and
+  the auth identity helpers, which Session 40 moved to `authContext.ts` so the
+  auth and rbac middleware can import them without a cycle.
+- `tenantIsolationWebhooksIntegrationsFinish`: `identity_sequences` is
+  platform-global by design — one counter space, because a per-tenant row would
+  let two tenants be handed the same customer id.
+- `typescriptRunner`: Session 40 moved the heap headroom fraction 0.875 → 0.95
+  (the old budget OOM-aborted on a 3.9 GiB host) without updating the three
+  numbers it derives.
+
+Configuration and prose: `docs/ops/production-status.json` and `README.md`
+claimed pre-merge counts (754 models, 1467 paths, 1872 operations, 818 queries,
+1054 mutations, 730 RLS tables) against a merged tree that has 767 / 1522 / 1931
+/ 841 / 1090 / 731. `inventory:check` exists to catch exactly this, and each
+number was confirmed against the generator output before being updated.
+
+### 10.3 The gates, and one I initially read wrong
+
+All 14 backend release gates pass: `db:migrate:baseline`, `openapi`, `events`,
+`diagrams`, `sbom`, `graphql`, `infra`, `observability`, `security`, `privacy`,
+`sdk`, `api-reference`, `inventory`, `docs-portal`.
+
+An earlier pass reported all 14 green, and that report was wrong: the loop
+captured `$?` **after a pipeline**, so it recorded `sed`'s exit status rather than
+`npm`'s. `security`, `privacy` and `inventory` had been failing the whole time.
+Every gate has since been re-run capturing the real exit code.
+
+### 10.4 Typechecking the backend needs more memory than this sandbox has
+
+`tsc --noEmit` over `src/**` (857 files, and a Prisma client generated from 767
+models) does not fit in 3.9 GiB: a 2 GiB heap aborts with a JS heap OOM even for
+a 107-file shard, and a 3.5 GiB heap is OOM-killed by the kernel. That is why
+`scripts/typecheck.mjs` shards the program at all. An 8 GiB swapfile let the real
+gate run to completion here — and it immediately earned its keep, reporting 8
+errors the test suite could not see: `country_code` declared two and three times
+in `auth.service.ts` and `oauthFlow.service.ts`, because the merge kept my
+documented addition alongside `main`'s. Vitest strips types without checking
+them, so every suite passed while the branch did not compile. One declaration per
+interface now, keeping the required-but-nullable form (Prisma's `include` always
+selects the column, so it is present and possibly null — an optional member would
+let a caller omit it and quietly drop `countryCode` from a session response).
+
+### 10.5 What this branch changes about `main`'s baseline
+
+Clean `main` was **40 files red**, including its own `db:migrate:baseline:check`
+gate (the committed baseline did not contain `identity_sequences`, while the
+generator builds all 767 tables). This branch repairs that gate, fixes the seven
+files that were red on `main` and green here, removes a false alarm from the
+RLS-completeness guard (eleven tables install their policy from a PL/pgSQL
+`FOREACH … EXECUTE format('CREATE POLICY tenant_isolation ON %I …')` loop, which
+the census regex could not read — verified against live `pg_policies` and
+`pg_class` before the census was taught both spellings), and adds the missing
+backfill audit for `vendor_delivery_confirmations`.
+
+### 10.6 The frontend failures were one bug class: `x?.y.z` is not a guard
+
+The frontend suite had 13 failing tests across three files, and every one was
+`main`'s new code crashing on an *empty success* response — a `200` whose body is
+`{ data: {} }`. Optional chaining on the first hop does not help: the types
+declare `funding`, `policy` and `queue` as non-optional, so `tsc` and eslint are
+both silent, but at runtime `overview?.funding.payoutPoolNgn` throws on
+`undefined.payoutPoolNgn`. Because the throw happens during render, it does not
+degrade one panel — it takes the whole page down. `PayoutFundingPanel` alone
+failed all ten `SuperAdminConfiguration` tests, because the panel renders inside
+that screen.
+
+Four sites, fixed at the boundary rather than by sprinkling `?.` through the
+markup:
+
+- `src/components/super-admin/PayoutFundingPanel.tsx` — seven unguarded
+  `overview?.{funding,revenue,liabilities,unreconciled}.*` reads.
+- `src/components/wallet/GiftCardWalletStatus.tsx` — now returns `null` unless the
+  payload actually has the `policy` and `holds` it renders.
+- `src/app/dashboard/gift-card-trading/page.tsx` — five list setters used
+  `res.data?.data ?? []`, which only covers `null`/`undefined`; they now use the
+  idiom the auctions and control-admin dashboards already use,
+  `Array.isArray(res.data?.data) ? res.data.data : []`. The same loader cast
+  `availability.data?.data as Withdrawability | null`, so `{}` became a
+  `Withdrawability` with no `policy` and the render threw on
+  `withdrawability.policy.paused`.
+- `src/components/super-admin/GiftCardWithdrawalPanel.tsx` — the loader assigned
+  unconditional casts straight into state, so `{}` set `policy` and `draft` to
+  `undefined` and `queue` to a non-array (`queue.filter is not a function`,
+  surfacing later as `visibleQueue.map is not a function`). It now applies only
+  what the response carries and leaves the `null` / `[]` initial state alone
+  otherwise; that state already renders safely.
+
+The last one is worth more than the test it fixed. Guarding the shape means an
+empty payload leaves `withdrawability` null, so the page shows nothing it cannot
+support. Chasing the type with `?.` instead would have kept rendering
+`policy.paused === undefined` as a *paused* badge and
+`instant_withdrawals_enabled === undefined` as *disabled* — an admin screen
+asserting a payout freeze it had no evidence for.
+
+Frontend after the fixes: **123 files / 1122 tests pass**, lint 0 errors (2
+pre-existing warnings), `next build` 277/277 static pages, `tsc --noEmit` clean.
+
+### 10.7 Mobile, and one failure that was my environment, not the code
+
+`mobile/node_modules` did not exist in this sandbox, so `npm test` exited 127
+(`jest: not found`). After `npm ci` (1591 packages) and
+`scripts/ensure-single-react-native.cjs`: **28 suites / 240 tests pass**, plus
+`verify:imports` and `check:footer-copy`.
+
+Two suites failed on the first full mobile run — a 5 s timeout in `app.smoke` and
+an "Element type is invalid … `SafeAreaProviderCompat`" in `loading.test.tsx`.
+Both pass in isolation, and the complete suite passes on an otherwise idle box.
+They were contention: that run started while the frontend suite was still winding
+down on a 3.9 GiB machine. Recorded here rather than quietly re-run, because
+"passes the second time" is only evidence if you say what changed.
+
+The backend's last red file was mine, and it is the reason this section exists.
+After the fixes above the suite reported one failure —
+`vendorPayoutFundingDb > an under-funded source keeps the settlement pending,
+alerts finance, and pays once funded`, `expected 0 to be greater than 0` at the
+finance-notification assertion. The same file passed alone, and passed when run
+behind the three suites that preceded it.
+
+Redis had the answer, and it was still holding the evidence: 298 completed
+notification jobs, **0 failed**, and four `payout_funding_alert` job records
+created at 16:50 and 17:46 UTC for users 13/14 and settlements 52/56 — while the
+failing run (18:38:12–18:44:42 UTC) created **no funding-alert job at all**.
+`notify()` deduplicates by `jobId = notify-<userId>-<eventKey>`, and the event key
+is `payout_funding_alert:<settlementId>:<date>`; BullMQ silently ignores an `add()`
+whose `jobId` still exists, and completed jobs are retained
+(`removeOnComplete: { count: 500 }`). I had recreated Postgres before the run but
+not flushed the long-lived `miniredis`, so the fresh database restarted its
+sequences, regenerated the *same* small user and settlement ids, and collided
+with the previous run's job records. Nothing was enqueued, nothing was logged,
+the 30 s poll expired. `FLUSHALL` (311 → 0 keys) before a recreated-database run
+is the fix.
+
+The product behaviour is correct and should stay: a retried sweep on the same day
+must not re-alert finance for the same settlement. The operational rule is the
+part worth remembering — **recreate Postgres and flush Redis together, or
+neither.** Any idempotency key that embeds a sequence id and a date will
+otherwise collide across runs on a fresh database, and it fails silently, because
+deduplication is supposed to be silent.
+
+### 10.8 A dead null-guard that `main`'s CI was already failing on
+
+`npm run lint` is not one of the fourteen `:check` gates, so the gate loop in
+§10.3 never ran it. Running it anyway found one error, in code inherited from
+`main` (`vendorPayout.service.ts:980`, blame `0ecb2ce50`):
+
+```ts
+const reserve = Number(settlement.other_fees) ?? 0;
+```
+
+`Number()` always returns a number, so the `?? 0` can never fire — that is what
+eslint's `no-constant-binary-expression` reports. It was also aimed at the wrong
+hazard: `Number(null)` is `0`, but `Number(undefined)` is `NaN`, and `NaN ?? 0`
+is still `NaN`. The fallback could not have rescued the case it was written for.
+
+In practice the bug was latent rather than live, because `other_fees` is
+`Decimal @db.Decimal(12,2) @default(0)` and therefore non-nullable, so the value
+was always finite. That is why 4341 tests passed with it in place. It was not
+invisible, though: `.github/workflows/ci.yml` runs `npm run lint` in `backend`
+with no `continue-on-error`, so `main`'s backend CI job was failing on this line.
+Fixed to `Number(settlement.other_fees ?? 0)`, matching the idiom already used at
+line 809 of the same file (`Number(settlement.gross_amount ?? 0)`).
+
+This is the third time this pass that a check nobody ran locally turned out to be
+red — the gates (§10.3, where my own loop reported `sed`'s exit status instead of
+npm's), the typecheck (§10.4, which needed more memory than the sandbox has), and
+now lint. The pattern is worth more than any single fix: a repository with 14
+named gates still has checks living outside them, and "all gates pass" is not the
+same sentence as "the repository is green".
+
+### 10.9 A test that failed depending on how long the machine had been up
+
+The last red file in the final full run was `payoutProtectionDb`, AC-05 ("support
+verification is one-time, short-lived"), on `expect(verified.verified).toBe(true)`
+— the *correct* code being rejected. The code is deliberately never returned by
+the API (it is delivered only to the customer's own channel, so an agent cannot
+read it back), which is the whole point of the control, so the test reads it out
+of the notification body:
+
+```ts
+const code = (notice!.match(/\b(\d{6})\b/) ?? [])[1];
+```
+
+That body also quotes the case reference, and the case reference is
+`SUP-${uniq()}` — `SUP-<pid>-<ms>-<counter>`. So the first six-digit run in the
+message is the **pid**, whenever the pid happens to have exactly six digits, and
+the hyphens on both sides satisfy `\b`. Measured directly at pid 112880:
+
+```
+old /\b(\d{6})\b/          -> 112880   (the pid)
+new /one-time code is (\d{6})/ -> 483920   (the code)
+```
+
+Every earlier run passed because this sandbox's pids were still five digits. By
+the final run they had crossed 100000, so the failure was deterministic — and
+would have stayed deterministic until pids reached seven digits. A CI runner that
+has been up for a while sits in the same window, which is what makes this worth
+more than a shrug: the test's outcome depended on the machine's uptime, not on
+the code under test.
+
+Fixed by anchoring to the sentence that carries the code and keeping the
+`^\d{6}$` assertion after it, so a wording change still fails loudly instead of
+quietly scraping a different number. `payoutProtectionDb` is 7/7 at a six-digit
+pid.
+
+The general rule is the same one §10.2 reached from the other direction:
+`uniq()` puts the pid first, and the pid and the timestamp are precisely the
+parts that stay constant across a run while the counter is the part that differs.
+Anything that parses a string containing `uniq()` is parsing the environment —
+`uniqueHandle()` had to put the counter first for the same reason.

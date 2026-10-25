@@ -20,9 +20,13 @@ const MONEY_PATH: { file: string; serviceId: string; wrappers: number; writers: 
   {
     file: 'src/services/escrow.service.ts',
     serviceId: 'escrow.service',
-    wrappers: 5,
+    wrappers: 7,
     readerAliases: 2, // listEscrow + getEscrowStats (module 25) — platform read wrappers
-    writers: ['holdInEscrow', 'releaseEscrow', 'refundEscrow', 'freezeEscrow', 'unfreezeEscrow'],
+    // + releaseEscrowAmountToVendor and retainEscrowPlatformShare (automatic
+    //   vendor payout engine): both move money out of escrow, so both are
+    //   money-path writers and both already run under the escrow tenant GUC.
+    writers: ['holdInEscrow', 'releaseEscrow', 'refundEscrow', 'freezeEscrow', 'unfreezeEscrow',
+      'releaseEscrowAmountToVendor', 'retainEscrowPlatformShare'],
   },
   {
     file: 'src/services/wallet.service.ts',
@@ -585,7 +589,9 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
 // ------------------------------------------------------------------
 
 const PHASE5A_FILES: { file: string; wrappers: number }[] = [
-  { file: 'src/jobs/escrowRelease.job.ts', wrappers: 4 },
+  // 4 -> 5 with the automatic vendor payout engine: the escrow sweep now also
+  // reads frozen balances under its own scoped wrapper.
+  { file: 'src/jobs/escrowRelease.job.ts', wrappers: 5 },
   { file: 'src/jobs/eventReminder.job.ts', wrappers: 3 },
   { file: 'src/jobs/subscriptionRenewal.job.ts', wrappers: 5 },
   { file: 'src/jobs/fraudScan.job.ts', wrappers: 5 },
@@ -627,13 +633,15 @@ describe('module 8 phase 5a — jobs/queue/middleware/controllers adoption', () 
       };
       walk(path.join(backendRoot, 'src', dir));
     }
-    // Current census: jobs 18 + queue 5 + middleware 1 + controllers 3.
+    // Current census: jobs 19 + queue 5 + middleware 1 + controllers 3.
+    // 27 -> 28 with the automatic vendor payout engine's fifth scoped wrapper in
+    // escrowRelease.job.ts (see PHASE5A_FILES).
     // Re-pinned 2026-10-24 (Public Gift Card API hardening): middleware 2 -> 1.
     // developerApiAuth.middleware.ts consolidated its two developer-API audit
     // paths into the single scoped auditSecurity() writer
     // (withTenantContext(getServiceContext('developerApiAuth')) + withTenantId);
     // the batch-auditLog census still shows every audit site tenant-attributed.
-    expect(spans).toBe(27);
+    expect(spans).toBe(28);
     expect(files).toBe(9);
   });
 
@@ -829,13 +837,21 @@ describe('module 10 — homepages platform-global classification (storefront)', 
 // ------------------------------------------------------------------
 describe('module 12 — auth identity read posture', () => {
   const svc = read('src/services/auth.service.ts');
+  // Session 40 extracted both helpers into authContext.ts so the auth and rbac
+  // middleware can import them without a cycle back through the service. The
+  // service re-exports them and every call site is unchanged, so the GUC shape
+  // is asserted where the definitions now live — and the re-export is asserted
+  // here, so the helpers cannot quietly stop being part of the service surface
+  // (which is what this module's other assertions read).
+  const ctx = read('src/services/authContext.ts');
 
   it('identity-context helpers exist with the correct GUC shape', () => {
-    expect(svc).toContain('export function authIdentityContext(): RequestContext');
-    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
-    expect(svc).toContain("serviceIdentity: 'auth.identity'");
-    expect(svc).toContain('export function authUserWriteContext(tenantId: number | null): RequestContext');
-    expect(svc).toContain("platformRole: tenantId === null ? 'SUPER_ADMIN' : null");
+    expect(ctx).toContain('export function authIdentityContext(): RequestContext');
+    expect(ctx).toContain("platformRole: 'SUPER_ADMIN'");
+    expect(ctx).toContain("serviceIdentity: 'auth.identity'");
+    expect(ctx).toContain('export function authUserWriteContext(tenantId: number | null): RequestContext');
+    expect(ctx).toContain("platformRole: tenantId === null ? 'SUPER_ADMIN' : null");
+    expect(svc).toContain("export { authIdentityContext, authUserWriteContext } from './authContext.js'");
   });
 
   it('all seven identity-resolution reads run under authIdentityContext()', () => {

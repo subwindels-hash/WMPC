@@ -210,12 +210,23 @@ function CustomerGiftCardTrading() {
           return { data: { data: null } };
         }),
       ]);
-      setProducts(catalog.data?.data ?? []);
-      setRedemptions(mine.data?.data ?? []);
-      setWithdrawals(withdrawalRows.data?.data ?? []);
-      setAccounts(bankRows.data?.data ?? []);
-      setBanks(bankList.data?.data ?? []);
-      setWithdrawability((availability.data?.data as Withdrawability | null) ?? null);
+      // `?? []` only covers null and undefined. An empty-success payload such as
+      // `{ data: {} }` is neither, so the state became a non-array and the first
+      // `.map`/`.filter` below threw during render. This is the same guard the
+      // auctions and control-admin dashboards already use.
+      setProducts(Array.isArray(catalog.data?.data) ? catalog.data.data : []);
+      setRedemptions(Array.isArray(mine.data?.data) ? mine.data.data : []);
+      setWithdrawals(Array.isArray(withdrawalRows.data?.data) ? withdrawalRows.data.data : []);
+      setAccounts(Array.isArray(bankRows.data?.data) ? bankRows.data.data : []);
+      setBanks(Array.isArray(bankList.data?.data) ? bankList.data.data : []);
+      // The cast used to accept ANY payload, so `{}` became a `Withdrawability`
+      // with no `policy` and the render threw on `withdrawability.policy.paused`
+      // — which took the whole page down, not just this section. A payload
+      // without the policy every guard below reads is no data at all, so it stays
+      // null: the page then shows nothing it cannot support rather than claiming
+      // withdrawals are paused or switched off when it does not actually know.
+      const availabilityPayload = availability.data?.data as Withdrawability | null | undefined;
+      setWithdrawability(availabilityPayload?.policy ? availabilityPayload : null);
     } catch (e) {
       setError(errorMessage(e));
     } finally {

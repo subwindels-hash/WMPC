@@ -307,6 +307,28 @@ export const API_INTEGRATIONS: ApiIntegrationDescriptor[] = [
     fields: [],
   },
   {
+    id: 'sandbox_payout',
+    label: 'Sandbox payout provider',
+    group: 'payments',
+    purpose:
+      'Signs and verifies vendor-payout transfer callbacks for the built-in sandbox provider; a production process without it cannot verify a callback and fails closed.',
+    credentials: [
+      {
+        name: 'webhookSecret',
+        label: 'Webhook signing secret',
+        source: 'env',
+        envVar: 'PAYOUT_SANDBOX_WEBHOOK_SECRET',
+        required: false,
+      },
+    ],
+    fields: [],
+    // Optional by design, which is why `required` is false: outside production
+    // sandboxPayout.provider.ts derives a stable local secret from
+    // JWT_ACCESS_SECRET, and in production it throws rather than accept a
+    // callback it cannot verify. Registered here because the config-registry
+    // guard requires every credential-shaped env var to be visible to an admin.
+  },
+  {
     id: 'search',
     label: 'Meilisearch',
     group: 'discovery',

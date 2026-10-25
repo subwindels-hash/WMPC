@@ -135,12 +135,21 @@ export default function GiftCardWithdrawalPanel({ notify }: { notify: (type: 'su
         api.get('/gift-card-trading/admin/withdrawals/summary'),
         api.get('/gift-card-trading/admin/withdrawals/queue', { params: { limit: 50 } }),
       ]);
-      const payload = policyRes.data?.data as { policy: Policy; releaseGate: ReleaseGate };
-      setPolicy(payload.policy);
-      setDraft(payload.policy);
-      setGate(payload.releaseGate);
-      setSummary(summaryRes.data?.data as Summary);
-      setQueue((queueRes.data?.data as QueueRow[]) ?? []);
+      // Only apply what the response actually carries. These used to be unconditional
+      // casts, so an empty-success payload (`{ data: {} }`) set `policy` and `draft` to
+      // undefined and `queue` to a non-array; the render then threw on
+      // `draft.instant_withdrawals_enabled` and `queue.filter` and took the whole super
+      // admin screen down, not just this panel. The `null` / `[]` initial state above
+      // already renders safely, so leave it alone when the shape is not there.
+      const payload = policyRes.data?.data as { policy?: Policy; releaseGate?: ReleaseGate } | undefined;
+      if (payload?.policy) {
+        setPolicy(payload.policy);
+        setDraft(payload.policy);
+      }
+      if (payload?.releaseGate) setGate(payload.releaseGate);
+      const summaryPayload = summaryRes.data?.data as Summary | undefined;
+      if (summaryPayload) setSummary(summaryPayload);
+      setQueue(Array.isArray(queueRes.data?.data) ? queueRes.data.data : []);
       setError(null);
     } catch (err) {
       setError(errorMessage(err, 'Could not load the gift card withdrawal configuration'));
@@ -310,12 +319,12 @@ export default function GiftCardWithdrawalPanel({ notify }: { notify: (type: 'su
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-lg border border-gray-200 p-3">
             <p className="text-xs uppercase tracking-wide text-gray-500">Payout funding pool</p>
-            <p className="mt-1 text-lg font-semibold">{money(summary?.funding.payoutPoolNgn ?? 0)}</p>
+            <p className="mt-1 text-lg font-semibold">{money(summary?.funding?.payoutPoolNgn ?? 0)}</p>
             <p className="text-xs text-gray-500">provider-confirmed settlement funds</p>
           </div>
           <div className="rounded-lg border border-gray-200 p-3">
             <p className="text-xs uppercase tracking-wide text-gray-500">Customer wallet liability</p>
-            <p className="mt-1 text-lg font-semibold">{money(summary?.funding.liabilityNgn ?? 0)}</p>
+            <p className="mt-1 text-lg font-semibold">{money(summary?.funding?.liabilityNgn ?? 0)}</p>
             <p className="text-xs text-gray-500">what WMPC owes wallet holders</p>
           </div>
           <div className="rounded-lg border border-gray-200 p-3">
@@ -345,7 +354,7 @@ export default function GiftCardWithdrawalPanel({ notify }: { notify: (type: 'su
             {Math.round((summary?.providerConfirmationTargetSeconds ?? 300) / 60)} min (never promised beyond the provider)
           </span>
           {gate && !gate.enabled && (
-            <span className="text-gray-500">Blocked by: {gate.blockers.join('; ')}</span>
+            <span className="text-gray-500">Blocked by: {gate.blockers?.join('; ') ?? 'no blockers reported'}</span>
           )}
         </div>
 

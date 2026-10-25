@@ -23,7 +23,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect } from 'vitest';
-import { afterAllDb, beforeAllDb, describeDb, itDb, uniq, TEST_SUPER_CONTEXT } from './dbGate.js';
+import { afterAllDb, beforeAllDb, describeDb, itDb, uniq, uniqueHandle, startTestNotificationWorker, TEST_SUPER_CONTEXT } from './dbGate.js';
 import { withTenantContext } from '../src/config/database.js';
 import { hashPassword } from '../src/utils/hash.js';
 import { allocateCustomerId } from '../src/services/identitySecurity/customerIdentity.service.js';
@@ -54,6 +54,10 @@ import { SECURITY_STATUS_LABELS } from '../src/services/identitySecurity/securit
 const TEST_PASSWORD = 'CorrectHorseBatteryStaple1!';
 const EMAIL_PREFIX = 'sec-payout-';
 const createdUserIds: number[] = [];
+// Security notifications (a changed payout destination, a support challenge
+// code) are delivered through the BullMQ notification queue, so this suite runs
+// a worker — see startTestNotificationWorker() for why that is not optional.
+let stopNotificationWorker: (() => Promise<void>) | null = null;
 
 async function createUser(tag: string, roleName: 'CUSTOMER' | 'ADMIN' | 'CONTROL_ADMIN' | 'SUPER_ADMIN' = 'CUSTOMER', firstName = 'Security', lastName = 'Tester') {
   const email = `${EMAIL_PREFIX}${tag}-${uniq()}@example.test`;
@@ -66,7 +70,9 @@ async function createUser(tag: string, roleName: 'CUSTOMER' | 'ADMIN' | 'CONTROL
         tenant_id: roleName === 'CUSTOMER' ? 1 : null,
         email,
         customer_id: customerId,
-        username: `sec${uniq().replace(/[^0-9]/g, '')}`.slice(0, 18),
+        // uniqueHandle(), not a head-slice of uniq(): the head slice dropped the
+        // counter, so users created in the same second collided on username.
+        username: uniqueHandle('sec'),
         password_hash: passwordHash,
         first_name: firstName,
         last_name: lastName,
@@ -151,22 +157,32 @@ function runMiddleware(middleware: (req: unknown, res: unknown, next: (err?: unk
   });
 }
 
-async function latestNotificationBody(userId: number, kind: string): Promise<string | null> {
-  const row = await withTenantContext(TEST_SUPER_CONTEXT, (tx) =>
-    tx.notification.findFirst({
-      where: { user_id: userId, data: { path: ['kind'], equals: kind } },
-      orderBy: { id: 'desc' },
-    }),
-  );
-  return row ? `${row.title} ${row.body ?? ''}` : null;
+async function latestNotificationBody(userId: number, kind: string, attempts = 50): Promise<string | null> {
+  // Delivery is asynchronous, so a single immediate read races the queue and
+  // returns null even when the notification is on its way. Poll until the row
+  // lands; only then is a null an honest failure.
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    const row = await withTenantContext(TEST_SUPER_CONTEXT, (tx) =>
+      tx.notification.findFirst({
+        where: { user_id: userId, data: { path: ['kind'], equals: kind } },
+        orderBy: { id: 'desc' },
+      }),
+    );
+    if (row) return `${row.title} ${row.body ?? ''}`;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  return null;
 }
 
 describeDb('Payout destination protection, holds and administrative access (Session 40)', () => {
   beforeAllDb(async () => {
     process.env.SECRETS_MASTER_KEY = 'test-secrets-master-key-not-for-production';
+    stopNotificationWorker = await startTestNotificationWorker();
   }, 60_000);
 
   afterAllDb(async () => {
+    await stopNotificationWorker?.();
+    stopNotificationWorker = null;
     await withTenantContext(TEST_SUPER_CONTEXT, async (tx) => {
       await tx.walletWithdrawal.deleteMany({ where: { user_id: { in: createdUserIds } } });
       await tx.paymentHold.deleteMany({ where: { user_id: { in: createdUserIds } } });
@@ -475,7 +491,12 @@ describeDb('Payout destination protection, holds and administrative access (Sess
     // The customer receives the code on their own verified channel.
     const notice = await latestNotificationBody(customer.userId, 'support_verification_challenge');
     expect(notice).toBeTruthy();
-    const code = (notice!.match(/\b(\d{6})\b/) ?? [])[1];
+    // Anchored to the sentence that carries the code, not to the first six-digit
+    // run in the message. The body also quotes the case reference, which is
+    // `SUP-<pid>-<ms>-<counter>`, so a bare /\b(\d{6})\b/ matched the pid
+    // whenever the test worker's pid was exactly six digits and then verified the
+    // wrong number — a failure that depends on how long the machine has been up.
+    const code = (notice!.match(/one-time code is (\d{6})/) ?? [])[1];
     expect(code).toMatch(/^\d{6}$/);
 
     // Account assistance is impossible before the challenge passes.

@@ -325,11 +325,9 @@ export interface SessionUser {
    */
   country_code: string | null;
   account_status: string;
-  country_code: string | null;
   tenant_id: number | null;
   role_id: number;
   role: { name: string };
-  country_code?: string | null;
 }
 
 /**
