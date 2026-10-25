@@ -226,6 +226,13 @@ model User {
   two_factor_enabled  Boolean          @default(false) @map("two_factor_enabled")
   two_factor_secret   String?          @map("two_factor_secret")
   last_login_at       DateTime?        @map("last_login_at")
+  // Session 40 — platform identifiers. Exactly six digits, zero padded at the
+  // allocation boundary, unique platform-wide and never reused. `username` is
+  // stored lower-cased; a functional unique index on lower(username) is the
+  // real guard (see the migration).
+  customer_id         String?          @unique @db.Char(6) @map("customer_id")
+  username            String?          @unique
+  username_changed_at DateTime?        @map("username_changed_at")
   created_at          DateTime         @default(now()) @map("created_at")
   updated_at          DateTime         @updatedAt @map("updated_at")
 
@@ -16793,6 +16800,16 @@ model CustomerBankAccount {
   recipient_code           String?                       @map("recipient_code")
   is_default               Boolean                       @default(false) @map("is_default")
   verified_at              DateTime?                     @map("verified_at")
+  // Session 40 — payout eligibility is a SEPARATE, stricter state than
+  // provider-level account verification. A provider confirming that an account
+  // exists is not proof that the account belongs to this user, so payouts are
+  // only released from `payout_status = VERIFIED`. Existing verified rows are
+  // grandfathered once by the migration.
+  payout_status            String                        @default("UNVERIFIED") @map("payout_status") // UNVERIFIED|VERIFICATION_REQUIRED|PENDING_SECURITY_REVIEW|VERIFIED|RESTRICTED
+  payout_restricted_reason String?                       @map("payout_restricted_reason")
+  payout_verified_at       DateTime?                     @map("payout_verified_at")
+  payout_verified_by       Int?                          @map("payout_verified_by")
+  last_destination_change_id Int?                        @map("last_destination_change_id")
   created_at               DateTime                      @default(now()) @map("created_at")
   updated_at               DateTime                      @updatedAt @map("updated_at")
 
@@ -16838,6 +16855,10 @@ model WalletWithdrawal {
   /// Idempotency key of the centralized settlement-funding booking that paid
   /// this withdrawal (see marketplaceFunding.bookGiftCardWithdrawalPaid).
   funding_movement_key   String?                @map("funding_movement_key")
+  // Session 40 — destination eligibility snapshot at dispatch time.
+  destination_guard_status String?              @map("destination_guard_status")
+  destination_change_id    Int?                 @map("destination_change_id")
+  security_hold_uid        String?              @map("security_hold_uid")
   funding_booked_at      DateTime?              @map("funding_booked_at")
   funding_reversal_key   String?                @map("funding_reversal_key")
   initiated_at           DateTime               @default(now()) @map("initiated_at")
@@ -17023,4 +17044,218 @@ model BotChallengeUse {
 
   @@index([expires_at])
   @@map("bot_challenge_uses")
+}
+
+// ============================================================
+// Session 40 — Security, Customer Identification, Administrator
+// Access & Payout Protection (2026-10-25)
+//
+// Every model below is additive. Identifiers live on User; everything
+// else is a security/audit table keyed by scalar ids (same posture as
+// AuditLog/SecurityEvent — no relation graph to migrate).
+//
+//   • IdentitySequence          contention-free 6-digit Customer ID allocation
+//   • UserSecurityPin           4-digit CSPRNG PIN, keyed HMAC + sealed copy
+//   • SecurityAuditEvent        append-only, hash-chained staff audit trail
+//   • SupportVerificationChallenge  one-time staff↔customer challenge
+//   • SupportAccessSession      time-boxed, restricted, audited staff access
+//   • PayoutDestinationChange   verified destination-change workflow
+//   • PaymentHold               security-review hold on money movement
+// ============================================================
+
+model IdentitySequence {
+  key        String   @id
+  next_value Int      @default(1) @map("next_value")
+  updated_at DateTime @updatedAt @map("updated_at")
+
+  @@map("identity_sequences")
+}
+
+model UserSecurityPin {
+  id              Int       @id @default(autoincrement())
+  tenant_id       Int?      @map("tenant_id")
+  user_id         Int       @unique @map("user_id")
+  // HMAC-SHA256(keyed, user-scoped) of the 4 digits — verification only.
+  pin_hmac        String    @map("pin_hmac")
+  // AES-256-GCM sealed copy. Only the re-authenticated owner may unwrap it;
+  // no admin surface ever selects this column.
+  pin_ciphertext  String    @map("pin_ciphertext")
+  key_version     Int       @default(1) @map("key_version")
+  issued_at       DateTime  @default(now()) @map("issued_at")
+  expires_at      DateTime  @map("expires_at")
+  rotation_count  Int       @default(0) @map("rotation_count")
+  failed_attempts Int       @default(0) @map("failed_attempts")
+  locked_until    DateTime? @map("locked_until")
+  last_failed_at  DateTime? @map("last_failed_at")
+  last_verified_at DateTime? @map("last_verified_at")
+  last_viewed_at  DateTime? @map("last_viewed_at")
+  created_at      DateTime  @default(now()) @map("created_at")
+  updated_at      DateTime  @updatedAt @map("updated_at")
+
+  @@index([expires_at])
+  @@index([tenant_id])
+  @@map("user_security_pins")
+}
+
+model SecurityAuditEvent {
+  id                    Int      @id @default(autoincrement())
+  event_uid             String   @unique @map("event_uid")
+  tenant_id             Int?     @map("tenant_id")
+  occurred_at           DateTime @default(now()) @map("occurred_at")
+  actor_type            String   @map("actor_type") // USER|STAFF|SYSTEM|PROVIDER
+  actor_id              Int?     @map("actor_id")
+  actor_role            String?  @map("actor_role")
+  actor_session_id      String?  @map("actor_session_id")
+  target_type           String   @map("target_type")
+  target_id             Int?     @map("target_id")
+  target_customer_id    String?  @map("target_customer_id")
+  target_username       String?  @map("target_username")
+  action                String
+  outcome               String?  // ALLOWED|BLOCKED|FAILED|COMPLETED
+  reason                String?
+  case_ref              String?  @map("case_ref")
+  approval_status       String?  @map("approval_status")
+  request_ref           String?  @map("request_ref")
+  transaction_ref       String?  @map("transaction_ref")
+  destination_change_id Int?     @map("destination_change_id")
+  ip_address            String?  @map("ip_address")
+  user_agent            String?  @map("user_agent")
+  metadata              Json?
+  previous_hash         String?  @map("previous_hash")
+  entry_hash            String   @map("entry_hash")
+
+  @@index([target_type, target_id, occurred_at])
+  @@index([actor_id, occurred_at])
+  @@index([action, occurred_at])
+  @@index([case_ref])
+  @@index([tenant_id])
+  @@map("security_audit_events")
+}
+
+model SupportVerificationChallenge {
+  id                 Int       @id @default(autoincrement())
+  challenge_uid      String    @unique @map("challenge_uid")
+  tenant_id          Int?      @map("tenant_id")
+  user_id            Int       @map("user_id")
+  requested_by       Int       @map("requested_by")
+  case_ref           String    @map("case_ref")
+  purpose            String    @default("ACCOUNT_VERIFICATION")
+  channel            String    @default("EMAIL") // EMAIL|SMS
+  destination_masked String    @map("destination_masked")
+  code_hmac          String    @map("code_hmac")
+  status             String    @default("PENDING") // PENDING|VERIFIED|FAILED|EXPIRED|CANCELLED
+  attempts           Int       @default(0)
+  max_attempts       Int       @default(5) @map("max_attempts")
+  expires_at         DateTime  @map("expires_at")
+  verified_at        DateTime? @map("verified_at")
+  created_at         DateTime  @default(now()) @map("created_at")
+  updated_at         DateTime  @updatedAt @map("updated_at")
+
+  @@index([user_id, status])
+  @@index([requested_by, created_at])
+  @@map("support_verification_challenges")
+}
+
+model SupportAccessSession {
+  id                      Int       @id @default(autoincrement())
+  session_uid             String    @unique @map("session_uid")
+  tenant_id               Int?      @map("tenant_id")
+  admin_id                Int       @map("admin_id")
+  admin_role              String    @map("admin_role")
+  target_user_id          Int       @map("target_user_id")
+  case_ref                String    @map("case_ref")
+  reason                  String
+  scope                   Json?
+  status                  String    @default("ACTIVE") // PENDING_APPROVAL|ACTIVE|ENDED|EXPIRED|REVOKED
+  requires_second_approval Boolean  @default(false) @map("requires_second_approval")
+  approved_by             Int?      @map("approved_by")
+  approved_at             DateTime? @map("approved_at")
+  token_hash              String    @unique @map("token_hash")
+  started_at              DateTime  @default(now()) @map("started_at")
+  expires_at              DateTime  @map("expires_at")
+  ended_at                DateTime? @map("ended_at")
+  ended_by                Int?      @map("ended_by")
+  end_reason              String?   @map("end_reason")
+  action_count            Int       @default(0) @map("action_count")
+  created_at              DateTime  @default(now()) @map("created_at")
+  updated_at              DateTime  @updatedAt @map("updated_at")
+
+  @@index([admin_id, status])
+  @@index([target_user_id, status])
+  @@index([expires_at])
+  @@map("support_access_sessions")
+}
+
+model PayoutDestinationChange {
+  id                            Int       @id @default(autoincrement())
+  change_uid                    String    @unique @map("change_uid")
+  tenant_id                     Int?      @map("tenant_id")
+  user_id                       Int?      @map("user_id")
+  vendor_id                     Int?      @map("vendor_id")
+  account_id                    Int?      @map("account_id")
+  account_type                  String    @default("CUSTOMER") @map("account_type") // CUSTOMER|VENDOR
+  change_type                   String    @map("change_type") // FIRST_DESTINATION|DESTINATION_CHANGE
+  previous_account_id           Int?      @map("previous_account_id")
+  previous_bank_name            String?   @map("previous_bank_name")
+  previous_masked_account       String?   @map("previous_masked_account")
+  new_bank_code                 String    @map("new_bank_code")
+  new_bank_name                 String    @map("new_bank_name")
+  new_masked_account            String    @map("new_masked_account")
+  new_account_name              String?   @map("new_account_name")
+  status                        String    @default("VERIFICATION_REQUIRED") // VERIFICATION_REQUIRED|PENDING_SECURITY_REVIEW|APPROVED|REJECTED|ESCALATED|EXPIRED
+  provider_verification_status  String?   @map("provider_verification_status") // VERIFIED|MISMATCH|FAILED
+  identity_reauthenticated_at   DateTime? @map("identity_reauthenticated_at")
+  ownership_verified_at         DateTime? @map("ownership_verified_at")
+  ownership_evidence            Json?     @map("ownership_evidence")
+  risk_level                    String    @default("LOW") @map("risk_level") // LOW|MEDIUM|HIGH
+  risk_flags                    Json?     @map("risk_flags")
+  requires_second_approval      Boolean   @default(false) @map("requires_second_approval")
+  requested_by                  Int?      @map("requested_by")
+  reviewed_by                   Int?      @map("reviewed_by")
+  reviewed_at                   DateTime? @map("reviewed_at")
+  decision_reason               String?   @map("decision_reason")
+  second_approver_id            Int?      @map("second_approver_id")
+  second_approved_at            DateTime? @map("second_approved_at")
+  case_ref                      String    @unique @map("case_ref")
+  notified_channel              String?   @map("notified_channel")
+  created_at                    DateTime  @default(now()) @map("created_at")
+  updated_at                    DateTime  @updatedAt @map("updated_at")
+
+  @@index([user_id, status])
+  @@index([status, created_at])
+  @@index([tenant_id])
+  @@map("payout_destination_changes")
+}
+
+model PaymentHold {
+  id                    Int       @id @default(autoincrement())
+  hold_uid              String    @unique @map("hold_uid")
+  tenant_id             Int?      @map("tenant_id")
+  user_id               Int?      @map("user_id")
+  subject_type          String    @map("subject_type") // WITHDRAWAL|PAYOUT|DESTINATION|REDEMPTION
+  subject_id            Int       @map("subject_id")
+  withdrawal_uid        String?   @map("withdrawal_uid")
+  amount_minor          BigInt?   @map("amount_minor") // kobo; money is never a float
+  currency              String    @default("NGN") @db.Char(3)
+  reason_code           String    @map("reason_code") // DESTINATION_CHANGE|SUSPICIOUS_LOGIN|IDENTITY_FAILURE|FRAUD_ALERT|COMPLIANCE|DISPUTE|UNUSUAL_ACTIVITY
+  status                String    @default("PENDING_SECURITY_REVIEW") // PENDING_SECURITY_REVIEW|APPROVED|REJECTED|ESCALATED|RELEASED
+  destination_change_id Int?      @map("destination_change_id")
+  case_ref              String    @unique @map("case_ref")
+  risk_level            String    @default("MEDIUM") @map("risk_level")
+  review_reason         String?   @map("review_reason")
+  created_by            Int?      @map("created_by")
+  decided_by            Int?      @map("decided_by")
+  decided_at            DateTime? @map("decided_at")
+  second_approver_id    Int?      @map("second_approver_id")
+  second_approved_at    DateTime? @map("second_approved_at")
+  released_at           DateTime? @map("released_at")
+  release_reason        String?   @map("release_reason")
+  review_history        Json?     @map("review_history")
+  created_at            DateTime  @default(now()) @map("created_at")
+  updated_at            DateTime  @updatedAt @map("updated_at")
+
+  @@index([status, created_at])
+  @@index([user_id, status])
+  @@index([subject_type, subject_id])
+  @@map("payment_holds")
 }

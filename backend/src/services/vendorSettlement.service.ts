@@ -650,6 +650,15 @@ export async function createTransferInstruction(settlementId: number, provider?:
   if (!s) throw createError(404, 'NOT_FOUND', 'Settlement not found');
   if (s.status !== 'APPROVED') throw createError(400, 'NOT_APPROVED', 'settlement must be APPROVED before transfer');
 
+  // Session 40 — the vendor destination must be verified for payouts at the
+  // exact moment the bank transfer instruction is created. This is the single
+  // choke point for vendor bank transfers; a destination that lost
+  // verification never reaches the provider.
+  {
+    const { assertVendorDestinationEligible } = await import('./identitySecurity/payoutProtection.service.js');
+    await assertVendorDestinationEligible(s.vendor_id);
+  }
+
   // Platform Feature Control — §7 safe-disable: when automatic bank transfer
   // (or the vendor-category settlement schedule, or the whole settlement
   // module) is off, HOLD instead of transferring: no transfer is created,

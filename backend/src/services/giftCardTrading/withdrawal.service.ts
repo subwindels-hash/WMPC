@@ -10,6 +10,12 @@ import { notify } from '../notification.service.js';
 import { appendWalletInvalidation, creditWalletExactInTx } from '../wallet.service.js';
 import { assertGiftCardTradingReleaseEnabled } from './releaseGate.js';
 import {
+  assertDestinationEligible,
+  evaluateDestinationEligibility,
+  recordDestinationChange,
+} from '../identitySecurity/payoutProtection.service.js';
+import { recordSecurityAudit } from '../identitySecurity/securityAudit.service.js';
+import {
   assertInstantWithdrawalReleaseEnabled,
   computeWithdrawalFee,
   gatewayBlockers,
@@ -267,6 +273,36 @@ export async function addVerifiedBankAccount(input: {
     });
     const { encrypted_account_number: _secret, account_number_hash: _hash, ...safe } = row;
     return safe;
+  }).then(async (safe) => {
+    // Session 40 — provider verification is NOT ownership verification. Every
+    // add/change goes through the destination-change workflow, which decides
+    // whether this destination may be paid to yet.
+    const protection = await recordDestinationChange({
+      userId,
+      tenantId,
+      accountId: safe.id,
+      gateway: input.gateway,
+      bankCode: safe.bank_code,
+      bankName: safe.bank_name,
+      accountName: safe.account_name,
+      accountCountry: safe.country,
+    });
+    return {
+      ...safe,
+      payout_status: protection.payoutStatus,
+      destination_change: {
+        change_uid: protection.changeUid,
+        change_type: protection.changeType,
+        status: protection.change.status,
+        requires_identity_verification: protection.requiresIdentityVerification,
+        requires_ownership_verification: protection.requiresOwnershipVerification,
+        requires_reviewer: protection.requiresReviewer,
+        risk_level: protection.risk.level ?? protection.change.risk_level,
+        risk_flags: protection.risk.flags ?? [],
+        case_ref: protection.change.case_ref,
+        reused_open_case: protection.reused,
+      },
+    };
   });
 }
 
@@ -288,6 +324,12 @@ export async function listMyBankAccounts(userId: number) {
         verification_status: true,
         is_default: true,
         verified_at: true,
+        // Session 40 — payout eligibility is separate from provider
+        // verification, so the UI can show "Destination Unverified".
+        payout_status: true,
+        payout_restricted_reason: true,
+        payout_verified_at: true,
+        last_destination_change_id: true,
         created_at: true,
       },
     });
@@ -847,6 +889,54 @@ export async function dispatchWithdrawal(input: {
     };
   }
 
+  // Session 40 — the destination guard runs in a FRESH read at the exact point
+  // of no return. A destination restricted after the request was queued (or
+  // after it was approved) is still blocked here, and the provider adapter is
+  // never called.
+  const destinationGuard = await evaluateDestinationEligibility({
+    bankAccountId: bank.id,
+    userId: input.userId,
+  });
+  if (!destinationGuard.eligible) {
+    const updated = await withTenantContext(context, (tx) =>
+      tx.walletWithdrawal.update({
+        where: { id: row.id },
+        data: {
+          provider_status: 'DESTINATION_UNVERIFIED',
+          destination_guard_status: 'BLOCKED',
+          destination_change_id: destinationGuard.changeId,
+          last_synced_at: new Date(),
+          failure_reason: `Payout destination is not verified for payouts: ${destinationGuard.reasons.join('; ')}`,
+        },
+        include: { bank_account: true },
+      }),
+    );
+    await recordSecurityAudit({
+      actorType: 'SYSTEM',
+      targetType: 'user',
+      targetId: input.userId,
+      action: 'PAYOUT_DESTINATION_BLOCKED',
+      outcome: 'BLOCKED',
+      reason: destinationGuard.reasons.join('; '),
+      requestRef: row.reference,
+      destinationChangeId: destinationGuard.changeId ?? undefined,
+      metadata: { withdrawalId: row.id, maskedAccount: destinationGuard.maskedAccount, payoutStatus: destinationGuard.payoutStatus },
+      tenantId: input.tenantId,
+    });
+    return {
+      outcome: 'BANK_UNAVAILABLE',
+      row: withdrawalView(updated),
+      message: 'Payouts to this destination are blocked until the destination is verified',
+    };
+  }
+  await withTenantContext(context, (tx) =>
+    tx.walletWithdrawal.update({
+      where: { id: row.id },
+      data: { destination_guard_status: 'PASSED', destination_change_id: destinationGuard.changeId },
+    }),
+  );
+
+
   // Funding is verified immediately BEFORE the transfer instruction exists.
   const position = await giftCardFundingPosition({ amountNgn: Number(row.total_debit_ngn) });
   if (!position.sufficient) {
@@ -1004,9 +1094,13 @@ export async function initiateWalletWithdrawal(input: {
       return { row: replay, replay: true, reviewRequired: false, riskFlags: [] as string[], reviewReason: null as string | null };
     }
     const account = await tx.customerBankAccount.findFirst({
-      where: { id: input.bankAccountId, user_id: input.userId, verification_status: 'VERIFIED', currency: 'NGN', country: 'NG' },
+      where: { id: input.bankAccountId, user_id: input.userId, currency: 'NGN', country: 'NG' },
     });
     if (!account) throw createError(400, 'VERIFIED_BANK_ACCOUNT_REQUIRED', 'Choose one of your verified NGN bank accounts');
+    // Session 40 — a bank account being provider-verified is not enough: the
+    // destination must be verified for PAYOUTS (ownership + review), and no
+    // open security case may exist for it.
+    await assertDestinationEligible(account.id, input.userId);
     const wallet = await tx.wallet.upsert({
       where: { user_id: input.userId },
       update: {},

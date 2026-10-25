@@ -1,7 +1,7 @@
 {
   "name": "wmpc-backend",
   "version": "1.0.0",
-  "description": "WINDELS MarketPlace Community — Backend API",
+  "description": "WINDELS MarketPlace Community \u2014 Backend API",
   "main": "dist/index.js",
   "scripts": {
     "dev": "tsx watch src/index.ts",
@@ -48,7 +48,8 @@
     "db:seed:demo": "node --env-file=.env.local --import tsx scripts/seed-demo-accounts.mjs",
     "dev:demo": "npm run db:seed:demo && echo 'Demo accounts ready. See dashboard via /login'",
     "api-reference:generate": "node scripts/generate-public-api-reference.mjs",
-    "api-reference:check": "node scripts/generate-public-api-reference.mjs --check"
+    "api-reference:check": "node scripts/generate-public-api-reference.mjs --check",
+    "typecheck:sharded": "node scripts/typecheck.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1141.0",

@@ -40,6 +40,8 @@ tags:
     description: Operations mounted at /api/v1/accessibility-compliance
   - name: Accessibility Framework
     description: Operations mounted at /api/v1/accessibility
+  - name: Account Security
+    description: Operations mounted at /api/v1/account-security
   - name: Admin
     description: Operations mounted at /api/v1/admin
   - name: Adr
@@ -276,6 +278,8 @@ tags:
     description: Operations mounted at /api/v1/gift-cards
   - name: Gift Card Public Api
     description: Operations mounted at /api/v1/gift-cards
+  - name: Gift Card Store
+    description: Operations mounted at /api/v1/gift-cards/store
   - name: Gift Card Trading
     description: Operations mounted at /api/v1/gift-card-trading
   - name: Global Readiness
@@ -402,6 +406,8 @@ tags:
     description: Operations mounted at /api/v1/security
   - name: Security Comm
     description: Operations mounted at /api/v1/security-comm
+  - name: Security Review
+    description: Operations mounted at /api/v1/security-review
   - name: Seo Intelligence
     description: Operations mounted at /api/v1/seo-intelligence
   - name: Shipment
@@ -438,6 +444,8 @@ tags:
     description: Operations mounted at /api/v1/unified-products
   - name: User
     description: Operations mounted at /api/v1/users
+  - name: Vendor Payout
+    description: Operations mounted at /api/v1/vendor-payouts
   - name: Vendor Settlement
     description: Operations mounted at /api/v1/vendor-settlements
   - name: Vendor Sla
@@ -659,6 +667,219 @@ paths:
       x-schema-derived: false
       responses:
         '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/account-security/me:
+    get:
+      operationId: accountSecurity_myIdentity
+      summary: My identity
+      tags: [Account Security]
+      description: Handled by accountSecurity.controller.myIdentity
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/account-security/payout-destinations:
+    get:
+      operationId: accountSecurity_myDestinationChanges
+      summary: My destination changes
+      tags: [Account Security]
+      description: Handled by accountSecurity.controller.myDestinationChanges
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/account-security/payout-destinations/{changeUid}:
+    parameters:
+      - name: changeUid
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: accountSecurity_myDestinationChange
+      summary: My destination change
+      tags: [Account Security]
+      description: Handled by accountSecurity.controller.myDestinationChange
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/account-security/payout-destinations/{changeUid}/verify-identity:
+    parameters:
+      - name: changeUid
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: accountSecurity_verifyDestinationIdentity
+      summary: Verify destination identity
+      tags: [Account Security]
+      description: Handled by accountSecurity.controller.verifyDestinationIdentity
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/account-security/payout-destinations/{changeUid}/verify-ownership:
+    parameters:
+      - name: changeUid
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: accountSecurity_verifyDestinationOwnership
+      summary: Verify destination ownership
+      tags: [Account Security]
+      description: Handled by accountSecurity.controller.verifyDestinationOwnership
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/account-security/pin:
+    get:
+      operationId: accountSecurity_myPinStatus
+      summary: My pin status
+      tags: [Account Security]
+      description: Handled by accountSecurity.controller.myPinStatus
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/account-security/pin/reveal:
+    post:
+      operationId: accountSecurity_revealMyPin
+      summary: Reveal my pin
+      tags: [Account Security]
+      description: Handled by accountSecurity.controller.revealMyPin
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/account-security/pin/verify:
+    post:
+      operationId: accountSecurity_verifyMyPin
+      summary: Verify my pin
+      tags: [Account Security]
+      description: Handled by accountSecurity.controller.verifyMyPin
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/account-security/status:
+    get:
+      operationId: accountSecurity_mySecurityStatus
+      summary: My security status
+      tags: [Account Security]
+      description: Handled by accountSecurity.controller.mySecurityStatus
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/account-security/step-up:
+    post:
+      operationId: accountSecurity_issueStepUp
+      summary: Issue step up
+      tags: [Account Security]
+      description: Handled by accountSecurity.controller.issueStepUp
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/account-security/username:
+    post:
+      operationId: accountSecurity_changeMyUsername
+      summary: Change my username
+      tags: [Account Security]
+      description: Handled by accountSecurity.controller.changeMyUsername
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
           description: Successful response
           content:
             application/json:
@@ -19555,6 +19776,178 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-card-trading/admin/withdrawal-policy:
+    get:
+      operationId: giftCardTrading_adminWithdrawalPolicy
+      summary: Admin withdrawal policy
+      tags: [Gift Card Trading]
+      description: Handled by giftCardTrading.controller.adminWithdrawalPolicy
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN, ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    put:
+      operationId: giftCardTrading_adminSaveWithdrawalPolicy
+      summary: Admin save withdrawal policy
+      tags: [Gift Card Trading]
+      description: Handled by giftCardTrading.controller.adminSaveWithdrawalPolicy
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-card-trading/admin/withdrawals/pause:
+    post:
+      operationId: giftCardTrading_adminWithdrawalPause
+      summary: Admin withdrawal pause
+      tags: [Gift Card Trading]
+      description: Handled by giftCardTrading.controller.adminWithdrawalPause
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-card-trading/admin/withdrawals/process-now:
+    post:
+      operationId: giftCardTrading_adminProcessWithdrawals
+      summary: Admin process withdrawals
+      tags: [Gift Card Trading]
+      description: Handled by giftCardTrading.controller.adminProcessWithdrawals
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-card-trading/admin/withdrawals/queue:
+    get:
+      operationId: giftCardTrading_adminWithdrawalQueue
+      summary: Admin withdrawal queue
+      tags: [Gift Card Trading]
+      description: Handled by giftCardTrading.controller.adminWithdrawalQueue
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN, ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-card-trading/admin/withdrawals/summary:
+    get:
+      operationId: giftCardTrading_adminWithdrawalSummary
+      summary: Admin withdrawal summary
+      tags: [Gift Card Trading]
+      description: Handled by giftCardTrading.controller.adminWithdrawalSummary
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN, ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-card-trading/admin/withdrawals/{id}/retry:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: giftCardTrading_adminRetryWithdrawal
+      summary: Admin retry withdrawal
+      tags: [Gift Card Trading]
+      description: Handled by giftCardTrading.controller.adminRetryWithdrawal
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-card-trading/admin/withdrawals/{id}/review:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: giftCardTrading_adminReviewWithdrawal
+      summary: Admin review withdrawal
+      tags: [Gift Card Trading]
+      description: Handled by giftCardTrading.controller.adminReviewWithdrawal
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN, ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-card-trading/payouts/bank-accounts:
     get:
       operationId: giftCardTrading_myBankAccounts
@@ -19571,10 +19964,9 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '400': { $ref: '#/components/responses/BadRequest' }
     post:
-      operationId: giftCardTrading_addBankAccount
-      summary: Add bank account
+      operationId: giftCardTrading_post_payouts_bank_accounts
+      summary: POST /api/v1/gift-card-trading/payouts/bank-accounts
       tags: [Gift Card Trading]
-      description: Handled by giftCardTrading.controller.addBankAccount
       x-schema-derived: false
       requestBody:
         required: true
@@ -19604,6 +19996,21 @@ paths:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-card-trading/payouts/withdrawability:
+    get:
+      operationId: giftCardTrading_myWithdrawability
+      summary: My withdrawability
+      tags: [Gift Card Trading]
+      description: Handled by giftCardTrading.controller.myWithdrawability
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-card-trading/payouts/withdrawals:
     get:
       operationId: giftCardTrading_myWithdrawals
@@ -19620,10 +20027,9 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '400': { $ref: '#/components/responses/BadRequest' }
     post:
-      operationId: giftCardTrading_initiateWithdrawal
-      summary: Initiate withdrawal
+      operationId: giftCardTrading_post_payouts_withdrawals
+      summary: POST /api/v1/gift-card-trading/payouts/withdrawals
       tags: [Gift Card Trading]
-      description: Handled by giftCardTrading.controller.initiateWithdrawal
       x-schema-derived: false
       requestBody:
         required: true
@@ -21613,6 +22019,689 @@ paths:
       summary: Run security check
       tags: [Gift Card Platform]
       description: Handled by giftCardPlatform.controller.runSecurityCheck
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/store/admin/cards:
+    get:
+      operationId: giftCardStore_adminCards
+      summary: Admin cards
+      tags: [Gift Card Store]
+      description: Handled by giftCardStore.controller.adminCards
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/store/admin/cards/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: giftCardStore_adminCardDetail
+      summary: Admin card detail
+      tags: [Gift Card Store]
+      description: Handled by giftCardStore.controller.adminCardDetail
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/store/admin/cards/{id}/cancel:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: giftCardStore_adminCancel
+      summary: Admin cancel
+      tags: [Gift Card Store]
+      description: Handled by giftCardStore.controller.adminCancel
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/store/admin/cards/{id}/reveal:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: giftCardStore_adminReveal
+      summary: Admin reveal
+      tags: [Gift Card Store]
+      description: Handled by giftCardStore.controller.adminReveal
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/store/admin/cards/{id}/suspend:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: giftCardStore_adminSuspend
+      summary: Admin suspend
+      tags: [Gift Card Store]
+      description: Handled by giftCardStore.controller.adminSuspend
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/store/admin/cards/{id}/unsuspend:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: giftCardStore_adminUnsuspend
+      summary: Admin unsuspend
+      tags: [Gift Card Store]
+      description: Handled by giftCardStore.controller.adminUnsuspend
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/store/admin/catalogue:
+    get:
+      operationId: giftCardStore_adminCatalogue
+      summary: Admin catalogue
+      tags: [Gift Card Store]
+      description: Handled by giftCardStore.controller.adminCatalogue
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/store/admin/catalogue/seed:
+    post:
+      operationId: giftCardStore_adminSeedCatalogue
+      summary: Admin seed catalogue
+      tags: [Gift Card Store]
+      description: Handled by giftCardStore.controller.adminSeedCatalogue
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/store/admin/denominations:
+    post:
+      operationId: giftCardStore_adminCreateDenomination
+      summary: Admin create denomination
+      tags: [Gift Card Store]
+      description: Handled by giftCardStore.controller.adminCreateDenomination
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/store/admin/denominations/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    patch:
+      operationId: giftCardStore_adminUpdateDenomination
+      summary: Admin update denomination
+      tags: [Gift Card Store]
+      description: Handled by giftCardStore.controller.adminUpdateDenomination
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/store/admin/fx-policies:
+    post:
+      operationId: giftCardStore_adminUpsertFxPolicy
+      summary: Admin upsert fx policy
+      tags: [Gift Card Store]
+      description: Handled by giftCardStore.controller.adminUpsertFxPolicy
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/store/admin/orders:
+    get:
+      operationId: giftCardStore_adminOrders
+      summary: Admin orders
+      tags: [Gift Card Store]
+      description: Handled by giftCardStore.controller.adminOrders
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/store/admin/regions:
+    post:
+      operationId: giftCardStore_adminUpsertRegion
+      summary: Admin upsert region
+      tags: [Gift Card Store]
+      description: Handled by giftCardStore.controller.adminUpsertRegion
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/store/cards/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: giftCardStore_cardPackage
+      summary: Card package
+      tags: [Gift Card Store]
+      description: Handled by giftCardStore.controller.cardPackage
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/store/cards/{id}/back.png:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: giftCardStore_cardBackPng
+      summary: Card back png
+      tags: [Gift Card Store]
+      description: Handled by giftCardStore.controller.cardBackPng
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/store/cards/{id}/barcode.png:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: giftCardStore_cardBarcodePng
+      summary: Card barcode png
+      tags: [Gift Card Store]
+      description: Handled by giftCardStore.controller.cardBarcodePng
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/store/cards/{id}/front.png:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: giftCardStore_cardFrontPng
+      summary: Card front png
+      tags: [Gift Card Store]
+      description: Handled by giftCardStore.controller.cardFrontPng
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/store/cards/{id}/qr.png:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: giftCardStore_cardQrPng
+      summary: Card qr png
+      tags: [Gift Card Store]
+      description: Handled by giftCardStore.controller.cardQrPng
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/store/cards/{id}/redeem-to-wallet:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: giftCardStore_redeemToWallet
+      summary: Redeem to wallet
+      tags: [Gift Card Store]
+      description: Handled by giftCardStore.controller.redeemToWallet
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/store/cards/{id}/reveal:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: giftCardStore_revealCardCredentials
+      summary: Reveal card credentials
+      tags: [Gift Card Store]
+      description: Handled by giftCardStore.controller.revealCardCredentials
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/store/catalogue:
+    get:
+      operationId: giftCardStore_getCatalogue
+      summary: Get catalogue
+      tags: [Gift Card Store]
+      description: Handled by giftCardStore.controller.getCatalogue
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/store/claim:
+    post:
+      operationId: giftCardStore_claim
+      summary: Claim
+      tags: [Gift Card Store]
+      description: Handled by giftCardStore.controller.claim
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/store/designs/{id}/back.png:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: giftCardStore_getDesignPreviewBack
+      summary: Get design preview back
+      tags: [Gift Card Store]
+      description: Handled by giftCardStore.controller.getDesignPreviewBack
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/store/designs/{id}/front.png:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: giftCardStore_getDesignPreviewFront
+      summary: Get design preview front
+      tags: [Gift Card Store]
+      description: Handled by giftCardStore.controller.getDesignPreviewFront
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/store/mine:
+    get:
+      operationId: giftCardStore_myCards
+      summary: My cards
+      tags: [Gift Card Store]
+      description: Handled by giftCardStore.controller.myCards
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/store/orders/{orderId}:
+    parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: giftCardStore_purchaseByOrder
+      summary: Purchase by order
+      tags: [Gift Card Store]
+      description: Handled by giftCardStore.controller.purchaseByOrder
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/store/orders/{orderId}/receipt:
+    parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: giftCardStore_orderReceipt
+      summary: Order receipt
+      tags: [Gift Card Store]
+      description: Handled by giftCardStore.controller.orderReceipt
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/store/purchase:
+    post:
+      operationId: giftCardStore_purchase
+      summary: Purchase
+      tags: [Gift Card Store]
+      description: Handled by giftCardStore.controller.purchase
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/store/quote:
+    post:
+      operationId: giftCardStore_quote
+      summary: Quote
+      tags: [Gift Card Store]
+      description: Handled by giftCardStore.controller.quote
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/store/themes:
+    get:
+      operationId: giftCardStore_getThemeLibrary
+      summary: Get theme library
+      tags: [Gift Card Store]
+      description: Handled by giftCardStore.controller.getThemeLibrary
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/store/verify:
+    post:
+      operationId: giftCardStore_verifyCardByReferencePost
+      summary: Verify card by reference post
+      tags: [Gift Card Store]
+      description: Handled by giftCardStore.controller.verifyCardByReferencePost
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/store/verify/{reference}:
+    parameters:
+      - name: reference
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: giftCardStore_verifyCard
+      summary: Verify card
+      tags: [Gift Card Store]
+      description: Handled by giftCardStore.controller.verifyCard
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/store/webhooks/payment:
+    post:
+      operationId: giftCardStore_webhook
+      summary: Webhook
+      tags: [Gift Card Store]
+      description: Handled by giftCardStore.controller.webhook
       x-schema-derived: false
       requestBody:
         required: true
@@ -31947,6 +33036,308 @@ paths:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/security-review:
+    get:
+      operationId: securityReview_getReviewCenter
+      summary: Get review center
+      tags: [Security Review]
+      description: Handled by securityReview.controller.getReviewCenter
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/security-review/audit:
+    get:
+      operationId: securityReview_listAuditTrail
+      summary: List audit trail
+      tags: [Security Review]
+      description: Handled by securityReview.controller.listAuditTrail
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/security-review/audit/verify:
+    post:
+      operationId: securityReview_verifyAuditTrail
+      summary: Verify audit trail
+      tags: [Security Review]
+      description: Handled by securityReview.controller.verifyAuditTrail
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/security-review/destinations/{changeUid}/decision:
+    parameters:
+      - name: changeUid
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: securityReview_decideDestination
+      summary: Decide destination
+      tags: [Security Review]
+      description: Handled by securityReview.controller.decideDestination
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/security-review/holds:
+    get:
+      operationId: securityReview_listPaymentHolds
+      summary: List payment holds
+      tags: [Security Review]
+      description: Handled by securityReview.controller.listPaymentHolds
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/security-review/holds/{holdUid}/decision:
+    parameters:
+      - name: holdUid
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: securityReview_decideHold
+      summary: Decide hold
+      tags: [Security Review]
+      description: Handled by securityReview.controller.decideHold
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/security-review/protection/trigger:
+    post:
+      operationId: securityReview_triggerProtection
+      summary: Trigger protection
+      tags: [Security Review]
+      description: Handled by securityReview.controller.triggerProtection
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/security-review/staff/role:
+    post:
+      operationId: securityReview_assignStaffRole
+      summary: Assign staff role
+      tags: [Security Review]
+      description: Handled by securityReview.controller.assignStaffRole
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/security-review/support/challenges:
+    post:
+      operationId: securityReview_createChallenge
+      summary: Create challenge
+      tags: [Security Review]
+      description: Handled by securityReview.controller.createChallenge
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/security-review/support/challenges/{challengeUid}/verify:
+    parameters:
+      - name: challengeUid
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: securityReview_submitChallenge
+      summary: Submit challenge
+      tags: [Security Review]
+      description: Handled by securityReview.controller.submitChallenge
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/security-review/support/locate:
+    post:
+      operationId: securityReview_locateForSupport
+      summary: Locate for support
+      tags: [Security Review]
+      description: Handled by securityReview.controller.locateForSupport
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/security-review/support/sessions:
+    post:
+      operationId: securityReview_post_support_sessions
+      summary: POST /api/v1/security-review/support/sessions
+      tags: [Security Review]
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    get:
+      operationId: securityReview_listSessions
+      summary: List sessions
+      tags: [Security Review]
+      description: Handled by securityReview.controller.listSessions
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/security-review/support/sessions/account/{area}:
+    parameters:
+      - name: area
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: securityReview_get_support_sessions_account_area
+      summary: GET /api/v1/security-review/support/sessions/account/{area}
+      tags: [Security Review]
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/security-review/support/sessions/{sessionUid}/end:
+    parameters:
+      - name: sessionUid
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: securityReview_endSession
+      summary: End session
+      tags: [Security Review]
+      description: Handled by securityReview.controller.endSession
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/security/2fa/confirm:
     post:
       operationId: security_confirmTwoFactorSetup
@@ -34233,6 +35624,60 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/super-admin/payout-policy:
+    get:
+      operationId: superAdminConfiguration_getPolicy
+      summary: Get policy
+      tags: [Super Admin Configuration]
+      description: Handled by superAdminConfiguration.controller.getPolicy
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    put:
+      operationId: superAdminConfiguration_updatePolicy
+      summary: Update policy
+      tags: [Super Admin Configuration]
+      description: Handled by superAdminConfiguration.controller.updatePolicy
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/super-admin/payout-policy/sweep:
+    post:
+      operationId: superAdminConfiguration_runSweep
+      summary: Run sweep
+      tags: [Super Admin Configuration]
+      description: Handled by superAdminConfiguration.controller.runSweep
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/supply-chain/forecasts:
     post:
       operationId: supplyChain_forecast
@@ -35256,6 +36701,479 @@ paths:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-payouts/dashboard:
+    get:
+      operationId: vendorPayout_dashboard
+      summary: Dashboard
+      tags: [Vendor Payout]
+      description: Handled by vendorPayout.controller.dashboard
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-payouts/earnings:
+    get:
+      operationId: vendorPayout_earnings
+      summary: Earnings
+      tags: [Vendor Payout]
+      description: Handled by vendorPayout.controller.earnings
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-payouts/finance:
+    get:
+      operationId: vendorPayout_financeDashboard
+      summary: Finance dashboard
+      tags: [Vendor Payout]
+      description: Handled by vendorPayout.controller.financeDashboard
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-payouts/funding:
+    get:
+      operationId: vendorPayout_fundingAccounts
+      summary: Funding accounts
+      tags: [Vendor Payout]
+      description: Handled by vendorPayout.controller.fundingAccounts
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-payouts/funding/balance:
+    put:
+      operationId: vendorPayout_setProviderBalance
+      summary: Set provider balance
+      tags: [Vendor Payout]
+      description: Handled by vendorPayout.controller.setProviderBalance
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-payouts/orders/{orderId}/confirm-completion:
+    parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: vendorPayout_completionConfirmation
+      summary: Completion confirmation
+      tags: [Vendor Payout]
+      description: Handled by vendorPayout.controller.completionConfirmation
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-payouts/orders/{orderId}/confirm-delivery:
+    parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: vendorPayout_deliveryConfirmation
+      summary: Delivery confirmation
+      tags: [Vendor Payout]
+      description: Handled by vendorPayout.controller.deliveryConfirmation
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-payouts/policy:
+    get:
+      operationId: vendorPayout_getPolicy
+      summary: Get policy
+      tags: [Vendor Payout]
+      description: Handled by vendorPayout.controller.getPolicy
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    put:
+      operationId: vendorPayout_updatePolicy
+      summary: Update policy
+      tags: [Vendor Payout]
+      description: Handled by vendorPayout.controller.updatePolicy
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-payouts/reconcile:
+    post:
+      operationId: vendorPayout_reconcile
+      summary: Reconcile
+      tags: [Vendor Payout]
+      description: Handled by vendorPayout.controller.reconcile
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-payouts/run-sweep:
+    post:
+      operationId: vendorPayout_runSweep
+      summary: Run sweep
+      tags: [Vendor Payout]
+      description: Handled by vendorPayout.controller.runSweep
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-payouts/settlements:
+    get:
+      operationId: vendorPayout_listSettlements
+      summary: List settlements
+      tags: [Vendor Payout]
+      description: Handled by vendorPayout.controller.listSettlements
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-payouts/settlements/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: vendorPayout_settlementDetail
+      summary: Settlement detail
+      tags: [Vendor Payout]
+      description: Handled by vendorPayout.controller.settlementDetail
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-payouts/settlements/{id}/approve:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: vendorPayout_approve
+      summary: Approve
+      tags: [Vendor Payout]
+      description: Handled by vendorPayout.controller.approve
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-payouts/settlements/{id}/cancel:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: vendorPayout_cancel
+      summary: Cancel
+      tags: [Vendor Payout]
+      description: Handled by vendorPayout.controller.cancel
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-payouts/settlements/{id}/hold:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: vendorPayout_hold
+      summary: Hold
+      tags: [Vendor Payout]
+      description: Handled by vendorPayout.controller.hold
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-payouts/settlements/{id}/ledger:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: vendorPayout_settlementLedger
+      summary: Settlement ledger
+      tags: [Vendor Payout]
+      description: Handled by vendorPayout.controller.settlementLedger
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-payouts/settlements/{id}/release:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: vendorPayout_release
+      summary: Release
+      tags: [Vendor Payout]
+      description: Handled by vendorPayout.controller.release
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-payouts/settlements/{id}/retry:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: vendorPayout_retry
+      summary: Retry
+      tags: [Vendor Payout]
+      description: Handled by vendorPayout.controller.retry
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-payouts/settlements/{id}/sync-funding:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: vendorPayout_syncFunding
+      summary: Sync funding
+      tags: [Vendor Payout]
+      description: Handled by vendorPayout.controller.syncFunding
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-payouts/webhooks/{provider}:
+    parameters:
+      - name: provider
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: vendorPayout_payoutWebhook
+      summary: Payout webhook
+      tags: [Vendor Payout]
+      description: Handled by vendorPayout.controller.payoutWebhook
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/vendor-settlements/accounts:

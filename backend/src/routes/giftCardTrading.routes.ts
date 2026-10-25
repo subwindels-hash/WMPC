@@ -3,6 +3,7 @@ import * as c from '../controllers/giftCardTrading.controller.js';
 import { authenticate } from '../middleware/auth.middleware.js';
 import { requireRoles } from '../middleware/rbac.middleware.js';
 import { giftCardRedemptionLimiter } from '../middleware/rateLimit.middleware.js';
+import { guardSupportSession } from '../middleware/security.middleware.js';
 
 const router = Router();
 
@@ -25,10 +26,22 @@ router.get('/redemptions/:id', c.myRedemption);
 // Verified bank accounts and withdrawals reuse WMPC Wallet + WalletLedger.
 router.get('/payouts/banks', c.banks);
 router.get('/payouts/bank-accounts', c.myBankAccounts);
-router.post('/payouts/bank-accounts', giftCardRedemptionLimiter, c.addBankAccount);
+// Session 40 — a payout destination can never be added or changed while an
+// administrator holds an account-assistance session.
+router.post(
+  '/payouts/bank-accounts',
+  giftCardRedemptionLimiter,
+  guardSupportSession('CHANGE_PAYOUT_DESTINATION'),
+  c.addBankAccount,
+);
 router.get('/payouts/withdrawability', c.myWithdrawability);
 router.get('/payouts/withdrawals', c.myWithdrawals);
-router.post('/payouts/withdrawals', giftCardRedemptionLimiter, c.initiateWithdrawal);
+router.post(
+  '/payouts/withdrawals',
+  giftCardRedemptionLimiter,
+  guardSupportSession('INITIATE_WITHDRAWAL'),
+  c.initiateWithdrawal,
+);
 router.post('/payouts/withdrawals/:id/verify', giftCardRedemptionLimiter, c.verifyWithdrawal);
 
 // Admin and Super Admin management; backend role gate is the security boundary.

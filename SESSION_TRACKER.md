@@ -7,6 +7,76 @@ Living progress record required by `CLAUDE.md` §6/§7. Update **Status** and
 >
 > The long session narrative below is historical and preserves decisions made before the current campaign.
 
+## Session 40 — Security, Customer Identification, Administrator Access & Payout Protection (2026-10-25)
+
+**Code status: implemented and verified on real PostgreSQL 17.10; live payouts and
+withdrawals remain disabled.**
+
+Built identity, administrative access control and payout-destination protection on the
+existing auth/wallet/ledger/payout stack — no second wallet, ledger, payment rail or
+settings store. Migrations `20261025160000_security_identity_payout_protection` (7 new
+models + identifier/payout columns, backfill, immutability trigger, FORCE RLS) and
+`20261025170000_schema_drift_repair_vendor_profiles` (drift repair, see below).
+
+- **Identifiers.** Every eligible account gets a unique zero-padded 6-digit Customer ID
+  allocated inside the registration transaction from a locked `identity_sequences` row
+  (concurrent sign-ups cannot duplicate it), and a unique username chosen at sign-up or
+  generated, changeable once every 30 days. Legacy accounts are backfilled on first read.
+- **Security PIN.** 4-digit CSPRNG PIN, stored as a keyed HMAC **plus** a sealed
+  ciphertext, rotating every 24 h with the previous PIN invalidated immediately; reveal
+  requires a purpose-bound re-authentication token, is capped at 10/hour, and is audited;
+  five wrong attempts lock the factor for 30 minutes. The PIN is never in a status
+  payload, URL, log, e-mail, analytics event or admin dashboard, and a rotation notice
+  carries only the expiry.
+- **Administrator access.** A SUPER_ADMIN / ADMIN / CONTROL_ADMIN capability matrix is
+  enforced by `requireCapability`, which re-reads the role from the DATABASE on every
+  request and records each denial. CONTROL_ADMIN is oversight-only: it can read the review
+  center and audit trail but can never decide a destination, release a hold, run support
+  verification or start a session.
+- **Support verification & account assistance.** Lookup returns masked hints only; access
+  needs a one-time code (5 min TTL, 5 attempts, HMAC-stored, never returned), a documented
+  reason, a case reference and a step-up token. Sessions are scoped, 15/30-minute, labelled
+  administrative, audited on create/read/end, require a second different approver when the
+  target has money in motion, and refuse password/PIN/recovery-factor/payout-destination
+  changes and any money movement. Staff accounts can never be targeted.
+- **Payout destination protection.** A changed destination is `VERIFICATION_REQUIRED` +
+  `DESTINATION` hold + owner notification; identity re-authentication, ownership evidence
+  and an authorised review (plus a second approver for high risk) are all required before
+  release. Re-submitting the same change reuses the open case instead of opening a new
+  chance at approval. The guard runs in a **fresh read immediately before the provider
+  transfer**, so a destination restricted after the request was queued is still blocked
+  and `provider_transfer_code` stays `NULL`. Vendor settlement gets the equivalent gate.
+- **Audit trail.** Append-only, hash-chained `security_audit_events` (trigger blocks
+  UPDATE/DELETE) recording actor/target/role/session, action, outcome, reason, case,
+  approval status and references — never passwords, PINs, tokens or full account numbers.
+- **Review Center.** Admin + Super Admin surfaces list pending destination changes, holds,
+  withdrawals pending review, suspicious activity, verification cases, support sessions
+  and the audit trail with the required filters; web and mobile render the same status
+  vocabulary (**Verification Required**, **Pending Security Review**, **Destination
+  Unverified**, **Approved**, **Rejected**).
+- **Verification.** `securityIdentityDb.test.ts` 7/7 and `payoutProtectionDb.test.ts` 7/7
+  on a fresh database (113 migrations), covering AC-01…AC-12 including concurrency,
+  expired challenges, replay, permission bypass and provider failure; Session 39's
+  withdrawal suite still 17/17 and the auth/settlement suites green. Frontend and mobile
+  `tsc`/`eslint` clean. Runbook and AC map:
+  `docs/ops/security-identity-payout-protection.md`.
+- **Defects found and fixed.** (1) `vendor_profiles.cover_image_url` existed in the schema
+  but in **no migration**, so registration failed on any migration-built database with
+  `P2022` — fixed by an additive migration. (2) The audit hash chain could **fork**: a
+  tenant-scoped writer could not see other tenants' rows under RLS, read a stale tail and
+  chained onto the wrong predecessor despite the advisory lock — the chain is now
+  read/appended with the platform bypass. (3) Nested `metadata` keys were not canonically
+  sorted before hashing, which a JSONB round-trip could turn into a false tamper alarm.
+  (4) CONTROL_ADMIN reached `decideDestinationChange` far enough to get a 404 instead of a
+  403. (5) The destination guard ran after the funding check, so an unverified destination
+  could be reported as "funding unavailable"; it now runs first. (6) Two risk
+  counters (the `RECENT_SECURITY_FRICTION` flag and the PIN-view rate limit)
+  trusted a recycled numeric id: because the audit trail is append-only and
+  outlives the account, a NEW customer whose id had belonged to a deleted one
+  inherited that predecessor's failed logins and put their FIRST payout
+  destination into HIGH risk. Both windows now also start at the account's
+  creation time.
+
 ## Session 39 — Instant Gift Card Redemption, Wallet Credit & Withdrawal (2026-10-25)
 
 **Code status: implemented and verified on real PostgreSQL 17.10 in STAGING; live withdrawals remain disabled.**

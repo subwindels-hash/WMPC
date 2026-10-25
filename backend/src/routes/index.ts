@@ -76,6 +76,8 @@ import { voiceCallRoutes } from './voiceCall.routes.js';
 import { creatorRoutes } from './creator.routes.js';
 import { locationRoutes } from './location.routes.js';
 import { securityCommRoutes } from './securityComm.routes.js';
+import { accountSecurityRoutes } from './accountSecurity.routes.js';
+import { securityReviewRoutes } from './securityReview.routes.js';
 import { aiSOCRoutes } from './aiSOC.routes.js';
 import { seoIntelligenceRoutes } from './seoIntelligence.routes.js';
 import { unifiedProductRoutes } from './unifiedProduct.routes.js';
@@ -482,6 +484,11 @@ router.use('/vendor-payouts', vendorPayoutRoutes);
 router.use('/financial-events', financialEventsRoutes);
 // Session 33 — WMPC WhatsApp Commerce Channel (a channel into the SAME WMPC)
 router.use('/whatsapp', whatsAppRoutes);
+// Session 40 — Security, Customer Identification, Administrator Access &
+// Payout Protection. Customer routes are owner-scoped; review-center routes are
+// capability-gated (see middleware/security.middleware.ts).
+router.use('/account-security', accountSecurityRoutes);
+router.use('/security-review', securityReviewRoutes);
 // Session 35 — WMPC Telegram Commerce Channel (a channel into the SAME WMPC)
 // Spec path: /api/v1/integrations/telegram/* plus /api/v1/telegram/* parity alias
 router.use('/integrations/telegram', telegramRoutes);

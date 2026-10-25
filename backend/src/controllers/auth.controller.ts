@@ -20,6 +20,9 @@ export const registerSchema = z.object({
   vendorType: z.enum(['GENERAL', 'FOOD', 'DIGITAL', 'SERVICE']).optional(),
   businessName: z.string().optional(),
   whatAreYouSelling: z.string().optional(),
+  // Session 40 — optional at registration; the server assigns a unique
+  // username when the customer does not choose one.
+  username: z.string().trim().min(3).max(20).regex(/^[a-zA-Z][a-zA-Z0-9._]*$/, 'Usernames start with a letter and may contain letters, digits, dots or underscores').optional(),
 }).refine(
   (data) => {
     // If vendor, require business fields
@@ -87,6 +90,7 @@ export async function register(req: Request, res: Response, next: NextFunction) 
       vendorType: data.vendorType,
       businessName: data.businessName,
       whatAreYouSelling: data.whatAreYouSelling,
+      username: data.username,
     });
     successResponse(res, result, 201);
   } catch (error) {
