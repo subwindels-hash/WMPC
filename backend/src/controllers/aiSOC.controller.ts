@@ -3,6 +3,7 @@ import { z } from 'zod';
 import * as svc from '../services/aiSOC.service.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
+import { numberParam } from '../utils/queryParams.js';
 
 const eventSchema = z.object({
   domain: z.string(), severity: z.string(), entityType: z.string(), entityId: z.number().int().optional(),
@@ -14,7 +15,7 @@ export async function dashboard(req: Request, res: Response, next: NextFunction)
   catch (e) { next(e); }
 }
 export async function listEvents(req: Request, res: Response, next: NextFunction) {
-  try { svc.assertAdmin(req.user?.roleName || ''); successResponse(res, await svc.listSecurityEvents({ domain: typeof req.query.domain === 'string' ? req.query.domain : undefined, severity: typeof req.query.severity === 'string' ? req.query.severity : undefined, limit: req.query.limit ? Number(req.query.limit) : 100 })); }
+  try { svc.assertAdmin(req.user?.roleName || ''); successResponse(res, await svc.listSecurityEvents({ domain: typeof req.query.domain === 'string' ? req.query.domain : undefined, severity: typeof req.query.severity === 'string' ? req.query.severity : undefined, limit: numberParam(req.query.limit, 100, 1, 500) })); }
   catch (e) { next(e); }
 }
 export async function createEvent(req: Request, res: Response, next: NextFunction) {

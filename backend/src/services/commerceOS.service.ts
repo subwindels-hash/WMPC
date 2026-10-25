@@ -217,7 +217,20 @@ export async function acknowledgeAlert(alertId: number, userId: number) {
   return withTenantContext(getServiceContext('commerceOS.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.operationalAlert.update({ where: { id: alertId }, data: { status: 'ACKNOWLEDGED', acknowledged_by: userId } });
+  // Only an ACTIVE alert can be acknowledged. The unconditional update this
+  // replaces happily moved a RESOLVED incident back to ACKNOWLEDGED (leaving
+  // `resolved_at` populated), so any caller could reopen a closed incident and
+  // corrupt the operational history the readiness report reads.
+  const claimed = await prisma.operationalAlert.updateMany({
+    where: { id: alertId, status: 'ACTIVE' },
+    data: { status: 'ACKNOWLEDGED', acknowledged_by: userId },
+  });
+  if (claimed.count === 0) {
+    const existing = await prisma.operationalAlert.findUnique({ where: { id: alertId }, select: { status: true } });
+    if (!existing) throw createError(404, 'ALERT_NOT_FOUND', 'Operational alert not found');
+    throw createError(409, 'ALERT_NOT_ACKNOWLEDGEABLE', `Alert is already ${existing.status}`);
+  }
+  return prisma.operationalAlert.findUnique({ where: { id: alertId } });
   });}
 export async function resolveAlert(alertId: number) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped

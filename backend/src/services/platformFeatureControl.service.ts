@@ -583,7 +583,7 @@ export async function setFeatureStatus(
 ): Promise<FeatureStatusView> {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('platformFeatureControl.service'), async (dbtx) => {
+  const writtenKey = await withTenantContext(getServiceContext('platformFeatureControl.service'), async (dbtx) => {
   const prisma = dbtx;
 
   const status = assertDirectStatus(statusInput);
@@ -668,9 +668,17 @@ export async function setFeatureStatus(
         ticket_ref: ctx.ticket ?? null,
       },
     });
+  return key;
+  });
+  // The read cache must be dropped AFTER the transaction commits. `getFeature`
+  // reads through the module-level client, i.e. a different connection from
+  // `dbtx`, so a post-write read issued inside the still-open transaction saw
+  // the OLD row and then cached it for CACHE_TTL_MS. The admin toggled a
+  // control and the API answered "ENABLED" (and every read for the next 15s
+  // agreed) while enforcement kept honouring the stale snapshot too.
   clearFeatureControlCache();
-  return getFeature(key, env);
-  });}
+  return getFeature(writtenKey, env);
+}
 
 /** §17 schedule enable/disable windows (UTC, server-side). */
 export async function scheduleFeature(
@@ -681,7 +689,7 @@ export async function scheduleFeature(
 ): Promise<FeatureStatusView> {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('platformFeatureControl.service'), async (dbtx) => {
+  const writtenKey = await withTenantContext(getServiceContext('platformFeatureControl.service'), async (dbtx) => {
   const prisma = dbtx;
 
   if (!isEnvironment(env)) throw createError(400, 'INVALID_ENVIRONMENT', `environment must be one of: ${ENVIRONMENTS.join(', ')}`);
@@ -746,15 +754,23 @@ export async function scheduleFeature(
         ticket_ref: ctx.ticket ?? null,
       },
     });
+  return key;
+  });
+  // The read cache must be dropped AFTER the transaction commits. `getFeature`
+  // reads through the module-level client, i.e. a different connection from
+  // `dbtx`, so a post-write read issued inside the still-open transaction saw
+  // the OLD row and then cached it for CACHE_TTL_MS. The admin toggled a
+  // control and the API answered "ENABLED" (and every read for the next 15s
+  // agreed) while enforcement kept honouring the stale snapshot too.
   clearFeatureControlCache();
-  return getFeature(key, env);
-  });}
+  return getFeature(writtenKey, env);
+}
 
 /** Restore the previous configuration (one-step rollback). */
 export async function restoreFeature(key: string, env: Environment, ctx: ControlContext): Promise<FeatureStatusView> {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('platformFeatureControl.service'), async (dbtx) => {
+  const writtenKey = await withTenantContext(getServiceContext('platformFeatureControl.service'), async (dbtx) => {
   const prisma = dbtx;
 
   if (!isEnvironment(env)) throw createError(400, 'INVALID_ENVIRONMENT', `environment must be one of: ${ENVIRONMENTS.join(', ')}`);
@@ -797,9 +813,17 @@ export async function restoreFeature(key: string, env: Environment, ctx: Control
         ticket_ref: ctx.ticket ?? null,
       },
     });
+  return key;
+  });
+  // The read cache must be dropped AFTER the transaction commits. `getFeature`
+  // reads through the module-level client, i.e. a different connection from
+  // `dbtx`, so a post-write read issued inside the still-open transaction saw
+  // the OLD row and then cached it for CACHE_TTL_MS. The admin toggled a
+  // control and the API answered "ENABLED" (and every read for the next 15s
+  // agreed) while enforcement kept honouring the stale snapshot too.
   clearFeatureControlCache();
-  return getFeature(key, env);
-  });}
+  return getFeature(writtenKey, env);
+}
 
 // ------------------------------------------------------------
 // Audit reads (immutable — read-only by design)

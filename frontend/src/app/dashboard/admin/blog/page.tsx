@@ -55,12 +55,16 @@ const EMPTY_EDITOR: EditorState = {
   seoDescription: '',
 };
 
+// `GET /users` returns the camelCase platform identity shape
+// ({ firstName, lastName, roleName }) — not the snake_case Prisma row or a
+// nested role object. Reading the wrong fields left the author picker empty
+// on every load, so an admin could never attribute an article to a colleague.
 interface StaffUser {
   id: number;
-  first_name: string;
-  last_name: string;
+  firstName: string;
+  lastName: string;
   email: string;
-  role: { name: string };
+  roleName: string;
 }
 
 function statusVariant(status: string, scheduled?: boolean) {
@@ -122,7 +126,7 @@ function BlogAdmin() {
     api.get('/users', { params: { limit: 100 } })
       .then((res) => {
         const users = Array.isArray(res.data?.data) ? (res.data.data as StaffUser[]) : [];
-        setStaff(users.filter((user) => ['ADMIN', 'SUPER_ADMIN'].includes(user.role?.name)));
+        setStaff(users.filter((user) => ['ADMIN', 'SUPER_ADMIN'].includes(user.roleName)));
       })
       .catch(() => setStaff([]));
   }, []);
@@ -375,7 +379,7 @@ function BlogAdmin() {
                 className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
               >
                 <option value="">Me</option>
-                {staff.map((user) => <option key={user.id} value={user.id}>{`${user.first_name} ${user.last_name}`.trim()} ({user.role.name})</option>)}
+                {staff.map((user) => <option key={user.id} value={user.id}>{`${user.firstName ?? ''} ${user.lastName ?? ''}`.trim() || user.email} ({user.roleName})</option>)}
               </select>
             </div>
             <div>

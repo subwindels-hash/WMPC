@@ -76,6 +76,17 @@ function Reports() {
       toast.error('Give the scheduled report a title');
       return;
     }
+    const recipientList = scheduleRecipients.split(',').map((r) => r.trim()).filter(Boolean);
+    // The API requires at least one address; catching it here keeps the form
+    // from clearing as if the report had been scheduled.
+    if (!recipientList.length) {
+      toast.error('Add at least one recipient email');
+      return;
+    }
+    if (recipientList.some((r) => !/^[^@\s]+@[^@\s]+[.][^@\s]+$/.test(r))) {
+      toast.error('One of the recipient addresses is not a valid email');
+      return;
+    }
     setScheduling(true);
     try {
       // Backend contract: { name, reportType, schedule, recipients }.
@@ -85,7 +96,7 @@ function Reports() {
         name: scheduleName.trim(),
         reportType: 'financial_summary',
         schedule: scheduleFrequency,
-        recipients: scheduleRecipients.split(',').map((r) => r.trim()).filter(Boolean),
+        recipients: recipientList,
       });
       toast.success(`"${scheduleName.trim()}" scheduled (${scheduleFrequency.toLowerCase()})`);
       setScheduleName('');
@@ -158,9 +169,10 @@ function Reports() {
           <input
             value={scheduleRecipients}
             onChange={(e) => setScheduleRecipients(e.target.value)}
-            placeholder="Recipient emails (comma-separated, optional)"
+            placeholder="Recipient emails (comma-separated)"
             className="rounded border px-3 py-1.5 text-xs"
             aria-label="Recipient emails"
+            required
           />
           <button type="submit" disabled={scheduling} className="rounded bg-slate-900 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50">
             {scheduling ? 'Scheduling…' : 'Schedule Report'}

@@ -9992,6 +9992,30 @@ public final class WmpcOperations
         return client.request("POST", "/api/v1/security-review/holds/{holdUid}/decision", WmpcClient.of("holdUid", holdUid), Map.of(), body);
     }
 
+    /** POST /api/v1/security-review/pin/challenge · operationId: securityReview_createPinChallenge · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object securityReview_createPinChallenge(String body)
+    {
+        return client.request("POST", "/api/v1/security-review/pin/challenge", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/security-review/pin/challenge/{challengeUid}/verify · operationId: securityReview_verifyPinChallenge · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object securityReview_verifyPinChallenge(String challengeUid, String body)
+    {
+        return client.request("POST", "/api/v1/security-review/pin/challenge/{challengeUid}/verify", WmpcClient.of("challengeUid", challengeUid), Map.of(), body);
+    }
+
+    /** POST /api/v1/security-review/pin/status · operationId: securityReview_getPinStatus · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object securityReview_getPinStatus(String body)
+    {
+        return client.request("POST", "/api/v1/security-review/pin/status", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/security-review/pin/verify · operationId: securityReview_verifyPin · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object securityReview_verifyPin(String body)
+    {
+        return client.request("POST", "/api/v1/security-review/pin/verify", Map.of(), Map.of(), body);
+    }
+
     /** POST /api/v1/security-review/protection/trigger · operationId: securityReview_triggerProtection · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object securityReview_triggerProtection(String body)
     {

@@ -181,7 +181,10 @@ export async function getProductSeo(productId: number) {
     where: { id: productId },
     include: { category: { select: { name: true } } },
   });
-  if (!product) return null;
+  // A missing product used to come back as 200 with `data: null`, which the UI
+  // and any API consumer had to disambiguate from "this product has no SEO
+  // metadata yet". Every other single-resource read in this service 404s.
+  if (!product) throw createError(404, 'PRODUCT_NOT_FOUND', `Product ${productId} not found`);
   return {
     ...generateSeoMetadata({
       name: product.name, description: product.description, price: Number(product.price),

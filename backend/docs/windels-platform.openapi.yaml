@@ -33272,6 +33272,92 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/security-review/pin/challenge:
+    post:
+      operationId: securityReview_createPinChallenge
+      summary: Create pin challenge
+      tags: [Security Review]
+      description: Handled by securityReview.controller.createPinChallenge
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/security-review/pin/challenge/{challengeUid}/verify:
+    parameters:
+      - name: challengeUid
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: securityReview_verifyPinChallenge
+      summary: Verify pin challenge
+      tags: [Security Review]
+      description: Handled by securityReview.controller.verifyPinChallenge
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/security-review/pin/status:
+    post:
+      operationId: securityReview_getPinStatus
+      summary: Get pin status
+      tags: [Security Review]
+      description: Handled by securityReview.controller.getPinStatus
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/security-review/pin/verify:
+    post:
+      operationId: securityReview_verifyPin
+      summary: Verify pin
+      tags: [Security Review]
+      description: Handled by securityReview.controller.verifyPin
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/security-review/protection/trigger:
     post:
       operationId: securityReview_triggerProtection

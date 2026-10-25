@@ -84,7 +84,11 @@ export default function SearchBar() {
 
   function openMode(mode: 'voice' | 'image' | 'barcode' | 'ai', extra?: string) {
     setOpen(false);
-    router.push(`/search?mode=${mode}${extra ? `&${extra}` : ''}`);
+    // The ✨ button asks WMPC AI on the shopper's behalf: carry the typed query
+    // as `ask=1` so the assistant answers straight away instead of opening an
+    // empty composer.
+    const ask = mode === 'ai' && extra ? '&ask=1' : '';
+    router.push(`/search?mode=${mode}${extra ? `&${extra}` : ''}${ask}`);
   }
 
   function failVoice(code: VoiceErrorCode, message?: string) {

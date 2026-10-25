@@ -190,6 +190,7 @@ export async function dispatchDueReports(now = new Date()) {
     take: 100,
   });
   let dispatched = 0;
+  const failedDeliveries: { reportId: number; recipients: string[] }[] = [];
   for (const report of due) {
     const claimed = await prisma.scheduledReport.updateMany({
       where: { id: report.id, next_run_at: report.next_run_at, is_active: true },
@@ -198,17 +199,38 @@ export async function dispatchDueReports(now = new Date()) {
     if (claimed.count === 0) continue; // lost the race — another dispatcher ran it
     try {
       const summary = await executiveSummary();
+      const { sendEmail } = await import('../utils/email.js');
       const { notify } = await import('./notification.service.js');
+      const text = `Summary — revenue ₦${summary.totalRevenue}, marketplace health ${summary.marketplaceHealth}, top vendors ${summary.topVendors}, active promos ${summary.activePromotions}, fraud alerts ${summary.fraudAlerts}.`;
+      // Delivery used to be `notify(0, { channels: ['EMAIL'] })`. The
+      // notification worker resolves its recipient with
+      // `user.findUnique({ where: { id: 0 } })` and returns early when that
+      // misses, so every scheduled report was dropped — while the dispatcher
+      // incremented `dispatched` and advanced next_run_at, so the evidence said
+      // the report had been sent. Mail the configured addresses directly, and
+      // additionally drop an in-app copy for any recipient who has an account.
+      let delivered = 0;
+      const undeliverable: string[] = [];
       for (const email of report.recipients) {
-        await notify(0, {
-          type: 'PROMOTION',
-          title: `Scheduled report: ${report.name}`,
-          body: `Summary — revenue ₦${summary.totalRevenue}, marketplace health ${summary.marketplaceHealth}, top vendors ${summary.topVendors}, active promos ${summary.activePromotions}, fraud alerts ${summary.fraudAlerts}.`,
-          channels: ['EMAIL'],
-          data: { reportId: report.id, reportType: report.report_type, recipient: email },
-        }).catch(() => undefined);
+        const sent = await sendEmail({ to: email, subject: `Scheduled report: ${report.name}`, text }).catch(() => false);
+        if (sent) delivered++;
+        else undeliverable.push(email);
+        const recipient = await prisma.user.findFirst({ where: { email }, select: { id: true } }).catch(() => null);
+        if (recipient) {
+          await notify(recipient.id, {
+            type: 'PROMOTION',
+            title: `Scheduled report: ${report.name}`,
+            body: text,
+            channels: ['IN_APP'],
+            data: { reportId: report.id, reportType: report.report_type, recipient: email, eventKey: `scheduled-report-${report.id}-${report.last_run_at?.getTime() ?? ''}` },
+          }).catch(() => undefined);
+        }
       }
-      dispatched++;
+      if (undeliverable.length) {
+        console.error(`[bi] scheduled report ${report.id} (${report.name}) could not be emailed to: ${undeliverable.join(', ')}`);
+        failedDeliveries.push({ reportId: report.id, recipients: undeliverable });
+      }
+      if (delivered > 0) dispatched++;
     } finally {
       // Advance the next run (even on delivery failure — the summary is cheap
       // to regenerate next cycle; a failing recipient must not wedge the queue).
@@ -219,7 +241,7 @@ export async function dispatchDueReports(now = new Date()) {
       }).catch(() => undefined);
     }
   }
-  return { due: due.length, dispatched };
+  return { due: due.length, dispatched, failedDeliveries };
   });}
 
 export async function executiveSummary(): Promise<{ totalRevenue: number; marketplaceHealth: number; topVendors: number; activePromotions: number; fraudAlerts: number }> {

@@ -15,7 +15,15 @@ export async function listTemplates(req: Request, res: Response, next: NextFunct
 }
 export async function createBatch(req: Request, res: Response, next: NextFunction) {
   try {
-    const d = z.object({ templateId: z.number().optional(), quantity: z.number(), denominations: z.array(z.number()).optional() }).parse(req.body);
+    // Batch size is bounded here (not only in the console UI) because the
+    // service generates one card per unit inside a single transaction: an
+    // unbounded quantity times out the transaction (Prisma P2028) and a
+    // non-positive quantity created an empty/negative batch row.
+    const d = z.object({
+      templateId: z.number().int().positive().optional(),
+      quantity: z.number().int().min(1).max(5000),
+      denominations: z.array(z.number().positive().max(10_000_000)).min(1).max(20).optional(),
+    }).parse(req.body);
     successResponse(res, await svc.createBatch(d.templateId, d.quantity, d.denominations, (req as any).user?.userId), 201);
   } catch (e) { next(e); }
 }

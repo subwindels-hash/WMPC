@@ -6,6 +6,7 @@ import * as giftCardPolicy from '../services/giftCardTrading/giftCardPolicy.serv
 import { recordAdminAudit } from '../services/adminAudit.service.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
+import { numberParam } from '../utils/queryParams.js';
 
 function userId(req: Request): number {
   if (!req.user?.userId) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
@@ -253,7 +254,7 @@ export async function adminRedemptions(req: Request, res: Response, next: NextFu
     successResponse(res, await trading.listAdminRedemptions({
       search: typeof req.query.search === 'string' ? req.query.search.slice(0, 160) : undefined,
       status,
-      limit: req.query.limit ? Number(req.query.limit) : undefined,
+      limit: numberParam(req.query.limit, 100, 1, 200),
     }));
   } catch (error) { next(error); }
 }

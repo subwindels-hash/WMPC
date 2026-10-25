@@ -16,8 +16,15 @@ export async function requestRefund(req: Request, res: Response, next: NextFunct
 export async function listRefunds(req: Request, res: Response, next: NextFunction) {
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
-    const isAdmin = req.user.roleName === 'ADMIN' || req.user.roleName === 'SUPER_ADMIN';
-    successResponse(res, await refundService.listRefunds({ userId: isAdmin ? undefined : req.user.userId, status: typeof req.query.status === 'string' ? req.query.status : undefined }));
+    // CONTROL_ADMIN is the read-only oversight role: it already reads the
+    // platform disputes queue, but here it fell into the "own orders" branch
+    // and therefore always received an empty refund list.
+    const isAdmin = ['ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'].includes(req.user.roleName);
+    successResponse(res, await refundService.listRefunds({
+      userId: isAdmin ? undefined : req.user.userId,
+      role: req.user.roleName,
+      status: typeof req.query.status === 'string' ? req.query.status : undefined,
+    }));
   } catch (e) { next(e); }
 }
 export async function approveRefund(req: Request, res: Response, next: NextFunction) {

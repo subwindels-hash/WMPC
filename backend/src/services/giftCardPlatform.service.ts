@@ -124,18 +124,50 @@ export async function listTemplates() {
   });
 }
 
+function assertBatchInput(quantity: number, denominations: number[] | undefined) {
+  // Service-level guard: callers other than the admin console (scripts,
+  // internal jobs, future surfaces) must not be able to mint an unbounded or
+  // empty batch. Mirrors the controller schema so direct service use is safe.
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 5000) {
+    throw createError(400, 'INVALID_BATCH_QUANTITY', 'quantity must be an integer between 1 and 5000');
+  }
+  if (denominations !== undefined) {
+    if (!Array.isArray(denominations) || denominations.length === 0) {
+      throw createError(400, 'INVALID_BATCH_DENOMINATIONS', 'denominations must contain at least one amount');
+    }
+    if (denominations.some((value) => !Number.isFinite(value) || value <= 0)) {
+      throw createError(400, 'INVALID_BATCH_DENOMINATIONS', 'every denomination must be a positive number');
+    }
+  }
+}
+
 export async function createBatch(templateId: number | undefined, quantity: number, denominations?: number[], createdBy?: number) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
+  assertBatchInput(quantity, denominations);
   return withTenantContext(getServiceContext('giftCardPlatform.service'), async (dbtx) => {
   const prisma = dbtx;
 
+  // A batch pointing at a template that does not exist used to be accepted
+  // and produced cards whose design could never be resolved.
+  if (templateId !== undefined && templateId !== null) {
+    const template = await prisma.giftCardTemplate.findUnique({ where: { id: templateId } });
+    if (!template) throw createError(404, 'TEMPLATE_NOT_FOUND', 'Gift card template not found');
+  }
+
   const batch = await prisma.giftCardBatch.create({ data: withTenantId({ batch_number: generateBatchNumber(), template_id: templateId, quantity, denominations: denominations ?? [], status: 'GENERATING', created_by: createdBy }) });
   const { generateCardNumber } = await import('./giftCardCardData.service.js');
-  for (let i = 0; i < quantity; i++) {
-    const code = generateCardCode();
-    await prisma.giftCard.create({ data: withTenantId({ code, code_hash: hashGiftCardCode(code), card_number: generateCardNumber(), issued_at: new Date(), batch_id: batch.id, template_id: templateId, amount: (denominations ?? [1000])[i % (denominations?.length ?? 1)] }) });
-  }
+  const amounts = denominations && denominations.length > 0 ? denominations : [1000];
+  const issuedAt = new Date();
+  // Single multi-row insert instead of N round-trips: keeping the whole
+  // generation in one statement avoids hitting the transaction timeout for
+  // legitimately large (but in-range) batches.
+  await prisma.giftCard.createMany({
+    data: Array.from({ length: quantity }, (_, i) => {
+      const code = generateCardCode();
+      return withTenantId({ code, code_hash: hashGiftCardCode(code), card_number: generateCardNumber(), issued_at: issuedAt, batch_id: batch.id, template_id: templateId, amount: amounts[i % amounts.length] });
+    }),
+  });
   return prisma.giftCardBatch.update({ where: { id: batch.id }, data: { status: 'READY' } });
   });}
 
@@ -160,6 +192,9 @@ export async function listCards(status?: string, batchId?: number, ownerId?: num
       },
       orderBy: { created_at: 'desc' },
       take: 100,
+      // Never ship the credential hashes to the browser: pin_hash guards a
+      // 4-digit PIN and would be trivially reversible offline.
+      omit: { code_hash: true, pin_hash: true },
     });
   });
 }

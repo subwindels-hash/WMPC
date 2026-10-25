@@ -107,8 +107,21 @@ const money = (value?: string | number | null) =>
     : new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 2 }).format(Number(value));
 
 function errorMessage(error: unknown, fallback: string) {
-  const e = error as { response?: { data?: { error?: { message?: string; code?: string } } } };
-  return e?.response?.data?.error?.message ?? e?.response?.data?.error?.code ?? fallback;
+  const e = error as {
+    response?: { data?: { error?: { message?: string; code?: string; details?: { field?: string; message?: string }[] } } };
+  };
+  const err = e?.response?.data?.error;
+  // Zod detail rows were dropped, so every rejected field surfaced as the
+  // generic "Invalid request data" and the operator had no idea which number
+  // was wrong.
+  const details = Array.isArray(err?.details)
+    ? err.details
+        .filter((d) => d?.field && d?.message)
+        .map((d) => `${d.field}: ${d.message}`)
+        .join('; ')
+    : '';
+  if (details) return `${err?.message ?? 'Invalid request data'} — ${details}`;
+  return err?.message ?? err?.code ?? fallback;
 }
 
 const statusVariant = (status: string) =>
@@ -193,6 +206,22 @@ export default function GiftCardWithdrawalPanel({ notify }: { notify: (type: 'su
 
   async function save() {
     if (!draft) return;
+    // Positive-only numbers: an emptied input becomes 0, which the API rejects
+    // ("Number must be greater than 0") without naming the field in the UI.
+    const positiveFields: [string, number][] = [
+      ['Minimum withdrawal (NGN)', Number(draft.min_withdrawal_ngn)],
+      ['Daily count limit', Number(draft.daily_withdrawal_count_limit)],
+      ['Max withdrawals / hour', Number(draft.max_withdrawals_per_hour)],
+      ['Processing target (seconds)', Number(draft.processing_target_seconds)],
+      ['Provider confirmation target (seconds)', Number(draft.provider_confirmation_target_seconds)],
+    ];
+    const invalid = positiveFields.find(([, value]) => !Number.isFinite(value) || value <= 0);
+    if (invalid) {
+      const message = `${invalid[0]} must be greater than 0`;
+      setError(message);
+      notify('error', message);
+      return;
+    }
     setSaving(true);
     setError(null);
     try {

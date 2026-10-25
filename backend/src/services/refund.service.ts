@@ -65,16 +65,35 @@ export async function requestRefund(userId: number, orderId: number, reason: str
   return prisma.refund.create({ data: withTenantId({ order_id: orderId, amount: order.total_amount, reason: reason.trim() }) });
   });}
 
-export async function listRefunds(opts: { userId?: number; status?: string } = {}) {
+/**
+ * Refund list scoping (pure).
+ *
+ * Customers see refunds raised against THEIR orders; vendors see refunds
+ * raised against orders they sold. Previously every non-admin caller was
+ * filtered on `order.customer_id`, so a vendor always received an empty list —
+ * their own orders' refund requests were invisible in every surface that
+ * reused this service (the admin console was unaffected because it reads
+ * platform-wide).
+ */
+export function buildRefundListWhere(opts: { userId?: number; role?: string; status?: string } = {}) {
+  const where: Record<string, unknown> = {};
+  if (opts.status) where.status = opts.status;
+  if (opts.userId && opts.role === 'VENDOR') {
+    where.order = { vendor_id: opts.userId };
+  } else if (opts.userId) {
+    where.order = { customer_id: opts.userId };
+  }
+  return where;
+}
+
+export async function listRefunds(opts: { userId?: number; status?: string; role?: string } = {}) {
   // Module 26 — user-scoped vs admin console.
   const ctx = opts.userId
     ? refundUserContext(await resolveRefundUserTenant(opts.userId))
     : refundPlatformContext();
   return withTenantContext(ctx, async (dbtx) => {
     const prisma = dbtx;
-    const where: Record<string, unknown> = {};
-    if (opts.status) where.status = opts.status;
-    if (opts.userId) where.order = { customer_id: opts.userId };
+    const where = buildRefundListWhere(opts);
     return prisma.refund.findMany({ where, include: { order: { select: { id: true, order_number: true, customer_id: true, vendor_id: true } } }, orderBy: { created_at: 'desc' }, take: 100 });
   });
 }

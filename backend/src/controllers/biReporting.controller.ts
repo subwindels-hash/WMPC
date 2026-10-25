@@ -40,12 +40,22 @@ export async function scheduledReports(req: Request, res: Response, next: NextFu
   try { successResponse(res, await svc.listScheduledReports()); } catch (e) { next(e); }
 }
 
-const scheduledSchema = z.object({ name: z.string().min(1), reportType: z.string().min(1), schedule: z.string(), recipients: z.array(z.string()) });
+export const scheduledReportSchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  reportType: z.string().trim().min(1).max(100),
+  // The dispatcher recognises exactly these three cadences; anything else used
+  // to be accepted and silently fell back to "tomorrow", so a report labelled
+  // QUARTERLY ran daily.
+  schedule: z.enum(['DAILY', 'WEEKLY', 'MONTHLY']),
+  // A scheduled report with no recipients could never be delivered, yet it was
+  // accepted, stored as active, and marked dispatched on every run.
+  recipients: z.array(z.string().trim().email()).min(1, 'At least one recipient email is required').max(50),
+});
 
 export async function createScheduled(req: Request, res: Response, next: NextFunction) {
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Auth required');
-    successResponse(res, await svc.createScheduledReport(scheduledSchema.parse(req.body)), 201);
+    successResponse(res, await svc.createScheduledReport(scheduledReportSchema.parse(req.body)), 201);
   } catch (e) { next(e); }
 }
 

@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { successResponse } from '../utils/response.js';
+import { numberParam } from '../utils/queryParams.js';
 import { createError } from '../middleware/errorHandler.js';
 import {
   getTelegramPublicConfig,
@@ -169,7 +170,9 @@ export async function setWebhook(req: Request, res: Response, next: NextFunction
 /** GET /telegram/admin/analytics — Telegram commerce metrics. */
 export async function analytics(req: Request, res: Response, next: NextFunction) {
   try {
-    const days = Math.min(Number(req.query.days ?? 30), 365);
+    // `Number('abc')` is NaN, which reached `new Date(NaN)` and surfaced as a
+    // 500 "Invalid time value" on the analytics panel.
+    const days = numberParam(req.query.days, 30, 1, 365);
     successResponse(res, await telegramCommerceMetrics({ days }));
   } catch (error) {
     next(error);

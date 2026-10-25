@@ -31,14 +31,26 @@ function Monetization() {
   const [banners, setBanners] = useState<BannerAd[]>([]);
   const [featured, setFeatured] = useState<Featured[]>([]);
   const [draft, setDraft] = useState({ title: '', imageUrl: '', targetUrl: '', endAt: '' });
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
   async function load() {
-    const [b, f] = await Promise.all([
-      api.get('/monetization/admin/banners').catch(() => null),
-      api.get('/monetization/featured').catch(() => null),
-    ]);
-    if (b?.data?.data) setBanners(b.data.data);
-    if (f?.data?.data) setFeatured(f.data.data);
+    setLoading(true);
+    setLoadError('');
+    // Failure must not masquerade as "No banners yet." — a banner console that
+    // silently shows an empty list during an outage reads as data loss.
+    try {
+      const [b, f] = await Promise.all([
+        api.get('/monetization/admin/banners'),
+        api.get('/monetization/featured').catch(() => null),
+      ]);
+      if (Array.isArray(b.data?.data)) setBanners(b.data.data);
+      if (Array.isArray(f?.data?.data)) setFeatured(f.data.data);
+    } catch (error: any) {
+      setLoadError(error?.response?.data?.error?.message || 'Banner placements could not be loaded.');
+    } finally {
+      setLoading(false);
+    }
   }
 
   useEffect(() => {
@@ -61,10 +73,17 @@ function Monetization() {
     }
   }
 
-  async function deleteBanner(id: number) {
+  // The API deactivates rather than destroys (reversible by design, and an
+  // audit row is written). The control said "Delete" and the toast said
+  // "Banner deleted", so an operator reasonably expected the row to vanish —
+  // and reported a bug when it stayed behind, merely inactive.
+  async function deactivateBanner(banner: BannerAd) {
+    if (!window.confirm(`Deactivate “${banner.title}”? It stops serving immediately and stays in this list marked inactive.`)) {
+      return;
+    }
     try {
-      await api.delete(`/monetization/admin/banners/${id}`);
-      toast.success('Banner deleted');
+      await api.delete(`/monetization/admin/banners/${banner.id}`);
+      toast.success('Banner deactivated');
       load();
     } catch (err: any) {
       toast.error(err?.response?.data?.error?.message || 'Failed');
@@ -91,7 +110,14 @@ function Monetization() {
       </Card>
 
       <Card title="Banner ads">
-        {banners.length === 0 ? (
+        {loadError ? (
+          <p role="alert" className="text-sm text-red-700">
+            {loadError}{' '}
+            <button type="button" onClick={() => void load()} className="font-semibold underline">Retry</button>
+          </p>
+        ) : loading ? (
+          <div className="h-20 rounded-lg bg-gray-100 animate-pulse" aria-busy="true" />
+        ) : banners.length === 0 ? (
           <p className="text-sm text-gray-500">No banners yet.</p>
         ) : (
           <div className="space-y-2">
@@ -101,7 +127,14 @@ function Monetization() {
                   <p className="font-medium text-gray-900">{b.title}</p>
                   <p className="text-xs text-gray-500">{b.placement} · until {formatDate(b.end_at)} · {b.is_active ? 'active' : 'inactive'}</p>
                 </div>
-                <Button size="sm" variant="danger" onClick={() => deleteBanner(b.id)}>Delete</Button>
+                <Button
+                  size="sm"
+                  variant="danger"
+                  disabled={!b.is_active}
+                  onClick={() => void deactivateBanner(b)}
+                >
+                  {b.is_active ? 'Deactivate' : 'Inactive'}
+                </Button>
               </div>
             ))}
           </div>
