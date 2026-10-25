@@ -1,17 +1,26 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import api from '@/lib/api';
+import { cachedGet } from '@/lib/publicDataCache';
 import type { Homepage, HomepageTemplate } from '@/types/store.types';
+// MARKETPLACE is the default template and the offline fallback, so it stays
+// in the home route's main chunk. The other six templates load on demand —
+// only the one actually selected ever downloads, cutting the home route's
+// JS by roughly the sum of the unused templates (measured in the build
+// before/after comparison). Each renders a skeleton of the same height
+// while its chunk loads, so the swap does not shift layout.
 import MarketplaceHome from '@/components/marketplace-home/MarketplaceHome';
-import EnterpriseHome from '@/components/enterprise-home/EnterpriseHome';
-import CommerceHome from '@/components/commerce-home/CommerceHome';
-import SourcingHome from '@/components/sourcing-home/SourcingHome';
-import B2BHome from '@/components/b2b-home/B2BHome';
-import ChristmasHome from '@/components/christmas-home/ChristmasHome';
 import { campaignIsLive, fallbackTemplate } from '@/components/christmas-home/campaign';
 import type { ChristmasHomepageConfig } from '@/components/christmas-home/types';
-import ClassicHomepage from './ClassicHomepage';
+
+const EnterpriseHome = dynamic(() => import('@/components/enterprise-home/EnterpriseHome'), { loading: () => <ResolverSkeleton />, ssr: false });
+const CommerceHome = dynamic(() => import('@/components/commerce-home/CommerceHome'), { loading: () => <ResolverSkeleton />, ssr: false });
+const SourcingHome = dynamic(() => import('@/components/sourcing-home/SourcingHome'), { loading: () => <ResolverSkeleton />, ssr: false });
+const B2BHome = dynamic(() => import('@/components/b2b-home/B2BHome'), { loading: () => <ResolverSkeleton />, ssr: false });
+const ChristmasHome = dynamic(() => import('@/components/christmas-home/ChristmasHome'), { loading: () => <ResolverSkeleton />, ssr: false });
+const ClassicHomepage = dynamic(() => import('./ClassicHomepage'), { loading: () => <ResolverSkeleton />, ssr: false });
 
 /**
  * Multi-homepage system renderer.
@@ -72,8 +81,9 @@ export default function HomepageRenderer() {
         .finally(() => { if (!cancelled) setResolved(true); });
       return () => { cancelled = true; };
     }
-    api
-      .get('/storefront/homepage')
+    // De-duplicated with SiteChrome and the selected template's own hook —
+    // all three share one in-flight request and a 30s client-side entry.
+    cachedGet('/storefront/homepage', undefined, 30_000)
       .then((res) => {
         if (cancelled) return;
         const active = res.data?.data as Homepage | null;

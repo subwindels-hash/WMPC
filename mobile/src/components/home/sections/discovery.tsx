@@ -1,6 +1,6 @@
+import { Image } from "expo-image";
 import React, { useMemo } from "react";
 import {
-  Image,
   Pressable,
   StyleSheet,
   StyleProp,
@@ -58,7 +58,7 @@ export function HeroAdBanners({ onOpen }: { onOpen: (url: string) => void }) {
           accessibilityLabel={`${ad.eyebrow}: ${ad.heading}`}
           style={[styles.adCard, { height: cardHeight }]}
         >
-          <Image source={ad.image} style={StyleSheet.absoluteFill} resizeMode="cover" />
+          <Image source={ad.image} style={StyleSheet.absoluteFill} contentFit="cover" />
           <LinearGradient
             colors={[...ad.gradient]}
             start={{ x: 0, y: 0 }}
@@ -323,7 +323,7 @@ export function LiveNowCard({
                   <Image
                     source={{ uri: stream.thumbnail_url }}
                     style={StyleSheet.absoluteFill}
-                    resizeMode="cover"
+                    contentFit="cover"
                   />
                 ) : (
                   <View style={styles.liveFallback}>
@@ -412,7 +412,7 @@ export function FoodVendorsCard({
                   <Image
                     source={{ uri: vendor.logo_url }}
                     style={StyleSheet.absoluteFill}
-                    resizeMode="cover"
+                    contentFit="cover"
                   />
                 ) : (
                   <View style={styles.foodFallback}>
@@ -513,7 +513,7 @@ export function VendorSubscriptionCard({
                   <Image
                     source={{ uri: vendor.logo }}
                     style={StyleSheet.absoluteFill}
-                    resizeMode="cover"
+                    contentFit="cover"
                   />
                 ) : (
                   <Text style={styles.goldInitials}>{vendor.initials}</Text>

@@ -72,6 +72,12 @@ export function SearchScreen({ navigation, route }: Props) {
   const [imageSearching, setImageSearching] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const debounce = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Stale-response guards: a slow older request must never overwrite a newer
+  // keystroke's suggestions or a newer search's results on throttled networks.
+  const suggestionRequestId = useRef(0);
+  const searchRequestId = useRef(0);
+  const autocompleteAbort = useRef<AbortController | null>(null);
+  const inFlightTerm = useRef<string | null>(null);
 
   const loadMeta = useCallback(async () => {
     const [trendingResult, historyResult, categoryResult] = await Promise.allSettled([
@@ -99,14 +105,28 @@ export function SearchScreen({ navigation, route }: Props) {
   useEffect(() => {
     if (debounce.current) clearTimeout(debounce.current);
     if (query.trim().length < 2) {
+      autocompleteAbort.current?.abort();
+      autocompleteAbort.current = null;
       setSuggestions({ vendors: [], suggestions: [] });
       return;
     }
+    const term = query.trim();
+    const requestId = ++suggestionRequestId.current;
     debounce.current = setTimeout(async () => {
+      // Cancel the previous in-flight autocomplete so only the newest phrase
+      // spends mobile radio time (and can resolve into the suggestion panel).
+      autocompleteAbort.current?.abort();
+      const controller = new AbortController();
+      autocompleteAbort.current = controller;
       try {
-        setSuggestions(await autocomplete(query.trim()));
+        const next = await autocomplete(term, { signal: controller.signal });
+        if (requestId === suggestionRequestId.current && !controller.signal.aborted) {
+          setSuggestions(next);
+        }
       } catch {
-        setSuggestions({ vendors: [], suggestions: [] });
+        if (requestId === suggestionRequestId.current && !controller.signal.aborted) {
+          setSuggestions({ vendors: [], suggestions: [] });
+        }
       }
     }, 260);
     return () => {
@@ -114,9 +134,20 @@ export function SearchScreen({ navigation, route }: Props) {
     };
   }, [query]);
 
+  // Release any in-flight autocomplete when leaving the screen.
+  useEffect(() => () => {
+    autocompleteAbort.current?.abort();
+  }, []);
+
   async function runSearch(term?: string, kind: 'all' | 'product' | 'service' | 'vendor' = entityType) {
     const value = (term ?? query).trim();
     if (!value) return;
+    // Duplicate-tap protection: the same phrase/filter already in flight must
+    // not fire a second request or reset the visible results.
+    const flightKey = `${kind}:${value}`;
+    if (inFlightTerm.current === flightKey) return;
+    inFlightTerm.current = flightKey;
+    const requestId = ++searchRequestId.current;
     setQuery(value);
     setSearching(true);
     setError(null);
@@ -130,14 +161,20 @@ export function SearchScreen({ navigation, route }: Props) {
         maxPrice: optionalPrice(maxPrice),
         minRating, vendorType, availableOnly: availableOnly || undefined, sort,
       });
+      // A newer search (or a screen-level reset) supersedes this response.
+      if (requestId !== searchRequestId.current) return;
       setResults(result.products);
       setServiceResults(result.services);
       setVendorResults(result.vendors);
     } catch (err) {
+      if (requestId !== searchRequestId.current) return;
       setError(apiErrorMessage(err, "Search failed"));
       setResults([]);
     } finally {
-      setSearching(false);
+      if (requestId === searchRequestId.current) {
+        setSearching(false);
+        inFlightTerm.current = null;
+      }
     }
   }
 
@@ -154,6 +191,8 @@ export function SearchScreen({ navigation, route }: Props) {
     });
     if (picked.canceled || !picked.assets?.length) return;
     const asset = picked.assets[0];
+    // Image search supersedes any text search still on the wire.
+    const requestId = ++searchRequestId.current;
     setImageSearching(true);
     setError(null);
     try {
@@ -162,15 +201,17 @@ export function SearchScreen({ navigation, route }: Props) {
         asset.fileName ?? "search.jpg",
         asset.mimeType ?? "image/jpeg",
       );
+      if (requestId !== searchRequestId.current) return;
       setResults(products);
       setServiceResults([]);
       setVendorResults([]);
       setQuery("");
       if (!products.length) toast.info("No matching products for that image");
     } catch (err) {
+      if (requestId !== searchRequestId.current) return;
       setError(apiErrorMessage(err, "Image search failed"));
     } finally {
-      setImageSearching(false);
+      if (requestId === searchRequestId.current) setImageSearching(false);
     }
   }
 
@@ -202,6 +243,10 @@ export function SearchScreen({ navigation, route }: Props) {
           onChangeText={setQuery}
           onSubmit={() => runSearch()}
           onClear={() => {
+            // Invalidate any search still in flight so its late response
+            // cannot repopulate the panel the shopper just emptied.
+            searchRequestId.current += 1;
+            inFlightTerm.current = null;
             setQuery("");
             setResults(null);
             setServiceResults([]);

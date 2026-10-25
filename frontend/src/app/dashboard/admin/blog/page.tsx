@@ -12,6 +12,7 @@ import toast from 'react-hot-toast';
 import { formatDate } from '@/lib/constants';
 import { authorLabel, formatPublicationDate } from '@/components/blog/ArticleCard';
 import type { BlogCategory, BlogPostCard, BlogPostFull } from '@/lib/blog/types';
+import SmartImage from '@/components/ui/SmartImage';
 
 /**
  * Journal editor — the article management surface behind /blog.
@@ -437,8 +438,7 @@ function BlogAdmin() {
                 <Button type="button" size="sm" variant="secondary" isLoading={uploading} onClick={() => fileInput.current?.click()}>Upload</Button>
               </div>
               {editor.coverImageUrl && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={editor.coverImageUrl} alt="Cover preview" className="mt-2 h-20 w-36 rounded-lg border border-gray-200 object-cover" />
+                <SmartImage src={editor.coverImageUrl} alt="Cover preview" wrapperClassName="relative mt-2 block h-20 w-36 overflow-hidden rounded-lg border border-gray-200" className="object-cover" />
               )}
             </div>
           </div>
@@ -507,8 +507,9 @@ function BlogAdmin() {
               </p>
             )}
             {preview.cover_image_url && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={preview.cover_image_url} alt="" className="mt-3 w-full rounded-lg border border-slate-200 object-cover" />
+              // Admin-only preview with intrinsic width: raw img.
+              // eslint-disable-next-line @next/next/no-img-element -- intrinsic admin preview
+              <img src={preview.cover_image_url} alt="" className="mt-3 w-full rounded-lg border border-gray-200 object-cover" />
             )}
             <h2 className="mt-3 text-xl font-black text-slate-900">{preview.title}</h2>
             <p className="mt-1 text-xs text-slate-500">
@@ -566,8 +567,7 @@ function BlogAdmin() {
               <div key={post.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gray-100 p-3">
                 <div className="flex min-w-0 items-center gap-3">
                   {post.cover_image_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={post.cover_image_url} alt="" className="h-12 w-20 shrink-0 rounded object-cover" />
+                    <SmartImage src={post.cover_image_url} alt="" wrapperClassName="relative block h-12 w-20 shrink-0 overflow-hidden rounded" className="object-cover" />
                   ) : (
                     <div className="flex h-12 w-20 shrink-0 items-center justify-center rounded bg-gray-100 text-[10px] font-semibold text-gray-400">No image</div>
                   )}

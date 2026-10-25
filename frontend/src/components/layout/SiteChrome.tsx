@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import api from '@/lib/api';
 import GlobalMenu from './GlobalMenu';
 import GlobalFooter from './GlobalFooter';
 import AnnouncementBar from './AnnouncementBar';
@@ -12,14 +11,14 @@ import AnswersAccordion from '@/components/seo/AnswersAccordion';
 import { showMobileBottomNavigation, showSiteChrome } from '@/lib/navigation';
 import { openMobileMenu } from '@/lib/mobileNavigationEvents';
 import { WMPC_ANSWERS } from '@/lib/siteAnswers';
-import B2BHeader from '@/components/b2b-home/B2BHeader';
-import B2BNavigation from '@/components/b2b-home/B2BNavigation';
+import B2BChrome from '@/components/b2b-home/B2BChrome.lazy';
 import CartDrawer from '@/components/cart/CartDrawer';
 import type { HomeCategory } from '@/components/marketplace-home/types';
 import { MarketplaceContext } from '@/components/marketplace/MarketplaceContext';
 import MarketplaceFooter from '@/components/marketplace/MarketplaceFooter';
 import { initCurrencyRates, loadCurrency, loadLanguage } from '@/components/sourcing-home/preferences';
 import { syncPlatformDomPreferences } from '@/lib/platformTranslations';
+import { cachedGet, PUBLIC_CACHE_TTL_MS } from '@/lib/publicDataCache';
 import styles from '@/components/marketplace/marketplace.module.css';
 
 /** One theme-aware chrome for discovery, purchasing and related public pages.
@@ -38,10 +37,13 @@ export default function SiteChrome({ children }: { children: React.ReactNode }) 
       initCurrencyRates();
     }
     const preview = new URLSearchParams(window.location.search).get('preview');
-    api.get('/storefront/homepage').then(res => {
+    // De-duplicated against HomepageRenderer and the active homepage
+    // template's own hook — all three share one in-flight request and a
+    // short-TTL client cache instead of firing three identical calls.
+    cachedGet('/storefront/homepage', undefined, PUBLIC_CACHE_TTL_MS.homepage).then(res => {
       if (!cancelled) setActive((preview?.toUpperCase() || res.data?.data?.template || 'MARKETPLACE') === 'B2B');
     }).catch(() => { if (!cancelled) setActive(preview?.toUpperCase() === 'B2B'); });
-    api.get('/products/categories').then(res => { if (!cancelled && Array.isArray(res.data?.data)) setCategories(res.data.data); }).catch(() => undefined);
+    cachedGet('/products/categories', undefined, PUBLIC_CACHE_TTL_MS.categories).then(res => { if (!cancelled && Array.isArray(res.data?.data)) setCategories(res.data.data); }).catch(() => undefined);
     return () => { cancelled = true; };
   }, []);
   useEffect(() => {
@@ -82,7 +84,7 @@ export default function SiteChrome({ children }: { children: React.ReactNode }) 
       <AnnouncementBar />
       {active && <AdminAnnouncementBar />}
       {publicChrome ? <>
-        {active ? <><B2BHeader onMenuOpen={openMobileMenu} /><B2BNavigation categories={categories} /></> : <GlobalMenu />}
+        {active ? <B2BChrome onMenuOpen={openMobileMenu} categories={categories} /> : <GlobalMenu />}
         {children}
         <AnswersAccordion items={WMPC_ANSWERS} />
         {active ? <MarketplaceFooter categories={categories} /> : <GlobalFooter categories={categories} />}

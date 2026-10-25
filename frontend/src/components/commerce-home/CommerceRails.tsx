@@ -8,6 +8,7 @@ import { EnterpriseProductCard, ProductSkeletons, RecommendedSection, productIma
 import { useCountdown } from '@/components/enterprise-home/DealSections';
 import { dealEndsAt } from '@/components/enterprise-home/DealSections';
 import type { SimpleProduct } from './types';
+import SmartImage from '@/components/ui/SmartImage';
 
 export function FlashDeals({ products, loading }: { products: Product[]; loading: boolean }) {
   const deals = products.filter(product => product.flash_sale).slice(0, 10);
@@ -44,7 +45,7 @@ export function FlashDeals({ products, loading }: { products: Product[]; loading
               <div key={product.id} className="min-w-[240px] shrink-0 snap-start rounded-xl border border-[#A8B0BA] bg-[#E5E7EB]/70 p-3">
                 <div className="flex gap-3">
                   <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-white">
-                    {productImage(product) ? <img src={productImage(product)} alt="" loading="lazy" className="h-full w-full object-contain p-1.5" /> : <span className="flex h-full items-center justify-center text-2xl">🛍️</span>}
+                    {productImage(product) ? <SmartImage src={productImage(product)!} alt="" className="h-full w-full object-contain p-1.5" loading="lazy" /> : <span className="flex h-full items-center justify-center text-2xl">🛍️</span>}
                     {save > 0 && <span className="absolute left-0.5 top-0.5 rounded bg-rose-600 px-1 py-0.5 text-[7px] font-black text-white">-{save}%</span>}
                   </div>
                   <div className="min-w-0 flex-1">
@@ -158,7 +159,7 @@ function SimpleProductCard({ item, cta }: { item: SimpleProduct; cta: string }) 
   return (
     <Link href={item.live ? `/products/${item.id}` : '/products'} className="group min-w-[168px] snap-start overflow-hidden rounded-xl border border-slate-200 bg-white transition hover:-translate-y-0.5 hover:border-primary-300 hover:shadow-lg">
       <div className="relative aspect-square overflow-hidden bg-slate-50">
-        {item.image ? <img src={item.image} alt="" loading="lazy" className="h-full w-full object-contain p-4 transition group-hover:scale-105" /> : <span className="flex h-full items-center justify-center text-4xl">🛍️</span>}
+        {item.image ? <SmartImage src={item.image} alt="" className="h-full w-full object-contain p-4 transition group-hover:scale-105" loading="lazy" /> : <span className="flex h-full items-center justify-center text-4xl">🛍️</span>}
       </div>
       <div className="p-3">
         <h3 className="line-clamp-2 min-h-8 text-[11px] font-semibold leading-4 text-slate-900 group-hover:text-primary-700">{item.name}</h3>

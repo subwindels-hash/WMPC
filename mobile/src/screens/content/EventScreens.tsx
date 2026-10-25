@@ -1,7 +1,7 @@
+import { Image } from "expo-image";
 import React, { useMemo, useState } from "react";
 import {
   FlatList,
-  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -172,7 +172,7 @@ function EventCard({
           <Image
             source={{ uri: image }}
             style={{ width: "100%", height: "100%" }}
-            resizeMode="cover"
+            contentFit="cover"
           />
         ) : (
           <Ionicons
@@ -327,7 +327,7 @@ export function EventDetailScreen({ navigation, route }: DetailProps) {
               uri: (data.cover_image_url ?? data.banner_url) as string,
             }}
             style={styles.hero}
-            resizeMode="cover"
+            contentFit="cover"
           />
         ) : null}
         <View style={{ padding: spacing.lg, gap: spacing.lg }}>

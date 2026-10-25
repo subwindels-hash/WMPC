@@ -1,6 +1,6 @@
+import { Image } from "expo-image";
 import React from "react";
 import {
-  Image,
   Pressable,
   StyleSheet,
   Text,
@@ -93,7 +93,7 @@ function GiftCardBrandTile({
             <Image
               source={{ uri: brand.logo_url }}
               style={styles.brandLogo}
-              resizeMode="contain"
+              contentFit="contain"
             />
           ) : (
             <View

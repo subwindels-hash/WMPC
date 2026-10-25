@@ -3,6 +3,12 @@ import type { RequestContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
+import { CACHE_NAMESPACE, cacheInvalidatePrefix, remember } from './cache.service.js';
+
+// Shared (Redis/memory) L2 for the expensive candidate-pool build. Same TTL
+// as the process-local shuffle cache so display prices stay approximately
+// fresh; checkout/payment never read cached display data.
+const FEED_POOL_TTL_SECONDS = 30;
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -237,43 +243,58 @@ export async function getStorefrontFeed(opts: {
     return { items: reshuffled, shuffled: true };
   }
 
-  let products = await prisma.product.findMany({
-    where: { status: 'ACTIVE', ...(opts.categoryId ? { category_id: opts.categoryId } : {}) },
-    include: {
-      category: { select: { id: true, name: true, slug: true } },
-      vendor: { select: { id: true, vendor_profile: { select: { business_name: true } } } },
-    },
-    take: 200, // candidate pool
-    orderBy: { created_at: 'desc' },
-  });
+  // The expensive part — 200-row candidate fetch, geo filtering and live
+  // price enrichment — is cached in the shared L2 (Redis when available) so
+  // every API instance and every client avoids re-running it inside the TTL.
+  // The weighted re-shuffle below still runs per request, preserving the
+  // "fresh order on every reload" behavior.
+  const sharedKey = `${CACHE_NAMESPACE}:storefront:feed:${key}`;
+  const products = await remember(
+    sharedKey,
+    FEED_POOL_TTL_SECONDS,
+    async () => {
+      let rows = await prisma.product.findMany({
+        where: { status: 'ACTIVE', ...(opts.categoryId ? { category_id: opts.categoryId } : {}) },
+        include: {
+          category: { select: { id: true, name: true, slug: true } },
+          vendor: { select: { id: true, vendor_profile: { select: { business_name: true } } } },
+        },
+        take: 200, // candidate pool
+        orderBy: { created_at: 'desc' },
+      });
 
-  // Session 10 — geo-filter the candidate pool before shuffle.
-  if (opts.customerLocation && opts.customerLocation.countryId != null && products.length > 0) {
-    try {
-      const { filterByLocation } = await import('./location.service.js');
-      const visibleIds = new Set(await filterByLocation(products.map((p) => p.id), opts.customerLocation));
-      products = products.filter((p) => visibleIds.has(p.id));
-    } catch { /* geo-filter is best-effort; never break the feed */ }
-  }
+      // Session 10 — geo-filter the candidate pool before shuffle.
+      if (opts.customerLocation && opts.customerLocation.countryId != null && rows.length > 0) {
+        try {
+          const { filterByLocation } = await import('./location.service.js');
+          const visibleIds = new Set(await filterByLocation(rows.map((p) => p.id), opts.customerLocation));
+          rows = rows.filter((p) => visibleIds.has(p.id));
+        } catch { /* geo-filter is best-effort; never break the feed */ }
+      }
+
+      if (rows.length === 0) return [];
+
+      // Session 6 Deep Batch 2 — live flash-sale pricing on the feed. Additive
+      // fields only: `flash_sale` (price/ends_at/stock_remaining) + `display_price`
+      // (what checkout will actually charge — the same effective price the order
+      // engine computes). Base `price` is preserved untouched for existing UIs.
+      rows = await enrichWithFlashSales(rows as unknown as Array<Record<string, unknown>>) as unknown as typeof rows;
+
+      // Session 11 — region-based pricing display on the feed. Additive
+      // `region_price` field (effective region price at the customer location, or
+      // null when none applies) so storefront cards can show location pricing.
+      if (opts.customerLocation && opts.customerLocation.countryId != null) {
+        const { enrichWithRegionPricing } = await import('./location.service.js');
+        rows = await enrichWithRegionPricing(rows as unknown as Array<{ id: number; price: unknown }>, opts.customerLocation) as unknown as typeof rows;
+      }
+      return rows as unknown as Array<Record<string, unknown>>;
+    },
+  ) as unknown as Array<WeightableProduct & Record<string, unknown>>;
 
   if (products.length === 0) return { items: [], shuffled: false };
 
-  // Session 6 Deep Batch 2 — live flash-sale pricing on the feed. Additive
-  // fields only: `flash_sale` (price/ends_at/stock_remaining) + `display_price`
-  // (what checkout will actually charge — the same effective price the order
-  // engine computes). Base `price` is preserved untouched for existing UIs.
-  products = await enrichWithFlashSales(products as unknown as Array<Record<string, unknown>>) as unknown as typeof products;
-
-  // Session 11 — region-based pricing display on the feed. Additive
-  // `region_price` field (effective region price at the customer location, or
-  // null when none applies) so storefront cards can show location pricing.
-  if (opts.customerLocation && opts.customerLocation.countryId != null) {
-    const { enrichWithRegionPricing } = await import('./location.service.js');
-    products = await enrichWithRegionPricing(products as unknown as Array<{ id: number; price: unknown }>, opts.customerLocation) as unknown as typeof products;
-  }
-
   // Seasonal templates weight matching inventory to the top of the feed.
-  const pool = products as unknown as (WeightableProduct & Record<string, unknown>)[];
+  const pool = products;
   const byId = new Map<number, WeightableProduct & Record<string, unknown>>();
   for (const p of pool) byId.set((p as { id: number }).id, p);
 
@@ -299,6 +320,9 @@ export async function getStorefrontFeed(opts: {
  */
 export function invalidateShuffleCache(): void {
   shuffleCache.clear();
+  // Best-effort sweep of the shared L2 feed entries. Fire-and-forget: the
+  // 30s TTL bounds staleness even if Redis is momentarily unavailable.
+  void cacheInvalidatePrefix(`${CACHE_NAMESPACE}:storefront:feed:`).catch(() => undefined);
 }
 
 // ---- Deep Batch 2 (Session 6): flash-sale display enrichment ----

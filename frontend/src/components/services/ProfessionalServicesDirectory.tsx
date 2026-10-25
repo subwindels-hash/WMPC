@@ -7,6 +7,7 @@ import Loading from '@/components/ui/Loading';
 import type { Product } from '@/types/product.types';
 import { SERVICE_CATEGORIES, serviceCategoryForTags } from '@/lib/serviceCategories';
 import { formatNaira } from '@/lib/constants';
+import SmartImage from '@/components/ui/SmartImage';
 
 function productImage(product: Product) {
   return product.images?.images?.[0];
@@ -87,7 +88,7 @@ export default function ProfessionalServicesDirectory() {
                   const image = productImage(service);
                   return (
                     <Link key={service.id} href={`/services/${service.id}`} className="group overflow-hidden rounded-xl border border-slate-200 transition hover:-translate-y-0.5 hover:border-primary-300 hover:shadow-md">
-                      {image ? <img src={image} alt="" loading="lazy" className="h-36 w-full bg-slate-100 object-cover" /> : <div className="flex h-24 items-center justify-center bg-slate-50 text-3xl" aria-hidden="true">{category.icon}</div>}
+                      {image ? <SmartImage src={image} alt="" wrapperClassName="relative block h-36 w-full overflow-hidden bg-slate-100" className="object-cover" loading="lazy" /> : <div className="flex h-24 items-center justify-center bg-slate-50 text-3xl" aria-hidden="true">{category.icon}</div>}
                       <div className="p-4">
                         <span className="text-[10px] font-bold uppercase tracking-wide text-primary-700">{category.label}</span>
                         <h4 className="mt-1 truncate text-base font-extrabold text-slate-900 group-hover:text-primary-700">{service.name}</h4>

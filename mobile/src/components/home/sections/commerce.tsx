@@ -1,6 +1,6 @@
+import { Image } from "expo-image";
 import React, { useMemo, useState } from "react";
 import {
-  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -304,7 +304,7 @@ export function CategoryShowcase({ onSearch }: { onSearch: (query: string) => vo
                 style={styles.showcaseTile}
               >
                 <View style={styles.showcaseImageWrap}>
-                  <Image source={tile.image} style={StyleSheet.absoluteFill} resizeMode="cover" />
+                  <Image source={tile.image} style={StyleSheet.absoluteFill} contentFit="cover" />
                 </View>
                 <Text style={styles.showcaseTileLabel} numberOfLines={1}>
                   {tile.title}

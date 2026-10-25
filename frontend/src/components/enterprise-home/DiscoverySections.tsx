@@ -10,6 +10,7 @@ import type { HomeCategory, HomeLiveStream } from '@/components/marketplace-home
 import { formatNaira } from '@/lib/constants';
 import type { EnterpriseStore } from './types';
 import type { Product } from '@/types/product.types';
+import SmartImage from '@/components/ui/SmartImage';
 
 function viewerCount(count: number) { return count >= 1000 ? `${(count / 1000).toFixed(count >= 10000 ? 0 : 1)}K` : String(count || 0); }
 
@@ -17,7 +18,7 @@ export function LiveStreamCard({ stream }: { stream: HomeLiveStream }) {
   return (
     <Link href={stream.id > 0 ? `/stream/${stream.id}` : '/live'} className="group relative min-w-[260px] snap-start overflow-hidden rounded-2xl bg-slate-900 text-white shadow-md transition hover:-translate-y-1 hover:shadow-xl">
       <div className="relative aspect-video overflow-hidden">
-        <img src={stream.thumbnail_url || 'https://images.unsplash.com/photo-1524178232363-1fb2b075b655?w=700'} alt="" loading="lazy" className="h-full w-full object-cover transition duration-300 group-hover:scale-105" />
+        <SmartImage src={stream.thumbnail_url || 'https://images.unsplash.com/photo-1524178232363-1fb2b075b655?w=700'} alt="" className="h-full w-full object-cover transition duration-300 group-hover:scale-105" loading="lazy" />
         <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-slate-950/30" />
         <span className="absolute left-2 top-2 flex items-center gap-1 rounded-md bg-rose-600 px-2 py-0.5 text-[9px] font-black">● LIVE</span>
         <span className="absolute right-2 top-2 rounded-md bg-black/60 px-2 py-0.5 text-[9px] font-bold backdrop-blur">👁 {viewerCount(stream.viewer_count)} watching</span>
@@ -109,7 +110,7 @@ function StoreCard({ store }: { store: EnterpriseStore }) {
   return (
     <div className="group min-w-[220px] snap-start overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
       <div className="flex h-16 items-center justify-center border-b border-[#9CA3AF] wmpc-metallic-silver">
-        <span className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl border-2 border-white bg-[#232F3E] text-sm font-black text-white shadow">{store.logo ? <img src={store.logo} alt="" className="h-full w-full object-cover" /> : store.initials}</span>
+        <span className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl border-2 border-white bg-[#232F3E] text-sm font-black text-white shadow">{store.logo ? <SmartImage src={store.logo} alt="" className="h-full w-full object-cover" /> : store.initials}</span>
       </div>
       <div className="p-3 text-center">
         <h3 className="truncate text-xs font-extrabold text-slate-900">{store.name}{store.verified && <span className="ml-1 text-emerald-600" title="Verified seller">✓</span>}</h3>
@@ -163,7 +164,7 @@ export function NearbyMarketplace({ stores, locationLabel, loading }: { stores: 
         <div className="flex snap-x gap-3 overflow-x-auto pb-1">
           {sorted.slice(0, 6).map(store => (
             <Link key={store.id} href={store.id > 0 ? `/stores/${store.id}` : '/store'} className="flex min-w-[240px] snap-start items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/50 p-3 transition hover:border-primary-300 hover:bg-[#E5E7EB]/50">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-slate-900 to-primary-800 text-[10px] font-black text-white">{store.logo ? <img src={store.logo} alt="" className="h-full w-full object-cover" /> : store.initials}</span>
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-slate-900 to-primary-800 text-[10px] font-black text-white">{store.logo ? <SmartImage src={store.logo} alt="" className="h-full w-full object-cover" /> : store.initials}</span>
               <span className="min-w-0 flex-1">
                 <strong className="block truncate text-[11px] text-slate-900">{store.name}{store.verified && <span className="ml-1 text-emerald-600">✓</span>}</strong>
                 <span className="block truncate text-[9px] text-slate-500">⭐ {store.rating.toFixed(1)} · {store.products} products</span>
@@ -196,7 +197,7 @@ export function VideoShopping({ streams, products, loading }: { streams: HomeLiv
           {videos.map((stream, index) => (
             <Link key={stream.id} href={stream.id > 0 ? `/stream/${stream.id}` : '/live'} className="group overflow-hidden rounded-xl border border-slate-200 transition hover:-translate-y-0.5 hover:shadow-lg">
               <div className="relative aspect-video overflow-hidden bg-slate-900">
-                <img src={stream.thumbnail_url!} alt="" loading="lazy" className="h-full w-full object-cover opacity-90 transition group-hover:scale-105 group-hover:opacity-100" />
+                <SmartImage src={stream.thumbnail_url!} alt="" className="h-full w-full object-cover opacity-90 transition group-hover:scale-105 group-hover:opacity-100" loading="lazy" />
                 <span className="absolute inset-0 flex items-center justify-center"><span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-slate-900 shadow-lg transition group-hover:scale-110"><MarketplaceIcon name="play" className="h-5 w-5" /></span></span>
               </div>
               <div className="p-3">

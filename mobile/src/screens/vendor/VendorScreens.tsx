@@ -1,7 +1,7 @@
+import { Image } from "expo-image";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   FlatList,
-  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -511,7 +511,7 @@ export function VendorProductsScreen({ navigation }: ProductsProps) {
                   <Image
                     source={{ uri: productImage(item) }}
                     style={{ width: "100%", height: "100%" }}
-                    resizeMode="contain"
+                    contentFit="contain"
                   />
                 ) : (
                   <Ionicons
@@ -910,7 +910,7 @@ export function VendorProductFormScreen({ navigation, route }: FormProps) {
                 <Image
                   source={{ uri: image.url }}
                   style={{ width: "100%", height: "100%" }}
-                  resizeMode="cover"
+                  contentFit="cover"
                 />
                 <Pressable
                   onPress={() =>

@@ -102,7 +102,10 @@ describe('ProductCategoriesShowcase — layout, styling, and structure', () => {
     expect(img).toHaveClass('object-cover', 'rounded-[17px]');
 
     fireEvent.error(img);
-    expect(img).toHaveAttribute('src', FALLBACK_CATEGORY_IMAGE);
+    // next/image rewrites the src through the optimizer endpoint; assert on
+    // the encoded fallback path rather than a literal src attribute.
+    const fallbackSrc = img.getAttribute('src') ?? '';
+    expect(decodeURIComponent(fallbackSrc)).toContain(FALLBACK_CATEGORY_IMAGE);
   });
 });
 

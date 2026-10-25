@@ -15,6 +15,7 @@ import { formatNaira } from '@/lib/constants';
 import api from '@/lib/api';
 import type { Product } from '@/types/product.types';
 import { vendorLayout, type VendorKind } from '@/lib/vendorTypes';
+import SmartImage from '@/components/ui/SmartImage';
 
 interface MenuCategory {
   id: number;
@@ -91,7 +92,7 @@ function Store() {
   return (
     <div className="space-y-6">
       <header className={styles.supplier}>
-        <div className="flex items-center gap-4"><div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg border border-neutral-200 bg-neutral-50 text-xl font-bold">{contact?.logo ? <img src={contact.logo} alt="" className="h-full w-full object-contain" /> : vendorName.slice(0, 2).toUpperCase()}</div><div><p className="text-[10px] font-bold uppercase tracking-widest text-orange-800">{layout.label} · WMPC storefront</p><h1 className={`${styles.title} mt-1`}>{vendorName}</h1><p className="mt-1 text-sm text-neutral-600">{layout.tagline}</p>{isService && contact?.whatAreYouSelling && <p className="mt-1 text-sm font-semibold text-neutral-800">Services: {contact.whatAreYouSelling}</p>}<div className="mt-2"><SupplierVerificationBadge verified={contact?.isVerified} /></div><LocationIndicator vendorName={vendorName} /></div></div>
+        <div className="flex items-center gap-4"><div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg border border-neutral-200 bg-neutral-50 text-xl font-bold">{contact?.logo ? <SmartImage src={contact.logo} alt="" className="h-full w-full object-contain" /> : vendorName.slice(0, 2).toUpperCase()}</div><div><p className="text-[10px] font-bold uppercase tracking-widest text-orange-800">{layout.label} · WMPC storefront</p><h1 className={`${styles.title} mt-1`}>{vendorName}</h1><p className="mt-1 text-sm text-neutral-600">{layout.tagline}</p>{isService && contact?.whatAreYouSelling && <p className="mt-1 text-sm font-semibold text-neutral-800">Services: {contact.whatAreYouSelling}</p>}<div className="mt-2"><SupplierVerificationBadge verified={contact?.isVerified} /></div><LocationIndicator vendorName={vendorName} /></div></div>
         <div className="flex flex-wrap items-center gap-2"><CurrencySwitcher />{contact?.phone && <a className={styles.secondary} href={`tel:${contact.phone.replace(/[^+0-9]/g, '')}`}>Call supplier</a>}{contact?.chatEnabled === false ? <p className="text-xs text-neutral-600">Supplier chat is unavailable.</p> : <Link href={`/messages?recipientId=${vendorId}`} className={styles.button}>{isService ? layout.primaryAction : 'Contact supplier'}</Link>}</div>
       </header>
       {products.length > 0 && <div className="flex flex-wrap gap-2">{[...new Map(products.filter(product => product.category).map(product => [product.category!.id, product.category!])).values()].map(category => <Link key={category.id} href={`/stores/${vendorId}?categoryId=${category.id}`} className={styles.secondary}>{category.name}</Link>)}</div>}
@@ -122,8 +123,7 @@ function Store() {
                       <div key={dish.product.id} className="flex gap-3">
                         <div className="h-16 w-16 rounded-lg bg-gray-100 overflow-hidden flex-shrink-0">
                           {img ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img src={img} alt={dish.product.name} className="w-full h-full object-cover" />
+                            <SmartImage src={img} alt={dish.product.name} className="w-full h-full object-cover" />
                           ) : (
                             <div className="w-full h-full flex items-center justify-center text-2xl">🍲</div>
                           )}

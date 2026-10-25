@@ -19,6 +19,7 @@ import { hydrateLocation } from "../store/locationSlice";
 import { hydratePrefs } from "../store/prefsSlice";
 import { loadPlatformFeatures } from "../store/featuresSlice";
 import { setSessionExpiredHandler } from "../api/client";
+import { markStartupStage } from "../observability/metrics";
 
 import { HomeScreen } from "../screens/home/HomeScreen";
 import { CategoriesScreen } from "../screens/catalog/CategoriesScreen";
@@ -539,6 +540,7 @@ export function RootNavigator() {
   }, []);
 
   useEffect(() => {
+    markStartupStage("bootstrap:dispatch");
     setSessionExpiredHandler(() => dispatch(sessionExpired()));
     void dispatch(bootstrapAuth());
     void dispatch(hydrateCart());
@@ -547,6 +549,12 @@ export function RootNavigator() {
     void dispatch(loadPlatformFeatures());
     return () => setSessionExpiredHandler(null);
   }, [dispatch]);
+
+  // Cold-start completion marker for the on-device metrics buffer.
+  const hydrationGateOpen = !(authLoading && !hydratedCart && !startupFallbackReached);
+  useEffect(() => {
+    if (hydrationGateOpen) markStartupStage("bootstrap:ready");
+  }, [hydrationGateOpen]);
 
   // Fast bootstrap wins immediately. The 800 ms maximum only bounds the
   // splash; hydration continues and role-aware guards still apply afterward.

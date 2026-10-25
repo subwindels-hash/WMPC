@@ -1,6 +1,6 @@
+import { ImageBackground } from "expo-image";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  ImageBackground,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -155,7 +155,7 @@ export function HeroCarousel({
                   source={{ uri: slide.image }}
                   style={StyleSheet.absoluteFill}
                   imageStyle={{ borderRadius: radius.xl }}
-                  resizeMode="cover"
+                  contentFit="cover"
                 >
                   <View style={[StyleSheet.absoluteFill, styles.overlay]} />
                 </ImageBackground>

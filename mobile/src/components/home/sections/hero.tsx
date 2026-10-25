@@ -1,7 +1,6 @@
+import { Image, ImageBackground } from "expo-image";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Image,
-  ImageBackground,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -270,7 +269,7 @@ export function MarketplaceHeroSlider({
               <ImageBackground
                 source={slide.source}
                 style={StyleSheet.absoluteFill}
-                resizeMode="cover"
+                contentFit="cover"
               />
               <LinearGradient
                 colors={[
@@ -412,7 +411,7 @@ export function SponsoredAdBanners({
                 { flexBasis: 0, flexGrow: 1, flexShrink: 1, minHeight: 118 },
           ]}
         >
-          <Image source={ad.image} style={StyleSheet.absoluteFill} resizeMode="cover" />
+          <Image source={ad.image} style={StyleSheet.absoluteFill} contentFit="cover" />
           <LinearGradient
             colors={[...ad.gradient]}
             start={{ x: 0, y: 0 }}

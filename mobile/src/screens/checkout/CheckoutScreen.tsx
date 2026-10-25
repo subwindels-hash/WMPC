@@ -174,6 +174,9 @@ export function CheckoutScreen({ navigation }: Props) {
   const [walletBalance, setWalletBalance] = useState<number | null>(null);
   const [saveAddress, setSaveAddress] = useState(true);
   const [placing, setPlacing] = useState(false);
+  // Synchronous re-entry latch: two taps in the same frame cannot create two
+  // orders before the loading state re-render disables the button.
+  const placingRef = useRef(false);
   const [progress, setProgress] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pendingOrder, setPendingOrder] = useState<{
@@ -254,6 +257,7 @@ export function CheckoutScreen({ navigation }: Props) {
   }
 
   async function placeOrder() {
+    if (placingRef.current) return;
     setError(null);
     const invalid = validateAddress();
     if (invalid) {
@@ -271,6 +275,7 @@ export function CheckoutScreen({ navigation }: Props) {
       setError("Enter the gift card code");
       return;
     }
+    placingRef.current = true;
     setPlacing(true);
     try {
       if (saveAddress) await saveCheckoutAddress(address);
@@ -302,6 +307,7 @@ export function CheckoutScreen({ navigation }: Props) {
     } catch (err) {
       setError(apiErrorMessage(err, "Checkout could not be completed"));
     } finally {
+      placingRef.current = false;
       setPlacing(false);
       setProgress(null);
     }

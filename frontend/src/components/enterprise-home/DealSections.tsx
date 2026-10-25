@@ -5,6 +5,7 @@ import Link from 'next/link';
 import type { Product } from '@/types/product.types';
 import { formatNaira } from '@/lib/constants';
 import { EnterpriseProductCard, ProductSkeletons, productImage, productPrice } from './ProductRails';
+import SmartImage from '@/components/ui/SmartImage';
 
 export function dealEndsAt(products: Product[]): string | null {
   const ends = products
@@ -83,7 +84,7 @@ function DealCard({ product }: { product: Product }) {
   return (
     <Link href={product.id > 0 ? `/products/${product.id}` : '/products'} className="group flex gap-3 rounded-xl border border-slate-200 bg-white p-3 transition hover:-translate-y-0.5 hover:border-rose-300 hover:shadow-lg">
       <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-lg bg-slate-50">
-        {productImage(product) ? <img src={productImage(product)} alt="" loading="lazy" className="h-full w-full object-contain p-2 transition group-hover:scale-105" /> : <span className="flex h-full items-center justify-center text-3xl">🛍️</span>}
+        {productImage(product) ? <SmartImage src={productImage(product)!} alt="" className="h-full w-full object-contain p-2 transition group-hover:scale-105" loading="lazy" /> : <span className="flex h-full items-center justify-center text-3xl">🛍️</span>}
         {save > 0 && <span className="absolute left-1 top-1 rounded bg-rose-600 px-1.5 py-0.5 text-[8px] font-black text-white">SAVE {save}%</span>}
       </div>
       <div className="min-w-0 flex-1">

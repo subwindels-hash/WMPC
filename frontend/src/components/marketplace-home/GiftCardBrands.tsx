@@ -64,6 +64,8 @@ function GiftCardBrandTile({ brand }: { brand: HomeGiftCardBrand }) {
     >
       <div className="flex h-11 items-center">
         {brand.logo_url ? (
+          // Intrinsic max-height logo inside a fixed h-11 flex row.
+          // eslint-disable-next-line @next/next/no-img-element -- intrinsic brand logo sizing
           <img src={brand.logo_url} alt="" className="max-h-11 max-w-full object-contain" loading="lazy" />
         ) : (
           <span

@@ -1,7 +1,7 @@
+import { Image } from "expo-image";
 import React, { useState } from "react";
 import {
   ActivityIndicator,
-  Image,
   Pressable,
   StyleSheet,
   Text,
@@ -461,7 +461,7 @@ function VendorFollowCard({
       >
         <View style={styles.vendorAvatar}>
           {vendor.logo ? (
-            <Image source={{ uri: vendor.logo }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+            <Image source={{ uri: vendor.logo }} style={StyleSheet.absoluteFill} contentFit="cover" />
           ) : (
             <Text style={styles.vendorInitials}>{vendor.initials}</Text>
           )}

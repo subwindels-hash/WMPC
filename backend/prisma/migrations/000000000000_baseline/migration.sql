@@ -11926,6 +11926,12 @@ CREATE INDEX "products_created_at_idx" ON "products" ("created_at");
 
 CREATE INDEX "products_tenant_id_idx" ON "products" ("tenant_id");
 
+CREATE INDEX "products_status_category_id_idx" ON "products" ("status", "category_id");
+
+CREATE INDEX "products_status_vendor_id_idx" ON "products" ("status", "vendor_id");
+
+CREATE INDEX "products_status_product_type_idx" ON "products" ("status", "product_type");
+
 CREATE UNIQUE INDEX "product_visual_index_product_id_key" ON "product_visual_index" ("product_id");
 
 CREATE INDEX "product_visual_index_hash_idx" ON "product_visual_index" ("hash");

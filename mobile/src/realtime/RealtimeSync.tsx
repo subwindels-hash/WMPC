@@ -9,6 +9,7 @@ import { store, useAppSelector } from "../store";
 import { refreshProfile } from "../store/authSlice";
 import { loadPlatformFeatures } from "../store/featuresSlice";
 import { compareCursors, publishRealtime, RealtimeEvent } from "./events";
+import { setRealtimeConnected } from "./connection";
 
 const CURSOR_KEY = "wmpc:realtime:cursor:v1";
 
@@ -99,8 +100,12 @@ export function RealtimeSync() {
 
     const onEvent = (event: RealtimeEvent) => { void deliver(event); };
     const onConnect = () => {
+      setRealtimeConnected(true);
       refreshPolicyData();
       void replay();
+    };
+    const onDisconnect = () => {
+      setRealtimeConnected(false);
     };
     const onAppState = (state: AppStateStatus) => {
       if (state === "active") {
@@ -110,9 +115,17 @@ export function RealtimeSync() {
     };
 
     socket.on("connect", onConnect);
+    socket.on("disconnect", onDisconnect);
     socket.on("realtime:event", onEvent);
     const appStateSubscription = AppState.addEventListener("change", onAppState);
-    const polling = authenticated ? setInterval(() => { void replay(); }, 20_000) : undefined;
+    // Reconciliation safety net only: while the socket is connected, pushes
+    // plus replay-on-reconnect cover every event, so the timer must not spend
+    // radio traffic on a redundant /realtime/events request every 20 seconds.
+    const polling = authenticated
+      ? setInterval(() => {
+          if (!socket.connected) void replay();
+        }, 20_000)
+      : undefined;
     if (socket.connected) onConnect();
 
     return () => {
@@ -120,8 +133,10 @@ export function RealtimeSync() {
       if (polling) clearInterval(polling);
       appStateSubscription.remove();
       socket.off("connect", onConnect);
+      socket.off("disconnect", onDisconnect);
       socket.off("realtime:event", onEvent);
       socket.disconnect();
+      setRealtimeConnected(false);
     };
   }, [authenticated, userId, refreshPolicyData]);
 

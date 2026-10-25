@@ -6,6 +6,7 @@ import api from '@/lib/api';
 import toast from 'react-hot-toast';
 import { Product } from '@/types/product.types';
 import { formatNaira } from '@/lib/constants';
+import SmartImage from '@/components/ui/SmartImage';
 
 /**
  * Session 5 — Advanced AI recommendations (Steps 41–45).
@@ -20,8 +21,7 @@ function MiniCard({ product, onFeedback, source }: { product: Product; onFeedbac
       <Link href={`/products/${product.id}`} className="block">
         <div className="aspect-square bg-gray-100">
           {image ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={image} alt={product.name} className="w-full h-full object-cover" />
+            <SmartImage src={image} alt={product.name} className="w-full h-full object-cover" />
           ) : (
             <div className="w-full h-full flex items-center justify-center text-3xl">🛍️</div>
           )}

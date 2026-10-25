@@ -1,5 +1,6 @@
+import { Image } from "expo-image";
 import React, { useMemo, useState } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -277,7 +278,7 @@ export function OrderDetailScreen({ navigation, route }: Props) {
                   <Image
                     source={{ uri: productImage(item.product ?? undefined) }}
                     style={styles.itemImage}
-                    resizeMode="contain"
+                    contentFit="contain"
                   />
                 ) : (
                   <View style={[styles.itemImage, styles.itemFallback]}>

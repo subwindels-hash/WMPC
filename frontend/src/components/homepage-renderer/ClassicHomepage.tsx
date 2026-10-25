@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useSelector } from 'react-redux';
 import type { RootState } from '@/store';
 import api from '@/lib/api';
+import { cachedGet, PUBLIC_CACHE_TTL_MS } from '@/lib/publicDataCache';
 import type { Homepage, HomepageTemplate } from '@/types/store.types';
 import type { Product } from '@/types/product.types';
 import AnnouncementBar from '@/components/notifications/AnnouncementBar';
@@ -134,7 +135,7 @@ export default function ClassicHomepage({ homepage }: { homepage: Homepage | nul
       setLoading(true);
       const results = await Promise.allSettled([
         api.get('/storefront/feed', { params: { limit: 24, template } }),
-        api.get('/products/categories'),
+        cachedGet('/products/categories', undefined, PUBLIC_CACHE_TTL_MS.categories),
       ]);
       if (cancelled) return;
       const feed = results[0].status === 'fulfilled' ? results[0].value?.data?.data : undefined;

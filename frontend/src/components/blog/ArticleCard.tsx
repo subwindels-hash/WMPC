@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { BlogPostCard } from '@/lib/blog/types';
+import SmartImage from '@/components/ui/SmartImage';
 
 /**
  * Article card used by the Blog listing and the "related articles" rail.
@@ -70,12 +71,12 @@ export default function ArticleCard({ post, featured = false }: { post: BlogPost
     >
       <div className={`relative shrink-0 bg-slate-100 ${featured ? 'aspect-[16/10] sm:aspect-auto sm:w-1/2' : 'aspect-[16/9]'}`}>
         {post.cover_image_url ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <SmartImage
             src={post.cover_image_url}
             alt=""
+            bare
+            sizes="(max-width: 640px) 100vw, 480px"
             loading={featured ? 'eager' : 'lazy'}
-            decoding="async"
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
           />
         ) : (
@@ -108,8 +109,7 @@ export default function ArticleCard({ post, featured = false }: { post: BlogPost
         <div className="mt-auto pt-4">
           <div className="flex items-center gap-2.5">
             {post.author?.avatar_url ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={post.author.avatar_url} alt="" className="h-8 w-8 rounded-full object-cover" loading="lazy" />
+              <SmartImage src={post.author.avatar_url} alt="" wrapperClassName="relative block h-8 w-8 overflow-hidden rounded-full" className="object-cover" loading="lazy" />
             ) : (
               <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-100 text-[11px] font-black text-primary-800">
                 {initials(authorLabel(post)) || 'WM'}

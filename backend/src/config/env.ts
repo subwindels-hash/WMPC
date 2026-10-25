@@ -24,7 +24,18 @@ export const envSchema = z.object({
   WORKER_HEALTH_PORT: z.coerce.number().int().min(1).max(65535).default(5001),
   FRONTEND_URL: z.string().url().default('http://localhost:3000'),
   DATABASE_URL: z.string().min(1),
+  // Shared pg pool tuning. Every PrismaClient in the process resolves to ONE
+  // pool per connection string (see prismaAdapter.ts), so these caps bound the
+  // whole process instead of being multiplied by the number of clients.
+  DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
+  DATABASE_POOL_IDLE_TIMEOUT_MS: z.coerce.number().int().min(1000).max(600_000).default(30_000),
+  DATABASE_POOL_CONNECTION_TIMEOUT_MS: z.coerce.number().int().min(500).max(60_000).default(5_000),
   REDIS_URL: z.string().optional(),
+  // Application cache: 'redis' uses the existing Redis when reachable with an
+  // automatic in-process LRU fallback, 'memory' forces the LRU only.
+  CACHE_DRIVER: z.enum(['redis', 'memory']).default('redis'),
+  CACHE_DEFAULT_TTL_SECONDS: z.coerce.number().int().min(1).max(86_400).default(300),
+  CACHE_MEMORY_MAX_ENTRIES: z.coerce.number().int().min(50).max(100_000).default(5_000),
   // Optional bearer token protecting the Prometheus scrape endpoint.
   OBSERVABILITY_METRICS_TOKEN: z.string().min(24).optional(),
   // Session 32 — financial event bus: 'true' = dispatch via BullMQ worker, 'false' = inline dispatch (dev/test default)

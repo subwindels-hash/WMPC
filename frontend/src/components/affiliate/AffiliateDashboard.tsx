@@ -8,6 +8,7 @@ import Button from '@/components/ui/Button';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
 import { formatNaira, formatDate } from '@/lib/constants';
+import SmartImage from '@/components/ui/SmartImage';
 
 export default function AffiliateDashboard() {
   const dispatch = useDispatch();
@@ -93,7 +94,7 @@ export default function AffiliateDashboard() {
             const image = Array.isArray(product.images) ? product.images[0] : null;
             const imageUrl = typeof image === 'string' ? image : image?.url;
             return <article key={product.id} className="flex gap-3 rounded-lg border p-3">
-              {imageUrl ? <img src={imageUrl} alt="" className="h-20 w-20 shrink-0 rounded-md object-cover" /> : <div className="grid h-20 w-20 shrink-0 place-items-center rounded-md bg-gray-100 text-2xl">📦</div>}
+              {imageUrl ? <SmartImage src={imageUrl} alt="" wrapperClassName="relative block h-20 w-20 shrink-0 overflow-hidden rounded-md" className="object-cover" /> : <div className="grid h-20 w-20 shrink-0 place-items-center rounded-md bg-gray-100 text-2xl">📦</div>}
               <div className="min-w-0 flex-1">
                 <h4 className="truncate text-sm font-bold text-gray-900">{product.name}</h4>
                 <p className="text-xs text-gray-500">{product.vendor?.vendor_profile?.business_name || 'WMPC vendor'} · {productMoney(Number(product.price), product.currency || 'NGN')}</p>

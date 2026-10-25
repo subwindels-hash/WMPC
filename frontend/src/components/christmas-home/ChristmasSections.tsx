@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import SmartImage from '@/components/ui/SmartImage';
 import { useDispatch } from 'react-redux';
 import { addToCart } from '@/store/cartSlice';
 import { formatNaira } from '@/lib/constants';
@@ -56,10 +57,11 @@ export function ChristmasLiveNow({ streams, products, loading }: { streams: Home
               className="group relative min-w-[264px] max-w-[264px] shrink-0 snap-start overflow-hidden rounded-2xl bg-black/30 ring-1 ring-white/10 transition hover:-translate-y-1 hover:ring-amber-300/50"
             >
               <div className="relative aspect-video overflow-hidden">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <SmartImage
                   src={stream.thumbnail_url || '/images/christmas-hero-tree.jpg'}
                   alt=""
+                  bare
+                  sizes="(max-width: 640px) 80vw, 264px"
                   loading="lazy"
                   onError={event => { (event.currentTarget as HTMLImageElement).src = '/images/christmas-hero-tree.jpg'; }}
                   className="h-full w-full object-cover transition duration-500 group-hover:scale-105"

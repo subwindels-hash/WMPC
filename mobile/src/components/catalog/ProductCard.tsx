@@ -1,5 +1,6 @@
+import { Image } from "expo-image";
 import React, { memo, useState } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import type { Product } from "../../types";
 import {
@@ -119,7 +120,7 @@ function ProductCardInner({
             <Image
               source={{ uri: image }}
               style={styles.image}
-              resizeMode="contain"
+              contentFit="contain"
             />
           ) : (
             <View style={styles.placeholder}>

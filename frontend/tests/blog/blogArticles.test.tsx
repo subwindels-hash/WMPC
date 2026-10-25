@@ -61,7 +61,11 @@ describe('ArticleCard', () => {
   it('renders the cover image with an empty alt (decorative, title follows)', () => {
     const { container } = render(<ArticleCard post={post()} />);
     const img = container.querySelector('img');
-    expect(img).toHaveAttribute('src', '/images/blog/buyer-checklist.png');
+    // next/image rewrites src through the optimizer endpoint; assert on the
+    // encoded source path rather than a literal src attribute.
+    expect(decodeURIComponent(img?.getAttribute('src') ?? '')).toContain(
+      '/images/blog/buyer-checklist.png',
+    );
     expect(img).toHaveAttribute('alt', '');
   });
 

@@ -15,6 +15,7 @@ import type { HomeCategory, HomeLiveStream, HomeVendor } from '@/components/mark
 import { formatNaira } from '@/lib/constants';
 import type { EnterpriseService, EnterpriseStore } from './types';
 import { BrandLockup } from '@/components/brand/BrandLogo';
+import SmartImage from '@/components/ui/SmartImage';
 
 export function EnterpriseBrand({ compact = false }: { compact?: boolean }) {
   return (
@@ -215,7 +216,7 @@ export function GlobalSearch({ categories, streams, vendors, services, compact =
               <p className="px-3 pb-1 text-[9px] font-black uppercase tracking-widest text-slate-400">Products</p>
               {results.products.map(item => (
                 <button key={item.id} onClick={() => { setOpen(false); setQuery(''); }} className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-[#E5E7EB]">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-100 text-sm">{item.image ? <img src={item.image} alt="" className="h-full w-full object-cover" /> : '🛍️'}</span>
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-100 text-sm">{item.image ? <SmartImage src={item.image} alt="" className="h-full w-full object-cover" /> : '🛍️'}</span>
                   <span className="min-w-0 flex-1 truncate text-xs font-semibold text-slate-800">{item.name}</span>
                   <span className="text-[10px] font-bold text-primary-700">{formatNaira(Number(item.price))}</span>
                   <Link href={`/products/${item.id}`} className="text-[10px] font-bold text-primary-700 hover:underline">Open</Link>
@@ -309,7 +310,7 @@ export default function EnterpriseHeader({ data, onMenuOpen }: { data: { categor
           </button>
           <div className="relative" ref={accountRef}>
             <button onClick={() => setAccountOpen(value => !value)} aria-expanded={accountOpen} aria-haspopup="menu" className="flex items-center gap-2 rounded-lg p-1.5 hover:bg-slate-100">
-              <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-slate-900 text-xs font-bold text-white">{avatar ? <img src={avatar} alt="" className="h-full w-full object-cover" /> : name[0]}</span>
+              <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-slate-900 text-xs font-bold text-white">{avatar ? <SmartImage src={avatar} alt="" className="h-full w-full object-cover" /> : name[0]}</span>
               <span className="hidden text-left text-xs lg:block"><span className="block text-slate-500">Hi, {name}</span><strong>{isAuthenticated ? 'My Account' : 'Sign In'}</strong></span>
               <MarketplaceIcon name="chevronDown" className="hidden h-4 w-4 text-slate-400 lg:block" />
             </button>

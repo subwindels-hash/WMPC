@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import SmartImage from '@/components/ui/SmartImage';
 import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
 import { formatNaira } from '@/lib/constants';
 import type { EnterpriseCreator, EnterpriseService, EnterpriseStore } from '@/components/enterprise-home/types';
@@ -194,10 +195,11 @@ export function ChristmasCommunity({ posts, loading }: { posts: ChristmasCommuni
             <article key={post.id} className="overflow-hidden rounded-2xl bg-white/10 ring-1 ring-white/15 backdrop-blur transition hover:-translate-y-1 hover:bg-white/16">
               {post.image && (
                 <div className="relative aspect-[4/3]">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <SmartImage
                     src={post.image}
                     alt=""
+                    bare
+                    sizes="(max-width: 640px) 50vw, 280px"
                     loading="lazy"
                     onError={event => { (event.currentTarget as HTMLImageElement).src = '/images/christmas-hero-decor.jpg'; }}
                     className="h-full w-full object-cover"
