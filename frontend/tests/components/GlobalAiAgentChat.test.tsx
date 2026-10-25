@@ -42,6 +42,40 @@ describe('WMPC AI Agent silver surface styling and WCAG accessibility', () => {
     expect(await analyze(container)).toEqual([]);
   });
 
+  it('renders a single circular profile launcher on desktop with the shared portrait asset', () => {
+    renderWithStore(<GlobalAiAgentChat />);
+
+    // Exactly one floating widget on the page — no duplicate chat launchers.
+    const launchers = screen.getAllByRole('button', { name: 'Open WMPC AI Agent' });
+    expect(launchers).toHaveLength(1);
+    const launcher = launchers[0];
+
+    // Desktop-only circular presentation (lg:. below lg keeps the mobile pill).
+    for (const className of ['lg:h-16', 'lg:w-16', 'lg:rounded-full', 'lg:border-white', 'lg:border-[3px]', 'lg:shadow-']) {
+      if (className === 'lg:shadow-') {
+        expect(launcher.className).toMatch(/lg:shadow-\[/);
+        continue;
+      }
+      expect(launcher).toHaveClass(className);
+    }
+
+    // The mobile pill keeps its label; the label is hidden only from lg up.
+    const label = screen.getByText('Ask WMPC AI');
+    expect(label).toHaveClass('lg:hidden');
+
+    // Reuses the existing brand portrait inside the button.
+    const portrait = launcher.querySelector('img');
+    expect(portrait).toBeTruthy();
+    expect(portrait?.getAttribute('src')).toContain('wmpc-ai-agent');
+    expect(portrait).toHaveClass('lg:h-full', 'lg:w-full');
+
+    // Toggling is the same control, not a second launcher.
+    fireEvent.click(launcher);
+    expect(screen.getByRole('dialog', { name: 'WMPC AI Agent chat' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Close WMPC AI Agent' }));
+    expect(screen.queryByRole('dialog', { name: 'WMPC AI Agent chat' })).not.toBeInTheDocument();
+  });
+
   it('hides the launcher only while the cart is open and restores it on close', () => {
     const { unmount } = renderWithStore(<GlobalAiAgentChat />, true);
     expect(screen.queryByRole('button', { name: 'Open WMPC AI Agent' })).not.toBeInTheDocument();
