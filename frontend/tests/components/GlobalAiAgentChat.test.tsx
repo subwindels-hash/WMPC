@@ -42,6 +42,40 @@ describe('WMPC AI Agent silver surface styling and WCAG accessibility', () => {
     expect(await analyze(container)).toEqual([]);
   });
 
+  it('renders a single circular profile launcher on desktop with the shared portrait asset', () => {
+    renderWithStore(<GlobalAiAgentChat />);
+
+    // Exactly one floating widget on the page — no duplicate chat launchers.
+    const launchers = screen.getAllByRole('button', { name: 'Open WMPC AI Agent' });
+    expect(launchers).toHaveLength(1);
+    const launcher = launchers[0];
+
+    // Web-app circular presentation from the tablet breakpoint up (md:), so the
+    // button is reachable on the ~900px windows the design review used. Below md
+    // the phone layout is untouched and the bottom navigation owns the assistant.
+    expect(launcher).toHaveClass('hidden', 'md:flex');
+    for (const className of ['md:h-16', 'md:w-16', 'md:rounded-full', 'md:border-white', 'md:border-[3px]']) {
+      expect(launcher).toHaveClass(className);
+    }
+    expect(launcher.className).toMatch(/md:shadow-\[/);
+
+    // The label is kept for the phone pill and hidden once the circle takes over.
+    const label = screen.getByText('Ask WMPC AI');
+    expect(label).toHaveClass('md:hidden');
+
+    // Reuses the existing brand portrait inside the button.
+    const portrait = launcher.querySelector('img');
+    expect(portrait).toBeTruthy();
+    expect(portrait?.getAttribute('src')).toContain('wmpc-ai-agent');
+    expect(portrait).toHaveClass('md:h-full', 'md:w-full');
+
+    // Toggling is the same control, not a second launcher.
+    fireEvent.click(launcher);
+    expect(screen.getByRole('dialog', { name: 'WMPC AI Agent chat' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Close WMPC AI Agent' }));
+    expect(screen.queryByRole('dialog', { name: 'WMPC AI Agent chat' })).not.toBeInTheDocument();
+  });
+
   it('hides the launcher only while the cart is open and restores it on close', () => {
     const { unmount } = renderWithStore(<GlobalAiAgentChat />, true);
     expect(screen.queryByRole('button', { name: 'Open WMPC AI Agent' })).not.toBeInTheDocument();
