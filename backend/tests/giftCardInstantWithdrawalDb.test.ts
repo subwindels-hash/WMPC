@@ -671,6 +671,27 @@ describeDb('Instant gift-card redemption, wallet credit and automatic withdrawal
 
     const rows = await withTenantContext(TEST_SUPER_CONTEXT, (tx) => tx.walletWithdrawal.count({ where: { user_id: userId } }));
     expect(rows).toBe(0);
+
+    // A pause must also stop a withdrawal that is already QUEUED — otherwise a
+    // worker tick would defeat the operator's stop switch.
+    await resetPolicy();
+    const queued = await initiateWalletWithdrawal({
+      userId, bankAccountId: account.id, amountNgn: '2000.00', idempotencyKey: `ac09-d-${uniq()}`, gateway: 'PAYSTACK',
+    });
+    const attemptsBeforePause = transferAttempts;
+    await applyPolicy({ paused_globally: true, pause_reason: 'operator stop' });
+    const queuedRow = await withTenantContext(TEST_SUPER_CONTEXT, (tx) =>
+      tx.walletWithdrawal.findFirst({ where: { user_id: userId, status: 'PENDING' }, orderBy: { created_at: 'desc' } }),
+    );
+    if (queuedRow) {
+      const blocked = await dispatchWithdrawal({ withdrawalId: queuedRow.id, tenantId: 1, userId, source: 'WORKER' });
+      expect(blocked.outcome).toBe('SKIPPED');
+      expect(blocked.message).toContain('paused');
+    } else {
+      // The submission already completed inside the request: nothing queued.
+      expect(['PROCESSING', 'COMPLETED']).toContain(queued.status);
+    }
+    expect(transferAttempts).toBe(attemptsBeforePause);
     await resetPolicy();
   }, 60_000);
 

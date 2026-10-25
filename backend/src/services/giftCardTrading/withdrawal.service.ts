@@ -12,6 +12,7 @@ import { assertGiftCardTradingReleaseEnabled } from './releaseGate.js';
 import {
   assertInstantWithdrawalReleaseEnabled,
   computeWithdrawalFee,
+  gatewayBlockers,
   loadGiftCardPolicy,
   saveGiftCardPolicy,
   type GiftCardWithdrawalPolicy,
@@ -803,6 +804,18 @@ export async function dispatchWithdrawal(input: {
   }
   if (row.review_status === 'PENDING') {
     return { outcome: 'SKIPPED', row: withdrawalView(row), message: 'Withdrawal is awaiting a risk review' };
+  }
+
+  // A pause (global or per provider) must also stop QUEUED transfers, not just
+  // new requests. The worker and an explicit retry therefore re-check here.
+  const policy = await loadGiftCardPolicy();
+  const blockers = gatewayBlockers(policy, row.payout_provider as PayoutGatewayCode);
+  if (blockers.length) {
+    return {
+      outcome: 'SKIPPED',
+      row: withdrawalView(row),
+      message: `Submission paused: ${blockers.join(', ')}`,
+    };
   }
 
   await withTenantContext(context, (tx) =>

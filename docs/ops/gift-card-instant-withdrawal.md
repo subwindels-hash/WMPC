@@ -401,7 +401,7 @@ Acceptance index:
 | AC-06 | fee computed server-side, client fee rejected, revenue booked |
 | AC-07 | settlement hold keeps fresh proceeds non-withdrawable, released by the clock |
 | AC-08 | risk exception reserved + not paid, admin approve dispatches, reject releases |
-| AC-09 | global pause, per-provider pause, provider permission |
+| AC-09 | global pause, per-provider pause, provider permission — and a pause stops an already-queued transfer |
 | AC-10 | wallet money without a provider settlement cannot be paid out |
 | AC-11 | unknown outcome stays `PROCESSING`, never re-sent, worker confirms |
 | AC-12 | definitive failure releases the reservation, no ledger debit |
