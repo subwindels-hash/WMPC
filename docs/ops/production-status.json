@@ -4,7 +4,7 @@
   "releaseStatus": "NOT_PRODUCTION_CERTIFIED",
   "currentDirectivePhase": 2,
   "currentPhaseName": "Build and validate real staging infrastructure",
-  "lastVerifiedCommit": "16218a8",
+  "lastVerifiedCommit": "d3aaa38a",
   "hostedCi": {
     "runId": 36276839836,
     "url": "https://github.com/subwindels-hash/WMPC/actions/runs/36276839836",
