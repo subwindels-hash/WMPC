@@ -8,6 +8,7 @@ import DashboardLayout from '@/components/layout/DashboardLayout';
 import WalletBalance from '@/components/wallet/WalletBalance';
 import WalletFund from '@/components/wallet/WalletFund';
 import WalletTransactions from '@/components/wallet/WalletTransactions';
+import GiftCardWalletStatus from '@/components/wallet/GiftCardWalletStatus';
 import Card from '@/components/ui/Card';
 import toast from 'react-hot-toast';
 import { fetchWallet, fetchTransactions, verifyTopUp } from '@/store/walletSlice';
@@ -51,7 +52,10 @@ export default function WalletPage() {
               <WalletBalance />
               <WalletFund />
             </div>
-            <div className="lg:col-span-2">
+            <div className="lg:col-span-2 space-y-4">
+              {/* Session 39: withdrawal reality for gift-card proceeds — what is
+                  withdrawable now, what is reserved and what is still held. */}
+              <GiftCardWalletStatus />
               <Card title="Transaction History" subtitle="Double-entry ledger records">
                 <WalletTransactions />
               </Card>

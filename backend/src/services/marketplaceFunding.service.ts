@@ -45,6 +45,12 @@ export const FUNDING_BUCKETS = [
   'MARKETPLACE_SETTLEMENT',
   'VENDOR_PAYOUT_LIABILITY',
   'VENDOR_WALLET',
+  /**
+   * Session 39 — what WMPC owes the people holding a balance in a *customer*
+   * wallet (gift-card redemption proceeds). Deliberately NOT `VENDOR_WALLET`:
+   * vendor money and customer money must never be the same pot.
+   */
+  'CUSTOMER_WALLET_LIABILITY',
   'WMPC_REVENUE',
   'TAX_WITHHOLDING',
   'REFUND_RESERVE',
@@ -564,6 +570,127 @@ export async function bookLiabilityReduced(input: {
   });
 }
 
+// ------------------------------------------------------------------
+// Gift-card redemption → customer wallet → bank payout (Session 39)
+//
+// The money trail for a traded gift card, in the same double-entry ledger the
+// marketplace uses (no second ledger, no invented balance):
+//
+//   proceeds_settled         DR MARKETPLACE_SETTLEMENT    (provider holds our cash)
+//                            CR CUSTOMER_WALLET_LIABILITY (we owe the customer)
+//
+//   withdrawal_paid          DR CUSTOMER_WALLET_LIABILITY (liability discharged)
+//                            CR MARKETPLACE_SETTLEMENT    (cash left the pool)
+//                            CR WMPC_REVENUE              (withdrawal fee earned)
+//
+//   withdrawal_reversed      DR MARKETPLACE_SETTLEMENT
+//                            CR CUSTOMER_WALLET_LIABILITY (customer owed again)
+//
+// `MARKETPLACE_SETTLEMENT` is therefore the *payout funding pool*: it grows only
+// when a provider's settlement is confirmed and shrinks only when a customer's
+// transfer is confirmed by the provider. If it is empty, a gift-card payout is
+// blocked — the platform never pays a customer out of money it has not received.
+// ------------------------------------------------------------------
+
+/** Provider-confirmed redemption proceeds arrive in the settlement pool. */
+export async function bookGiftCardProceedsSettled(input: {
+  redemptionUid: string;
+  netNgn: number;
+  currency?: string;
+  providerConfirmed?: boolean;
+  tenantId?: number | null;
+}): Promise<BookResult> {
+  if (round2(input.netNgn) <= 0) {
+    return { booked: false, reason: 'nothing to book', movementKey: `giftcard_proceeds:${input.redemptionUid}`, balances: {} };
+  }
+  return bookFundingMovement({
+    movementKey: `giftcard_proceeds:${input.redemptionUid}`,
+    reference: input.redemptionUid,
+    tenantId: input.tenantId ?? null,
+    currency: input.currency ?? 'NGN',
+    providerConfirmed: input.providerConfirmed ?? true,
+    legs: [
+      { bucket: 'MARKETPLACE_SETTLEMENT', direction: 'DEBIT', amount: input.netNgn, description: `verified gift card settlement ${input.redemptionUid}` },
+      { bucket: 'CUSTOMER_WALLET_LIABILITY', direction: 'CREDIT', amount: input.netNgn, description: 'customer wallet credited with redemption proceeds' },
+    ],
+  });
+}
+
+/** A customer withdrawal the provider has confirmed: cash leaves the pool. */
+export async function bookGiftCardWithdrawalPaid(input: {
+  reference: string;
+  amountNgn: number;
+  feeNgn?: number;
+  payoutProvider: string;
+  currency?: string;
+  tenantId?: number | null;
+}): Promise<BookResult> {
+  const amount = round2(input.amountNgn);
+  const fee = round2(input.feeNgn ?? 0);
+  if (amount <= 0) {
+    return { booked: false, reason: 'nothing to book', movementKey: `giftcard_withdrawal_paid:${input.reference}`, balances: {} };
+  }
+  return bookFundingMovement({
+    movementKey: `giftcard_withdrawal_paid:${input.reference}`,
+    reference: input.reference,
+    tenantId: input.tenantId ?? null,
+    currency: input.currency ?? 'NGN',
+    providerConfirmed: true,
+    legs: [
+      { bucket: 'CUSTOMER_WALLET_LIABILITY', direction: 'DEBIT', amount: amount + fee, description: `customer wallet withdrawal via ${input.payoutProvider}` },
+      { bucket: 'MARKETPLACE_SETTLEMENT', direction: 'CREDIT', amount: amount, description: 'payout drawn from the configured funding source' },
+      { bucket: 'WMPC_REVENUE', direction: 'CREDIT', amount: fee, description: 'withdrawal service fee' },
+    ],
+  });
+}
+
+/** A provider reversal returns the money to the customer's liability. */
+export async function bookGiftCardWithdrawalReversed(input: {
+  reference: string;
+  amountNgn: number;
+  feeNgn?: number;
+  reason?: string;
+  currency?: string;
+  tenantId?: number | null;
+}): Promise<BookResult> {
+  const amount = round2(input.amountNgn);
+  const fee = round2(input.feeNgn ?? 0);
+  if (amount <= 0) {
+    return { booked: false, reason: 'nothing to book', movementKey: `giftcard_withdrawal_reversed:${input.reference}`, balances: {} };
+  }
+  return bookFundingMovement({
+    movementKey: `giftcard_withdrawal_reversed:${input.reference}`,
+    reference: input.reference,
+    tenantId: input.tenantId ?? null,
+    currency: input.currency ?? 'NGN',
+    legs: [
+      { bucket: 'MARKETPLACE_SETTLEMENT', direction: 'DEBIT', amount: amount, description: input.reason ?? 'reversed payout returned to the pool' },
+      { bucket: 'WMPC_REVENUE', direction: 'DEBIT', amount: fee, description: 'withdrawal fee reversed' },
+      { bucket: 'CUSTOMER_WALLET_LIABILITY', direction: 'CREDIT', amount: amount + fee, description: 'customer owed again after reversal' },
+    ],
+  });
+}
+
+/**
+ * Is there provider-confirmed cash in the payout pool to fund this transfer?
+ * Returns the pool balance and whether it covers `amountNgn`. The pool only
+ * grows from confirmed settlements, so this is the guard that stops the
+ * platform paying a customer with money it has not received.
+ */
+export async function giftCardFundingPosition(input: { currency?: string; amountNgn?: number } = {}) {
+  const balances = await fundingBalances({ currency: input.currency });
+  const pool = round2(balances.buckets.MARKETPLACE_SETTLEMENT ?? 0);
+  const amount = round2(input.amountNgn ?? 0);
+  return {
+    currency: input.currency ?? 'NGN',
+    payoutPoolNgn: pool,
+    liabilityNgn: round2(balances.buckets.CUSTOMER_WALLET_LIABILITY ?? 0),
+    requestedNgn: amount,
+    sufficient: amount <= 0 ? true : pool >= amount,
+    fundingMode: balances.fundingMode,
+  };
+}
+
 /**
  * Manual finance adjustment between platform buckets. Used for revenue sweeps
  * (taking earned commission out of the payout pool) and reserve top-ups. It can
@@ -578,9 +705,9 @@ export async function bookPlatformAdjustment(input: {
   reason: string;
   tenantId?: number | null;
 }): Promise<BookResult> {
-  const forbidden: FundingBucket[] = ['VENDOR_PAYOUT_LIABILITY', 'VENDOR_WALLET'];
+  const forbidden: FundingBucket[] = ['VENDOR_PAYOUT_LIABILITY', 'VENDOR_WALLET', 'CUSTOMER_WALLET_LIABILITY'];
   if (forbidden.includes(input.from) || forbidden.includes(input.to)) {
-    throw createError(422, 'FUNDING_ADJUSTMENT_FORBIDDEN', 'Platform adjustments may not move vendor liability or wallet balances');
+    throw createError(422, 'FUNDING_ADJUSTMENT_FORBIDDEN', 'Platform adjustments may not move vendor liability, vendor wallet balances or customer wallet balances');
   }
   return bookFundingMovement({
     movementKey: `platform_adjustment:${input.reference}`,

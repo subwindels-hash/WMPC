@@ -26,6 +26,7 @@ router.get('/redemptions/:id', c.myRedemption);
 router.get('/payouts/banks', c.banks);
 router.get('/payouts/bank-accounts', c.myBankAccounts);
 router.post('/payouts/bank-accounts', giftCardRedemptionLimiter, c.addBankAccount);
+router.get('/payouts/withdrawability', c.myWithdrawability);
 router.get('/payouts/withdrawals', c.myWithdrawals);
 router.post('/payouts/withdrawals', giftCardRedemptionLimiter, c.initiateWithdrawal);
 router.post('/payouts/withdrawals/:id/verify', giftCardRedemptionLimiter, c.verifyWithdrawal);
@@ -48,6 +49,18 @@ admin.get('/reconciliation', c.adminReconciliation);
 admin.post('/reconciliation/run', requireRoles('SUPER_ADMIN'), c.adminReconciliation);
 admin.get('/payouts/withdrawals', c.adminWithdrawals);
 admin.post('/payouts/reconciliation/run', requireRoles('SUPER_ADMIN'), c.adminReconcileWithdrawals);
+
+// Session 39 — instant redemption & withdrawal operations. Reading the policy
+// and the queues is a finance-oversight action; changing money-movement rules
+// is restricted to SUPER_ADMIN and audited.
+admin.get('/withdrawal-policy', requireRoles('SUPER_ADMIN', 'ADMIN'), c.adminWithdrawalPolicy);
+admin.put('/withdrawal-policy', requireRoles('SUPER_ADMIN'), c.adminSaveWithdrawalPolicy);
+admin.post('/withdrawals/pause', requireRoles('SUPER_ADMIN'), c.adminWithdrawalPause);
+admin.get('/withdrawals/summary', requireRoles('SUPER_ADMIN', 'ADMIN'), c.adminWithdrawalSummary);
+admin.get('/withdrawals/queue', requireRoles('SUPER_ADMIN', 'ADMIN'), c.adminWithdrawalQueue);
+admin.post('/withdrawals/:id/review', requireRoles('SUPER_ADMIN', 'ADMIN'), c.adminReviewWithdrawal);
+admin.post('/withdrawals/:id/retry', requireRoles('SUPER_ADMIN'), c.adminRetryWithdrawal);
+admin.post('/withdrawals/process-now', requireRoles('SUPER_ADMIN'), c.adminProcessWithdrawals);
 router.use('/admin', admin);
 
 export { router as giftCardTradingRoutes };

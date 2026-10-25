@@ -332,7 +332,7 @@ export function startWorkers(): Promise<Worker[]> {
     // Imported lazily to avoid circular dependencies at module load. A failed
     // import rejects startup: a hosted worker must never report ready with a
     // silently missing processor.
-    const [notification, financial, aiWorkforce, subscription, event, escrow, fraud, sweeps, windels, auction, eventTicketCleanup, vendorPayout] = await Promise.all([
+    const [notification, financial, aiWorkforce, subscription, event, escrow, fraud, sweeps, windels, auction, eventTicketCleanup, vendorPayout, instantWithdrawal] = await Promise.all([
       import('../queue/notification.worker.js'),
       import('../queue/financialEvents.worker.js'),
       import('../queue/aiWorkforce.worker.js'),
@@ -353,6 +353,9 @@ export function startWorkers(): Promise<Worker[]> {
       // Session 38 — automatic vendor payout sweep (durable, PostgreSQL-backed
       // eligibility scan + idempotent provider submission + retry schedule).
       import('../jobs/vendorPayout.job.js'),
+      // Session 39 — instant gift-card wallet withdrawals: funding repair,
+      // in-flight provider confirmation, automatic queued submission.
+      import('../jobs/instantWithdrawal.job.js'),
     ]);
 
     registerWorker('notifications', notification.startNotificationWorker());
@@ -366,6 +369,7 @@ export function startWorkers(): Promise<Worker[]> {
     auction.startAuctionLifecycleWorker();
     eventTicketCleanup.startEventTicketCleanupWorker();
     vendorPayout.startVendorPayoutWorker();
+    instantWithdrawal.startInstantWithdrawalWorker();
     registerWorker('windelsEvents', windels.startWindelsEventsWorker());
     return [...workerRegistry.values()];
   })().catch((error) => {

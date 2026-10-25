@@ -7,6 +7,54 @@ Living progress record required by `CLAUDE.md` §6/§7. Update **Status** and
 >
 > The long session narrative below is historical and preserves decisions made before the current campaign.
 
+## Session 39 — Instant Gift Card Redemption, Wallet Credit & Withdrawal (2026-10-25)
+
+**Code status: implemented and verified on real PostgreSQL 17.10 in STAGING; live withdrawals remain disabled.**
+
+Completed the money path from a verified gift card to a confirmed bank payout on the
+existing stack — no second wallet, ledger, payment rail or settings store. New migration
+`20261025140000_gift_card_instant_withdrawal` adds review state, the per-request
+`policy_snapshot`, funding movement keys and three indices to `wallet_withdrawals`.
+
+- **Only provider-confirmed value is money.** A submitted card, image or PIN credits
+  nothing; the wallet is credited (and the funding ledger booked) only inside the
+  provider-confirmed `SETTLED` path, with reference *and* exact amount matching the
+  immutable quote. Duplicates are blocked by the unique active code fingerprint; card
+  secrets are encrypted, purged on terminal state and stripped from logs/audit/admin views.
+- **Withdrawable = balance − reserved − derived holds.** New `withdrawability.service.ts`
+  explains the authoritative wallet figure; holds come from settlement windows, risk
+  reviews and disputes and expire by clock (or by finance action), so a lost job cannot
+  release them and no second balance is created.
+- **Automatic, never per-transaction approval.** `initiateWalletWithdrawal` validates
+  policy/pause/limits/velocity/funding/benefit, reserves atomically (`FOR UPDATE`,
+  `frozen_balance`), then dispatches through the existing Paystack/Flutterwave adapter.
+  Manual review exists only for configured risk exceptions. New worker
+  `instantWithdrawal.job.ts` repairs funding bookings, polls `PROCESSING` transfers and
+  submits queued ones; unknown outcomes are queried, never re-sent.
+- **Funding.** New `CUSTOMER_WALLET_LIABILITY` bucket keeps customer money separate from
+  vendor money; `giftcard_proceeds` credits the payout pool only on confirmed settlement,
+  `giftcard_withdrawal_paid` debits it only on confirmed payout, `…_reversed` undoes it.
+  An empty pool blocks the transfer (`PENDING` + `FUNDING_UNAVAILABLE`) instead of paying
+  from invented funds.
+- **Super Admin.** One finance policy row (`gift_card_redemption_policy`): enablement,
+  brands/regions, payout providers, min/max/daily limits, fees and bearer, settlement
+  hold, risk thresholds and velocity, global and per-provider pause (reason required,
+  audited). Panel shows the funding pool, liability, review queue, queue states and the
+  audited review/retry/run-worker actions. Enabling instant withdrawals needs an explicit
+  staging confirmation **and** a deployment release gate
+  (`WMPC_INSTANT_WITHDRAWALS_ENABLED` + approval id), separate from the trading gate.
+- **Customer UX.** Wallet page + `/dashboard/gift-card-trading` show balance, reserved,
+  held, withdrawable now, fee preview, pending redemptions, destination, reference and an
+  honest status message that flags provider delay — `COMPLETED` is impossible without a
+  provider-confirmed response, and no arrival time is promised.
+- **Retired a second money path.** Legacy `POST /wallet/withdraw` (immediate debit,
+  `COMPLETED` with no transfer) now returns `410 LEGACY_WALLET_WITHDRAW_RETIRED` unless
+  explicitly re-enabled.
+- **Verification.** `giftCardInstantWithdrawalDb.test.ts` 17/17 (AC-01…AC-17) and
+  `giftCardInstantWithdrawalPolicy.test.ts` 8/8, full regression **22 files / 224 tests**,
+  `npm run typecheck` baseline only, frontend `tsc`/`eslint` clean. Runbook and go-live
+  checklist: `docs/ops/gift-card-instant-withdrawal.md`.
+
 ## Session 38c — Centralized Settlement Funding, Ledger & Finance Oversight (2026-10-25)
 
 **Code status: implemented and verified on real PostgreSQL 17.10 in STAGING; live automatic payouts remain disabled.**

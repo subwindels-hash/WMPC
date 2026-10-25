@@ -16826,6 +16826,20 @@ model WalletWithdrawal {
   reversal_ledger_id     Int?                   @unique @map("reversal_ledger_id")
   failure_reason         String?                @map("failure_reason")
   metadata               Json?                  @map("metadata")
+  /// NOT_REQUIRED | PENDING | APPROVED | REJECTED — manual review only ever
+  /// exists for a risk exception, never as a mandatory queue.
+  review_status          String                 @default("NOT_REQUIRED") @map("review_status")
+  review_reason          String?                @map("review_reason")
+  reviewed_by            Int?                   @map("reviewed_by")
+  reviewed_at            DateTime?              @map("reviewed_at")
+  risk_flags             Json?                  @map("risk_flags")
+  /// The exact policy version/limits/fees the request was authorised under.
+  policy_snapshot        Json?                  @map("policy_snapshot")
+  /// Idempotency key of the centralized settlement-funding booking that paid
+  /// this withdrawal (see marketplaceFunding.bookGiftCardWithdrawalPaid).
+  funding_movement_key   String?                @map("funding_movement_key")
+  funding_booked_at      DateTime?              @map("funding_booked_at")
+  funding_reversal_key   String?                @map("funding_reversal_key")
   initiated_at           DateTime               @default(now()) @map("initiated_at")
   completed_at           DateTime?              @map("completed_at")
   failed_at              DateTime?              @map("failed_at")
@@ -16840,6 +16854,9 @@ model WalletWithdrawal {
 
   @@index([user_id, created_at])
   @@index([status, created_at])
+  @@index([review_status, created_at])
+  @@index([status, provider_status])
+  @@index([funding_movement_key])
   @@index([tenant_id])
   @@map("wallet_withdrawals")
 }

@@ -435,7 +435,7 @@ paid, and the next sweep re-evaluates once the account is funded.
 
 ### The ledger is not a bank account
 
-`marketplace_funding_entries` is an append-only, double-entry ledger with **nine
+`marketplace_funding_entries` is an append-only, double-entry ledger with **ten
 ring-fenced buckets** across the **five required balances**:
 
 | Balance | Bucket(s) |
@@ -444,17 +444,24 @@ ring-fenced buckets** across the **five required balances**:
 | Vendor payout liabilities | `VENDOR_PAYOUT_LIABILITY` |
 | WMPC revenue | `WMPC_REVENUE` (+ `TAX_WITHHOLDING`, `PROVIDER_FEES`, `AFFILIATE_PAYABLE`) |
 | Vendor wallet balances | `VENDOR_WALLET` |
+| Customer wallet balances (Session 39) | `CUSTOMER_WALLET_LIABILITY` |
 | Refund / risk reserve | `REFUND_RESERVE` |
 | (custody) | `CUSTOMER_ESCROW` |
+
+`CUSTOMER_WALLET_LIABILITY` is what WMPC owes gift-card sellers whose proceeds
+sit in a customer wallet. It is deliberately a **different bucket** from
+`VENDOR_WALLET`: vendor money and customer money never share a pot. See
+`docs/ops/gift-card-instant-withdrawal.md` §3 for the four movements that use it.
 
 * Every movement must satisfy Σ DEBIT = Σ CREDIT; an unbalanced movement is
   refused with `500 FUNDING_UNBALANCED` rather than written.
 * `entry_key` is unique and `movement_key` groups the legs, so a replay is a
   no-op (`booked: false`). Bookings take a per-account advisory lock, so two
   workers cannot interleave `balance_after`.
-* Platform adjustments may never touch `VENDOR_PAYOUT_LIABILITY` or
-  `VENDOR_WALLET` (`422 FUNDING_ADJUSTMENT_FORBIDDEN`), and a mixed
-  asset↔claim pair does not balance, so one vendor's money can never pay another.
+* Platform adjustments may never touch `VENDOR_PAYOUT_LIABILITY`,
+  `VENDOR_WALLET` or `CUSTOMER_WALLET_LIABILITY` (`422
+  FUNDING_ADJUSTMENT_FORBIDDEN`), and a mixed asset↔claim pair does not balance,
+  so one vendor's money can never pay another.
 * `provider_confirmed_balance` / `provider_confirmed_at` / `provider_balance_source`
   are the **only** representation of what a provider says it holds. When they are
   null the UI renders "not connected" — never ₦0.00. `estimatedAvailable` is the

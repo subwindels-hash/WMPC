@@ -62,7 +62,59 @@ type Redemption = {
 
 type Bank = { code: string; name: string; country: string; currency: string };
 type BankAccount = { id: number; bank_name: string; masked_account_number: string; account_name: string; verification_status: string; is_default: boolean };
-type Withdrawal = { withdrawalId: string; reference: string; amountNgn: string; feeNgn: string; totalDebitNgn: string; status: string; failureReason: string | null; bankAccount?: { bankName: string; maskedAccountNumber: string; accountName: string } };
+type WithdrawalStatusDetail = { stage: string; message: string; delayed: boolean; awaitingReview: boolean };
+type Withdrawal = {
+  withdrawalId: string;
+  reference: string;
+  amountNgn: string;
+  feeNgn: string;
+  totalDebitNgn: string;
+  status: string;
+  providerStatus: string | null;
+  reviewStatus: string;
+  reviewReason: string | null;
+  failureReason: string | null;
+  initiatedAt: string;
+  completedAt: string | null;
+  statusDetail?: WithdrawalStatusDetail;
+  bankAccount?: { bankName: string; maskedAccountNumber: string; accountName: string };
+};
+/**
+ * Session 39 — the wallet's *real* withdrawable figure. `withdrawableNgn` is
+ * the only number the withdraw form trusts: it already excludes reserved funds
+ * and redemption holds (settlement window, risk review, dispute).
+ */
+type WithdrawalPolicyView = {
+  enabled: boolean;
+  paused: boolean;
+  pauseReason: string | null;
+  minWithdrawalNgn: string;
+  maxWithdrawalNgn: string | null;
+  dailyLimitNgn: string | null;
+  dailyCountLimit: number;
+  feeType: string;
+  feeFlatNgn: string;
+  feePercent: number;
+  feeMinNgn: string;
+  feeMaxNgn: string | null;
+  feeBearer: string;
+  settlementHoldMinutes: number;
+  payoutGateways: string[];
+  processingTargetSeconds: number;
+  providerConfirmationTargetSeconds: number;
+  policyVersion: number;
+};
+type Withdrawability = {
+  ledgerBalanceNgn: string;
+  reservedNgn: string;
+  holdsNgn: string;
+  withdrawableNgn: string;
+  walletFrozen: boolean;
+  currency: string;
+  holds: Array<{ redemptionUid: string; amountNgn: string; reason: string; releasesAt: string | null; explanation: string }>;
+  lastCreditedAt: string | null;
+  policy: WithdrawalPolicyView;
+};
 
 const money = (value?: string | number | null) => value == null ? '—' : formatNaira(Number(value));
 const errorMessage = (error: unknown) => {
@@ -86,6 +138,7 @@ function CustomerGiftCardTrading() {
   const [products, setProducts] = useState<Product[]>([]);
   const [redemptions, setRedemptions] = useState<Redemption[]>([]);
   const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([]);
+  const [withdrawability, setWithdrawability] = useState<Withdrawability | null>(null);
   const [banks, setBanks] = useState<Bank[]>([]);
   const [accounts, setAccounts] = useState<BankAccount[]>([]);
   const [productId, setProductId] = useState('');
@@ -114,6 +167,26 @@ function CustomerGiftCardTrading() {
 
   const selectedProduct = useMemo(() => products.find((p) => String(p.id) === productId), [products, productId]);
 
+  /**
+   * Preview only: the server recomputes the fee from the same policy and a
+   * client-supplied fee is rejected, so this can never become the source of
+   * truth for how much leaves the wallet.
+   */
+  const feePreview = useMemo(() => {
+    const policy = withdrawability?.policy;
+    const amount = Number(withdrawAmount);
+    if (!policy || !Number.isFinite(amount) || amount <= 0) return null;
+    let fee = 0;
+    if (policy.feeType === 'FLAT') fee = Number(policy.feeFlatNgn);
+    else if (policy.feeType === 'PERCENT') fee = (amount * policy.feePercent) / 100;
+    if (policy.feeType !== 'NONE') {
+      fee = Math.max(fee, Number(policy.feeMinNgn));
+      if (policy.feeMaxNgn) fee = Math.min(fee, Number(policy.feeMaxNgn));
+    }
+    const total = policy.feeBearer === 'PLATFORM' ? amount : amount + fee;
+    return { fee, total };
+  }, [withdrawAmount, withdrawability]);
+
   const loadAll = useCallback(async () => {
     setLoading(true);
     setError('');
@@ -123,7 +196,7 @@ function CustomerGiftCardTrading() {
       // switched off in an environment (503 GIFT_CARD_TRADING_DISABLED). It is
       // caught separately so trading still loads, but the reason is kept and
       // shown next to the bank form instead of being discarded.
-      const [catalog, mine, withdrawalRows, bankRows, bankList] = await Promise.all([
+      const [catalog, mine, withdrawalRows, bankRows, bankList, availability] = await Promise.all([
         api.get('/gift-card-trading/products'),
         api.get('/gift-card-trading/redemptions'),
         api.get('/gift-card-trading/payouts/withdrawals'),
@@ -132,12 +205,17 @@ function CustomerGiftCardTrading() {
           setBankListNotice(payoutMessage(e));
           return { data: { data: [] } };
         }),
+        api.get('/gift-card-trading/payouts/withdrawability').catch((e) => {
+          setBankListNotice(payoutMessage(e));
+          return { data: { data: null } };
+        }),
       ]);
       setProducts(catalog.data?.data ?? []);
       setRedemptions(mine.data?.data ?? []);
       setWithdrawals(withdrawalRows.data?.data ?? []);
       setAccounts(bankRows.data?.data ?? []);
       setBanks(bankList.data?.data ?? []);
+      setWithdrawability((availability.data?.data as Withdrawability | null) ?? null);
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -188,13 +266,15 @@ function CustomerGiftCardTrading() {
   const withdraw = async () => {
     setBusy(true); setError(''); setMessage('');
     try {
-      await api.post('/gift-card-trading/payouts/withdrawals', {
+      const response = await api.post('/gift-card-trading/payouts/withdrawals', {
         bankAccountId: Number(selectedAccount), amountNgn: withdrawAmount, gateway,
       }, { headers: { 'Idempotency-Key': `wmpc-withdraw-${crypto.randomUUID()}` } });
+      const created = response.data?.data as Withdrawal | undefined;
       setWithdrawAmount('');
-      setMessage('Withdrawal request recorded. Funds remain reserved until the payout provider confirms its final outcome.');
+      setMessage(created?.statusDetail?.message
+        ?? 'Withdrawal request recorded. Funds remain reserved until the payout provider confirms its final outcome.');
       await loadAll();
-    } catch (e) { setError(errorMessage(e)); }
+    } catch (e) { setError(payoutMessage(e)); }
     finally { setBusy(false); }
   };
 
@@ -282,6 +362,47 @@ function CustomerGiftCardTrading() {
         </article>)}</div>}
       </section>
 
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-extrabold">Your withdrawable balance</h2>
+            <p className="mt-1 text-sm text-slate-600">Only provider-confirmed settlement proceeds become withdrawable. Held funds stay in your wallet and are released automatically.</p>
+          </div>
+          <button onClick={() => void loadAll()} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold">Refresh</button>
+        </div>
+        {withdrawability?.policy.paused && (
+          <p role="status" className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            Withdrawals are temporarily paused{withdrawability.policy.pauseReason ? `: ${withdrawability.policy.pauseReason}` : ''}. Existing requests keep their real status.
+          </p>
+        )}
+        {withdrawability && !withdrawability.policy.enabled && (
+          <p role="status" className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            Instant withdrawals are switched off for this environment. Your balance stays available and you can withdraw once finance enables payouts.
+          </p>
+        )}
+        <dl className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-xl bg-slate-50 p-4"><dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Wallet balance</dt><dd className="mt-1 text-xl font-black text-slate-900">{withdrawability ? money(withdrawability.ledgerBalanceNgn) : '—'}</dd></div>
+          <div className="rounded-xl bg-slate-50 p-4"><dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Reserved by requests</dt><dd className="mt-1 text-xl font-black text-slate-900">{withdrawability ? money(withdrawability.reservedNgn) : '—'}</dd></div>
+          <div className="rounded-xl bg-slate-50 p-4"><dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Held (not yet withdrawable)</dt><dd className="mt-1 text-xl font-black text-slate-900">{withdrawability ? money(withdrawability.holdsNgn) : '—'}</dd></div>
+          <div className="rounded-xl bg-emerald-50 p-4"><dt className="text-xs font-semibold uppercase tracking-wide text-emerald-700">Withdrawable now</dt><dd className="mt-1 text-xl font-black text-emerald-900">{withdrawability ? money(withdrawability.withdrawableNgn) : '—'}</dd></div>
+        </dl>
+        {withdrawability && withdrawability.holds.length > 0 && (
+          <ul className="mt-4 space-y-2">
+            {withdrawability.holds.map((hold) => (
+              <li key={hold.redemptionUid} className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
+                <span className="font-semibold">{money(hold.amountNgn)}</span> · {hold.reason.replaceAll('_', ' ')} · {hold.redemptionUid}
+                <span className="block text-xs text-slate-500">{hold.explanation}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {withdrawability && (
+          <p className="mt-3 text-xs text-slate-500">
+            Limits: minimum {money(withdrawability.policy.minWithdrawalNgn)}{withdrawability.policy.maxWithdrawalNgn ? `, maximum ${money(withdrawability.policy.maxWithdrawalNgn)}` : ''}{withdrawability.policy.dailyLimitNgn ? `, daily ${money(withdrawability.policy.dailyLimitNgn)}` : ''} · {withdrawability.policy.dailyCountLimit} withdrawals/day · fee {withdrawability.policy.feeType === 'NONE' ? 'none' : withdrawability.policy.feeType === 'FLAT' ? money(withdrawability.policy.feeFlatNgn) : `${withdrawability.policy.feePercent}%`} paid by {withdrawability.policy.feeBearer.toLowerCase()}
+          </p>
+        )}
+      </section>
+
       <section className="grid gap-6 lg:grid-cols-2">
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
           <h2 className="text-lg font-extrabold">Verified bank accounts</h2>
@@ -303,15 +424,39 @@ function CustomerGiftCardTrading() {
           <p className="mt-1 text-sm text-slate-600">WMPC debits through the authoritative wallet ledger only after the provider confirms transfer. Pending funds are reserved.</p>
           <div className="mt-4 space-y-3">
             <label className="block text-sm font-semibold">Verified beneficiary<select value={selectedAccount} onChange={(e) => setSelectedAccount(e.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 p-3"><option value="">Choose beneficiary</option>{accounts.filter((a) => a.verification_status === 'VERIFIED').map((account) => <option key={account.id} value={account.id}>{account.bank_name} · {account.masked_account_number}</option>)}</select></label>
-            <label className="block text-sm font-semibold">Withdrawal amount (NGN)<input inputMode="decimal" value={withdrawAmount} onChange={(e) => setWithdrawAmount(e.target.value)} placeholder="0.00" className="mt-1 block w-full rounded-lg border border-slate-300 p-3" /></label>
+            <label className="block text-sm font-semibold">Withdrawal amount (NGN)<input inputMode="decimal" value={withdrawAmount} onChange={(e) => setWithdrawAmount(e.target.value)} placeholder="0.00" className="mt-1 block w-full rounded-lg border border-slate-300 p-3" />
+              {withdrawability && <span className="mt-1 block text-xs font-normal text-slate-500">Available now {money(withdrawability.withdrawableNgn)} · minimum {money(withdrawability.policy.minWithdrawalNgn)}{withdrawability.policy.maxWithdrawalNgn ? ` · maximum ${money(withdrawability.policy.maxWithdrawalNgn)}` : ''}</span>}
+            </label>
+            {feePreview && (
+              <dl className="rounded-lg bg-slate-50 p-3 text-sm">
+                <div className="flex justify-between"><dt className="text-slate-600">Service fee</dt><dd className="font-semibold">{money(feePreview.fee)}</dd></div>
+                <div className="mt-1 flex justify-between"><dt className="text-slate-600">Total debited from wallet</dt><dd className="font-black">{money(feePreview.total)}</dd></div>
+              </dl>
+            )}
             <button disabled={busy || !selectedAccount || !withdrawAmount} onClick={() => void withdraw()} className="rounded-lg bg-slate-950 px-5 py-3 text-sm font-bold text-white disabled:opacity-50">Request withdrawal</button>
+            <p className="text-xs text-slate-500">Eligible requests are submitted to the payout provider automatically — no manual approval. If your bank or the provider cannot confirm quickly, the status below shows the real state; WMPC will never show a transfer as completed before the provider confirms it.</p>
           </div>
         </div>
       </section>
 
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
         <h2 className="text-lg font-extrabold">Withdrawal history</h2>
-        {withdrawals.length === 0 ? <p className="py-6 text-center text-sm text-slate-500">No withdrawals yet.</p> : <ul className="mt-4 divide-y divide-slate-100">{withdrawals.map((w) => <li key={w.withdrawalId} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><p className="font-semibold">{w.withdrawalId} · {money(w.amountNgn)}</p><p className="text-xs text-slate-500">{w.bankAccount?.bankName} · {w.bankAccount?.maskedAccountNumber} · {w.reference}</p>{w.failureReason && <p className="mt-1 text-xs text-rose-700">{w.failureReason}</p>}</div><div className="flex items-center gap-2"><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold">{w.status}</span>{['PENDING', 'PROCESSING'].includes(w.status) && <button disabled={busy} onClick={() => void pollWithdrawal(w.withdrawalId)} className="rounded-md border px-3 py-1.5 text-xs font-semibold">Check status</button>}</div></li>)}</ul>}
+        {withdrawals.length === 0 ? <p className="py-6 text-center text-sm text-slate-500">No withdrawals yet.</p> : <ul className="mt-4 divide-y divide-slate-100">{withdrawals.map((w) => <li key={w.withdrawalId} className="py-3">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="font-semibold">{w.withdrawalId} · {money(w.amountNgn)}{Number(w.feeNgn) > 0 ? ` + ${money(w.feeNgn)} fee` : ''}</p>
+              <p className="text-xs text-slate-500">{w.bankAccount?.bankName} · {w.bankAccount?.maskedAccountNumber} · ref {w.reference}</p>
+              <p className="text-xs text-slate-500">Requested {new Date(w.initiatedAt).toLocaleString()}{w.completedAt ? ` · confirmed ${new Date(w.completedAt).toLocaleString()}` : ''}</p>
+              {w.statusDetail && <p className={`mt-1 text-xs ${w.statusDetail.delayed ? 'text-amber-800' : 'text-slate-600'}`}>{w.statusDetail.message}</p>}
+              {!w.statusDetail && w.failureReason && <p className="mt-1 text-xs text-rose-700">{w.failureReason}</p>}
+              {w.reviewStatus === 'PENDING' && <p className="mt-1 text-xs text-amber-800">Risk review in progress{w.reviewReason ? `: ${w.reviewReason}` : ''}. Your funds stay reserved.</p>}
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold">{w.status.replaceAll('_', ' ')}</span>
+              {['PENDING', 'PROCESSING'].includes(w.status) && <button disabled={busy} onClick={() => void pollWithdrawal(w.withdrawalId)} className="rounded-md border px-3 py-1.5 text-xs font-semibold">Check status</button>}
+            </div>
+          </div>
+        </li>)}</ul>}
       </section>
     </div>
   );
