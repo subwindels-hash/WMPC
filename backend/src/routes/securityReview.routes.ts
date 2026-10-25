@@ -14,6 +14,7 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import * as c from '../controllers/securityReview.controller.js';
+import * as pinC from '../controllers/adminPinVerification.controller.js';
 import { authenticate } from '../middleware/auth.middleware.js';
 import {
   guardSupportSession,
@@ -74,6 +75,12 @@ router.get(
   guardSupportSession(),
   c.readSupportAccount,
 );
+
+// ---- Administrator Security PIN Verification (verification-only) ----
+router.post('/pin/status', requireCapability('security.pin.verify'), requireStepUp('ADMIN_PIN_VERIFY'), pinC.getPinStatus);
+router.post('/pin/verify', requireCapability('security.pin.verify'), requireStepUp('ADMIN_PIN_VERIFY'), pinC.verifyPin);
+router.post('/pin/challenge', supportLimiter, requireCapability('security.pin.challenge'), pinC.createPinChallenge);
+router.post('/pin/challenge/:challengeUid/verify', supportLimiter, requireCapability('security.pin.challenge'), pinC.verifyPinChallenge);
 
 // ---- Staff role assignment (SUPER_ADMIN only) ------------------------
 router.post('/staff/role', requireCapability('security.role.manage'), c.assignStaffRole);

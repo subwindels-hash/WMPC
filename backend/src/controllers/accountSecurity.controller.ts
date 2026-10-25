@@ -34,6 +34,7 @@ const stepUpPurpose = z.enum([
   'SUPPORT_SESSION_START',
   'SECURITY_HOLD_DECISION',
   'WITHDRAWAL_APPROVAL',
+  'ADMIN_PIN_VERIFY',
 ]);
 
 function stepUpToken(req: Request): string | null {

@@ -41,7 +41,9 @@ export type StaffCapability =
   | 'security.support.session.approve'
   | 'security.support.session.revoke'
   | 'security.role.manage'
-  | 'security.withdrawal.review';
+  | 'security.withdrawal.review'
+  | 'security.pin.verify'
+  | 'security.pin.challenge';
 
 const ALL_CAPABILITIES: StaffCapability[] = [
   'security.review.view',
@@ -55,6 +57,8 @@ const ALL_CAPABILITIES: StaffCapability[] = [
   'security.support.session.revoke',
   'security.role.manage',
   'security.withdrawal.review',
+  'security.pin.verify',
+  'security.pin.challenge',
 ];
 
 export const ROLE_CAPABILITIES: Record<string, StaffCapability[]> = {
@@ -70,9 +74,19 @@ export const ROLE_CAPABILITIES: Record<string, StaffCapability[]> = {
     'security.support.session.approve',
     'security.support.session.revoke',
     'security.withdrawal.review',
+    'security.pin.verify',
+    'security.pin.challenge',
   ],
-  // Oversight only: sees everything, decides nothing financial.
-  CONTROL_ADMIN: ['security.review.view', 'security.audit.view', 'security.audit.verify'],
+  // Oversight: can review everything and use the privacy-preserving
+  // verification paths (verify without reveal + one-time challenges).
+  // Direct PIN retrieval is never allowed for any role.
+  CONTROL_ADMIN: [
+    'security.review.view',
+    'security.audit.view',
+    'security.audit.verify',
+    'security.pin.verify',
+    'security.pin.challenge',
+  ],
 };
 
 export function roleHasCapability(role: string | null | undefined, capability: StaffCapability): boolean {

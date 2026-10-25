@@ -34,6 +34,7 @@ export const STEP_UP_PURPOSES = [
   'SUPPORT_SESSION_START',
   'SECURITY_HOLD_DECISION',
   'WITHDRAWAL_APPROVAL',
+  'ADMIN_PIN_VERIFY',
 ] as const;
 
 export type StepUpPurpose = (typeof STEP_UP_PURPOSES)[number];
