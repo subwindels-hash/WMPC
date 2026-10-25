@@ -137,7 +137,7 @@ const EMPTY_FILTERS = { customerId: '', username: '', riskLevel: '', payoutStatu
 export default function SecurityReviewCenter({ canDecide, canStartSupportSession }: Props) {
   const [data, setData] = useState<ReviewCenterPayload | null>(null);
   const [filters, setFilters] = useState({ ...EMPTY_FILTERS });
-  const [tab, setTab] = useState<'overview' | 'destinations' | 'holds' | 'support' | 'audit'>('overview');
+  const [tab, setTab] = useState<'overview' | 'destinations' | 'holds' | 'support' | 'audit' | 'pin'>('overview');
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
@@ -150,6 +150,14 @@ export default function SecurityReviewCenter({ canDecide, canStartSupportSession
   const [challengeCode, setChallengeCode] = useState('');
   const [sessionForm, setSessionForm] = useState({ reason: '', scope: 'PROFILE,ORDERS,TRANSACTIONS', durationMinutes: '15' });
   const [sessionToken, setSessionToken] = useState('');
+
+  // ---- Administrator PIN Verification state (verification-only) -----------
+  const [pinForm, setPinForm] = useState({ customerId: '', username: '', reason: '', caseRef: '', candidatePin: '', approvedBy: '' });
+  const [adminPassword, setAdminPassword] = useState('');
+  const [pinStatus, setPinStatus] = useState<Record<string, unknown> | null>(null);
+  const [pinVerifyResult, setPinVerifyResult] = useState<{ verified: boolean; status: string; display?: string } | null>(null);
+  const [pinChallenge, setPinChallenge] = useState<VerificationCase | null>(null);
+  const [pinChallengeCode, setPinChallengeCode] = useState('');
 
   const load = useCallback(async () => {
     setError('');
@@ -228,6 +236,64 @@ export default function SecurityReviewCenter({ canDecide, canStartSupportSession
     );
   };
 
+  // ---- PIN verification helpers (never reveal the PIN) ---------------
+  const obtainAdminStepUp = async (): Promise<string> => {
+    if (!adminPassword) throw new Error('Administrator re-authentication required: enter your password for this case.');
+    const resp = await api.post('/account-security/step-up', { password: adminPassword, purpose: 'ADMIN_PIN_VERIFY' });
+    return resp.data?.data?.token as string;
+  };
+
+  const checkPinStatus = async () => {
+    await run(async () => {
+      const token = await obtainAdminStepUp();
+      const resp = await api.post('/security-review/pin/status', {
+        customerId: pinForm.customerId || undefined,
+        username: pinForm.username || undefined,
+        reason: pinForm.reason,
+        caseRef: pinForm.caseRef,
+      }, { headers: { 'x-step-up-token': token } });
+      setPinStatus(resp.data?.data ?? null);
+      setPinVerifyResult(null);
+      setAdminPassword('');
+    }, 'PIN status retrieved — no secret exposed.');
+  };
+
+  const verifyPin = async () => {
+    await run(async () => {
+      const token = await obtainAdminStepUp();
+      const resp = await api.post('/security-review/pin/verify', {
+        customerId: pinForm.customerId || undefined,
+        username: pinForm.username || undefined,
+        candidatePin: pinForm.candidatePin,
+        reason: pinForm.reason,
+        caseRef: pinForm.caseRef,
+        approvedBy: pinForm.approvedBy ? Number(pinForm.approvedBy) : undefined,
+      }, { headers: { 'x-step-up-token': token } });
+      setPinVerifyResult(resp.data?.data ?? null);
+      setAdminPassword('');
+    }, 'Verification recorded — PIN never revealed.');
+  };
+
+  const createPinChallenge = async () => {
+    await run(async () => {
+      const resp = await api.post('/security-review/pin/challenge', {
+        customerId: pinForm.customerId || undefined,
+        username: pinForm.username || undefined,
+        caseRef: pinForm.caseRef,
+        channel: 'EMAIL',
+      });
+      setPinChallenge(resp.data?.data ?? null);
+    }, 'One-time challenge sent to customer’s verified channel for this case — prefer this when displaying the PIN is unnecessary.');
+  };
+
+  const verifyPinChallenge = async () => {
+    if (!pinChallenge) return;
+    await run(
+      () => api.post(`/security-review/pin/challenge/${pinChallenge.challengeUid}/verify`, { code: pinChallengeCode }),
+      'Challenge verified — customer identity confirmed without revealing PIN.',
+    );
+  };
+
   const counts = useMemo(() => data?.counts ?? {}, [data]);
 
   const countCards = [
@@ -280,9 +346,9 @@ export default function SecurityReviewCenter({ canDecide, canStartSupportSession
         </div>
 
         <div className="mt-4 flex flex-wrap gap-2">
-          {(['overview', 'destinations', 'holds', 'support', 'audit'] as const).map((key) => (
+          {(['overview', 'destinations', 'holds', 'support', 'pin', 'audit'] as const).map((key) => (
             <button key={key} onClick={() => setTab(key)} className={`rounded-full px-3 py-1 text-sm ${tab === key ? 'bg-neutral-900 text-white' : 'border'}`}>
-              {key === 'overview' ? 'Overview' : key === 'destinations' ? 'Destination changes' : key === 'holds' ? 'Holds & withdrawals' : key === 'support' ? 'Support access' : 'Audit trail'}
+              {key === 'overview' ? 'Overview' : key === 'destinations' ? 'Destination changes' : key === 'holds' ? 'Holds & withdrawals' : key === 'support' ? 'Support access' : key === 'pin' ? 'PIN verification' : 'Audit trail'}
             </button>
           ))}
         </div>
@@ -484,6 +550,73 @@ export default function SecurityReviewCenter({ canDecide, canStartSupportSession
                   </div>
                 </li>
               ))}
+            </ul>
+          </Card>
+        </div>
+      )}
+
+      {tab === 'pin' && (
+        <div className="space-y-4">
+          <Card title="Secure PIN verification — customer & vendor identity" subtitle="Locate a customer or vendor by 6-digit Customer ID or username, then verify the 4-digit PIN supplied by the account holder. No real PIN is ever displayed or returned.">
+            <div className="grid gap-2 md:grid-cols-3">
+              <input className="rounded border px-3 py-2 text-sm" placeholder="Customer ID (6 digits)" value={pinForm.customerId} onChange={(e) => setPinForm({ ...pinForm, customerId: e.target.value })} />
+              <input className="rounded border px-3 py-2 text-sm" placeholder="Username" value={pinForm.username} onChange={(e) => setPinForm({ ...pinForm, username: e.target.value })} />
+              <input className="rounded border px-3 py-2 text-sm" placeholder="Case / ticket reference" value={pinForm.caseRef} onChange={(e) => setPinForm({ ...pinForm, caseRef: e.target.value })} />
+            </div>
+            <div className="mt-2 grid gap-2 md:grid-cols-2">
+              <input className="rounded border px-3 py-2 text-sm" placeholder="Reason for verification (at least 10 characters)" value={pinForm.reason} onChange={(e) => setPinForm({ ...pinForm, reason: e.target.value })} />
+              <input className="rounded border px-3 py-2 text-sm" placeholder="PIN supplied by account holder (4 digits)" value={pinForm.candidatePin} onChange={(e) => setPinForm({ ...pinForm, candidatePin: e.target.value })} maxLength={4} />
+            </div>
+            <div className="mt-2 grid gap-2 md:grid-cols-2">
+              <input type="password" className="rounded border px-3 py-2 text-sm" placeholder="Your admin password (re-authentication)" value={adminPassword} onChange={(e) => setAdminPassword(e.target.value)} autoComplete="current-password" />
+              <input className="rounded border px-3 py-2 text-sm" placeholder="Second approver user id (sensitive cases)" value={pinForm.approvedBy} onChange={(e) => setPinForm({ ...pinForm, approvedBy: e.target.value })} />
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button className="rounded border px-3 py-1 text-sm" onClick={() => void checkPinStatus()} disabled={busy || !pinForm.caseRef || pinForm.reason.trim().length < 10 || !adminPassword}>Check PIN status</button>
+              <button className="rounded bg-neutral-900 px-3 py-1 text-sm text-white" onClick={() => void verifyPin()} disabled={busy || !pinForm.candidatePin || pinForm.candidatePin.length !== 4 || !pinForm.caseRef || pinForm.reason.trim().length < 10 || !adminPassword}>Verify PIN</button>
+              <button className="rounded border border-amber-600 px-3 py-1 text-sm text-amber-700" onClick={() => void createPinChallenge()} disabled={busy || !pinForm.caseRef}>Send one-time challenge (verified channel)</button>
+            </div>
+            <p className="mt-2 text-xs text-neutral-500">PINs are stored as HMAC-SHA256 + AES-256-GCM and are never exposed via APIs, DB, logs or dashboards. Expired PINs always fail verification — rotation every 24h invalidates the previous value immediately. A successful verification never authorises withdrawals, payout changes, account recovery or other sensitive actions.</p>
+
+            {pinStatus && (
+              <div className="mt-3 rounded border bg-neutral-50 p-3 text-sm">
+                <p className="font-medium">PIN status for {(pinStatus.target as Person)?.username ?? pinForm.username} · {(pinStatus.target as Person)?.customerId ?? pinForm.customerId}</p>
+                <p>Status: <Badge variant={badgeVariant(securityStatusTone(pinStatus.status as string))}>{securityStatusLabel(pinStatus.status as string)}</Badge></p>
+                <p className="text-xs text-neutral-600">Expires: {pinStatus.expiresAt ? new Date(pinStatus.expiresAt as string).toLocaleString() : '—'} · Locked until: {pinStatus.lockedUntil ? new Date(pinStatus.lockedUntil as string).toLocaleString() : '—'}</p>
+                <p className="text-xs text-neutral-500">Rotation due: {(pinStatus.rotationDue as boolean) ? 'yes' : 'no'} · Last viewed: {pinStatus.lastViewedAt ? new Date(pinStatus.lastViewedAt as string).toLocaleString() : 'never'}</p>
+              </div>
+            )}
+
+
+
+            {pinVerifyResult && (
+              <div className={`mt-3 rounded border p-3 text-sm ${pinVerifyResult.verified ? 'border-green-200 bg-green-50 text-green-800' : 'border-red-200 bg-red-50 text-red-800'}`}>
+                <p className="font-medium">{pinVerifyResult.verified ? 'Identity Verification Successful' : 'Verification Failed'}</p>
+                <p className="text-xs">Status: {pinVerifyResult.status} · Case {pinForm.caseRef}</p>
+              </div>
+            )}
+
+            {pinChallenge && (
+              <div className="mt-3 rounded border bg-neutral-50 p-3 text-sm">
+                <p>One-time code delivered to <strong>{pinChallenge.destinationMasked ?? 'verified channel'}</strong> for case {pinChallenge.caseRef}.</p>
+                <p className="text-xs text-neutral-600">Expires {new Date(pinChallenge.expiresAt).toLocaleString()} · attempts {pinChallenge.attempts}/{pinChallenge.maxAttempts}</p>
+                <div className="mt-2 flex gap-2">
+                  <input className="w-32 rounded border px-2 py-1" placeholder="Customer code" value={pinChallengeCode} onChange={(e) => setPinChallengeCode(e.target.value)} />
+                  <button className="rounded bg-neutral-900 px-3 py-1 text-white" onClick={() => void verifyPinChallenge()} disabled={busy || pinChallengeCode.trim().length < 4}>Verify challenge</button>
+                </div>
+                <p className="mt-1 text-xs text-neutral-500">Prefer this when displaying the PIN is unnecessary — identity is proved without revealing the secret.</p>
+              </div>
+            )}
+          </Card>
+          <Card title="How verification stays private and safe" subtitle="Verification-only — the dashboard never possesses the real PIN.">
+            <ul className="list-disc pl-5 text-sm text-neutral-600">
+              <li><strong>No plain-text storage:</strong> PINs are stored as a keyed HMAC-SHA256 (verification) plus an AES-256-GCM sealed copy openable only by the owner — never in APIs, DB dumps, logs or dashboards.</li>
+              <li><strong>Verification without retrieval:</strong> staff submit the PIN supplied by the account holder; the backend compares the HMAC and returns only <em>Identity Verification Successful</em> or <em>Verification Failed</em>.</li>
+              <li><strong>Role &amp; second approval:</strong> Super Admin, Admin and Control Admin follow their assigned capabilities; sensitive cases (withdrawals, payout changes, locked PINs, open holds, recent friction) require an additional approver and stronger re-authentication (password + TOTP when 2FA is enabled).</li>
+              <li><strong>24-hour rotation:</strong> PINs auto-rotate every 24 hours; expired PINs fail verification and the previous value is immediately invalid on web, mobile and background jobs.</li>
+              <li><strong>Abuse prevention:</strong> per-admin rate limits, failed-attempt monitoring, temporary lockouts and security alerts block enumeration of the 4-digit space.</li>
+              <li><strong>Audit trail:</strong> every attempt records administrator, target Customer ID, verification result, reason, case reference and timestamp — never the submitted PIN.</li>
+              <li><strong>High-risk guard:</strong> withdrawals, payout changes and recovery require ownership verification — a PIN check alone is insufficient.</li>
             </ul>
           </Card>
         </div>

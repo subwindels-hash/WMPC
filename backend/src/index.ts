@@ -178,6 +178,19 @@ if (env.NODE_ENV !== 'test') {
   }, 60_000).unref();
 }
 
+// ---- Security PIN automatic rotation sweep (24h) ----
+// Also rotates on-demand via rotatePinIfDue() at every verification surface,
+// but this background job ensures expired PINs are invalidated even for
+// dormant accounts and that the previous PIN is immediately unusable.
+if (env.NODE_ENV !== 'test') {
+  const pinSweep = () =>
+    import('./services/identitySecurity/securityPin.service.js')
+      .then((m) => m.sweepPinRotations())
+      .catch((err) => console.error('[security-pin] sweep failed:', (err as Error).message));
+  void pinSweep();
+  setInterval(() => { void pinSweep(); }, 60 * 60 * 1000).unref();
+}
+
 const BIND_HOST = process.env.APP_BIND_HOST || '0.0.0.0';
 server.listen(PORT, BIND_HOST, () => {
   console.log(`🚀 WMPC API running on ${BIND_HOST}:${PORT} [${env.NODE_ENV}]`);
