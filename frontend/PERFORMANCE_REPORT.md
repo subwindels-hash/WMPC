@@ -57,17 +57,23 @@ A one-shot codemod (`scripts/codemod-smart-image.mjs`) plus manual fixes convert
 
 **Verification:** 6 new unit tests in `tests/components/SmartImage.test.tsx` (optimizer routing, `sizes` passthrough, blob/data fallback, bare and intrinsic modes) — all pass. `npm run build` compiles all 251 routes; production smoke on `next start` shows `/_next/image?...` returning optimized bytes (HTTP 200, `image/png`, 29 kB from a local asset) and all key routes 200 with zero server errors.
 
+### 2.6 Real-user Core Web Vitals collection (privacy-safe)
+The platform previously had no field CWV telemetry, so the LCP ≤ 2.5 s / INP ≤ 200 ms / CLS ≤ 0.1 targets could never be verified against real shoppers. Added:
+- **`src/components/observability/WebVitalsReporter.tsx`** — mounted once in the root layout. Production-only, 10 % sampled (decision cached per tab session so a sampled load reports all its metrics or none). Metrics are queued and flushed in one batched beacon via `sendBeacon` (keepalive `fetch` fallback) on `pagehide`/`visibilitychange` and a 10 s timer, so delayed INP/final-CLS values are not lost and telemetry never costs more than one request per batch. It sends only a fixed flat shape — name, rating, rounded value/delta, navigation type and bare pathname. **No user id, no query string, no hash, no cookies beyond the default same-origin request**; every failure is swallowed so telemetry can never affect the storefront.
+- **`src/app/api/internal/web-vitals/route.ts`** — same-origin collector outside the `/api/v1` proxy (so no backend/auth changes). Validates an allowlist of metric names/ratings/navigation types, caps batches at 25, collapses numeric path ids to `:id` and strips query/hash to bound label cardinality, then emits one structured JSON log line per metric for the existing log/Prometheus pipeline to aggregate into p75 LCP/INP/CLS. Never reads headers, bodies-of-other-requests, tokens or PII; marked `force-no-store`.
+- 7 new tests cover redaction, allowlist rejection, batch caps, sampling silence outside production, batching and the fetch fallback.
+
 ## 3. Verification gates
 
 - `npm run typecheck` — **clean**.
 - `npm run lint` — **0 errors**; 2 warnings, both pre-existing in untouched files.
 - `npm run build` — **compiles successfully**, all 251 routes generated.
-- `npm test` — **1,113 passing**, 16 new tests (7 cache + 3 autocomplete + 6 SmartImage). The only 2 failures (`PublicMarketingPrivacy` gift-card case, `navigation` orphan-route census) are **pre-existing on the untouched branch**, verified by stashing all changes and re-running. Two tests that pinned old implementation details were updated to assert the same behavior against the new optimizer/dedup internals.
+- `npm test` — **1,120 passing**, 23 new tests (7 cache + 3 autocomplete + 6 SmartImage + 7 web-vitals collector/reporter). The only 2 failures (`PublicMarketingPrivacy` gift-card case, `navigation` orphan-route census) are **pre-existing on the untouched branch**, verified by stashing all changes and re-running. Two tests that pinned old implementation details were updated to assert the same behavior against the new optimizer/dedup internals.
 - Production smoke (`next start` :3000 against backend :5000): home SSR 200 (11 ms), search page 200, product detail SSR 200, API proxy 200 (categories 102 ms), image optimizer 200, **zero server errors**.
 
 ## 4. Files changed
 
-**New:** `src/lib/publicDataCache.ts`, `src/components/b2b-home/B2BChrome.lazy.tsx`, `src/components/ui/SmartImage.tsx`, `scripts/codemod-smart-image.mjs`, `tests/lib/publicDataCache.test.ts`, `tests/store/autocompleteRace.test.ts`, `tests/components/SmartImage.test.tsx`.
+**New:** `src/lib/publicDataCache.ts`, `src/components/b2b-home/B2BChrome.lazy.tsx`, `src/components/ui/SmartImage.tsx`, `src/components/observability/WebVitalsReporter.tsx`, `src/app/api/internal/web-vitals/route.ts`, `scripts/codemod-smart-image.mjs`, `tests/lib/publicDataCache.test.ts`, `tests/store/autocompleteRace.test.ts`, `tests/components/SmartImage.test.tsx`, `tests/app/webVitalsRoute.test.ts`, `tests/observability/WebVitalsReporter.test.tsx`.
 
 **Modified (phase 1 — data/render):** `src/components/homepage-renderer/HomepageRenderer.tsx` (+ `ClassicHomepage.tsx`), `src/components/layout/SiteChrome.tsx`, the six homepage data hooks (`useMarketplaceHome`, `useEnterpriseHome`, `useCommerceHome`, `useSourcingHome`, `useB2BHome`, `useChristmasHome`), `src/store/session3Slices.ts`, `src/components/search/UnifiedSearchResults.tsx`, `src/components/marketplace-home/{MarketplaceHero,PromotionsAndVendors,ProductCategoriesShowcase}.tsx`, `src/components/marketplace/pages/CategoriesPage.client.tsx`, `src/components/storefront/pages/StorePage.client.tsx`, and the two updated tests.
 

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import Providers from './Providers';
+import WebVitalsReporter from '@/components/observability/WebVitalsReporter';
 import { DEFAULT_DESCRIPTION, DEFAULT_OG_IMAGE, DEFAULT_TITLE, PRIMARY_LOCALE, SITE_NAME, SITE_URL } from '@/lib/seo';
 import './globals.css';
 
@@ -85,6 +86,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en-NG">
       <body className="font-sans antialiased bg-gray-50 text-gray-900">
         <Providers>{children}</Providers>
+        <WebVitalsReporter />
       </body>
     </html>
   );

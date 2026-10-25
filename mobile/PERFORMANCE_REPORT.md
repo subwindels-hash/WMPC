@@ -87,15 +87,37 @@ button's loading state renders.
 the SDK default), guaranteeing precompiled bytecode and the faster
 cold-start path on every native build.
 
+### 2.9 On-device startup / crash / memory telemetry (privacy-safe)
+New `src/observability/metrics.ts` + `MetricsBridge.tsx` (mounted at the app
+root) close the mobile monitoring gap without a third-party SDK:
+- **Startup markers**: `app:root-mount`, `bootstrap:dispatch` and
+  `bootstrap:ready` (the point the splash gate opens) are timestamped against
+  module-load zero, giving cold/warm-start duration once an endpoint is
+  configured — measurable without changing any screen.
+- **Stability**: a wrapped global `ErrorUtils` handler records fatal/handled
+  JS errors before forwarding to the previous handler (idempotent, so native
+  crash behaviour is unchanged); OS `memoryWarning` events are recorded as the
+  low-end-device pressure signal.
+- **Privacy by construction**: a bounded 100-event ring buffer (crash loops
+  cannot grow memory), messages truncated at 200 chars and passed through a
+  redactor that masks `Bearer`, `authorization`, `token`, `password`,
+  `secret` and `api_key` values. No user ids, no auth headers, no request
+  bodies. Flush happens only when the app backgrounds, uses no Authorization
+  header, and is a complete no-op unless `EXPO_PUBLIC_METRICS_URL` is set (or
+  a transport is injected in tests) — debug builds emit zero telemetry
+  traffic. 6 unit tests cover redaction, bounding, no-endpoint silence,
+  flush/clear and handler idempotency.
+
 ## 3. Verification gates
 
 - `npm run typecheck` — **clean**.
 - `npm run lint` — **0 errors**; 15 warnings, all pre-existing (verified by
   stashing the change set).
-- `npm test` — **213 passing / 213** across 25 suites (was 206; 7 new tests:
-  realtime connection gate ×3, paged-list latch/generation ×2, autocomplete
-  cancellation ×2). The two flaky thunk-timing failures observed on the
-  untouched baseline did not recur across repeated runs.
+- `npm test` — **219 passing / 219** across 26 suites (was 206; 13 new
+  tests: realtime connection gate ×3, paged-list latch/generation ×2,
+  autocomplete cancellation ×2, on-device metrics ×6). The two flaky
+  thunk-timing failures observed on the untouched baseline did not recur
+  across repeated runs.
 - `npm run verify:imports` — 118 source files resolve cleanly.
 - Production bundle: `npx expo export --platform android` succeeds and emits
   Hermes bytecode (`.hbc`).
@@ -133,10 +155,12 @@ cold-start path on every native build.
 ## 5. Files changed
 
 **New:** `src/realtime/connection.ts`,
+`src/observability/metrics.ts`, `src/observability/MetricsBridge.tsx`,
 `scripts/codemod-expo-image.cjs`,
 `__tests__/realtimeConnection.test.ts`,
 `__tests__/pagedList.test.tsx`,
 `__tests__/autocompleteCancel.test.ts`,
+`__tests__/metrics.test.ts`,
 this report.
 
 **Modified:** 21 files migrated to expo-image (listed via
@@ -145,5 +169,6 @@ this report.
 `src/screens/search/SearchScreen.tsx`,
 `src/services/catalog.service.ts`, `src/hooks/usePagedList.ts`,
 `src/screens/catalog/ProductListScreen.tsx`,
-`src/screens/checkout/CheckoutScreen.tsx`, `app.json`, `jest.setup.js`,
+`src/screens/checkout/CheckoutScreen.tsx`, `src/navigation/RootNavigator.tsx`,
+`App.tsx`, `app.json`, `jest.setup.js`,
 `__tests__/homeHeaderLogo.test.tsx`.
