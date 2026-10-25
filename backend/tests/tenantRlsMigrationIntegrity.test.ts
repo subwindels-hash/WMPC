@@ -105,6 +105,10 @@ describe('tenant RLS migration integrity', () => {
     // + 1 listing_prices (multi-currency listing pricing — versioned conversion audit)
     // + 1 oauth_identities (configurable social sign-in, FORCE RLS from birth)
     // + 2 gift-card public API integration tables (idempotency + webhook delivery)
-    expect(tenantBoundTables.size).toBe(724);
+    // + 5 gift-card store tables (20261024120000_gift_card_store: products,
+    //   denominations, regions, fx policies, purchases)
+    // + 1 product_barcodes (20261025090000_product_barcode_search — unified
+    //   search mode 4: vendor-published EAN/UPC/Code 128/QR identifiers)
+    expect(tenantBoundTables.size).toBe(730);
   });
 });

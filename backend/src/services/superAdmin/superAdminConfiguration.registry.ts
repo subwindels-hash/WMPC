@@ -318,6 +318,33 @@ export const API_INTEGRATIONS: ApiIntegrationDescriptor[] = [
     fields: [],
   },
   {
+    id: 'search_ocr',
+    label: 'Search image OCR',
+    group: 'discovery',
+    purpose: 'Optional text extraction inside photos for unified image search (mode 3). Off by default: without it no uploaded image ever leaves the WMPC API.',
+    credentials: [
+      { name: 'apiUrl', label: 'OCR endpoint URL', source: 'env', envVar: 'SEARCH_OCR_API_URL', required: false },
+      { name: 'apiKey', label: 'OCR API key', source: 'env', envVar: 'SEARCH_OCR_API_KEY', required: false },
+    ],
+    fields: [],
+  },
+  {
+    id: 'gift_card_store',
+    label: 'Gift-card store',
+    group: 'commerce',
+    purpose: 'First-party gift-card storefront: credential-envelope encryption and HMAC verification of payment/refund webhooks.',
+    credentials: [
+      // Optional by design: giftCardSecrets.ts derives a domain-separated key
+      // from JWT_ACCESS_SECRET when this is unset. Production should set it so
+      // rotating the JWT secret cannot orphan stored envelopes.
+      { name: 'encryptionKey', label: 'Credential envelope key (32+ chars)', source: 'env', envVar: 'GIFT_CARD_ENCRYPTION_KEY', required: false },
+      // Without it the webhook handler answers 503 WEBHOOK_NOT_CONFIGURED
+      // rather than accepting an unsigned event.
+      { name: 'webhookSecret', label: 'Webhook HMAC secret', source: 'env', envVar: 'GIFT_CARD_WEBHOOK_SECRET', required: false },
+    ],
+    fields: [],
+  },
+  {
     id: 'stripe',
     label: 'Stripe',
     group: 'payments',

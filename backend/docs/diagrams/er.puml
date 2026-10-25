@@ -1,6 +1,6 @@
 @startuml er
 ' WMPC — Entity-Relationship diagram
-' Machine-derived from prisma/schema.prisma (748 models).
+' Machine-derived from prisma/schema.prisma (754 models).
 ' Regenerate: node scripts/generate-diagrams.mjs
 hide circle
 skinparam classAttributeIconSize 0
@@ -46,6 +46,7 @@ entity "vendor_profiles" as VendorProfile {
   * what_are_you_selling : String
   * business_description : String
   * logo_url : String
+  * cover_image_url : String
   * is_verified : Boolean
   * default_country_id : Int
   * created_at : DateTime
@@ -297,6 +298,18 @@ entity "products" as Product {
   * ticket_type_id : Int
   * subscription_plan_id : Int
   * sale_mode : String
+}
+entity "product_barcodes" as ProductBarcode {
+  * id : Int
+  * tenant_id : Int
+  * product_id : Int
+  * code : String
+  * format : String
+  * label : String
+  * is_primary : Boolean
+  * created_by : Int
+  * created_at : DateTime
+  * updated_at : DateTime
 }
 entity "product_visual_index" as ProductVisualIndex {
   * id : Int
@@ -7249,7 +7262,108 @@ entity "gift_cards" as GiftCard {
   * created_at : DateTime
   * activated_at : DateTime
   * redeemed_at : DateTime
+  * product_id : Int
+  * denomination_id : Int
+  * region_code : String
+  * theme_key : String
+  * order_id : Int
+  * recipient_name : String
+  * recipient_message : String
+  * sender_name : String
+  * code_encrypted : String
+  * pin_encrypted : String
+  * front_image_path : String
+  * back_image_path : String
+  * artwork_version : Int
+  * qr_reference : String
+  * delivered_at : DateTime
+  * claim_token_hash : String
+  * claim_expires_at : DateTime
+  * claimed_at : DateTime
   * tenant_id : Int
+}
+entity "gift_card_products" as GiftCardProduct {
+  * id : Int
+  * tenant_id : Int
+  * code : String
+  * name : String
+  * tagline : String
+  * description : String
+  * issuer : String
+  * is_active : Boolean
+  * sort_order : Int
+  * requires_expiry : Boolean
+  * redemption_url : String
+  * support_url : String
+  * terms : Json
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "gift_card_denominations" as GiftCardDenomination {
+  * id : Int
+  * tenant_id : Int
+  * product_id : Int
+  * currency : String
+  * face_value : Decimal
+  * region_code : String
+  * theme_key : String
+  * alternate_theme_keys : Json
+  * label : String
+  * is_active : Boolean
+  * sort_order : Int
+  * checkout_product_id : Int
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "gift_card_regions" as GiftCardRegion {
+  * id : Int
+  * tenant_id : Int
+  * country_code : String
+  * country_name : String
+  * region : String
+  * currency : String
+  * purchase_enabled : Boolean
+  * redemption_enabled : Boolean
+  * is_active : Boolean
+  * restriction_note : String
+  * sort_order : Int
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "gift_card_fx_policies" as GiftCardFxPolicy {
+  * id : Int
+  * tenant_id : Int
+  * from_currency : String
+  * to_currency : String
+  * is_enabled : Boolean
+  * markup_bps : Int
+  * max_rate_age_hours : Int
+  * updated_by : Int
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "gift_card_purchases" as GiftCardPurchase {
+  * id : Int
+  * tenant_id : Int
+  * order_id : Int
+  * product_id : Int
+  * denomination_id : Int
+  * buyer_id : Int
+  * currency : String
+  * face_value : Decimal
+  * charge_amount : Decimal
+  * charge_currency : String
+  * region_code : String
+  * theme_key : String
+  * recipient_name : String
+  * recipient_email : String
+  * sender_name : String
+  * message : String
+  * status : String
+  * card_id : Int
+  * idempotency_key : String
+  * created_at : DateTime
+  * updated_at : DateTime
 }
 entity "gift_card_transfers" as GiftCardTransfer {
   * id : Int
@@ -9250,6 +9364,7 @@ Product ||--o{ Review : "reviews"
 Product ||--o{ WishlistItem : "wishlist_items"
 Product ||--o{ LiveStreamProduct : "live_stream_products"
 Product ||--o| ProductVisualIndex : "visual_index"
+Product ||--o{ ProductBarcode : "barcodes"
 Product ||--o{ Dish : "dishes"
 Product ||--o{ ProductView : "product_views"
 Product ||--o{ RecommendationFeedback : "recommendation_feedback"
@@ -9311,6 +9426,7 @@ Product ||--o{ CommunityPost : "community_posts"
 Product ||--o{ InstallmentPlan : "installment_plans"
 Product ||--o| InstallmentConfig : "installment_config"
 Product ||--o| Auction : "auction"
+ProductBarcode ||--|| Product : "product"
 ProductVisualIndex ||--|| Product : "product"
 SubscriptionPlan ||--o{ UserSubscription : "subscriptions"
 UserSubscription ||--|| User : "user"
@@ -9727,6 +9843,8 @@ ApiMonetization ||--|| ApiGateway : "gateway"
 DynamicForm ||--o{ FormSubmission : "submissions"
 DynamicForm ||--o{ WorkflowForm : "workflows"
 FormSubmission ||--|| DynamicForm : "form"
+GiftCardProduct ||--o{ GiftCardDenomination : "denominations"
+GiftCardDenomination ||--|| GiftCardProduct : "product"
 GiftCardRedemption ||--o| Order : "order"
 MarketplaceRfq ||--|| User : "user"
 MarketplaceRfq ||--o{ MarketplaceRfqQuote : "quotes"

@@ -6166,6 +6166,24 @@ type GiftCard {
   created_at: DateTime!
   activated_at: DateTime
   redeemed_at: DateTime
+  product_id: Int
+  denomination_id: Int
+  region_code: String
+  theme_key: String
+  order_id: Int
+  recipient_name: String
+  recipient_message: String
+  sender_name: String
+  code_encrypted: String
+  pin_encrypted: String
+  front_image_path: String
+  back_image_path: String
+  artwork_version: Int!
+  qr_reference: String
+  delivered_at: DateTime
+  claim_token_hash: String
+  claim_expires_at: DateTime
+  claimed_at: DateTime
   tenant_id: Int
 }
 """Prisma model `GiftCardAnalytics` — see prisma/schema.prisma for constraints.
@@ -6230,6 +6248,26 @@ type GiftCardBreakageForecast {
   card_count: Int!
   created_at: DateTime!
 }
+"""Prisma model `GiftCardDenomination` — see prisma/schema.prisma for constraints.
+Maps to table `gift_card_denominations`.
+"""
+type GiftCardDenomination {
+  id: Int!
+  tenant_id: Int
+  product_id: Int!
+  currency: String!
+  face_value: Decimal!
+  region_code: String!
+  theme_key: String!
+  alternate_theme_keys: JSON!
+  label: String
+  is_active: Boolean!
+  sort_order: Int!
+  checkout_product_id: Int
+  created_at: DateTime!
+  updated_at: DateTime!
+  product: GiftCardProduct!
+}
 """Prisma model `GiftCardDistribution` — see prisma/schema.prisma for constraints.
 Maps to table `gift_card_distributions`.
 """
@@ -6242,6 +6280,21 @@ type GiftCardDistribution {
   sent_at: DateTime
   created_at: DateTime!
   tenant_id: Int
+}
+"""Prisma model `GiftCardFxPolicy` — see prisma/schema.prisma for constraints.
+Maps to table `gift_card_fx_policies`.
+"""
+type GiftCardFxPolicy {
+  id: Int!
+  tenant_id: Int
+  from_currency: String!
+  to_currency: String!
+  is_enabled: Boolean!
+  markup_bps: Int!
+  max_rate_age_hours: Int!
+  updated_by: Int
+  created_at: DateTime!
+  updated_at: DateTime!
 }
 """Prisma model `GiftCardLifecycleEvent` — see prisma/schema.prisma for constraints.
 Maps to table `gift_card_lifecycle_events`.
@@ -6403,6 +6456,27 @@ type GiftCardPaymentRefund {
   idempotency_key: String
   refunded_at: DateTime!
 }
+"""Prisma model `GiftCardProduct` — see prisma/schema.prisma for constraints.
+Maps to table `gift_card_products`.
+"""
+type GiftCardProduct {
+  id: Int!
+  tenant_id: Int
+  code: String!
+  name: String!
+  tagline: String
+  description: String
+  issuer: String!
+  is_active: Boolean!
+  sort_order: Int!
+  requires_expiry: Boolean!
+  redemption_url: String
+  support_url: String
+  terms: JSON!
+  created_at: DateTime!
+  updated_at: DateTime!
+  denominations: [GiftCardDenomination!]!
+}
 """Prisma model `GiftCardProgramIssuance` — see prisma/schema.prisma for constraints.
 Maps to table `gift_card_program_issuances`.
 """
@@ -6435,6 +6509,32 @@ type GiftCardProvider {
   created_at: DateTime!
   tenant_id: Int
 }
+"""Prisma model `GiftCardPurchase` — see prisma/schema.prisma for constraints.
+Maps to table `gift_card_purchases`.
+"""
+type GiftCardPurchase {
+  id: Int!
+  tenant_id: Int
+  order_id: Int!
+  product_id: Int!
+  denomination_id: Int!
+  buyer_id: Int!
+  currency: String!
+  face_value: Decimal!
+  charge_amount: Decimal!
+  charge_currency: String!
+  region_code: String!
+  theme_key: String!
+  recipient_name: String
+  recipient_email: String
+  sender_name: String
+  message: String
+  status: String!
+  card_id: Int
+  idempotency_key: String
+  created_at: DateTime!
+  updated_at: DateTime!
+}
 """Prisma model `GiftCardRedemption` — see prisma/schema.prisma for constraints.
 Maps to table `gift_card_redemptions`.
 """
@@ -6466,6 +6566,24 @@ type GiftCardRedemptionAttempt {
   success: Boolean!
   failure_reason: String
   created_at: DateTime!
+}
+"""Prisma model `GiftCardRegion` — see prisma/schema.prisma for constraints.
+Maps to table `gift_card_regions`.
+"""
+type GiftCardRegion {
+  id: Int!
+  tenant_id: Int
+  country_code: String!
+  country_name: String!
+  region: String!
+  currency: String!
+  purchase_enabled: Boolean!
+  redemption_enabled: Boolean!
+  is_active: Boolean!
+  restriction_note: String
+  sort_order: Int!
+  created_at: DateTime!
+  updated_at: DateTime!
 }
 """Prisma model `GiftCardReload` — see prisma/schema.prisma for constraints.
 Maps to table `gift_card_reloads`.
@@ -8977,6 +9095,7 @@ type Product {
   wishlist_items: [WishlistItem!]!
   live_stream_products: [LiveStreamProduct!]!
   visual_index: ProductVisualIndex
+  barcodes: [ProductBarcode!]!
   dishes: [Dish!]!
   product_views: [ProductView!]!
   recommendation_feedback: [RecommendationFeedback!]!
@@ -9160,6 +9279,22 @@ type ProductAttributeValue {
   attribute_name: String!
   value: String!
   created_at: DateTime!
+}
+"""Prisma model `ProductBarcode` — see prisma/schema.prisma for constraints.
+Maps to table `product_barcodes`.
+"""
+type ProductBarcode {
+  id: Int!
+  tenant_id: Int
+  product_id: Int!
+  code: String!
+  format: String!
+  label: String
+  is_primary: Boolean!
+  created_by: Int
+  created_at: DateTime!
+  updated_at: DateTime!
+  product: Product!
 }
 """Prisma model `ProductBatch` — see prisma/schema.prisma for constraints.
 Maps to table `product_batches`.
@@ -12375,6 +12510,7 @@ type VendorProfile {
   what_are_you_selling: String!
   business_description: String
   logo_url: String
+  cover_image_url: String
   is_verified: Boolean!
   default_country_id: Int
   created_at: DateTime!
@@ -13907,6 +14043,40 @@ type Query {
   giftCardPlatform_getGiftCardPolicy: JSON
   """GET /api/v1/gift-cards/providers · operationId `giftCardPlatform_listProviders` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   giftCardPlatform_listProviders: JSON
+  """GET /api/v1/gift-cards/store/admin/cards · operationId `giftCardStore_adminCards` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardStore_adminCards: JSON
+  """GET /api/v1/gift-cards/store/admin/cards/{id} · operationId `giftCardStore_adminCardDetail` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardStore_adminCardDetail(id: String!): JSON
+  """GET /api/v1/gift-cards/store/admin/catalogue · operationId `giftCardStore_adminCatalogue` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardStore_adminCatalogue: JSON
+  """GET /api/v1/gift-cards/store/admin/orders · operationId `giftCardStore_adminOrders` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardStore_adminOrders: JSON
+  """GET /api/v1/gift-cards/store/cards/{id} · operationId `giftCardStore_cardPackage` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardStore_cardPackage(id: String!): JSON
+  """GET /api/v1/gift-cards/store/cards/{id}/back.png · operationId `giftCardStore_cardBackPng` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardStore_cardBackPng(id: String!): JSON
+  """GET /api/v1/gift-cards/store/cards/{id}/barcode.png · operationId `giftCardStore_cardBarcodePng` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardStore_cardBarcodePng(id: String!): JSON
+  """GET /api/v1/gift-cards/store/cards/{id}/front.png · operationId `giftCardStore_cardFrontPng` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardStore_cardFrontPng(id: String!): JSON
+  """GET /api/v1/gift-cards/store/cards/{id}/qr.png · operationId `giftCardStore_cardQrPng` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardStore_cardQrPng(id: String!): JSON
+  """GET /api/v1/gift-cards/store/catalogue · operationId `giftCardStore_getCatalogue` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardStore_getCatalogue: JSON
+  """GET /api/v1/gift-cards/store/designs/{id}/back.png · operationId `giftCardStore_getDesignPreviewBack` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardStore_getDesignPreviewBack(id: String!): JSON
+  """GET /api/v1/gift-cards/store/designs/{id}/front.png · operationId `giftCardStore_getDesignPreviewFront` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardStore_getDesignPreviewFront(id: String!): JSON
+  """GET /api/v1/gift-cards/store/mine · operationId `giftCardStore_myCards` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardStore_myCards: JSON
+  """GET /api/v1/gift-cards/store/orders/{orderId} · operationId `giftCardStore_purchaseByOrder` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardStore_purchaseByOrder(orderId: String!): JSON
+  """GET /api/v1/gift-cards/store/orders/{orderId}/receipt · operationId `giftCardStore_orderReceipt` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardStore_orderReceipt(orderId: String!): JSON
+  """GET /api/v1/gift-cards/store/themes · operationId `giftCardStore_getThemeLibrary` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardStore_getThemeLibrary: JSON
+  """GET /api/v1/gift-cards/store/verify/{reference} · operationId `giftCardStore_verifyCard` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardStore_verifyCard(reference: String!): JSON
   """GET /api/v1/gift-cards/templates · operationId `giftCardPlatform_listTemplates` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   giftCardPlatform_listTemplates: JSON
   """GET /api/v1/gift-cards/transactions · operationId `giftCardPublicApi_transactions` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
@@ -14341,6 +14511,14 @@ type Query {
   searchIntelligence_listIndexes: JSON
   """GET /api/v1/search/autocomplete · operationId `search_autocomplete` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   search_autocomplete: JSON
+  """GET /api/v1/search/barcode/validate · operationId `search_barcodeValidate` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  search_barcodeValidate: JSON
+  """GET /api/v1/search/barcodes · operationId `search_listProductBarcodes` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  search_listProductBarcodes: JSON
+  """GET /api/v1/search/barcodes/availability · operationId `search_checkBarcodeAvailability` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  search_checkBarcodeAvailability: JSON
+  """GET /api/v1/search/capabilities · operationId `search_capabilities` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  search_capabilities: JSON
   """GET /api/v1/search/history · operationId `search_recentSearches` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   search_recentSearches: JSON
   """GET /api/v1/search/measurement · operationId `search_measurementSummary` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -15762,6 +15940,38 @@ type Mutation {
   giftCardPublicApi_sandboxTestCards(input: JSON!): JSON
   """POST /api/v1/gift-cards/security-checks · operationId `giftCardPlatform_runSecurityCheck` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   giftCardPlatform_runSecurityCheck(input: JSON!): JSON
+  """POST /api/v1/gift-cards/store/admin/cards/{id}/cancel · operationId `giftCardStore_adminCancel` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardStore_adminCancel(id: String!, input: JSON!): JSON
+  """POST /api/v1/gift-cards/store/admin/cards/{id}/reveal · operationId `giftCardStore_adminReveal` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardStore_adminReveal(id: String!, input: JSON!): JSON
+  """POST /api/v1/gift-cards/store/admin/cards/{id}/suspend · operationId `giftCardStore_adminSuspend` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardStore_adminSuspend(id: String!, input: JSON!): JSON
+  """POST /api/v1/gift-cards/store/admin/cards/{id}/unsuspend · operationId `giftCardStore_adminUnsuspend` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardStore_adminUnsuspend(id: String!, input: JSON!): JSON
+  """POST /api/v1/gift-cards/store/admin/catalogue/seed · operationId `giftCardStore_adminSeedCatalogue` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardStore_adminSeedCatalogue(input: JSON!): JSON
+  """POST /api/v1/gift-cards/store/admin/denominations · operationId `giftCardStore_adminCreateDenomination` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardStore_adminCreateDenomination(input: JSON!): JSON
+  """PATCH /api/v1/gift-cards/store/admin/denominations/{id} · operationId `giftCardStore_adminUpdateDenomination` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardStore_adminUpdateDenomination(id: String!, input: JSON!): JSON
+  """POST /api/v1/gift-cards/store/admin/fx-policies · operationId `giftCardStore_adminUpsertFxPolicy` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardStore_adminUpsertFxPolicy(input: JSON!): JSON
+  """POST /api/v1/gift-cards/store/admin/regions · operationId `giftCardStore_adminUpsertRegion` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardStore_adminUpsertRegion(input: JSON!): JSON
+  """POST /api/v1/gift-cards/store/cards/{id}/redeem-to-wallet · operationId `giftCardStore_redeemToWallet` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardStore_redeemToWallet(id: String!, input: JSON!): JSON
+  """POST /api/v1/gift-cards/store/cards/{id}/reveal · operationId `giftCardStore_revealCardCredentials` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardStore_revealCardCredentials(id: String!, input: JSON!): JSON
+  """POST /api/v1/gift-cards/store/claim · operationId `giftCardStore_claim` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardStore_claim(input: JSON!): JSON
+  """POST /api/v1/gift-cards/store/purchase · operationId `giftCardStore_purchase` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardStore_purchase(input: JSON!): JSON
+  """POST /api/v1/gift-cards/store/quote · operationId `giftCardStore_quote` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardStore_quote(input: JSON!): JSON
+  """POST /api/v1/gift-cards/store/verify · operationId `giftCardStore_verifyCardByReferencePost` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardStore_verifyCardByReferencePost(input: JSON!): JSON
+  """POST /api/v1/gift-cards/store/webhooks/payment · operationId `giftCardStore_webhook` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardStore_webhook(input: JSON!): JSON
   """POST /api/v1/gift-cards/templates · operationId `giftCardPlatform_createTemplate` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   giftCardPlatform_createTemplate(input: JSON!): JSON
   """POST /api/v1/gift-cards/transfers/{id}/accept · operationId `giftCardPlatform_acceptTransfer` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -16310,6 +16520,12 @@ type Mutation {
   searchIntelligence_createSuggestion(input: JSON!): JSON
   """POST /api/v1/search-intelligence/synonyms · operationId `searchIntelligence_createSynonym` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   searchIntelligence_createSynonym(input: JSON!): JSON
+  """POST /api/v1/search/barcode · operationId `search_barcodeSearch` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  search_barcodeSearch(input: JSON!): JSON
+  """POST /api/v1/search/barcode/decode · operationId `search_barcodeDecode` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  search_barcodeDecode(input: JSON!): JSON
+  """PUT /api/v1/search/barcodes · operationId `search_setProductBarcodes` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  search_setProductBarcodes(input: JSON!): JSON
   """POST /api/v1/search/click · operationId `search_recordClick` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   search_recordClick(input: JSON!): JSON
   """DELETE /api/v1/search/history · operationId `search_clearSearchHistory` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""

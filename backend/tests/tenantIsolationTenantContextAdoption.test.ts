@@ -524,8 +524,17 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // webhook retry sweep reads due deliveries under
     // getServiceContext('job.giftCardWebhookRetry') in
     // giftCardWebhook.service.ts (both files already participated).
-    expect(spans).toBe(1086);
-    expect(files).toBe(236);
+    // Re-pinned 2026-10-25 (unified search, mode 4 — barcode/QR identifiers):
+    // 1086 -> 1087 spans, 236 -> 237 files. The new barcodeSearch.service.ts
+    // writes vendor-published product identifiers (setProductBarcodes) and
+    // reads them back (listProductBarcodes / barcodeAvailability) inside one
+    // ambient getServiceContext('barcodeSearch.service') transaction, so a
+    // vendor can only ever publish or read identifiers for products their own
+    // tenant owns. Public scan LOOKUPS deliberately do not use this wrapper:
+    // they run under the module-14 cross-tenant mall read posture
+    // (searchPlatformContext), exactly like /search and /search/image.
+    expect(spans).toBe(1087);
+    expect(files).toBe(237);
   });
 
   it('no writer function escapes adoption (documented exclusions only)', () => {
@@ -3102,7 +3111,12 @@ describe('module 44 — omnichannel/pos-edge read posture', () => {
 describe('module 45 — image/voice search read posture', () => {
   it('imageSearch.service: searchByImage + reindexAllProductImages run platform-scoped; per-product indexer stays ambient', () => {
     const svc = read('src/services/imageSearch.service.ts');
-    expect((svc.match(/withTenantContext\(imageSearchPlatformContext\(\)/g) ?? []).length).toBe(2);
+    // 3 platform-scoped reads: searchByImage (the public visual-search mall),
+    // reindexAllProductImages (admin re-hash sweep) and visualIndexStats —
+    // the coverage probe behind GET /search/capabilities, which must report
+    // "no product images are indexed yet" truthfully instead of letting the UI
+    // show an empty grid that looks like a working feature.
+    expect((svc.match(/withTenantContext\(imageSearchPlatformContext\(\)/g) ?? []).length).toBe(3);
     expect(svc).toContain("serviceIdentity: 'imageSearch.public'");
     expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
     expect(svc).toContain('public visual-search mall');

@@ -46,10 +46,21 @@ describe('every exported controller handler is reachable through a route', () =>
     .join('\n');
 
   const handlers: Array<{ file: string; fn: string }> = [];
+  // Exported HELPERS are not handlers. `giftCardStore.controller.ts` exports
+  // maskedPreview(code) and previewCodeMask(sample) — pure masking utilities
+  // used by its own responses and by tests, with no (req, res) signature and
+  // therefore nothing for a router to mount. Counting them as unreachable
+  // endpoints made this guard fail on a file that has no missing route, which
+  // trains people to ignore it. A handler is an exported function whose first
+  // parameter is the request.
+  const helperExports: string[] = [];
   for (const file of fs.readdirSync(CONTROLLERS).filter((f) => f.endsWith('.ts'))) {
     const src = fs.readFileSync(path.join(CONTROLLERS, file), 'utf8');
-    for (const match of src.matchAll(/^export\s+(?:async\s+)?function\s+([A-Za-z0-9_]+)/gm)) {
-      handlers.push({ file, fn: match[1] });
+    for (const match of src.matchAll(/^export\s+(?:async\s+)?function\s+([A-Za-z0-9_]+)\s*\(([\s\S]{0,120})/gm)) {
+      const [, fn, params] = match;
+      const firstParam = params.split(/[,:)]/)[0].trim().replace(/^\s*/, '');
+      if (/^(_?req(uest)?\b|\{)/.test(firstParam)) handlers.push({ file, fn });
+      else helperExports.push(`${file}::${fn}`);
     }
   }
 
@@ -63,6 +74,15 @@ describe('every exported controller handler is reachable through a route', () =>
       .filter(({ fn }) => !new RegExp(`\\b${fn}\\b`).test(routeSources))
       .map(({ file, fn }) => `${file}::${fn}`);
     expect(orphans).toEqual([]);
+  });
+
+  it('classifies only the known masking helpers as non-handlers', () => {
+    // Guards the guard: if the signature rule ever starts swallowing real
+    // handlers, the exemption list grows and this fails loudly.
+    expect(helperExports.sort()).toEqual([
+      'giftCardStore.controller.ts::maskedPreview',
+      'giftCardStore.controller.ts::previewCodeMask',
+    ]);
   });
 });
 

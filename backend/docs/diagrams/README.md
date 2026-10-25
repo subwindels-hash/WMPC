@@ -18,8 +18,8 @@ services). Verify currency with `node scripts/generate-diagrams.mjs --check`.
 | Context | Models |
 |---|---|
 | AI & Intelligence | 42 |
-| Catalog & Fulfillment | 93 |
-| Commerce & Payments | 90 |
+| Catalog & Fulfillment | 94 |
+| Commerce & Payments | 95 |
 | Communication | 25 |
 | Events, Learning & Community | 33 |
 | Governance & Compliance | 27 |

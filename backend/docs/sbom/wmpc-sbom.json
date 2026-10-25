@@ -2,7 +2,7 @@
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
   "version": 1,
-  "serialNumber": "urn:uuid:392deeb6c47e",
+  "serialNumber": "urn:uuid:58049e66412e",
   "metadata": {
     "component": {
       "type": "application",
@@ -2004,6 +2004,18 @@
       "name": "@types/deep-eql",
       "version": "4.0.2",
       "purl": "pkg:npm/%40types/deep-eql@4.0.2",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-backend"
+    },
+    {
+      "type": "library",
+      "name": "@types/emscripten",
+      "version": "1.41.6",
+      "purl": "pkg:npm/%40types/emscripten@1.41.6",
       "licenses": [
         {
           "license": "MIT"
@@ -6059,6 +6071,18 @@
     },
     {
       "type": "library",
+      "name": "tagged-tag",
+      "version": "1.0.0",
+      "purl": "pkg:npm/tagged-tag@1.0.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-backend"
+    },
+    {
+      "type": "library",
       "name": "tinybench",
       "version": "6.2.2",
       "purl": "pkg:npm/tinybench@6.2.2",
@@ -6161,6 +6185,18 @@
       "licenses": [
         {
           "license": "MIT"
+        }
+      ],
+      "group": "wmpc-backend"
+    },
+    {
+      "type": "library",
+      "name": "type-fest",
+      "version": "5.10.0",
+      "purl": "pkg:npm/type-fest@5.10.0",
+      "licenses": [
+        {
+          "license": "(MIT OR CC0-1.0)"
         }
       ],
       "group": "wmpc-backend"
@@ -6480,6 +6516,18 @@
       "licenses": [
         {
           "license": "ISC"
+        }
+      ],
+      "group": "wmpc-backend"
+    },
+    {
+      "type": "library",
+      "name": "zxing-wasm",
+      "version": "2.2.4",
+      "purl": "pkg:npm/zxing-wasm@2.2.4",
+      "licenses": [
+        {
+          "license": "MIT"
         }
       ],
       "group": "wmpc-backend"

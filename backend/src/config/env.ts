@@ -116,6 +116,30 @@ export const envSchema = z.object({
   AI_STT_API_URL: z.string().optional(),
   AI_STT_API_KEY: z.string().optional(),
 
+  // ------------------------------------------------------------
+  // Unified search (5 modes) — capability configuration.
+  // Every value here is REPORTED to clients by GET /api/v1/search/capabilities
+  // so the UI can tell the truth about what is actually wired up instead of
+  // showing a control that silently fails. No key is ever sent to the browser.
+  // ------------------------------------------------------------
+  /** Comma-separated BCP-47 tags offered by the voice-search control. */
+  SEARCH_VOICE_LANGUAGES: z.string().default('en-NG,en-US,en-GB,fr-FR,ar-SA,pt-BR'),
+  /** Upload ceiling for voice audio (bytes). Must stay below the body limit. */
+  SEARCH_VOICE_MAX_AUDIO_BYTES: z.coerce.number().int().min(64_000).max(25_000_000).default(8_000_000),
+  /** Upload ceiling for image search (bytes) — mirrors the multer limit. */
+  SEARCH_IMAGE_MAX_BYTES: z.coerce.number().int().min(64_000).max(25_000_000).default(8_000_000),
+  /**
+   * Optional OCR provider used to turn text inside an uploaded photo into
+   * extra search terms. Off unless BOTH values are set; there is no default
+   * third-party provider and nothing is sent anywhere until an operator
+   * configures and approves one (see docs/SEARCH_AND_AI.md §cost).
+   */
+  SEARCH_OCR_API_URL: z.string().url().optional(),
+  SEARCH_OCR_API_KEY: z.string().optional(),
+  SEARCH_OCR_TIMEOUT_MS: z.coerce.number().int().min(500).max(30_000).default(6_000),
+  /** Hosts whose scanned QR links count as internal WMPC links (comma-separated). */
+  SEARCH_QR_TRUSTED_HOSTS: z.string().default('windelslife.com,www.windelslife.com,app.windels.com'),
+
   // Marketplace Applause (Live Clap-to-Engage).
   // Clients submit DELTAS of taps, never totals; these bounds cap how much a
   // single submission and a single viewer can contribute. They are clamped to

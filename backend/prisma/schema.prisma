@@ -1041,6 +1041,7 @@ model Product {
   wishlist_items WishlistItem[]
   live_stream_products LiveStreamProduct[]
   visual_index   ProductVisualIndex?
+  barcodes       ProductBarcode[]
 
   // Session 5 relations
   dishes        Dish[]
@@ -1142,6 +1143,37 @@ model Product {
   @@index([created_at])
   @@index([tenant_id])
   @@map("products")
+}
+
+/// Unified search (mode 4) — machine-readable product identifiers.
+/// One row per scanned code (EAN-13/EAN-8/UPC-A/UPC-E/Code 128/GTIN-14 or a
+/// WMPC QR payload). Barcode search resolves a scan to a REAL catalogue row
+/// through this table first, then through `product_variations.sku` and
+/// `product_serial_numbers.serial`; nothing is inferred from the code itself.
+model ProductBarcode {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id   Int?     @map("tenant_id")
+  product_id  Int      @map("product_id")
+  /// Normalised code: digits only for GS1 symbologies, trimmed for Code 128.
+  code        String
+  /// EAN_13 | EAN_8 | UPC_A | UPC_E | GTIN_14 | CODE_128 | QR | OTHER
+  format      String   @default("OTHER")
+  /// Vendor-supplied label (e.g. "Retail box EAN"). Never shown as a match.
+  label       String?
+  is_primary  Boolean  @default(false) @map("is_primary")
+  created_by  Int?     @map("created_by")
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  product     Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@unique([product_id, code])
+  @@index([code])
+  @@index([product_id])
+  @@index([tenant_id])
+  @@map("product_barcodes")
+
 }
 
 model ProductVisualIndex {

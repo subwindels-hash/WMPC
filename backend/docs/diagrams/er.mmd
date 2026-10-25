@@ -123,6 +123,7 @@ erDiagram
     PRODUCT ||--o{ WISHLISTITEM : "wishlist_items"
     PRODUCT ||--o{ LIVESTREAMPRODUCT : "live_stream_products"
     PRODUCT ||--o| PRODUCTVISUALINDEX : "visual_index"
+    PRODUCT ||--o{ PRODUCTBARCODE : "barcodes"
     PRODUCT ||--o{ DISH : "dishes"
     PRODUCT ||--o{ PRODUCTVIEW : "product_views"
     PRODUCT ||--o{ RECOMMENDATIONFEEDBACK : "recommendation_feedback"
@@ -184,6 +185,7 @@ erDiagram
     PRODUCT ||--o{ INSTALLMENTPLAN : "installment_plans"
     PRODUCT ||--o| INSTALLMENTCONFIG : "installment_config"
     PRODUCT ||--o| AUCTION : "auction"
+    PRODUCTBARCODE ||--|| PRODUCT : "product"
     PRODUCTVISUALINDEX ||--|| PRODUCT : "product"
     SUBSCRIPTIONPLAN ||--o{ USERSUBSCRIPTION : "subscriptions"
     USERSUBSCRIPTION ||--|| USER : "user"
@@ -600,6 +602,8 @@ erDiagram
     DYNAMICFORM ||--o{ FORMSUBMISSION : "submissions"
     DYNAMICFORM ||--o{ WORKFLOWFORM : "workflows"
     FORMSUBMISSION ||--|| DYNAMICFORM : "form"
+    GIFTCARDPRODUCT ||--o{ GIFTCARDDENOMINATION : "denominations"
+    GIFTCARDDENOMINATION ||--|| GIFTCARDPRODUCT : "product"
     GIFTCARDREDEMPTION ||--o| ORDER : "order"
     MARKETPLACERFQ ||--|| USER : "user"
     MARKETPLACERFQ ||--o{ MARKETPLACERFQQUOTE : "quotes"
@@ -723,6 +727,7 @@ erDiagram
         String what_are_you_selling
         String business_description
         String logo_url
+        String cover_image_url
         Boolean is_verified
         Int default_country_id
         DateTime created_at
@@ -974,6 +979,18 @@ erDiagram
         Int ticket_type_id
         Int subscription_plan_id
         String sale_mode
+    }
+    PRODUCTBARCODE {
+        Int id
+        Int tenant_id
+        Int product_id
+        String code
+        String format
+        String label
+        Boolean is_primary
+        Int created_by
+        DateTime created_at
+        DateTime updated_at
     }
     PRODUCTVISUALINDEX {
         Int id
@@ -7926,7 +7943,108 @@ erDiagram
         DateTime created_at
         DateTime activated_at
         DateTime redeemed_at
+        Int product_id
+        Int denomination_id
+        String region_code
+        String theme_key
+        Int order_id
+        String recipient_name
+        String recipient_message
+        String sender_name
+        String code_encrypted
+        String pin_encrypted
+        String front_image_path
+        String back_image_path
+        Int artwork_version
+        String qr_reference
+        DateTime delivered_at
+        String claim_token_hash
+        DateTime claim_expires_at
+        DateTime claimed_at
         Int tenant_id
+    }
+    GIFTCARDPRODUCT {
+        Int id
+        Int tenant_id
+        String code
+        String name
+        String tagline
+        String description
+        String issuer
+        Boolean is_active
+        Int sort_order
+        Boolean requires_expiry
+        String redemption_url
+        String support_url
+        Json terms
+        DateTime created_at
+        DateTime updated_at
+    }
+    GIFTCARDDENOMINATION {
+        Int id
+        Int tenant_id
+        Int product_id
+        String currency
+        Decimal face_value
+        String region_code
+        String theme_key
+        Json alternate_theme_keys
+        String label
+        Boolean is_active
+        Int sort_order
+        Int checkout_product_id
+        DateTime created_at
+        DateTime updated_at
+    }
+    GIFTCARDREGION {
+        Int id
+        Int tenant_id
+        String country_code
+        String country_name
+        String region
+        String currency
+        Boolean purchase_enabled
+        Boolean redemption_enabled
+        Boolean is_active
+        String restriction_note
+        Int sort_order
+        DateTime created_at
+        DateTime updated_at
+    }
+    GIFTCARDFXPOLICY {
+        Int id
+        Int tenant_id
+        String from_currency
+        String to_currency
+        Boolean is_enabled
+        Int markup_bps
+        Int max_rate_age_hours
+        Int updated_by
+        DateTime created_at
+        DateTime updated_at
+    }
+    GIFTCARDPURCHASE {
+        Int id
+        Int tenant_id
+        Int order_id
+        Int product_id
+        Int denomination_id
+        Int buyer_id
+        String currency
+        Decimal face_value
+        Decimal charge_amount
+        String charge_currency
+        String region_code
+        String theme_key
+        String recipient_name
+        String recipient_email
+        String sender_name
+        String message
+        String status
+        Int card_id
+        String idempotency_key
+        DateTime created_at
+        DateTime updated_at
     }
     GIFTCARDTRANSFER {
         Int id

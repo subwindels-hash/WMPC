@@ -5,8 +5,10 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import api from '@/lib/api';
 import { useRealtimeRevision } from '@/hooks/useRealtimeRevision';
-import { formatMoney, formatMoneyDisplay } from '@/components/marketplace/formatMoney';
 import Loading from '@/components/ui/Loading';
+import SearchResultCard from '@/components/search/SearchResultCard';
+import SearchModes from '@/components/search/SearchModes';
+import type { SearchModeId } from '@/lib/searchCapabilities';
 import type { Product, ProductCategory } from '@/types/product.types';
 
 type EntityType = 'all' | 'product' | 'service' | 'vendor';
@@ -25,33 +27,6 @@ function categoriesFromRows(rows: ProductCategory[]): Array<{ id: number; label:
   });
   visit(rows);
   return out;
-}
-
-function ResultCard({ product, service = false, position, onProductClick }: {
-  product: Product;
-  service?: boolean;
-  position: number;
-  onProductClick: (product: Product, position: number) => void;
-}) {
-  const image = product.images?.images?.[0];
-  const vendor = product.vendor?.vendor_profile;
-  const href = service ? `/services/${product.id}` : `/products/${product.id}`;
-  const track = () => onProductClick(product, position);
-  return (
-    <article className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-      <Link href={href} onClick={track} className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-600">
-        {image ? <img src={image} alt="" loading="lazy" className="h-40 w-full bg-slate-100 object-cover" /> : <div className="flex h-32 items-center justify-center bg-slate-50 text-3xl" aria-hidden="true">{service ? '🛠️' : '🛍️'}</div>}
-        <div className="p-4">
-          <span className="text-[10px] font-bold uppercase tracking-wide text-primary-700">{service ? (product.product_type === 'BOOKING' ? 'Bookable service' : 'Professional service') : (product.product_type || 'Marketplace listing')}</span>
-          <h3 className="mt-1 line-clamp-2 text-sm font-extrabold text-slate-900">{product.name}</h3>
-          <p className="mt-1 line-clamp-3 min-h-12 text-xs leading-5 text-slate-600">{product.description || (service ? 'See the published service details and contact the provider.' : 'View the published listing for full details.')}</p>
-          <div className="mt-3 flex items-center justify-between gap-2"><span className="min-w-0 truncate text-xs text-slate-500">{vendor?.business_name || 'WMPC vendor'}{vendor?.is_verified ? ' · ✓ Verified' : ''}</span><strong className="shrink-0 text-sm text-slate-900">{formatMoneyDisplay(Number(product.price), product.currency)}</strong></div>
-          {Number(product.rating_count) > 0 && <p className="mt-1 text-xs text-amber-800">★ {Number(product.average_rating).toFixed(1)} <span className="text-slate-500">({product.rating_count} reviews)</span></p>}
-        </div>
-      </Link>
-      <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3"><Link href={href} onClick={track} className="text-xs font-bold text-primary-700">{service ? (product.product_type === 'BOOKING' ? 'View & request booking →' : 'View service →') : 'View listing →'}</Link>{product.vendor_id > 0 && <Link href={`/stores/${product.vendor_id}`} className="text-xs font-semibold text-slate-600 hover:underline">Provider profile</Link>}</div>
-    </article>
-  );
 }
 
 export default function UnifiedSearchResults() {
@@ -75,6 +50,11 @@ export default function UnifiedSearchResults() {
   // Each result page receives its own signed token. Keep the token per
   // product so infinite-scroll results remain attributable after later pages load.
   const [trackingTokens, setTrackingTokens] = useState<Record<number, string>>({});
+  // Which unified-search mode the shopper is in (text/voice/image/barcode/ai).
+  // Initialised from the URL so a refresh or a shared link keeps the same mode.
+  const [mode, setMode] = useState<SearchModeId>(
+    (params.get('mode') as SearchModeId) || 'text',
+  );
 
   useEffect(() => {
     setQuery(params.get('q') ?? '');
@@ -166,12 +146,24 @@ export default function UnifiedSearchResults() {
     router.push(`${pathname}?${next.toString()}`);
   }
 
+  /**
+   * "Ask WMPC AI" switches the unified surface to its AI mode — the grounded
+   * assistant that answers from the same catalogue services this list uses.
+   * The global assistant chat is still available from the site chrome and
+   * listens for `wmpc:ai-assist`; it is not opened here so the page shows one
+   * assistant, not two.
+   */
   function askAi() {
-    window.dispatchEvent(new CustomEvent('wmpc:ai-assist', { detail: { query: params.get('q') ?? query } }));
+    setMode('ai');
+    const next = new URLSearchParams(queryString);
+    next.set('mode', 'ai');
+    router.push(`${pathname}?${next.toString()}`);
   }
 
   return (
     <section aria-label="Marketplace search" className="mx-auto max-w-7xl space-y-5 px-4 py-5 sm:px-6">
+      <SearchModes initialQuery={params.get('q') ?? ''} onModeChange={setMode} />
+
       <form role="search" onSubmit={applySearch} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
         <div className="flex flex-col gap-3 sm:flex-row"><label className="sr-only" htmlFor="unified-search-query">Search products, services, providers or businesses</label><input id="unified-search-query" name="q" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search products, professional services, vendors and businesses" maxLength={200} className="min-h-11 min-w-0 flex-1 rounded-lg border border-slate-300 px-3 text-sm focus:border-primary-600 focus:outline-none focus:ring-2 focus:ring-primary-100"/><button className="min-h-11 rounded-lg bg-primary-700 px-5 text-sm font-bold text-white hover:bg-primary-900">Search all WMPC</button><button type="button" onClick={askAi} className="min-h-11 rounded-lg border border-slate-300 px-4 text-sm font-bold text-slate-800 hover:bg-slate-50">Ask WMPC AI</button></div>
         <div role="group" aria-label="Search result type" className="flex flex-wrap gap-2">{ENTITY_TYPES.map((item) => <button key={item.id} type="button" aria-pressed={entityType === item.id} onClick={() => setEntityType(item.id)} className={`rounded-full border px-3 py-1.5 text-xs font-bold ${entityType === item.id ? 'border-primary-700 bg-primary-700 text-white' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'}`}>{item.label}</button>)}</div>
@@ -192,12 +184,12 @@ export default function UnifiedSearchResults() {
         </details>
       </form>
 
-      <div className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="text-xl font-black text-slate-900">{params.get('q') ? `Results for “${params.get('q')}”` : 'Search WMPC'}</h1><p className="mt-1 text-xs text-slate-500">{loading ? 'Searching the shared WMPC catalog…' : error || `${data?.meta.total ?? 0} published results`}</p></div><label className="flex items-center gap-2 text-xs font-semibold text-slate-700">Sort by<select value={sort} onChange={(event) => { setSort(event.target.value); const next = new URLSearchParams(queryString); next.set('sort', event.target.value); next.delete('page'); router.push(`${pathname}?${next.toString()}`); }} className="min-h-10 rounded-md border border-slate-300 bg-white px-2"><option value="relevance">Relevance</option><option value="rating">Rating</option><option value="price_asc">Price: low to high</option><option value="price_desc">Price: high to low</option><option value="newest">Newest</option></select></label></div>
+      <div className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="text-xl font-black text-slate-900">{params.get('q') && mode === 'text' ? `Results for “${params.get('q')}”` : 'Search WMPC'}</h1><p className="mt-1 text-xs text-slate-500">{loading ? 'Searching the shared WMPC catalog…' : error || `${data?.meta.total ?? 0} published results`}</p></div><label className="flex items-center gap-2 text-xs font-semibold text-slate-700">Sort by<select value={sort} onChange={(event) => { setSort(event.target.value); const next = new URLSearchParams(queryString); next.set('sort', event.target.value); next.delete('page'); router.push(`${pathname}?${next.toString()}`); }} className="min-h-10 rounded-md border border-slate-300 bg-white px-2"><option value="relevance">Relevance</option><option value="rating">Rating</option><option value="price_asc">Price: low to high</option><option value="price_desc">Price: high to low</option><option value="newest">Newest</option></select></label></div>
       {error && <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{error} <button type="button" onClick={() => router.refresh()} className="font-bold underline">Retry</button></p>}
       {loading && <div className="flex justify-center rounded-lg bg-slate-50 p-6"><Loading text="Loading published products, services and vendors…" /></div>}
       {!loading && !error && vendors.length > 0 && (entityType === 'all' || entityType === 'vendor') && <section aria-label="Matching vendors and service providers"><h2 className="mb-3 text-sm font-extrabold text-slate-900">Vendors and service providers</h2><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{vendors.map((vendor) => <Link key={vendor.id} href={vendor.store_url || `/stores/${vendor.id}`} className="rounded-xl border border-slate-200 bg-white p-4 hover:border-primary-300 hover:shadow-sm"><div className="flex items-center gap-3">{vendor.logo_url ? <img src={vendor.logo_url} alt="" className="h-11 w-11 rounded-full object-cover"/> : <span className="flex h-11 w-11 items-center justify-center rounded-full bg-slate-100" aria-hidden="true">🏪</span>}<div className="min-w-0"><h3 className="truncate text-sm font-bold text-slate-900">{vendor.name}</h3><p className="text-[11px] text-slate-500">{vendor.vendor_type || 'GENERAL'}{vendor.is_verified ? ' · ✓ Verified' : ''}</p></div></div><p className="mt-2 line-clamp-2 text-xs text-slate-600">{vendor.what_are_you_selling || vendor.description || `${vendor.product_count ?? 0} published listings`}</p><span className="mt-3 inline-flex text-xs font-bold text-primary-700">View business profile →</span></Link>)}</div></section>}
-      {!loading && !error && products.length > 0 && (entityType === 'all' || entityType === 'product') && <section aria-label="Product results"><h2 className="mb-3 text-sm font-extrabold text-slate-900">Products</h2><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{products.map((product, index) => <ResultCard key={`product-${product.id}`} product={product} position={index + 1} onProductClick={track} />)}</div></section>}
-      {!loading && !error && services.length > 0 && (entityType === 'all' || entityType === 'service') && <section aria-label="Professional service results"><h2 className="mb-3 text-sm font-extrabold text-slate-900">Professional services and bookings</h2><p className="mb-3 text-xs text-slate-500">Prices and provider details come from active marketplace listings. Booking availability is confirmed before checkout.</p><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{services.map((service, index) => <ResultCard key={`service-${service.id}`} product={service} service position={products.length + index + 1} onProductClick={track} />)}</div></section>}
+      {!loading && !error && products.length > 0 && (entityType === 'all' || entityType === 'product') && <section aria-label="Product results"><h2 className="mb-3 text-sm font-extrabold text-slate-900">Products</h2><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{products.map((product, index) => <SearchResultCard key={`product-${product.id}`} product={product} position={index + 1} onProductClick={track} />)}</div></section>}
+      {!loading && !error && services.length > 0 && (entityType === 'all' || entityType === 'service') && <section aria-label="Professional service results"><h2 className="mb-3 text-sm font-extrabold text-slate-900">Professional services and bookings</h2><p className="mb-3 text-xs text-slate-500">Prices and provider details come from active marketplace listings. Booking availability is confirmed before checkout.</p><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{services.map((service, index) => <SearchResultCard key={`service-${service.id}`} product={service} service position={products.length + index + 1} onProductClick={track} />)}</div></section>}
       {!loading && !error && data?.meta.total === 0 && <p role="status" className="rounded-xl bg-slate-50 p-8 text-center text-sm text-slate-600">No published results match these terms. Try another phrase or broaden the filters.</p>}
       {!loading && canLoadMore && <button type="button" onClick={loadMore} disabled={moreLoading} className="mx-auto block min-h-11 rounded-lg border border-slate-300 bg-white px-5 text-sm font-bold text-slate-700 disabled:opacity-50">{moreLoading ? 'Loading…' : 'Load more results'}</button>}
     </section>

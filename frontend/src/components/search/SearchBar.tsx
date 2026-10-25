@@ -5,8 +5,34 @@ import { useRouter } from 'next/navigation';
 import { useDispatch, useSelector } from 'react-redux';
 import { RootState } from '@/store';
 import { fetchAutocomplete } from '@/store/session3Slices';
-import api from '@/lib/api';
 import Link from 'next/link';
+import {
+  VOICE_ERROR_MESSAGES,
+  canCaptureVoice,
+  hasBrowserSpeechRecognition,
+  transcribeWithBrowser,
+  voiceSearchLocale,
+  type VoiceErrorCode,
+} from '@/lib/voiceSearch';
+import { getSearchCapabilities } from '@/lib/searchCapabilities';
+
+/**
+ * Navbar search — the compact entry point into the unified search surface.
+ *
+ * It is deliberately NOT a second results engine: every mode here hands the
+ * query to /search, where the five-mode panel (text · voice · image · barcode ·
+ * WMPC AI) renders the results. What this bar adds is speed:
+ *   • autocomplete suggestions, tags and vendors while typing;
+ *   • one-tap voice capture (browser Web Speech, or a recording the WMPC API
+ *     transcribes when a speech provider is configured);
+ *   • one-tap photo search and a direct link into barcode/QR and AI modes.
+ *
+ * Failures are announced in an aria-live status region with the real reason —
+ * `alert()` was removed because it is inaccessible, blocks the page and could
+ * not distinguish "unsupported browser" from "microphone denied".
+ */
+
+type Status = { tone: 'info' | 'error' | 'success'; message: string } | null;
 
 export default function SearchBar() {
   const router = useRouter();
@@ -15,15 +41,17 @@ export default function SearchBar() {
   const [q, setQ] = useState('');
   const [open, setOpen] = useState(false);
   const [listening, setListening] = useState(false);
-  const [imageBusy, setImageBusy] = useState(false);
+  const [status, setStatus] = useState<Status>(null);
+  const [voiceLanguage, setVoiceLanguage] = useState(() => voiceSearchLocale());
   const boxRef = useRef<HTMLDivElement>(null);
-  const recognitionRef = useRef<any>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     if (q.trim().length >= 2) {
       const t = setTimeout(() => dispatch(fetchAutocomplete(q) as never), 250);
       return () => clearTimeout(t);
     }
+    return undefined;
   }, [q, dispatch]);
 
   useEffect(() => {
@@ -34,130 +62,207 @@ export default function SearchBar() {
     return () => document.removeEventListener('mousedown', onClickOutside);
   }, []);
 
+  // Configured voice languages come from the platform, never hardcoded guesses.
+  useEffect(() => {
+    let active = true;
+    void getSearchCapabilities().then((capabilities) => {
+      if (!active) return;
+      const voice = capabilities.modes.find((mode) => mode.id === 'voice');
+      if (voice?.languages?.length) setVoiceLanguage(voiceSearchLocale(voice.languages[0]));
+    });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => () => { abortRef.current?.abort(); }, []);
+
   function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!q.trim()) return;
     setOpen(false);
-    router.push(`/search?q=${encodeURIComponent(q.trim())}`);
+    router.push(`/search?q=${encodeURIComponent(q.trim())}&mode=text`);
   }
 
-  // ---- AI voice search (Web Speech API) ----
-  function toggleVoice() {
-    const w = window as any;
-    const SR = w.SpeechRecognition || w.webkitSpeechRecognition;
-    if (!SR) {
-      alert('Voice search is not supported in this browser');
-      return;
-    }
+  function openMode(mode: 'voice' | 'image' | 'barcode' | 'ai', extra?: string) {
+    setOpen(false);
+    router.push(`/search?mode=${mode}${extra ? `&${extra}` : ''}`);
+  }
+
+  function failVoice(code: VoiceErrorCode, message?: string) {
+    setListening(false);
+    setStatus({ tone: 'error', message: message ?? VOICE_ERROR_MESSAGES[code] });
+  }
+
+  // ---- Mode 2 entry: voice capture -----------------------------------------
+  //
+  // The microphone is requested only here, on an explicit tap. This bar handles
+  // the fast path (browser Web Speech transcription) and hands the recording
+  // path — plus transcript editing — to the Voice tab on /search, so the same
+  // capture logic is never duplicated in two places.
+  async function toggleVoice() {
+    setStatus(null);
     if (listening) {
-      recognitionRef.current?.stop();
+      abortRef.current?.abort();
+      abortRef.current = null;
       setListening(false);
       return;
     }
-    const recognition = new SR();
-    recognition.lang = 'en-NG';
-    recognition.interimResults = false;
-    recognition.onresult = (event: any) => {
-      const text = event.results[0][0].transcript;
-      setQ(text);
-      setListening(false);
-      router.push(`/search?q=${encodeURIComponent(text)}&voice=1`);
-    };
-    recognition.onend = () => setListening(false);
-    recognition.onerror = () => setListening(false);
-    recognitionRef.current = recognition;
-    recognition.start();
+    if (!hasBrowserSpeechRecognition()) {
+      // Not a failure to hide: explain and open the mode that can record.
+      setStatus({
+        tone: 'info',
+        message: canCaptureVoice()
+          ? 'This browser cannot transcribe speech itself. Opening voice search — WMPC will record and transcribe there.'
+          : VOICE_ERROR_MESSAGES.unsupported,
+      });
+      if (canCaptureVoice()) openMode('voice');
+      return;
+    }
+
     setListening(true);
+    const controller = new AbortController();
+    abortRef.current = controller;
+    try {
+      const result = await transcribeWithBrowser({ language: voiceLanguage, signal: controller.signal });
+      abortRef.current = null;
+      setListening(false);
+      const text = result.text.trim();
+      if (!text) { failVoice('no-speech'); return; }
+      setStatus({ tone: 'success', message: `Heard “${text}” — opening results. Edit the transcript any time in the Voice tab.` });
+      router.push(`/search?q=${encodeURIComponent(text)}&mode=voice`);
+    } catch (error) {
+      abortRef.current = null;
+      setListening(false);
+      const code = ((error as { code?: VoiceErrorCode }).code ?? 'unknown') as VoiceErrorCode;
+      if (code === 'aborted') return;
+      failVoice(code);
+    }
   }
 
-  // ---- AI image search (upload → similar products) ----
-  async function onImageSelected(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setImageBusy(true);
-    try {
-      const form = new FormData();
-      form.append('image', file);
-      const res = await api.post('/search/image', form, { headers: { 'Content-Type': 'multipart/form-data' } });
-      const matches = res.data.data.matches ?? [];
-      if (matches.length > 0) {
-        // Hand the server-computed visual matches to the results page
-        // (Deep Batch 2: the page now renders them — previously dropped).
-        try {
-          sessionStorage.setItem('wmpc:imageMatches', JSON.stringify(matches));
-        } catch { /* storage unavailable — page shows the empty state hint */ }
-        router.push(`/search?image=1&match=${matches[0].product.id}`);
-      } else {
-        alert('No similar products found. Try another photo.');
-      }
-    } catch {
-      alert('Image search failed. Try another photo.');
-    } finally {
-      setImageBusy(false);
-      e.target.value = '';
-    }
+  /**
+   * Mode 3 entry: open the image-search mode, where the photo picker, preview,
+   * progress, cancel and retry controls live. Doing the upload here as well
+   * would POST the same photo twice and spend the shopper's upload rate limit.
+   */
+  function openImageSearch() {
+    setStatus(null);
+    setOpen(false);
+    openMode('image');
   }
 
   return (
     <div className="relative w-full flex-1 max-w-xl" ref={boxRef}>
       <form onSubmit={submit} className="flex items-center gap-2 bg-gray-100 rounded-full px-4 py-2">
-        <span className="text-gray-400">🔍</span>
+        <label className="sr-only" htmlFor="navbar-search">Search WMPC</label>
+        <span aria-hidden="true" className="text-gray-400">🔍</span>
         <input
+          id="navbar-search"
           value={q}
           onChange={(e) => { setQ(e.target.value); setOpen(true); }}
           onFocus={() => setOpen(true)}
           placeholder="Search products, services, providers and businesses…"
+          maxLength={200}
+          autoComplete="off"
           className="flex-1 bg-transparent text-sm focus:outline-none"
         />
-        <button type="button" onClick={toggleVoice} className={`text-sm ${listening ? 'text-rose-500 animate-pulse' : 'text-gray-400 hover:text-gray-600'}`} title="Voice search">
+        <button
+          type="button"
+          onClick={toggleVoice}
+          aria-pressed={listening}
+          aria-label={listening ? 'Stop listening' : 'Voice search'}
+          title="Voice search"
+          className={`min-h-9 min-w-9 text-sm ${listening ? 'text-rose-500 animate-pulse' : 'text-gray-400 hover:text-gray-600'}`}
+        >
           🎤
         </button>
-        <label className={`text-sm cursor-pointer ${imageBusy ? 'text-primary-500' : 'text-gray-400 hover:text-gray-600'}`} title="Search by image">
+        <button
+          type="button"
+          onClick={openImageSearch}
+          aria-label="Search by photo"
+          title="Search by image"
+          className="min-h-9 min-w-9 text-sm text-gray-400 hover:text-gray-600"
+        >
           📷
-          <input type="file" accept="image/*" className="hidden" onChange={onImageSelected} disabled={imageBusy} />
-        </label>
+        </button>
+        <button
+          type="button"
+          onClick={() => openMode('barcode')}
+          aria-label="Scan a barcode or QR code"
+          title="Barcode / QR search"
+          className="min-h-9 min-w-9 text-sm text-gray-400 hover:text-gray-600"
+        >
+          ▮▮▮
+        </button>
+        <button
+          type="button"
+          onClick={() => openMode('ai', q.trim() ? `q=${encodeURIComponent(q.trim())}` : undefined)}
+          aria-label="Ask the WMPC AI assistant"
+          title="Ask WMPC AI"
+          className="min-h-9 min-w-9 text-sm text-gray-400 hover:text-gray-600"
+        >
+          ✨
+        </button>
       </form>
+
+      {status && (
+        <p
+          role={status.tone === 'error' ? 'alert' : 'status'}
+          aria-live={status.tone === 'error' ? 'assertive' : 'polite'}
+          className={`absolute left-0 right-0 top-full z-50 mt-2 rounded-lg border p-2 text-xs ${
+            status.tone === 'error'
+              ? 'border-rose-200 bg-rose-50 text-rose-900'
+              : status.tone === 'success'
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                : 'border-slate-200 bg-white text-slate-700'
+          }`}
+        >
+          {status.message}
+        </p>
+      )}
 
       {open && q.trim().length >= 2 && (
         <div className="absolute top-full mt-2 w-full bg-white rounded-xl border border-gray-200 shadow-xl z-50 max-h-80 overflow-y-auto">
           {suggestions.map((s) => (
             <Link
               key={`${s.type}-${s.id ?? s.label}`}
-              href={s.type === 'tag' ? `/search?q=${encodeURIComponent(s.label)}` : s.type === 'service' ? `/services/${s.id}` : `/products/${s.id}`}
+              href={s.type === 'tag' ? `/search?q=${encodeURIComponent(s.label)}&mode=text` : s.type === 'service' ? `/services/${s.id}` : `/products/${s.id}`}
               onClick={() => setOpen(false)}
               className="flex items-center gap-3 p-3 hover:bg-gray-50 border-b border-gray-50 last:border-0"
             >
               {s.type === 'product' || s.type === 'service' ? (
                 <>
-                  <span className="text-lg">{s.type === 'service' ? '🛠️' : '🛍️'}</span>
+                  <span aria-hidden="true" className="text-lg">{s.type === 'service' ? '🛠️' : '🛍️'}</span>
                   <span className="text-sm">{s.label}</span>
                   <span className="text-[10px] font-bold uppercase text-slate-500">{s.type === 'service' ? 'Service' : 'Product'}</span>
                   {s.price && <span className="ml-auto text-xs text-gray-500">₦{Number(s.price).toLocaleString()}</span>}
                 </>
               ) : (
                 <>
-                  <span className="text-lg">#</span>
+                  <span aria-hidden="true" className="text-lg">#</span>
                   <span className="text-sm text-primary-700">{s.label}</span>
                 </>
               )}
             </Link>
           ))}
           {tags.map((t) => (
-            <Link key={t.label} href={`/search?q=${encodeURIComponent(t.label)}`} onClick={() => setOpen(false)} className="flex items-center gap-3 p-3 hover:bg-gray-50 border-b border-gray-50 last:border-0">
-              <span className="text-lg">#</span>
+            <Link key={t.label} href={`/search?q=${encodeURIComponent(t.label)}&mode=text`} onClick={() => setOpen(false)} className="flex items-center gap-3 p-3 hover:bg-gray-50 border-b border-gray-50 last:border-0">
+              <span aria-hidden="true" className="text-lg">#</span>
               <span className="text-sm text-primary-700">{t.label}</span>
             </Link>
           ))}
           {vendors.map((vendor) => (
             <Link key={`vendor-${vendor.id}`} href={vendor.store_url || `/stores/${vendor.id}`} onClick={() => setOpen(false)} className="flex items-center gap-3 border-b border-gray-50 p-3 hover:bg-gray-50 last:border-0">
-              <span className="text-lg">🏪</span><span className="min-w-0 truncate text-sm">{vendor.label}</span><span className="text-[10px] font-bold uppercase text-slate-500">{vendor.vendor_type === 'SERVICE' ? 'Service provider' : 'Vendor'}{vendor.is_verified ? ' · Verified' : ''}</span>
+              <span aria-hidden="true" className="text-lg">🏪</span><span className="min-w-0 truncate text-sm">{vendor.label}</span><span className="text-[10px] font-bold uppercase text-slate-500">{vendor.vendor_type === 'SERVICE' ? 'Service provider' : 'Vendor'}{vendor.is_verified ? ' · Verified' : ''}</span>
             </Link>
           ))}
-          {suggestions.length === 0 && tags.length === 0 && vendors.length === 0 && (
-            <button onClick={submit} className="w-full text-left p-3 text-sm text-gray-600 hover:bg-gray-50">
-              Search for “{q}” →
-            </button>
-          )}
+          <button type="button" onClick={submit} className="w-full text-left p-3 text-sm text-gray-600 hover:bg-gray-50 border-t border-gray-100">
+            Search for “{q}” →
+          </button>
+          <div className="flex flex-wrap gap-2 border-t border-gray-100 p-3">
+            <button type="button" onClick={() => openMode('voice')} className="rounded-full border border-gray-200 px-3 py-1 text-[11px] font-bold text-slate-700 hover:bg-gray-50">🎤 Voice</button>
+            <button type="button" onClick={openImageSearch} className="rounded-full border border-gray-200 px-3 py-1 text-[11px] font-bold text-slate-700 hover:bg-gray-50">📷 Image</button>
+            <button type="button" onClick={() => openMode('barcode')} className="rounded-full border border-gray-200 px-3 py-1 text-[11px] font-bold text-slate-700 hover:bg-gray-50">▮▮▮ Barcode</button>
+            <button type="button" onClick={() => openMode('ai')} className="rounded-full border border-gray-200 px-3 py-1 text-[11px] font-bold text-slate-700 hover:bg-gray-50">✨ Ask AI</button>
+          </div>
         </div>
       )}
     </div>

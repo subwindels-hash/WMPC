@@ -344,6 +344,7 @@ CREATE TABLE "vendor_profiles" (
   "what_are_you_selling" TEXT NOT NULL,
   "business_description" TEXT,
   "logo_url" TEXT,
+  "cover_image_url" TEXT,
   "is_verified" BOOLEAN NOT NULL DEFAULT false,
   "default_country_id" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -644,6 +645,21 @@ CREATE TABLE "products" (
   "subscription_plan_id" INTEGER,
   "sale_mode" TEXT NOT NULL DEFAULT 'BUY_NOW',
   CONSTRAINT "products_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: ProductBarcode
+CREATE TABLE "product_barcodes" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "product_id" INTEGER NOT NULL,
+  "code" TEXT NOT NULL,
+  "format" TEXT NOT NULL DEFAULT 'OTHER',
+  "label" TEXT,
+  "is_primary" BOOLEAN NOT NULL DEFAULT false,
+  "created_by" INTEGER,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "product_barcodes_pkey" PRIMARY KEY ("id")
 );
 
 -- Table: ProductVisualIndex
@@ -11926,6 +11942,14 @@ CREATE INDEX "products_created_at_idx" ON "products" ("created_at");
 
 CREATE INDEX "products_tenant_id_idx" ON "products" ("tenant_id");
 
+CREATE UNIQUE INDEX "product_barcodes_product_id_code_key" ON "product_barcodes" ("product_id", "code");
+
+CREATE INDEX "product_barcodes_code_idx" ON "product_barcodes" ("code");
+
+CREATE INDEX "product_barcodes_product_id_idx" ON "product_barcodes" ("product_id");
+
+CREATE INDEX "product_barcodes_tenant_id_idx" ON "product_barcodes" ("tenant_id");
+
 CREATE UNIQUE INDEX "product_visual_index_product_id_key" ON "product_visual_index" ("product_id");
 
 CREATE INDEX "product_visual_index_hash_idx" ON "product_visual_index" ("hash");
@@ -15747,6 +15771,8 @@ ALTER TABLE "products" ADD CONSTRAINT "products_vendor_id_fkey" FOREIGN KEY ("ve
 ALTER TABLE "products" ADD CONSTRAINT "products_category_id_fkey" FOREIGN KEY ("category_id") REFERENCES "product_categories" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 ALTER TABLE "products" ADD CONSTRAINT "products_brand_id_fkey" FOREIGN KEY ("brand_id") REFERENCES "product_brands" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+ALTER TABLE "product_barcodes" ADD CONSTRAINT "product_barcodes_product_id_fkey" FOREIGN KEY ("product_id") REFERENCES "products" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "product_visual_index" ADD CONSTRAINT "product_visual_index_product_id_fkey" FOREIGN KEY ("product_id") REFERENCES "products" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 

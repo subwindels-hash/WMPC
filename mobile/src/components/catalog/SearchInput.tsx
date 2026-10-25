@@ -16,6 +16,7 @@ export function SearchInput({
   placeholder = "Search for products, vendors, brands and more…",
   onImageSearch,
   onVoiceSearch,
+  onBarcodeScan,
   autoFocus,
   style,
   onClear,
@@ -28,6 +29,8 @@ export function SearchInput({
   placeholder?: string;
   onImageSearch?: () => void;
   onVoiceSearch?: () => void;
+  /** Unified search mode 4 — opens the barcode/QR sheet. */
+  onBarcodeScan?: () => void;
   autoFocus?: boolean;
   style?: ViewStyle;
   onClear?: () => void;
@@ -77,6 +80,17 @@ export function SearchInput({
           style={styles.iconAction}
         >
           <Ionicons name="mic-outline" size={19} color={colors.chrome[800]} />
+        </Pressable>
+      ) : null}
+      {onBarcodeScan ? (
+        <Pressable
+          onPress={onBarcodeScan}
+          hitSlop={6}
+          accessibilityRole="button"
+          accessibilityLabel="Scan a barcode or QR code"
+          style={styles.iconAction}
+        >
+          <Ionicons name="barcode-outline" size={19} color={colors.chrome[800]} />
         </Pressable>
       ) : null}
       {onImageSearch ? (

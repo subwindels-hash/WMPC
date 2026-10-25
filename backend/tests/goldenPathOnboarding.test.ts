@@ -38,8 +38,17 @@ describe('vendor golden-path onboarding', () => {
 
   it('sends the dedicated vendor registration API contract expected by the backend', () => {
     const page = read('frontend/src/app/vendor/register/page.tsx');
-    expect(page).toContain('businessName: form.businessName');
-    expect(page).toContain('whatAreYouSelling: form.whatAreYouSelling');
+    // Flat, camelCase contract — POST /auth/register takes businessName and
+    // whatAreYouSelling directly, not a nested snake_case `vendor` object.
+    expect(page).toContain('businessName: form.businessName.trim()');
+    // The selling answer is composed before it is sent: a SERVICE vendor's
+    // answer is built from the service categories they picked, everyone else
+    // sends the trimmed free-text field. Asserting the pre-composition
+    // expression (`whatAreYouSelling: form.whatAreYouSelling`) would fail on
+    // correct code, so pin the payload key and the composition instead.
+    expect(page).toContain('whatAreYouSelling: sellingAnswer');
+    expect(page).toContain('composeSellingAnswer(serviceCategories, serviceDetails)');
+    expect(page).toContain('form.whatAreYouSelling.trim()');
     expect(page).not.toContain('vendor: { business_name');
   });
 });

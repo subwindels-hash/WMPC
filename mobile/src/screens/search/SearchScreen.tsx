@@ -29,6 +29,8 @@ import {
 import { colors, radius, spacing, typography } from "../../theme/tokens";
 import type { RootStackParamList } from "../../navigation/types";
 import { VoiceSearchSheet } from "../../components/catalog/VoiceSearchSheet";
+import { BarcodeScanSheet } from "../../components/catalog/BarcodeScanSheet";
+import type { BarcodeProductMatch } from "../../services/catalog.service";
 import type { CatalogVendorMatch, Product, ProductCategory } from "../../types";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Search">;
@@ -58,6 +60,11 @@ export function SearchScreen({ navigation, route }: Props) {
   // The microphone listens over this screen and drops the transcript straight
   // into the field it belongs to — no round trip through another route.
   const [voiceOpen, setVoiceOpen] = useState(false);
+  // Mode 4 of the unified search surface: barcode / QR. The sheet owns the
+  // camera, the photo-decode fallback and manual entry; this screen only
+  // renders what the backend resolved.
+  const [barcodeOpen, setBarcodeOpen] = useState(false);
+  const [barcodePhoto, setBarcodePhoto] = useState<string | null>(null);
   const locale = useAppSelector((state) => state.prefs.locale);
   const [categories, setCategories] = useState<ProductCategory[]>([]);
   const [categoryId, setCategoryId] = useState<number | undefined>();
@@ -92,6 +99,10 @@ export function SearchScreen({ navigation, route }: Props) {
   useEffect(() => {
     if (route.params?.mode === "image") {
       void pickImage();
+    }
+    // A barcode deep link (or the home shortcut) opens the scanner directly.
+    if (route.params?.mode === "barcode") {
+      setBarcodeOpen(true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -174,6 +185,33 @@ export function SearchScreen({ navigation, route }: Props) {
     }
   }
 
+  /** A barcode/QR scan resolved to a REAL listing — navigate to it. */
+  function openBarcodeMatch(match: BarcodeProductMatch) {
+    const kind = String(match.product_type ?? "").toUpperCase();
+    if (kind === "SERVICE" || kind === "BOOKING") {
+      navigation.navigate("ServiceListing", { id: match.id });
+      return;
+    }
+    navigation.navigate("Product", { id: match.id });
+  }
+
+  async function pickBarcodePhoto() {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      toast.info("Camera roll access is needed to read a barcode photo");
+      return;
+    }
+    const picked = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      quality: 0.8,
+    });
+    if (picked.canceled || !picked.assets?.length) return;
+    // The sheet performs the decode + lookup and shows the honest result,
+    // including "no barcode in that photo" and "product not found".
+    setBarcodePhoto(picked.assets[0].uri);
+    setBarcodeOpen(true);
+  }
+
   // Arriving with a phrase already in hand — voice search, a deep link, the
   // header — should run that search, not leave the shopper on an empty screen
   // with the words sitting unsubmitted in the field.
@@ -210,6 +248,7 @@ export function SearchScreen({ navigation, route }: Props) {
           }}
           onImageSearch={pickImage}
           onVoiceSearch={() => setVoiceOpen(true)}
+          onBarcodeScan={() => setBarcodeOpen(true)}
           autoFocus={!route.params?.mode}
         />
         <View style={styles.typeFilters} accessibilityLabel="Filter search by listing type">
@@ -376,12 +415,20 @@ export function SearchScreen({ navigation, route }: Props) {
                 <ListRow
                   icon="mic-outline"
                   title="Voice search"
-                  subtitle="Voice search needs microphone access and the WMPC speech service"
-                  onPress={() =>
-                    toast.info(
-                      "Voice search is not available in this build yet",
-                    )
-                  }
+                  subtitle="Speak your search — the transcript lands in the field so you can check it"
+                  onPress={() => setVoiceOpen(true)}
+                />
+                <ListRow
+                  icon="barcode-outline"
+                  title="Barcode & QR search"
+                  subtitle="Scan a code, photograph it, or type the digits or SKU"
+                  onPress={() => setBarcodeOpen(true)}
+                />
+                <ListRow
+                  icon="images-outline"
+                  title="Read a barcode from a photo"
+                  subtitle="WMPC decodes the photo on the server and discards it"
+                  onPress={pickBarcodePhoto}
                   last
                 />
                 <ListRow
@@ -432,6 +479,16 @@ export function SearchScreen({ navigation, route }: Props) {
         onClose={() => setVoiceOpen(false)}
         locale={locale}
         onResult={(text) => {
+          setQuery(text);
+          void runSearch(text);
+        }}
+      />
+      <BarcodeScanSheet
+        visible={barcodeOpen}
+        initialPhotoUri={barcodePhoto}
+        onClose={() => { setBarcodeOpen(false); setBarcodePhoto(null); }}
+        onProduct={openBarcodeMatch}
+        onSearchText={(text) => {
           setQuery(text);
           void runSearch(text);
         }}

@@ -4,7 +4,9 @@ import multer from 'multer';
 import * as searchService from '../services/search.service.js';
 import * as voiceSearchService from '../services/voiceSearch.service.js';
 import * as imageSearchService from '../services/imageSearch.service.js';
+import * as barcodeSearchService from '../services/barcodeSearch.service.js';
 import * as analyticsService from '../services/analytics.service.js';
+import { env } from '../config/env.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -61,6 +63,7 @@ export async function search(req: Request, res: Response, next: NextFunction) {
       resultsCount: result.meta.pagination.total,
       durationMs: Date.now() - startedAt,
       resultIds: result.items.map((item) => Number((item as { id: unknown }).id)).filter((id) => Number.isSafeInteger(id) && id > 0),
+      searchType: 'FULL_TEXT',
       filters: {
         ...(query.categoryId ? { categoryId: query.categoryId } : {}),
         ...(query.sort ? { sort: query.sort } : {}),
@@ -97,6 +100,7 @@ export async function unifiedSearch(req: Request, res: Response, next: NextFunct
       query: query.q ?? '', userId: req.user?.userId,
       resultsCount: result.meta.total, durationMs: Date.now() - startedAt,
       resultIds,
+      searchType: 'FULL_TEXT',
       filters: { entityType: query.entityType ?? 'all', ...(query.vendorType ? { vendorType: query.vendorType } : {}) },
     }).catch(() => null);
     successResponse(res, result, 200, { ...(searchTrackingToken ? { searchTrackingToken } : {}) });
@@ -142,59 +146,251 @@ export async function trending(req: Request, res: Response, next: NextFunction) 
   }
 }
 
-// ---- AI voice search ----
+// ============================================================
+// Unified search — modes 2 (voice), 3 (image) and 4 (barcode/QR)
+//
+// Shared rules for every mode below:
+//  • uploads are validated server-side (magic bytes, size) and re-encoded —
+//    the declared mimetype is never trusted (utils/searchUploads.ts);
+//  • nothing uploaded is persisted: image search keeps a 64-bit hash, voice
+//    keeps the transcript text, barcode keeps the code — never the media;
+//  • results always come from the SAME catalogue pipeline as text search, so
+//    visibility, tenant isolation and listing status apply identically;
+//  • a failure is reported as a failure. No mode ever returns an empty result
+//    set with `success: true` while claiming the mode worked.
+// ============================================================
+
+/** In-memory multer: search uploads are processed and discarded, never stored. */
+const searchUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: Math.max(env.SEARCH_IMAGE_MAX_BYTES, env.SEARCH_VOICE_MAX_AUDIO_BYTES),
+    files: 1,
+    fields: 12,
+  },
+  fileFilter: (_req, file, cb) => {
+    // Cheap pre-filter for honest error messages; prepareSearchImage /
+    // prepareSearchAudio do the authoritative magic-byte validation.
+    if (/^(image|audio)\//.test(file.mimetype)) cb(null, true);
+    else cb(createError(415, 'UNSUPPORTED_UPLOAD', 'Only image or audio uploads are supported by search.'));
+  },
+});
+
+/** Translate multer's own failures into the standard WMPC error envelope. */
+function uploadHandler(field: 'image' | 'audio') {
+  return (req: Request, res: Response, next: NextFunction) => {
+    searchUpload.single(field)(req, res, (error: unknown) => {
+      if (!error) return next();
+      if (error instanceof multer.MulterError) {
+        if (error.code === 'LIMIT_FILE_SIZE') {
+          return next(createError(413, 'UPLOAD_TOO_LARGE', `That file is larger than the ${Math.round(Math.max(env.SEARCH_IMAGE_MAX_BYTES, env.SEARCH_VOICE_MAX_AUDIO_BYTES) / (1024 * 1024))} MB search upload limit.`));
+        }
+        return next(createError(400, 'UPLOAD_FAILED', error.message));
+      }
+      return next(error);
+    });
+  };
+}
+
+export const imageSearchUpload = uploadHandler('image');
+export const barcodeImageUpload = uploadHandler('image');
+
+// ---- Mode 2: voice search ----
 
 const voiceSchema = z.object({
-  audioBase64: z.string().optional(),
+  /** Recorded audio (base64) — used when the browser cannot transcribe. */
+  audioBase64: z.string().max(34_000_000).optional(),
+  audioMimeType: z.string().max(80).optional(),
   language: z.string().max(10).optional(),
+  /** Transcript produced by the browser's speech recognition (Web Speech API). */
   webSpeechText: z.string().max(500).optional(),
+  /** Reuse the shared catalogue filters so voice obeys the same rules. */
+  categoryId: z.coerce.number().int().optional(),
+  minPrice: z.coerce.number().optional(),
+  maxPrice: z.coerce.number().optional(),
+  entityType: z.enum(['all', 'product', 'service', 'vendor']).optional(),
+  sort: z.enum(['relevance', 'price_asc', 'price_desc', 'rating', 'newest']).optional(),
+  limit: z.coerce.number().int().min(1).max(50).optional(),
+  country: z.string().max(100).optional(),
+  state: z.string().max(100).optional(),
+  city: z.string().max(100).optional(),
 });
 
 export async function voiceSearch(req: Request, res: Response, next: NextFunction) {
+  const startedAt = Date.now();
   try {
     const data = voiceSchema.parse(req.body);
-    const transcript = await voiceSearchService.transcribeAudio(data);
 
-    // Run the transcribed text through the same search pipeline
-    const result = await searchService.searchProducts({ q: transcript.text, limit: 20 });
+    let transcript: { text: string; provider: string; language?: string };
+    if (data.webSpeechText?.trim()) {
+      transcript = await voiceSearchService.transcribeAudio(data);
+    } else if (data.audioBase64) {
+      const audio = Buffer.from(data.audioBase64, 'base64');
+      if (!audio.length) throw createError(400, 'EMPTY_AUDIO', 'No audio was received. Record your search and try again.');
+      const { prepareSearchAudio } = await import('../utils/searchUploads.js');
+      const prepared = prepareSearchAudio(audio, { maxBytes: env.SEARCH_VOICE_MAX_AUDIO_BYTES, declaredMimetype: data.audioMimeType ?? null });
+      transcript = await voiceSearchService.transcribeAudio({
+        audioBase64: prepared.buffer.toString('base64'),
+        audioMimeType: `audio/${prepared.type}`,
+        audioFilename: `voice.${prepared.extension}`,
+        language: data.language,
+      });
+    } else {
+      throw createError(400, 'NO_VOICE_INPUT', 'Send either a browser transcript (webSpeechText) or a recording (audioBase64).');
+    }
+
+    const text = transcript.text.trim();
+    if (!text) {
+      // Never pretend a silent/failed transcription produced results.
+      throw createError(422, 'EMPTY_TRANSCRIPT', 'WMPC could not hear a search in that recording. Tap the microphone and speak your query.');
+    }
+
+    const result = await searchService.searchUnified({
+      q: text,
+      limit: data.limit ?? 20,
+      ...(data.categoryId ? { categoryId: data.categoryId } : {}),
+      ...(data.minPrice !== undefined ? { minPrice: data.minPrice } : {}),
+      ...(data.maxPrice !== undefined ? { maxPrice: data.maxPrice } : {}),
+      ...(data.entityType ? { entityType: data.entityType } : {}),
+      ...(data.sort ? { sort: data.sort } : {}),
+      ...(data.country ? { country: data.country } : {}),
+      ...(data.state ? { state: data.state } : {}),
+      ...(data.city ? { city: data.city } : {}),
+    });
 
     await analyticsService.trackEvent({
       userId: req.user?.userId ?? null,
       eventType: 'SEARCH',
-      metadata: { q: transcript.text, mode: 'voice' },
+      metadata: { q: text, mode: 'voice', provider: transcript.provider, language: transcript.language ?? data.language ?? null },
       ipAddress: req.ip,
     }).catch(() => null);
 
-    successResponse(res, { transcript, results: result.items });
+    const { recordSearchMeasurement } = await import('../services/searchMeasurement.service.js');
+    const resultIds = [...result.products, ...result.services]
+      .map((item) => Number((item as { id: unknown }).id))
+      .filter((id) => Number.isSafeInteger(id) && id > 0);
+    const searchTrackingToken = await recordSearchMeasurement({
+      query: text,
+      userId: req.user?.userId,
+      resultsCount: result.meta.total,
+      durationMs: Date.now() - startedAt,
+      resultIds,
+      searchType: 'VOICE',
+      filters: { mode: 'voice', provider: transcript.provider },
+    }).catch(() => null);
+
+    successResponse(res, {
+      transcript,
+      /** Unified result schema (same shape as GET /search/unified). */
+      results: result,
+      /** Backwards-compatible flat list for existing mobile builds. */
+      items: [...result.products, ...result.services],
+    }, 200, {
+      mode: 'voice',
+      durationMs: Date.now() - startedAt,
+      ...(searchTrackingToken ? { searchTrackingToken } : {}),
+    });
   } catch (error) {
     next(error);
   }
 }
 
-// ---- AI image search ----
+// ---- Mode 3: image search ----
 
-// In-memory multer for image uploads (max 8MB)
-const imageUpload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: 8 * 1024 * 1024 },
-  fileFilter: (_req, file, cb) => {
-    if (file.mimetype.startsWith('image/')) cb(null, true);
-    else cb(new Error('Only image uploads are supported'));
-  },
+const imageSearchOptions = z.object({
+  limit: z.coerce.number().int().min(1).max(24).optional(),
+  maxDistance: z.coerce.number().int().min(1).max(32).optional(),
+  /** Opt out of OCR even when the platform has a provider configured. */
+  useOcr: z.union([z.boolean(), z.enum(['true', 'false']).transform((value) => value === 'true')]).optional(),
 });
 
-export const imageSearchUpload = imageUpload.single('image');
-
 export async function imageSearch(req: Request, res: Response, next: NextFunction) {
+  const startedAt = Date.now();
   try {
     if (!req.file) throw createError(400, 'NO_IMAGE', 'Upload an image to search');
-    const result = await imageSearchService.searchByImage(req.file.buffer);
-    successResponse(res, result);
+    const options = imageSearchOptions.parse({
+      ...(req.body?.limit !== undefined ? { limit: req.body.limit } : {}),
+      ...(req.body?.maxDistance !== undefined ? { maxDistance: req.body.maxDistance } : {}),
+      ...(req.body?.useOcr !== undefined ? { useOcr: req.body.useOcr } : {}),
+    });
+
+    const { prepareSearchImage } = await import('../utils/searchUploads.js');
+    const prepared = await prepareSearchImage(req.file.buffer, {
+      maxBytes: env.SEARCH_IMAGE_MAX_BYTES,
+      declaredMimetype: req.file.mimetype,
+    });
+
+    const [{ searchByImage }, ocrModule] = await Promise.all([
+      import('../services/imageSearch.service.js'),
+      options.useOcr === false ? Promise.resolve(null) : import('../services/searchOcr.service.js'),
+    ]);
+    const visual = await searchByImage(prepared.buffer, {
+      limit: options.limit ?? 12,
+      ...(options.maxDistance ? { maxDistance: options.maxDistance } : {}),
+    });
+
+    // Optional OCR: text inside the photo becomes real catalogue search terms.
+    const ocr = ocrModule?.ocrEnabled() ? await ocrModule.extractImageText(prepared.buffer, `image/${prepared.type}`) : null;
+    let ocrMatches: Array<{ product: unknown; similarity: number; matchedOn: string }> = [];
+    if (ocr?.terms?.length) {
+      const textResult = await searchService.searchProducts({ q: ocr.terms.join(' '), limit: Math.min(8, options.limit ?? 8) }).catch(() => null);
+      ocrMatches = ((textResult?.items ?? []) as unknown as Array<Record<string, unknown>>).map((item) => ({
+        product: item,
+        similarity: 0,
+        matchedOn: 'ocr-text',
+      }));
+    }
+
+    const indexed = await imageSearchService.visualIndexStats().catch(() => ({ indexedProducts: 0, activeProducts: 0 }));
+    const matches = [
+      ...visual.matches.map((match: { product: unknown; similarity: number }) => ({ ...match, matchedOn: 'visual-hash' })),
+      ...ocrMatches.filter((entry) => !visual.matches.some((match: { product: { id?: number } }) => match.product?.id === (entry.product as { id?: number }).id)),
+    ];
+
+    await analyticsService.trackEvent({
+      userId: req.user?.userId ?? null,
+      eventType: 'SEARCH',
+      // No image bytes, no EXIF and no OCR payload in analytics — counts only.
+      metadata: { q: '', mode: 'image', matches: matches.length, ocrTerms: ocr?.terms?.length ?? 0, indexedProducts: indexed.indexedProducts },
+      ipAddress: req.ip,
+    }).catch(() => null);
+
+    const { recordSearchMeasurement } = await import('../services/searchMeasurement.service.js');
+    const searchTrackingToken = await recordSearchMeasurement({
+      query: ocr?.text?.slice(0, 200) ?? '',
+      userId: req.user?.userId,
+      resultsCount: matches.length,
+      durationMs: Date.now() - startedAt,
+      resultIds: matches.map((match) => Number((match.product as { id?: unknown })?.id)).filter((id) => Number.isSafeInteger(id) && id > 0),
+      searchType: 'IMAGE',
+      filters: { mode: 'image', ocr: Boolean(ocr) },
+    }).catch(() => null);
+
+    successResponse(res, {
+      queryHash: visual.queryHash,
+      matches,
+      ocr: ocr ? { text: ocr.text, terms: ocr.terms, provider: 'configured' } : null,
+      ocrAvailable: ocrModule?.ocrEnabled() ?? false,
+      image: { type: prepared.type, width: prepared.width, height: prepared.height, metadataStripped: prepared.metadataStripped },
+      index: indexed,
+      // Honest status instead of a silently empty grid.
+      notice: indexed.indexedProducts === 0
+        ? 'Image search is live but no product images are indexed yet, so there is nothing to match against. An administrator can run POST /search/image/reindex.'
+        : matches.length === 0
+          ? 'No published product looks similar enough to this photo. Try a clearer, closer shot or use text search.'
+          : undefined,
+      retention: 'Your photo was decoded in memory, stripped of EXIF/GPS metadata and discarded after matching. WMPC does not store uploaded search images.',
+    }, 200, {
+      mode: 'image',
+      durationMs: Date.now() - startedAt,
+      ...(searchTrackingToken ? { searchTrackingToken } : {}),
+    });
   } catch (error) {
     next(error);
   }
 }
 
+/** Index one product's cover image into the visual index (vendor/admin). */
 export async function indexProductImage(req: Request, res: Response, next: NextFunction) {
   try {
     const data = z.object({ productId: z.number().int(), imageUrl: z.string().url() }).parse(req.body);
@@ -205,10 +401,175 @@ export async function indexProductImage(req: Request, res: Response, next: NextF
   }
 }
 
+/** Rebuild the whole visual index (admin). Cover images are also indexed
+ * post-commit on every product create/update, so this is a repair tool. */
 export async function reindexAllImages(_req: Request, res: Response, next: NextFunction) {
   try {
     const result = await imageSearchService.reindexAllProductImages();
     successResponse(res, result);
+  } catch (error) {
+    next(error);
+  }
+}
+
+// ---- Mode 4: barcode / QR search ----
+
+const barcodeLookupSchema = z.object({
+  /** The decoded value (scanner) or the manually typed identifier. */
+  code: z.string().min(1).max(2048),
+  /** Symbology reported by the decoder: QR_CODE, EAN_13, CODE_128, … */
+  format: z.string().max(20).optional(),
+  /** Optional shopper text used for "did you mean" alternatives on a miss. */
+  alternativeQuery: z.string().max(200).optional(),
+  limit: z.coerce.number().int().min(1).max(12).optional(),
+});
+
+/** Look a scanned/typed identifier up in the real catalogue. */
+export async function barcodeSearch(req: Request, res: Response, next: NextFunction) {
+  const startedAt = Date.now();
+  try {
+    const data = barcodeLookupSchema.parse(req.body);
+    const result = await barcodeSearchService.barcodeLookup(data.code, {
+      format: data.format ?? null,
+      alternativeQuery: data.alternativeQuery ?? null,
+      limit: data.limit,
+    });
+
+    await analyticsService.trackEvent({
+      userId: req.user?.userId ?? null,
+      eventType: 'SEARCH',
+      // analyticsLabel is a class ("ean_13:barcode", "qr:external_url"), never
+      // a raw QR payload — QR codes can carry personal data.
+      metadata: { q: result.analyticsLabel, mode: 'barcode', found: result.found, format: result.format },
+      ipAddress: req.ip,
+    }).catch(() => null);
+
+    const { recordSearchMeasurement } = await import('../services/searchMeasurement.service.js');
+    const resultIds = [result.product, ...result.additionalMatches, ...result.alternatives]
+      .map((item) => Number((item as { id?: unknown } | null)?.id))
+      .filter((id) => Number.isSafeInteger(id) && id > 0);
+    const searchTrackingToken = await recordSearchMeasurement({
+      query: result.analyticsLabel,
+      userId: req.user?.userId,
+      resultsCount: result.found ? 1 + result.additionalMatches.length : result.alternatives.length,
+      durationMs: Date.now() - startedAt,
+      resultIds,
+      searchType: 'BARCODE',
+      filters: { mode: 'barcode', format: result.format, matchedBy: result.matchedBy },
+    }).catch(() => null);
+
+    successResponse(res, result, 200, {
+      mode: 'barcode',
+      durationMs: Date.now() - startedAt,
+      ...(searchTrackingToken ? { searchTrackingToken } : {}),
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * Server-side decode fallback: an uploaded photo of a barcode/QR symbol.
+ * Used when the device cannot decode in the browser (no BarcodeDetector, no
+ * camera, a gallery photo, or the mobile image-picker path).
+ */
+export async function barcodeDecode(req: Request, res: Response, next: NextFunction) {
+  const startedAt = Date.now();
+  try {
+    if (!req.file) throw createError(400, 'NO_IMAGE', 'Upload a photo of the barcode or QR code.');
+    const { prepareSearchImage } = await import('../utils/searchUploads.js');
+    const prepared = await prepareSearchImage(req.file.buffer, {
+      maxBytes: env.SEARCH_IMAGE_MAX_BYTES,
+      declaredMimetype: req.file.mimetype,
+    });
+    const { decodeBarcodesFromImage } = await import('../services/barcodeDecoder.service.js');
+    const decoded = await decodeBarcodesFromImage(prepared.buffer);
+
+    // Resolve the strongest code straight away so one round trip answers the
+    // scan; the client can still pick another symbol from `codes`.
+    const primary = decoded.codes[0] ?? null;
+    const lookup = primary
+      ? await barcodeSearchService.barcodeLookup(primary.text, { format: primary.format })
+      : null;
+
+    successResponse(res, {
+      codes: decoded.codes,
+      decoded: decoded.decoded,
+      message: decoded.decoded ? undefined : decoded.message,
+      engine: decoded.engine,
+      lookup,
+      retention: 'The photo was decoded in memory and discarded. WMPC does not store uploaded barcode images.',
+    }, 200, { mode: 'barcode', durationMs: Date.now() - startedAt });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/** Cheap pre-flight check for the manual-entry field and the vendor form. */
+export async function barcodeValidate(req: Request, res: Response, next: NextFunction) {
+  try {
+    const data = z.object({ code: z.string().min(1).max(2048), format: z.string().max(20).optional() }).parse(req.query);
+    const validation = barcodeSearchService.validateBarcodeInput(data.code, data.format ?? null);
+    const qr = validation.format === 'QR' ? barcodeSearchService.classifyQrPayload(validation.code) : null;
+    successResponse(res, { ...validation, qr, trustedQrHosts: barcodeSearchService.trustedQrHosts() });
+  } catch (error) {
+    next(error);
+  }
+}
+
+// ---- Unified search capabilities (what the clients are allowed to render) ----
+
+export async function capabilities(_req: Request, res: Response, next: NextFunction) {
+  try {
+    const { searchCapabilities } = await import('../services/searchCapabilities.service.js');
+    successResponse(res, await searchCapabilities(), 200, { cacheSeconds: 60 });
+  } catch (error) {
+    next(error);
+  }
+}
+
+// ---- Vendor barcode (identifier) management ----
+
+const barcodeInputSchema = z.object({
+  code: z.string().min(4).max(64),
+  label: z.string().max(80).optional(),
+  isPrimary: z.boolean().optional(),
+});
+
+/** List the identifiers a vendor has published for one of their products. */
+export async function listProductBarcodes(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const productId = z.coerce.number().int().positive().parse(req.query.productId);
+    successResponse(res, await barcodeSearchService.listProductBarcodes(productId, req.user.userId));
+  } catch (error) {
+    next(error);
+  }
+}
+
+/** Publish/replace the identifiers for one of the vendor's own products. */
+export async function setProductBarcodes(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const data = z.object({
+      productId: z.number().int().positive(),
+      barcodes: z.array(barcodeInputSchema).max(20),
+    }).parse(req.body);
+    const stored = await barcodeSearchService.setProductBarcodes(data.productId, req.user.userId, data.barcodes);
+    successResponse(res, { productId: data.productId, barcodes: stored });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/** Is this code free to publish? (vendor form helper — no catalogue data leaks) */
+export async function checkBarcodeAvailability(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const code = z.string().min(4).max(64).parse(req.query.code);
+    const availability = await barcodeSearchService.barcodeAvailability(code);
+    // Only the boolean is public: another tenant's product id is never leaked.
+    successResponse(res, { available: availability.available, format: availability.format });
   } catch (error) {
     next(error);
   }

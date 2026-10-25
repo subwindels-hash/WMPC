@@ -189,3 +189,21 @@ export async function reindexAllProductImages() {
   }
   return { indexed };
   });}
+
+/**
+ * Unified search — visual index coverage probe.
+ *
+ * Reported by `GET /search/capabilities` and by every `/search/image` response
+ * so the UI can say "no product images are indexed yet" instead of showing an
+ * empty grid that looks like a working feature. Runs under the same public
+ * mall read posture as the visual search itself.
+ */
+export async function visualIndexStats(): Promise<{ indexedProducts: number; activeProducts: number }> {
+  return withTenantContext(imageSearchPlatformContext(), async (dbtx) => {
+    const [indexedProducts, activeProducts] = await Promise.all([
+      dbtx.productVisualIndex.count({ where: { product: { status: 'ACTIVE' } } }),
+      dbtx.product.count({ where: { status: 'ACTIVE', vendor: { account_status: 'ACTIVE' } } }),
+    ]);
+    return { indexedProducts, activeProducts };
+  });
+}
