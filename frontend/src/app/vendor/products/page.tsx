@@ -56,6 +56,14 @@ function VendorProductsPageInner() {
       clearTimeout(timer);
       controller.abort();
       moreControllerRef.current?.abort();
+      // Release the next-page latch too. An aborted "load more" bails out of
+      // its own `finally` (the controller no longer matches), so without this
+      // the guard stays `true` forever and infinite scroll silently stops
+      // after any filter change or realtime catalog revision. The comment on
+      // the catch — "next scroll intersection will retry" — is only true once
+      // the latch is cleared here.
+      moreControllerRef.current = null;
+      inFlightMoreRef.current = false;
     };
   }, [search, type, vendorId, revision, realtimeRevision]);
 

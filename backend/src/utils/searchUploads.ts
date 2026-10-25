@@ -11,7 +11,7 @@
  *     and refuses polyglot payloads; audio is size-capped and never parsed.
  *
  * Uploaded files are processed in memory and are NOT written to disk or object
- * storage by the search surface — see docs/SEARCH_AND_AI.md (retention).
+ * storage by the search surface — see ../../docs/SEARCH_AND_AI.md (retention).
  */
 import sharp from 'sharp';
 import { createError } from '../middleware/errorHandler.js';

@@ -132,7 +132,7 @@ export const envSchema = z.object({
    * Optional OCR provider used to turn text inside an uploaded photo into
    * extra search terms. Off unless BOTH values are set; there is no default
    * third-party provider and nothing is sent anywhere until an operator
-   * configures and approves one (see docs/SEARCH_AND_AI.md §cost).
+   * configures and approves one (see ../../docs/SEARCH_AND_AI.md §cost).
    */
   SEARCH_OCR_API_URL: z.string().url().optional(),
   SEARCH_OCR_API_KEY: z.string().optional(),

@@ -6463,6 +6463,204 @@ final class WmpcOperations
         return $this->client->request('POST', '/api/v1/gift-cards/security-checks', body: $body);
     }
 
+    /** GET /api/v1/gift-cards/store/admin/cards · operationId: giftCardStore_adminCards · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_adminCards(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/gift-cards/store/admin/cards');
+    }
+
+    /** GET /api/v1/gift-cards/store/admin/cards/{id} · operationId: giftCardStore_adminCardDetail · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_adminCardDetail(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/gift-cards/store/admin/cards/{id}', ['id' => $id]);
+    }
+
+    /** POST /api/v1/gift-cards/store/admin/cards/{id}/cancel · operationId: giftCardStore_adminCancel · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_adminCancel(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/gift-cards/store/admin/cards/{id}/cancel', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/gift-cards/store/admin/cards/{id}/reveal · operationId: giftCardStore_adminReveal · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_adminReveal(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/gift-cards/store/admin/cards/{id}/reveal', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/gift-cards/store/admin/cards/{id}/suspend · operationId: giftCardStore_adminSuspend · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_adminSuspend(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/gift-cards/store/admin/cards/{id}/suspend', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/gift-cards/store/admin/cards/{id}/unsuspend · operationId: giftCardStore_adminUnsuspend · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_adminUnsuspend(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/gift-cards/store/admin/cards/{id}/unsuspend', ['id' => $id], body: $body);
+    }
+
+    /** GET /api/v1/gift-cards/store/admin/catalogue · operationId: giftCardStore_adminCatalogue · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_adminCatalogue(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/gift-cards/store/admin/catalogue');
+    }
+
+    /** POST /api/v1/gift-cards/store/admin/catalogue/seed · operationId: giftCardStore_adminSeedCatalogue · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_adminSeedCatalogue(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/gift-cards/store/admin/catalogue/seed', body: $body);
+    }
+
+    /** POST /api/v1/gift-cards/store/admin/denominations · operationId: giftCardStore_adminCreateDenomination · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_adminCreateDenomination(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/gift-cards/store/admin/denominations', body: $body);
+    }
+
+    /** PATCH /api/v1/gift-cards/store/admin/denominations/{id} · operationId: giftCardStore_adminUpdateDenomination · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_adminUpdateDenomination(string $id, array $body): mixed
+    {
+        return $this->client->request('PATCH', '/api/v1/gift-cards/store/admin/denominations/{id}', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/gift-cards/store/admin/fx-policies · operationId: giftCardStore_adminUpsertFxPolicy · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_adminUpsertFxPolicy(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/gift-cards/store/admin/fx-policies', body: $body);
+    }
+
+    /** GET /api/v1/gift-cards/store/admin/orders · operationId: giftCardStore_adminOrders · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_adminOrders(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/gift-cards/store/admin/orders');
+    }
+
+    /** POST /api/v1/gift-cards/store/admin/regions · operationId: giftCardStore_adminUpsertRegion · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_adminUpsertRegion(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/gift-cards/store/admin/regions', body: $body);
+    }
+
+    /** GET /api/v1/gift-cards/store/cards/{id} · operationId: giftCardStore_cardPackage · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_cardPackage(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/gift-cards/store/cards/{id}', ['id' => $id]);
+    }
+
+    /** GET /api/v1/gift-cards/store/cards/{id}/back.png · operationId: giftCardStore_cardBackPng · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_cardBackPng(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/gift-cards/store/cards/{id}/back.png', ['id' => $id]);
+    }
+
+    /** GET /api/v1/gift-cards/store/cards/{id}/barcode.png · operationId: giftCardStore_cardBarcodePng · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_cardBarcodePng(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/gift-cards/store/cards/{id}/barcode.png', ['id' => $id]);
+    }
+
+    /** GET /api/v1/gift-cards/store/cards/{id}/front.png · operationId: giftCardStore_cardFrontPng · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_cardFrontPng(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/gift-cards/store/cards/{id}/front.png', ['id' => $id]);
+    }
+
+    /** GET /api/v1/gift-cards/store/cards/{id}/qr.png · operationId: giftCardStore_cardQrPng · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_cardQrPng(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/gift-cards/store/cards/{id}/qr.png', ['id' => $id]);
+    }
+
+    /** POST /api/v1/gift-cards/store/cards/{id}/redeem-to-wallet · operationId: giftCardStore_redeemToWallet · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_redeemToWallet(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/gift-cards/store/cards/{id}/redeem-to-wallet', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/gift-cards/store/cards/{id}/reveal · operationId: giftCardStore_revealCardCredentials · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_revealCardCredentials(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/gift-cards/store/cards/{id}/reveal', ['id' => $id], body: $body);
+    }
+
+    /** GET /api/v1/gift-cards/store/catalogue · operationId: giftCardStore_getCatalogue · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_getCatalogue(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/gift-cards/store/catalogue');
+    }
+
+    /** POST /api/v1/gift-cards/store/claim · operationId: giftCardStore_claim · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_claim(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/gift-cards/store/claim', body: $body);
+    }
+
+    /** GET /api/v1/gift-cards/store/designs/{id}/back.png · operationId: giftCardStore_getDesignPreviewBack · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_getDesignPreviewBack(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/gift-cards/store/designs/{id}/back.png', ['id' => $id]);
+    }
+
+    /** GET /api/v1/gift-cards/store/designs/{id}/front.png · operationId: giftCardStore_getDesignPreviewFront · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_getDesignPreviewFront(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/gift-cards/store/designs/{id}/front.png', ['id' => $id]);
+    }
+
+    /** GET /api/v1/gift-cards/store/mine · operationId: giftCardStore_myCards · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_myCards(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/gift-cards/store/mine');
+    }
+
+    /** GET /api/v1/gift-cards/store/orders/{orderId} · operationId: giftCardStore_purchaseByOrder · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_purchaseByOrder(string $orderId): mixed
+    {
+        return $this->client->request('GET', '/api/v1/gift-cards/store/orders/{orderId}', ['orderId' => $orderId]);
+    }
+
+    /** GET /api/v1/gift-cards/store/orders/{orderId}/receipt · operationId: giftCardStore_orderReceipt · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_orderReceipt(string $orderId): mixed
+    {
+        return $this->client->request('GET', '/api/v1/gift-cards/store/orders/{orderId}/receipt', ['orderId' => $orderId]);
+    }
+
+    /** POST /api/v1/gift-cards/store/purchase · operationId: giftCardStore_purchase · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_purchase(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/gift-cards/store/purchase', body: $body);
+    }
+
+    /** POST /api/v1/gift-cards/store/quote · operationId: giftCardStore_quote · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_quote(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/gift-cards/store/quote', body: $body);
+    }
+
+    /** GET /api/v1/gift-cards/store/themes · operationId: giftCardStore_getThemeLibrary · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_getThemeLibrary(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/gift-cards/store/themes');
+    }
+
+    /** POST /api/v1/gift-cards/store/verify · operationId: giftCardStore_verifyCardByReferencePost · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_verifyCardByReferencePost(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/gift-cards/store/verify', body: $body);
+    }
+
+    /** GET /api/v1/gift-cards/store/verify/{reference} · operationId: giftCardStore_verifyCard · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_verifyCard(string $reference): mixed
+    {
+        return $this->client->request('GET', '/api/v1/gift-cards/store/verify/{reference}', ['reference' => $reference]);
+    }
+
+    /** POST /api/v1/gift-cards/store/webhooks/payment · operationId: giftCardStore_webhook · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_webhook(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/gift-cards/store/webhooks/payment', body: $body);
+    }
+
     /** GET /api/v1/gift-cards/templates · operationId: giftCardPlatform_listTemplates · requires bearer JWT (tenant scoping server-side via RLS) */
     public function giftCardPlatform_listTemplates(): mixed
     {
@@ -9407,6 +9605,48 @@ final class WmpcOperations
     public function search_autocomplete(): mixed
     {
         return $this->client->request('GET', '/api/v1/search/autocomplete');
+    }
+
+    /** POST /api/v1/search/barcode · operationId: search_barcodeSearch · public endpoint (no bearer token required) */
+    public function search_barcodeSearch(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/search/barcode', body: $body);
+    }
+
+    /** POST /api/v1/search/barcode/decode · operationId: search_barcodeDecode · public endpoint (no bearer token required) */
+    public function search_barcodeDecode(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/search/barcode/decode', body: $body);
+    }
+
+    /** GET /api/v1/search/barcode/validate · operationId: search_barcodeValidate · public endpoint (no bearer token required) */
+    public function search_barcodeValidate(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/search/barcode/validate');
+    }
+
+    /** GET /api/v1/search/barcodes · operationId: search_listProductBarcodes · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function search_listProductBarcodes(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/search/barcodes');
+    }
+
+    /** PUT /api/v1/search/barcodes · operationId: search_setProductBarcodes · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function search_setProductBarcodes(array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/search/barcodes', body: $body);
+    }
+
+    /** GET /api/v1/search/barcodes/availability · operationId: search_checkBarcodeAvailability · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function search_checkBarcodeAvailability(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/search/barcodes/availability');
+    }
+
+    /** GET /api/v1/search/capabilities · operationId: search_capabilities · public endpoint (no bearer token required) */
+    public function search_capabilities(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/search/capabilities');
     }
 
     /** POST /api/v1/search/click · operationId: search_recordClick · public endpoint (no bearer token required) */

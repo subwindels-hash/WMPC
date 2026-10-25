@@ -2,7 +2,7 @@
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
   "version": 1,
-  "serialNumber": "urn:uuid:58049e66412e",
+  "serialNumber": "urn:uuid:25944dbbd12c",
   "metadata": {
     "component": {
       "type": "application",
@@ -21606,6 +21606,18 @@
       "name": "expo-av",
       "version": "14.0.7",
       "purl": "pkg:npm/expo-av@14.0.7",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-mobile"
+    },
+    {
+      "type": "library",
+      "name": "expo-barcode-scanner",
+      "version": "13.0.1",
+      "purl": "pkg:npm/expo-barcode-scanner@13.0.1",
       "licenses": [
         {
           "license": "MIT"

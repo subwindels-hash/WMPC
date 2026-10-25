@@ -9,7 +9,7 @@ deterministic (content-hashed serial, no timestamps). Verify currency:
 |---|---|
 | wmpc-backend | 544 |
 | wmpc-frontend | 594 |
-| wmpc-mobile | 1621 |
+| wmpc-mobile | 1622 |
 | wmpc-ui | 10 |
 
-Total components: **2769**.
+Total components: **2770**.
