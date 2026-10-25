@@ -158,22 +158,66 @@ Search-specific suites (all green): `barcodeSearch` 20, `barcodeDecoder` 7,
 | Filters / sorting / currency / pagination / links | `unifiedSearch` (mobile), `UnifiedSearchResults` + `SearchResultCard` tests, region pricing path in `search.service` |
 | Camera / mic denial handled | `BarcodeScanSheet` denied-camera + denied-library tests, `VoiceSearchSheet` denied tests |
 | No layout overlaps | Mobile: barcode control added as an opt-in `SearchInput` prop (only `SearchScreen` passes it) + bottom-sheet modal, so the announcement bar, footer, cart and menus are untouched; `mobileFooter`, `homeHeroLayout`, `menuSheet`, `screens.render` all pass. Web: modes render inside the existing `/search` section, no second search bar |
-| Tenant isolation | `barcodeSearchDb` cross-tenant 404 test, `tenantIsolationTenantContextAdoption` 228 (re-pinned to 1087 spans / 237 files), `tenantRlsMigrationIntegrity` (730 tables) |
+| Tenant isolation | `barcodeSearchDb` cross-tenant 404 test, `tenantIsolationTenantContextAdoption` 228 (re-pinned to 1085 spans / 235 files — see §9), `tenantRlsMigrationIntegrity` (730 tables) |
 | Catalog change appears within documented delay | `product.service` post-commit hooks + `index.indexingDelaySeconds = 30` published by `/search/capabilities` |
 | Automated tests cover success / invalid / failure / permissions | suites listed above |
 | Production build, lint, typecheck, regressions | table above |
 
-**Manual testing performed in this environment (stated honestly):** the sandbox
-has no camera, no microphone and no GUI browser, so device-level manual passes
-were **not** performed here. What *was* verified by hand: real barcode images
-generated with `bwip-js` (EAN-13 `5901234123457`, EAN-8 `96385074`, UPC-A
-`036000291452`, UPC-E `01234565`, Code 128 `WMPC-SKU-0042`) decoded end-to-end
-through the production `zxing-wasm` reader in Node; the resulting payloads
-resolved through `barcodeLookup` against real database rows; all 109 migrations
-applied cleanly to the embedded PostgreSQL; the production Next.js build
-prerenders `/search`. **Still required before sign-off:** a physical device pass
-for camera/mic permission prompts, torch behaviour, iOS/Android scanner
-performance, and a real browser pass for Web Speech in Chrome/Safari (see §7).
+**Manual testing performed in this environment (stated honestly).** The sandbox
+has no camera, no microphone and no GUI browser, so *device-level* passes were
+not possible. Everything below was nevertheless executed for real, against a
+running API server (`tsx src/index.ts`, port 5000) on the embedded PostgreSQL
+with all 109 migrations applied, **730 RLS-enabled tables and 57 FORCE RLS**,
+and a seeded demo catalog (8 listings across PHYSICAL / SERVICE / COURSE /
+EVENT_TICKET / SUBSCRIPTION, 3 registered identifiers, 8 indexed cover images):
+
+- `GET /search/unified?q=ankara` → 5 real results with prices, currencies and
+  vendor; `q=cleaning` → 2 services; `q=tailor` → the tailoring course (partial
+  match); `GET /search/autocomplete?q=ank` → product + tag + vendor groups.
+- `POST /search/image` with a real PNG → `matches[0]` = *Ankara Two-Piece Set*,
+  `similarity 100`, `matchedOn "visual-hash"`, `index {indexedProducts: 8,
+  activeProducts: 8, coverage: 1}`.
+- `POST /search/barcode` `5901234123457` → **found**, `matchedBy "barcode"`,
+  `format EAN_13`, product + `/products/9` link. `WMPC-SKU-0042` → found.
+  `2000000000015` (valid EAN-13, not in catalog) → `found: false`, "Product not
+  found — no published WMPC listing carries this code." `5901234123456` (bad
+  check digit) → "That barcode failed its GS1 check digit — it was probably
+  mis-scanned."
+- `POST /search/barcode/decode` with **real rendered symbol images** (`bwip-js`
+  EAN-13 / EAN-8 / Code 128, `qrcode` QR): engine `zxing-wasm (in-process)`,
+  decoded `5901234123457` EAN_13 → Ankara Two-Piece Set; `WMPC-SKU-0042`
+  CODE_128 → Steel Water Bottle; `96385074` EAN_8 → Adire Indigo Scarf.
+- QR safety, live: `https://app.windels.com/products/9` → `kind WMPC_PRODUCT`,
+  `action OPEN_LISTING`, resolved to product 9. `https://example.test/promo` →
+  `kind EXTERNAL_URL`, `action COPY`, "WMPC did not open it and will not
+  redirect you automatically." `javascript:alert(1)` → `kind UNSAFE_SCHEME`,
+  `action NONE`, "Blocked: a QR code tried to pass a \"javascript:\" payload.
+  WMPC never executes these."
+- `POST /search/voice` with a browser transcript → `provider "web-speech"`,
+  `language "en-NG"` + real results. With `audioBase64` and **no STT
+  configured** → `503 STT_UNAVAILABLE`. With a blank transcript → `400
+  NO_VOICE_INPUT`. No path returned fabricated results.
+- `POST /ai/assistant/public/turn`: "ankara" → *Ankara Two-Piece Set — ₦24,500
+  by Windels Demo Store*; "steel bottle" → *WMPC Steel Water Bottle 750ml —
+  USD 12.99* (currency preserved); "cleaning services" → the real service with
+  its price unit; "ankara dress under 30000 naira" → 5 listings, **all under
+  ₦30,000** (the ₦35,000 course correctly excluded). Every product group item
+  carries `id`, `title`, `price`, `currency`, `url`, `rating`, `vendor` from the
+  grounding row.
+- `GET /search/capabilities` → all five modes `available: true`, each with its
+  real engine and privacy line; voice additionally reports
+  `reason: "No server-side speech-to-text provider is configured…"` and the
+  exact env vars to set; `ai.runtimeAvailable: false, provider LOCAL,
+  grounded: true`; `relevance {provider: "postgres", ok: true}`.
+- Earlier, offline: UPC-A `036000291452` and UPC-E `01234565` decoded through
+  the production reader and expanded to the correct 13-digit GTINs.
+
+**Still required before sign-off (needs hardware this sandbox does not have):**
+camera and microphone permission prompts on a physical iOS/Android device,
+torch and stop-control behaviour, on-device scan performance, and a real browser
+pass for Web Speech in Chrome/Edge/Safari — plus a visual check that the new
+controls clear the announcement bar, mobile footer, cart and AI assistant on a
+small screen (see §7).
 
 ---
 
@@ -265,3 +309,83 @@ left red:
   1087 tenant-context spans across 237 files) with the deltas explained in
   comments, and `SEARCH_OCR_API_KEY` plus the two pre-existing gift-card secrets
   registered in the super-admin configuration registry.
+
+---
+
+## 9. Real defects found by verifying against a running platform
+
+§5's suites were green before these were found. They surfaced only when the API
+was actually started against a FORCE-RLS database with a real catalog and
+exercised — which is the point of the acceptance rule that a passing test or a
+rendered icon is not evidence. All three are fixed; the tests that pinned the
+old behaviour were re-pinned with the reason recorded.
+
+### 9.1 `indexProductImage` could never index anything (image search was structurally empty)
+
+`imageSearch.service.ts` read the product under
+`getServiceContext('imageSearch.service')`, whose tenant GUC is **NULL**. Under
+FORCE RLS a NULL-GUC read of a tenant-owned row returns *no row*, so the
+function threw `404 PRODUCT_NOT_FOUND` for products that exist. Its only
+production caller is `scheduleVisualIndex`, a post-commit hook that deliberately
+swallows errors (`.catch(() => null)`) — so on any FORCE-RLS deployment the
+visual index silently stayed empty forever and `GET /search/capabilities`
+reported `indexedProducts: 0`. The image-search UI was *truthfully* empty; it
+was truthfully empty because of a bug.
+
+`reindexAllProductImages` had already been promoted to the platform posture for
+exactly this reason (its comment says so); the per-product indexer was missed.
+It now reads the product platform-scoped — the same Module 14 posture as
+`searchByImage` — and writes the hash row under the **product's own** tenant GUC,
+so the `tenant_isolation` WITH CHECK still stamps the product's tenant.
+
+Proven: after the fix, seeding 8 products produced `indexedImages: 8` and
+`coverage: 1`, and a photo search returned a 100%-similarity match.
+
+### 9.2 `indexProductBarcode` had the identical NULL-GUC defect
+
+Same shape, same fix: resolve the product platform-scoped, then upsert the
+identifier under the product's tenant. This is the documented entry point for
+seeding and admin tooling, and it threw `PRODUCT_NOT_FOUND` for a product
+created one line earlier in the same script.
+
+Proven: `5901234123457` (EAN-13), `96385074` (EAN-8) and `WMPC-SKU-0042`
+(Code 128) now register and resolve to their real listings.
+
+`tests/tenantIsolationTenantContextAdoption.test.ts` was re-pinned for both:
+ambient-census spans 1087 → **1085**, participating files 237 → **235** (neither
+module calls `getServiceContext` any more), and the Module 45 assertion now
+requires **4** platform-scoped reads in `imageSearch.service.ts` and **zero**
+ambient ones, with the reason recorded in the test.
+
+### 9.3 The AI assistant found a product and then denied it
+
+`deterministicAnswer` — the grounded fallback used whenever the model runtime is
+unavailable (i.e. always, with the default `WMPC_AI_PROVIDER=LOCAL`) — rendered
+`comparison`, `services`, `providers`, `bookings` and `account`, but **not
+`products`**. So a shopper who asked for "ankara" received
+
+> "I couldn't find a published product, professional service or provider for
+> "ankara"."
+
+while `groups.products` in the very same response contained the Ankara
+Two-Piece Set at ₦24,500. The UI showed the card and the text contradicted it.
+That is precisely the failure mode this task forbids, in reverse: real data
+present, answer claiming none.
+
+Fixed by adding the products branch (title, price, currency, vendor and rating
+all taken from the grounding row — never from model text), passing
+`groups.products` into the *authenticated* grounded fallback too, and offering
+each grounded product as a real `VIEW_PRODUCT` action link.
+
+### 9.4 The assistant also inherited discovery's relevance floor
+
+`searchDiscovery` drops anything scoring below 20, so a two-word ask like
+"ankara dress" grounded **nothing** even though `GET /search/unified?q=ankara+dress`
+returns the listing. An assistant that searches less well than the search bar is
+not "connected to the real search service", so an empty discovery result now
+falls back to `searchUnified` — the exact service behind `/search/unified`,
+tenant rules and visibility included — carrying over any price/rating band the
+shopper typed. The response says which grounding produced the answer
+(`grounding.source`: `discovery.public` or `catalog.public`). This widens
+recall; it does not loosen any rule, and an empty catalog result is still
+reported as "not found".

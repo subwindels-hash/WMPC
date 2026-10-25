@@ -58,6 +58,11 @@ let modulePromise: Promise<ZxingModule> | null = null;
  */
 function wasmBinaryOverride(): Record<string, unknown> {
   try {
+    // CommonJS `require` on purpose: this backend compiles to CJS, the .wasm
+    // path must be resolved synchronously relative to `__dirname`, and
+    // `zxing-wasm` does not export the binary location (its package `exports`
+    // map also rejects `require.resolve` of the .wasm file).
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
     const fs = require('node:fs') as typeof import('node:fs');
     const nodeModules = path.join(__dirname, '..', '..', 'node_modules', 'zxing-wasm', 'dist');
     const candidates = [

@@ -99,7 +99,7 @@ export async function prepareSearchImage(
     });
   }
 
-  let image = sharp(buffer, { failOn: 'none', limitInputPixels: 40_000_000 });
+  const image = sharp(buffer, { failOn: 'none', limitInputPixels: 40_000_000 });
   let metadata: { width?: number; height?: number; exif?: Buffer; orientation?: number } = {};
   try {
     metadata = await image.metadata();

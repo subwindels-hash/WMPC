@@ -23,7 +23,8 @@
  * server-side or auto-navigated client-side; `javascript:`, `data:`, `file:`
  * and other non-http(s) schemes are refused outright.
  */
-import { withTenantContext, withTenantId, getServiceContext } from '../config/database.js';
+import { withTenantContext, withTenantId } from '../config/database.js';
+import type { RequestContext } from '../config/database.js';
 import { env } from '../config/env.js';
 import { createError } from '../middleware/errorHandler.js';
 import { searchPlatformContext, searchProducts } from './search.service.js';
@@ -761,13 +762,38 @@ export async function barcodeAvailability(code: string): Promise<{ available: bo
   });
 }
 
-/** Background/service entry point used by seeding and admin tooling. */
+/**
+ * Background/service entry point used by seeding and admin tooling.
+ *
+ * The product is resolved under the SAME cross-tenant read posture the rest of
+ * search uses (`searchPlatformContext`, Module 14), because this entry point is
+ * called from seeds and admin jobs that have no vendor identity of their own.
+ * The write then runs under the PRODUCT's tenant GUC: under FORCE RLS an ambient
+ * service context has `tenant_id: null`, and a NULL-GUC read of a tenant-owned
+ * row returns nothing — which made this function throw 404 PRODUCT_NOT_FOUND for
+ * a product that demonstrably exists (found while seeding a local demo catalog).
+ * The barcode row still inherits the product's tenant, never the caller's.
+ */
 export async function indexProductBarcode(productId: number, code: string, format?: BarcodeFormat): Promise<StoredBarcode> {
   const validation = validateBarcodeInput(code);
   if (!validation.valid) throw createError(400, 'INVALID_BARCODE', validation.message ?? 'Invalid barcode');
-  return withTenantContext(getServiceContext('barcodeSearch.service'), async (dbtx) => {
-    const product = await dbtx.product.findUnique({ where: { id: productId }, select: { id: true, tenant_id: true } });
-    if (!product) throw createError(404, 'PRODUCT_NOT_FOUND', 'Product not found');
+  const product = await withTenantContext(searchPlatformContext(), async (dbtx) =>
+    dbtx.product.findUnique({ where: { id: productId }, select: { id: true, vendor_id: true, tenant_id: true } }));
+  if (!product) throw createError(404, 'PRODUCT_NOT_FOUND', 'Product not found');
+  // Same context shape as `productVendorContext` (a real tenant GUC + the
+  // vendor as acting identity, no platform role). Built inline so this module
+  // keeps a single tenant-context import surface and no cross-service coupling.
+  const writeContext: RequestContext = product.tenant_id !== null
+    ? {
+        tenantId: product.tenant_id,
+        userId: product.vendor_id,
+        platformRole: null,
+        tenantRole: null,
+        serviceIdentity: 'barcodeSearch.index',
+        requestId: undefined,
+      }
+    : searchPlatformContext();
+  return withTenantContext(writeContext, async (dbtx) => {
     const row = await dbtx.productBarcode.upsert({
       where: { product_id_code: { product_id: productId, code: validation.code } },
       update: { format: format ?? validation.format },

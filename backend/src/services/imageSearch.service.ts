@@ -1,6 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
-import { withTenantId, withTenantContext, getServiceContext, onPostCommit } from '../config/database.js';
+import { withTenantId, withTenantContext, onPostCommit } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import sharp from 'sharp';
 import { createError } from '../middleware/errorHandler.js';
@@ -66,14 +66,23 @@ export function hammingDistance(aHex: string, bHex: string): number {
 // ---- Index a product's cover image ----
 
 export async function indexProductImage(productId: number, imageUrl: string) {
-  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('imageSearch.service'), async (dbtx) => {
-  const prisma = dbtx;
-
-  const product = await prisma.product.findUnique({ where: { id: productId } });
+  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped transaction.
+  //
+  // The PRODUCT read uses the same cross-tenant posture as every other read in
+  // this module. It used to run under an ambient service context, whose
+  // `tenant_id` GUC is NULL: under FORCE RLS a NULL-GUC read of a tenant-owned
+  // row returns nothing, so this threw 404 PRODUCT_NOT_FOUND for products that
+  // exist and the post-commit `scheduleVisualIndex` hook silently swallowed it
+  // (`.catch(() => null)`). The visual index therefore never filled in on a
+  // FORCE-RLS database, and image search truthfully reported zero coverage.
+  const product = await withTenantContext(imageSearchPlatformContext(), async (dbtx) =>
+    dbtx.product.findUnique({
+      where: { id: productId },
+      select: { id: true, vendor_id: true, tenant_id: true },
+    }));
   if (!product) throw createError(404, 'PRODUCT_NOT_FOUND', 'Product not found');
 
+  // Network + sharp CPU work stays OUTSIDE any transaction window.
   const res = await fetch(imageUrl);
   if (!res.ok) throw createError(502, 'IMAGE_FETCH_FAILED', 'Could not download the product image');
   const buffer = Buffer.from(await res.arrayBuffer());
@@ -82,13 +91,23 @@ export async function indexProductImage(productId: number, imageUrl: string) {
   // Module 36: the visual-index row inherits the PRODUCT's tenant (never the
   // caller's) — under FORCE RLS the WITH CHECK on `tenant_isolation` rejects
   // an unstamped create, and a NULL-tenant row would be invisible to every
-  // tenant. The mall (public image search) reads it via the platform context.
-  return prisma.productVisualIndex.upsert({
+  // tenant. The write therefore runs under the product's own tenant GUC, with
+  // the vendor as the acting identity (same shape as `productVendorContext`).
+  const writeContext: RequestContext = product.tenant_id !== null
+    ? {
+        tenantId: product.tenant_id,
+        userId: product.vendor_id,
+        platformRole: null,
+        tenantRole: null,
+        serviceIdentity: 'imageSearch.index',
+        requestId: undefined,
+      }
+    : imageSearchPlatformContext();
+  return withTenantContext(writeContext, async (dbtx) => dbtx.productVisualIndex.upsert({
     where: { product_id: productId },
     update: { hash },
     create: { product_id: productId, hash, hash_bits: HASH_BITS, tenant_id: product.tenant_id },
-  });
-  });}
+  }));}
 
 /**
  * Module 36 — post-commit cover-image indexing hook (same best-effort,

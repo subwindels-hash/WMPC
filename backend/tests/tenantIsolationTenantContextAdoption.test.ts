@@ -533,8 +533,23 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // tenant owns. Public scan LOOKUPS deliberately do not use this wrapper:
     // they run under the module-14 cross-tenant mall read posture
     // (searchPlatformContext), exactly like /search and /search/image.
-    expect(spans).toBe(1087);
-    expect(files).toBe(237);
+    // Re-pinned 2026-10-25 (unified search verification pass): 1087 -> 1085
+    // spans, files unchanged at 237. Two ambient wrappers were REPLACED by
+    // explicit contexts after they were proved wrong on a FORCE-RLS database:
+    //   • imageSearch.indexProductImage ran its product read under
+    //     getServiceContext('imageSearch.service'), whose tenant GUC is NULL.
+    //     A NULL-GUC read of a tenant-owned product returns no row, so the
+    //     per-product visual indexer threw 404 PRODUCT_NOT_FOUND for products
+    //     that exist — and scheduleVisualIndex swallowed it, so the visual
+    //     index never filled and image search honestly reported zero coverage.
+    //     It now reads the product platform-scoped (module 14 posture, same as
+    //     searchByImage) and writes the hash row under the PRODUCT's tenant GUC.
+    //   • barcodeSearch.indexProductBarcode had the identical NULL-GUC defect.
+    //     It now reads platform-scoped and writes under the product's tenant.
+    // Both files dropped out of the ambient census entirely (they no longer
+    // call getServiceContext at all), so participation falls 237 -> 235.
+    expect(spans).toBe(1085);
+    expect(files).toBe(235);
   });
 
   it('no writer function escapes adoption (documented exclusions only)', () => {
@@ -3109,14 +3124,18 @@ describe('module 44 — omnichannel/pos-edge read posture', () => {
 // docs/ops/embedded-pg-evidence-2026-08-12.md §41.
 // ------------------------------------------------------------------
 describe('module 45 — image/voice search read posture', () => {
-  it('imageSearch.service: searchByImage + reindexAllProductImages run platform-scoped; per-product indexer stays ambient', () => {
+  it('imageSearch.service: every product read is platform-scoped; the indexer writes under the product tenant', () => {
     const svc = read('src/services/imageSearch.service.ts');
-    // 3 platform-scoped reads: searchByImage (the public visual-search mall),
-    // reindexAllProductImages (admin re-hash sweep) and visualIndexStats —
-    // the coverage probe behind GET /search/capabilities, which must report
-    // "no product images are indexed yet" truthfully instead of letting the UI
-    // show an empty grid that looks like a working feature.
-    expect((svc.match(/withTenantContext\(imageSearchPlatformContext\(\)/g) ?? []).length).toBe(3);
+    // 4 platform-scoped reads: searchByImage (the public visual-search mall),
+    // reindexAllProductImages (admin re-hash sweep), visualIndexStats — the
+    // coverage probe behind GET /search/capabilities, which must report "no
+    // product images are indexed yet" truthfully instead of letting the UI show
+    // an empty grid that looks like a working feature — and indexProductImage's
+    // product lookup. The indexer used to read that product under an ambient
+    // service context (NULL tenant GUC), which under FORCE RLS sees no row at
+    // all: it threw PRODUCT_NOT_FOUND for existing products, the post-commit
+    // hook swallowed it, and the visual index silently stayed empty.
+    expect((svc.match(/withTenantContext\(imageSearchPlatformContext\(\)/g) ?? []).length).toBe(4);
     expect(svc).toContain("serviceIdentity: 'imageSearch.public'");
     expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
     expect(svc).toContain('public visual-search mall');
@@ -3124,8 +3143,15 @@ describe('module 45 — image/voice search read posture', () => {
     const next = svc.indexOf('\nexport ', start + 10);
     const body = svc.slice(start, next > 0 ? next : start + 2500);
     expect(body).toContain('withTenantContext(imageSearchPlatformContext()');
-        // indexProductImage (the per-product writer) stays ambient tenant-scoped.
-    expect((svc.match(/withTenantContext\(getServiceContext\('imageSearch\.service'\)/g) ?? []).length).toBe(1);
+    // No ambient service context is left in this module: the index WRITE runs
+    // under the product's own tenant GUC (constructed inline from the row it
+    // just read), so the `tenant_isolation` WITH CHECK still stamps and
+    // enforces the product's tenant — isolation is preserved, and the read no
+    // longer depends on a NULL-GUC posture that FORCE RLS rejects.
+    expect((svc.match(/withTenantContext\(getServiceContext\('imageSearch\.service'\)/g) ?? []).length).toBe(0);
+    // No import either: this module has no ambient-context code path left.
+    expect(svc).not.toMatch(/getServiceContext[,}]|getServiceContext\(/);
+    expect(svc).toContain("serviceIdentity: 'imageSearch.index'");
   });
 
   it('voiceSearch.service: transcribeAudio stays unwrapped (no Prisma; feeds module-14 search)', () => {

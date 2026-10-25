@@ -45,6 +45,9 @@ jest.mock("expo-image-picker", () => ({
 
 jest.mock("react-native/Libraries/Animated/NativeAnimatedHelper");
 
+// Imported below the `jest.mock` calls on purpose: babel-jest hoists the mocks,
+// and this ordering keeps the module registry deterministic for the reader.
+// eslint-disable-next-line import/first
 import { BarcodeScanSheet } from "../src/components/catalog/BarcodeScanSheet";
 
 type FakeScanner = NonNullable<typeof globalThis.__WMPC_BARCODE_SCANNER__>;
