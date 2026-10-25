@@ -15,6 +15,8 @@ import type {
   PayoutInitiateResult,
   PayoutProvider,
   PayoutRequest,
+  PayoutStatusOutcome,
+  PayoutStatusResult,
 } from './payoutProvider.types.js';
 
 const SANDBOX_EVENT_SUCCESS = 'transfer.success';
@@ -89,6 +91,25 @@ export const sandboxPayoutProvider: PayoutProvider = {
       providerTransferId: `SBX-${digest.toUpperCase()}`,
       status: 'ACCEPTED',
       raw: { sandbox: true, reference: request.transferRef, amountMinor: Math.round(request.amount * 100), currency: request.currency },
+    };
+  },
+
+  /**
+   * The sandbox has no bank to ask. It reports UNKNOWN by default — which is
+   * the honest answer and exercises the "wait, never retry" path — unless a
+   * test/staging operator pins a deterministic outcome through
+   * `PAYOUT_SANDBOX_STATUS` (success|failed|processing).
+   */
+  async getTransferStatus(request): Promise<PayoutStatusResult> {
+    const pinned = (env.PAYOUT_SANDBOX_STATUS ?? '').trim().toLowerCase();
+    const outcome: PayoutStatusOutcome =
+      pinned === 'success' ? 'SUCCESS' : pinned === 'failed' ? 'FAILED' : pinned === 'processing' ? 'PROCESSING' : 'UNKNOWN';
+    return {
+      outcome,
+      providerTransferId: request.providerTransferId,
+      amount: null,
+      currency: null,
+      reason: pinned ? `sandbox outcome pinned to ${outcome}` : 'sandbox cannot confirm a transfer without a signed callback',
     };
   },
 

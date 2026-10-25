@@ -30,6 +30,7 @@ router.use(authenticate);
 
 // --- reads (vendor sees its own; admins see all) ---
 router.get('/dashboard', c.dashboard);
+router.get('/earnings', c.earnings);
 router.get('/settlements', c.listSettlements);
 router.get('/settlements/:id', c.settlementDetail);
 router.get('/settlements/:id/ledger', requireRoles('ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'), c.settlementLedger);
@@ -43,6 +44,16 @@ router.post('/settlements/:id/approve', requireRoles('ADMIN', 'SUPER_ADMIN'), c.
 router.post('/settlements/:id/release', requireRoles('ADMIN', 'SUPER_ADMIN'), c.release);
 router.post('/settlements/:id/retry', requireRoles('ADMIN', 'SUPER_ADMIN'), c.retry);
 router.post('/settlements/:id/cancel', requireRoles('ADMIN', 'SUPER_ADMIN'), c.cancel);
+// Holding money back needs a written reason and is audited; releasing it is the
+// same authority that approved it in the first place.
+router.post('/settlements/:id/hold', requireRoles('ADMIN', 'SUPER_ADMIN'), c.hold);
+router.post('/settlements/:id/sync-funding', requireRoles('ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'), c.syncFunding);
+
+// --- finance oversight (funding source, liabilities, unreconciled work) ---
+router.get('/finance', requireRoles('ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'), c.financeDashboard);
+router.get('/funding', requireRoles('ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'), c.fundingAccounts);
+router.put('/funding/balance', requireRoles('SUPER_ADMIN'), c.setProviderBalance);
+router.post('/reconcile', requireRoles('ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'), c.reconcile);
 
 // --- engine operations (Super Admin) ---
 router.post('/run-sweep', requireRoles('SUPER_ADMIN'), c.runSweep);

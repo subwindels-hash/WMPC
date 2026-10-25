@@ -30,6 +30,14 @@ export const PAYOUT_CATEGORIES = ['PHYSICAL', 'DIGITAL', 'FOOD', 'SERVICE'] as c
 export type PayoutCategory = (typeof PAYOUT_CATEGORIES)[number];
 
 export const PAYOUT_TRIGGERS = ['PAYMENT_CONFIRMED', 'DELIVERED_AND_COMPLETED', 'SERVICE_COMPLETED'] as const;
+
+/** Mirrors marketplaceFunding.FUNDING_MODES (declared here to avoid a cycle). */
+export const FUNDING_MODES = [
+  'PROVIDER_MARKETPLACE_BALANCE',
+  'PROVIDER_SUBACCOUNT',
+  'DEDICATED_BANK_ACCOUNT',
+  'ESCROW_PER_ORDER',
+] as const;
 export type PayoutTrigger = (typeof PAYOUT_TRIGGERS)[number];
 
 export const PAYOUT_MODES = ['LIVE', 'STAGING', 'OFF'] as const;
@@ -66,6 +74,18 @@ export interface VendorPayoutPolicy {
   allowed_providers: PayoutProviderKey[];
   require_verified_bank_account: boolean;
   manual_review_above: number | null;
+  /**
+   * Where payout money comes from. The engine never assumes a provider can hold
+   * customer funds: `ESCROW_PER_ORDER` (the default, and the only mode the
+   * sandbox actually supports) funds each payout from that order's own escrow
+   * hold, while the other modes draw on a funding account whose balance must
+   * cover the payable before anything is submitted.
+   */
+  funding_mode: 'PROVIDER_MARKETPLACE_BALANCE' | 'PROVIDER_SUBACCOUNT' | 'DEDICATED_BANK_ACCOUNT' | 'ESCROW_PER_ORDER';
+  /** Stable key of the funding account row (defaults to wmpc-marketplace-<ccy>). */
+  funding_account_key: string | null;
+  /** Tell authorised finance admins when a payout is parked for funding. */
+  notify_finance_on_funding_delay: boolean;
   categories: Record<PayoutCategory, CategoryPayoutPolicy>;
   retry: { max_attempts: number; base_delay_minutes: number };
   sweep_interval_seconds: number;
@@ -92,6 +112,9 @@ export function defaultVendorPayoutPolicy(): VendorPayoutPolicy {
     allowed_providers: ['SANDBOX', 'PAYSTACK', 'FLUTTERWAVE', 'BANK_TRANSFER'],
     require_verified_bank_account: true,
     manual_review_above: null,
+    funding_mode: 'ESCROW_PER_ORDER',
+    funding_account_key: null,
+    notify_finance_on_funding_delay: true,
     categories: {
       PHYSICAL: { enabled: true, trigger: 'DELIVERED_AND_COMPLETED', delay_days: 5, min_amount: null },
       DIGITAL: { enabled: true, trigger: 'PAYMENT_CONFIRMED', delay_days: 2, min_amount: null },
@@ -214,6 +237,14 @@ export function normalizeVendorPayoutPolicy(input: unknown): VendorPayoutPolicy 
     allowed_providers: providers,
     require_verified_bank_account: bool(raw.require_verified_bank_account, base.require_verified_bank_account),
     manual_review_above: manualReviewAbove !== null && manualReviewAbove > 0 ? manualReviewAbove : null,
+    funding_mode: (FUNDING_MODES as readonly string[]).includes(String(raw.funding_mode))
+      ? (String(raw.funding_mode) as VendorPayoutPolicy['funding_mode'])
+      : base.funding_mode,
+    funding_account_key:
+      typeof raw.funding_account_key === 'string' && raw.funding_account_key.trim()
+        ? raw.funding_account_key.trim().slice(0, 120)
+        : null,
+    notify_finance_on_funding_delay: bool(raw.notify_finance_on_funding_delay, base.notify_finance_on_funding_delay),
     categories,
     retry: {
       max_attempts: Math.min(10, Math.max(1, Math.round(num(rawRetry.max_attempts, base.retry.max_attempts)))),

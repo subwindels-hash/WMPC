@@ -60,6 +60,24 @@ export interface NormalizedPayoutWebhook {
   raw: unknown;
 }
 
+/**
+ * Outcome of asking the provider "what happened to this transfer?".
+ *
+ * `UNKNOWN` is a first-class answer: it means the provider could not tell us,
+ * and the engine must keep waiting (never retry, never mark paid). This is what
+ * makes a timed-out submission safe.
+ */
+export type PayoutStatusOutcome = 'SUCCESS' | 'FAILED' | 'PROCESSING' | 'UNKNOWN';
+
+export interface PayoutStatusResult {
+  outcome: PayoutStatusOutcome;
+  providerTransferId: string | null;
+  amount: number | null;
+  currency: string | null;
+  reason: string;
+  raw?: unknown;
+}
+
 export interface PayoutProvider {
   key: string;
   label: string;
@@ -75,6 +93,12 @@ export interface PayoutProvider {
    * records the rejected receipt and never mutates a settlement.
    */
   verifyWebhook(headers: Record<string, string | undefined>, rawBody: string): Promise<NormalizedPayoutWebhook | null>;
+  /**
+   * Ask the provider for the authoritative outcome of a transfer. Optional:
+   * a rail that cannot answer returns UNKNOWN, and the reconciler then simply
+   * waits (it will never create a second transfer on a guess).
+   */
+  getTransferStatus?(request: { providerTransferId: string | null; transferRef: string }): Promise<PayoutStatusResult>;
 }
 
 /** Minor-unit conversion for the currencies WMPC settles in today. */

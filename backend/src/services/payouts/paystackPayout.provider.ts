@@ -21,8 +21,10 @@ import type {
   PayoutInitiateResult,
   PayoutProvider,
   PayoutRequest,
+  PayoutStatusOutcome,
+  PayoutStatusResult,
 } from './payoutProvider.types.js';
-import { toMinorUnits } from './payoutProvider.types.js';
+import { fromMinorUnits, toMinorUnits } from './payoutProvider.types.js';
 import { lookupNigerianBankCode } from './bankCodes.js';
 
 const PAYSTACK_BASE = 'https://api.paystack.co';
@@ -142,6 +144,38 @@ export const paystackPayoutProvider: PayoutProvider = {
         error: duplicate ? `${message} (a transfer with this reference already exists — not retried)` : message,
         raw: error,
       };
+    }
+  },
+
+  /**
+   * Authoritative transfer status from Paystack. Used when a submission timed
+   * out: the engine asks before it ever considers a retry.
+   */
+  async getTransferStatus(request): Promise<PayoutStatusResult> {
+    if (!secret()) return { outcome: 'UNKNOWN', providerTransferId: request.providerTransferId, amount: null, currency: null, reason: 'PAYSTACK is not configured' };
+    const identifier = request.providerTransferId ?? request.transferRef;
+    try {
+      const body = await paystackFetch<{ status?: string; amount?: number; currency?: string; transfer_code?: string }>(
+        `/transfer/verify/${encodeURIComponent(identifier)}`,
+        { method: 'GET' },
+      );
+      const status = String(body.data?.status ?? '').toLowerCase();
+      const outcome: PayoutStatusOutcome =
+        status === 'success' ? 'SUCCESS'
+          : ['failed', 'reversed', 'cancelled'].includes(status) ? 'FAILED'
+            : ['pending', 'otp', 'processing', 'queued', 'received'].includes(status) ? 'PROCESSING'
+              : 'UNKNOWN';
+      return {
+        outcome,
+        providerTransferId: body.data?.transfer_code ?? request.providerTransferId,
+        amount: body.data?.amount != null ? fromMinorUnits(Number(body.data.amount), body.data.currency ?? 'NGN') : null,
+        currency: body.data?.currency ?? null,
+        reason: `paystack reports ${status || 'an unknown status'}`,
+        raw: body,
+      };
+    } catch (error) {
+      // A network error is UNKNOWN — never read a failed HTTP call as a failed transfer.
+      return { outcome: 'UNKNOWN', providerTransferId: request.providerTransferId, amount: null, currency: null, reason: `paystack status check failed: ${(error as Error).message}` };
     }
   },
 

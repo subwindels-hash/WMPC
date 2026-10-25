@@ -18,10 +18,14 @@
 
 import { loadVendorPayoutPolicy } from '../services/payoutPolicy.service.js';
 import { runVendorPayoutSweep, type PayoutSweepSummary } from '../services/vendorPayout.service.js';
+import { runPayoutReconciliation } from '../services/payoutReconciliation.service.js';
 
 let running = false;
+let reconciling = false;
 let timer: NodeJS.Timeout | null = null;
+let reconcileTimer: NodeJS.Timeout | null = null;
 let lastSummary: PayoutSweepSummary | null = null;
+let lastReconcile: Awaited<ReturnType<typeof runPayoutReconciliation>> | null = null;
 
 export function lastVendorPayoutSweep(): PayoutSweepSummary | null {
   return lastSummary;
@@ -38,6 +42,27 @@ export async function runVendorPayoutJob(): Promise<PayoutSweepSummary> {
     );
   }
   return summary;
+}
+
+export function lastPayoutReconciliation() {
+  return lastReconcile;
+}
+
+/**
+ * One reconciliation pass: ask the provider about every attempt whose outcome
+ * was never learned, then scan for anomalies. Never creates a second transfer —
+ * a SUCCESS completes through the guarded webhook path, FAILED re-queues per
+ * policy, UNKNOWN keeps waiting.
+ */
+export async function runVendorPayoutReconcileJob() {
+  const result = await runPayoutReconciliation();
+  lastReconcile = result;
+  if (!result.skipped && (result.checkedAttempts || result.anomalies.critical)) {
+    console.log(
+      `[VendorPayoutJob] reconciled=${result.checkedAttempts} critical=${result.anomalies.critical} alerted=${result.alerted}`,
+    );
+  }
+  return result;
 }
 
 export function startVendorPayoutWorker(intervalMs?: number): void {
@@ -66,11 +91,38 @@ export function startVendorPayoutWorker(intervalMs?: number): void {
   timer.unref();
   // First sweep shortly after boot so a restart catches up immediately.
   setTimeout(() => void tick(), 15_000).unref();
+
+  // Reconciliation is a separate, slower loop: it talks to the provider, so it
+  // must not run as often as the sweep. `PAYOUT_RECONCILE_ENABLED=false`
+  // disables it entirely.
+  if (reconcileTimer) return;
+  const reconcileEvery = Math.max(60_000, Number(process.env.PAYOUT_RECONCILE_INTERVAL_MS ?? 0) || 15 * 60_000);
+  const reconcileTick = async () => {
+    if (reconciling) return;
+    reconciling = true;
+    try {
+      const policy = await loadVendorPayoutPolicy();
+      if (!policy.enabled || policy.mode === 'OFF') return;
+      await runVendorPayoutReconcileJob();
+    } catch (error) {
+      console.error('[VendorPayoutJob] Reconciliation failed:', (error as Error).message);
+    } finally {
+      reconciling = false;
+    }
+  };
+  console.log(`[VendorPayoutJob] Reconciliation scheduler started (every ${Math.round(reconcileEvery / 1000)}s)`);
+  reconcileTimer = setInterval(() => void reconcileTick(), reconcileEvery);
+  reconcileTimer.unref();
+  setTimeout(() => void reconcileTick(), 45_000).unref();
 }
 
 export function stopVendorPayoutWorker(): void {
   if (timer) {
     clearInterval(timer);
     timer = null;
+  }
+  if (reconcileTimer) {
+    clearInterval(reconcileTimer);
+    reconcileTimer = null;
   }
 }

@@ -76,6 +76,10 @@ export const envSchema = z.object({
   // Refused in production by the adapter regardless of this flag.
   PAYOUT_SANDBOX_ENABLED: z.enum(['true', 'false']).default('false'),
   PAYOUT_SANDBOX_WEBHOOK_SECRET: z.string().min(16).optional(),
+  // Staging-only: pin the sandbox status-query answer so the ambiguous-outcome
+  // reconciler can be exercised. Unset (the default) means "UNKNOWN", which is
+  // the honest answer for a rail with no bank behind it.
+  PAYOUT_SANDBOX_STATUS: z.enum(['success', 'failed', 'processing']).optional(),
   // Bank code used when a vendor settlement account does not carry one
   // (Paystack/Flutterwave recipient creation). Unset = the adapter requires
   // the code to be configured per vendor rather than guessing.

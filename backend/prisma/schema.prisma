@@ -15129,10 +15129,95 @@ model VendorPayoutExecution {
   started_at           DateTime @default(now()) @map("started_at")
   finished_at          DateTime? @map("finished_at")
 
+  // ---- Session 38c (2026-10-25) — ambiguous-outcome reconciliation ----
+  // A provider timeout leaves the outcome unknown. The reconciler records when
+  // it last asked the provider and what the provider said, so a retry is only
+  // ever attempted once the provider has been asked FIRST.
+  last_status_check_at DateTime? @map("last_status_check_at")
+  provider_status      String?   @map("provider_status")
+  ambiguous_since      DateTime? @map("ambiguous_since")
+
   @@index([settlement_id, attempt])
   @@index([provider, status])
+  @@index([status])
   @@index([tenant_id])
   @@map("vendor_payout_executions")
+}
+
+// ============================================================
+// Session 38c — Centralized marketplace settlement & payout funding
+//
+// A ledger, never a bank account. `MarketplaceFundingAccount` names the
+// configured funding arrangement (provider marketplace balance, subaccount,
+// dedicated business account, or the per-order escrow the engine already uses);
+// `MarketplaceFundingEntry` is append-only and keeps the balances the business
+// must never blend:
+//
+//   CUSTOMER_ESCROW           money received from customers, not yet settled
+//   MARKETPLACE_SETTLEMENT    money available for authorised vendor payouts
+//   VENDOR_PAYOUT_LIABILITY   money owed to vendors
+//   VENDOR_WALLET             money sitting in vendor wallets
+//   WMPC_REVENUE              commissions / platform fees earned
+//   TAX_WITHHOLDING           tax withheld, owed onward
+//   REFUND_RESERVE            refund / chargeback / risk reserve
+//   PROVIDER_FEES             payment-provider costs
+//   AFFILIATE_PAYABLE         affiliate commission owed onward
+//
+// Every movement writes balanced legs under one `movement_key`; `entry_key` is
+// the idempotency key, so a replayed webhook or retried sweep cannot book the
+// same money twice.
+// ============================================================
+
+model MarketplaceFundingAccount {
+  id                       Int       @id @default(autoincrement())
+  tenant_id                Int?      @map("tenant_id")
+  account_key              String    @unique @map("account_key")
+  display_name             String    @map("display_name")
+  provider                 String    @default("SANDBOX")
+  external_reference       String?   @map("external_reference")
+  // PROVIDER_MARKETPLACE_BALANCE | PROVIDER_SUBACCOUNT | DEDICATED_BANK_ACCOUNT | ESCROW_PER_ORDER
+  funding_mode             String    @default("ESCROW_PER_ORDER") @map("funding_mode")
+  currency                 String    @default("NGN") @db.Char(3)
+  status                   String    @default("ACTIVE")
+  // Only ever written from a verified provider response; NULL means unknown.
+  provider_confirmed_balance Decimal? @db.Decimal(14, 2) @map("provider_confirmed_balance")
+  provider_confirmed_at    DateTime? @map("provider_confirmed_at")
+  provider_balance_source  String?   @map("provider_balance_source")
+  notes                    String?
+  created_at               DateTime  @default(now()) @map("created_at")
+  updated_at               DateTime  @updatedAt @map("updated_at")
+
+  @@index([tenant_id])
+  @@index([status])
+  @@map("marketplace_funding_accounts")
+}
+
+model MarketplaceFundingEntry {
+  id                 Int      @id @default(autoincrement())
+  tenant_id          Int?     @map("tenant_id")
+  account_id         Int?     @map("account_id")
+  movement_key       String   @map("movement_key")
+  entry_key          String   @unique @map("entry_key")
+  bucket             String
+  direction          String   // DEBIT | CREDIT
+  amount             Decimal  @db.Decimal(14, 2)
+  currency           String   @default("NGN") @db.Char(3)
+  balance_after      Decimal  @db.Decimal(14, 2) @map("balance_after")
+  reference          String?
+  settlement_id      Int?     @map("settlement_id")
+  transfer_id        Int?     @map("transfer_id")
+  order_id           Int?     @map("order_id")
+  vendor_id          Int?     @map("vendor_id")
+  description        String?
+  provider_confirmed Boolean  @default(false) @map("provider_confirmed")
+  created_at         DateTime @default(now()) @map("created_at")
+
+  @@index([movement_key])
+  @@index([account_id, bucket])
+  @@index([settlement_id])
+  @@index([tenant_id])
+  @@index([created_at])
+  @@map("marketplace_funding_entries")
 }
 
 model PayoutProviderEvent {

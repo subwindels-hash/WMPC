@@ -14,6 +14,8 @@ import type {
   PayoutInitiateResult,
   PayoutProvider,
   PayoutRequest,
+  PayoutStatusOutcome,
+  PayoutStatusResult,
 } from './payoutProvider.types.js';
 import { lookupNigerianBankCode } from './bankCodes.js';
 
@@ -89,6 +91,40 @@ export const flutterwavePayoutProvider: PayoutProvider = {
         error: error instanceof Error ? error.message : String(error),
         raw: error,
       };
+    } finally {
+      clearTimeout(timer);
+    }
+  },
+
+  /** Authoritative transfer status from Flutterwave (used before any retry). */
+  async getTransferStatus(request): Promise<PayoutStatusResult> {
+    if (!secret()) return { outcome: 'UNKNOWN', providerTransferId: request.providerTransferId, amount: null, currency: null, reason: 'FLUTTERWAVE is not configured' };
+    const identifier = request.providerTransferId ?? request.transferRef;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), env.PROVIDER_HTTP_TIMEOUT_MS);
+    try {
+      const res = await fetch(`${FLW_BASE}/transfers/${encodeURIComponent(identifier)}`, {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${secret()}`, 'Content-Type': 'application/json' },
+        signal: controller.signal,
+      });
+      const body = (await res.json().catch(() => ({}))) as { data?: { status?: string; amount?: number; currency?: string; reference?: string; id?: number } };
+      const status = String(body.data?.status ?? '').toLowerCase();
+      const outcome: PayoutStatusOutcome =
+        status === 'successful' || status === 'success' ? 'SUCCESS'
+          : ['failed', 'cancelled', 'reversed'].includes(status) ? 'FAILED'
+            : ['new', 'pending', 'processing', 'queued'].includes(status) ? 'PROCESSING'
+              : 'UNKNOWN';
+      return {
+        outcome,
+        providerTransferId: body.data?.id != null ? String(body.data.id) : request.providerTransferId,
+        amount: body.data?.amount != null ? Number(body.data.amount) : null,
+        currency: body.data?.currency ?? null,
+        reason: `flutterwave reports ${status || 'an unknown status'}`,
+        raw: body,
+      };
+    } catch (error) {
+      return { outcome: 'UNKNOWN', providerTransferId: request.providerTransferId, amount: null, currency: null, reason: `flutterwave status check failed: ${(error as Error).message}` };
     } finally {
       clearTimeout(timer);
     }

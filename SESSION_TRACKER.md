@@ -7,6 +7,62 @@ Living progress record required by `CLAUDE.md` §6/§7. Update **Status** and
 >
 > The long session narrative below is historical and preserves decisions made before the current campaign.
 
+## Session 38c — Centralized Settlement Funding, Ledger & Finance Oversight (2026-10-25)
+
+**Code status: implemented and verified on real PostgreSQL 17.10 in STAGING; live automatic payouts remain disabled.**
+
+Extended Session 38b in place — no second wallet, payment system or ledger. New migration
+`20261025130000_marketplace_funding` adds a double-entry funding ledger
+(`marketplace_funding_accounts`, `marketplace_funding_entries`, both FORCE RLS) and
+reconciliation state on `vendor_payout_executions`.
+
+- **Funding source:** every payout names the configured arrangement — per-order escrow (default),
+  provider marketplace balance, provider subaccount, or a designated WMPC business account.
+  In the three pool modes the availability check runs **before** any transfer instruction exists:
+  a short account leaves the settlement `APPROVED` with `FUNDING_UNAVAILABLE`, no tender on the
+  rail, a `FUNDING_BLOCKED` audit row and a finance alert — never `FAILED`, never paid.
+- **Five balances, kept apart:** `CUSTOMER_ESCROW`, `MARKETPLACE_SETTLEMENT`,
+  `VENDOR_PAYOUT_LIABILITY`, `VENDOR_WALLET`, `WMPC_REVENUE` (+ tax, provider fees, reserve,
+  affiliate). Every movement must balance (Σ debit = Σ credit) or it is refused and nothing is
+  written; `entry_key` + `movement_key` make replays no-ops under a per-account advisory lock.
+  Platform adjustments cannot touch vendor buckets, so one vendor's money can never pay another.
+  The ledger is explicitly **not** a bank account: `provider_confirmed_balance` /
+  `provider_confirmed_at` / `provider_balance_source` are the only evidence of real funds, and an
+  unknown balance renders as "not connected", never ₦0.00.
+- **Reconciliation:** `payoutReconciliation.service.ts` provides the finance overview (funding,
+  every liability state, revenue, unreconciled), eleven anomaly codes (duplicate/multiple tenders,
+  orphan, stale, completed-without-provider-event, processing-without-transfer, timeout,
+  unbalanced ledger, negative bucket, liability drift) and `reconcileAmbiguousTransfers()` which
+  asks the provider's status endpoint **first** — never a blind retry, never a second transfer.
+  Wired into `vendorPayout.job.ts` as a second single-flight loop (15 min default,
+  `PAYOUT_RECONCILE_INTERVAL_MS`, `PAYOUT_RECONCILE_ENABLED=false` to disable), with
+  once-per-anomaly-per-day alerts to SUPER_ADMIN / CONTROL_ADMIN.
+- **Operator controls:** `POST /settlements/:id/hold` (written reason mandatory, audited),
+  `release`, `sync-funding`, `GET /earnings` (vendor self-service), `GET /finance`, `GET /funding`,
+  `PUT /funding/balance` (SUPER_ADMIN — records the provider's own figure), `POST /reconcile`.
+  The scheduler never lifts a human hold; it only re-evaluates automatic ones.
+- **UI:** new Super Admin `PayoutFundingPanel` on the existing configuration page (arrangement,
+  internal estimate vs provider-confirmed balance clearly distinguished, the nine buckets, all
+  liability states, reconciliation + anomalies, audited hold/release, provider-balance entry) and
+  a vendor *Your earnings* surface in `VendorSettlementEngine` (gross, commission/fees/tax, net,
+  pending, processing, paid, wallet, estimated next payout, bank verification, per-settlement
+  history with transfer status and failure/hold reasons).
+- **Notification defect fixed:** when Redis is absent the in-app row is now persisted directly in
+  its own transaction before the realtime fan-out (previously a failing realtime event aborted the
+  insert), and an optimistic `queue.add()` on a disconnected client is no longer treated as
+  delivered.
+
+**Verification:** 12 payout files · **111 tests · 0 failures** — 58 from 38b plus
+`vendorPayoutFundingDb` 8, `marketplaceFunding` 7, and the new acceptance matrix
+`vendorPayoutAcceptanceDb` 15 (one labelled case per AC-01…AC-15). Backend typecheck clean except
+the pre-existing `auth.service.ts(358,27)` baseline; frontend `tsc` + ESLint clean.
+Docs: `docs/ops/vendor-payout-automation.md` §§13–16 (funding ledger, reconciliation, roles, go-live).
+
+**Still open before LIVE:** Paystack/Flutterwave sandbox certification with real credentials,
+written funding arrangement per provider/region, finance sign-off on reserves/tax/refund rights,
+`platform_settings` RLS decision, a provider-fed balance API instead of manual attestation,
+professional-service completion action in the service-order workflow, and a one-week STAGING soak.
+
 ## Session 38b — Automatic Vendor Payout System (2026-10-25)
 
 **Code status: implemented, verified end to end on real PostgreSQL 17.10 in STAGING; live bank payouts deliberately disabled.**
