@@ -56,7 +56,7 @@ reconciliation state on `vendor_payout_executions`.
 `vendorPayoutFundingDb` 8, `marketplaceFunding` 7, and the new acceptance matrix
 `vendorPayoutAcceptanceDb` 15 (one labelled case per AC-01…AC-15). Backend typecheck clean except
 the pre-existing `auth.service.ts(358,27)` baseline; frontend `tsc` + ESLint clean.
-Docs: `docs/ops/vendor-payout-automation.md` §§13–16 (funding ledger, reconciliation, roles, go-live).
+Docs: `docs/ops/vendor-payout-automation.md` §§12–15 (funding ledger, reconciliation, roles, go-live).
 
 **Still open before LIVE:** Paystack/Flutterwave sandbox certification with real credentials,
 written funding arrangement per provider/region, finance sign-off on reserves/tax/refund rights,

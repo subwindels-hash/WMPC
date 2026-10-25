@@ -414,7 +414,7 @@ Frontend: `npx tsc --noEmit` exit 0; ESLint clean on the three touched files.
 
 ---
 
-## 13. Centralized funding source and the five balances (Session 38c)
+## 12. Centralized funding source and the five balances (Session 38c)
 
 A payout is never created out of thin air. Every execution is funded from the
 **configured marketplace settlement arrangement**, and the arrangement decides what
@@ -475,7 +475,7 @@ books read: `CUSTOMER_ESCROW 9 850`, `VENDOR_PAYOUT_LIABILITY 8 100`,
 `WMPC_REVENUE 1 000`, `TAX_WITHHOLDING 750`, `PROVIDER_FEES 0`,
 `availableForPayouts 0` — until the payout executes.
 
-## 14. Reconciliation and finance oversight
+## 13. Reconciliation and finance oversight
 
 `payoutReconciliation.service.ts` is a read-mostly layer over the same tables:
 
@@ -505,7 +505,7 @@ Scheduling: `src/jobs/vendorPayout.job.ts` runs the payout sweep on
 are single-flight inside a process and safe across replicas because every claim is
 conditional and every write is idempotent.
 
-## 15. Roles and audit
+## 14. Roles and audit
 
 | Action | ADMIN | SUPER_ADMIN | CONTROL_ADMIN | VENDOR |
 | --- | --- | --- | --- | --- |
@@ -523,7 +523,7 @@ write carries the settlement, transfer, order, vendor and reference.
 
 ---
 
-## 16. Go-live checklist (not yet satisfied)
+## 15. Go-live checklist (not yet satisfied)
 
 1. Paystack/Flutterwave **sandbox credentials** exercised for `initiatePayout` +
    webhook verification, with recorded provider references.
