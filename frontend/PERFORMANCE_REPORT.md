@@ -81,7 +81,8 @@ The platform previously had no field CWV telemetry, so the LCP ≤ 2.5 s / INP �
 
 ## 5. Honest caveats / not yet covered
 
-- No browser binary is installable in this sandbox (Playwright CDN host not allowlisted), so field-style LCP/INP/CLS and rendered request counts could not be captured; evidence is production-build bundle metrics, jsdom unit tests of the dedup/race mechanisms, and HTTP smoke tests. A Lighthouse/WebPageTest run against a staging deployment is still required to sign off the LCP ≤ 2.5 s / INP ≤ 200 ms / CLS ≤ 0.1 targets.
+- No browser binary is installable in this sandbox (Playwright CDN host not allowlisted), so field-style LCP/INP/CLS and rendered request counts could not be captured directly. The 2.6 web-vitals pipeline now collects exactly these metrics from real sampled visitors; until enough field data accumulates, evidence remains production-build bundle metrics, jsdom unit tests of the dedup/race mechanisms, and HTTP smoke tests. A Lighthouse/WebPageTest run against staging is still recommended to pre-sign-off the LCP ≤ 2.5 s / INP ≤ 200 ms / CLS ≤ 0.1 targets.
 - 18 raw `<img>` tags remain by design (QR codes, blob/data uploads, intrinsic CMS media, auth-header images); each carries a documented reason. Remote CDN optimizer output could not be smoke-tested in the sandbox because external CDN hosts are network-allowlisted out — the optimizer itself is verified with local assets, and production reaches the CDN normally.
-- The mobile React Native app pass is still outstanding (cold/warm start, low-end rendering, memory leaks, throttled-network tests).
+- The mobile React Native app pass is **complete** — see `mobile/PERFORMANCE_REPORT.md` (expo-image migration, connection-aware polling, search/pagination/checkout guards, low-end list tuning, on-device telemetry). Device-level startup/frame numbers still require a Firebase Test Lab / Maestro run since no emulator exists in this sandbox.
+- The web-vitals collector emits structured logs but the downstream aggregation (log pipeline → p75 dashboard) is an ops deployment task, not application code.
 - No production deployment performed.

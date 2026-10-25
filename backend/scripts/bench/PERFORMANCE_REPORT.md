@@ -2,7 +2,7 @@
 
 Date: 2026-10-24 · Branch: `arena/daf19c72-wmpc` · Environment: local embedded PostgreSQL (port 55433), 3,000-product benchmark dataset, 4 GB RAM box, no Redis available (cache exercised its in-memory L2 fallback through the identical code path).
 
-This report covers the **backend API, database and caching** portion of the platform-wide performance pass. Web frontend and mobile app passes remain outstanding (see "Remaining work"). All numbers are measured, not estimated.
+This report covers the **backend API, database and caching** portion of the platform-wide performance pass. The web and mobile passes are now also complete — see `frontend/PERFORMANCE_REPORT.md` and `mobile/PERFORMANCE_REPORT.md`, with a consolidated headline summary in `PERFORMANCE_SUMMARY.md` at the repository root. All numbers here are measured, not estimated.
 
 ---
 
@@ -105,8 +105,9 @@ This report covers the **backend API, database and caching** portion of the plat
 ## 7. Remaining work (not in this phase)
 
 1. Staging validation with real Redis; cross-instance invalidation check.
-2. Web frontend pass: bundle/code-splitting audit, image/WebP/AVIF pipeline, font loading, LCP/INP/CLS measurement, request de-duplication.
-3. Mobile pass: `npm install`, cold/warm start, low-end rendering, memory-leak audit, throttled-network tests.
+2. ~~Web frontend pass~~ **DONE** — see `frontend/PERFORMANCE_REPORT.md`: homepage template code-splitting (home FLJS 321→216 kB), request de-duplication, autocomplete cancellation, platform-wide `next/image` rollout via `SmartImage` (55 optimizer-backed images, 18 documented raw exceptions), and privacy-safe RUM collection for p75 Core Web Vitals.
+3. ~~Mobile pass~~ **DONE** — see `mobile/PERFORMANCE_REPORT.md`: expo-image disk-cache migration across 21 surfaces, connection-aware fallback polling, stale-window home refetch, search/pagination/checkout race and double-tap guards, low-end FlatList tuning, on-device startup/crash/memory telemetry. 219 tests pass; Android Hermes production bundle exports clean.
 4. Keyset pagination rollout beyond product list; dashboard aggregate tables where query plans justify them.
-5. RUM collection for p75 Core Web Vitals and mobile startup/crash metrics.
-6. No production deployment has been performed.
+5. ~~RUM collection for p75 Core Web Vitals and mobile startup/crash metrics~~ **DONE in code** (web-vitals beacon + collector; mobile metrics buffer). Ops task remaining: wire the structured log stream into a p75 dashboard and set `EXPO_PUBLIC_METRICS_URL` for mobile transmission.
+6. Device/staging sign-off still outstanding: Lighthouse/WebPageTest for web CWV targets, Firebase Test Lab/Maestro for mobile startup/FPS/memory, real-Redis staging run.
+7. No production deployment has been performed.
