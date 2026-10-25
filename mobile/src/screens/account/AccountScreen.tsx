@@ -268,6 +268,14 @@ export function AccountScreen({ navigation }: Props) {
             subtitle="Password, 2FA and active sessions"
             onPress={() => navigation.navigate("Security")}
           />
+          {/* Session 40 — Customer ID, 24-hour Security PIN and payout
+              destination protection, with the same statuses as the web app. */}
+          <ListRow
+            icon="key-outline"
+            title="Customer ID, PIN & payouts"
+            subtitle="Identity, 24-hour Security PIN and payout protection"
+            onPress={() => navigation.navigate("AccountSecurity")}
+          />
           <ListRow
             icon="settings-outline"
             title="Settings"

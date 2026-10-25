@@ -24,6 +24,11 @@ mobile/web-build/
 .turbo/
 .vercel/
 
+# Compiled output accidentally emitted next to TypeScript sources (shadowed .ts imports)
+backend/src/**/*.js
+backend/src/**/*.js.map
+backend/src/**/*.d.ts
+
 # Testing
 coverage/
 playwright-report/

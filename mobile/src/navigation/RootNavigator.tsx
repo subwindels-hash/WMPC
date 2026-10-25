@@ -39,6 +39,7 @@ import { OrderDetailScreen } from "../screens/orders/OrderDetailScreen";
 import { TrackOrderScreen } from "../screens/orders/TrackOrderScreen";
 import { WalletScreen } from "../screens/wallet/WalletScreen";
 import { AccountScreen } from "../screens/account/AccountScreen";
+import { AccountSecurityScreen } from "../screens/account/AccountSecurityScreen";
 import {
   ProfileEditScreen,
   SecurityScreen,
@@ -631,6 +632,10 @@ export function RootNavigator() {
         <RootStack.Screen name="Account" component={AccountScreen} />
         <RootStack.Screen name="ProfileEdit" component={ProfileEditScreen} />
         <RootStack.Screen name="Security" component={SecurityScreen} />
+        <RootStack.Screen
+          name="AccountSecurity"
+          component={AccountSecurityScreen}
+        />
         <RootStack.Screen name="Settings" component={SettingsScreen} />
         <RootStack.Screen name="Subscriptions" component={SubscriptionScreen} />
         <RootStack.Screen name="Library" component={LibraryScreen} />

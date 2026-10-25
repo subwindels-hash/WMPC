@@ -28,6 +28,8 @@ const originalReleaseEnvironment = {
   WMPC_GIFT_CARD_TRADING_ENABLED: process.env.WMPC_GIFT_CARD_TRADING_ENABLED,
   WMPC_GIFT_CARD_TRADING_AUTHORIZATION_APPROVAL_ID: process.env.WMPC_GIFT_CARD_TRADING_AUTHORIZATION_APPROVAL_ID,
   WMPC_GIFT_CARD_TRADING_SETTLEMENT_APPROVAL_ID: process.env.WMPC_GIFT_CARD_TRADING_SETTLEMENT_APPROVAL_ID,
+  WMPC_INSTANT_WITHDRAWALS_ENABLED: process.env.WMPC_INSTANT_WITHDRAWALS_ENABLED,
+  WMPC_INSTANT_WITHDRAWALS_APPROVAL_ID: process.env.WMPC_INSTANT_WITHDRAWALS_APPROVAL_ID,
 };
 
 async function listenMockProvider() {
@@ -121,6 +123,10 @@ describeDb('Third-party gift-card trade: quote → provider → signed settlemen
     process.env.WMPC_GIFT_CARD_TRADING_ENABLED = 'true';
     process.env.WMPC_GIFT_CARD_TRADING_AUTHORIZATION_APPROVAL_ID = 'test-only-provider-authorization-approval';
     process.env.WMPC_GIFT_CARD_TRADING_SETTLEMENT_APPROVAL_ID = 'test-only-provider-settlement-approval';
+    // Session 39: withdrawals have their own release gate so trading can be
+    // staged without letting customer money leave the platform.
+    process.env.WMPC_INSTANT_WITHDRAWALS_ENABLED = 'true';
+    process.env.WMPC_INSTANT_WITHDRAWALS_APPROVAL_ID = 'test-only-instant-withdrawal-approval';
     process.env.SECRETS_MASTER_KEY = 'test-secrets-master-key-not-for-production';
     await listenMockProvider();
     const tag = uniq();

@@ -16,6 +16,14 @@ import { withTenantId, withTenantContext, getServiceContext } from '../config/da
 import type { RequestContext } from '../config/database.js';
 import { renderNamedTemplate } from './emailTemplate.service.js';
 import { env } from '../config/env.js';
+import { authIdentityContext, authUserWriteContext } from './authContext.js';
+import {
+  allocateIdentityForNewUser,
+  assertUsernameAvailable,
+  ensureUserIdentity,
+  validateUsername,
+} from './identitySecurity/customerIdentity.service.js';
+import { announcePinRotation, issueSecurityPin } from './identitySecurity/securityPin.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -44,27 +52,7 @@ const prisma = new PrismaClient(prismaClientOptions());
 // two-tenant negative suite). Platform users (tenant_id NULL) get the
 // SUPER_ADMIN bypass for their own session writes.
 // ------------------------------------------------------------------
-export function authIdentityContext(): RequestContext {
-  return {
-    tenantId: null,
-    userId: null,
-    platformRole: 'SUPER_ADMIN',
-    tenantRole: null,
-    serviceIdentity: 'auth.identity',
-    requestId: undefined,
-  };
-}
-
-export function authUserWriteContext(tenantId: number | null): RequestContext {
-  return {
-    tenantId,
-    userId: null,
-    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
-    tenantRole: null,
-    serviceIdentity: 'auth.service',
-    requestId: undefined,
-  };
-}
+export { authIdentityContext, authUserWriteContext } from './authContext.js';
 
 // ---- Registration ----
 
@@ -76,6 +64,8 @@ interface RegisterInput {
   phone?: string;
   countryCode?: string;
   roleName: 'CUSTOMER' | 'VENDOR' | 'DELIVERY';
+  /** Optional at registration; a unique username is assigned when omitted. */
+  username?: string;
   // Vendor-specific (required if roleName = VENDOR)
   vendorType?: 'GENERAL' | 'FOOD' | 'DIGITAL' | 'SERVICE';
   businessName?: string;
@@ -112,7 +102,7 @@ export async function register(input: RegisterInput) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
   const registrationTenantId = await resolveRegistrationTenantId();
-  return withTenantContext({ ...getServiceContext('auth.service'), tenantId: registrationTenantId }, async (dbtx) => {
+  const created = await withTenantContext({ ...getServiceContext('auth.service'), tenantId: registrationTenantId }, async (dbtx) => {
   const prisma = dbtx;
 
   const { email, password, firstName, lastName, phone, roleName } = input;
@@ -126,10 +116,21 @@ export async function register(input: RegisterInput) {
   // Hash password
   const passwordHash = await hashPassword(password);
 
+  // Session 40 — every eligible account receives a unique 6-digit Customer ID
+  // and a username in the SAME transaction that creates it. The allocation
+  // takes a row lock on the identity sequence, so two concurrent registrations
+  // can never be handed the same number.
+  const requestedUsername = input.username ? validateUsername(input.username) : null;
+  const identity = await allocateIdentityForNewUser(prisma, { email, firstName, lastName });
+  const username = requestedUsername ?? identity.username;
+  if (requestedUsername) await assertUsernameAvailable(prisma, requestedUsername);
+
   // Create user + vendor profile in a transaction
   const user = await prisma.user.create({
     data: withTenantId({
       email,
+      customer_id: identity.customerId,
+      username,
       password_hash: passwordHash,
       first_name: firstName,
       last_name: lastName,
@@ -162,8 +163,35 @@ export async function register(input: RegisterInput) {
     },
   });
 
-  return { userId: user.id, email: user.email, roleName: role.name };
-  });}
+  // Session 40 — issue the first 24-hour Security PIN with the account. The
+  // PIN is sealed + keyed-hashed; only the expiry leaves this function.
+  const pin = await issueSecurityPin({
+    userId: user.id,
+    reason: 'INITIAL',
+    tenantId: registrationTenantId,
+    tx: prisma,
+  });
+
+  return {
+    userId: user.id,
+    email: user.email,
+    roleName: role.name,
+    customerId: identity.customerId,
+    username,
+    securityPinExpiresAt: pin.expiresAt.toISOString(),
+  };
+  });
+
+  // Rotation/issuance notice on a secure channel — the PIN itself is never in
+  // the notification, only the expiry.
+  await announcePinRotation({
+    userId: created.userId,
+    tenantId: registrationTenantId,
+    reason: 'INITIAL',
+    expiresAt: new Date(created.securityPinExpiresAt),
+  });
+  return created;
+}
 
 // ---- Login ----
 
@@ -199,6 +227,9 @@ export interface LoginResult {
     accountStatus: string;
     /** Account country (ISO-2) chosen at sign-up — drives the visitor's flag. */
     countryCode: string | null;
+    /** Session 40 — platform identifiers, present on every session. */
+    customerId?: string | null;
+    username?: string | null;
   };
 }
 
@@ -290,6 +321,7 @@ export interface SessionUser {
   tenant_id: number | null;
   role_id: number;
   role: { name: string };
+  country_code?: string | null;
 }
 
 /**
@@ -345,6 +377,14 @@ export async function issueSessionForUser(
     // Log successful login
     await logLoginActivity(user.id, loginAction, ipAddress, deviceInfo, true, user.tenant_id);
 
+    // Session 40 — every session can answer "what is my Customer ID?", and a
+    // legacy account is given one on first sign-in (backfill-on-read).
+    const identity = await ensureUserIdentity(user.id, {
+      email: user.email,
+      firstName: user.first_name,
+      lastName: user.last_name,
+    }, prisma);
+
     return {
       accessToken,
       refreshToken,
@@ -356,7 +396,9 @@ export async function issueSessionForUser(
         roleName: user.role.name,
         avatarUrl: user.avatar_url,
         accountStatus: user.account_status,
-        countryCode: user.country_code,
+        countryCode: user.country_code ?? null,
+        customerId: identity.customerId,
+        username: identity.username,
       },
     };
   });

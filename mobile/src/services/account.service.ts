@@ -577,3 +577,144 @@ export async function removeWishlistItemByList(
   await deleteData(`/wishlist/lists/${listId}`).catch(() => undefined);
   void productId;
 }
+
+/* ---------------- Session 40: identity, Security PIN & payout safety -------- */
+
+export interface AccountIdentity {
+  customerId: string | null;
+  username: string | null;
+  canChangeUsername: boolean;
+  nextUsernameChangeAt: string | null;
+}
+
+export interface SecurityPinStatus {
+  status: "ACTIVE" | "EXPIRED" | "LOCKED" | "MISSING";
+  expiresAt: string | null;
+  rotationCount: number;
+  failedAttempts: number;
+  lockedUntil: string | null;
+  requiresReauthentication: true;
+}
+
+export interface PayoutDestinationSummary {
+  id: number;
+  bankName: string;
+  maskedAccountNumber: string | null;
+  accountName: string | null;
+  isDefault: boolean;
+  payoutStatus: string;
+  verificationStatus: string;
+}
+
+export interface PayoutDestinationChangeSummary {
+  changeUid: string;
+  caseRef: string;
+  status: string;
+  changeType: string;
+  riskLevel: string;
+  previousDestination: { bankName: string | null; maskedAccount: string } | null;
+  newDestination: {
+    bankName: string;
+    maskedAccount: string;
+    accountName: string | null;
+  };
+  identityReauthenticatedAt: string | null;
+  ownershipVerifiedAt: string | null;
+}
+
+export interface AccountSecurityStatus {
+  identity: AccountIdentity;
+  securityPin: {
+    status: string;
+    expiresAt: string | null;
+    nextRotationAt: string | null;
+    canRevealNow: boolean;
+  };
+  payouts: {
+    destinations: PayoutDestinationSummary[];
+    openDestinationChanges: PayoutDestinationChangeSummary[];
+    securityHold: {
+      holdUid: string;
+      reason: string;
+      since: string;
+    } | null;
+  };
+}
+
+/**
+ * One payload behind the same vocabulary as the web app
+ * (`src/lib/securityStatus.ts`, byte-identical to the frontend copy).
+ */
+export async function getAccountSecurityStatus(): Promise<AccountSecurityStatus> {
+  return getData<AccountSecurityStatus>("/account-security/status");
+}
+
+/**
+ * Purpose-bound re-authentication. The returned token is valid for ten minutes
+ * and for ONE purpose; it is never persisted to device storage.
+ */
+export async function issueStepUp(
+  password: string,
+  purpose:
+    | "VIEW_SECURITY_PIN"
+    | "VIEW_SECURITY_PIN_RECOVERY"
+    | "PAYOUT_DESTINATION_CHANGE"
+    | "SUPPORT_SESSION_START"
+    | "SECURITY_HOLD_DECISION"
+    | "WITHDRAWAL_APPROVAL",
+  totpCode?: string,
+): Promise<{ token: string; expiresIn: number }> {
+  return postData<{ token: string; expiresIn: number }>(
+    "/account-security/step-up",
+    { password, purpose, totpCode },
+  );
+}
+
+/** Reveal the CURRENT PIN. Requires a VIEW_SECURITY_PIN step-up token. */
+export async function revealSecurityPin(
+  stepUpToken: string,
+): Promise<{ pin: string; expiresAt: string; rotationCount: number }> {
+  return postData<{ pin: string; expiresAt: string; rotationCount: number }>(
+    "/account-security/pin/reveal",
+    {},
+    { headers: { "x-step-up-token": stepUpToken } },
+  );
+}
+
+export async function changeUsername(
+  username: string,
+): Promise<{ changed: boolean; identity: AccountIdentity }> {
+  return postData<{ changed: boolean; identity: AccountIdentity }>(
+    "/account-security/username",
+    { username },
+  );
+}
+
+export async function verifyDestinationIdentity(
+  changeUid: string,
+  stepUpToken: string,
+): Promise<PayoutDestinationChangeSummary> {
+  return postData<PayoutDestinationChangeSummary>(
+    `/account-security/payout-destinations/${changeUid}/verify-identity`,
+    {},
+    { headers: { "x-step-up-token": stepUpToken } },
+  );
+}
+
+export async function submitDestinationOwnershipEvidence(
+  changeUid: string,
+  input: {
+    method:
+      | "PROVIDER_ACCOUNT_RESOLUTION"
+      | "BANK_STATEMENT"
+      | "CALLBACK_VERIFICATION"
+      | "MANUAL_EVIDENCE";
+    reference?: string;
+    notes?: string;
+  },
+): Promise<PayoutDestinationChangeSummary> {
+  return postData<PayoutDestinationChangeSummary>(
+    `/account-security/payout-destinations/${changeUid}/verify-ownership`,
+    input,
+  );
+}

@@ -2,12 +2,16 @@
 import { useEffect, useState } from 'react';
 const API = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '');
 
-// Session 31 pure helpers (mirror of vendorSettlement.service.ts)
+// Client-side mirror of `payoutPolicy.service.ts` defaults. It is a FALLBACK for
+// rendering only: the authoritative rule is fetched from
+// `/vendor-payouts/policy` (Super Admin editable) and shown below when available.
+// Delays are whole 24h blocks after the VERIFIED trigger — never calendar days,
+// so a DST change cannot move the release instant.
 function settlementDelayFor(category: string, productType?: string) {
-  const map: Record<string, number> = { FOOD: 1, DIGITAL: 1, PHYSICAL: 7, SERVICE: 3, GENERAL: 3 };
-  const byType: Record<string, number> = { EVENT_TICKET: 3, COURSE: 1, SUBSCRIPTION: 1, STREAM: 1, BOOKING: 3 };
+  const map: Record<string, number> = { PHYSICAL: 5, DIGITAL: 2, FOOD: 0, SERVICE: 0, GENERAL: 0 };
+  const byType: Record<string, number> = { EVENT_TICKET: 2, COURSE: 2, SUBSCRIPTION: 2, STREAM: 2, MEMBERSHIP: 2, BOOKING: 0 };
   if (productType && byType[productType] != null) return byType[productType];
-  return map[category] ?? 3;
+  return map[category] ?? 0;
 }
 function netSettlementFromLedger(input: any) {
   const wmpcFee = Math.round(input.gross * input.wmpcFeePct / 100 * 100) / 100;
@@ -17,7 +21,8 @@ function netSettlementFromLedger(input: any) {
   const net = Math.round((input.gross - wmpcFee - processingFee - affiliate - tax - (input.refundAdjustment ?? 0) - (input.otherFees ?? 0)) * 100) / 100;
   return { wmpcFee, processingFee, affiliateCommission: affiliate, tax, net };
 }
-function settlementDueDate(paymentDate: Date, delay: number) { const d = new Date(paymentDate); d.setDate(d.getDate() + delay); return d; }
+// UTC arithmetic: 5 × 24h is a duration, not "five calendar days".
+function settlementDueDate(paymentDate: Date, delay: number) { return new Date(paymentDate.getTime() + delay * 24 * 60 * 60 * 1000); }
 function transferIdempotency(existing: any, key: string) {
   if (!existing) return { ok: true, reason: 'new transfer' };
   if (['COMPLETED', 'SUBMITTED', 'PROCESSING'].includes(existing.status)) return { ok: false, reason: `already ${existing.status} — never double-pay` };
@@ -55,6 +60,11 @@ export default function VendorSettlementEngine() {
   const [vendorId, setVendorId] = useState('1');
   const [available, setAvailable] = useState('500000');
   const [msg, setMsg] = useState('');
+  // Effective policy from the backend (SUPER_ADMIN/ADMIN/CONTROL_ADMIN only).
+  const [policy, setPolicy] = useState<any>(null);
+  // Vendor-facing earnings: what is owed, what is pending, what was paid, and
+  // the honest reason whenever a payout is not on its way.
+  const [earnings, setEarnings] = useState<any>(null);
 
   const token = () => localStorage.getItem('wmpc_access_token');
   const post = async (path: string, body: Record<string, unknown>) => {
@@ -70,11 +80,15 @@ export default function VendorSettlementEngine() {
     fetch(`${API}/api/v1/vendor-settlements/rules`, { headers: h }).then(r => r.json()).then(d => setRules(d.data ?? [])).catch(() => {});
     fetch(`${API}/api/v1/vendor-settlements/accounts`, { headers: h }).then(r => r.json()).then(d => setAccounts(d.data ?? [])).catch(() => {});
     fetch(`${API}/api/v1/vendor-settlements/batches`, { headers: h }).then(r => r.json()).then(d => setBatches(d.data ?? [])).catch(() => {});
+    // Live payout policy — the same row the payout worker and Super Admin screen use.
+    fetch(`${API}/api/v1/vendor-payouts/policy`, { headers: h }).then(r => r.ok ? r.json() : null).then(d => setPolicy(d?.data ?? null)).catch(() => {});
+    // Vendors get their own earnings; an operator viewing this screen may pass a vendorId.
+    fetch(`${API}/api/v1/vendor-payouts/earnings`, { headers: h }).then(r => r.ok ? r.json() : null).then(d => setEarnings(d?.data ?? null)).catch(() => {});
   }, []);
 
   const seedRules = async () => {
     for (const c of ['FOOD', 'DIGITAL', 'PHYSICAL', 'SERVICE', 'GENERAL']) { await post('rules', { vendorCategory: c, settlementDelayDays: settlementDelayFor(c) }); }
-    setMsg('Default rules seeded: FOOD/DIGITAL T+1, PHYSICAL T+7, SERVICE/GENERAL T+3'); setTimeout(() => window.location.reload(), 800);
+    setMsg('Default rules seeded: PHYSICAL 5×24h, DIGITAL 2×24h, FOOD/SERVICE on verified completion (0 extra)'); setTimeout(() => window.location.reload(), 800);
   };
   const addAccount = async () => {
     const d = await post('accounts', { vendorId: parseInt(vendorId), legalBusinessName: 'Vendor One Ltd', bankName: 'GTBank', bankAccountIdentifier: '01XXXXXX34', accountHolderName: 'Vendor One', verificationStatus: 'VERIFIED' });
@@ -104,6 +118,9 @@ export default function VendorSettlementEngine() {
   };
 
   const delay = settlementDelayFor(category);
+  const liveRule = policy?.categories?.[category];
+  const policyDelay: number | null = liveRule ? Number(liveRule.delay_days) : null;
+  const policyTriggerLabel: string | null = policy?.display?.categories?.[category]?.description ?? null;
   const calc = netSettlementFromLedger({ gross: parseFloat(gross) || 0, wmpcFeePct: 5, processingFeePct: 1.5, affiliateCommissionPct: 2, taxPct: 7.5 });
   const due = settlementDueDate(new Date(), delay);
   const holds = riskHoldReasons({ chargeback: true, bankUnverified: true });
@@ -120,10 +137,15 @@ export default function VendorSettlementEngine() {
             <input className="border rounded p-2 w-16" value={vendorId} onChange={e => setVendorId(e.target.value)} />
           </div>
           <div className="text-xs mt-2 space-y-1">
-            <div><b>{category} vendor → T+{delay}</b> settlement (settlementDelayFor) — due <b>{due.toLocaleDateString()}</b></div>
+            <div>
+              <b>{category} → {policyDelay ?? delay} × 24h</b> after{' '}
+              {policyTriggerLabel ?? (category === 'DIGITAL' ? 'verified payment' : category === 'SERVICE' ? 'verified service completion' : 'verified delivery + completion')}{' '}
+              — due <b>{due.toLocaleDateString()}</b>
+              {policyDelay == null && <span className="text-amber-600"> (local mirror — live policy unavailable)</span>}
+            </div>
             <div>Net calc: gross ₦{Number(gross).toLocaleString()} − WMPC ₦{calc.wmpcFee} − processing ₦{calc.processingFee} − affiliate ₦{calc.affiliateCommission} − tax ₦{calc.tax} = <b>₦{calc.net.toLocaleString()}</b> (netSettlementFromLedger — derived from ledger, never wallet subtraction)</div>
             <div className="flex gap-2 mt-1"><button onClick={seedRules} className="bg-black text-white px-2 rounded text-xs">Seed Default Rules</button><button onClick={createSettlement} className="bg-primary-600 text-white px-2 rounded text-xs">Create Settlement</button><button onClick={runJob} className="bg-blue-700 text-white px-2 rounded text-xs">Run Daily Job</button></div>
-            <div className="text-gray-500">Rules: vendor_category + product_type → delay/trigger/min-max/frequency/holds/manual review — admin-changeable without code. Trigger configurable (PAYMENT_CONFIRMED/SHIPPED/DELIVERED/ORDER_COMPLETED).</div>
+            <div className="text-gray-500">Rules: vendor_category + product_type → delay/trigger/min-max/frequency/holds/manual review — admin-changeable without code. Trigger is fixed per category (PHYSICAL/FOOD = verified delivery + completion, DIGITAL = verified payment, SERVICE = verified completion).</div>
           </div>
         </div>
         <div className="border rounded p-4 bg-blue-50 dark:bg-blue-900/10">
@@ -191,6 +213,110 @@ export default function VendorSettlementEngine() {
           <div className="mt-2 text-xs text-gray-500">Admin control center: pending/completed/failed/held/reversed totals, scheduled vs transferred, success rate, provider + bank/API status; filters by vendor/category/country/currency/status/date/provider/bank. Notifications (email/SMS/WhatsApp/push/in-app) via existing Communication Hub: scheduled → processing → completed → failed → on-hold.</div>
         </div>
       </div>
+      {earnings && (
+        <div className="border rounded p-4 space-y-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h3 className="font-semibold">Your earnings</h3>
+            <span className="text-xs text-gray-500">
+              {earnings.currency} · times shown in {earnings.timezone} (stored in UTC)
+            </span>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-sm">
+            <div className="p-2 bg-gray-50 dark:bg-gray-800 rounded">
+              <div className="text-xs text-gray-500">Gross sales</div>
+              <div className="font-semibold">₦{Number(earnings.grossSales ?? 0).toLocaleString()}</div>
+            </div>
+            <div className="p-2 bg-gray-50 dark:bg-gray-800 rounded">
+              <div className="text-xs text-gray-500">Marketplace commission + fees + tax</div>
+              <div className="font-semibold">
+                ₦{(Number(earnings.marketplaceCommission ?? 0) + Number(earnings.processingFees ?? 0) + Number(earnings.taxWithheld ?? 0)).toLocaleString()}
+              </div>
+            </div>
+            <div className="p-2 bg-gray-50 dark:bg-gray-800 rounded">
+              <div className="text-xs text-gray-500">Net earnings</div>
+              <div className="font-semibold">₦{Number(earnings.netEarnings ?? 0).toLocaleString()}</div>
+            </div>
+            <div className="p-2 bg-gray-50 dark:bg-gray-800 rounded">
+              <div className="text-xs text-gray-500">Wallet balance</div>
+              <div className="font-semibold">
+                {earnings.wallet ? `₦${Number(earnings.wallet.available ?? 0).toLocaleString()}` : '—'}
+                {earnings.wallet?.isFrozen && <span className="ml-1 text-xs text-red-600">frozen</span>}
+              </div>
+            </div>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-3 text-sm">
+            <div className="p-2 rounded border border-gray-200">
+              <div className="text-xs text-gray-500">Pending payout</div>
+              <div className="font-semibold">₦{Number(earnings.pending?.amount ?? 0).toLocaleString()}</div>
+              <div className="text-xs text-gray-500">{earnings.pending?.count ?? 0} settlement(s) waiting for their conditions</div>
+            </div>
+            <div className="p-2 rounded border border-gray-200">
+              <div className="text-xs text-gray-500">Submitted — awaiting the bank</div>
+              <div className="font-semibold">₦{Number(earnings.processing?.amount ?? 0).toLocaleString()}</div>
+              <div className="text-xs text-gray-500">Not final until the provider confirms</div>
+            </div>
+            <div className="p-2 rounded border border-gray-200">
+              <div className="text-xs text-gray-500">Paid out</div>
+              <div className="font-semibold">₦{Number(earnings.paidOut?.amount ?? 0).toLocaleString()}</div>
+              <div className="text-xs text-gray-500">{earnings.paidOut?.count ?? 0} confirmed payout(s)</div>
+            </div>
+          </div>
+
+          <div className="text-xs">
+            <span className="text-gray-500">Estimated next payout: </span>
+            {earnings.estimatedPayout ? (
+              <span className="font-medium">
+                ₦{Number(earnings.estimatedPayout.amount ?? 0).toLocaleString()} —{' '}
+                {earnings.estimatedPayout.dueAtLocal ?? new Date(earnings.estimatedPayout.dueAtUtc).toLocaleString()}{' '}
+                ({earnings.estimatedPayout.status})
+              </span>
+            ) : (
+              <span className="text-gray-500">nothing scheduled yet</span>
+            )}
+            {earnings.bankAccount && (
+              <span className="ml-2 text-gray-500">
+                · bank {earnings.bankAccount.verified ? 'verified' : 'NOT verified'} {earnings.bankAccount.bankName ?? ''} {earnings.bankAccount.maskedAccount ?? ''}
+              </span>
+            )}
+          </div>
+
+          {(earnings.onHold?.count ?? 0) > 0 && (
+            <div className="rounded border border-amber-300 bg-amber-50 p-2 text-xs">
+              <div className="font-medium text-amber-800">On hold — ₦{Number(earnings.onHold.amount).toLocaleString()}</div>
+              {earnings.onHold.reasons.map((h: any) => (
+                <div key={h.settlementRef} className="text-amber-800">
+                  {h.settlementRef}: {h.code} — {h.reason ?? 'awaiting review'}
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="text-xs space-y-1 max-h-52 overflow-auto">
+            {(earnings.history ?? []).map((h: any) => (
+              <div key={h.settlementRef} className="p-2 bg-gray-50 dark:bg-gray-800 rounded">
+                <div className="flex justify-between">
+                  <span>
+                    {h.settlementRef} — {h.category} • gross ₦{Number(h.gross ?? 0).toLocaleString()} − commission ₦
+                    {Number(h.commission ?? 0).toLocaleString()} = net ₦{Number(h.net ?? 0).toLocaleString()}
+                  </span>
+                  <span className={h.status === 'COMPLETED' ? 'text-green-600' : h.status === 'FAILED' ? 'text-red-600' : h.status === 'ON_HOLD' || h.status === 'REQUIRES_REVIEW' ? 'text-amber-600' : 'text-blue-600'}>
+                    {h.status}
+                  </span>
+                </div>
+                <div className="text-gray-500">
+                  {h.dueAtLocal ? `due ${h.dueAtLocal}` : 'waiting for its payout conditions'}
+                  {h.bankTransfer ? ` • transfer ${h.bankTransfer.status}` : ''}
+                  {h.bankTransfer?.failureReason ? ` • ${h.bankTransfer.failureReason}` : ''}
+                  {h.holdReason ? ` • hold ${h.holdCode}: ${h.holdReason}` : ''}
+                </div>
+              </div>
+            ))}
+            {(earnings.history ?? []).length === 0 && <div className="text-gray-500">No settlements yet.</div>}
+          </div>
+        </div>
+      )}
       {msg && <div className="text-xs text-green-700 dark:text-green-400">{msg}</div>}
     </div>
   );

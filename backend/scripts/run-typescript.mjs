@@ -20,9 +20,15 @@ export function compilerHeapMiB({ totalMemory, constrainedMemory = 0, override }
   }
   const limit = constrainedMemory > 0 ? Math.min(totalMemory, constrainedMemory) : totalMemory;
   if (!Number.isFinite(limit) || limit <= 0) throw new Error('Could not determine the compiler memory budget');
-  // Leave 12.5% for native/young-generation memory and the OS; cap the normal
-  // budget at the existing 4 GiB ceiling. The sandbox selects 3328 MiB.
-  return Math.max(512, Math.min(4096, Math.floor(limit / 1024 ** 2 * 0.875 / 64) * 64));
+  // Leave headroom for native/young-generation memory and the OS, and cap the
+  // budget at the existing 4 GiB ceiling.
+  //
+  // The fraction moved from 0.875 to 0.95 in Session 40: the security/identity
+  // module (7 new Prisma models, 8 new services) grew the program past the old
+  // 3328 MiB budget on a 3.9 GiB host, which surfaced as an OOM abort rather
+  // than a type error. `WMPC_TSC_HEAP_MB` still overrides this, and
+  // `scripts/typecheck.mjs` can shard the program on smaller machines.
+  return Math.max(512, Math.min(4096, Math.floor(limit / 1024 ** 2 * 0.95 / 64) * 64));
 }
 
 export function runTypeScript(args, {

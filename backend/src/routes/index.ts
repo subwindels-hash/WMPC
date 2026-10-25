@@ -76,6 +76,8 @@ import { voiceCallRoutes } from './voiceCall.routes.js';
 import { creatorRoutes } from './creator.routes.js';
 import { locationRoutes } from './location.routes.js';
 import { securityCommRoutes } from './securityComm.routes.js';
+import { accountSecurityRoutes } from './accountSecurity.routes.js';
+import { securityReviewRoutes } from './securityReview.routes.js';
 import { aiSOCRoutes } from './aiSOC.routes.js';
 import { seoIntelligenceRoutes } from './seoIntelligence.routes.js';
 import { unifiedProductRoutes } from './unifiedProduct.routes.js';
@@ -205,6 +207,7 @@ import { paymentIntentEngineRoutes } from './paymentIntentEngine.routes.js';
 import { paymentExecutionRoutes } from './paymentExecution.routes.js';
 import { financialEventsRoutes } from './financialEvents.routes.js';
 import { vendorSettlementRoutes } from './vendorSettlement.routes.js';
+import { vendorPayoutRoutes } from './vendorPayout.routes.js';
 import { whatsAppRoutes } from './whatsApp.routes.js';
 import { telegramRoutes } from './telegram.routes.js';
 import { windelsRoutes } from './windels.routes.js';
@@ -474,10 +477,18 @@ router.use('/payment-intent-engine', paymentExecutionRoutes);
 router.use('/payment-intent-engine', paymentIntentEngineRoutes);
 // Session 31 — Automatic Vendor Settlement & Bank Transfer Engine
 router.use('/vendor-settlements', vendorSettlementRoutes);
+// Session 38 — Automatic Vendor Payout (extends the same settlement engine:
+// policy-driven triggers, durable worker, verified provider submission)
+router.use('/vendor-payouts', vendorPayoutRoutes);
 // Session 32 — Financial Event Bus (Revenue Guardian ↔ Payment Intent ↔ Vendor Settlement)
 router.use('/financial-events', financialEventsRoutes);
 // Session 33 — WMPC WhatsApp Commerce Channel (a channel into the SAME WMPC)
 router.use('/whatsapp', whatsAppRoutes);
+// Session 40 — Security, Customer Identification, Administrator Access &
+// Payout Protection. Customer routes are owner-scoped; review-center routes are
+// capability-gated (see middleware/security.middleware.ts).
+router.use('/account-security', accountSecurityRoutes);
+router.use('/security-review', securityReviewRoutes);
 // Session 35 — WMPC Telegram Commerce Channel (a channel into the SAME WMPC)
 // Spec path: /api/v1/integrations/telegram/* plus /api/v1/telegram/* parity alias
 router.use('/integrations/telegram', telegramRoutes);

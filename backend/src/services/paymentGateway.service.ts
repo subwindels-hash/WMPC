@@ -368,6 +368,19 @@ async function settleSuccessfulPayment(userId: number, gateway: GatewayName, ref
         console.error(`[loyalty] gateway settle hook failed for order ${order.id}:`, (err as Error).message);
       }
 
+      // Session 38 — automatic vendor payout: the verified gateway payment is
+      // the payout trigger for DIGITAL orders and the start of the pending
+      // settlement for every category. Runs after commit, is idempotent by
+      // settlement_key, and can never affect the payment result.
+      onPostCommit(async () => {
+        try {
+          const { ensureSettlementForPaidOrder } = await import('./vendorPayout.service.js');
+          await ensureSettlementForPaidOrder(order.id, { paymentFallbackAt: tx.updated_at ?? new Date() });
+        } catch (e) {
+          console.error('[vendor-payout] settlement creation failed for order', order.id, (e as Error).message);
+        }
+      });
+
       // Session 36 Module 2 (spec §20) — unified per-type entitlement dispatch
       // after commit. Registered only by the PENDING→PAID transition winner,
       // so verify+webhook races dispatch exactly once.

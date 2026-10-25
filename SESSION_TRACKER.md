@@ -7,6 +7,203 @@ Living progress record required by `CLAUDE.md` §6/§7. Update **Status** and
 >
 > The long session narrative below is historical and preserves decisions made before the current campaign.
 
+## Session 40 — Security, Customer Identification, Administrator Access & Payout Protection (2026-10-25)
+
+**Code status: implemented and verified on real PostgreSQL 17.10; live payouts and
+withdrawals remain disabled.**
+
+Built identity, administrative access control and payout-destination protection on the
+existing auth/wallet/ledger/payout stack — no second wallet, ledger, payment rail or
+settings store. Migrations `20261025160000_security_identity_payout_protection` (7 new
+models + identifier/payout columns, backfill, immutability trigger, FORCE RLS) and
+`20261025170000_schema_drift_repair_vendor_profiles` (drift repair, see below).
+
+- **Identifiers.** Every eligible account gets a unique zero-padded 6-digit Customer ID
+  allocated inside the registration transaction from a locked `identity_sequences` row
+  (concurrent sign-ups cannot duplicate it), and a unique username chosen at sign-up or
+  generated, changeable once every 30 days. Legacy accounts are backfilled on first read.
+- **Security PIN.** 4-digit CSPRNG PIN, stored as a keyed HMAC **plus** a sealed
+  ciphertext, rotating every 24 h with the previous PIN invalidated immediately; reveal
+  requires a purpose-bound re-authentication token, is capped at 10/hour, and is audited;
+  five wrong attempts lock the factor for 30 minutes. The PIN is never in a status
+  payload, URL, log, e-mail, analytics event or admin dashboard, and a rotation notice
+  carries only the expiry.
+- **Administrator access.** A SUPER_ADMIN / ADMIN / CONTROL_ADMIN capability matrix is
+  enforced by `requireCapability`, which re-reads the role from the DATABASE on every
+  request and records each denial. CONTROL_ADMIN is oversight-only: it can read the review
+  center and audit trail but can never decide a destination, release a hold, run support
+  verification or start a session.
+- **Support verification & account assistance.** Lookup returns masked hints only; access
+  needs a one-time code (5 min TTL, 5 attempts, HMAC-stored, never returned), a documented
+  reason, a case reference and a step-up token. Sessions are scoped, 15/30-minute, labelled
+  administrative, audited on create/read/end, require a second different approver when the
+  target has money in motion, and refuse password/PIN/recovery-factor/payout-destination
+  changes and any money movement. Staff accounts can never be targeted.
+- **Payout destination protection.** A changed destination is `VERIFICATION_REQUIRED` +
+  `DESTINATION` hold + owner notification; identity re-authentication, ownership evidence
+  and an authorised review (plus a second approver for high risk) are all required before
+  release. Re-submitting the same change reuses the open case instead of opening a new
+  chance at approval. The guard runs in a **fresh read immediately before the provider
+  transfer**, so a destination restricted after the request was queued is still blocked
+  and `provider_transfer_code` stays `NULL`. Vendor settlement gets the equivalent gate.
+- **Audit trail.** Append-only, hash-chained `security_audit_events` (trigger blocks
+  UPDATE/DELETE) recording actor/target/role/session, action, outcome, reason, case,
+  approval status and references — never passwords, PINs, tokens or full account numbers.
+- **Review Center.** Admin + Super Admin surfaces list pending destination changes, holds,
+  withdrawals pending review, suspicious activity, verification cases, support sessions
+  and the audit trail with the required filters; web and mobile render the same status
+  vocabulary (**Verification Required**, **Pending Security Review**, **Destination
+  Unverified**, **Approved**, **Rejected**).
+- **Verification.** `securityIdentityDb.test.ts` 7/7 and `payoutProtectionDb.test.ts` 7/7
+  on a fresh database (113 migrations), covering AC-01…AC-12 including concurrency,
+  expired challenges, replay, permission bypass and provider failure; Session 39's
+  withdrawal suite still 17/17 and the auth/settlement suites green. Frontend and mobile
+  `tsc`/`eslint` clean. Runbook and AC map:
+  `docs/ops/security-identity-payout-protection.md`.
+- **Defects found and fixed.** (1) `vendor_profiles.cover_image_url` existed in the schema
+  but in **no migration**, so registration failed on any migration-built database with
+  `P2022` — fixed by an additive migration. (2) The audit hash chain could **fork**: a
+  tenant-scoped writer could not see other tenants' rows under RLS, read a stale tail and
+  chained onto the wrong predecessor despite the advisory lock — the chain is now
+  read/appended with the platform bypass. (3) Nested `metadata` keys were not canonically
+  sorted before hashing, which a JSONB round-trip could turn into a false tamper alarm.
+  (4) CONTROL_ADMIN reached `decideDestinationChange` far enough to get a 404 instead of a
+  403. (5) The destination guard ran after the funding check, so an unverified destination
+  could be reported as "funding unavailable"; it now runs first. (6) Two risk
+  counters (the `RECENT_SECURITY_FRICTION` flag and the PIN-view rate limit)
+  trusted a recycled numeric id: because the audit trail is append-only and
+  outlives the account, a NEW customer whose id had belonged to a deleted one
+  inherited that predecessor's failed logins and put their FIRST payout
+  destination into HIGH risk. Both windows now also start at the account's
+  creation time.
+
+## Session 39 — Instant Gift Card Redemption, Wallet Credit & Withdrawal (2026-10-25)
+
+**Code status: implemented and verified on real PostgreSQL 17.10 in STAGING; live withdrawals remain disabled.**
+
+Completed the money path from a verified gift card to a confirmed bank payout on the
+existing stack — no second wallet, ledger, payment rail or settings store. New migration
+`20261025140000_gift_card_instant_withdrawal` adds review state, the per-request
+`policy_snapshot`, funding movement keys and three indices to `wallet_withdrawals`.
+
+- **Only provider-confirmed value is money.** A submitted card, image or PIN credits
+  nothing; the wallet is credited (and the funding ledger booked) only inside the
+  provider-confirmed `SETTLED` path, with reference *and* exact amount matching the
+  immutable quote. Duplicates are blocked by the unique active code fingerprint; card
+  secrets are encrypted, purged on terminal state and stripped from logs/audit/admin views.
+- **Withdrawable = balance − reserved − derived holds.** New `withdrawability.service.ts`
+  explains the authoritative wallet figure; holds come from settlement windows, risk
+  reviews and disputes and expire by clock (or by finance action), so a lost job cannot
+  release them and no second balance is created.
+- **Automatic, never per-transaction approval.** `initiateWalletWithdrawal` validates
+  policy/pause/limits/velocity/funding/benefit, reserves atomically (`FOR UPDATE`,
+  `frozen_balance`), then dispatches through the existing Paystack/Flutterwave adapter.
+  Manual review exists only for configured risk exceptions. New worker
+  `instantWithdrawal.job.ts` repairs funding bookings, polls `PROCESSING` transfers and
+  submits queued ones; unknown outcomes are queried, never re-sent.
+- **Funding.** New `CUSTOMER_WALLET_LIABILITY` bucket keeps customer money separate from
+  vendor money; `giftcard_proceeds` credits the payout pool only on confirmed settlement,
+  `giftcard_withdrawal_paid` debits it only on confirmed payout, `…_reversed` undoes it.
+  An empty pool blocks the transfer (`PENDING` + `FUNDING_UNAVAILABLE`) instead of paying
+  from invented funds.
+- **Super Admin.** One finance policy row (`gift_card_redemption_policy`): enablement,
+  brands/regions, payout providers, min/max/daily limits, fees and bearer, settlement
+  hold, risk thresholds and velocity, global and per-provider pause (reason required,
+  audited). Panel shows the funding pool, liability, review queue, queue states and the
+  audited review/retry/run-worker actions. Enabling instant withdrawals needs an explicit
+  staging confirmation **and** a deployment release gate
+  (`WMPC_INSTANT_WITHDRAWALS_ENABLED` + approval id), separate from the trading gate.
+- **Customer UX.** Wallet page + `/dashboard/gift-card-trading` show balance, reserved,
+  held, withdrawable now, fee preview, pending redemptions, destination, reference and an
+  honest status message that flags provider delay — `COMPLETED` is impossible without a
+  provider-confirmed response, and no arrival time is promised.
+- **Retired a second money path.** Legacy `POST /wallet/withdraw` (immediate debit,
+  `COMPLETED` with no transfer) now returns `410 LEGACY_WALLET_WITHDRAW_RETIRED` unless
+  explicitly re-enabled.
+- **Verification.** `giftCardInstantWithdrawalDb.test.ts` 17/17 (AC-01…AC-17) and
+  `giftCardInstantWithdrawalPolicy.test.ts` 8/8, full regression **22 files / 224 tests**,
+  `npm run typecheck` baseline only, frontend `tsc`/`eslint` clean. Runbook and go-live
+  checklist: `docs/ops/gift-card-instant-withdrawal.md`.
+
+## Session 38c — Centralized Settlement Funding, Ledger & Finance Oversight (2026-10-25)
+
+**Code status: implemented and verified on real PostgreSQL 17.10 in STAGING; live automatic payouts remain disabled.**
+
+Extended Session 38b in place — no second wallet, payment system or ledger. New migration
+`20261025130000_marketplace_funding` adds a double-entry funding ledger
+(`marketplace_funding_accounts`, `marketplace_funding_entries`, both FORCE RLS) and
+reconciliation state on `vendor_payout_executions`.
+
+- **Funding source:** every payout names the configured arrangement — per-order escrow (default),
+  provider marketplace balance, provider subaccount, or a designated WMPC business account.
+  In the three pool modes the availability check runs **before** any transfer instruction exists:
+  a short account leaves the settlement `APPROVED` with `FUNDING_UNAVAILABLE`, no tender on the
+  rail, a `FUNDING_BLOCKED` audit row and a finance alert — never `FAILED`, never paid.
+- **Five balances, kept apart:** `CUSTOMER_ESCROW`, `MARKETPLACE_SETTLEMENT`,
+  `VENDOR_PAYOUT_LIABILITY`, `VENDOR_WALLET`, `WMPC_REVENUE` (+ tax, provider fees, reserve,
+  affiliate). Every movement must balance (Σ debit = Σ credit) or it is refused and nothing is
+  written; `entry_key` + `movement_key` make replays no-ops under a per-account advisory lock.
+  Platform adjustments cannot touch vendor buckets, so one vendor's money can never pay another.
+  The ledger is explicitly **not** a bank account: `provider_confirmed_balance` /
+  `provider_confirmed_at` / `provider_balance_source` are the only evidence of real funds, and an
+  unknown balance renders as "not connected", never ₦0.00.
+- **Reconciliation:** `payoutReconciliation.service.ts` provides the finance overview (funding,
+  every liability state, revenue, unreconciled), eleven anomaly codes (duplicate/multiple tenders,
+  orphan, stale, completed-without-provider-event, processing-without-transfer, timeout,
+  unbalanced ledger, negative bucket, liability drift) and `reconcileAmbiguousTransfers()` which
+  asks the provider's status endpoint **first** — never a blind retry, never a second transfer.
+  Wired into `vendorPayout.job.ts` as a second single-flight loop (15 min default,
+  `PAYOUT_RECONCILE_INTERVAL_MS`, `PAYOUT_RECONCILE_ENABLED=false` to disable), with
+  once-per-anomaly-per-day alerts to SUPER_ADMIN / CONTROL_ADMIN.
+- **Operator controls:** `POST /settlements/:id/hold` (written reason mandatory, audited),
+  `release`, `sync-funding`, `GET /earnings` (vendor self-service), `GET /finance`, `GET /funding`,
+  `PUT /funding/balance` (SUPER_ADMIN — records the provider's own figure), `POST /reconcile`.
+  The scheduler never lifts a human hold; it only re-evaluates automatic ones.
+- **UI:** new Super Admin `PayoutFundingPanel` on the existing configuration page (arrangement,
+  internal estimate vs provider-confirmed balance clearly distinguished, the nine buckets, all
+  liability states, reconciliation + anomalies, audited hold/release, provider-balance entry) and
+  a vendor *Your earnings* surface in `VendorSettlementEngine` (gross, commission/fees/tax, net,
+  pending, processing, paid, wallet, estimated next payout, bank verification, per-settlement
+  history with transfer status and failure/hold reasons).
+- **Notification defect fixed:** when Redis is absent the in-app row is now persisted directly in
+  its own transaction before the realtime fan-out (previously a failing realtime event aborted the
+  insert), and an optimistic `queue.add()` on a disconnected client is no longer treated as
+  delivered.
+
+**Verification:** 12 payout files · **111 tests · 0 failures** — 58 from 38b plus
+`vendorPayoutFundingDb` 8, `marketplaceFunding` 7, and the new acceptance matrix
+`vendorPayoutAcceptanceDb` 15 (one labelled case per AC-01…AC-15). Backend typecheck clean except
+the pre-existing `auth.service.ts(358,27)` baseline; frontend `tsc` + ESLint clean.
+Docs: `docs/ops/vendor-payout-automation.md` §§12–15 (funding ledger, reconciliation, roles, go-live).
+
+**Still open before LIVE:** Paystack/Flutterwave sandbox certification with real credentials,
+written funding arrangement per provider/region, finance sign-off on reserves/tax/refund rights,
+`platform_settings` RLS decision, a provider-fed balance API instead of manual attestation,
+professional-service completion action in the service-order workflow, and a one-week STAGING soak.
+
+## Session 38b — Automatic Vendor Payout System (2026-10-25)
+
+**Code status: implemented, verified end to end on real PostgreSQL 17.10 in STAGING; live bank payouts deliberately disabled.**
+
+Built the automatic payout engine **inside** the existing checkout/escrow/wallet/ledger/bank-settlement stack — no parallel payment system. One settlement row per paid order
+(`vendor_settlements`, unique `settlement_key`), a write-once trigger clock
+(`vendor_settlement_triggers`), provider execution ledger (`vendor_payout_executions`,
+`payout_provider_events`), authenticated confirmations (`vendor_delivery_confirmations`), all
+five tables under FORCE RLS with tenant policies.
+
+- **Rules:** physical = verified delivery **+** completion then **5 × 24 h**; digital = verified payment then **2 × 24 h**; food = verified delivery + completion, **0** extra (Super-Admin configurable); services = verified completion, **0** extra. Durations are exact 24 h blocks — timezone changes affect display only. Vendor self-reported delivery/completion is rejected; `orders.delivered_at` can neither prove nor back-date delivery.
+- **Money:** net derived from the order ledger + commission rules (vendor → category → global) − processing − tax − reserve − affiliate − refunds. Escrow-funded, wallet credited net only, and a wallet credit is never treated as proof of a bank transfer.
+- **Reliability:** durable worker sweep (policy-gated, 60 s, boot tick, overlap guard, `FOR UPDATE SKIP LOCKED`, optional `settlementIds` scope, dry run), idempotent settlement/transfer/execution keys, unique provider-event inbox (`DUPLICATE` on replay), verified-amount checks, exponential retry with permanent-failure escalation to `REQUIRES_REVIEW` + vendor notice.
+- **Access:** 15 HTTP handlers; vendor sees only its own settlements; approve/retry/cancel are ADMIN/SUPER_ADMIN; policy writes SUPER_ADMIN-only and `LIVE` needs an explicit `confirmLivePayouts` acknowledgement.
+- **Notifications:** track → scheduled → processing → completed / delayed → resumed / failed, deduplicated per settlement event through the existing Communication Hub.
+- **UI:** Super Admin → Configuration gains an *Automatic vendor payouts* panel bound to `/super-admin/payout-policy`; `/vendor-settlements` now mirrors the live policy (5/2/0/0) instead of the old 1/1/7/3 constants.
+
+**Verification:** 11 DB-gated suites · **104 tests · 0 failures** (`vendorPayoutPolicy` 29, `vendorPayoutEngineDb` 19, `vendorPayoutHttpApiRlsDb` 9, `vendorPayoutSandboxDemo` 1, plus 46 existing payment/settlement/Super-Admin tests); backend typecheck clean except the pre-existing `auth.service.ts(358,27)` baseline; frontend `tsc` and ESLint clean. `windelsPaymentLifecycleAuditRlsDb` was repaired (drifted `vendor_profiles` create needed a narrow select).
+
+**Evidence & ops:** `docs/ops/vendor-payout-automation.md` (rules, net math, migrations, worker/`PROCESS_ROLE`, provider adapters + webhook contract, Super Admin surface, API table, notification matrix, test evidence, go-live checklist) and the printed 12-step sandbox transcript in `tests/vendorPayoutSandboxDemo.test.ts` (payment → pending → 5×24 h → eligibility → provider submission → signed webhook → ledger reconciliation → notification → replay = `DUPLICATE`).
+
+**Open before LIVE:** Paystack/Flutterwave sandbox certification with real credentials, finance sign-off on reserves/tax/refund rights, `platform_settings` RLS decision, professional-service completion action in the service-order workflow, and a one-week STAGING soak.
+
 ## Session 38 — Gift Card Trading, Redemption & Payout (2026-10-20)
 
 **Code status: implemented with a deliberately disabled provider boundary; NOT production complete.** Architecture audit found that WMPC's existing wallet/ledger and payout rails must remain the only financial authority; first-party WMPC gift cards and the external gift-card sales marketplace are separate and unchanged. Added 11 RLS-protected tables, fixed-point quote arithmetic, encrypted submission and bank data, strict provider capability/status contracts, customer/admin API surfaces, customer/admin pages, settlement-only exact wallet credit, verified-bank payout reservation/finalization/reversal, provider/payout webhook verification, reconciliation sweeps, privacy export redaction, migration/rollback/backfill audit and docs. Mock-provider lifecycle + payout integration tests execute against local PostgreSQL.
@@ -16,7 +213,7 @@ Living progress record required by `CLAUDE.md` §6/§7. Update **Status** and
 **Verification this session:** migration applied to local PostgreSQL 17.10; baseline/schema drift, security posture, personal-data registry, backend/frontend typecheck and lint passed; gift-card trade unit tests (11), DB lifecycle/payout tests (4), plus existing wallet/card-data suites (30) passed. Full backend suite retains the known 8 unrelated homepage/layout failures (2,904 passed in baseline run).
 
 **Current Status:** 🟡 **Session 38 feature scaffold is implemented; real-provider acceptance criteria remain blocked.** Sessions 37–52 historic summary follows. PR #30 open (`arena/01a00751-shop` → `main`, 10 commits). Backend: typecheck 0 · lint 0 · offline suite 2,116 passing / 176 gated-skipped / 0 failing; DB-gated suite under FORCE on embedded PG 17.10: **222 files · 2,806 tests · 0 failures**; all drift checks green. CI activation re-attempted — still externally blocked (GitHub App `workflows` permission); SBOM signing key still PENDING (org decision) — pipeline ready and round-trip-proven.
-**Last Updated:** 2026-08-15
+**Last Updated:** 2026-10-25
 **Today's Focus:** Continue completing the unfinished modules one by one. **Session 52 — backlog to zero, verified under real FORCE RLS**: closed the 290-write backlog with a **brace-matching transformer** (not a regex — that corrupted three files in session 50), applying **334 stamps across 115 files** plus imports for the 9 files that needed them. Four old tests asserted some models must stay unstamped; I checked the schema/migrations first and found all four are now tenant-bound **with `tenant_isolation` policies**, so those assertions were stale and were inverted with reasoning recorded. **Headline verification: applied the real FORCE cutover to bring all 685 tables to FORCE RLS — the go-live posture — and the DB-gated suite passed 2,722** with only the 2 pre-existing failures (identical with the stamps stashed). Budget 290 → **0**, upgraded from ratchet to absolute gate. **Session 51 — tenant-stamp census**: generalised the `auth.service` defect across all 685 tenant-bound models. **292 writes are genuinely unstamped.** Cross-referencing FORCE state split them cleanly: **2 fail TODAY** (`vendorSettlement` → `settlement_audit_entries`, a FORCE table — proven rejected on real PG, then fixed with record-derived `t.tenant_id` and re-verified accepted), and **290 are latent** on ENABLE-only tables where the owner bypass means they silently write **NULL-tenant rows** rather than erroring. Those 290 become hard failures the moment the FORCE cutover completes, so they are a **release blocker for go-live**, now pinned by a ratchet test that can only decrease. I did not mass-edit them: a blind regex sweep is how I broke three files last session. **Session 50 — booted the server and drove it with curl**: four defects the offline suite cannot see. (1) **The seed created no Tenant**, so with 685 RLS policies whose WITH CHECK compares `tenant_id` to the GUC, NULL made the check evaluate to NULL and **authenticated writes failed schema-wide**. (2) Four `auth.service` creates set the tenant context but never called `withTenantId()`, so **login itself failed** on a correctly-seeded DB (`refresh_tokens`, then `login_activity`). (3) **12 identity lookups in 8 services** ran under a tenant GUC, so RLS hid the caller's own user row — `POST /products` and `POST /events` both returned `403 NOT_VENDOR` for a real vendor. (4) Platform-global product categories were read under the tenant GUC → `400 Category does not exist`. All verified fixed over real HTTP. **Correction**: my first fix used `withTenantContext`, which discards its context when nested — proven inert, switched to `withFreshTenantContext`. **Session 49 — RBAC + seed, verified on real PostgreSQL**: ran the actual seed against embedded PG 17.10 instead of reading it. **Three bugs broke `npm run db:seed` (README Quick Start step 2) on any fresh DB**: missing driver adapter (Prisma 6 needs one), CommonJS `bcryptjs` default-export unwrap, and `phoneCode` vs schema `phone_code` hidden by a `data: c as never` cast. With the seed running, the real prize appeared: **11 route-required permissions were granted to NO role**, and since only SUPER_ADMIN bypasses `requirePermission`, those were hard 403s — a VENDOR could not create an event, sell tickets, reply to a review on their own product, or open an affiliate program, and **nobody** could open the ADMIN platform-feature console the docs describe. Fixed and re-probed live (0 ungranted bar the deliberate `platform_features:override` reservation). 8-test guard added; **6 fail pre-fix**. **Session 48 — mobile contract + socket audit**: sockets verified clean both directions (an initial "7 orphan listeners" finding was my grep missing `emitToUser` — corrected before acting on it). Mobile had **5 of 20 call paths pointing at endpoints that do not exist**: `GET /auth/me` in `bootstrapAuth` had **no fallback**, so it threw every launch and **cleared the user's tokens — logging them out on every app open**; `/platform-features{,/public}` meant no server feature flag ever reached the app; `/analytics/events` meant **zero mobile analytics were ever recorded** (plus attribution always sent `entityType: 'mobile_app'` → null vendor); `/customer-care/message` was dead and the screen **falsely claimed it had escalated to a human**. All fixed against real endpoints, contract test generalised over frontend + mobile. **Session 47b — frontend/backend contract**: diffed every frontend `api.<verb>('/path')` literal against the generated OpenAPI. **3 of 204 hit endpoints that do not exist**, each hidden by a `.catch(...)`: `GET /auth/me` on the voice page (real path is `/users/profile`) left `myUserId` null, disabling the self-call guard and inverting every call-log direction arrow; the Telegram mini-app posted to `/cart/items` and `/cart` — **no customer-facing cart API exists**, only the service-credentialed WINDELS M2M gateway — then blamed sign-in for the failure while silently adding nothing. Mini-app rewired to the same Redux/localStorage cart the web storefront uses. `tests/frontendApiContract.test.ts` fails CI on any future mismatch. **Session 47 — route reachability**: extended the audit to the HTTP layer. Router wiring was clean (198/198 imported *and* mounted, verified by parsing `routes/index.ts`), but **two exported controller handlers were referenced by no route file**: `notification.markAllRead` (bulk mark-read unreachable while its single-item sibling worked) and `productTypeEngine.getTypedProduct` (typed read incl. all 9 extensions — no other HTTP path returns them). Both wired; OpenAPI 1,557 → **1,559 operations**, with GraphQL/5 SDKs/docs-portal regenerated (their drift guards caught the staleness — working as designed). `tests/routeReachability.test.ts` adds a general sweep so any future orphaned handler fails CI; **4 of 5 fail pre-fix**. Suite **180 files · 2,143 tests · 0 failures**. **Session 46 — sweep schedulers repaired**: a stray `}` closed `startSweepSchedulers()` early, leaving the last five scheduler blocks at module top level. Measured with `setInterval` stubbed: importing the module started **5 timers** (even under `NODE_ENV=test`, defeating the guard in `src/index.ts`), while the intended entry point registered only **6 of 11** sweeps. After the fix: **0 on import, 11 on call**. The orphans were campaign activation, promotion lifecycle, gift-card expiry reminders, gift-card merchant authorization expiry, gift-card webhook delivery and gift-card expiration. Closed with `tests/sweepSchedulerWiring.test.ts` (5 tests) asserting timer-registration *behaviour* — the pre-existing check only grepped for a substring, which is how this survived; **4 of 5 fail pre-fix**. Suite **179 files · 2,136 tests · 0 failures**. **Session 45 — last code-level modules closed**: (1) **SANDBOX eSIM journey** — found that the previous 501 fix was incomplete in a worse way: `sandboxProvider.purchase` returned no `fulfillment`, so a SANDBOX ESIM order (purchasable, the catalog seeds it) reached SUCCESS with no credentials, `ownedEsimOrder` threw 409 on every read, and the `getSandboxEsimUsage` branch added to fix the 501 was **dead code**; `listEsimPackages` also rejected SANDBOX with 400, so discovery was unreachable. Fixed with deterministic credentials mirroring the real Airalo/Twilio shapes (ICCID passes the genuine `/^\d{18,22}$/` validator, reserved `+1 555` numbers, `sandbox.wmpc.invalid` LPA host), honest scoping (non-resource types and PROCESSING orders get none), `listSandboxEsimPackages`, and a widened controller enum. 12 tests, **8 proven to fail pre-fix by reverting**. The 4 × 501 are now fail-closed guards only. (2) **Part XXII drift** — the spec audit still read 🟡 with a gap list sessions 35+ had closed; every closure re-verified in schema/services before flipping to 🟢. Suite **178 files · 2,131 tests · 0 failures**; typecheck/lint/baseline/openapi green. **Session 44 — Verification evidence + SBOM signing pipeline + CI retry**: (1) **embedded-PG evidence on real PostgreSQL 17.10** — all 77 migrations apply on a fresh DB (685 RLS tables / 685 policies); new `parts-xvi-xxi-rls-tests.mjs` (11/11 under FORCE) covering the Step 191/192 tables; two-tenant negative tests 20/20; **FORCE cutover applied (685/685) and the ENTIRE backend suite green under FORCE: 222 files · 2,806 tests · 0 failures** on a clean suite DB (separate from the evidence DB — the documented fixture-contamination convention); transcript `docs/ops/embedded-pg-evidence-2026-08-16.md`. Found + fixed: `flight_airlines`/`flight_routes` seed rows added to the platform-seed allowlists (backfill dry-run green). (2) **SBOM signing pipeline**: `sbom:sign` + `sbom:verify` scripts (RSA/EC/Ed25519), key-gated CI step, `tests/platformSbomSigning.test.ts` (4 tests: end-to-end round-trip with a throwaway key incl. byte-drift failure); org key still PENDING. (3) **CI activation re-attempt**: push of `.github/workflows/ci.yml` rejected again (no `workflows` permission) — reverted, still blocked externally.
 **Last Completed Step:** Tenant-stamp backlog 290 → 0 (334 stamps/115 files), verified under full 685-table FORCE RLS — Session 52
 **Next Step:** Honest-remaining list is now down to: SBOM artifact signing (needs org key), CI activation (externally blocked on `workflows: write`), and operational evidence (staging PG re-run, backfill execution, provider credentials, hosted observability evidence, DR, accessibility audit, compliance sign-offs, production certification).
