@@ -58,11 +58,19 @@ export default function UnifiedSearchResults() {
     (params.get('mode') as SearchModeId) || 'text',
   );
 
+  // Mirrors the URL into the form state. Keyed on the query STRING, not on the
+  // `params` object: `useSearchParams()` may hand back a new instance on any
+  // render, and re-running this on each render reset the input the shopper was
+  // typing into (their text vanished mid-word).
   useEffect(() => {
-    setQuery(params.get('q') ?? '');
-    setEntityType((params.get('entityType') as EntityType) || 'all');
-    setSort(params.get('sort') || 'relevance');
-  }, [queryString, params]);
+    const current = new URLSearchParams(queryString);
+    setQuery(current.get('q') ?? '');
+    setEntityType((current.get('entityType') as EntityType) || 'all');
+    setSort(current.get('sort') || 'relevance');
+    // Keep the page heading honest when the assistant is opened from a link.
+    if (current.get('ai') === '1') setMode('ai');
+    else if (current.get('mode')) setMode(current.get('mode') as SearchModeId);
+  }, [queryString]);
   useEffect(() => {
     let active = true;
     void cachedGet('/products/categories', undefined, PUBLIC_CACHE_TTL_MS.categories).then((response) => {
@@ -154,12 +162,35 @@ export default function UnifiedSearchResults() {
    * The global assistant chat is still available from the site chrome and
    * listens for `wmpc:ai-assist`; it is not opened here so the page shows one
    * assistant, not two.
+   *
+   * `ask=1` carries the shopper's intent one step further: whatever they typed
+   * is sent to the assistant immediately, instead of opening an empty composer
+   * that made the button look like it did nothing.
    */
   function askAi() {
-    setMode('ai');
+    const text = query.trim();
     const next = new URLSearchParams(queryString);
     next.set('mode', 'ai');
+    next.delete('page');
+    next.delete('ai');
+    if (text) {
+      next.set('q', text);
+      next.set('ask', '1');
+    } else {
+      next.delete('ask');
+    }
+    setMode('ai');
     router.push(`${pathname}?${next.toString()}`);
+    // The assistant panel sits ABOVE the results form, so on a phone (and
+    // anywhere the shopper has scrolled past it) the change would otherwise
+    // happen off-screen. Only nudge when it is actually out of view.
+    if (typeof window !== 'undefined') {
+      window.requestAnimationFrame(() => {
+        const panel = document.getElementById('search-assistant');
+        const top = panel?.getBoundingClientRect().top ?? 0;
+        if (panel && top < 0) panel.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+      });
+    }
   }
 
   return (

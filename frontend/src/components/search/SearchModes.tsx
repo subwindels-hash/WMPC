@@ -53,14 +53,34 @@ export default function SearchModes({ initialQuery = '', onModeChange }: {
   const pathname = usePathname();
   const params = useSearchParams();
   const urlMode = params.get('mode');
-  const [active, setActive] = useState<SearchModeId>(isModeId(urlMode) ? urlMode : 'text');
+  // `?ai=1` is the assistant entry point used by the home pages, the mobile
+  // navigation and the commerce banners. It was never read here, so every one
+  // of those "Ask WMPC AI" links landed on plain text search.
+  const urlWantsAi = params.get('ai') === '1';
+  const resolveUrlMode = (): SearchModeId =>
+    (isModeId(urlMode) ? urlMode : urlWantsAi ? 'ai' : 'text');
+  const [active, setActive] = useState<SearchModeId>(resolveUrlMode);
   const [capabilities, setCapabilities] = useState<SearchCapabilities | null>(null);
-  const [mounted, setMounted] = useState<Record<SearchModeId, boolean>>({ text: true, voice: false, image: false, barcode: false, ai: false });
+  // A mode's panel is mounted on first use and kept mounted afterwards so a
+  // recording, photo or scan survives a tab change. Selection can also arrive
+  // from the URL (deep link, the "Ask WMPC AI" button, back/forward), and that
+  // path used to change `active` WITHOUT mounting the panel — the tab was
+  // highlighted and the panel area rendered nothing at all.
+  const [mounted, setMounted] = useState<Record<SearchModeId, boolean>>(() => ({
+    text: true, voice: false, image: false, barcode: false, ai: false,
+    [resolveUrlMode()]: true,
+  }));
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   useEffect(() => {
-    if (isModeId(urlMode)) setActive(urlMode);
-  }, [urlMode]);
+    const nextMode: SearchModeId | null = isModeId(urlMode) ? urlMode : urlWantsAi ? 'ai' : null;
+    if (nextMode) setActive(nextMode);
+  }, [urlMode, urlWantsAi]);
+
+  // Any change of the selected mode must mount its panel, whoever made the change.
+  useEffect(() => {
+    setMounted((previous) => (previous[active] ? previous : { ...previous, [active]: true }));
+  }, [active]);
 
   useEffect(() => {
     let activeFetch = true;
@@ -76,6 +96,11 @@ export default function SearchModes({ initialQuery = '', onModeChange }: {
       const next = new URLSearchParams(params.toString());
       next.set('mode', mode);
       next.delete('page');
+      // An explicit tab choice consumes the "ask this question now" intent, so
+      // switching back to AI later opens the composer instead of silently
+      // re-running an old question.
+      next.delete('ask');
+      next.delete('ai');
       router.replace(`${pathname}?${next.toString()}`, { scroll: false });
     }
   }, [onModeChange, params, pathname, router]);
@@ -105,6 +130,9 @@ export default function SearchModes({ initialQuery = '', onModeChange }: {
   }
 
   const query = params.get('q') ?? initialQuery;
+  // `ask=1` (from the search page button) and `ai=1` (site-wide deep links) both
+  // mean "run this question now".
+  const autoRun = active === 'ai' && Boolean(query.trim()) && (params.get('ask') === '1' || urlWantsAi);
   const indexingDelaySeconds = capabilities?.index?.indexingDelaySeconds ?? 30;
   const availableCount = useMemo(
     () => (capabilities ? capabilities.modes.filter((mode) => mode.available).length : MODES.length),
@@ -112,7 +140,7 @@ export default function SearchModes({ initialQuery = '', onModeChange }: {
   );
 
   return (
-    <section aria-label="Search modes" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+    <section id="search-assistant" aria-label="Search modes" className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-extrabold text-slate-900">Search WMPC your way</h2>
         <p className="text-[11px] text-slate-500" role="status">
@@ -190,7 +218,14 @@ export default function SearchModes({ initialQuery = '', onModeChange }: {
                 <BarcodeSearchMode capability={modeCapability(capabilities, 'barcode')} indexingDelaySeconds={indexingDelaySeconds} />
               )}
               {mode.id === 'ai' && (
-                <PlatformAssistantPanel initialQuery={query} />
+                <PlatformAssistantPanel
+                  // A question that arrived from a link or from the "Ask WMPC AI"
+                  // button is asked immediately; opening the tab by hand just
+                  // shows the composer. The key makes a NEW question re-run.
+                  key={autoRun ? `ai-${query}` : 'ai-panel'}
+                  initialQuery={query}
+                  autoRun={autoRun}
+                />
               )}
             </div>
           );
