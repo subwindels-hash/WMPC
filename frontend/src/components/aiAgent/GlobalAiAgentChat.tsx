@@ -371,7 +371,7 @@ export default function GlobalAiAgentChat() {
       aria-haspopup="dialog"
       title="Ask WMPC AI"
       data-wmpc-chat-launcher=""
-      className={`ml-auto ${showMobileBottomNavigation(pathname) ? 'hidden lg:flex' : 'flex'} items-center gap-2 rounded-full border border-[#9CA3AF] wmpc-metallic-silver p-2.5 pr-4 text-[#131A22] shadow-xl shadow-slate-900/20 transition hover:scale-105 hover:brightness-105 lg:h-16 lg:w-16 lg:items-center lg:justify-center lg:gap-0 lg:rounded-full lg:border-[3px] lg:border-white lg:p-0 lg:shadow-[0_10px_25px_-5px_rgba(15,23,42,0.45),0_8px_16px_-8px_rgba(15,23,42,0.35)] lg:ring-1 lg:ring-slate-900/10 lg:hover:scale-[1.06] lg:focus-visible:outline-none lg:focus-visible:ring-4 lg:focus-visible:ring-primary-500/60 lg:focus-visible:ring-offset-2`}
+      className={`ml-auto ${showMobileBottomNavigation(pathname) ? 'hidden md:flex' : 'flex'} items-center gap-2 rounded-full border border-[#9CA3AF] wmpc-metallic-silver p-2.5 pr-4 text-[#131A22] shadow-xl shadow-slate-900/20 transition hover:scale-105 hover:brightness-105 md:h-16 md:w-16 md:items-center md:justify-center md:gap-0 md:rounded-full md:border-[3px] md:border-white md:p-0 md:shadow-[0_10px_25px_-5px_rgba(15,23,42,0.45),0_8px_16px_-8px_rgba(15,23,42,0.35)] md:ring-1 md:ring-slate-900/10 md:hover:scale-[1.06] md:focus-visible:outline-none md:focus-visible:ring-4 md:focus-visible:ring-primary-500/60 md:focus-visible:ring-offset-2`}
     >
       <Image
         src="/brand/wmpc-ai-agent.png"
@@ -379,9 +379,9 @@ export default function GlobalAiAgentChat() {
         width={42}
         height={42}
         priority
-        className="rounded-full border border-white/80 lg:h-full lg:w-full lg:border-0"
+        className="rounded-full border border-white/80 md:h-full md:w-full md:border-0"
       />
-      <span className="text-xs font-bold text-[#131A22] lg:hidden">Ask WMPC AI</span>
+      <span className="text-xs font-bold text-[#131A22] md:hidden">Ask WMPC AI</span>
     </button>
   </div>;
 }
