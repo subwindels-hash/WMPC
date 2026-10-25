@@ -163,12 +163,15 @@ export async function updateOrderStatus(req: Request, res: Response, next: NextF
       data.note
     );
 
-    // If order is now DELIVERED, auto-release escrow after the configured period
-    if (data.status === 'DELIVERED') {
-      const escrow = await (await import('@prisma/client')).PrismaClient.prototype
-        ? null
-        : null; // Will be triggered by background job
-      // The escrowRelease.job.ts handles auto-release scheduling
+    // Session 38 — the order status machine is one of the verified payout
+    // triggers (delivery by an authorised actor, completion, cancellation).
+    // The hook never throws: the status change has already committed and the
+    // durable worker sweep is the fallback if this fast path fails.
+    try {
+      const { onOrderStatusChanged } = await import('../services/vendorPayout.service.js');
+      await onOrderStatusChanged(orderId, data.status, req.user.userId, data.note);
+    } catch (hookError) {
+      console.error('[vendor-payout] order status hook failed:', (hookError as Error).message);
     }
 
     successResponse(res, order);

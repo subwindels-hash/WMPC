@@ -45,6 +45,14 @@ describe('every exported controller handler is reachable through a route', () =>
     .map((f) => fs.readFileSync(path.join(ROUTES, f), 'utf8'))
     .join('\n');
 
+  // Only EXPRESS HANDLERS are policed: an exported helper that happens to live
+  // in a controller file (a masker, a formatter) is not routable by design, and
+  // demanding a route for it would push people to delete useful utilities or
+  // wire nonsense endpoints. A handler is identified by its signature — its
+  // first parameter is an Express `Request`.
+  const HANDLER_SIGNATURE = /^export\s+(?:async\s+)?function\s+([A-Za-z0-9_]+)\s*\(\s*(?:_?req|request)\s*:\s*Request\b/gm;
+  // Every exported function name, used only to find what is NOT a handler.
+  const EXPORTED_FUNCTION = /^export\s+(?:async\s+)?function\s+([A-Za-z0-9_]+)\s*\(/gm;
   const handlers: Array<{ file: string; fn: string }> = [];
   // Exported HELPERS are not handlers. `giftCardStore.controller.ts` exports
   // maskedPreview(code) and previewCodeMask(sample) — pure masking utilities
@@ -56,11 +64,19 @@ describe('every exported controller handler is reachable through a route', () =>
   const helperExports: string[] = [];
   for (const file of fs.readdirSync(CONTROLLERS).filter((f) => f.endsWith('.ts'))) {
     const src = fs.readFileSync(path.join(CONTROLLERS, file), 'utf8');
-    for (const match of src.matchAll(/^export\s+(?:async\s+)?function\s+([A-Za-z0-9_]+)\s*\(([\s\S]{0,120})/gm)) {
-      const [, fn, params] = match;
-      const firstParam = params.split(/[,:)]/)[0].trim().replace(/^\s*/, '');
-      if (/^(_?req(uest)?\b|\{)/.test(firstParam)) handlers.push({ file, fn });
-      else helperExports.push(`${file}::${fn}`);
+    // One rule, two buckets (both sides of this merge independently fixed the
+    // same bug: exported masking helpers were being policed as unrouted
+    // endpoints). `HANDLER_SIGNATURE` — a first parameter typed as an Express
+    // `Request` — decides what is a handler; every other exported function in a
+    // controller is a helper and is listed so the exemption census below can
+    // fail loudly if the signature rule ever starts swallowing real handlers.
+    const handlerNames = new Set<string>();
+    for (const match of src.matchAll(HANDLER_SIGNATURE)) {
+      handlers.push({ file, fn: match[1] });
+      handlerNames.add(match[1]);
+    }
+    for (const match of src.matchAll(EXPORTED_FUNCTION)) {
+      if (!handlerNames.has(match[1])) helperExports.push(`${file}::${match[1]}`);
     }
   }
 

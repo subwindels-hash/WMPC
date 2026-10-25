@@ -2,6 +2,8 @@ import type { NextFunction, Request, Response } from 'express';
 import { z } from 'zod';
 import * as trading from '../services/giftCardTrading/giftCardTrading.service.js';
 import * as withdrawals from '../services/giftCardTrading/withdrawal.service.js';
+import * as giftCardPolicy from '../services/giftCardTrading/giftCardPolicy.service.js';
+import { recordAdminAudit } from '../services/adminAudit.service.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -287,4 +289,132 @@ export async function adminWithdrawals(req: Request, res: Response, next: NextFu
 
 export async function adminReconcileWithdrawals(req: Request, res: Response, next: NextFunction) {
   try { successResponse(res, await withdrawals.adminReconcileWithdrawals(userId(req))); } catch (error) { next(error); }
+}
+
+// ------------------------------------------------------------------
+// Session 39 — instant redemption / withdrawal configuration & operations
+// ------------------------------------------------------------------
+
+export async function myWithdrawability(req: Request, res: Response, next: NextFunction) {
+  try { successResponse(res, await withdrawals.getMyWithdrawability(userId(req))); } catch (error) { next(error); }
+}
+
+export async function adminWithdrawalPolicy(_req: Request, res: Response, next: NextFunction) {
+  try {
+    const [policy, gate] = await Promise.all([
+      giftCardPolicy.loadGiftCardPolicy({ fresh: true }),
+      Promise.resolve(giftCardPolicy.getInstantWithdrawalReleaseGate()),
+    ]);
+    successResponse(res, {
+      policy,
+      releaseGate: gate,
+      // Credentials are never returned; only whether a gateway can be used.
+      customerView: giftCardPolicy.describeWithdrawalPolicy(policy),
+    });
+  } catch (error) { next(error); }
+}
+
+export async function adminSaveWithdrawalPolicy(req: Request, res: Response, next: NextFunction) {
+  try {
+    const body = z.object({
+      redemption_enabled: z.boolean().optional(),
+      instant_withdrawals_enabled: z.boolean().optional(),
+      confirmInstantWithdrawals: z.boolean().optional(),
+      allowed_brands: z.array(z.string().min(1).max(60)).max(200).optional(),
+      allowed_countries: z.array(z.string().length(2)).max(250).optional(),
+      payout_gateways: z.array(z.enum(['PAYSTACK', 'FLUTTERWAVE'])).optional(),
+      paused_globally: z.boolean().optional(),
+      paused_gateways: z.array(z.enum(['PAYSTACK', 'FLUTTERWAVE'])).optional(),
+      pause_reason: z.string().max(300).nullable().optional(),
+      min_withdrawal_ngn: z.number().positive().optional(),
+      max_withdrawal_ngn: z.number().positive().nullable().optional(),
+      daily_withdrawal_limit_ngn: z.number().positive().nullable().optional(),
+      daily_withdrawal_count_limit: z.number().int().positive().max(1000).optional(),
+      fee_type: z.enum(['NONE', 'FLAT', 'PERCENT']).optional(),
+      fee_flat_ngn: z.number().min(0).optional(),
+      fee_percent: z.number().min(0).max(100).optional(),
+      fee_min_ngn: z.number().min(0).optional(),
+      fee_max_ngn: z.number().positive().nullable().optional(),
+      fee_bearer: z.enum(['CUSTOMER', 'PLATFORM']).optional(),
+      settlement_hold_minutes: z.number().int().min(0).max(10_080).optional(),
+      review_threshold_ngn: z.number().positive().nullable().optional(),
+      review_new_beneficiary: z.boolean().optional(),
+      max_withdrawals_per_hour: z.number().int().positive().max(100).optional(),
+      processing_target_seconds: z.number().int().min(15).max(3600).optional(),
+      provider_confirmation_target_seconds: z.number().int().min(30).max(86_400).optional(),
+      reason: z.string().min(3).max(300).optional(),
+    }).strict().parse(req.body);
+    const { reason, ...changes } = body;
+    const policy = await giftCardPolicy.saveGiftCardPolicy({ ...changes, actorId: userId(req), reason });
+    await recordAdminAudit(userId(req), 'gift_card_withdrawal_policy_updated', 'platform_setting', null, {
+      changes,
+      reason: reason ?? null,
+      policyVersion: policy.version,
+    });
+    successResponse(res, { policy, customerView: giftCardPolicy.describeWithdrawalPolicy(policy) });
+  } catch (error) { next(error); }
+}
+
+export async function adminWithdrawalSummary(_req: Request, res: Response, next: NextFunction) {
+  try { successResponse(res, await withdrawals.getWithdrawalOperationsSummary()); } catch (error) { next(error); }
+}
+
+export async function adminWithdrawalQueue(req: Request, res: Response, next: NextFunction) {
+  try {
+    const query = z.object({
+      status: z.enum(['PENDING', 'PROCESSING', 'COMPLETED', 'FAILED', 'REVERSED']).optional(),
+      reviewStatus: z.enum(['NOT_REQUIRED', 'PENDING', 'APPROVED', 'REJECTED']).optional(),
+      gateway: z.enum(['PAYSTACK', 'FLUTTERWAVE']).optional(),
+      suspicious: z.coerce.boolean().optional(),
+      limit: z.coerce.number().int().min(1).max(500).optional(),
+    }).strict().parse(req.query);
+    successResponse(res, await withdrawals.listAdminWithdrawalQueue({
+      status: query.status,
+      reviewStatus: query.reviewStatus,
+      gateway: query.gateway,
+      onlySuspicious: query.suspicious,
+      limit: query.limit,
+    }));
+  } catch (error) { next(error); }
+}
+
+export async function adminReviewWithdrawal(req: Request, res: Response, next: NextFunction) {
+  try {
+    const body = z.object({
+      decision: z.enum(['APPROVE', 'REJECT']),
+      note: z.string().min(3).max(500).optional(),
+    }).strict().parse(req.body);
+    successResponse(res, await withdrawals.adminReviewWithdrawal({
+      actorId: userId(req),
+      withdrawalUid: req.params.id,
+      decision: body.decision,
+      note: body.note,
+    }));
+  } catch (error) { next(error); }
+}
+
+export async function adminRetryWithdrawal(req: Request, res: Response, next: NextFunction) {
+  try {
+    successResponse(res, await withdrawals.retryWithdrawalDispatch({ actorId: userId(req), withdrawalUid: req.params.id }));
+  } catch (error) { next(error); }
+}
+
+export async function adminWithdrawalPause(req: Request, res: Response, next: NextFunction) {
+  try {
+    const body = z.object({
+      pausedGlobally: z.boolean().optional(),
+      pausedGateways: z.array(z.enum(['PAYSTACK', 'FLUTTERWAVE'])).optional(),
+      reason: z.string().min(3).max(300).optional(),
+    }).strict().parse(req.body);
+    successResponse(res, await withdrawals.setWithdrawalPause({ actorId: userId(req), ...body }));
+  } catch (error) { next(error); }
+}
+
+/** Run one worker pass on demand (staging verification / incident recovery). */
+export async function adminProcessWithdrawals(req: Request, res: Response, next: NextFunction) {
+  try {
+    const summary = await withdrawals.processPendingWithdrawals({ limit: 25 });
+    await recordAdminAudit(userId(req), 'wallet_withdrawal_worker_run', 'wallet_withdrawal', null, summary as unknown as Record<string, unknown>);
+    successResponse(res, summary);
+  } catch (error) { next(error); }
 }

@@ -1,6 +1,6 @@
+import { Image } from "expo-image";
 import React, { useMemo, useRef, useState } from "react";
 import {
-  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -148,7 +148,7 @@ export function CartScreen({ navigation }: Props) {
                       <Image
                         source={{ uri: item.image }}
                         style={styles.image}
-                        resizeMode="contain"
+                        contentFit="contain"
                       />
                     ) : (
                       <View style={[styles.image, styles.imageFallback]}>

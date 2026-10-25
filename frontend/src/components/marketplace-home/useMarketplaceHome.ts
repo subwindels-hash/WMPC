@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import api from '@/lib/api';
+import { cachedGet, PUBLIC_CACHE_TTL_MS } from '@/lib/publicDataCache';
 import { useWalletBalance } from '@/hooks/useWalletBalance';
 import { useRealtimeRevision } from '@/hooks/useRealtimeRevision';
 import { shuffleProducts } from '@/lib/shuffleProducts';
@@ -36,10 +37,10 @@ export function useMarketplaceHome() {
       setLoading(true);
       const requests: Promise<unknown>[] = [
         api.get('/storefront/feed', { params: { limit: 24, template: 'MARKETPLACE' } }),
-        api.get('/products/categories'),
+        cachedGet('/products/categories', undefined, PUBLIC_CACHE_TTL_MS.categories),
         api.get('/livestreams', { params: { limit: 8 } }),
         api.get('/announcements', { params: { location: 'HOMEPAGE', limit: 6 } }),
-        api.get('/storefront/homepage'),
+        cachedGet('/storefront/homepage', undefined, PUBLIC_CACHE_TTL_MS.homepage),
       ];
       const results = await Promise.allSettled(requests);
       if (cancelled) return;

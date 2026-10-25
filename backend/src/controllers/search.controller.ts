@@ -44,8 +44,11 @@ export async function search(req: Request, res: Response, next: NextFunction) {
   try {
     const query = searchSchema.parse(req.query);
 
-    // Track the search for trending + recommendations (Step 25 pipeline)
-    await analyticsService.trackEvent({
+    // Track the search for trending + recommendations (Step 25 pipeline).
+    // Best-effort analytics: never block the shopper's search response on an
+    // analytics INSERT (which itself opens a full tenant transaction). The
+    // promise is intentionally not awaited; errors stay swallowed.
+    void analyticsService.trackEvent({
       userId: req.user?.userId ?? null,
       eventType: 'SEARCH',
       metadata: { q: query.q ?? '' },
@@ -86,7 +89,8 @@ export async function unifiedSearch(req: Request, res: Response, next: NextFunct
       ...query,
       tags: query.tags?.split(',').filter(Boolean),
     });
-    await analyticsService.trackEvent({
+    // Best-effort analytics, non-blocking (see /search above).
+    void analyticsService.trackEvent({
       userId: req.user?.userId ?? null,
       eventType: 'SEARCH',
       metadata: { q: query.q ?? '', mode: 'unified', entityType: query.entityType ?? 'all' },

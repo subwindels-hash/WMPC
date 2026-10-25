@@ -36,7 +36,9 @@ export default function EventsPage() {
                     <div className="text-xs text-gray-500">{ticket.ticket?.name} · {ticket.ticket_code}</div>
                     <div className="text-xs text-gray-400 mt-1">{ticket.event?.start_time ? formatDate(ticket.event.start_time) : ''}</div>
                     {ticket.qr_code && (
-                      // eslint-disable-next-line @next/next/no-img-element
+                      // Ticket QR must keep exact rendered dimensions for
+                      // scanner reliability — raw img, not the optimizer.
+                      // eslint-disable-next-line @next/next/no-img-element -- fixed-size scanner QR
                       <img src={ticket.qr_code} alt="Ticket QR" className="mt-2 w-24 h-24" />
                     )}
                     <span className={`mt-2 inline-block px-2 py-0.5 rounded-full text-xs ${

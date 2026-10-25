@@ -11,6 +11,9 @@ import Loading from '@/components/ui/Loading';
 import CurrencyFxPanel from '@/components/super-admin/CurrencyFxPanel';
 import api from '@/lib/api';
 import AuthProviderSettings from '@/components/super-admin/AuthProviderSettings';
+import PayoutPolicyPanel from '@/components/super-admin/PayoutPolicyPanel';
+import PayoutFundingPanel from '@/components/super-admin/PayoutFundingPanel';
+import GiftCardWithdrawalPanel from '@/components/super-admin/GiftCardWithdrawalPanel';
 
 // ---------------------------------------------------------------------------
 // Super Admin → Configuration
@@ -561,6 +564,18 @@ function ConfigurationInner() {
           <IntegrationCard key={integration.id} integration={integration} onSaved={load} notify={notify} />
         ))}
       </div>
+
+      {/* Automatic vendor payouts: the same policy row the payout worker reads,
+          edited here instead of in a second, divergent settings store. */}
+      <PayoutPolicyPanel notify={notify} />
+
+      {/* The money behind those payouts: where it sits, what it owes, what the
+          provider actually confirms, and the audited hold/release controls. */}
+      <PayoutFundingPanel notify={notify} />
+
+      {/* Session 39: gift card redemption → wallet credit → instant withdrawal.
+          Same finance policy row and same withdrawal queue the engine uses. */}
+      <GiftCardWithdrawalPanel notify={notify} />
 
       <Card title="Platform settings" subtitle="Global configuration the old placeholder card promised — each value is a JSON object">
         <div className="space-y-3">

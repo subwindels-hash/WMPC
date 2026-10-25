@@ -139,3 +139,27 @@ Public callback paths (no JWT; signatures are mandatory):
 - Backend typecheck was retried with a 3,072 MiB heap. It reached the V8 heap limit and terminated with `SIGABRT`/out-of-memory, without producing a TypeScript diagnostic; do not report the backend typecheck as passed.
 - A second release-control layer is now implemented: the module's customer-facing trade and dedicated payout entrypoints remain unavailable unless `WMPC_GIFT_CARD_TRADING_ENABLED=true` and separate authorization and settlement approval references are supplied. Startup validation rejects an enabled toggle without both references. The example environment files keep this toggle false.
 - The production gate remains **not met**. No real buyback provider, current official provider API documentation, credentials, approved sandbox evidence, settlement approval/evidence, legal approval, or production deployment was verified in this continuation. Do not enable the capability or describe test-only provider fixtures as real provider success.
+
+## 9. Instant redemption → wallet → withdrawal (2026-10-25, Session 39)
+
+The money path that follows a verified redemption is now complete and documented
+in `docs/ops/gift-card-instant-withdrawal.md`:
+
+- Only an authorized provider's confirmed settlement credits the wallet (and books
+  `giftcard_proceeds` in the centralized funding ledger). A submitted card, image or
+  PIN credits nothing.
+- Withdrawable funds are derived as `balance − reserved − holds`, where holds are
+  settlement windows, risk reviews or disputes. Unsettled, disputed and risk-held
+  money is never immediately withdrawable.
+- Eligible withdrawals are submitted automatically (target ≤ 1 minute to the
+  provider) with an atomic reservation, a server-computed fee and no per-transaction
+  Super Admin approval. Manual review exists only for configured risk exceptions.
+- Money only leaves through the configured payout funding pool; an empty pool parks
+  the request instead of paying from invented funds. `COMPLETED` requires an exact
+  provider-confirmed amount.
+- Two independent switches still gate live money: the deployment release gate
+  (`WMPC_INSTANT_WITHDRAWALS_ENABLED` + approval id) **and** the Super Admin policy.
+  Both default to off. The production gate in §7 therefore remains **not met**.
+- The legacy `POST /wallet/withdraw` endpoint (immediate debit, `COMPLETED` with no
+  provider transfer) is retired and returns `410 LEGACY_WALLET_WITHDRAW_RETIRED`
+  unless `WMPC_LEGACY_WALLET_WITHDRAW_ENABLED=true`.

@@ -35,14 +35,27 @@ export function usePagedList<T>(
   const fetchRef = useRef(fetchPage);
   fetchRef.current = fetchPage;
   const requestRef = useRef(0);
+  // Synchronous in-flight latch: onEndReached can fire twice within one frame
+  // (before the loadingMore state re-renders), and a state-only guard lets the
+  // same page be requested twice, duplicating rows.
+  const loadMoreInFlight = useRef(false);
+
+  // Bumped on every first-page (re)load; a load-more that resolves after a
+  // refresh belongs to a stale list and must not append its rows.
+  const generationRef = useRef(0);
 
   const loadFirst = useCallback(async (mode: "initial" | "refresh") => {
     const id = requestRef.current + 1;
     requestRef.current = id;
+    generationRef.current += 1;
+    loadMoreInFlight.current = false;
+    // A superseded in-flight load-more must not leave the list permanently
+    // unable to fetch further pages.
+    setLoadingMore(false);
+    setLoadMoreError(null);
     if (mode === "refresh") setRefreshing(true);
     else setLoading(true);
     setError(null);
-    setLoadMoreError(null);
     try {
       const result = await fetchRef.current(1);
       if (requestRef.current !== id) return;
@@ -77,19 +90,30 @@ export function usePagedList<T>(
   const loadMore = useCallback(async () => {
     if (!enabled || loading || loadingMore || refreshing) return;
     if (page >= totalPages) return;
+    if (loadMoreInFlight.current) return;
+    loadMoreInFlight.current = true;
+    const generation = generationRef.current;
     setLoadingMore(true);
     setLoadMoreError(null);
     try {
       const next = page + 1;
       const result = await fetchRef.current(next);
+      // A refresh/first-page reload happened while this page was in flight:
+      // discard it so stale rows cannot land in the refreshed list.
+      if (generation !== generationRef.current) return;
       setItems((current) => [...current, ...result.items]);
       setPage(next);
       setTotalPages(result.pagination?.totalPages ?? next);
       setTotal(result.pagination?.total ?? currentTotal(result.items));
     } catch (err) {
-      setLoadMoreError(apiErrorMessage(err, "Could not load more"));
+      if (generation === generationRef.current) {
+        setLoadMoreError(apiErrorMessage(err, "Could not load more"));
+      }
     } finally {
-      setLoadingMore(false);
+      if (generation === generationRef.current) {
+        loadMoreInFlight.current = false;
+        setLoadingMore(false);
+      }
     }
   }, [enabled, loading, loadingMore, refreshing, page, totalPages]);
 

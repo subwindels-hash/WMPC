@@ -14,6 +14,7 @@ import type { HomeCategory } from '@/components/marketplace-home/types';
 import { parseNaturalLanguage } from '@/components/enterprise-home/EnterpriseHeader';
 import { CURRENCIES, LANGUAGES, initCurrencyRates, loadCurrency, loadLanguage, saveCurrency, saveLanguage } from './preferences';
 import { BrandLockup } from '@/components/brand/BrandLogo';
+import SmartImage from '@/components/ui/SmartImage';
 
 export function SourcingBrand() {
   return (
@@ -195,7 +196,7 @@ export default function SourcingHeader({ onMenuOpen }: { onMenuOpen?: () => void
           </button>
           <div className="relative" ref={accountRef}>
             <button onClick={() => setAccountOpen(value => !value)} aria-expanded={accountOpen} aria-haspopup="menu" className="flex items-center gap-2 rounded-lg p-1.5 hover:bg-slate-100">
-              <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-slate-900 text-xs font-bold text-white">{avatar ? <img src={avatar} alt="" className="h-full w-full object-cover" /> : name[0]}</span>
+              <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-slate-900 text-xs font-bold text-white">{avatar ? <SmartImage src={avatar} alt="" className="h-full w-full object-cover" /> : name[0]}</span>
               <span className="hidden text-left text-xs 2xl:block"><span className="block text-slate-500">Hi, {name}</span><strong>{isAuthenticated ? 'My Account' : 'Sign In'}</strong></span>
               <MarketplaceIcon name="chevronDown" className="hidden h-4 w-4 text-slate-400 2xl:block" />
             </button>

@@ -18,6 +18,7 @@ import { createError } from '../../middleware/errorHandler.js';
 import { recordAdminAudit } from '../adminAudit.service.js';
 import { notify } from '../notification.service.js';
 import { creditWalletExactInTx } from '../wallet.service.js';
+import { bookGiftCardProceedsSettled } from '../marketplaceFunding.service.js';
 import { assertGiftCardTradingReleaseEnabled, getGiftCardTradingReleaseGate } from './releaseGate.js';
 import {
   compareMoney2,
@@ -852,6 +853,18 @@ export async function applyProviderOutcome(input: {
   });
 
   if (updated.status === 'SETTLED') {
+    // Provider-confirmed proceeds fund the centralized payout pool. Idempotent
+    // by redemption uid: a replayed settlement webhook books once.
+    try {
+      await bookGiftCardProceedsSettled({
+        redemptionUid: updated.redemption_uid,
+        netNgn: Number(updated.net_payout_ngn.toString()),
+        currency: 'NGN',
+        tenantId: updated.tenant_id,
+      });
+    } catch (error) {
+      console.error('[GiftCardTrading] proceeds funding booking failed; withdrawal funding stays blocked until repaired:', (error as Error).message);
+    }
     try {
       await notify(input.userId, {
         type: 'WALLET',

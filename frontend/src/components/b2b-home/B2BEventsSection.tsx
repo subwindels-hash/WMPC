@@ -4,6 +4,7 @@ import { useEffect, useId, useState } from 'react';
 import Link from 'next/link';
 import api from '@/lib/api';
 import type { EventItem } from '@/types/session3.types';
+import SmartImage from '@/components/ui/SmartImage';
 
 const dateLabel = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
 
@@ -39,7 +40,7 @@ export default function B2BEventsSection() {
         : !events.length ? <p className="rounded-lg bg-slate-50 px-3 py-3 text-xs text-slate-600">No upcoming events are published right now.</p>
           : <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{events.map(event => <Link key={event.id} href={`/events/${event.id}`} className="flex min-w-0 gap-3 rounded-lg border border-slate-200 p-2 hover:border-orange-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700">
             <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#A8B0BA] bg-[#E5E7EB]">
-              {event.cover_image_url ? <img src={event.cover_image_url} alt="" loading="lazy" width={80} height={80} className="h-full w-full object-cover" /> : <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="h-7 w-7 text-orange-800"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M7 3v4m10-4v4M3 11h18M7 15h3m4 0h3" /></svg>}
+              {event.cover_image_url ? <SmartImage src={event.cover_image_url} alt="" className="h-full w-full object-cover" loading="lazy" /> : <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="h-7 w-7 text-orange-800"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M7 3v4m10-4v4M3 11h18M7 15h3m4 0h3" /></svg>}
             </div>
             <div className="min-w-0"><h3 className="line-clamp-2 text-xs font-bold text-slate-900">{event.title}</h3><time dateTime={event.start_time} className="mt-1 block text-[10px] text-slate-600">{dateLabel.format(new Date(event.start_time))} UTC</time><p className="mt-1 truncate text-[10px] text-slate-600">{event.is_virtual ? 'Online event' : [event.location_name, event.city].filter(Boolean).join(' · ') || 'See event for venue details'}</p><span className="mt-1 block text-[10px] font-bold text-orange-800">View event &amp; tickets →</span></div>
           </Link>)}</div>}

@@ -6,6 +6,7 @@ import DashboardLayout from '@/components/layout/DashboardLayout';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
 import Link from 'next/link';
+import SmartImage from '@/components/ui/SmartImage';
 
 type Product = {
   id: number; name: string; price: string | number; currency: string; status: string; images?: unknown;
@@ -137,7 +138,7 @@ function VendorAffiliateSettings() {
           return <article key={item.id} className="grid gap-3 p-4 md:grid-cols-[auto_1fr_auto] md:items-center">
             <input aria-label={`Select ${item.name}`} type="checkbox" checked={item.selected} onChange={e => updateItem(item.id, { selected: e.target.checked })} className="h-4 w-4 accent-orange-600" />
             <div className="flex min-w-0 items-center gap-3">
-              {displayImage(item.images) ? <img src={displayImage(item.images)!} alt="" className="h-14 w-14 rounded-lg object-cover" /> : <div className="grid h-14 w-14 place-items-center rounded-lg bg-slate-100 text-xl">📦</div>}
+              {displayImage(item.images) ? <SmartImage src={displayImage(item.images)!} alt="" wrapperClassName="relative block h-14 w-14 overflow-hidden rounded-lg" className="object-cover" /> : <div className="grid h-14 w-14 place-items-center rounded-lg bg-slate-100 text-xl">📦</div>}
               <div className="min-w-0"><p className="truncate font-semibold">{item.name}</p><p className="text-xs text-slate-500">{money(Number(item.price), item.currency)} · {item.status}</p><p className={`mt-1 text-xs ${item.affiliate_approved ? 'text-emerald-700' : 'text-amber-700'}`}>{item.affiliate_approved ? 'Approved for marketplace' : 'Awaiting WMPC approval'}</p></div>
             </div>
             <div className="flex flex-wrap items-center gap-3 md:justify-end">

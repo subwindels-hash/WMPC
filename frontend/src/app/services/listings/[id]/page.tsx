@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import api, { getAccessToken } from '@/lib/api';
+import SmartImage from '@/components/ui/SmartImage';
 
 /**
  * Service listing detail — the booking surface for a professional service.
@@ -188,7 +189,7 @@ export default function ServiceListingPage() {
               <ul className="mt-2 grid gap-3 sm:grid-cols-2">
                 {listing.portfolio.map((item, index) => (
                   <li key={`${item.title ?? 'item'}-${index}`} className="rounded-lg border border-neutral-200 bg-white p-3">
-                    {item.image && <img src={item.image} alt={item.title ?? 'Portfolio item'} className="mb-2 h-32 w-full rounded object-cover" />}
+                    {item.image && <SmartImage src={item.image} alt={item.title ?? 'Portfolio item'} wrapperClassName="relative mb-2 block h-32 w-full overflow-hidden rounded" className="object-cover" />}
                     <p className="text-sm font-semibold text-slate-900">{item.title ?? 'Work sample'}</p>
                     {item.description && <p className="mt-1 text-xs text-neutral-600">{item.description}</p>}
                     {item.url && <a href={item.url} target="_blank" rel="noreferrer noopener" className="mt-1 inline-block text-xs font-bold text-orange-800 hover:underline">View work →</a>}
@@ -212,7 +213,7 @@ export default function ServiceListingPage() {
           <section aria-label="Provider" className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
             <div className="flex items-start gap-3">
               {listing.provider.logoUrl
-                ? <img src={listing.provider.logoUrl} alt="" className="h-12 w-12 rounded-full object-cover" />
+                ? <SmartImage src={listing.provider.logoUrl} alt="" wrapperClassName="relative block h-12 w-12 overflow-hidden rounded-full" className="object-cover" />
                 : <div aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-full bg-neutral-100 text-lg">🛠</div>}
               <div className="min-w-0">
                 <p className="truncate text-sm font-bold text-slate-900">{listing.provider.businessName || listing.provider.displayName}</p>

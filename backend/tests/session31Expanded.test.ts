@@ -4,23 +4,35 @@ import { settlementDelayFor, eligibilityCheck, netSettlementFromLedger, settleme
 // Session 31 — Automatic Vendor Settlement & Bank Transfer Engine pure helpers (no DB)
 
 describe('settlement rules (configurable, not hardcoded)', () => {
-  it('default delays: Food/Digital T+1, Physical T+7', () => {
-    expect(settlementDelayFor('FOOD')).toBe(1);
-    expect(settlementDelayFor('DIGITAL')).toBe(1);
-    expect(settlementDelayFor('PHYSICAL')).toBe(7);
-    expect(settlementDelayFor('SERVICE')).toBe(3);
-    expect(settlementDelayFor('GENERAL')).toBe(3);
-    expect(settlementDelayFor('UNKNOWN')).toBe(3);
+  // Session 38: the fallback table now mirrors the business payout policy —
+  // physical 5 × 24h (from verified delivery+completion), digital 2 × 24h
+  // (from verified payment), food/service 0 (pay on the verified trigger).
+  it('default delays: Physical 5d, Digital 2d, Food/Service 0d', () => {
+    expect(settlementDelayFor('FOOD')).toBe(0);
+    expect(settlementDelayFor('DIGITAL')).toBe(2);
+    expect(settlementDelayFor('PHYSICAL')).toBe(5);
+    expect(settlementDelayFor('SERVICE')).toBe(0);
+    expect(settlementDelayFor('GENERAL')).toBe(0);
+    expect(settlementDelayFor('UNKNOWN')).toBe(0);
   });
   it('product-type overrides + custom rule wins', () => {
-    expect(settlementDelayFor('PHYSICAL', 'EVENT_TICKET')).toBe(3);
-    expect(settlementDelayFor('PHYSICAL', 'COURSE')).toBe(1);
+    expect(settlementDelayFor('PHYSICAL', 'EVENT_TICKET')).toBe(2);
+    expect(settlementDelayFor('PHYSICAL', 'COURSE')).toBe(2);
+    expect(settlementDelayFor('PHYSICAL', 'BOOKING')).toBe(0);
     expect(settlementDelayFor('FOOD', undefined, { delay: 2 })).toBe(2);
   });
-  it('settlementDueDate T+1 / T+7', () => {
-    const d = new Date('2026-08-10');
-    expect(settlementDueDate(d, 1).toISOString().slice(0, 10)).toBe('2026-08-11');
-    expect(settlementDueDate(d, 7).toISOString().slice(0, 10)).toBe('2026-08-17');
+  it('settlementDueDate adds exact 24-hour days (T+2 / T+5)', () => {
+    const d = new Date('2026-08-10T00:00:00.000Z');
+    expect(settlementDueDate(d, 2).toISOString()).toBe('2026-08-12T00:00:00.000Z');
+    expect(settlementDueDate(d, 5).toISOString()).toBe('2026-08-15T00:00:00.000Z');
+  });
+  it('a DST/timezone change cannot alter the delay', () => {
+    // 2026-03-08 is a US DST transition; 2026-10-25 is the EU fall-back. Adding
+    // 5 × 24h in UTC ms must always be exactly 432000000 ms later.
+    for (const iso of ['2026-03-08T06:30:00.000Z', '2026-10-25T00:30:00.000Z', '2026-12-31T23:59:59.000Z']) {
+      const start = new Date(iso);
+      expect(settlementDueDate(start, 5).getTime() - start.getTime()).toBe(5 * 86_400_000);
+    }
   });
 });
 

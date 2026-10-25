@@ -3,6 +3,7 @@
     "name": "WMPC",
     "slug": "wmpc-mobile",
     "version": "2.0.0",
+    "jsEngine": "hermes",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "wmpc",

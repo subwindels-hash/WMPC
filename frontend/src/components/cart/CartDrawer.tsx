@@ -17,6 +17,7 @@ import Button from '@/components/ui/Button';
 import MenuHeader from '@/components/layout/MenuHeader';
 import { formatNaira } from '@/lib/constants';
 import { formatOptions, optionsKey } from '@/lib/variantOptions';
+import SmartImage from '@/components/ui/SmartImage';
 
 const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -130,8 +131,7 @@ export default function CartDrawer() {
               <article key={`${item.productId}-${optionsKey(item.options)}`} className="flex gap-3 border-b border-slate-100 pb-3 last:border-0">
                 <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-slate-100">
                   {item.image ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={item.image} alt={item.name} className="h-full w-full object-cover" />
+                    <SmartImage src={item.image} alt={item.name} className="h-full w-full object-cover" />
                   ) : (
                     <div className="flex h-full w-full items-center justify-center text-2xl" aria-hidden="true">🛍️</div>
                   )}

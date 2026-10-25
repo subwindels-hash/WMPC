@@ -59,7 +59,8 @@ export default function OrderTracking({ shipment }: { shipment: Shipment }) {
       {current.proof_image_url && (
         <div className="mt-4">
           <div className="text-sm font-medium text-gray-700 mb-1">Proof of delivery</div>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {/* Intrinsic max-height evidence photo — raw img preserves aspect. */}
+          {/* eslint-disable-next-line @next/next/no-img-element -- intrinsic evidence photo */}
           <img src={current.proof_image_url} alt="Proof of delivery" className="rounded-lg max-h-40" />
         </div>
       )}

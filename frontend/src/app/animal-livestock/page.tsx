@@ -9,6 +9,7 @@ import ProductActions from '@/components/products/ProductActions';
 import api from '@/lib/api';
 import { formatNaira } from '@/lib/constants';
 import PublicFeaturePage from '@/components/layout/PublicFeaturePage';
+import SmartImage from '@/components/ui/SmartImage';
 
 const CATEGORIES = ['LIVESTOCK', 'POULTRY', 'BIRDS', 'FISH_AQUACULTURE', 'RABBITS', 'GOATS', 'SHEEP', 'CATTLE', 'OTHER'];
 const FULFILLMENT = ['VENDOR_PICKUP', 'CUSTOMER_PICKUP', 'FARM_COLLECTION', 'APPROVED_ANIMAL_TRANSPORT', 'SPECIALIZED_DELIVERY'];
@@ -92,7 +93,7 @@ export default function AnimalLivestockPage() {
                 return (
                   <div key={p.id} className="rounded-2xl border bg-white p-4 shadow-sm">
                     <div className="aspect-video rounded-xl bg-gray-100 mb-3 overflow-hidden">
-                      {images[0] ? <img src={images[0]} alt={p.name} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-4xl">🐄</div>}
+                      {images[0] ? <SmartImage src={images[0]} alt={p.name} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-4xl">🐄</div>}
                     </div>
                     <div className="text-xs text-emerald-700 font-semibold">{a.animal_category?.replace(/_/g, ' ')} • {a.species || 'Species unavailable'}</div>
                     <h3 className="font-bold text-gray-950">{p.name}</h3>

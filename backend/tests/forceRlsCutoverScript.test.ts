@@ -17,7 +17,7 @@ function tablesIn(sql: string, regex: RegExp): string[] {
 describe('FORCE-RLS cutover artifacts (phase 5b + phase 6)', () => {
   const { enabled, forced, candidates } = census();
 
-  it('census matches reality: 730 tenant-bound tables, 58 already FORCE, 673 candidates', () => {
+  it('census matches reality: 731 tenant-bound tables, 58 already FORCE, 673 candidates', () => {
     // + 3 builder-phase-2 tables (media library, experiments, variants)
     // + 2 marketplace-applause tables (applause_counters, content_applause)
     // + 5 auction-module tables and 11 gift-card trading/payout tables,
@@ -34,9 +34,12 @@ describe('FORCE-RLS cutover artifacts (phase 5b + phase 6)', () => {
     // own additive migration; they join the forced set, candidates stay flat.
     // + product_barcodes (unified search mode 4, 20261025090000) also ships
     // ENABLE + FORCE, so it joins the forced set and leaves candidates flat.
-    expect(enabled.size).toBe(730);
-    expect(forced.size).toBe(57);
-    expect(candidates.length).toBe(673); // 730 enabled - 57 already FORCE
+    // + vendor_delivery_confirmations (vendor payout confirmations,
+    // 20261025120500) ships ENABLE + FORCE in its own additive migration too,
+    // so it joins both the enabled and the forced set and leaves candidates flat.
+    expect(enabled.size).toBe(731);
+    expect(forced.size).toBe(58);
+    expect(candidates.length).toBe(673); // 731 enabled - 58 already FORCE
   });
 
   it('covers every ENABLE-only candidate exactly once in the cutover script', () => {

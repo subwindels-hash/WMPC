@@ -10,6 +10,7 @@ import { formatNaira } from '@/lib/constants';
 import { formatOptions } from '@/lib/variantOptions';
 import styles from '@/components/marketplace/marketplace.module.css';
 import PurchaseProgress from '@/components/marketplace/PurchaseProgress';
+import SmartImage from '@/components/ui/SmartImage';
 
 /**
  * Public shopping cart. Cart contents live on the device, so guests can build
@@ -71,8 +72,7 @@ export default function CartPage() {
                   <div key={item.productId} className="flex gap-4 px-5 py-4">
                     <div className="flex h-20 w-20 flex-shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-100">
                       {item.image ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={item.image} alt={item.name} className="h-full w-full object-cover" />
+                        <SmartImage src={item.image} alt={item.name} className="h-full w-full object-cover" />
                       ) : (
                         <span className="text-2xl" aria-hidden="true">🛍️</span>
                       )}

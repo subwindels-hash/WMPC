@@ -5,6 +5,7 @@ import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
 import type { Product } from '@/types/product.types';
 import { formatMoney } from './preferences';
 import type { GlobalMarket, Manufacturer, WholesaleOffer } from './types';
+import SmartImage from '@/components/ui/SmartImage';
 
 export function WholesaleDirect({ offers, loading }: { offers: WholesaleOffer[]; loading: boolean }) {
   return (
@@ -24,7 +25,7 @@ export function WholesaleDirect({ offers, loading }: { offers: WholesaleOffer[];
             <div key={offer.id} className="group rounded-xl border border-slate-100 bg-slate-50/50 p-3 transition hover:-translate-y-0.5 hover:border-primary-300 hover:bg-white hover:shadow-lg">
               <div className="flex gap-3">
                 <div className="h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-white">
-                  {offer.image ? <img src={offer.image} alt="" loading="lazy" className="h-full w-full object-contain p-1.5 transition group-hover:scale-105" /> : <span className="flex h-full items-center justify-center text-2xl">📦</span>}
+                  {offer.image ? <SmartImage src={offer.image} alt="" className="h-full w-full object-contain p-1.5 transition group-hover:scale-105" loading="lazy" /> : <span className="flex h-full items-center justify-center text-2xl">📦</span>}
                 </div>
                 <div className="min-w-0 flex-1">
                   <h3 className="line-clamp-2 text-[11px] font-bold leading-4 text-slate-900">{offer.name}</h3>
@@ -69,7 +70,7 @@ export function Manufacturers({ manufacturers, loading }: { manufacturers: Manuf
           {manufacturers.slice(0, 4).map(manufacturer => (
             <div key={manufacturer.id} className="group rounded-xl border border-slate-100 bg-gradient-to-b from-slate-50 to-white p-4 transition hover:-translate-y-0.5 hover:border-primary-300 hover:shadow-lg">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-slate-900 to-primary-800 text-xs font-black text-white">{manufacturer.logo ? <img src={manufacturer.logo} alt="" className="h-full w-full object-cover" /> : manufacturer.initials}</span>
+                <span className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-slate-900 to-primary-800 text-xs font-black text-white">{manufacturer.logo ? <SmartImage src={manufacturer.logo} alt="" className="h-full w-full object-cover" /> : manufacturer.initials}</span>
                 <span className="min-w-0">
                   <h3 className="truncate text-xs font-extrabold text-slate-900">{manufacturer.name}{manufacturer.verified && <span className="ml-1 text-emerald-600" title="Verified manufacturer">✓</span>}</h3>
                   <p className="truncate text-[9px] text-slate-500">📍 {manufacturer.location} · {manufacturer.yearsActive} yrs</p>
@@ -112,7 +113,7 @@ export function VerifiedSellers({ vendors, loading }: { vendors: Array<{ id: num
         <div className="flex snap-x gap-3 overflow-x-auto pb-1">
           {vendors.slice(0, 6).map((vendor, index) => (
             <div key={vendor.id} className="flex min-w-[210px] shrink-0 snap-start items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/50 p-3 transition hover:border-slate-400 hover:bg-[#E5E7EB]/70">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-slate-900 to-primary-800 text-[10px] font-black text-white">{vendor.logo ? <img src={vendor.logo} alt="" className="h-full w-full object-cover" /> : vendor.initials}</span>
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-slate-900 to-primary-800 text-[10px] font-black text-white">{vendor.logo ? <SmartImage src={vendor.logo} alt="" className="h-full w-full object-cover" /> : vendor.initials}</span>
               <span className="min-w-0 flex-1">
                 <strong className="block truncate text-[11px] text-slate-900">{vendor.name} <span className="text-emerald-600">✓</span></strong>
                 <span className="block text-[9px] text-slate-500">⭐ {vendor.rating.toFixed(1)} · {vendor.reviews >= 1000 ? `${(vendor.reviews / 1000).toFixed(1)}K` : vendor.reviews} reviews</span>
@@ -170,7 +171,7 @@ export function DealsByCategory({ products, loading }: { products: Product[]; lo
                     const image = (product.images as { images?: string[] } | null)?.images?.[0];
                     return (
                       <Link key={product.id} href={product.id > 0 ? `/products/${product.id}` : '/products?deals=1'} className="group relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-white ring-1 ring-slate-100 transition hover:ring-primary-300">
-                        {image ? <img src={image} alt="" loading="lazy" className="h-full w-full object-contain p-1" /> : <span className="flex h-full items-center justify-center text-lg">🛍️</span>}
+                        {image ? <SmartImage src={image} alt="" className="h-full w-full object-contain p-1" loading="lazy" /> : <span className="flex h-full items-center justify-center text-lg">🛍️</span>}
                         <span className="absolute bottom-0 inset-x-0 bg-rose-600/90 py-0.5 text-center text-[7px] font-black text-white">-{Math.round(((Number(product.price) - (product.display_price ?? Number(product.price))) / Number(product.price)) * 100) || 10}%</span>
                       </Link>
                     );

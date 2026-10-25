@@ -88,7 +88,14 @@ export async function notify(
       timeoutGuard,
     ]);
     if (timeoutHandle) clearTimeout(timeoutHandle);
-    enqueuedToBull = outcome === 'ENQUEUED';
+    // ioredis' offline queue accepts `add()` while Redis is unreachable and
+    // resolves optimistically. Treating that as delivered silently dropped the
+    // notification whenever the worker/Redis was down, so only a genuinely
+    // connected queue counts — otherwise the direct database fallback below
+    // persists the in-app row.
+    const queueClient = (queue as unknown as { client?: { status?: string } }).client;
+    const queueConnected = queueClient ? queueClient.status === 'ready' : true;
+    enqueuedToBull = outcome === 'ENQUEUED' && queueConnected;
   } catch (e) {
     console.error('[notify] queue unavailable (non-fatal):', (e as Error).message);
   }
@@ -105,8 +112,11 @@ export async function notify(
   if (!enqueuedToBull && (!input.channels || input.channels.includes('IN_APP'))) {
     try {
       const tenantId = await resolveNotificationUserTenant(userId);
-      await withFreshTenantContext(notificationUserContext(tenantId), async (dbtx) => {
-        const created = await dbtx.notification.create({
+      // Two separate transactions: the notification row must survive even if
+      // the realtime fan-out fails. Sharing one transaction meant a failing
+      // realtime event aborted the INSERT and the notification disappeared.
+      const created = await withFreshTenantContext(notificationUserContext(tenantId), (dbtx) =>
+        dbtx.notification.create({
           data: {
             tenant_id: tenantId,
             user_id: userId,
@@ -116,12 +126,19 @@ export async function notify(
             body: input.body ?? '',
             data: (input.data ?? {}) as never,
           },
-        });
-        await appendRealtimeEvent(dbtx, {
-          eventType: 'notification.created', entityType: 'notification', entityId: created.id,
-          userIds: [userId], payload: { version: created.created_at.toISOString() },
-        });
-      });
+          select: { id: true, created_at: true },
+        }),
+      );
+      try {
+        await withFreshTenantContext(notificationUserContext(tenantId), (dbtx) =>
+          appendRealtimeEvent(dbtx, {
+            eventType: 'notification.created', entityType: 'notification', entityId: created.id,
+            userIds: [userId], payload: { version: created.created_at.toISOString() },
+          }),
+        );
+      } catch {
+        /* realtime fan-out is best-effort */
+      }
     } catch {
       /* best-effort fallback */
     }

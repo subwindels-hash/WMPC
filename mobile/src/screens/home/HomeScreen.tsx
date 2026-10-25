@@ -165,14 +165,31 @@ export function HomeScreen() {
         personalized,
       };
     }, [isAuthenticated]);
-  useRealtimeRefresh(refresh, matchesRealtimeTypes("product.", "inventory.", "announcement.", "featureFlag.", "settings.", "order.", "payment.", "wallet."));
+  // Stale-while-revalidate window for focus-driven refetches. Every tab
+  // switch back to Home used to re-fire all nine home endpoints; realtime
+  // invalidations and pull-to-refresh stay immediate, only the automatic
+  // focus refetch is skipped while the data is younger than this window.
+  const HOME_FOCUS_STALE_MS = 30_000;
+  // Stamp at mount: the useAsync initial load already covers the first focus.
+  const lastHomeFetchAt = useRef(Date.now());
+  const stampedRefresh = useCallback(async () => {
+    lastHomeFetchAt.current = Date.now();
+    await refresh();
+  }, [refresh]);
+
+  useRealtimeRefresh(stampedRefresh, matchesRealtimeTypes("product.", "inventory.", "announcement.", "featureFlag.", "settings.", "order.", "payment.", "wallet."));
 
   useFocusEffect(
     useCallback(() => {
-      // Wallet balance and catalog change while the shopper is away.
-      if (isAuthenticated) void refresh();
+      // Wallet balance and catalog change while the shopper is away, but not
+      // when the home payload is still fresh (and never for guests, whose
+      // home contains nothing account-specific).
+      if (!isAuthenticated) return;
+      if (Date.now() - lastHomeFetchAt.current < HOME_FOCUS_STALE_MS) return;
+      lastHomeFetchAt.current = Date.now();
+      void refresh();
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [isAuthenticated]),
+    }, [isAuthenticated, refresh]),
   );
 
   const open = useCallback(

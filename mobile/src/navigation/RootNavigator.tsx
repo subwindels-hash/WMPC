@@ -19,6 +19,7 @@ import { hydrateLocation } from "../store/locationSlice";
 import { hydratePrefs } from "../store/prefsSlice";
 import { loadPlatformFeatures } from "../store/featuresSlice";
 import { setSessionExpiredHandler } from "../api/client";
+import { markStartupStage } from "../observability/metrics";
 
 import { HomeScreen } from "../screens/home/HomeScreen";
 import { CategoriesScreen } from "../screens/catalog/CategoriesScreen";
@@ -38,6 +39,7 @@ import { OrderDetailScreen } from "../screens/orders/OrderDetailScreen";
 import { TrackOrderScreen } from "../screens/orders/TrackOrderScreen";
 import { WalletScreen } from "../screens/wallet/WalletScreen";
 import { AccountScreen } from "../screens/account/AccountScreen";
+import { AccountSecurityScreen } from "../screens/account/AccountSecurityScreen";
 import {
   ProfileEditScreen,
   SecurityScreen,
@@ -539,6 +541,7 @@ export function RootNavigator() {
   }, []);
 
   useEffect(() => {
+    markStartupStage("bootstrap:dispatch");
     setSessionExpiredHandler(() => dispatch(sessionExpired()));
     void dispatch(bootstrapAuth());
     void dispatch(hydrateCart());
@@ -547,6 +550,12 @@ export function RootNavigator() {
     void dispatch(loadPlatformFeatures());
     return () => setSessionExpiredHandler(null);
   }, [dispatch]);
+
+  // Cold-start completion marker for the on-device metrics buffer.
+  const hydrationGateOpen = !(authLoading && !hydratedCart && !startupFallbackReached);
+  useEffect(() => {
+    if (hydrationGateOpen) markStartupStage("bootstrap:ready");
+  }, [hydrationGateOpen]);
 
   // Fast bootstrap wins immediately. The 800 ms maximum only bounds the
   // splash; hydration continues and role-aware guards still apply afterward.
@@ -623,6 +632,10 @@ export function RootNavigator() {
         <RootStack.Screen name="Account" component={AccountScreen} />
         <RootStack.Screen name="ProfileEdit" component={ProfileEditScreen} />
         <RootStack.Screen name="Security" component={SecurityScreen} />
+        <RootStack.Screen
+          name="AccountSecurity"
+          component={AccountSecurityScreen}
+        />
         <RootStack.Screen name="Settings" component={SettingsScreen} />
         <RootStack.Screen name="Subscriptions" component={SubscriptionScreen} />
         <RootStack.Screen name="Library" component={LibraryScreen} />

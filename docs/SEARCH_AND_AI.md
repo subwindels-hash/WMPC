@@ -235,11 +235,17 @@ a third party unless an operator configures the optional OCR/STT provider.
 ## 7. Remaining configuration, credentials, indexing and deployment steps
 
 1. **Run the migrations.** `20261025090000_product_barcode_search` (new
-   `product_barcodes` table, RLS-enabled, idempotent) and
-   `20261025120000_vendor_profile_cover_image` — the latter **repairs recorded
-   schema drift** (`vendor_profiles.cover_image_url` existed in the database but
-   not in `schema.prisma`); it is disclosed here and guarded by
-   `tests/schemaDriftDb.test.ts`.
+   `product_barcodes` table, RLS-enabled, idempotent).
+   The `vendor_profiles.cover_image_url` **schema-drift repair** this branch
+   originally shipped as `20261025120000_vendor_profile_cover_image` was
+   **dropped when merging `main`**: PR #109 independently landed the identical
+   idempotent repair as `20261025170000_schema_drift_repair_vendor_profiles`,
+   and keeping both would have left two migrations for one column plus a
+   timestamp collision with `20261025120000_vendor_payout_automation`. Main's
+   migration is now the single source of that repair. (The drift was a column
+   mapped in `schema.prisma` that no migration ever created, so every
+   vendor-profile INSERT failed with "column does not exist".) It stays guarded
+   by `tests/schemaDriftDb.test.ts`.
 2. **Backfill audits.** Two SELECT-only audits were added and are wired into the
    coverage test: `backend/scripts/tenant-rls-gift-card-store-backfill-audit.sql`
    and `backend/scripts/tenant-rls-product-barcode-search-backfill-audit.sql`.

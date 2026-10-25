@@ -1045,6 +1045,19 @@ export async function payOrderWithWallet(input: {
   // subscription activation, booking confirmation, bundle/community/stream/
   // service/installment entitlements are all granted here — idempotently.
   const orderTenant = await prisma.order.findUnique({ where: { id: input.orderId }, select: { tenant_id: true } });
+
+  // Session 38 — automatic vendor payout: a wallet payment is a verified
+  // payment, so it starts the pending settlement (and the DIGITAL clock).
+  // Idempotent by settlement_key; after commit, never blocks the payment.
+  onPostCommit(async () => {
+    try {
+      const { ensureSettlementForPaidOrder } = await import('./vendorPayout.service.js');
+      await ensureSettlementForPaidOrder(input.orderId);
+    } catch (e) {
+      console.error('[vendor-payout] settlement creation failed for order', input.orderId, (e as Error).message);
+    }
+  });
+
   onPostCommit(async () => {
     try {
       const { dispatchOrderEntitlements } = await import('./checkoutEntitlement.service.js');

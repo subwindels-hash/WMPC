@@ -1,7 +1,7 @@
 {
   "name": "wmpc-backend",
   "version": "1.0.0",
-  "description": "WINDELS MarketPlace Community — Backend API",
+  "description": "WINDELS MarketPlace Community \u2014 Backend API",
   "main": "dist/index.js",
   "scripts": {
     "dev": "tsx watch src/index.ts",
@@ -48,7 +48,8 @@
     "db:seed:demo": "node --env-file=.env.local --import tsx scripts/seed-demo-accounts.mjs",
     "dev:demo": "npm run db:seed:demo && echo 'Demo accounts ready. See dashboard via /login'",
     "api-reference:generate": "node scripts/generate-public-api-reference.mjs",
-    "api-reference:check": "node scripts/generate-public-api-reference.mjs --check"
+    "api-reference:check": "node scripts/generate-public-api-reference.mjs --check",
+    "typecheck:sharded": "node scripts/typecheck.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1141.0",
@@ -59,6 +60,7 @@
     "bcryptjs": "^2.4.3",
     "bullmq": "^6.0.6",
     "bwip-js": "^4.11.2",
+    "compression": "^1.8.2",
     "cookie-parser": "^1.4.6",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
@@ -87,6 +89,7 @@
     "@prisma/internals": "^6.19.3",
     "@types/bcryptjs": "^2.4.6",
     "@types/bwip-js": "^3.2.3",
+    "@types/compression": "^1.8.1",
     "@types/cookie-parser": "^1.4.7",
     "@types/cors": "^2.8.17",
     "@types/express": "^4.17.21",

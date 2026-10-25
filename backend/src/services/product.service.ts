@@ -10,6 +10,31 @@ import { scheduleVisualIndex } from './imageSearch.service.js';
 import { appendRealtimeEvent } from './realtimeEvent.service.js';
 import { recordListingPrice, normalizeCurrency, getPricingConfig } from './listingPricing.service.js';
 import type { VariantOptions } from '../utils/variantOptions.js';
+import { CACHE_NAMESPACE, cacheDelete, cacheInvalidatePrefix, cacheKeys, remember } from './cache.service.js';
+
+// Public catalog display caches. Short TTLs keep flash-sale prices and
+// inventory approximately fresh; checkout and payment never consult this
+// cache and always read authoritative rows inside their transactions.
+const CATEGORIES_TTL_SECONDS = 300;
+const PRODUCT_DETAIL_TTL_SECONDS = 30;
+
+/** Drop cached catalog read models after a catalog mutation commits. */
+function invalidateCatalogCaches(productId?: number): void {
+  onPostCommit(() => {
+    const keys = [
+      cacheKeys.categories(),
+      ...(productId != null ? [cacheKeys.productDetail(productId)] : []),
+    ];
+    void cacheDelete(...keys)
+      .then(() =>
+        Promise.all([
+          cacheInvalidatePrefix(`${CACHE_NAMESPACE}:search:`),
+          cacheInvalidatePrefix(`${CACHE_NAMESPACE}:storefront:feed:`),
+        ]),
+      )
+      .catch(() => undefined);
+  });
+}
 
 const prisma = new PrismaClient(prismaClientOptions());
 // ---- Search-backend indexing hooks (best-effort, post-commit) ----
@@ -134,7 +159,7 @@ export interface CreateProductInput {
   productType?: 'PHYSICAL' | 'DIGITAL' | 'EVENT_TICKET' | 'SUBSCRIPTION' | 'SERVICE' | 'COURSE' | 'BOOKING' | 'BUNDLE' | 'MEMBERSHIP' | 'STREAM' | 'INSTALLMENT' | 'COMMUNITY' | 'ANIMAL';
 }
 
-export async function createProduct(input: CreateProductInput) {
+export async function createProduct(input: CreateProductInput, opts: { skipCacheInvalidation?: boolean } = {}) {
   // Vendor product writes must use the tenant recorded on the vendor account,
   // not the optional X-Tenant-ID header. Real vendor forms do not send that
   // header, and NULL-GUC inserts are rejected by FORCE RLS.
@@ -194,6 +219,11 @@ export async function createProduct(input: CreateProductInput) {
   // Session 36 Module 3 (§18) — keep the visual-search index warm on create
   // (post-commit, best-effort, same contract as the search-index hooks).
   scheduleVisualIndex(created.id, input.images);
+  // Bulk callers invalidate once after their whole batch instead of paying
+  // a prefix scan per inserted row.
+  if (!opts.skipCacheInvalidation) {
+    invalidateCatalogCaches(created.id);
+  }
   return created;
   });}
 
@@ -250,6 +280,7 @@ export async function updateProduct(productId: number, vendorId: number, data: P
     payload: { version: updated.updated_at.toISOString() },
   });
   scheduleSearchIndex(() => reindexProduct(productIndexDoc(updated as never)));
+  invalidateCatalogCaches(productId);
   // Replacing the whole images JSON (not adding a media row) must also refresh
   // the VISUAL index, or image search would keep matching the previous cover.
   // Same post-commit, best-effort contract as the create path above.
@@ -274,11 +305,24 @@ export async function deleteProduct(productId: number, vendorId: number) {
       payload: { version: updated.updated_at.toISOString() },
     });
     scheduleSearchIndex(() => unindexProduct(productId));
+    invalidateCatalogCaches(productId);
     return { deleted: true };
   });
 }
 
 export async function getProduct(productId: number, includeInactive = false, customerLocation?: { countryId?: number | null; stateId?: number | null; cityId?: number | null } | null) {
+  // Only the public, non-location product page is cacheable. Admin/inactive
+  // reads and region-priced requests always execute fresh so no private or
+  // location-specific payload can be shared across callers.
+  if (!includeInactive && !customerLocation) {
+    return remember(cacheKeys.productDetail(productId), PRODUCT_DETAIL_TTL_SECONDS, () =>
+      executeGetProduct(productId, includeInactive, customerLocation),
+    );
+  }
+  return executeGetProduct(productId, includeInactive, customerLocation);
+}
+
+async function executeGetProduct(productId: number, includeInactive: boolean, customerLocation?: { countryId?: number | null; stateId?: number | null; cityId?: number | null } | null) {
   // Module 16 — cross-tenant mall read (public product page + WINDELS
   // gateway). When called inside an active tenant tx the tx's GUCs are
   // reused (withTenantContext nesting) — the caller's tenant view.
@@ -378,11 +422,16 @@ export async function listProducts(query: {
 // ---- Categories ----
 
 export async function listCategories() {
-  return prisma.productCategory.findMany({
-    where: { is_active: true },
-    orderBy: { name: 'asc' },
-    include: { children: { where: { is_active: true } } },
-  });
+  // Platform-global, rarely-changing reference data read on virtually every
+  // catalog/search screen (web and mobile). Cached for 5 minutes; category
+  // writes invalidate explicitly via invalidateCatalogCaches().
+  return remember(cacheKeys.categories(), CATEGORIES_TTL_SECONDS, () =>
+    prisma.productCategory.findMany({
+      where: { is_active: true },
+      orderBy: { name: 'asc' },
+      include: { children: { where: { is_active: true } } },
+    }),
+  );
 }
 
 export async function createCategory(name: string, parentId?: number) {
@@ -391,9 +440,11 @@ export async function createCategory(name: string, parentId?: number) {
   // helper is ever called from inside a tenant-owned workflow.
   return withFreshTenantContext(catalogPlatformContext(), async (dbtx) => {
     const slug = await uniqueSlug(name, 'category');
-    return dbtx.productCategory.create({
+    const created = await dbtx.productCategory.create({
       data: withTenantId({ name, slug, parent_id: parentId }),
     });
+    invalidateCatalogCaches();
+    return created;
   });
 }
 
@@ -565,12 +616,15 @@ export async function bulkCreateProducts(
         tags: row.tags,
         images: row.imageUrl ? [row.imageUrl] : undefined,
         status: 'ACTIVE',
-      });
+      }, { skipCacheInvalidation: true });
       created++;
     } catch (err) {
       failed.push({ row, error: (err as Error)?.message || 'failed' });
     }
   }
 
+  // One catalog cache sweep for the whole batch (per-row invalidation was
+  // suppressed through skipCacheInvalidation).
+  if (created > 0) invalidateCatalogCaches();
   return { created, failed };
 }

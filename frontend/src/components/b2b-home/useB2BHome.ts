@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import api from '@/lib/api';
+import { cachedGet, PUBLIC_CACHE_TTL_MS } from '@/lib/publicDataCache';
 import { useWalletBalance } from '@/hooks/useWalletBalance';
 import { useRealtimeRevision } from '@/hooks/useRealtimeRevision';
 import { loadCustomerLocation } from '@/lib/cartStorage';
@@ -26,9 +27,9 @@ export function useB2BHome() {
     setError(null); setLiveError(null);
     const requests = [
       api.get('/storefront/feed', { params: { limit: 36, template: 'B2B' } }),
-      api.get('/products/categories'),
+      cachedGet('/products/categories', undefined, PUBLIC_CACHE_TTL_MS.categories),
       api.get('/livestreams', { params: { limit: 8, status: 'LIVE' } }),
-      api.get('/storefront/homepage'),
+      cachedGet('/storefront/homepage', undefined, PUBLIC_CACHE_TTL_MS.homepage),
       api.get('/search/trending'),
       api.get('/announcements', { params: { location: 'HOMEPAGE', limit: 6 } }),
     ];

@@ -35,3 +35,33 @@ jest.mock('expo-linking', () => ({
   createURL: (path) => `wmpc://${path}`,
   openURL: jest.fn(async () => undefined),
 }));
+
+// expo-image is a native module; render a lightweight view stand-in so
+// component tests can mount product cards, rails and hero images.
+jest.mock('expo-image', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  const make = (name) =>
+    React.forwardRef(function MockExpoImage(props, ref) {
+      const {
+        source,
+        contentFit,
+        cachePolicy,
+        transition,
+        recyclingKey,
+        placeholder,
+        children,
+        ...rest
+      } = props;
+      return React.createElement(
+        View,
+        { ...rest, ref, testID: props.testID ?? name },
+        children,
+      );
+    });
+  return {
+    __esModule: true,
+    Image: make('expo-image'),
+    ImageBackground: make('expo-image-background'),
+  };
+});

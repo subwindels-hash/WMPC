@@ -1,6 +1,6 @@
 @startuml er
 ' WMPC — Entity-Relationship diagram
-' Machine-derived from prisma/schema.prisma (754 models).
+' Machine-derived from prisma/schema.prisma (767 models).
 ' Regenerate: node scripts/generate-diagrams.mjs
 hide circle
 skinparam classAttributeIconSize 0
@@ -34,6 +34,9 @@ entity "users" as User {
   * two_factor_enabled : Boolean
   * two_factor_secret : String
   * last_login_at : DateTime
+  * customer_id : String
+  * username : String
+  * username_changed_at : DateTime
   * created_at : DateTime
   * updated_at : DateTime
 }
@@ -8176,6 +8179,115 @@ entity "vendor_settlements" as VendorSettlement {
   * paid_at : DateTime
   * created_at : DateTime
   * updated_at : DateTime
+  * settlement_key : String
+  * payout_category : String
+  * trigger_type : String
+  * triggered_at : DateTime
+  * hold_code : String
+  * payout_provider : String
+  * attempt_count : Int
+  * next_retry_at : DateTime
+  * last_evaluated_at : DateTime
+  * review_flag : String
+}
+entity "vendor_settlement_triggers" as VendorSettlementTrigger {
+  * id : Int
+  * tenant_id : Int
+  * settlement_id : Int
+  * vendor_id : Int
+  * order_id : Int
+  * payout_category : String
+  * trigger_type : String
+  * trigger_source : String
+  * triggered_at : DateTime
+  * delay_days : Int
+  * due_at : DateTime
+  * evidence : Json
+  * actor_id : Int
+  * created_at : DateTime
+}
+entity "vendor_delivery_confirmations" as VendorDeliveryConfirmation {
+  * id : Int
+  * tenant_id : Int
+  * order_id : Int
+  * kind : String
+  * confirmed_by : Int
+  * confirmed_by_role : String
+  * note : String
+  * created_at : DateTime
+}
+entity "vendor_payout_executions" as VendorPayoutExecution {
+  * id : Int
+  * tenant_id : Int
+  * settlement_id : Int
+  * transfer_id : Int
+  * vendor_id : Int
+  * attempt : Int
+  * provider : String
+  * idempotency_key : String
+  * provider_transfer_id : String
+  * status : String
+  * request_payload : Json
+  * response_payload : Json
+  * error : String
+  * started_at : DateTime
+  * finished_at : DateTime
+  * last_status_check_at : DateTime
+  * provider_status : String
+  * ambiguous_since : DateTime
+}
+entity "marketplace_funding_accounts" as MarketplaceFundingAccount {
+  * id : Int
+  * tenant_id : Int
+  * account_key : String
+  * display_name : String
+  * provider : String
+  * external_reference : String
+  * funding_mode : String
+  * currency : String
+  * status : String
+  * provider_confirmed_balance : Decimal
+  * provider_confirmed_at : DateTime
+  * provider_balance_source : String
+  * notes : String
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "marketplace_funding_entries" as MarketplaceFundingEntry {
+  * id : Int
+  * tenant_id : Int
+  * account_id : Int
+  * movement_key : String
+  * entry_key : String
+  * bucket : String
+  * direction : String
+  * amount : Decimal
+  * currency : String
+  * balance_after : Decimal
+  * reference : String
+  * settlement_id : Int
+  * transfer_id : Int
+  * order_id : Int
+  * vendor_id : Int
+  * description : String
+  * provider_confirmed : Boolean
+  * created_at : DateTime
+}
+entity "payout_provider_events" as PayoutProviderEvent {
+  * id : Int
+  * provider : String
+  * provider_event_id : String
+  * event_type : String
+  * provider_transfer_id : String
+  * transfer_ref : String
+  * settlement_id : Int
+  * tenant_id : Int
+  * signature_valid : Boolean
+  * status : String
+  * payload : Json
+  * error : String
+  * received_at : DateTime
+  * processed_at : DateTime
 }
 entity "bank_transfer_instructions" as BankTransferInstruction {
   * id : Int
@@ -9111,6 +9223,11 @@ entity "customer_bank_accounts" as CustomerBankAccount {
   * recipient_code : String
   * is_default : Boolean
   * verified_at : DateTime
+  * payout_status : String
+  * payout_restricted_reason : String
+  * payout_verified_at : DateTime
+  * payout_verified_by : Int
+  * last_destination_change_id : Int
   * created_at : DateTime
   * updated_at : DateTime
 }
@@ -9135,6 +9252,18 @@ entity "wallet_withdrawals" as WalletWithdrawal {
   * reversal_ledger_id : Int
   * failure_reason : String
   * metadata : Json
+  * review_status : String
+  * review_reason : String
+  * reviewed_by : Int
+  * reviewed_at : DateTime
+  * risk_flags : Json
+  * policy_snapshot : Json
+  * funding_movement_key : String
+  * destination_guard_status : String
+  * destination_change_id : Int
+  * security_hold_uid : String
+  * funding_booked_at : DateTime
+  * funding_reversal_key : String
   * initiated_at : DateTime
   * completed_at : DateTime
   * failed_at : DateTime
@@ -9239,6 +9368,161 @@ entity "bot_challenge_uses" as BotChallengeUse {
   * score : Float
   * expires_at : DateTime
   * created_at : DateTime
+}
+entity "identity_sequences" as IdentitySequence {
+  * key : String
+  * next_value : Int
+  * updated_at : DateTime
+}
+entity "user_security_pins" as UserSecurityPin {
+  * id : Int
+  * tenant_id : Int
+  * user_id : Int
+  * pin_hmac : String
+  * pin_ciphertext : String
+  * key_version : Int
+  * issued_at : DateTime
+  * expires_at : DateTime
+  * rotation_count : Int
+  * failed_attempts : Int
+  * locked_until : DateTime
+  * last_failed_at : DateTime
+  * last_verified_at : DateTime
+  * last_viewed_at : DateTime
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "security_audit_events" as SecurityAuditEvent {
+  * id : Int
+  * event_uid : String
+  * tenant_id : Int
+  * occurred_at : DateTime
+  * actor_type : String
+  * actor_id : Int
+  * actor_role : String
+  * actor_session_id : String
+  * target_type : String
+  * target_id : Int
+  * target_customer_id : String
+  * target_username : String
+  * action : String
+  * outcome : String
+  * reason : String
+  * case_ref : String
+  * approval_status : String
+  * request_ref : String
+  * transaction_ref : String
+  * destination_change_id : Int
+  * ip_address : String
+  * user_agent : String
+  * metadata : Json
+  * previous_hash : String
+  * entry_hash : String
+}
+entity "support_verification_challenges" as SupportVerificationChallenge {
+  * id : Int
+  * challenge_uid : String
+  * tenant_id : Int
+  * user_id : Int
+  * requested_by : Int
+  * case_ref : String
+  * purpose : String
+  * channel : String
+  * destination_masked : String
+  * code_hmac : String
+  * status : String
+  * attempts : Int
+  * max_attempts : Int
+  * expires_at : DateTime
+  * verified_at : DateTime
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "support_access_sessions" as SupportAccessSession {
+  * id : Int
+  * session_uid : String
+  * tenant_id : Int
+  * admin_id : Int
+  * admin_role : String
+  * target_user_id : Int
+  * case_ref : String
+  * reason : String
+  * scope : Json
+  * status : String
+  * requires_second_approval : Boolean
+  * approved_by : Int
+  * approved_at : DateTime
+  * token_hash : String
+  * started_at : DateTime
+  * expires_at : DateTime
+  * ended_at : DateTime
+  * ended_by : Int
+  * end_reason : String
+  * action_count : Int
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "payout_destination_changes" as PayoutDestinationChange {
+  * id : Int
+  * change_uid : String
+  * tenant_id : Int
+  * user_id : Int
+  * vendor_id : Int
+  * account_id : Int
+  * account_type : String
+  * change_type : String
+  * previous_account_id : Int
+  * previous_bank_name : String
+  * previous_masked_account : String
+  * new_bank_code : String
+  * new_bank_name : String
+  * new_masked_account : String
+  * new_account_name : String
+  * status : String
+  * provider_verification_status : String
+  * identity_reauthenticated_at : DateTime
+  * ownership_verified_at : DateTime
+  * ownership_evidence : Json
+  * risk_level : String
+  * risk_flags : Json
+  * requires_second_approval : Boolean
+  * requested_by : Int
+  * reviewed_by : Int
+  * reviewed_at : DateTime
+  * decision_reason : String
+  * second_approver_id : Int
+  * second_approved_at : DateTime
+  * case_ref : String
+  * notified_channel : String
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "payment_holds" as PaymentHold {
+  * id : Int
+  * hold_uid : String
+  * tenant_id : Int
+  * user_id : Int
+  * subject_type : String
+  * subject_id : Int
+  * withdrawal_uid : String
+  * amount_minor : BigInt
+  * currency : String
+  * reason_code : String
+  * status : String
+  * destination_change_id : Int
+  * case_ref : String
+  * risk_level : String
+  * review_reason : String
+  * created_by : Int
+  * decided_by : Int
+  * decided_at : DateTime
+  * second_approver_id : Int
+  * second_approved_at : DateTime
+  * released_at : DateTime
+  * release_reason : String
+  * review_history : Json
+  * created_at : DateTime
+  * updated_at : DateTime
 }
 Role ||--o{ Permission : "permissions"
 Role ||--o{ User : "users"

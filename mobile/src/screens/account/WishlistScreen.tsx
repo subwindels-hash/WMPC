@@ -1,7 +1,7 @@
+import { Image } from "expo-image";
 import React, { useState } from "react";
 import {
   FlatList,
-  Image,
   Pressable,
   StyleSheet,
   Text,
@@ -122,7 +122,7 @@ export function WishlistScreen({ navigation }: Props) {
                     <Image
                       source={{ uri: image }}
                       style={{ width: "100%", height: "100%" }}
-                      resizeMode="contain"
+                      contentFit="contain"
                     />
                   ) : (
                     <Ionicons

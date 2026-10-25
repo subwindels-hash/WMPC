@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { EventItem } from '@/types/session3.types';
 import { formatDate } from '@/lib/constants';
+import SmartImage from '@/components/ui/SmartImage';
 
 export default function EventList({ events }: { events: EventItem[] }) {
   if (events.length === 0) {
@@ -16,8 +17,7 @@ export default function EventList({ events }: { events: EventItem[] }) {
           <Link key={event.id} href={`/events/${event.id}`} className="bg-white rounded-2xl border border-gray-200 overflow-hidden hover:shadow-lg transition-shadow">
             <div className="relative h-40 border-b border-[#9CA3AF] wmpc-metallic-silver">
               {event.cover_image_url ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={event.cover_image_url} alt={event.title} className="w-full h-full object-cover" />
+                <SmartImage src={event.cover_image_url} alt={event.title} className="w-full h-full object-cover" />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-5xl">🎪</div>
               )}

@@ -268,12 +268,13 @@ export async function getRelatedProducts(
 
 export async function autocomplete(
   q: string,
+  config?: { signal?: AbortSignal },
 ): Promise<{ vendors: CatalogVendorMatch[]; suggestions: string[] }> {
   const data = await getData<{
     vendors?: CatalogVendorMatch[];
     suggestions?: { label?: string }[];
     tags?: { label?: string }[];
-  }>("/search/autocomplete", { params: { q } });
+  }>("/search/autocomplete", { params: { q }, signal: config?.signal });
   const suggestions = [...(data?.suggestions ?? []), ...(data?.tags ?? [])]
     .map((item) => item?.label)
     .filter((label): label is string => Boolean(label));

@@ -94,6 +94,22 @@ describe('tenant RLS migration integrity', () => {
       for (const match of sql.matchAll(/CREATE POLICY\s+tenant_isolation\s+ON\s+"([^"]+)"/g)) {
         covered.add(match[1]);
       }
+      // Additive migrations may install the very same policy from a PL/pgSQL
+      // loop instead of naming each table statically:
+      //   FOREACH t IN ARRAY ARRAY['a','b'] LOOP
+      //     EXECUTE format($fmt$ CREATE POLICY tenant_isolation ON %I … $fmt$, t);
+      // Those tables are protected exactly like the statically-named ones — the
+      // vendor payout / funding / security migrations do this, and pg_policies on
+      // a migrated database confirms a tenant_isolation policy plus ENABLE and
+      // FORCE for every one of them. Reading only the quoted form made this
+      // completeness guard report 11 protected tables as unprotected, which is
+      // the worst kind of false alarm on a security invariant: it trains people
+      // to ignore the guard. So the census understands both spellings.
+      if (/CREATE POLICY\s+tenant_isolation\s+ON\s+%I/.test(sql)) {
+        for (const block of sql.matchAll(/FOREACH\s+\w+\s+IN\s+ARRAY\s+ARRAY\[([\s\S]*?)\]/g)) {
+          for (const name of block[1].matchAll(/'([a-z0-9_]+)'/g)) covered.add(name[1]);
+        }
+      }
     }
     const uncovered = [...tenantBoundTables].filter((t) => !covered.has(t)).sort();
     expect(uncovered).toEqual([]);
@@ -109,6 +125,15 @@ describe('tenant RLS migration integrity', () => {
     //   denominations, regions, fx policies, purchases)
     // + 1 product_barcodes (20261025090000_product_barcode_search — unified
     //   search mode 4: vendor-published EAN/UPC/Code 128/QR identifiers)
-    expect(tenantBoundTables.size).toBe(730);
+    // 730 -> 742 on merging main's vendor-payout / marketplace-funding /
+    // security-identity work, which added twelve tenant-bound tables:
+    //   marketplace_funding_accounts, marketplace_funding_entries, payment_holds,
+    //   payout_destination_changes, payout_provider_events, security_audit_events,
+    //   support_access_sessions, support_verification_challenges, user_security_pins,
+    //   vendor_delivery_confirmations, vendor_payout_executions,
+    //   vendor_settlement_triggers.
+    // All twelve carry a tenant_isolation policy (eleven installed from a
+    // PL/pgSQL FOREACH loop, one statically), so completeness stays at 100%.
+    expect(tenantBoundTables.size).toBe(742);
   });
 });

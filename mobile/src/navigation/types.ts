@@ -48,6 +48,7 @@ export type RootStackParamList = {
   Account: undefined;
   ProfileEdit: undefined;
   Security: undefined;
+  AccountSecurity: undefined;
   Settings: undefined;
   Subscriptions: undefined;
   Library: undefined;

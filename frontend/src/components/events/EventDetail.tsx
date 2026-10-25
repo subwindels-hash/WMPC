@@ -6,6 +6,7 @@ import Button from '@/components/ui/Button';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
 import { formatNaira, formatDate } from '@/lib/constants';
+import SmartImage from '@/components/ui/SmartImage';
 
 export default function EventDetail({ event, initialTickets }: { event: EventItem; initialTickets: TicketPurchase[] }) {
   const [quantities, setQuantities] = useState<Record<number, number>>({});
@@ -32,8 +33,7 @@ export default function EventDetail({ event, initialTickets }: { event: EventIte
       <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
         <div className="h-56 border-b border-[#9CA3AF] wmpc-metallic-silver">
           {event.cover_image_url && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={event.cover_image_url} alt={event.title} className="w-full h-full object-cover" />
+            <SmartImage src={event.cover_image_url} alt={event.title} className="w-full h-full object-cover" />
           )}
         </div>
         <div className="p-6">
@@ -94,7 +94,8 @@ export default function EventDetail({ event, initialTickets }: { event: EventIte
                 <div className="font-medium text-sm">{ticket.event?.title || event.title}</div>
                 <div className="text-xs text-gray-500">{ticket.ticket?.name || 'Ticket'} · {ticket.ticket_code}</div>
                 {ticket.qr_code && (
-                  // eslint-disable-next-line @next/next/no-img-element
+                  // Fixed-size scanner QR — raw img keeps exact dimensions.
+                  // eslint-disable-next-line @next/next/no-img-element -- fixed-size scanner QR
                   <img src={ticket.qr_code} alt="Ticket QR code" className="mx-auto mt-2 w-28 h-28" />
                 )}
                 <span className={`mt-2 inline-block px-2 py-0.5 rounded-full text-xs ${

@@ -84,8 +84,10 @@ function BlockRenderer({ block }: { block: PageBlock }) {
         </section>
       );
     case 'IMAGE':
+      // Builder-authored content with intrinsic max-height: raw img keeps
+      // the natural aspect ratio without a fixed-height positioned parent.
       return cfg.src ? (
-        // eslint-disable-next-line @next/next/no-img-element
+        // eslint-disable-next-line @next/next/no-img-element -- intrinsic CMS builder image
         <img src={String(cfg.src)} alt={String(cfg.alt ?? '')} className="w-full rounded-xl object-cover max-h-96" />
       ) : null;
     case 'VIDEO':

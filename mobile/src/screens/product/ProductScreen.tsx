@@ -1,8 +1,8 @@
+import { Image } from "expo-image";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Dimensions,
   FlatList,
-  Image,
   Pressable,
   ScrollView,
   Share,
@@ -331,7 +331,7 @@ export function ProductScreen({ navigation, route }: Props) {
                 <Image
                   source={{ uri: item }}
                   style={{ width: Dimensions.get("window").width, height: 340 }}
-                  resizeMode="contain"
+                  contentFit="contain"
                   accessibilityLabel={`${product.name} photo`}
                 />
               )}

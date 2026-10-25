@@ -15,6 +15,7 @@ import type { HomeCategory, HomeLiveStream, HomeVendor } from '@/components/mark
 import type { EnterpriseService } from '@/components/enterprise-home/types';
 import { parseNaturalLanguage } from '@/components/enterprise-home/EnterpriseHeader';
 import { BrandLockup } from '@/components/brand/BrandLogo';
+import SmartImage from '@/components/ui/SmartImage';
 
 export function CommerceBrand({ compact = false }: { compact?: boolean }) {
   return (
@@ -299,7 +300,7 @@ export default function CommerceHeader({ data, onMenuOpen }: { data: { categorie
           </button>
           <div className="relative" ref={accountRef}>
             <button onClick={() => setAccountOpen(value => !value)} aria-expanded={accountOpen} aria-haspopup="menu" className="flex items-center gap-2 rounded-lg p-1.5 hover:bg-slate-100">
-              <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-slate-900 text-xs font-bold text-white">{avatar ? <img src={avatar} alt="" className="h-full w-full object-cover" /> : name[0]}</span>
+              <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-slate-900 text-xs font-bold text-white">{avatar ? <SmartImage src={avatar} alt="" className="h-full w-full object-cover" /> : name[0]}</span>
               <span className="hidden text-left text-xs lg:block">
                 <span className="block text-slate-500">Hello, {isAuthenticated ? name : 'sign in'}</span>
                 <strong>{isAuthenticated ? 'Account' : 'Sign In'}</strong>

@@ -1,0 +1,13 @@
+import pg from 'pg';
+import fs from 'node:fs';
+const env = fs.readFileSync('.env.local', 'utf8');
+const url = env.split('\n').find((l) => l.startsWith('DATABASE_URL=')).slice('DATABASE_URL='.length);
+const adminUrl = new URL(url); adminUrl.username = 'postgres';
+adminUrl.password = fs.readFileSync('.cache/local-db-admin-password', 'utf8');
+const client = new pg.Client({ connectionString: adminUrl.toString() });
+await client.connect();
+const r = await client.query("SELECT count(*) AS conns, count(DISTINCT application_name) AS apps FROM pg_stat_activity WHERE datname='wmpc_local' AND state IS NOT NULL");
+console.log('connections to wmpc_local:', r.rows[0]);
+const pools = await client.query("SELECT application_name, count(*) FROM pg_stat_activity WHERE datname='wmpc_local' GROUP BY application_name ORDER BY 2 DESC LIMIT 8");
+console.log(pools.rows);
+await client.end();

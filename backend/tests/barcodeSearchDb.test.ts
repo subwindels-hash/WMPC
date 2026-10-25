@@ -3,6 +3,8 @@ import { expect } from 'vitest';
 import { withTenantContext, type RequestContext } from '../src/config/database.js';
 import { barcodeLookup, listProductBarcodes, setProductBarcodes } from '../src/services/barcodeSearch.service.js';
 import { searchProducts, searchUnified } from '../src/services/search.service.js';
+import { updateProduct } from '../src/services/product.service.js';
+import { CACHE_NAMESPACE, cacheInvalidatePrefix } from '../src/services/cache.service.js';
 
 /**
  * Unified search — REAL database acceptance evidence.
@@ -243,8 +245,18 @@ describeDb('barcode / QR search against a real database', () => {
   }, 60_000);
 
   itDb('a listing that is unpublished stops resolving immediately (no stale index)', async () => {
-    await withTenantContext(TEST_SUPER_CONTEXT, async (tx) =>
-      tx.product.update({ where: { id: productA }, data: { status: 'INACTIVE' } }));
+    // Unpublish through the REAL vendor path, not a raw row update. Since the
+    // catalog read cache landed (cache.service.ts — public, non-geo search
+    // results are remembered for 30 s and cleared post-commit by
+    // invalidateCatalogCaches), a direct `tx.product.update` bypasses the
+    // invalidation that every production catalog write performs, leaving a
+    // stale cached page no real unpublish can produce. Going through
+    // updateProduct exercises the flow a vendor actually triggers.
+    await updateProduct(productA, vendorA, { status: 'INACTIVE' });
+    // That hook is fire-and-forget after commit, so await the same prefix
+    // invalidation here: the assertion tests "unpublished does not resolve",
+    // not "our test beats an async cache flush".
+    await cacheInvalidatePrefix(`${CACHE_NAMESPACE}:search:`);
     try {
       const barcode = await barcodeLookup(EAN_13, { format: 'EAN_13' });
       expect(barcode.found).toBe(false);
@@ -255,8 +267,8 @@ describeDb('barcode / QR search against a real database', () => {
       expect(qr.found).toBe(false);
       expect(qr.message).toMatch(/no longer published/i);
     } finally {
-      await withTenantContext(TEST_SUPER_CONTEXT, async (tx) =>
-        tx.product.update({ where: { id: productA }, data: { status: 'ACTIVE' } }));
+      await updateProduct(productA, vendorA, { status: 'ACTIVE' });
+      await cacheInvalidatePrefix(`${CACHE_NAMESPACE}:search:`);
     }
   }, 60_000);
 });

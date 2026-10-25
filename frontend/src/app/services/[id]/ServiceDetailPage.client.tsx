@@ -8,6 +8,7 @@ import api from '@/lib/api';
 import { formatNaira } from '@/lib/constants';
 import type { Product } from '@/types/product.types';
 import { serviceCategoryForTags } from '@/lib/serviceCategories';
+import SmartImage from '@/components/ui/SmartImage';
 
 export default function ServiceDetailPageClient() {
   const params = useParams<{ id: string }>();
@@ -60,7 +61,12 @@ export default function ServiceDetailPageClient() {
           <span className="inline-flex items-center gap-1 rounded-full bg-primary-50 px-3 py-1 text-xs font-bold text-primary-700"><span aria-hidden="true">{category.icon}</span>{category.label}</span>
           <h1 className="mt-4 text-3xl font-black tracking-tight text-slate-900">{service.name}</h1>
           <p className="mt-2 text-sm text-slate-600">Provided by <strong className="text-slate-900">{provider}</strong></p>
-          {images[0] && <img src={images[0]} alt={`${service.name} service`} className="mt-6 max-h-[420px] w-full rounded-xl bg-slate-100 object-cover" />}
+          {/* Gallery image with intrinsic max-height: raw img keeps natural
+              aspect ratio without a fixed-height positioned parent. */}
+          {images[0] && (
+            // eslint-disable-next-line @next/next/no-img-element -- intrinsic gallery sizing; alt text provided below
+            <img src={images[0]} alt={`${service.name} service`} className="mt-6 max-h-[420px] w-full rounded-xl bg-slate-100 object-cover" />
+          )}
           <section className="mt-6">
             <h2 className="text-lg font-extrabold text-slate-900">About this service</h2>
             <p className="mt-2 whitespace-pre-line text-sm leading-7 text-slate-700">{service.description || 'Contact the provider for more information about this service.'}</p>

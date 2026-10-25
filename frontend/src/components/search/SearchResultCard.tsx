@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { formatMoneyDisplay } from '@/components/marketplace/formatMoney';
 import type { Product } from '@/types/product.types';
 
@@ -34,8 +35,14 @@ export default function SearchResultCard({ product, service = false, position, o
         </span>
       )}
       <Link href={href} onClick={track} className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-600">
+        {/* next/image (not a bare <img>) — carried over from the catalog
+            performance work on main when this card was extracted, so search
+            results get the same optimisation and lazy-loading as the rest of
+            the marketplace. `fill` needs a positioned parent, hence the span. */}
         {image
-          ? <img src={image} alt="" loading="lazy" className="h-40 w-full bg-slate-100 object-cover" />
+          ? <span className="relative block h-40 w-full bg-slate-100">
+              <Image src={image} alt="" fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-cover" loading="lazy" />
+            </span>
           : <div className="flex h-32 items-center justify-center bg-slate-50 text-3xl" aria-hidden="true">{service ? '🛠️' : '🛍️'}</div>}
         <div className="p-4">
           <span className="text-[10px] font-bold uppercase tracking-wide text-primary-700">

@@ -1,0 +1,11 @@
+import pg from 'pg';
+import fs from 'node:fs';
+const env = fs.readFileSync('.env.local', 'utf8');
+const url = env.split('\n').find((l) => l.startsWith('DATABASE_URL=')).slice('DATABASE_URL='.length);
+const adminUrl = new URL(url); adminUrl.username = 'postgres';
+adminUrl.password = fs.readFileSync('.cache/local-db-admin-password', 'utf8');
+const client = new pg.Client({ connectionString: adminUrl.toString() });
+await client.connect();
+const r = await client.query("SELECT usename, state, count(*) FROM pg_stat_activity WHERE datname='wmpc_local' GROUP BY usename, state ORDER BY 1,2");
+console.table(r.rows);
+await client.end();

@@ -84,6 +84,21 @@ const withdrawSchema = z.object({
 export async function withdraw(req: Request, res: Response, next: NextFunction) {
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    // Session 39 — this legacy endpoint debited the wallet immediately and
+    // marked the request COMPLETED without any provider transfer, i.e. it could
+    // record a payout that never happened. Customer withdrawals now go through
+    // the verified instant-withdrawal flow
+    // (`POST /api/v1/gift-card-trading/payouts/withdrawals`), which reserves
+    // funds, dispatches a real transfer and only completes on provider
+    // confirmation. The endpoint stays only as an explicit, off-by-default
+    // escape hatch for a deployment that still relies on an out-of-band process.
+    if (process.env.WMPC_LEGACY_WALLET_WITHDRAW_ENABLED !== 'true') {
+      throw createError(
+        410,
+        'LEGACY_WALLET_WITHDRAW_RETIRED',
+        'Direct wallet withdrawal was retired. Use the verified instant withdrawal flow at POST /api/v1/gift-card-trading/payouts/withdrawals with a verified bank account.',
+      );
+    }
     const data = withdrawSchema.parse(req.body);
     const result = await walletService.withdrawFromWallet(
       req.user.userId,

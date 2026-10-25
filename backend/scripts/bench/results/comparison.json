@@ -1,0 +1,122 @@
+[
+  {
+    "endpoint": "health",
+    "base_cold_ms": 12,
+    "opt_cold_ms": 9,
+    "base_p95_ms": 109,
+    "opt_p95_ms": 34,
+    "opt_p99_ms": 48,
+    "p95_speedup": "3.2x",
+    "p95_under_300": "yes"
+  },
+  {
+    "endpoint": "categories",
+    "base_cold_ms": 26,
+    "opt_cold_ms": 175,
+    "base_p95_ms": 96,
+    "opt_p95_ms": 45,
+    "opt_p99_ms": 53,
+    "p95_speedup": "2.1x",
+    "p95_under_300": "yes"
+  },
+  {
+    "endpoint": "storefront-feed",
+    "base_cold_ms": 79,
+    "opt_cold_ms": 298,
+    "base_p95_ms": 158,
+    "opt_p95_ms": 85,
+    "opt_p99_ms": 99,
+    "p95_speedup": "1.9x",
+    "p95_under_300": "yes"
+  },
+  {
+    "endpoint": "product-list",
+    "base_cold_ms": 29,
+    "opt_cold_ms": 23,
+    "base_p95_ms": 218,
+    "opt_p95_ms": 143,
+    "opt_p99_ms": 171,
+    "p95_speedup": "1.5x",
+    "p95_under_300": "yes"
+  },
+  {
+    "endpoint": "product-list-page3",
+    "base_cold_ms": 17,
+    "opt_cold_ms": 12,
+    "base_p95_ms": 170,
+    "opt_p95_ms": 121,
+    "opt_p99_ms": 145,
+    "p95_speedup": "1.4x",
+    "p95_under_300": "yes"
+  },
+  {
+    "endpoint": "product-detail",
+    "base_cold_ms": 22,
+    "opt_cold_ms": 12,
+    "base_p95_ms": 155,
+    "opt_p95_ms": 16,
+    "opt_p99_ms": 17,
+    "p95_speedup": "9.5x",
+    "p95_under_300": "yes"
+  },
+  {
+    "endpoint": "search-keyword",
+    "base_cold_ms": 196,
+    "opt_cold_ms": 73,
+    "base_p95_ms": 1003,
+    "opt_p95_ms": 109,
+    "opt_p99_ms": 123,
+    "p95_speedup": "9.2x",
+    "p95_under_300": "yes"
+  },
+  {
+    "endpoint": "search-keyword-2",
+    "base_cold_ms": 235,
+    "opt_cold_ms": 73,
+    "base_p95_ms": 1497,
+    "opt_p95_ms": 87,
+    "opt_p99_ms": 91,
+    "p95_speedup": "17.2x",
+    "p95_under_300": "yes"
+  },
+  {
+    "endpoint": "search-broad",
+    "base_cold_ms": 121,
+    "opt_cold_ms": 74,
+    "base_p95_ms": 919,
+    "opt_p95_ms": 100,
+    "opt_p99_ms": 105,
+    "p95_speedup": "9.1x",
+    "p95_under_300": "yes"
+  },
+  {
+    "endpoint": "search-unified",
+    "base_cold_ms": 170,
+    "opt_cold_ms": 73,
+    "base_p95_ms": 1397,
+    "opt_p95_ms": 120,
+    "opt_p99_ms": 144,
+    "p95_speedup": "11.7x",
+    "p95_under_300": "yes"
+  },
+  {
+    "endpoint": "top-selling",
+    "base_cold_ms": 11,
+    "opt_cold_ms": 13,
+    "base_p95_ms": 38,
+    "opt_p95_ms": 13,
+    "opt_p99_ms": 20,
+    "p95_speedup": "3.0x",
+    "p95_under_300": "yes"
+  },
+  {
+    "endpoint": "categories-no-tenant",
+    "base_cold_ms": 21,
+    "opt_cold_ms": 6,
+    "base_p95_ms": 85,
+    "opt_p95_ms": 20,
+    "opt_p99_ms": 21,
+    "p95_speedup": "4.2x",
+    "p95_under_300": "yes"
+  }
+]

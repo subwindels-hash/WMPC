@@ -42,11 +42,47 @@ export async function runEscrowReleaseJob() {
       }),
   );
 
+  // Session 38 — one payout rail, not two.
+  //
+  // While the automatic vendor payout engine is enabled it OWNS the money
+  // movement for every order that has an engine settlement: it releases the
+  // vendor's NET from the escrow hold at payout time (and retains the WMPC
+  // commission/tax share), instead of this job releasing the GROSS to the
+  // vendor wallet. Skipping those escrows here is what prevents the vendor
+  // being paid twice (once into the wallet by this job, once to their bank by
+  // the payout engine). Orders without an engine settlement — history, or a
+  // disabled engine — keep the original behaviour exactly.
+  let engineOwnedOrders = new Set<number>();
+  try {
+    const { loadVendorPayoutPolicy } = await import('../services/payoutPolicy.service.js');
+    const policy = await loadVendorPayoutPolicy();
+    if (policy.enabled && policy.mode !== 'OFF' && readyToRelease.length) {
+      const settlements = await withTenantContext(
+        getServiceContext('job.escrowRelease', { platformRole: 'SUPER_ADMIN' }),
+        (dbtx) =>
+          dbtx.vendorSettlement.findMany({
+            where: { order_id: { in: readyToRelease.map((e) => e.order_id) }, settlement_key: { not: null } },
+            select: { order_id: true },
+          }),
+      );
+      engineOwnedOrders = new Set(settlements.map((s) => s.order_id).filter((id): id is number => id != null));
+    }
+  } catch (err) {
+    // Fail conservatively: if we cannot tell, do NOT release — the payout
+    // engine (or a later run of this job) will handle it.
+    console.error('[EscrowReleaseJob] payout-engine ownership check failed:', (err as Error).message);
+  }
+
   let released = 0;
   let blocked = 0;
   let refundTriggers = 0;
+  let deferredToPayoutEngine = 0;
 
   for (const escrow of readyToRelease) {
+    if (engineOwnedOrders.has(escrow.order_id)) {
+      deferredToPayoutEngine++;
+      continue;
+    }
     try {
       if (escrow.order.status === 'DELIVERED' || escrow.order.status === 'COMPLETED') {
         // Release + auto-complete under this escrow's OWN tenant GUC.
@@ -142,8 +178,8 @@ export async function runEscrowReleaseJob() {
     }
   }
 
-  console.log(`[EscrowReleaseJob] Done. Released: ${released}, Refund triggers: ${refundTriggers}, Blocked: ${blocked}, Checked: ${readyToRelease.length}`);
-  return { released, refundTriggers, blocked, checked: readyToRelease.length };
+  console.log(`[EscrowReleaseJob] Done. Released: ${released}, Refund triggers: ${refundTriggers}, Blocked: ${blocked}, Deferred to payout engine: ${deferredToPayoutEngine}, Checked: ${readyToRelease.length}`);
+  return { released, refundTriggers, blocked, deferredToPayoutEngine, checked: readyToRelease.length };
 }
 
 // ---- Scheduler registration (Deep Batch 2 — the job was dead code before) ----

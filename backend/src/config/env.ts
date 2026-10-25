@@ -24,7 +24,18 @@ export const envSchema = z.object({
   WORKER_HEALTH_PORT: z.coerce.number().int().min(1).max(65535).default(5001),
   FRONTEND_URL: z.string().url().default('http://localhost:3000'),
   DATABASE_URL: z.string().min(1),
+  // Shared pg pool tuning. Every PrismaClient in the process resolves to ONE
+  // pool per connection string (see prismaAdapter.ts), so these caps bound the
+  // whole process instead of being multiplied by the number of clients.
+  DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
+  DATABASE_POOL_IDLE_TIMEOUT_MS: z.coerce.number().int().min(1000).max(600_000).default(30_000),
+  DATABASE_POOL_CONNECTION_TIMEOUT_MS: z.coerce.number().int().min(500).max(60_000).default(5_000),
   REDIS_URL: z.string().optional(),
+  // Application cache: 'redis' uses the existing Redis when reachable with an
+  // automatic in-process LRU fallback, 'memory' forces the LRU only.
+  CACHE_DRIVER: z.enum(['redis', 'memory']).default('redis'),
+  CACHE_DEFAULT_TTL_SECONDS: z.coerce.number().int().min(1).max(86_400).default(300),
+  CACHE_MEMORY_MAX_ENTRIES: z.coerce.number().int().min(50).max(100_000).default(5_000),
   // Optional bearer token protecting the Prometheus scrape endpoint.
   OBSERVABILITY_METRICS_TOKEN: z.string().min(24).optional(),
   // Session 32 — financial event bus: 'true' = dispatch via BullMQ worker, 'false' = inline dispatch (dev/test default)
@@ -71,6 +82,19 @@ export const envSchema = z.object({
   PAYSTACK_SECRET_KEY: z.string().optional(),
   FLUTTERWAVE_SECRET_KEY: z.string().optional(),
   FLUTTERWAVE_WEBHOOK_SECRET_HASH: z.string().optional(),
+  // Session 38 — automatic vendor payouts.
+  // Sandbox payout rail: simulates a bank transfer and signs its own webhook.
+  // Refused in production by the adapter regardless of this flag.
+  PAYOUT_SANDBOX_ENABLED: z.enum(['true', 'false']).default('false'),
+  PAYOUT_SANDBOX_WEBHOOK_SECRET: z.string().min(16).optional(),
+  // Staging-only: pin the sandbox status-query answer so the ambiguous-outcome
+  // reconciler can be exercised. Unset (the default) means "UNKNOWN", which is
+  // the honest answer for a rail with no bank behind it.
+  PAYOUT_SANDBOX_STATUS: z.enum(['success', 'failed', 'processing']).optional(),
+  // Bank code used when a vendor settlement account does not carry one
+  // (Paystack/Flutterwave recipient creation). Unset = the adapter requires
+  // the code to be configured per vendor rather than guessing.
+  PAYOUT_DEFAULT_BANK_CODE: z.string().optional(),
   STRIPE_SECRET_KEY: z.string().optional(),
   STRIPE_WEBHOOK_SECRET: z.string().optional(),
   PAYPAL_CLIENT_ID: z.string().optional(),

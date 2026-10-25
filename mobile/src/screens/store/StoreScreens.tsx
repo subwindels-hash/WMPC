@@ -1,7 +1,7 @@
+import { Image } from "expo-image";
 import React, { useRef, useState } from "react";
 import {
   FlatList,
-  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -218,7 +218,7 @@ export function VendorStoreScreen({ navigation, route }: VendorStoreProps) {
             <Image
               source={{ uri: profile.data.cover_url }}
               style={StyleSheet.absoluteFill}
-              resizeMode="cover"
+              contentFit="cover"
             />
           ) : null}
           <View style={styles.coverOverlay} />
@@ -228,7 +228,7 @@ export function VendorStoreScreen({ navigation, route }: VendorStoreProps) {
                 <Image
                   source={{ uri: profile.data.logo_url }}
                   style={{ width: "100%", height: "100%" }}
-                  resizeMode="cover"
+                  contentFit="cover"
                 />
               ) : (
                 <Text style={styles.storeInitials}>

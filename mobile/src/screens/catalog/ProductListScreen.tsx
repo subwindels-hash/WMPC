@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Ionicons } from "@expo/vector-icons";
@@ -83,6 +83,20 @@ export function ProductListScreen({ navigation, route }: Props) {
     if (inStockOnly) count += 1;
     return count;
   }, [productType, minPrice, maxPrice, inStockOnly]);
+
+  // Stable identities so memoised ProductCards don't re-render on every
+  // parent state change (filter toggles, pagination appends).
+  const keyExtractor = useCallback((item: Product) => String(item.id), []);
+  const renderProduct = useCallback(
+    ({ item }: { item: Product }) => (
+      <ProductCard
+        product={item}
+        width="48%"
+        onPress={() => navigation.navigate("Product", { id: item.id })}
+      />
+    ),
+    [navigation],
+  );
 
   const title = params.deals
     ? "Deals & flash sales"
@@ -184,8 +198,16 @@ export function ProductListScreen({ navigation, route }: Props) {
         <FlatList
           ref={listRef}
           data={list.items}
-          keyExtractor={(item) => String(item.id)}
+          keyExtractor={keyExtractor}
           numColumns={2}
+          // Low-end tuning: render just above one viewport initially and keep
+          // a 7-viewport recycling window (RN default is 21), trading a small
+          // scroll-in distance for much lower mount work and memory on long
+          // catalogs.
+          initialNumToRender={6}
+          maxToRenderPerBatch={6}
+          windowSize={7}
+          updateCellsBatchingPeriod={50}
           columnWrapperStyle={{
             gap: spacing.md,
             paddingHorizontal: spacing.lg,
@@ -195,13 +217,7 @@ export function ProductListScreen({ navigation, route }: Props) {
             paddingVertical: spacing.md,
             paddingBottom: insets.bottom + 90,
           }}
-          renderItem={({ item }) => (
-            <ProductCard
-              product={item}
-              width="48%"
-              onPress={() => navigation.navigate("Product", { id: item.id })}
-            />
-          )}
+          renderItem={renderProduct}
           onEndReachedThreshold={0.4}
           onEndReached={list.loadMore}
           refreshing={list.refreshing}

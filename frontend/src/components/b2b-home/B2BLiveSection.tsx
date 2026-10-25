@@ -8,6 +8,7 @@ import type { HomeLiveStream } from '@/components/marketplace-home/types';
 import { setActiveStream } from '@/store/session3Slices';
 import api from '@/lib/api';
 import styles from '@/components/marketplace/marketplace.module.css';
+import SmartImage from '@/components/ui/SmartImage';
 
 /** Real livestream catalog and the existing /live player; no demo sessions. */
 export default function B2BLiveSection({ streams, loading, error, onRetry }: { streams: HomeLiveStream[]; loading: boolean; error?: string | null; onRetry: () => void }) {
@@ -45,7 +46,7 @@ export default function B2BLiveSection({ streams, loading, error, onRetry }: { s
         : !live.length ? <div className="rounded-lg bg-neutral-50 px-4 py-8 text-center"><p className="text-sm font-semibold">No suppliers are live right now.</p><p className="mt-2 text-xs text-neutral-600">Visit live shopping to browse published sessions and schedules.</p></div>
           : <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">{live.slice(0, 8).map(stream => <button key={stream.id} type="button" onClick={() => watch(stream.id)} disabled={opening !== null} aria-label={`Watch live: ${stream.title}`} className="overflow-hidden rounded-lg border border-neutral-200 bg-white text-left disabled:cursor-wait disabled:opacity-60">
             <div className="relative flex aspect-video items-center justify-center overflow-hidden bg-neutral-100">
-              {stream.thumbnail_url ? <img src={stream.thumbnail_url} alt="" loading="lazy" className="h-full w-full object-cover" /> : <span aria-hidden="true" className="text-3xl text-neutral-500">▷</span>}
+              {stream.thumbnail_url ? <SmartImage src={stream.thumbnail_url} alt="" className="h-full w-full object-cover" loading="lazy" /> : <span aria-hidden="true" className="text-3xl text-neutral-500">▷</span>}
               <span className="absolute left-2 top-2 rounded bg-red-800 px-2 py-1 text-[10px] font-bold text-white">LIVE</span>
               {Number.isInteger(stream.viewer_count) && stream.viewer_count >= 0 && <span className="absolute bottom-2 right-2 rounded bg-neutral-900 px-2 py-1 text-[10px] text-white">{stream.viewer_count.toLocaleString()} watching</span>}
             </div>

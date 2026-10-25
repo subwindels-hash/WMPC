@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import api from '@/lib/api';
+import SmartImage from '@/components/ui/SmartImage';
 
 /**
  * Professional service provider profile.
@@ -153,7 +154,7 @@ export default function ServiceProviderPage() {
           <ul className="mt-2 grid gap-3 sm:grid-cols-3">
             {profile.portfolio.map((item, index) => (
               <li key={`${item.title ?? 'work'}-${index}`} className="rounded-lg border border-neutral-200 bg-white p-3">
-                {item.image && <img src={item.image} alt={item.title ?? 'Portfolio item'} className="mb-2 h-28 w-full rounded object-cover" />}
+                {item.image && <SmartImage src={item.image} alt={item.title ?? 'Portfolio item'} wrapperClassName="relative mb-2 block h-28 w-full overflow-hidden rounded" className="object-cover" />}
                 <p className="text-sm font-semibold text-slate-900">{item.title ?? 'Work sample'}</p>
                 {item.description && <p className="mt-1 text-xs text-neutral-600">{item.description}</p>}
                 {item.url && <a href={item.url} target="_blank" rel="noreferrer noopener" className="mt-1 inline-block text-xs font-bold text-orange-800 hover:underline">View work →</a>}

@@ -341,7 +341,7 @@ describe('module 8 phase 3 — catalog/vendor/logistics specifics', () => {
 });
 
 describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
-  it('total adoption census: 1086 withTenantContext(getServiceContext) wrappers across src/services', () => {
+  it('total adoption census: 1136 withTenantContext(getServiceContext) wrappers across src/services', () => {
     // 870 as of phase 4; -2 since module 10 (2026-08-12): storefront
     // activateHomepage/updateHomepageConfig moved from the tenant-ambient
     // getServiceContext wrapper to the explicit homepagePlatformContext()
@@ -548,8 +548,13 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     //     It now reads platform-scoped and writes under the product's tenant.
     // Both files dropped out of the ambient census entirely (they no longer
     // call getServiceContext at all), so participation falls 237 -> 235.
-    expect(spans).toBe(1085);
-    expect(files).toBe(235);
+    // Merging main's vendor-payout / marketplace-funding / security-identity
+    // work then added four more participating service files (235 -> 239) and
+    // fifty-one more wrappers (1085 -> 1136); both numbers are computed from
+    // the tree, so they are re-pinned to the merged reality rather than to
+    // either parent branch's snapshot.
+    expect(spans).toBe(1136);
+    expect(files).toBe(239);
   });
 
   it('no writer function escapes adoption (documented exclusions only)', () => {

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import type { Product } from '@/types/product.types';
 import type { HomeCategory } from './types';
 
@@ -495,14 +496,16 @@ export function CategoryShowcaseTile({
             className="absolute inset-0 animate-pulse bg-slate-100 motion-reduce:animate-none"
           />
         )}
-        <img
+        <Image
           src={imgSrc}
           alt={altText}
+          fill
+          sizes="(max-width: 640px) 45vw, (max-width: 1280px) 22vw, 180px"
           loading="lazy"
           decoding="async"
           onLoad={() => setLoaded(true)}
           onError={handleImageError}
-          className="h-full w-full rounded-[17px] object-cover transition-transform duration-300 group-hover/tile:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover/tile:scale-100"
+          className="rounded-[17px] object-cover transition-transform duration-300 group-hover/tile:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover/tile:scale-100"
         />
       </div>
       <span className="mt-2 block truncate text-[14px] font-medium leading-[1.25] text-[#171717] transition-colors group-hover/tile:text-primary-700 sm:text-[15px] md:text-[16px] xl:text-[17px] 2xl:text-[20px]">
