@@ -40,7 +40,7 @@ import {
   uploadProofOfDelivery,
 } from "../../services/delivery.service";
 import { useAppSelector } from "../../store";
-import { formatMoney, formatDate } from "../../theme/format";
+import { formatMoney, formatDate, formatAddress } from "../../theme/format";
 import { shipmentStatusMeta } from "../../utils/orderStatus";
 import {
   colors,
@@ -175,7 +175,7 @@ function JobCard({ job, onPress }: { job: Shipment; onPress: () => void }) {
         <Badge label={meta.label} tone={meta.tone} />
       </View>
       <Text style={styles.hint} numberOfLines={2}>
-        {job.delivery_address ?? "Delivery address on job"}
+        {formatAddress(job.delivery_address, "Delivery address on job")}
       </Text>
       <Text style={styles.meta}>
         Order {job.order?.order_number ?? job.order_id ?? "—"}
@@ -317,13 +317,13 @@ export function DeliveryJobScreen({ navigation, route }: JobProps) {
           <ListRow
             icon="cube-outline"
             title="Pickup"
-            subtitle={data.pickup_address ?? "See vendor address"}
+            subtitle={formatAddress(data.pickup_address, "See vendor address")}
             chevron={false}
           />
           <ListRow
             icon="location-outline"
             title="Delivery"
-            subtitle={data.delivery_address ?? "See order address"}
+            subtitle={formatAddress(data.delivery_address, "See order address")}
             chevron={false}
             last
           />

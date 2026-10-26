@@ -491,14 +491,25 @@ export interface FoodDish {
   is_available?: boolean;
 }
 
+/** Structured postal address as stored on orders (shipping_address JSON). */
+export interface StructuredAddress {
+  fullName?: string;
+  phone?: string;
+  address?: string;
+  city?: string;
+  state?: string;
+  country?: string;
+  [key: string]: string | undefined;
+}
+
 export interface Shipment {
   id: number;
   tracking_number: string;
   status: string;
   order_id?: number;
   driver_user_id?: number | null;
-  pickup_address?: string | null;
-  delivery_address?: string | null;
+  pickup_address?: string | StructuredAddress | null;
+  delivery_address?: string | StructuredAddress | null;
   created_at?: string;
   updated_at?: string;
   order?: {
