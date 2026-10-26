@@ -724,4 +724,14 @@ WMPC Global B2B Marketplace	Kasuwar Jumla ta Duniya ta WMPC
 Recurring boxes & plans	Akwatunan biyan kuɗi
 Member groups & hubs	Ƙungiyoyin mambobi
 Membership pricing & benefits	Farashin memba da fa'idodi
+Pharmacy & healthcare\tKantin magani da lafiya
+Verified healthcare providers\tMasu ba da lafiya da aka tabbatar
+Healthcare services\tAyyukan kiwon lafiya
+My prescriptions\tTakardun maganina
+Healthcare provider verification\tTabbatar da masu ba da lafiya
+Report a healthcare concern\tKai rahoton matsalar lafiya
+Medicines & verified providers\tMagunguna da masu bayarwa da aka tabbatar
+Licensed pharmacies & clinics\tKantunan magani da asibitoci masu lasisi
+Consultations & screenings\tShawarwari da gwaje-gwaje
+Submit & track prescriptions\tMika da bin diddigin takardun magani
 `;

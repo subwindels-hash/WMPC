@@ -724,4 +724,14 @@ WMPC Global B2B Marketplace	Ahịa Nnukwu Azụmahịa Ụwa WMPC
 Recurring boxes & plans	Igbe na atụmatụ ndebanye
 Member groups & hubs	Otu na ọgbakọ ndị otu
 Membership pricing & benefits	Ọnụ ahịa otu na uru ya
+Pharmacy & healthcare\tỤlọ ọgwụ na ahụike
+Verified healthcare providers\tNdị na-enye ahụike akwadoro
+Healthcare services\tỌrụ ahụike
+My prescriptions\tAkwụkwọ ọgwụ m
+Healthcare provider verification\tNkwenye ndị na-enye ahụike
+Report a healthcare concern\tKọọ nsogbu ahụike
+Medicines & verified providers\tỌgwụ na ndị na-enye akwadoro
+Licensed pharmacies & clinics\tỤlọ ọgwụ na ụlọ ọgwụ nwere ikike
+Consultations & screenings\tNdụmọdụ na nyocha
+Submit & track prescriptions\tZiga na soro akwụkwọ ọgwụ
 `;

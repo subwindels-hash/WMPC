@@ -724,4 +724,14 @@ WMPC Global B2B Marketplace	سوق الجملة العالمي للأعمال WM
 Recurring boxes & plans	صناديق واشتراكات متكررة
 Member groups & hubs	مجموعات ومراكز الأعضاء
 Membership pricing & benefits	أسعار العضوية ومزاياها
+Pharmacy & healthcare\tالصيدلية والرعاية الصحية
+Verified healthcare providers\tمقدمو رعاية صحية موثّقون
+Healthcare services\tخدمات الرعاية الصحية
+My prescriptions\tوصفاتي الطبية
+Healthcare provider verification\tالتحقق من مقدمي الرعاية الصحية
+Report a healthcare concern\tالإبلاغ عن مشكلة صحية
+Medicines & verified providers\tالأدوية ومقدمون موثّقون
+Licensed pharmacies & clinics\tصيدليات وعيادات مرخّصة
+Consultations & screenings\tالاستشارات والفحوصات
+Submit & track prescriptions\tإرسال الوصفات ومتابعتها
 `;

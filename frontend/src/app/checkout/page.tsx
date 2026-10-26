@@ -18,6 +18,15 @@ import { formatOptions } from '@/lib/variantOptions';
 import styles from '@/components/marketplace/marketplace.module.css';
 import PurchaseProgress from '@/components/marketplace/PurchaseProgress';
 import { checkoutSignature, groupOrderKey, resolveCheckoutKey, clearCheckoutKey } from '@/lib/checkout';
+import {
+  cartRequiresPrescription,
+  checkoutPrescriptionProblem,
+  getCheckoutPrescription,
+  prescriptionStatusLabel,
+  saveCheckoutPrescription,
+  selectablePrescriptions,
+  type MedicineFlag,
+} from '@/lib/pharmacy';
 
 type PaymentMethod = 'WALLET' | 'PAYSTACK' | 'FLUTTERWAVE' | 'GIFT_CARD';
 
@@ -45,10 +54,52 @@ function Checkout() {
     phone: '',
   });
   const [placing, setPlacing] = useState(false);
+  // Pharmacy gate (client mirror of the server rule). The server re-checks
+  // every prescription line inside the order transaction; this only prevents a
+  // pointless request and tells the customer why.
+  const [rxFlags, setRxFlags] = useState<MedicineFlag[]>([]);
+  const [rxPrescriptions, setRxPrescriptions] = useState<{ prescriptionRef: string; status: string; validUntil?: string | null }[]>([]);
+  const [rxRef, setRxRef] = useState<string | null>(null);
 
   const walletBalance = Number(wallet?.balance ?? 0);
   const grandTotal = Math.max(0, total - discount);
   const insufficientWallet = paymentMethod === 'WALLET' && walletBalance < grandTotal;
+
+  const rxRequired = cartRequiresPrescription(rxFlags);
+  const rxOptionList = selectablePrescriptions(rxPrescriptions);
+
+  useEffect(() => {
+    setRxRef(getCheckoutPrescription());
+  }, []);
+
+  useEffect(() => {
+    const productIds = items.map((item) => item.productId);
+    if (productIds.length === 0) {
+      setRxFlags([]);
+      return;
+    }
+    let cancelled = false;
+    api.get('/pharmacy/pharmacy-product-flags', { params: { productIds: productIds.join(',') } })
+      .then((response) => {
+        if (!cancelled) setRxFlags(response.data?.data ?? []);
+      })
+      .catch(() => {
+        // Feature disabled / not a healthcare cart — nothing to gate.
+        if (!cancelled) setRxFlags([]);
+      });
+    return () => { cancelled = true; };
+  }, [items]);
+
+  useEffect(() => {
+    if (!rxRequired) return;
+    let cancelled = false;
+    api.get('/pharmacy/prescriptions')
+      .then((response) => {
+        if (!cancelled) setRxPrescriptions(response.data?.data ?? []);
+      })
+      .catch(() => { if (!cancelled) setRxPrescriptions([]); });
+    return () => { cancelled = true; };
+  }, [rxRequired]);
 
   async function applyCoupon() {
     if (!couponCode.trim()) return;
@@ -92,6 +143,12 @@ function Checkout() {
       toast.error('Insufficient wallet balance — top up or choose another method');
       return;
     }
+    const rxProblem = checkoutPrescriptionProblem(rxFlags, rxRef);
+    if (rxProblem) {
+      toast.error(rxProblem);
+      return;
+    }
+    if (rxRef) saveCheckoutPrescription(rxRef);
 
     setPlacing(true);
     try {
@@ -126,6 +183,9 @@ function Checkout() {
           notes: `Customer: ${shipping.fullName || 'n/a'}${coupon ? ' | coupon=' + coupon : ''}`,
           couponCode: coupon && idx === 0 ? coupon : undefined,
           idempotencyKey: groupOrderKey(key, group.vendorId),
+          // Only the opaque reference travels; the pharmacy reviews and
+          // dispenses against the encrypted record server-side.
+          prescriptionRef: rxRef ?? undefined,
         });
         results.push(res.data?.data?.order_number ?? `vendor-${group.vendorId}`);
       }
@@ -302,6 +362,45 @@ function Checkout() {
               <p className={`mt-1 text-xs ${discount > 0 ? 'text-emerald-600' : 'text-rose-500'}`}>{couponMsg}</p>
             )}
           </div>
+
+          {rxRequired && (
+            <div className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-3">
+              <p className="text-xs font-extrabold text-amber-900">Prescription required</p>
+              <p className="mt-1 text-[11px] leading-5 text-amber-900">
+                One or more items in this cart are prescription-only. Choose an approved prescription — a licensed pharmacist must
+                have reviewed it before payment. Checkout will refuse the order without one.
+              </p>
+              {rxOptionList.length === 0 ? (
+                <p className="mt-2 text-[11px] text-amber-900">
+                  You have no approved prescription yet.{' '}
+                  <Link href="/pharmacy/prescriptions" className="font-bold underline">Submit a prescription</Link>
+                </p>
+              ) : (
+                <label className="mt-2 block text-[11px] font-bold text-amber-900">
+                  Approved prescription
+                  <select
+                    className="mt-1 w-full rounded-lg border border-amber-300 bg-white px-2 py-2 text-xs text-slate-800"
+                    value={rxRef ?? ''}
+                    onChange={(event) => {
+                      const value = event.target.value || null;
+                      setRxRef(value);
+                      saveCheckoutPrescription(value);
+                    }}
+                  >
+                    <option value="">Select a prescription…</option>
+                    {rxOptionList.map((prescription) => (
+                      <option key={prescription.prescriptionRef} value={prescription.prescriptionRef}>
+                        {prescription.prescriptionRef} · {prescriptionStatusLabel(prescription.status)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <p className="mt-2 text-[10px] text-amber-800">
+                Prescription quantities and covered items are verified item by item. Partial approvals only cover the approved lines.
+              </p>
+            </div>
+          )}
 
           <Button className="w-full mt-5" size="lg" isLoading={placing} onClick={placeOrder}>
             {paymentMethod === 'WALLET' ? `Pay ${formatNaira(grandTotal)} from wallet` : `Place ${groups.length} order(s)`}

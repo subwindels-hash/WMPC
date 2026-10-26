@@ -24,6 +24,10 @@ const createOrderSchema = z.object({
   giftCardCode: z.string().optional(),
   idempotencyKey: z.string().min(8).max(128).optional(),
   affiliateCode: z.string().min(8).max(32).regex(/^[a-f0-9]+$/i).optional(),
+  // Pharmacy & Healthcare — opaque reference of the customer's own approved
+  // prescription. The server re-reads and re-validates it inside createOrder;
+  // prescription-only lines are rejected without it.
+  prescriptionRef: z.string().min(6).max(80).optional(),
 });
 
 const listOrdersQuerySchema = z.object({
@@ -56,6 +60,7 @@ export async function createOrder(req: Request, res: Response, next: NextFunctio
       giftCardCode: data.giftCardCode,
       idempotencyKey,
       affiliateCode: data.affiliateCode,
+      prescriptionRef: data.prescriptionRef ?? null,
     });
 
     // Session 6 Deep Batch 2 — coupon redemption moved INSIDE createOrder's

@@ -50,6 +50,9 @@ const LANGUAGES = [
 const FOOTER_COPY_KEYS = [
   // Menu sheet (bottom-bar hamburger) — shares this catalogue with the footer
   'Menu',
+  // Pharmacy & healthcare (menu rows; clinical flows stay on the web)
+  'Pharmacy & healthcare',
+  'Healthcare services',
   // Section headings
   'Back to top',
   'Get to Know Us',

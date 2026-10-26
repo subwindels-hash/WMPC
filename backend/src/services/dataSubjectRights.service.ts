@@ -108,6 +108,14 @@ const GROUPS: GroupSpec[] = [
       // subject could delete is not an audit log, so it is retained — but the
       // subject is entitled to see what was recorded about them, so it exports.
       'security_audit_events',
+      // Pharmacy & healthcare (2026-10-25). Both healthcare chains are
+      // accountability records: the access log proves who read a patient's
+      // health record and why, and the review-decision chain proves how a
+      // licence or listing was judged. A patient can read their own access log
+      // through the pharmacy API, so the export below includes it — while the
+      // rows themselves are retained, because an audit trail a subject can
+      // delete is not an audit trail.
+      'healthcare_access_logs', 'healthcare_review_decisions',
       'session_managements', 'temporary_elevations',
     ],
   },
@@ -117,7 +125,13 @@ const GROUPS: GroupSpec[] = [
     exportable: true,
     basis:
       'Proof of compliance. Erasing consent and request records would destroy the evidence that the platform honoured the very request being made.',
-    tables: ['consent_records', 'data_requests', 'legal_acceptances', 'privacy_requests'],
+    tables: [
+      'consent_records', 'data_requests', 'legal_acceptances', 'privacy_requests',
+      // Healthcare consent is the lawful basis for processing a prescription;
+      // the row is the evidence, so it is retained and exported with its
+      // version and withdrawal time (never the clinical payload).
+      'healthcare_consents',
+    ],
   },
   {
     // Credentials and session material.
@@ -160,7 +174,13 @@ const GROUPS: GroupSpec[] = [
     // Session 40: a provider's professional profile IS their public identity
     // (headline, skills, credentials, portfolio) and published listings/reviews
     // reference it, so erase -> anonymise for the same reason as users/vendors.
-    tables: ['developer_accounts', 'drivers', 'professional_service_profiles', 'suppliers', 'users', 'vendor_profiles'],
+    // Pharmacy & healthcare staff: a named, licensed professional attached to a
+    // provider. Anonymised for the same reason as professional profiles — the
+    // provider and its historical reviews must keep referential integrity.
+    tables: [
+      'developer_accounts', 'drivers', 'healthcare_provider_staff', 'professional_service_profiles',
+      'suppliers', 'users', 'vendor_profiles',
+    ],
   },
   {
     // Everything else: ordinary personal data with no retention duty.

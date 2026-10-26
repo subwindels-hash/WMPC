@@ -7,21 +7,23 @@
  * `__tests__/footerCopy.test.ts` fails when this file is stale.
  *
  * Translation coverage for the strings below:
- *   fr: 62/62
- *   es: 62/62
- *   pt: 62/62
- *   de: 62/62
- *   ar: 62/62
- *   zh: 62/62
- *   ha: 62/62
- *   yo: 62/62
- *   ig: 62/62
- *   pcm: 62/62
- *   sw: 62/62
+ *   fr: 64/64
+ *   es: 64/64
+ *   pt: 64/64
+ *   de: 64/64
+ *   ar: 64/64
+ *   zh: 64/64
+ *   ha: 64/64
+ *   yo: 64/64
+ *   ig: 64/64
+ *   pcm: 64/64
+ *   sw: 64/64
  */
 
 export const FOOTER_COPY_SOURCES = [
   "Menu",
+  "Pharmacy & healthcare",
+  "Healthcare services",
   "Back to top",
   "Get to Know Us",
   "Shop",
@@ -93,6 +95,8 @@ export const FOOTER_COPY: Record<
 > = {
   fr: {
     "Menu": "Menu",
+    "Pharmacy & healthcare": "Pharmacie et santé",
+    "Healthcare services": "Services de santé",
     "Back to top": "Retour en haut",
     "Get to Know Us": "Mieux nous connaître",
     "Shop": "Boutique",
@@ -157,6 +161,8 @@ export const FOOTER_COPY: Record<
   },
   es: {
     "Menu": "Menú",
+    "Pharmacy & healthcare": "Farmacia y salud",
+    "Healthcare services": "Servicios de salud",
     "Back to top": "Volver arriba",
     "Get to Know Us": "Conócenos",
     "Shop": "Tienda",
@@ -221,6 +227,8 @@ export const FOOTER_COPY: Record<
   },
   pt: {
     "Menu": "Menu",
+    "Pharmacy & healthcare": "Farmácia e saúde",
+    "Healthcare services": "Serviços de saúde",
     "Back to top": "Voltar ao topo",
     "Get to Know Us": "Conheça-nos",
     "Shop": "Loja",
@@ -285,6 +293,8 @@ export const FOOTER_COPY: Record<
   },
   de: {
     "Menu": "Menü",
+    "Pharmacy & healthcare": "Apotheke & Gesundheit",
+    "Healthcare services": "Gesundheitsdienste",
     "Back to top": "Zurück zum Seitenanfang",
     "Get to Know Us": "Über uns",
     "Shop": "Shop",
@@ -349,6 +359,8 @@ export const FOOTER_COPY: Record<
   },
   ar: {
     "Menu": "القائمة",
+    "Pharmacy & healthcare": "الصيدلية والرعاية الصحية",
+    "Healthcare services": "خدمات الرعاية الصحية",
     "Back to top": "العودة إلى الأعلى",
     "Get to Know Us": "تعرّف علينا",
     "Shop": "المتجر",
@@ -413,6 +425,8 @@ export const FOOTER_COPY: Record<
   },
   zh: {
     "Menu": "菜单",
+    "Pharmacy & healthcare": "药房与医疗保健",
+    "Healthcare services": "医疗保健服务",
     "Back to top": "返回顶部",
     "Get to Know Us": "了解我们",
     "Shop": "商城",
@@ -477,6 +491,8 @@ export const FOOTER_COPY: Record<
   },
   ha: {
     "Menu": "Menu",
+    "Pharmacy & healthcare": "Kantin magani da lafiya",
+    "Healthcare services": "Ayyukan kiwon lafiya",
     "Back to top": "Koma sama",
     "Get to Know Us": "San mu sosai",
     "Shop": "Shago",
@@ -541,6 +557,8 @@ export const FOOTER_COPY: Record<
   },
   yo: {
     "Menu": "Àkójọ",
+    "Pharmacy & healthcare": "Ilé-elegbogi àti ìlera",
+    "Healthcare services": "Àwọn iṣẹ́ ìlera",
     "Back to top": "Padà sí òkè",
     "Get to Know Us": "Mọ̀ Nípa Wa",
     "Shop": "Ṣọ́ọ̀bù",
@@ -605,6 +623,8 @@ export const FOOTER_COPY: Record<
   },
   ig: {
     "Menu": "Ndepụta",
+    "Pharmacy & healthcare": "Ụlọ ọgwụ na ahụike",
+    "Healthcare services": "Ọrụ ahụike",
     "Back to top": "Laghachi n’elu",
     "Get to Know Us": "Mata banyere anyị",
     "Shop": "Ụlọ ahịa",
@@ -669,6 +689,8 @@ export const FOOTER_COPY: Record<
   },
   pcm: {
     "Menu": "Menu",
+    "Pharmacy & healthcare": "Pharmacy & helt",
+    "Healthcare services": "Helt services",
     "Back to top": "Go back top",
     "Get to Know Us": "Sabi Us Well",
     "Shop": "Shop",
@@ -733,6 +755,8 @@ export const FOOTER_COPY: Record<
   },
   sw: {
     "Menu": "Menyu",
+    "Pharmacy & healthcare": "Duka la dawa na afya",
+    "Healthcare services": "Huduma za afya",
     "Back to top": "Rudi juu",
     "Get to Know Us": "ifahamu Kampuni Yetu",
     "Shop": "Duka",

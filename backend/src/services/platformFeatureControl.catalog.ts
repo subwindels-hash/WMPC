@@ -55,6 +55,16 @@ export const FEATURE_KEYS = {
   COMMERCE_PRIVATE_SECURITY_HIRE: 'commerce.private_security_hire',
   COMMERCE_PRIVATE_SECURITY_VERIFICATION: 'commerce.private_security_hire.verification',
   COMMERCE_PRIVATE_SECURITY_BOOKING: 'commerce.private_security_hire.booking',
+  // Pharmacy & Healthcare (2026-10-25). The parent flag gates the vertical; the
+  // child flags gate capabilities that carry additional legal obligations.
+  // Country-level availability is a separate, data-driven decision
+  // (healthcare_region_policies) — a feature flag can never enable a country.
+  COMMERCE_PHARMACY: 'commerce.pharmacy_healthcare',
+  COMMERCE_PHARMACY_PRESCRIPTIONS: 'commerce.pharmacy_healthcare.prescriptions',
+  COMMERCE_PHARMACY_CONTROLLED_MEDICINES: 'commerce.pharmacy_healthcare.controlled_medicines',
+  COMMERCE_PHARMACY_PROVIDER_VERIFICATION: 'commerce.pharmacy_healthcare.provider_verification',
+  COMMERCE_PHARMACY_SERVICES: 'commerce.pharmacy_healthcare.healthcare_services',
+  COMMERCE_PHARMACY_TELEHEALTH: 'commerce.pharmacy_healthcare.telehealth',
   COMMUNICATION_HUB: 'communication_hub',
   COMMUNICATION_HUB_ANNOUNCEMENTS: 'communication_hub.announcements',
   COMMUNICATION_HUB_ANNOUNCEMENT_BAR: 'communication_hub.announcements.bar',
@@ -262,6 +272,17 @@ export const FEATURE_CATALOG: CatalogEntry[] = [
   // `financial: true` tier and its control-plane actions need no reason gate.
   { key: 'streaming.applause', name: 'Marketplace Applause (Live Clap-to-Engage)' },
   { key: 'streaming.applause.realtime', name: 'Real-time Applause Broadcast' },
+
+  // ---- Pharmacy & Healthcare (2026-10-25) ----
+  // Enabling these flags does NOT enable a country: pharmacy sales additionally
+  // require an ACTIVE healthcare_region_policies row reviewed by legal, and
+  // every prescription-only order passes the checkout gate.
+  { key: 'commerce.pharmacy_healthcare', name: 'Pharmacy & Healthcare', deps: ['products'], financial: true },
+  { key: 'commerce.pharmacy_healthcare.prescriptions', name: 'Prescription Handling & Pharmacist Review', deps: ['commerce.pharmacy_healthcare'], financial: true },
+  { key: 'commerce.pharmacy_healthcare.controlled_medicines', name: 'Controlled Medicines', deps: ['commerce.pharmacy_healthcare.prescriptions'], financial: true },
+  { key: 'commerce.pharmacy_healthcare.provider_verification', name: 'Healthcare Provider Verification', deps: ['commerce.pharmacy_healthcare'] },
+  { key: 'commerce.pharmacy_healthcare.healthcare_services', name: 'Healthcare Services & Appointments', deps: ['commerce.pharmacy_healthcare', 'bookings'] },
+  { key: 'commerce.pharmacy_healthcare.telehealth', name: 'Telehealth Consultations', deps: ['commerce.pharmacy_healthcare.healthcare_services'] },
 
   // ---- §8 AI platform ----
   { key: 'ai_platform', name: 'AI Platform', deps: ['products'] },

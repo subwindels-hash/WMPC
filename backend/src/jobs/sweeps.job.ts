@@ -231,4 +231,31 @@ export function startSweepSchedulers(): void {
         console.error('[sweep] gift-card trading reconciliation unavailable:', err.message);
       });
   }, 60 * 1000).unref();
+
+  // Pharmacy & Healthcare (2026-10-25) — regulatory expiry sweep, hourly.
+  // Expired licences downgrade the provider and suspend its listings; expired
+  // batches stop being sellable; retention-expired prescription payloads are
+  // destroyed. All three operations are guarded/idempotent, so a restart or a
+  // duplicate tick cannot double-apply anything.
+  let healthcareSweepRunning = false;
+  setInterval(() => {
+    if (healthcareSweepRunning) return;
+    healthcareSweepRunning = true;
+    import('../services/healthcare/healthcareProvider.service.js')
+      .then(async ({ sweepHealthcareLicences }) => {
+        const licences = await sweepHealthcareLicences();
+        const { sweepMedicineBatches } = await import('../services/healthcare/healthcareCatalogue.service.js');
+        const batches = await sweepMedicineBatches();
+        const { sweepPrescriptionRetention } = await import('../services/healthcare/prescription.service.js');
+        const retention = await sweepPrescriptionRetention();
+        if (licences.credentialsExpired || licences.providersSuspended || batches.listingsSuspended || retention.purged) {
+          console.log(
+            `[sweep] healthcare: licences-expired=${licences.credentialsExpired} providers-suspended=${licences.providersSuspended} `
+            + `batches-expired=${batches.batchesExpired} listings-suspended=${batches.listingsSuspended} prescriptions-purged=${retention.purged}`,
+          );
+        }
+      })
+      .catch((err: Error) => console.error('[sweep] healthcare compliance sweep failed:', err.message))
+      .finally(() => { healthcareSweepRunning = false; });
+  }, 60 * 60 * 1000).unref();
 }

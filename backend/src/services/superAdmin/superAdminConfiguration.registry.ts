@@ -478,6 +478,17 @@ export const API_INTEGRATIONS: ApiIntegrationDescriptor[] = [
     fields: [],
   },
   {
+    id: 'healthcare_verification',
+    label: 'Healthcare licence verification',
+    group: 'compliance',
+    purpose:
+      'Optional regulator/verification adapter for pharmacy licences and professional registrations. Without a key, verification is performed by human document review and no provider is ever marked regulator-verified automatically.',
+    credentials: [
+      { name: 'apiKey', label: 'Regulator verification API key', source: 'env', envVar: 'HEALTHCARE_VERIFICATION_API_KEY', required: false },
+    ],
+    fields: [],
+  },
+  {
     id: 'fx_rates',
     label: 'FX rate provider',
     group: 'commerce',

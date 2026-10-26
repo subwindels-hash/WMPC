@@ -97,7 +97,8 @@ export type InfoPageKey =
   | "contact"
   | "delivery"
   | "customer-care"
-  | "trust-reputation";
+  | "trust-reputation"
+  | "pharmacy";
 
 export type MainTabParamList = {
   WorkspaceTab: undefined;

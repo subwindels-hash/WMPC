@@ -724,4 +724,14 @@ WMPC Global B2B Marketplace	Ọjà Àpapọ̀ Àgbáyé WMPC B2B
 Recurring boxes & plans	Àpótí àti ètò ìforúkọsílẹ̀
 Member groups & hubs	Ẹgbẹ́ àti ibùdó ọmọ-ẹgbẹ́
 Membership pricing & benefits	Iye owó ìbáṣepọ̀ àti àwọn ànfàní
+Pharmacy & healthcare\tIlé-elegbogi àti ìlera
+Verified healthcare providers\tÀwọn olùpèsè ìlera tí a fọwọ́sí
+Healthcare services\tÀwọn iṣẹ́ ìlera
+My prescriptions\tÀwọn ìwé òògùn mi
+Healthcare provider verification\tÌjẹ́rìí àwọn olùpèsè ìlera
+Report a healthcare concern\tJábọ̀ ìṣòro ìlera
+Medicines & verified providers\tÀwọn òògùn àti olùpèsè tí a fọwọ́sí
+Licensed pharmacies & clinics\tÀwọn ilé-elegbogi àti ilé-ìwòsàn tó ní ìwé-àṣẹ
+Consultations & screenings\tÌjọ̀sọ̀rọ̀ àti àyẹ̀wò
+Submit & track prescriptions\tFi ìwé òògùn ránṣẹ́ kí o sì tọpinpin
 `;

@@ -725,4 +725,14 @@ WMPC Global B2B Marketplace	WMPC 全球 B2B 批发市场
 Recurring boxes & plans	周期订阅礼盒与计划
 Member groups & hubs	会员社群与圈子
 Membership pricing & benefits	会员价格与权益
+Pharmacy & healthcare\t药房与医疗保健
+Verified healthcare providers\t已认证的医疗服务提供者
+Healthcare services\t医疗保健服务
+My prescriptions\t我的处方
+Healthcare provider verification\t医疗服务提供者认证
+Report a healthcare concern\t报告医疗问题
+Medicines & verified providers\t药品与认证提供者
+Licensed pharmacies & clinics\t持牌药房与诊所
+Consultations & screenings\t咨询与筛查
+Submit & track prescriptions\t提交并跟踪处方
 `;

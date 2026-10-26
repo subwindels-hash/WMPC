@@ -476,6 +476,12 @@ interface CreateOrderInput {
     /** Agreed total from the accepted quote row. */
     unitPrice: number;
   } | null;
+  /**
+   * Pharmacy & Healthcare — opaque reference of the customer's APPROVED
+   * prescription. The order service re-reads and re-evaluates it inside the
+   * checkout transaction; the client cannot assert approval by sending this.
+   */
+  prescriptionRef?: string | null;
 }
 
 export async function createOrder(input: CreateOrderInput) {
@@ -627,6 +633,40 @@ export async function createOrder(input: CreateOrderInput) {
     }
   }
 
+  // WMPC Pharmacy & Healthcare: prescription-only medicines must never be
+  // purchasable through the ordinary checkout. This gate runs inside the SAME
+  // transaction that prices and charges the order, so a direct POST /orders
+  // cannot skip it. It also enforces country capability, provider
+  // verification, listing approval and batch/expiry validity.
+  const healthcareProducts = await prisma.healthcareMedicine.findMany({
+    where: { product_id: { in: productIds } },
+    select: { product_id: true },
+  });
+  let healthcareCheckout: Awaited<ReturnType<typeof import('./healthcare/healthcareCheckout.service.js').assertHealthcareCheckoutAllowed>> | null = null;
+  if (healthcareProducts.length > 0) {
+    const { assertFeatureEnabled } = await import('./platformFeatureControl.service.js');
+    const { FEATURE_KEYS } = await import('./platformFeatureControl.catalog.js');
+    await assertFeatureEnabled(FEATURE_KEYS.COMMERCE_PHARMACY);
+    const { assertHealthcareCheckoutAllowed } = await import('./healthcare/healthcareCheckout.service.js');
+    const destination = input.shippingAddress
+      ? (input.shippingAddress as { country?: string }).country
+      : null;
+    healthcareCheckout = await assertHealthcareCheckoutAllowed(prisma, {
+      customerId: input.customerId,
+      vendorId: input.vendorId,
+      items: input.items.map((item) => ({
+        productId: item.productId,
+        quantity: item.quantity,
+        productName: item.productName,
+      })),
+      prescriptionRef: input.prescriptionRef ?? null,
+      destinationCountry: destination,
+    });
+    if (healthcareCheckout.required && healthcareCheckout.lines.some((line) => line.prescriptionRequired)) {
+      await assertFeatureEnabled(FEATURE_KEYS.COMMERCE_PHARMACY_PRESCRIPTIONS);
+    }
+  }
+
   let shippingFee = 0;
   let taxAmount = 0;
   let taxMeta: { taxRate?: number; taxType?: string; jurisdiction?: string; inclusive?: boolean; exemptionRate?: number } = {};
@@ -768,6 +808,19 @@ export async function createOrder(input: CreateOrderInput) {
           throw createError(404, 'COUPON_NOT_FOUND', 'Coupon not found');
         }
         await claimCouponUsage(tx as never, couponRow.id, input.customerId, created.id, discount);
+      }
+
+      // Pharmacy & Healthcare: persist the fulfilment record in the same
+      // transaction as the order. The prescription link is the proof that the
+      // gate above ran and passed.
+      if (healthcareCheckout?.required && healthcareCheckout.providerId) {
+        const { recordPharmacyOrder: recordPharmacy } = await import('./healthcare/healthcareCheckout.service.js');
+        await recordPharmacy(tx as never, {
+          orderId: created.id,
+          providerId: healthcareCheckout.providerId,
+          prescriptionId: healthcareCheckout.prescriptionId,
+          requiresPharmacistReview: healthcareCheckout.lines.some((line) => line.prescriptionRequired),
+        });
       }
 
       // Flash-stock claims (Session 6): conditional raw-SQL guard — a lost

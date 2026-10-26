@@ -112,6 +112,16 @@ export function openPath(
   const chatMatch = clean.match(/^\/messages\/(\d+)$/);
   if (chatMatch)
     return nav.navigate("Chat", { conversationId: Number(chatMatch[1]) });
+  // Pharmacy & healthcare. The mobile app has no clinical screens, and it must
+  // never fake a storefront for regulated goods: the pharmacy hub, medicine
+  // pages and prescription intake all land on the informational screen, which
+  // links out to the web experience where the prescription gate runs.
+  if (
+    clean === "/pharmacy" ||
+    clean.startsWith("/pharmacy/")
+  ) {
+    return nav.navigate("Info", { page: "pharmacy" });
+  }
   if (clean === "/animal-livestock")
     return nav.navigate("ProductList", {
       productType: "ANIMAL",
@@ -187,6 +197,9 @@ export function infoPageFor(path: string): InfoPageKey | null {
       return "customer-care";
     case "/trust-reputation":
       return "trust-reputation";
+    case "/pharmacy":
+    case "/pharmacy/services":
+      return "pharmacy";
     default:
       return null;
   }

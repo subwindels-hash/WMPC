@@ -112,6 +112,16 @@ export const envSchema = z.object({
   // Local disk in development; private S3/R2 object storage in staging/prod.
   STORAGE_PROVIDER: z.enum(['local', 's3']).default('local'),
   FILE_STORAGE_DIR: z.string().default('./uploads'),
+  // Pharmacy & healthcare documents (prescriptions, licences) are encrypted at
+  // rest and MUST live outside FILE_STORAGE_DIR, which is served publicly at
+  // /uploads. This directory is never statically mounted; files are only read
+  // through an authorised, audited healthcare endpoint.
+  HEALTHCARE_DOCUMENT_DIR: z.string().default('./healthcare-private'),
+  // Optional regulator-verification adapter. Empty means document review only;
+  // no provider is ever marked REGULATOR_VERIFIED on an unimplemented check.
+  HEALTHCARE_VERIFICATION_PROVIDER: z.string().optional(),
+  HEALTHCARE_VERIFICATION_API_URL: z.string().url().optional(),
+  HEALTHCARE_VERIFICATION_API_KEY: z.string().min(8).optional(),
   AWS_REGION: z.string().default('eu-west-1'),
   S3_BUCKET: z.string().default(''),
   S3_PREFIX: z.string().default('uploads'),

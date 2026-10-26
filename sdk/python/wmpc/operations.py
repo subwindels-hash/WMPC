@@ -6013,6 +6013,250 @@ class WmpcOperations:
         """POST /api/v1/payments/webhook/{gateway} · operationId: payment_webhook · public endpoint (no bearer token required)"""
         return self._client.request("POST", "/api/v1/payments/webhook/{gateway}", path_params={"gateway": gateway}, body=body)
 
+    def pharmacy_getHealthcareOverview(self) -> object:
+        """GET /api/v1/pharmacy · operationId: pharmacy_getHealthcareOverview · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/pharmacy")
+
+    def pharmacy_adminAccessLogs(self) -> object:
+        """GET /api/v1/pharmacy/admin/audit/access · operationId: pharmacy_adminAccessLogs · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/pharmacy/admin/audit/access")
+
+    def pharmacy_adminReviewDecisions(self) -> object:
+        """GET /api/v1/pharmacy/admin/audit/decisions · operationId: pharmacy_adminReviewDecisions · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/pharmacy/admin/audit/decisions")
+
+    def pharmacy_adminVerifyAuditChain(self) -> object:
+        """GET /api/v1/pharmacy/admin/audit/verify · operationId: pharmacy_adminVerifyAuditChain · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/pharmacy/admin/audit/verify")
+
+    def pharmacy_adminReviewCredential(self, credentialId: str, body: object) -> object:
+        """POST /api/v1/pharmacy/admin/credentials/{credentialId}/review · operationId: pharmacy_adminReviewCredential · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/pharmacy/admin/credentials/{credentialId}/review", path_params={"credentialId": credentialId}, body=body)
+
+    def pharmacy_adminExpiringCredentials(self) -> object:
+        """GET /api/v1/pharmacy/admin/expiring-credentials · operationId: pharmacy_adminExpiringCredentials · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/pharmacy/admin/expiring-credentials")
+
+    def pharmacy_adminListIncidents(self) -> object:
+        """GET /api/v1/pharmacy/admin/incidents · operationId: pharmacy_adminListIncidents · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/pharmacy/admin/incidents")
+
+    def pharmacy_adminGetIncident(self, ref: str) -> object:
+        """GET /api/v1/pharmacy/admin/incidents/{ref} · operationId: pharmacy_adminGetIncident · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/pharmacy/admin/incidents/{ref}", path_params={"ref": ref})
+
+    def pharmacy_adminActOnIncident(self, ref: str, body: object) -> object:
+        """POST /api/v1/pharmacy/admin/incidents/{ref}/action · operationId: pharmacy_adminActOnIncident · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/pharmacy/admin/incidents/{ref}/action", path_params={"ref": ref}, body=body)
+
+    def pharmacy_adminIncidentStats(self) -> object:
+        """GET /api/v1/pharmacy/admin/incidents/stats · operationId: pharmacy_adminIncidentStats · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/pharmacy/admin/incidents/stats")
+
+    def pharmacy_adminListMedicines(self) -> object:
+        """GET /api/v1/pharmacy/admin/medicines · operationId: pharmacy_adminListMedicines · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/pharmacy/admin/medicines")
+
+    def pharmacy_adminReviewMedicine(self, medicineId: str, body: object) -> object:
+        """POST /api/v1/pharmacy/admin/medicines/{medicineId}/review · operationId: pharmacy_adminReviewMedicine · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/pharmacy/admin/medicines/{medicineId}/review", path_params={"medicineId": medicineId}, body=body)
+
+    def pharmacy_adminListProviders(self) -> object:
+        """GET /api/v1/pharmacy/admin/providers · operationId: pharmacy_adminListProviders · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/pharmacy/admin/providers")
+
+    def pharmacy_adminReviewProvider(self, providerId: str, body: object) -> object:
+        """POST /api/v1/pharmacy/admin/providers/{providerId}/review · operationId: pharmacy_adminReviewProvider · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/pharmacy/admin/providers/{providerId}/review", path_params={"providerId": providerId}, body=body)
+
+    def pharmacy_adminListRegions(self) -> object:
+        """GET /api/v1/pharmacy/admin/regions · operationId: pharmacy_adminListRegions · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/pharmacy/admin/regions")
+
+    def pharmacy_adminUpsertRegion(self, body: object) -> object:
+        """PUT /api/v1/pharmacy/admin/regions · operationId: pharmacy_adminUpsertRegion · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PUT", "/api/v1/pharmacy/admin/regions", body=body)
+
+    def pharmacy_adminSuspendRegion(self, countryCode: str, body: object) -> object:
+        """POST /api/v1/pharmacy/admin/regions/{countryCode}/suspend · operationId: pharmacy_adminSuspendRegion · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/pharmacy/admin/regions/{countryCode}/suspend", path_params={"countryCode": countryCode}, body=body)
+
+    def pharmacy_adminListServices(self) -> object:
+        """GET /api/v1/pharmacy/admin/services · operationId: pharmacy_adminListServices · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/pharmacy/admin/services")
+
+    def pharmacy_adminReviewService(self, serviceUid: str, body: object) -> object:
+        """POST /api/v1/pharmacy/admin/services/{serviceUid}/review · operationId: pharmacy_adminReviewService · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/pharmacy/admin/services/{serviceUid}/review", path_params={"serviceUid": serviceUid}, body=body)
+
+    def pharmacy_adminHealthcareStats(self) -> object:
+        """GET /api/v1/pharmacy/admin/stats · operationId: pharmacy_adminHealthcareStats · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/pharmacy/admin/stats")
+
+    def pharmacy_adminRunHealthcareSweep(self, body: object) -> object:
+        """POST /api/v1/pharmacy/admin/sweep · operationId: pharmacy_adminRunHealthcareSweep · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/pharmacy/admin/sweep", body=body)
+
+    def pharmacy_getHealthcareAvailability(self) -> object:
+        """GET /api/v1/pharmacy/availability · operationId: pharmacy_getHealthcareAvailability · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/pharmacy/availability")
+
+    def pharmacy_getMyHealthcareConsents(self) -> object:
+        """GET /api/v1/pharmacy/consents · operationId: pharmacy_getMyHealthcareConsents · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/pharmacy/consents")
+
+    def pharmacy_setMyHealthcareConsent(self, body: object) -> object:
+        """POST /api/v1/pharmacy/consents · operationId: pharmacy_setMyHealthcareConsent · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/pharmacy/consents", body=body)
+
+    def pharmacy_uploadHealthcareDocument(self, body: object) -> object:
+        """POST /api/v1/pharmacy/documents · operationId: pharmacy_uploadHealthcareDocument · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/pharmacy/documents", body=body)
+
+    def pharmacy_reportIncident(self, body: object) -> object:
+        """POST /api/v1/pharmacy/incidents · operationId: pharmacy_reportIncident · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/pharmacy/incidents", body=body)
+
+    def pharmacy_listMyIncidents(self) -> object:
+        """GET /api/v1/pharmacy/incidents/mine · operationId: pharmacy_listMyIncidents · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/pharmacy/incidents/mine")
+
+    def pharmacy_listHealthcareMedicines(self) -> object:
+        """GET /api/v1/pharmacy/medicines · operationId: pharmacy_listHealthcareMedicines · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/pharmacy/medicines")
+
+    def pharmacy_getHealthcareMedicine(self, productId: str) -> object:
+        """GET /api/v1/pharmacy/medicines/{productId} · operationId: pharmacy_getHealthcareMedicine · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/pharmacy/medicines/{productId}", path_params={"productId": productId})
+
+    def pharmacy_listMyPharmacyOrders(self) -> object:
+        """GET /api/v1/pharmacy/orders · operationId: pharmacy_listMyPharmacyOrders · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/pharmacy/orders")
+
+    def pharmacy_cancelPharmacyOrder(self, orderId: str, body: object) -> object:
+        """POST /api/v1/pharmacy/orders/{orderId}/cancel · operationId: pharmacy_cancelPharmacyOrder · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/pharmacy/orders/{orderId}/cancel", path_params={"orderId": orderId}, body=body)
+
+    def pharmacy_getPharmacyOrderManifest(self, orderId: str) -> object:
+        """GET /api/v1/pharmacy/orders/{orderId}/manifest · operationId: pharmacy_getPharmacyOrderManifest · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/pharmacy/orders/{orderId}/manifest", path_params={"orderId": orderId})
+
+    def pharmacy_reviewPharmacyOrder(self, orderId: str, body: object) -> object:
+        """POST /api/v1/pharmacy/orders/{orderId}/review · operationId: pharmacy_reviewPharmacyOrder · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/pharmacy/orders/{orderId}/review", path_params={"orderId": orderId}, body=body)
+
+    def pharmacy_listProviderPharmacyOrders(self) -> object:
+        """GET /api/v1/pharmacy/orders/queue · operationId: pharmacy_listProviderPharmacyOrders · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/pharmacy/orders/queue")
+
+    def pharmacy_getMyPrescriptionFlags(self) -> object:
+        """GET /api/v1/pharmacy/pharmacy-product-flags · operationId: pharmacy_getMyPrescriptionFlags · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/pharmacy/pharmacy-product-flags")
+
+    def pharmacy_getPrescriptionRequirements(self) -> object:
+        """GET /api/v1/pharmacy/prescription-requirements · operationId: pharmacy_getPrescriptionRequirements · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/pharmacy/prescription-requirements")
+
+    def pharmacy_listMyPrescriptions(self) -> object:
+        """GET /api/v1/pharmacy/prescriptions · operationId: pharmacy_listMyPrescriptions · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/pharmacy/prescriptions")
+
+    def pharmacy_submitPrescription(self, body: object) -> object:
+        """POST /api/v1/pharmacy/prescriptions · operationId: pharmacy_submitPrescription · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/pharmacy/prescriptions", body=body)
+
+    def pharmacy_getMyPrescription(self, ref: str) -> object:
+        """GET /api/v1/pharmacy/prescriptions/{ref} · operationId: pharmacy_getMyPrescription · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/pharmacy/prescriptions/{ref}", path_params={"ref": ref})
+
+    def pharmacy_deleteMyPrescription(self, ref: str) -> object:
+        """DELETE /api/v1/pharmacy/prescriptions/{ref} · operationId: pharmacy_deleteMyPrescription · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("DELETE", "/api/v1/pharmacy/prescriptions/{ref}", path_params={"ref": ref})
+
+    def pharmacy_getMyPrescriptionAccess(self, ref: str) -> object:
+        """GET /api/v1/pharmacy/prescriptions/{ref}/access-log · operationId: pharmacy_getMyPrescriptionAccess · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/pharmacy/prescriptions/{ref}/access-log", path_params={"ref": ref})
+
+    def pharmacy_cancelMyPrescription(self, ref: str, body: object) -> object:
+        """POST /api/v1/pharmacy/prescriptions/{ref}/cancel · operationId: pharmacy_cancelMyPrescription · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/pharmacy/prescriptions/{ref}/cancel", path_params={"ref": ref}, body=body)
+
+    def pharmacy_reviewPrescription(self, ref: str, body: object) -> object:
+        """POST /api/v1/pharmacy/prescriptions/{ref}/review · operationId: pharmacy_reviewPrescription · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/pharmacy/prescriptions/{ref}/review", path_params={"ref": ref}, body=body)
+
+    def pharmacy_listPharmacyPrescriptionQueue(self) -> object:
+        """GET /api/v1/pharmacy/prescriptions/queue · operationId: pharmacy_listPharmacyPrescriptionQueue · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/pharmacy/prescriptions/queue")
+
+    def pharmacy_applyAsHealthcareProvider(self, body: object) -> object:
+        """POST /api/v1/pharmacy/provider/apply · operationId: pharmacy_applyAsHealthcareProvider · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/pharmacy/provider/apply", body=body)
+
+    def pharmacy_addHealthcareCredential(self, body: object) -> object:
+        """POST /api/v1/pharmacy/provider/credentials · operationId: pharmacy_addHealthcareCredential · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/pharmacy/provider/credentials", body=body)
+
+    def pharmacy_getMyHealthcareProvider(self) -> object:
+        """GET /api/v1/pharmacy/provider/me · operationId: pharmacy_getMyHealthcareProvider · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/pharmacy/provider/me")
+
+    def pharmacy_listMyMedicines(self) -> object:
+        """GET /api/v1/pharmacy/provider/medicines · operationId: pharmacy_listMyMedicines · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/pharmacy/provider/medicines")
+
+    def pharmacy_upsertMyMedicine(self, body: object) -> object:
+        """POST /api/v1/pharmacy/provider/medicines · operationId: pharmacy_upsertMyMedicine · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/pharmacy/provider/medicines", body=body)
+
+    def pharmacy_listMedicineBatches(self, productId: str) -> object:
+        """GET /api/v1/pharmacy/provider/medicines/{productId}/batches · operationId: pharmacy_listMedicineBatches · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/pharmacy/provider/medicines/{productId}/batches", path_params={"productId": productId})
+
+    def pharmacy_addMedicineBatch(self, productId: str, body: object) -> object:
+        """POST /api/v1/pharmacy/provider/medicines/{productId}/batches · operationId: pharmacy_addMedicineBatch · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/pharmacy/provider/medicines/{productId}/batches", path_params={"productId": productId}, body=body)
+
+    def pharmacy_submitMyMedicine(self, productId: str, body: object) -> object:
+        """POST /api/v1/pharmacy/provider/medicines/{productId}/submit · operationId: pharmacy_submitMyMedicine · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/pharmacy/provider/medicines/{productId}/submit", path_params={"productId": productId}, body=body)
+
+    def pharmacy_listMyHealthcareServices(self) -> object:
+        """GET /api/v1/pharmacy/provider/services · operationId: pharmacy_listMyHealthcareServices · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/pharmacy/provider/services")
+
+    def pharmacy_upsertMyHealthcareService(self, body: object) -> object:
+        """POST /api/v1/pharmacy/provider/services · operationId: pharmacy_upsertMyHealthcareService · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/pharmacy/provider/services", body=body)
+
+    def pharmacy_listHealthcareStaff(self) -> object:
+        """GET /api/v1/pharmacy/provider/staff · operationId: pharmacy_listHealthcareStaff · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/pharmacy/provider/staff")
+
+    def pharmacy_addHealthcareStaff(self, body: object) -> object:
+        """POST /api/v1/pharmacy/provider/staff · operationId: pharmacy_addHealthcareStaff · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/pharmacy/provider/staff", body=body)
+
+    def pharmacy_submitHealthcareVerification(self, body: object) -> object:
+        """POST /api/v1/pharmacy/provider/submit-verification · operationId: pharmacy_submitHealthcareVerification · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/pharmacy/provider/submit-verification", body=body)
+
+    def pharmacy_listHealthcareProviders(self) -> object:
+        """GET /api/v1/pharmacy/providers · operationId: pharmacy_listHealthcareProviders · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/pharmacy/providers")
+
+    def pharmacy_getHealthcareProvider(self, slug: str) -> object:
+        """GET /api/v1/pharmacy/providers/{slug} · operationId: pharmacy_getHealthcareProvider · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/pharmacy/providers/{slug}", path_params={"slug": slug})
+
+    def pharmacy_listHealthcareServices(self) -> object:
+        """GET /api/v1/pharmacy/services · operationId: pharmacy_listHealthcareServices · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/pharmacy/services")
+
+    def pharmacy_bookHealthcareService(self, serviceUid: str, body: object) -> object:
+        """POST /api/v1/pharmacy/services/{serviceUid}/book · operationId: pharmacy_bookHealthcareService · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/pharmacy/services/{serviceUid}/book", path_params={"serviceUid": serviceUid}, body=body)
+
     def policyManagement_addApproval(self, body: object) -> object:
         """POST /api/v1/policies/approvals · operationId: policyManagement_addApproval · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/policies/approvals", body=body)
@@ -6048,6 +6292,162 @@ class WmpcOperations:
     def policyManagement_createVersion(self, body: object) -> object:
         """POST /api/v1/policies/versions · operationId: policyManagement_createVersion · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/policies/versions", body=body)
+
+    def privateSecurity_adminAnalytics(self) -> object:
+        """GET /api/v1/private-security/admin/analytics · operationId: privateSecurity_adminAnalytics · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/private-security/admin/analytics")
+
+    def privateSecurity_adminAssignments(self) -> object:
+        """GET /api/v1/private-security/admin/assignments · operationId: privateSecurity_adminAssignments · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/private-security/admin/assignments")
+
+    def privateSecurity_adminReviewDocument(self, documentId: str, body: object) -> object:
+        """POST /api/v1/private-security/admin/documents/{documentId}/review · operationId: privateSecurity_adminReviewDocument · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/private-security/admin/documents/{documentId}/review", path_params={"documentId": documentId}, body=body)
+
+    def privateSecurity_adminExpireSweep(self, body: object) -> object:
+        """POST /api/v1/private-security/admin/expire-sweep · operationId: privateSecurity_adminExpireSweep · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/private-security/admin/expire-sweep", body=body)
+
+    def privateSecurity_adminPolicies(self) -> object:
+        """GET /api/v1/private-security/admin/policies · operationId: privateSecurity_adminPolicies · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/private-security/admin/policies")
+
+    def privateSecurity_adminUpsertPolicy(self, body: object) -> object:
+        """PUT /api/v1/private-security/admin/policies · operationId: privateSecurity_adminUpsertPolicy · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PUT", "/api/v1/private-security/admin/policies", body=body)
+
+    def privateSecurity_adminReports(self) -> object:
+        """GET /api/v1/private-security/admin/reports · operationId: privateSecurity_adminReports · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/private-security/admin/reports")
+
+    def privateSecurity_adminResolveReport(self, reportId: str, body: object) -> object:
+        """POST /api/v1/private-security/admin/reports/{reportId}/resolve · operationId: privateSecurity_adminResolveReport · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/private-security/admin/reports/{reportId}/resolve", path_params={"reportId": reportId}, body=body)
+
+    def privateSecurity_adminRequests(self) -> object:
+        """GET /api/v1/private-security/admin/requests · operationId: privateSecurity_adminRequests · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/private-security/admin/requests")
+
+    def privateSecurity_adminVerifications(self) -> object:
+        """GET /api/v1/private-security/admin/verifications · operationId: privateSecurity_adminVerifications · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/private-security/admin/verifications")
+
+    def privateSecurity_adminVerification(self, vendorId: str) -> object:
+        """GET /api/v1/private-security/admin/verifications/{vendorId} · operationId: privateSecurity_adminVerification · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/private-security/admin/verifications/{vendorId}", path_params={"vendorId": vendorId})
+
+    def privateSecurity_adminReviewVerification(self, vendorId: str, body: object) -> object:
+        """POST /api/v1/private-security/admin/verifications/{vendorId}/review · operationId: privateSecurity_adminReviewVerification · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/private-security/admin/verifications/{vendorId}/review", path_params={"vendorId": vendorId}, body=body)
+
+    def privateSecurity_cancelAssignment(self, assignmentId: str, body: object) -> object:
+        """POST /api/v1/private-security/assignments/{assignmentId}/cancel · operationId: privateSecurity_cancelAssignment · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/private-security/assignments/{assignmentId}/cancel", path_params={"assignmentId": assignmentId}, body=body)
+
+    def privateSecurity_claimCompletion(self, assignmentId: str, body: object) -> object:
+        """POST /api/v1/private-security/assignments/{assignmentId}/claim-completion · operationId: privateSecurity_claimCompletion · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/private-security/assignments/{assignmentId}/claim-completion", path_params={"assignmentId": assignmentId}, body=body)
+
+    def privateSecurity_confirmCompletion(self, assignmentId: str, body: object) -> object:
+        """POST /api/v1/private-security/assignments/{assignmentId}/confirm-completion · operationId: privateSecurity_confirmCompletion · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/private-security/assignments/{assignmentId}/confirm-completion", path_params={"assignmentId": assignmentId}, body=body)
+
+    def privateSecurity_disputeAssignment(self, assignmentId: str, body: object) -> object:
+        """POST /api/v1/private-security/assignments/{assignmentId}/dispute · operationId: privateSecurity_disputeAssignment · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/private-security/assignments/{assignmentId}/dispute", path_params={"assignmentId": assignmentId}, body=body)
+
+    def privateSecurity_rejectClaim(self, assignmentId: str, body: object) -> object:
+        """POST /api/v1/private-security/assignments/{assignmentId}/reject-claim · operationId: privateSecurity_rejectClaim · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/private-security/assignments/{assignmentId}/reject-claim", path_params={"assignmentId": assignmentId}, body=body)
+
+    def privateSecurity_startAssignment(self, assignmentId: str, body: object) -> object:
+        """POST /api/v1/private-security/assignments/{assignmentId}/start · operationId: privateSecurity_startAssignment · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/private-security/assignments/{assignmentId}/start", path_params={"assignmentId": assignmentId}, body=body)
+
+    def privateSecurity_myAssignments(self) -> object:
+        """GET /api/v1/private-security/assignments/mine · operationId: privateSecurity_myAssignments · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/private-security/assignments/mine")
+
+    def privateSecurity_catalog(self) -> object:
+        """GET /api/v1/private-security/catalog · operationId: privateSecurity_catalog · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/private-security/catalog")
+
+    def privateSecurity_listings(self) -> object:
+        """GET /api/v1/private-security/listings · operationId: privateSecurity_listings · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/private-security/listings")
+
+    def privateSecurity_upsertListingDetail(self, productId: str, body: object) -> object:
+        """PUT /api/v1/private-security/listings/{productId}/detail · operationId: privateSecurity_upsertListingDetail · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PUT", "/api/v1/private-security/listings/{productId}/detail", path_params={"productId": productId}, body=body)
+
+    def privateSecurity_providers(self) -> object:
+        """GET /api/v1/private-security/providers · operationId: privateSecurity_providers · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/private-security/providers")
+
+    def privateSecurity_provider(self, vendorId: str) -> object:
+        """GET /api/v1/private-security/providers/{vendorId} · operationId: privateSecurity_provider · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/private-security/providers/{vendorId}", path_params={"vendorId": vendorId})
+
+    def privateSecurity_acceptQuote(self, quoteId: str, body: object) -> object:
+        """POST /api/v1/private-security/quotes/{quoteId}/accept · operationId: privateSecurity_acceptQuote · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/private-security/quotes/{quoteId}/accept", path_params={"quoteId": quoteId}, body=body)
+
+    def privateSecurity_rejectQuote(self, quoteId: str, body: object) -> object:
+        """POST /api/v1/private-security/quotes/{quoteId}/reject · operationId: privateSecurity_rejectQuote · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/private-security/quotes/{quoteId}/reject", path_params={"quoteId": quoteId}, body=body)
+
+    def privateSecurity_withdrawQuote(self, quoteId: str, body: object) -> object:
+        """POST /api/v1/private-security/quotes/{quoteId}/withdraw · operationId: privateSecurity_withdrawQuote · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/private-security/quotes/{quoteId}/withdraw", path_params={"quoteId": quoteId}, body=body)
+
+    def privateSecurity_reportProvider(self, body: object) -> object:
+        """POST /api/v1/private-security/reports · operationId: privateSecurity_reportProvider · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/private-security/reports", body=body)
+
+    def privateSecurity_createRequest(self, body: object) -> object:
+        """POST /api/v1/private-security/requests · operationId: privateSecurity_createRequest · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/private-security/requests", body=body)
+
+    def privateSecurity_getRequest(self, requestId: str) -> object:
+        """GET /api/v1/private-security/requests/{requestId} · operationId: privateSecurity_getRequest · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/private-security/requests/{requestId}", path_params={"requestId": requestId})
+
+    def privateSecurity_cancelRequest(self, requestId: str, body: object) -> object:
+        """POST /api/v1/private-security/requests/{requestId}/cancel · operationId: privateSecurity_cancelRequest · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/private-security/requests/{requestId}/cancel", path_params={"requestId": requestId}, body=body)
+
+    def privateSecurity_submitQuote(self, requestId: str, body: object) -> object:
+        """POST /api/v1/private-security/requests/{requestId}/quotes · operationId: privateSecurity_submitQuote · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/private-security/requests/{requestId}/quotes", path_params={"requestId": requestId}, body=body)
+
+    def privateSecurity_myRequests(self) -> object:
+        """GET /api/v1/private-security/requests/mine · operationId: privateSecurity_myRequests · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/private-security/requests/mine")
+
+    def privateSecurity_openRequests(self) -> object:
+        """GET /api/v1/private-security/vendor/open-requests · operationId: privateSecurity_openRequests · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/private-security/vendor/open-requests")
+
+    def privateSecurity_myQuotes(self) -> object:
+        """GET /api/v1/private-security/vendor/quotes · operationId: privateSecurity_myQuotes · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/private-security/vendor/quotes")
+
+    def privateSecurity_apply(self, body: object) -> object:
+        """POST /api/v1/private-security/verification/apply · operationId: privateSecurity_apply · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/private-security/verification/apply", body=body)
+
+    def privateSecurity_addDocument(self, body: object) -> object:
+        """POST /api/v1/private-security/verification/documents · operationId: privateSecurity_addDocument · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/private-security/verification/documents", body=body)
+
+    def privateSecurity_removeDocument(self, documentId: str) -> object:
+        """DELETE /api/v1/private-security/verification/documents/{documentId} · operationId: privateSecurity_removeDocument · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("DELETE", "/api/v1/private-security/verification/documents/{documentId}", path_params={"documentId": documentId})
+
+    def privateSecurity_myVerification(self) -> object:
+        """GET /api/v1/private-security/verification/me · operationId: privateSecurity_myVerification · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/private-security/verification/me")
 
     def procurement_approvePurchase(self, body: object) -> object:
         """POST /api/v1/procurement/approvals · operationId: procurement_approvePurchase · requires bearer JWT (tenant scoping server-side via RLS)"""

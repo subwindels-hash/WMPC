@@ -361,7 +361,13 @@ describe('financial integrity invariants (toggle never corrupts)', () => {
 describe('feature registry census (keeps FEATURE_CONTROL_SYSTEM.md honest)', () => {
   it('pins the controllable-capability count', () => {
     // 169 + 10 auction-module capabilities (Session 37)
-    expect(FEATURE_CATALOG.length).toBe(179);
+    // + 6 pharmacy & healthcare capabilities (2026-10-25): the vertical,
+    //   prescriptions, controlled medicines, provider verification, healthcare
+    //   services and telehealth. Country availability is NOT a feature flag —
+    //   it is the separate healthcare_region_policies decision.
+    // + 3 private-security capabilities merged from the parallel vertical
+    //   (2026-10-26): hire, verification and booking.
+    expect(FEATURE_CATALOG.length).toBe(188);
   });
 
   it('pins the top-level module count', () => {
@@ -371,7 +377,8 @@ describe('feature registry census (keeps FEATURE_CONTROL_SYSTEM.md honest)', () 
 
   it('pins the financial-safeguard tier', () => {
     // 38 + 2 auction financial-tier nodes (auto_finalization, winner_fallback)
-    expect(FEATURE_CATALOG.filter((e) => e.financial).length).toBe(40);
+    // + 4 pharmacy & healthcare + 1 private security (hire) financial nodes.
+    expect(FEATURE_CATALOG.filter((e) => e.financial).length).toBe(44);
   });
 
   it('every key is unique (no shadowed capability)', () => {

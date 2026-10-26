@@ -21,12 +21,13 @@ inferred from source reading.
   against embedded PostgreSQL + Redis, **115 migrations + demo seed**.
 - Real logins for all seven seeded identities (`superadmin@`, `admin@`,
   `controladmin@`, `vendor@`, `customer@`, `delivery@`, `testcustomer@windels.test`,
-  password `Password123!`), tokens refreshed through `.scratch/relogin.mjs`.
+  password `Password123!`), tokens refreshed through a throwaway re-login script (verification tooling, not committed).
 - **Per-page endpoint extraction**: every literal `api.get(...)` in the 55 pages
   was called with the role that renders it — **113/113 returned 2xx**
-  (`.scratch/sweep-gets.mjs`). Paths built from component state were exercised
+  (verified with a throwaway per-page sweep script, not committed). Paths built
+  from component state were exercised
   inside the flow scripts instead.
-- **Mutation flows** (~30 scripts, `.scratch/flow-*.mjs`): create → read → update →
+- **Mutation flows** (~30 throwaway scripts, not committed): create → read → update →
   delete/status transitions, duplicate-submit, unknown id, wrong role, invalid
   payload, and refresh-equivalent re-reads for blog, announcements, plans,
   feature flags, settings, features, orders/ops, vendor, store builder, page
@@ -107,7 +108,8 @@ Each fix was verified live immediately after the change; the regression suites i
    500s on several admin reports. `src/utils/queryParams.ts` `numberParam` is now
    applied to the admin reporting controller, Telegram analytics, AI-SOC events,
    developer audit log and gift-card-trading redemptions; all return 200 with a
-   sane default (`.scratch/probe-nan.mjs`).
+   sane default. Verified with a throwaway probe script (not committed — it
+   drove the running API and asserted the status codes only).
 8. **Prisma errors leaked as 500s** — `mapPrismaError` maps unique/FK/not-found
    violations to 409/400/404 with stable codes.
 9. **AI workforce ignored the agent the caller asked for.**
