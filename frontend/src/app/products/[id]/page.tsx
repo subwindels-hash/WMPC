@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import ProductDetailPageClient from '@/components/products/ProductDetailPage.client';
 import JsonLd from '@/components/seo/JsonLd';
 import { SITE_URL, breadcrumbSchema, buildMetadata, productSchema } from '@/lib/seo';
+import { serverApiBase } from '@/lib/serverApi';
 
 /**
  * Product detail page — server component that emits per-product metadata
@@ -16,7 +17,9 @@ import { SITE_URL, breadcrumbSchema, buildMetadata, productSchema } from '@/lib/
  * build.
  */
 
-const apiBase = process.env.NEXT_PUBLIC_API_URL || '/api/v1';
+// Absolute server-side origin (lib/serverApi): the public '/api/v1' proxy
+// path is not resolvable by Node's fetch, which silently emptied SEO data.
+const apiBase = serverApiBase();
 const siteUrl = SITE_URL;
 
 async function fetchProduct(id: number) {
