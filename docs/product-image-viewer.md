@@ -163,6 +163,18 @@ customer can leave open is able to cover the image under inspection, and
 `tests/components/ProductImageLightbox.test.tsx` reads those components' stack
 values and fails if any of them reaches the viewer's layer.
 
+Two page-level rules keep the panel unobstructed. Product detail routes
+(`/products/<id>`, `/services/<id>`, `/auctions/<id>`, `/pharmacy/medicines/<id>`)
+do not render the marketing announcement bar at all — `showAnnouncementBar()`
+in `frontend/src/lib/navigation.ts` is the single gate, asserted through
+SiteChrome in `tests/components/ProductPageChromeVisibility.test.tsx` — so
+nothing sits above the gallery or the viewer there, while listing pages and
+every other route keep the bar exactly as before. And the mobile bottom
+navigation hides on fine-pointer devices at any width
+(`[@media(hover:hover)_and_(pointer:fine)]:hidden`, on top of its existing
+`lg:hidden`), so a desktop or laptop browser never shows the phone bar over a
+product page however narrow its window, while touch devices keep it below lg.
+
 Opening and closing ease over 190 ms (backdrop opacity, panel scale and
 opacity). Closing resolves only after the exit transition, except for customers
 with `prefers-reduced-motion: reduce`, for whom an animation they cannot

@@ -8,7 +8,7 @@ import AnnouncementBar from './AnnouncementBar';
 import MobileBottomNavigation from './MobileBottomNavigation';
 import AdminAnnouncementBar from '@/components/notifications/AnnouncementBar';
 import AnswersAccordion from '@/components/seo/AnswersAccordion';
-import { showMobileBottomNavigation, showSiteChrome } from '@/lib/navigation';
+import { showAnnouncementBar, showMobileBottomNavigation, showSiteChrome } from '@/lib/navigation';
 import { openMobileMenu } from '@/lib/mobileNavigationEvents';
 import { WMPC_ANSWERS } from '@/lib/siteAnswers';
 import B2BChrome from '@/components/b2b-home/B2BChrome.lazy';
@@ -66,11 +66,12 @@ export default function SiteChrome({ children }: { children: React.ReactNode }) 
 
   const publicChrome = showSiteChrome(pathname);
   const mobileNavigation = showMobileBottomNavigation(pathname);
+  const announcements = showAnnouncementBar(pathname);
   const chrome = active && publicChrome;
 
   return <MarketplaceContext.Provider value={{ active, chrome }}>
     <div ref={rootRef} className={active ? styles.marketplace : undefined} data-marketplace-theme={active ? 'B2B' : undefined}>
-      <AnnouncementBar />
+      {announcements && <AnnouncementBar />}
       {active && <AdminAnnouncementBar />}
       {publicChrome ? <>
         {active ? <B2BChrome onMenuOpen={openMobileMenu} categories={categories} /> : <GlobalMenu />}
@@ -80,7 +81,7 @@ export default function SiteChrome({ children }: { children: React.ReactNode }) 
       </> : mobileNavigation ? (
         // Chrome-free routes have no public footer, whose existing bottom
         // clearance otherwise keeps closing content above the fixed bar.
-        <div className="pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">{children}</div>
+        <div className="pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0 [@media(hover:hover)_and_(pointer:fine)]:pb-0">{children}</div>
       ) : children}
       {mobileNavigation && <MobileBottomNavigation />}
       {/* One shared drawer serves every shell alongside the global mobile bar. */}

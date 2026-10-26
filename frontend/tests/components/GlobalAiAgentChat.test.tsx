@@ -51,10 +51,12 @@ describe('WMPC AI Agent silver surface styling and WCAG accessibility', () => {
     expect(launchers).toHaveLength(1);
     const launcher = launchers[0];
 
-    // Web-app circular presentation from the tablet breakpoint up (md:), so the
-    // button is reachable on the ~900px windows the design review used. Below md
-    // the phone layout is untouched and the bottom navigation owns the assistant.
-    expect(launcher).toHaveClass('hidden', 'md:flex');
+    // The launcher is present wherever the phone bottom bar is not: hidden only
+    // on coarse-pointer (touch) viewports below lg, where the bottom navigation
+    // already carries an AI Assistant item. Every desktop and laptop window —
+    // including the ~900px ones the design review used — keeps the button.
+    expect(launcher).toHaveClass('flex');
+    expect(launcher.className).toContain('max-lg:[@media(pointer:coarse)]:hidden');
     for (const className of ['md:h-16', 'md:w-16', 'md:rounded-full', 'md:border-white', 'md:border-[3px]']) {
       expect(launcher).toHaveClass(className);
     }
