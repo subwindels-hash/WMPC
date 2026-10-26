@@ -16,7 +16,7 @@ import CartDrawer from '@/components/cart/CartDrawer';
 import type { HomeCategory } from '@/components/marketplace-home/types';
 import { MarketplaceContext } from '@/components/marketplace/MarketplaceContext';
 import MarketplaceFooter from '@/components/marketplace/MarketplaceFooter';
-import { initCurrencyRates, loadCurrency, loadLanguage } from '@/components/sourcing-home/preferences';
+import { initCurrencyRates } from '@/components/sourcing-home/preferences';
 import { syncPlatformDomPreferences } from '@/lib/platformTranslations';
 import { cachedGet, PUBLIC_CACHE_TTL_MS } from '@/lib/publicDataCache';
 import styles from '@/components/marketplace/marketplace.module.css';
@@ -54,24 +54,13 @@ export default function SiteChrome({ children }: { children: React.ReactNode }) 
       requestAnimationFrame(() => syncPlatformDomPreferences(rootRef.current));
     }
     window.addEventListener('wmpc:prefs-changed', onPrefsChanged);
-    let observer: MutationObserver | null = null;
-    if (typeof MutationObserver !== 'undefined' && rootRef.current) {
-      let syncing = false;
-      observer = new MutationObserver(() => {
-        if (syncing) return;
-        if (loadLanguage() === 'en' && loadCurrency() === 'NGN') return;
-        syncing = true;
-        try {
-          syncPlatformDomPreferences(rootRef.current);
-        } finally {
-          syncing = false;
-        }
-      });
-      observer.observe(rootRef.current, { childList: true, subtree: true, characterData: true });
-    }
+    // No MutationObserver here: Providers runs one scoped, coalesced
+    // observer over document.body, which covers this subtree. Running a
+    // second full-subtree observer in parallel doubled the translation
+    // walk on every mutation batch. The mount/preference full syncs above
+    // remain so chrome copy is correct immediately after a switch.
     return () => {
       window.removeEventListener('wmpc:prefs-changed', onPrefsChanged);
-      observer?.disconnect();
     };
   }, [pathname]);
 

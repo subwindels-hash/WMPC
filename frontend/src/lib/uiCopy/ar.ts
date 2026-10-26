@@ -734,4 +734,12 @@ Medicines & verified providers\tالأدوية ومقدمون موثّقون
 Licensed pharmacies & clinics\tصيدليات وعيادات مرخّصة
 Consultations & screenings\tالاستشارات والفحوصات
 Submit & track prescriptions\tإرسال الوصفات ومتابعتها
+WMPC Health\tصحة WMPC
+Consultations & appointments\tالاستشارات والمواعيد
+Wellness programmes\tبرامج العافية
+Health benefits & insurance\tالمزايا الصحية والتأمين
+Health education\tالتثقيف الصحي
+WMPC Health Assistant\tمساعد صحة WMPC
+How WMPC Health works\tكيف تعمل صحة WMPC
+WMPC Health FAQ\tالأسئلة الشائعة عن صحة WMPC
 `;

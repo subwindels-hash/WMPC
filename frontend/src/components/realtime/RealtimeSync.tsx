@@ -54,7 +54,7 @@ export default function RealtimeSync() {
 
   useEffect(() => {
     let disposed = false;
-    let polling: ReturnType<typeof setInterval> | undefined;
+    let polling: ReturnType<typeof setTimeout> | undefined;
     let cursor = '0';
     let queue = Promise.resolve();
     const seen = new Set<string>();
@@ -118,15 +118,38 @@ export default function RealtimeSync() {
     if (socket.connected) onConnect();
 
     if (isAuthenticated) {
-      polling = setInterval(() => { void reconcile(); }, 20_000);
+      // The socket is the primary channel, and every (re)connect already
+      // runs a full cursor reconcile — so constant 20s polling duplicated
+      // it (a request per signed-in tab every 20 seconds, radios woken on
+      // mobile, pure overhead at scale). Poll briskly only while the
+      // socket is DOWN (the only window where live events can be missed),
+      // keep a slow safety-net cadence while connected, and never poll
+      // from a hidden tab: visibilitychange reconciles on return.
+      const pollDelayMs = () => (socket.connected ? 120_000 : 20_000);
+      const schedulePoll = () => {
+        if (disposed) return;
+        polling = setTimeout(() => {
+          if (!disposed && document.visibilityState === 'visible') void reconcile();
+          schedulePoll();
+        }, pollDelayMs());
+      };
+      const reschedulePoll = () => {
+        if (polling) clearTimeout(polling);
+        schedulePoll();
+      };
+      schedulePoll();
+      socket.on('connect', reschedulePoll);
+      socket.on('disconnect', reschedulePoll);
       const onVisible = () => { if (document.visibilityState === 'visible') void reconcile(); };
       document.addEventListener('visibilitychange', onVisible);
       return () => {
         disposed = true;
-        if (polling) clearInterval(polling);
+        if (polling) clearTimeout(polling);
         document.removeEventListener('visibilitychange', onVisible);
         socket.off('realtime:event', onLiveEvent);
         socket.off('connect', onConnect);
+        socket.off('connect', reschedulePoll);
+        socket.off('disconnect', reschedulePoll);
       };
     }
 

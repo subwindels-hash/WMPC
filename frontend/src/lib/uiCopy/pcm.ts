@@ -735,4 +735,12 @@ Medicines & verified providers\tMedicine dem & verified providers
 Licensed pharmacies & clinics\tLicensed pharmacy & clinic dem
 Consultations & screenings\tConsultashon & screening
 Submit & track prescriptions\tSubmit & track prescrishon dem
+WMPC Health\tWMPC Health
+Consultations & appointments\tConsultations & appointments
+Wellness programmes\tWellness programmes wey go keep body kampe
+Health benefits & insurance\tHealth benefits & insurance
+Health education\tHealth education
+WMPC Health Assistant\tWMPC Health Assistant
+How WMPC Health works\tHow WMPC Health take dey work
+WMPC Health FAQ\tWMPC Health FAQ
 `;

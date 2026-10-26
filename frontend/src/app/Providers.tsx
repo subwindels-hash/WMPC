@@ -4,13 +4,13 @@ import { Provider } from 'react-redux';
 import { store } from '@/store';
 import { Toaster } from 'react-hot-toast';
 import { useEffect } from 'react';
-import GlobalAiAgentChat from '@/components/aiAgent/GlobalAiAgentChat';
+import GlobalAiAgentChat from '@/components/aiAgent/GlobalAiAgentChatLazy';
 import SiteChrome from '@/components/layout/SiteChrome';
 import AuthSession from '@/components/auth/AuthSession';
 import CartSession from '@/components/cart/CartSession';
-import { applyDetectedPreferences, initCurrencyRates, loadCurrency, loadLanguage } from '@/components/sourcing-home/preferences';
+import { applyDetectedPreferences, initCurrencyRates, loadLanguage } from '@/components/sourcing-home/preferences';
 import LocalePreferences from '@/components/i18n/LocalePreferences';
-import { syncPlatformDomPreferences } from '@/lib/platformTranslations';
+import { ensurePlatformTranslations, observePreferenceMutations, syncPlatformDomPreferences } from '@/lib/platformTranslations';
 import RealtimeSync from '@/components/realtime/RealtimeSync';
 import AppStartup from '@/components/layout/AppStartup';
 
@@ -51,22 +51,30 @@ export default function Providers({ children }: { children: React.ReactNode }) {
         syncing = false;
       }
     };
+    // Translation tables ship as per-language chunks. Fetch the active
+    // language's data (a no-op for English, the default) and re-sync once it
+    // registers so translated copy replaces the English originals.
+    const syncWithTranslations = () => {
+      void ensurePlatformTranslations(loadLanguage()).then(() => {
+        runSync();
+        requestAnimationFrame(runSync);
+      });
+    };
+    syncWithTranslations();
     const onPrefs = () => {
       runSync();
       requestAnimationFrame(runSync);
+      syncWithTranslations();
     };
     window.addEventListener('wmpc:prefs-changed', onPrefs);
-    let observer: MutationObserver | null = null;
-    if (typeof MutationObserver !== 'undefined' && document.body) {
-      observer = new MutationObserver(() => {
-        if (loadLanguage() === 'en' && loadCurrency() === 'NGN') return;
-        runSync();
-      });
-      observer.observe(document.body, { childList: true, subtree: true, characterData: true });
-    }
+    // Ongoing renders (navigation, live updates, typing) are kept in sync by
+    // a subtree-scoped, frame-coalesced observer instead of a full-body
+    // re-walk per mutation batch; full passes above remain for the actual
+    // preference switch itself.
+    const stopObserving = document.body ? observePreferenceMutations(document.body) : () => undefined;
     return () => {
       window.removeEventListener('wmpc:prefs-changed', onPrefs);
-      observer?.disconnect();
+      stopObserving();
     };
   }, []);
 

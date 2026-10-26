@@ -735,4 +735,12 @@ Medicines & verified providers\t药品与认证提供者
 Licensed pharmacies & clinics\t持牌药房与诊所
 Consultations & screenings\t咨询与筛查
 Submit & track prescriptions\t提交并跟踪处方
+WMPC Health\tWMPC 健康
+Consultations & appointments\t咨询与预约
+Wellness programmes\t健康养生计划
+Health benefits & insurance\t健康福利与保险
+Health education\t健康教育
+WMPC Health Assistant\tWMPC 健康助手
+How WMPC Health works\tWMPC 健康如何运作
+WMPC Health FAQ\tWMPC 健康常见问题
 `;

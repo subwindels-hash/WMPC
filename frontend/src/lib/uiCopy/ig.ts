@@ -734,4 +734,12 @@ Medicines & verified providers\tỌgwụ na ndị na-enye akwadoro
 Licensed pharmacies & clinics\tỤlọ ọgwụ na ụlọ ọgwụ nwere ikike
 Consultations & screenings\tNdụmọdụ na nyocha
 Submit & track prescriptions\tZiga na soro akwụkwọ ọgwụ
+WMPC Health\tAhụike WMPC
+Consultations & appointments\tNdụmọdụ na nhọpụta oge
+Wellness programmes\tMmemme ahụike zuru oke
+Health benefits & insurance\tUru ahụike na mkpuchi
+Health education\tMmụta ahụike
+WMPC Health Assistant\tOnye inyeaka Ahụike WMPC
+How WMPC Health works\tOtu Ahụike WMPC si arụ ọrụ
+WMPC Health FAQ\tAjụjụ a na-ajụkarị gbasara Ahụike WMPC
 `;
