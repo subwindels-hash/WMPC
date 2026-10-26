@@ -224,10 +224,6 @@ export default function BrowsingHistoryRecommendations() {
           ref={railRef}
           data-testid="browsing-history-recommendations-rail"
           role="region"
-          // The rail is a scroll container: making it focusable lets
-          // keyboard-only shoppers scroll it with the arrow keys.
-          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-          tabIndex={0}
           aria-label="Recommended products. Scroll horizontally for more."
           onScroll={updateScrollState}
           className="flex snap-x snap-mandatory gap-2 overflow-x-auto scroll-smooth pb-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"

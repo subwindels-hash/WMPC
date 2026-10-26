@@ -5,6 +5,7 @@ import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PromotionalCards } from '@/components/marketplace-home/PromotionsAndVendors';
+import { analyze } from '../a11y/harness';
 
 function store(authenticated: boolean) {
   return configureStore({ reducer: { auth: () => ({ isAuthenticated: authenticated, user: authenticated ? { id: 1 } : null }) } });
@@ -80,5 +81,26 @@ describe('PromotionalCards — circular artwork', () => {
   it('shows the wallet card to signed-in customers', () => {
     renderCards(true);
     expect(screen.getByRole('heading', { name: 'Customer Wallet' })).toBeVisible();
+  });
+
+  it('has no WCAG A/AA violations for guests or signed-in customers', async () => {
+    const guest = renderCards(false);
+    expect((await analyze(guest.container)).map((violation) => violation.id)).toEqual([]);
+    guest.unmount();
+
+    const member = renderCards(true);
+    expect((await analyze(member.container)).map((violation) => violation.id)).toEqual([]);
+  });
+
+  it('stays in normal document flow so it cannot cover the floating AI assistant or locale selector', () => {
+    const { container } = renderCards();
+    const positioned = [...container.querySelectorAll('[class]')]
+      .map((element) => element.getAttribute('class') ?? '')
+      .filter((classes) => /\b(fixed|sticky)\b/.test(classes));
+    expect(positioned).toEqual([]);
+    // The artwork circle remains the original 112px box in the card corner.
+    const circle = screen.getByAltText(/live-streaming studio/i).closest('div');
+    expect(circle?.className).toContain('-bottom-2');
+    expect(circle?.className).toContain('right-2');
   });
 });

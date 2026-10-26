@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Product } from '@/types/product.types';
+import { analyze } from '../a11y/harness';
 
 const mocks = vi.hoisted(() => ({
   post: vi.fn(),
@@ -204,6 +205,28 @@ describe('BrowsingHistoryRecommendations — resilience', () => {
   });
 });
 
+describe('BrowsingHistoryRecommendations — layout contract', () => {
+  it('stays in normal document flow so it never covers the floating widgets', async () => {
+    mocks.post.mockResolvedValue({ data: { data: [product(1), product(2)], meta: { source: 'popular' } } });
+    const { container } = render(<BrowsingHistoryRecommendations />);
+    await screen.findByTestId('rail-card-1');
+    const positioned = [...container.querySelectorAll('[class]')]
+      .map((element) => element.getAttribute('class') ?? '')
+      .filter((classes) => /\b(fixed|sticky)\b/.test(classes));
+    expect(positioned).toEqual([]);
+  });
+
+  it('keeps a stable card width across the responsive breakpoints', async () => {
+    mocks.post.mockResolvedValue({ data: { data: [product(1)], meta: { source: 'popular' } } });
+    render(<BrowsingHistoryRecommendations />);
+    const card = (await screen.findByTestId('rail-card-1')).parentElement as HTMLElement;
+    // Mobile first, then one at a time up to seven columns — unchanged geometry.
+    for (const width of ['w-[72%]', 'sm:w-[calc((100%-1rem)/3)]', 'md:w-[calc((100%-1.5rem)/4)]', 'lg:w-[calc((100%-2rem)/5)]', 'xl:w-[calc((100%-2.5rem)/6)]', '2xl:w-[calc((100%-3rem)/7)]']) {
+      expect(card.className).toContain(width);
+    }
+  });
+});
+
 describe('BrowsingHistoryRecommendations — carousel controls', () => {
   it('enables the arrows only when the rail can scroll and moves it in both directions', async () => {
     mocks.post.mockResolvedValue({ data: { data: [product(1), product(2), product(3)], meta: { source: 'popular' } } });
@@ -240,12 +263,15 @@ describe('BrowsingHistoryRecommendations — carousel controls', () => {
     await waitFor(() => expect((right as HTMLButtonElement).disabled).toBe(true));
   });
 
-  it('keeps the rail keyboard-focusable for horizontal scrolling', async () => {
+  it('exposes the rail as a labelled region and keeps the arrows as the keyboard path', async () => {
     mocks.post.mockResolvedValue({ data: { data: [product(1)], meta: { source: 'popular' } } });
     render(<BrowsingHistoryRecommendations />);
     const rail = await screen.findByTestId('browsing-history-recommendations-rail');
-    expect(rail.getAttribute('tabindex')).toBe('0');
     expect(rail.getAttribute('role')).toBe('region');
+    expect(rail.getAttribute('aria-label')).toMatch(/recommended products/i);
+    // Keyboard users scroll with the explicit controls, which are real buttons.
+    expect(screen.getByRole('button', { name: /recommendations left/i }).tagName).toBe('BUTTON');
+    expect(screen.getByRole('button', { name: /recommendations right/i }).tagName).toBe('BUTTON');
   });
 });
 
@@ -262,6 +288,20 @@ describe('BrowsingHistoryRecommendations — signed-in shoppers', () => {
 
     await waitFor(() => expect(mocks.delete).toHaveBeenCalledWith('/storefront/browsing-history'));
     expect(mocks.post).toHaveBeenCalledTimes(2);
+  });
+
+  it('has no WCAG A/AA violations in the populated rail', async () => {
+    mocks.post.mockResolvedValue({ data: { data: [product(1), product(2)], meta: { source: 'popular' } } });
+    const { container } = render(<BrowsingHistoryRecommendations />);
+    await screen.findByTestId('rail-card-1');
+    expect((await analyze(container)).map((violation) => violation.id)).toEqual([]);
+  });
+
+  it('has no WCAG A/AA violations in the empty state', async () => {
+    mocks.post.mockResolvedValue({ data: { data: [], meta: { source: 'popular' } } });
+    const { container } = render(<BrowsingHistoryRecommendations />);
+    await screen.findByTestId('browsing-history-recommendations-empty');
+    expect((await analyze(container)).map((violation) => violation.id)).toEqual([]);
   });
 
   it('labels account-based recommendations honestly and hides the device prompt', async () => {
