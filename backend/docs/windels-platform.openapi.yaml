@@ -650,6 +650,7 @@ paths:
       tags: [Accessibility Framework]
       description: Handled by accessibilityFramework.controller.createAudit
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -662,6 +663,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     get:
       operationId: accessibilityFramework_listAudits
@@ -669,6 +671,7 @@ paths:
       tags: [Accessibility Framework]
       description: Handled by accessibilityFramework.controller.listAudits
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -676,6 +679,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/account-security/me:
     get:
@@ -952,13 +956,15 @@ paths:
       tags: [Auction Admin]
       description: Handled by auctionAdmin.controller.adminListAuctions
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/admin/auctions/config:
     get:
@@ -968,13 +974,13 @@ paths:
       description: Handled by auctionAdmin.controller.adminGetConfig
       x-schema-derived: false
       x-required-roles: [SUPER_ADMIN]
-      security: []
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     patch:
@@ -984,7 +990,6 @@ paths:
       description: Handled by auctionAdmin.controller.adminUpdateConfig
       x-schema-derived: false
       x-required-roles: [SUPER_ADMIN]
-      security: []
       requestBody:
         required: true
         content:
@@ -996,6 +1001,7 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/admin/auctions/lifecycle/run:
@@ -1006,7 +1012,6 @@ paths:
       description: Handled by auctionAdmin.controller.adminRunLifecycle
       x-schema-derived: false
       x-required-roles: [ADMIN, SUPER_ADMIN]
-      security: []
       requestBody:
         required: true
         content:
@@ -1018,6 +1023,7 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/admin/auctions/{id}/cancel:
@@ -1033,7 +1039,6 @@ paths:
       description: Handled by auctionAdmin.controller.adminCancelAuction
       x-schema-derived: false
       x-required-roles: [ADMIN, SUPER_ADMIN]
-      security: []
       requestBody:
         required: true
         content:
@@ -1045,6 +1050,7 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
@@ -1061,7 +1067,6 @@ paths:
       description: Handled by auctionAdmin.controller.adminFlagDispute
       x-schema-derived: false
       x-required-roles: [ADMIN, SUPER_ADMIN]
-      security: []
       requestBody:
         required: true
         content:
@@ -1073,6 +1078,7 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
@@ -1089,7 +1095,6 @@ paths:
       description: Handled by auctionAdmin.controller.adminResolveDispute
       x-schema-derived: false
       x-required-roles: [ADMIN, SUPER_ADMIN]
-      security: []
       requestBody:
         required: true
         content:
@@ -1101,6 +1106,7 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
@@ -2962,6 +2968,7 @@ paths:
       summary: GET /api/v1/ai-audit-logs
       tags: [Ai Audit Log]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -2969,12 +2976,14 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     post:
       operationId: aiAuditLog_post_
       summary: POST /api/v1/ai-audit-logs
       tags: [Ai Audit Log]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -2987,6 +2996,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-audit-logs/by-date:
     get:
@@ -2994,6 +3004,7 @@ paths:
       summary: GET /api/v1/ai-audit-logs/by-date
       tags: [Ai Audit Log]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -3001,6 +3012,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-audit-logs/high-risk:
     get:
@@ -3008,6 +3020,7 @@ paths:
       summary: GET /api/v1/ai-audit-logs/high-risk
       tags: [Ai Audit Log]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -3015,6 +3028,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-audit-logs/{id}:
     parameters:
@@ -3027,6 +3041,7 @@ paths:
       summary: GET /api/v1/ai-audit-logs/{id}
       tags: [Ai Audit Log]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -3034,6 +3049,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     delete:
@@ -3492,13 +3508,15 @@ paths:
       tags: [Ai SOC]
       description: Handled by aiSOC.controller.listAgents
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     post:
       operationId: aiSOC_spawnAgent
@@ -3506,7 +3524,7 @@ paths:
       tags: [Ai SOC]
       description: Handled by aiSOC.controller.spawnAgent
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -3518,6 +3536,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-soc/agents/{id}/heartbeat:
     parameters:
@@ -3531,7 +3551,7 @@ paths:
       tags: [Ai SOC]
       description: Handled by aiSOC.controller.heartbeatAgent
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -3543,6 +3563,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-soc/agents/{id}/retire:
@@ -3557,7 +3579,7 @@ paths:
       tags: [Ai SOC]
       description: Handled by aiSOC.controller.retireAgent
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -3569,6 +3591,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-soc/behavior-profiles:
@@ -3578,7 +3602,7 @@ paths:
       tags: [Ai SOC]
       description: Handled by aiSOC.controller.upsertBehavior
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -3590,6 +3614,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-soc/dashboard:
     get:
@@ -3598,13 +3624,15 @@ paths:
       tags: [Ai SOC]
       description: Handled by aiSOC.controller.dashboard
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-soc/device-profiles:
     post:
@@ -3613,7 +3641,7 @@ paths:
       tags: [Ai SOC]
       description: Handled by aiSOC.controller.upsertDevice
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -3625,6 +3653,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-soc/events:
     get:
@@ -3633,13 +3663,15 @@ paths:
       tags: [Ai SOC]
       description: Handled by aiSOC.controller.listEvents
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     post:
       operationId: aiSOC_createEvent
@@ -3647,7 +3679,7 @@ paths:
       tags: [Ai SOC]
       description: Handled by aiSOC.controller.createEvent
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -3659,6 +3691,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-soc/feeds:
     get:
@@ -3667,13 +3701,15 @@ paths:
       tags: [Ai SOC]
       description: Handled by aiSOC.controller.listFeeds
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     post:
       operationId: aiSOC_registerFeed
@@ -3681,7 +3717,7 @@ paths:
       tags: [Ai SOC]
       description: Handled by aiSOC.controller.registerFeed
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -3693,6 +3729,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-soc/feeds/{id}/update:
     parameters:
@@ -3706,7 +3744,7 @@ paths:
       tags: [Ai SOC]
       description: Handled by aiSOC.controller.updateFeed
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -3718,6 +3756,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-soc/incidents:
@@ -3727,7 +3767,7 @@ paths:
       tags: [Ai SOC]
       description: Handled by aiSOC.controller.createIncident
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -3739,6 +3779,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-soc/incidents/{id}/resolve:
     parameters:
@@ -3752,7 +3794,7 @@ paths:
       tags: [Ai SOC]
       description: Handled by aiSOC.controller.resolveIncident
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -3764,6 +3806,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-soc/predictions:
@@ -3773,13 +3817,15 @@ paths:
       tags: [Ai SOC]
       description: Handled by aiSOC.controller.listPredictions
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     post:
       operationId: aiSOC_createPrediction
@@ -3787,7 +3833,7 @@ paths:
       tags: [Ai SOC]
       description: Handled by aiSOC.controller.createPrediction
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -3799,6 +3845,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-soc/reports:
     get:
@@ -3807,13 +3855,15 @@ paths:
       tags: [Ai SOC]
       description: Handled by aiSOC.controller.listReports
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     post:
       operationId: aiSOC_generateReport
@@ -3821,7 +3871,7 @@ paths:
       tags: [Ai SOC]
       description: Handled by aiSOC.controller.generateReport
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -3833,6 +3883,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-soc/responses:
     post:
@@ -3841,7 +3893,7 @@ paths:
       tags: [Ai SOC]
       description: Handled by aiSOC.controller.executeResponse
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -3853,6 +3905,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-soc/risk/users/{userId}:
     parameters:
@@ -3866,13 +3920,15 @@ paths:
       tags: [Ai SOC]
       description: Handled by aiSOC.controller.userRisk
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-training-datasets:
@@ -4000,7 +4056,7 @@ paths:
       tags: [Ai Workforce]
       description: Handled by aiWorkforce.controller.setAgentStatus
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -4012,6 +4068,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-workforce/agents/{agentType}/tools:
@@ -4026,7 +4084,7 @@ paths:
       tags: [Ai Workforce]
       description: Handled by aiWorkforce.controller.setAgentTool
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -4038,6 +4096,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-workforce/audit:
@@ -4047,13 +4107,15 @@ paths:
       tags: [Ai Workforce]
       description: Handled by aiWorkforce.controller.auditTrail
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-workforce/overview:
     get:
@@ -4062,13 +4124,15 @@ paths:
       tags: [Ai Workforce]
       description: Handled by aiWorkforce.controller.overview
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-workforce/runtime:
     get:
@@ -4077,13 +4141,15 @@ paths:
       tags: [Ai Workforce]
       description: Handled by aiWorkforce.controller.runtimeStatus
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-workforce/sessions/{sessionKey}/resume:
     parameters:
@@ -4097,7 +4163,7 @@ paths:
       tags: [Ai Workforce]
       description: Handled by aiWorkforce.controller.resumeSession
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -4109,6 +4175,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-workforce/tasks:
@@ -4118,13 +4186,15 @@ paths:
       tags: [Ai Workforce]
       description: Handled by aiWorkforce.controller.listTasks
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     post:
       operationId: aiWorkforce_submitTask
@@ -4132,7 +4202,7 @@ paths:
       tags: [Ai Workforce]
       description: Handled by aiWorkforce.controller.submitTask
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -4144,6 +4214,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-workforce/tasks/{id}:
     parameters:
@@ -4157,13 +4229,15 @@ paths:
       tags: [Ai Workforce]
       description: Handled by aiWorkforce.controller.getTask
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-workforce/tasks/{id}/approve:
@@ -4178,7 +4252,7 @@ paths:
       tags: [Ai Workforce]
       description: Handled by aiWorkforce.controller.approveTask
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -4190,6 +4264,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-workforce/tasks/{id}/cancel:
@@ -4204,7 +4280,7 @@ paths:
       tags: [Ai Workforce]
       description: Handled by aiWorkforce.controller.cancelTask
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -4216,6 +4292,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-workforce/tasks/{id}/handoff:
@@ -4230,7 +4308,7 @@ paths:
       tags: [Ai Workforce]
       description: Handled by aiWorkforce.controller.handoffTask
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -4242,6 +4320,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-workforce/tasks/{id}/reject:
@@ -4256,7 +4336,7 @@ paths:
       tags: [Ai Workforce]
       description: Handled by aiWorkforce.controller.rejectTask
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -4268,6 +4348,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-workforce/tasks/{id}/run:
@@ -4282,7 +4364,7 @@ paths:
       tags: [Ai Workforce]
       description: Handled by aiWorkforce.controller.runTask
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -4294,6 +4376,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-workforce/tasks/{id}/summarize:
@@ -4308,7 +4392,7 @@ paths:
       tags: [Ai Workforce]
       description: Handled by aiWorkforce.controller.summarizeTask
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -4320,6 +4404,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai/assistant/health:
@@ -10561,13 +10647,15 @@ paths:
       tags: [Campaign]
       description: Handled by campaign.controller.listCampaigns
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     post:
       operationId: campaign_createCampaign
@@ -10575,7 +10663,7 @@ paths:
       tags: [Campaign]
       description: Handled by campaign.controller.createCampaign
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -10587,6 +10675,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/campaigns/{id}/analytics:
     parameters:
@@ -10600,13 +10690,15 @@ paths:
       tags: [Campaign]
       description: Handled by campaign.controller.analytics
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/campaigns/{id}/send:
@@ -10621,7 +10713,7 @@ paths:
       tags: [Campaign]
       description: Handled by campaign.controller.sendCampaign
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -10633,6 +10725,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/catalog/approval/pending:
@@ -14683,13 +14777,15 @@ paths:
       tags: [Gift Card Api Admin]
       description: Handled by giftCardApiAdmin.controller.listApps
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/developer/admin/apps/{userId}:
     parameters:
@@ -14703,7 +14799,7 @@ paths:
       tags: [Gift Card Api Admin]
       description: Handled by giftCardApiAdmin.controller.configureApp
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -14715,6 +14811,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/developer/admin/apps/{userId}/approval:
@@ -14729,7 +14827,7 @@ paths:
       tags: [Gift Card Api Admin]
       description: Handled by giftCardApiAdmin.controller.approveApp
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -14741,6 +14839,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/developer/admin/audit:
@@ -14750,13 +14850,15 @@ paths:
       tags: [Gift Card Api Admin]
       description: Handled by giftCardApiAdmin.controller.auditLog
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/developer/admin/keys/{keyId}:
     parameters:
@@ -14770,7 +14872,7 @@ paths:
       tags: [Gift Card Api Admin]
       description: Handled by giftCardApiAdmin.controller.configureKey
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -14782,6 +14884,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/developer/admin/keys/{keyId}/revoke:
@@ -14796,7 +14900,7 @@ paths:
       tags: [Gift Card Api Admin]
       description: Handled by giftCardApiAdmin.controller.revokeKey
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -14808,6 +14912,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/developer/admin/usage:
@@ -14817,13 +14923,15 @@ paths:
       tags: [Gift Card Api Admin]
       description: Handled by giftCardApiAdmin.controller.usageStats
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/developer/api-keys:
     post:
@@ -15547,6 +15655,7 @@ paths:
       tags: [Documentation Architecture]
       description: Handled by documentationArchitecture.controller.addPage
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -15559,6 +15668,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/documentation/volumes:
     post:
@@ -15567,6 +15677,7 @@ paths:
       tags: [Documentation Architecture]
       description: Handled by documentationArchitecture.controller.createVolume
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -15579,6 +15690,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     get:
       operationId: documentationArchitecture_listVolumes
@@ -15586,6 +15698,7 @@ paths:
       tags: [Documentation Architecture]
       description: Handled by documentationArchitecture.controller.listVolumes
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -15593,6 +15706,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/documentation/volumes/{volumeId}/pages:
     parameters:
@@ -15606,6 +15720,7 @@ paths:
       tags: [Documentation Architecture]
       description: Handled by documentationArchitecture.controller.listPages
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -15613,6 +15728,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ecosystem/apps:
@@ -18773,7 +18889,7 @@ paths:
       tags: [Food]
       description: Handled by food.controller.createDish
       x-schema-derived: false
-      security: []
+      x-required-roles: [VENDOR, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -18785,6 +18901,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/food/kitchen:
     get:
@@ -18793,13 +18911,15 @@ paths:
       tags: [Food]
       description: Handled by food.controller.listKitchenQueue
       x-schema-derived: false
-      security: []
+      x-required-roles: [VENDOR, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/food/kitchen/{orderId}/advance:
     parameters:
@@ -18813,7 +18933,7 @@ paths:
       tags: [Food]
       description: Handled by food.controller.advanceKitchenOrder
       x-schema-derived: false
-      security: []
+      x-required-roles: [VENDOR, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -18825,6 +18945,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/food/menu-categories:
@@ -18834,7 +18956,7 @@ paths:
       tags: [Food]
       description: Handled by food.controller.createMenuCategory
       x-schema-derived: false
-      security: []
+      x-required-roles: [VENDOR, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -18846,6 +18968,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/food/menus:
     get:
@@ -18854,13 +18978,15 @@ paths:
       tags: [Food]
       description: Handled by food.controller.listMyMenus
       x-schema-derived: false
-      security: []
+      x-required-roles: [VENDOR, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     post:
       operationId: food_createMenu
@@ -18868,7 +18994,7 @@ paths:
       tags: [Food]
       description: Handled by food.controller.createMenu
       x-schema-derived: false
-      security: []
+      x-required-roles: [VENDOR, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -18880,6 +19006,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/food/vendors:
     get:
@@ -18888,13 +19016,15 @@ paths:
       tags: [Food]
       description: Handled by food.controller.listFoodVendors
       x-schema-derived: false
-      security: []
+      x-required-roles: [VENDOR, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/food/vendors/{vendorId}/menu:
     parameters:
@@ -18908,13 +19038,15 @@ paths:
       tags: [Food]
       description: Handled by food.controller.getVendorMenu
       x-schema-derived: false
-      security: []
+      x-required-roles: [VENDOR, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/food/vendors/{vendorId}/profile:
@@ -18929,13 +19061,15 @@ paths:
       tags: [Food]
       description: Handled by food.controller.getFoodVendorProfile
       x-schema-derived: false
-      security: []
+      x-required-roles: [VENDOR, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/food/vendors/{vendorId}/requests:
@@ -18950,6 +19084,7 @@ paths:
       tags: [Food]
       description: Handled by food.controller.createFoodRequest
       x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -18962,6 +19097,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/forms-builder/forms/from-template:
@@ -19320,7 +19456,7 @@ paths:
       tags: [Warehouse]
       description: Handled by warehouse.controller.createPick
       x-schema-derived: false
-      security: []
+      x-required-roles: [VENDOR, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -19332,6 +19468,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     get:
       operationId: warehouse_listPicks
@@ -19339,13 +19477,15 @@ paths:
       tags: [Warehouse]
       description: Handled by warehouse.controller.listPicks
       x-schema-derived: false
-      security: []
+      x-required-roles: [VENDOR, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/fulfillment/pick-lists/{id}:
     parameters:
@@ -19359,7 +19499,7 @@ paths:
       tags: [Warehouse]
       description: Handled by warehouse.controller.advancePick
       x-schema-derived: false
-      security: []
+      x-required-roles: [VENDOR, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -19371,6 +19511,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/fulfillment/stock:
@@ -19380,7 +19522,7 @@ paths:
       tags: [Warehouse]
       description: Handled by warehouse.controller.upsertStock
       x-schema-derived: false
-      security: []
+      x-required-roles: [VENDOR, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -19392,6 +19534,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     get:
       operationId: warehouse_listStock
@@ -19399,13 +19543,15 @@ paths:
       tags: [Warehouse]
       description: Handled by warehouse.controller.listStock
       x-schema-derived: false
-      security: []
+      x-required-roles: [VENDOR, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/fulfillment/warehouses:
     post:
@@ -19414,7 +19560,7 @@ paths:
       tags: [Warehouse]
       description: Handled by warehouse.controller.createWH
       x-schema-derived: false
-      security: []
+      x-required-roles: [VENDOR, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -19426,6 +19572,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     get:
       operationId: warehouse_listWH
@@ -19433,13 +19581,15 @@ paths:
       tags: [Warehouse]
       description: Handled by warehouse.controller.listWH
       x-schema-derived: false
-      security: []
+      x-required-roles: [VENDOR, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-card-trading/admin/payouts/reconciliation/run:
     post:
@@ -20243,13 +20393,15 @@ paths:
       tags: [Gift Card Admin]
       description: Handled by giftCardAdmin.controller.listAttemptsAdmin
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/admin/batches:
     get:
@@ -20258,13 +20410,15 @@ paths:
       tags: [Gift Card Admin]
       description: Handled by giftCardAdmin.controller.listBatches
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     post:
       operationId: giftCardAdmin_createBatch
@@ -20272,7 +20426,7 @@ paths:
       tags: [Gift Card Admin]
       description: Handled by giftCardAdmin.controller.createBatch
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -20284,6 +20438,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/admin/breakage/forecast:
     post:
@@ -20292,7 +20448,7 @@ paths:
       tags: [Gift Card Admin]
       description: Handled by giftCardAdmin.controller.forecastBreakage
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -20304,6 +20460,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/admin/breakage/forecasts:
     get:
@@ -20312,13 +20470,15 @@ paths:
       tags: [Gift Card Admin]
       description: Handled by giftCardAdmin.controller.listBreakageForecasts
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/admin/cards:
     get:
@@ -20327,13 +20487,15 @@ paths:
       tags: [Gift Card Admin]
       description: Handled by giftCardAdmin.controller.listCards
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/admin/cards/{id}/cancel:
     parameters:
@@ -20347,7 +20509,7 @@ paths:
       tags: [Gift Card Admin]
       description: Handled by giftCardAdmin.controller.cancelCard
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -20359,6 +20521,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/admin/cards/{id}/lock:
@@ -20373,7 +20537,7 @@ paths:
       tags: [Gift Card Admin]
       description: Handled by giftCardAdmin.controller.lockCard
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -20385,6 +20549,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/admin/cards/{id}/pin/reset:
@@ -20399,7 +20565,7 @@ paths:
       tags: [Gift Card Admin]
       description: Handled by giftCardAdmin.controller.resetCardPinAdmin
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -20411,6 +20577,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/admin/cards/{id}/pin/unlock:
@@ -20425,7 +20593,7 @@ paths:
       tags: [Gift Card Admin]
       description: Handled by giftCardAdmin.controller.unlockCardPinAdmin
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -20437,6 +20605,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/admin/cards/{id}/unlock:
@@ -20451,7 +20621,7 @@ paths:
       tags: [Gift Card Admin]
       description: Handled by giftCardAdmin.controller.unlockCard
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -20463,6 +20633,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/admin/corporate-issuances:
@@ -20472,7 +20644,7 @@ paths:
       tags: [Gift Card Admin]
       description: Handled by giftCardAdmin.controller.requestCorporateIssuance
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -20484,6 +20656,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     get:
       operationId: giftCardAdmin_listCorporateIssuances
@@ -20491,13 +20665,15 @@ paths:
       tags: [Gift Card Admin]
       description: Handled by giftCardAdmin.controller.listCorporateIssuances
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/admin/corporate-issuances/{id}/approve:
     parameters:
@@ -20511,7 +20687,7 @@ paths:
       tags: [Gift Card Admin]
       description: Handled by giftCardAdmin.controller.approveCorporateIssuance
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -20523,6 +20699,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/admin/corporate-issuances/{id}/reject:
@@ -20537,7 +20715,7 @@ paths:
       tags: [Gift Card Admin]
       description: Handled by giftCardAdmin.controller.rejectCorporateIssuance
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -20549,6 +20727,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/admin/corporate-programs/{id}/kyc:
@@ -20563,7 +20743,7 @@ paths:
       tags: [Gift Card Admin]
       description: Handled by giftCardAdmin.controller.setProgramKyc
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -20575,6 +20755,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/admin/distributions:
@@ -20584,13 +20766,15 @@ paths:
       tags: [Gift Card Admin]
       description: Handled by giftCardAdmin.controller.listDistributions
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/admin/distributions/process:
     post:
@@ -20599,7 +20783,7 @@ paths:
       tags: [Gift Card Admin]
       description: Handled by giftCardAdmin.controller.processQueuedDistributions
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -20611,6 +20795,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/admin/merchant-network/credentials/{onboardingId}:
     parameters:
@@ -20624,7 +20810,7 @@ paths:
       tags: [Gift Card Merchant Network Admin]
       description: Handled by giftCardMerchantNetworkAdmin.controller.issueCredentials
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -20636,6 +20822,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/admin/merchant-network/intents:
@@ -20645,13 +20833,15 @@ paths:
       tags: [Gift Card Merchant Network Admin]
       description: Handled by giftCardMerchantNetworkAdmin.controller.adminListIntents
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/admin/merchant-network/ledger:
     get:
@@ -20660,13 +20850,15 @@ paths:
       tags: [Gift Card Merchant Network Admin]
       description: Handled by giftCardMerchantNetworkAdmin.controller.adminListLedger
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/admin/merchant-network/payments:
     get:
@@ -20675,13 +20867,15 @@ paths:
       tags: [Gift Card Merchant Network Admin]
       description: Handled by giftCardMerchantNetworkAdmin.controller.adminListPayments
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/admin/merchant-network/reconcile:
     get:
@@ -20690,13 +20884,15 @@ paths:
       tags: [Gift Card Merchant Network Admin]
       description: Handled by giftCardMerchantNetworkAdmin.controller.reconcile
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/admin/merchant-network/refunds:
     get:
@@ -20705,13 +20901,15 @@ paths:
       tags: [Gift Card Merchant Network Admin]
       description: Handled by giftCardMerchantNetworkAdmin.controller.adminListRefunds
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/admin/merchant-network/settlements:
     get:
@@ -20720,13 +20918,15 @@ paths:
       tags: [Gift Card Merchant Network Admin]
       description: Handled by giftCardMerchantNetworkAdmin.controller.adminListSettlements
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/admin/merchant-network/settlements/{settlementId}/settle:
     parameters:
@@ -20740,7 +20940,7 @@ paths:
       tags: [Gift Card Merchant Network Admin]
       description: Handled by giftCardMerchantNetworkAdmin.controller.settleMerchantSettlement
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -20752,6 +20952,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/admin/merchant-network/webhook-events:
@@ -20761,13 +20963,15 @@ paths:
       tags: [Gift Card Merchant Network Admin]
       description: Handled by giftCardMerchantNetworkAdmin.controller.adminListWebhookEvents
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/admin/merchant-network/webhooks/process:
     post:
@@ -20776,7 +20980,7 @@ paths:
       tags: [Gift Card Merchant Network Admin]
       description: Handled by giftCardMerchantNetworkAdmin.controller.processWebhookQueue
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -20788,6 +20992,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/admin/policy:
     get:
@@ -20796,13 +21002,15 @@ paths:
       tags: [Gift Card Admin]
       description: Handled by giftCardAdmin.controller.getGiftCardPolicy
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     post:
       operationId: giftCardAdmin_updateGiftCardPolicy
@@ -20810,7 +21018,7 @@ paths:
       tags: [Gift Card Admin]
       description: Handled by giftCardAdmin.controller.updateGiftCardPolicy
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -20822,6 +21030,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/admin/redemptions:
     get:
@@ -20830,13 +21040,15 @@ paths:
       tags: [Gift Card Admin]
       description: Handled by giftCardAdmin.controller.listRedemptions
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/admin/security-checks:
     get:
@@ -20845,13 +21057,15 @@ paths:
       tags: [Gift Card Admin]
       description: Handled by giftCardAdmin.controller.listSecurityChecks
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/admin/summary:
     get:
@@ -20860,13 +21074,15 @@ paths:
       tags: [Gift Card Admin]
       description: Handled by giftCardAdmin.controller.adminSummary
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/admin/templates:
     get:
@@ -20875,13 +21091,15 @@ paths:
       tags: [Gift Card Admin]
       description: Handled by giftCardAdmin.controller.listTemplates
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     post:
       operationId: giftCardAdmin_createTemplate
@@ -20889,7 +21107,7 @@ paths:
       tags: [Gift Card Admin]
       description: Handled by giftCardAdmin.controller.createTemplate
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -20901,6 +21119,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/admin/transfers:
     get:
@@ -20909,13 +21129,15 @@ paths:
       tags: [Gift Card Admin]
       description: Handled by giftCardAdmin.controller.listTransfersAdmin
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/admin/wallet-redemptions:
     get:
@@ -20924,13 +21146,15 @@ paths:
       tags: [Gift Card Admin]
       description: Handled by giftCardAdmin.controller.listWalletRedemptionsAdmin
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/admin/wallet-redemptions/reconcile:
     get:
@@ -20939,13 +21163,15 @@ paths:
       tags: [Gift Card Admin]
       description: Handled by giftCardAdmin.controller.reconcileWalletRedemptionsAdmin
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/admin/wallet-redemptions/{id}/reverse:
     parameters:
@@ -20959,7 +21185,7 @@ paths:
       tags: [Gift Card Admin]
       description: Handled by giftCardAdmin.controller.reverseWalletRedemptionAdmin
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -20971,6 +21197,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/ai-recommendations:
@@ -22044,6 +22272,7 @@ paths:
       tags: [Gift Card Store]
       description: Handled by giftCardStore.controller.adminCards
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -22051,6 +22280,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/store/admin/cards/{id}:
     parameters:
@@ -22064,6 +22294,7 @@ paths:
       tags: [Gift Card Store]
       description: Handled by giftCardStore.controller.adminCardDetail
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -22071,6 +22302,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/store/admin/cards/{id}/cancel:
@@ -22085,6 +22317,7 @@ paths:
       tags: [Gift Card Store]
       description: Handled by giftCardStore.controller.adminCancel
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -22097,6 +22330,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/store/admin/cards/{id}/reveal:
@@ -22111,6 +22345,7 @@ paths:
       tags: [Gift Card Store]
       description: Handled by giftCardStore.controller.adminReveal
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -22123,6 +22358,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/store/admin/cards/{id}/suspend:
@@ -22137,6 +22373,7 @@ paths:
       tags: [Gift Card Store]
       description: Handled by giftCardStore.controller.adminSuspend
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -22149,6 +22386,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/store/admin/cards/{id}/unsuspend:
@@ -22163,6 +22401,7 @@ paths:
       tags: [Gift Card Store]
       description: Handled by giftCardStore.controller.adminUnsuspend
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -22175,6 +22414,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/store/admin/catalogue:
@@ -22184,6 +22424,7 @@ paths:
       tags: [Gift Card Store]
       description: Handled by giftCardStore.controller.adminCatalogue
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -22191,6 +22432,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/store/admin/catalogue/seed:
     post:
@@ -22199,6 +22441,7 @@ paths:
       tags: [Gift Card Store]
       description: Handled by giftCardStore.controller.adminSeedCatalogue
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -22211,6 +22454,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/store/admin/denominations:
     post:
@@ -22219,6 +22463,7 @@ paths:
       tags: [Gift Card Store]
       description: Handled by giftCardStore.controller.adminCreateDenomination
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -22231,6 +22476,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/store/admin/denominations/{id}:
     parameters:
@@ -22244,6 +22490,7 @@ paths:
       tags: [Gift Card Store]
       description: Handled by giftCardStore.controller.adminUpdateDenomination
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -22256,6 +22503,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/store/admin/fx-policies:
@@ -22265,6 +22513,7 @@ paths:
       tags: [Gift Card Store]
       description: Handled by giftCardStore.controller.adminUpsertFxPolicy
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -22277,6 +22526,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/store/admin/orders:
     get:
@@ -22285,6 +22535,7 @@ paths:
       tags: [Gift Card Store]
       description: Handled by giftCardStore.controller.adminOrders
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -22292,6 +22543,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/store/admin/regions:
     post:
@@ -22300,6 +22552,7 @@ paths:
       tags: [Gift Card Store]
       description: Handled by giftCardStore.controller.adminUpsertRegion
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -22312,6 +22565,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/store/cards/{id}:
     parameters:
@@ -30473,6 +30727,40 @@ paths:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/assistant:
+    get:
+      operationId: pharmacy_healthAssistantCapabilities
+      summary: Health assistant capabilities
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.healthAssistantCapabilities
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: pharmacy_askHealthAssistant
+      summary: Ask health assistant
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.askHealthAssistant
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/pharmacy/availability:
     get:
       operationId: pharmacy_getHealthcareAvailability
@@ -30487,6 +30775,41 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/benefits:
+    get:
+      operationId: pharmacy_getBenefits
+      summary: Get benefits
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.getBenefits
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/benefits/check:
+    post:
+      operationId: pharmacy_checkBenefits
+      summary: Check benefits
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.checkBenefits
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/pharmacy/consents:
     get:
@@ -30541,6 +30864,42 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/education:
+    get:
+      operationId: pharmacy_listEducation
+      summary: List education
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.listEducation
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/education/{slug}:
+    parameters:
+      - name: slug
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: pharmacy_getEducationArticle
+      summary: Get education article
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.getEducationArticle
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/pharmacy/incidents:
     post:
@@ -31248,6 +31607,21 @@ paths:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/wellness:
+    get:
+      operationId: pharmacy_listWellnessProgrammes
+      summary: List wellness programmes
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.listWellnessProgrammes
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/policies/approvals:
     post:
@@ -33605,6 +33979,7 @@ paths:
       tags: [Revenue Guardian]
       description: Handled by revenueGuardian.controller.recordActivity
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -33617,6 +33992,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     get:
       operationId: revenueGuardian_listActivities
@@ -33624,6 +34000,7 @@ paths:
       tags: [Revenue Guardian]
       description: Handled by revenueGuardian.controller.listActivities
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -33631,6 +34008,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/revenue-guardian/aging:
     post:
@@ -33660,6 +34038,7 @@ paths:
       tags: [Revenue Guardian]
       description: Handled by revenueGuardian.controller.listAging
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -33667,6 +34046,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/revenue-guardian/cases:
     post:
@@ -33675,6 +34055,7 @@ paths:
       tags: [Revenue Guardian]
       description: Handled by revenueGuardian.controller.createCase
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -33687,6 +34068,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     get:
       operationId: revenueGuardian_listCases
@@ -33694,6 +34076,7 @@ paths:
       tags: [Revenue Guardian]
       description: Handled by revenueGuardian.controller.listCases
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -33701,6 +34084,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/revenue-guardian/cases/{id}:
     parameters:
@@ -33758,6 +34142,7 @@ paths:
       tags: [Revenue Guardian]
       description: Handled by revenueGuardian.controller.getConfig
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -33765,6 +34150,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/revenue-guardian/dashboard:
     get:
@@ -33773,6 +34159,7 @@ paths:
       tags: [Revenue Guardian]
       description: Handled by revenueGuardian.controller.dashboard
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -33780,6 +34167,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/revenue-guardian/executive-summaries:
     post:
@@ -33809,6 +34197,7 @@ paths:
       tags: [Revenue Guardian]
       description: Handled by revenueGuardian.controller.listSummaries
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -33816,6 +34205,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/revenue-guardian/forecasts:
     post:
@@ -33845,6 +34235,7 @@ paths:
       tags: [Revenue Guardian]
       description: Handled by revenueGuardian.controller.listForecasts
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -33852,6 +34243,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/revenue-guardian/leakage:
     post:
@@ -33881,6 +34273,7 @@ paths:
       tags: [Revenue Guardian]
       description: Handled by revenueGuardian.controller.listLeakage
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -33888,6 +34281,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/revenue-guardian/leakage/{id}/resolve:
     parameters:
@@ -33924,6 +34318,7 @@ paths:
       tags: [Revenue Guardian]
       description: Handled by revenueGuardian.controller.upsertProfile
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -33936,6 +34331,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     get:
       operationId: revenueGuardian_listProfiles
@@ -33943,6 +34339,7 @@ paths:
       tags: [Revenue Guardian]
       description: Handled by revenueGuardian.controller.listProfiles
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -33950,6 +34347,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/revenue-guardian/profiles/{customerId}/risk:
     parameters:
@@ -33963,6 +34361,7 @@ paths:
       tags: [Revenue Guardian]
       description: Handled by revenueGuardian.controller.updateRisk
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -33975,6 +34374,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/revenue-guardian/promises:
@@ -33984,6 +34384,7 @@ paths:
       tags: [Revenue Guardian]
       description: Handled by revenueGuardian.controller.createPromise
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -33996,6 +34397,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     get:
       operationId: revenueGuardian_listPromises
@@ -34003,6 +34405,7 @@ paths:
       tags: [Revenue Guardian]
       description: Handled by revenueGuardian.controller.listPromises
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -34010,6 +34413,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/revenue-guardian/promises/monitor:
     post:
@@ -34040,6 +34444,7 @@ paths:
       tags: [Revenue Guardian]
       description: Handled by revenueGuardian.controller.createRecommendation
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -34052,6 +34457,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     get:
       operationId: revenueGuardian_listRecommendations
@@ -34059,6 +34465,7 @@ paths:
       tags: [Revenue Guardian]
       description: Handled by revenueGuardian.controller.listRecommendations
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -34066,6 +34473,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/revenue-guardian/workforce:
     post:
@@ -34095,6 +34503,7 @@ paths:
       tags: [Revenue Guardian]
       description: Handled by revenueGuardian.controller.listWorkforce
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -34102,6 +34511,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/reviews:
     post:
@@ -36859,13 +37269,15 @@ paths:
       tags: [Store]
       description: Handled by store.controller.getStoreSettings
       x-schema-derived: false
-      security: []
+      x-required-roles: [VENDOR, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     put:
       operationId: store_updateStoreSettings
@@ -36873,7 +37285,7 @@ paths:
       tags: [Store]
       description: Handled by store.controller.updateStoreSettings
       x-schema-derived: false
-      security: []
+      x-required-roles: [VENDOR, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -36885,6 +37297,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/store/settings/{category}:
     parameters:
@@ -36898,13 +37312,15 @@ paths:
       tags: [Store]
       description: Handled by store.controller.getStoreSettingsCategory
       x-schema-derived: false
-      security: []
+      x-required-roles: [VENDOR, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     put:
@@ -36913,7 +37329,7 @@ paths:
       tags: [Store]
       description: Handled by store.controller.updateStoreSettingsCategory
       x-schema-derived: false
-      security: []
+      x-required-roles: [VENDOR, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -36925,6 +37341,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/storefront/browsing-history:
@@ -37618,6 +38036,7 @@ paths:
       tags: [Super Admin Configuration]
       description: Handled by superAdminConfiguration.controller.configurationOverview
       x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -37625,6 +38044,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/super-admin/configuration/auth-providers:
     get:
@@ -37633,6 +38053,7 @@ paths:
       tags: [Super Admin Configuration]
       description: Handled by superAdminConfiguration.controller.providerOverview
       x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -37640,6 +38061,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/super-admin/configuration/auth-providers/{provider}:
     parameters:
@@ -37653,6 +38075,7 @@ paths:
       tags: [Super Admin Configuration]
       description: Handled by superAdminConfiguration.controller.saveProvider
       x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -37665,6 +38088,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/super-admin/configuration/auth-providers/{provider}/state:
@@ -37679,6 +38103,7 @@ paths:
       tags: [Super Admin Configuration]
       description: Handled by superAdminConfiguration.controller.setProviderState
       x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -37691,6 +38116,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/super-admin/configuration/auth-providers/{provider}/validate:
@@ -37705,6 +38131,7 @@ paths:
       tags: [Super Admin Configuration]
       description: Handled by superAdminConfiguration.controller.validateProvider
       x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -37717,6 +38144,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/super-admin/configuration/integrations/{id}:
@@ -37731,6 +38159,7 @@ paths:
       tags: [Super Admin Configuration]
       description: Handled by superAdminConfiguration.controller.updateIntegrationConfig
       x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -37743,6 +38172,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/super-admin/configuration/secrets/{key}:
@@ -37757,6 +38187,7 @@ paths:
       tags: [Super Admin Configuration]
       description: Handled by superAdminConfiguration.controller.storeSecret
       x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -37769,6 +38200,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     patch:
@@ -37777,6 +38209,7 @@ paths:
       tags: [Super Admin Configuration]
       description: Handled by superAdminConfiguration.controller.updateSecretState
       x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -37789,6 +38222,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     delete:
@@ -37797,6 +38231,7 @@ paths:
       tags: [Super Admin Configuration]
       description: Handled by superAdminConfiguration.controller.retireSecret
       x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -37804,6 +38239,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/super-admin/configuration/settings/{key}:
@@ -37818,6 +38254,7 @@ paths:
       tags: [Super Admin Configuration]
       description: Handled by superAdminConfiguration.controller.updatePlatformSetting
       x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -37830,6 +38267,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/super-admin/payout-policy:
@@ -37839,6 +38277,7 @@ paths:
       tags: [Super Admin Configuration]
       description: Handled by superAdminConfiguration.controller.getPolicy
       x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -37846,6 +38285,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     put:
       operationId: superAdminConfiguration_updatePolicy
@@ -37853,6 +38293,7 @@ paths:
       tags: [Super Admin Configuration]
       description: Handled by superAdminConfiguration.controller.updatePolicy
       x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -37865,6 +38306,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/super-admin/payout-policy/sweep:
     post:
@@ -37873,6 +38315,7 @@ paths:
       tags: [Super Admin Configuration]
       description: Handled by superAdminConfiguration.controller.runSweep
       x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -37885,6 +38328,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/supply-chain/forecasts:
     post:
@@ -39886,13 +40330,15 @@ paths:
       tags: [Vendor Sla]
       description: Handled by vendorSla.controller.getMySlaScore
       x-schema-derived: false
-      security: []
+      x-required-roles: [VENDOR, ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/vendor-sla/me/config:
     put:
@@ -39901,7 +40347,7 @@ paths:
       tags: [Vendor Sla]
       description: Handled by vendorSla.controller.updateMySlaConfig
       x-schema-derived: false
-      security: []
+      x-required-roles: [VENDOR, ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -39913,6 +40359,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/vendor-sla/vendors/{vendorId}:
     parameters:
@@ -39926,13 +40374,15 @@ paths:
       tags: [Vendor Sla]
       description: Handled by vendorSla.controller.getVendorSlaScore
       x-schema-derived: false
-      security: []
+      x-required-roles: [VENDOR, ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/vendor-success/benchmark:
@@ -40798,7 +41248,7 @@ paths:
       tags: [Workflow]
       description: Handled by workflow.controller.create
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -40810,6 +41260,8 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     get:
       operationId: workflow_list
@@ -40817,13 +41269,15 @@ paths:
       tags: [Workflow]
       description: Handled by workflow.controller.list
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/workflows/runs:
     get:
@@ -40832,13 +41286,15 @@ paths:
       tags: [Workflow]
       description: Handled by workflow.controller.runs
       x-schema-derived: false
-      security: []
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
 components:
   securitySchemes:

@@ -122,31 +122,31 @@ class WmpcOperations:
         return self._client.request("GET", "/api/v1/admin/api-usage")
 
     def auctionAdmin_adminListAuctions(self) -> object:
-        """GET /api/v1/admin/auctions · operationId: auctionAdmin_adminListAuctions · public endpoint (no bearer token required)"""
+        """GET /api/v1/admin/auctions · operationId: auctionAdmin_adminListAuctions · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/admin/auctions")
 
     def auctionAdmin_adminCancelAuction(self, id: str, body: object) -> object:
-        """POST /api/v1/admin/auctions/{id}/cancel · operationId: auctionAdmin_adminCancelAuction · public endpoint (no bearer token required)"""
+        """POST /api/v1/admin/auctions/{id}/cancel · operationId: auctionAdmin_adminCancelAuction · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/admin/auctions/{id}/cancel", path_params={"id": id}, body=body)
 
     def auctionAdmin_adminFlagDispute(self, id: str, body: object) -> object:
-        """POST /api/v1/admin/auctions/{id}/dispute · operationId: auctionAdmin_adminFlagDispute · public endpoint (no bearer token required)"""
+        """POST /api/v1/admin/auctions/{id}/dispute · operationId: auctionAdmin_adminFlagDispute · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/admin/auctions/{id}/dispute", path_params={"id": id}, body=body)
 
     def auctionAdmin_adminResolveDispute(self, id: str, body: object) -> object:
-        """POST /api/v1/admin/auctions/{id}/resolve · operationId: auctionAdmin_adminResolveDispute · public endpoint (no bearer token required)"""
+        """POST /api/v1/admin/auctions/{id}/resolve · operationId: auctionAdmin_adminResolveDispute · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/admin/auctions/{id}/resolve", path_params={"id": id}, body=body)
 
     def auctionAdmin_adminGetConfig(self) -> object:
-        """GET /api/v1/admin/auctions/config · operationId: auctionAdmin_adminGetConfig · public endpoint (no bearer token required)"""
+        """GET /api/v1/admin/auctions/config · operationId: auctionAdmin_adminGetConfig · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/admin/auctions/config")
 
     def auctionAdmin_adminUpdateConfig(self, body: object) -> object:
-        """PATCH /api/v1/admin/auctions/config · operationId: auctionAdmin_adminUpdateConfig · public endpoint (no bearer token required)"""
+        """PATCH /api/v1/admin/auctions/config · operationId: auctionAdmin_adminUpdateConfig · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("PATCH", "/api/v1/admin/auctions/config", body=body)
 
     def auctionAdmin_adminRunLifecycle(self, body: object) -> object:
-        """POST /api/v1/admin/auctions/lifecycle/run · operationId: auctionAdmin_adminRunLifecycle · public endpoint (no bearer token required)"""
+        """POST /api/v1/admin/auctions/lifecycle/run · operationId: auctionAdmin_adminRunLifecycle · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/admin/auctions/lifecycle/run", body=body)
 
     def admin_getAuditLog(self) -> object:
@@ -634,83 +634,83 @@ class WmpcOperations:
         return self._client.request("GET", "/api/v1/ai-model-versions/latest/{modelId}", path_params={"modelId": modelId})
 
     def aiSOC_listAgents(self) -> object:
-        """GET /api/v1/ai-soc/agents · operationId: aiSOC_listAgents · public endpoint (no bearer token required)"""
+        """GET /api/v1/ai-soc/agents · operationId: aiSOC_listAgents · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/ai-soc/agents")
 
     def aiSOC_spawnAgent(self, body: object) -> object:
-        """POST /api/v1/ai-soc/agents · operationId: aiSOC_spawnAgent · public endpoint (no bearer token required)"""
+        """POST /api/v1/ai-soc/agents · operationId: aiSOC_spawnAgent · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/ai-soc/agents", body=body)
 
     def aiSOC_heartbeatAgent(self, id: str, body: object) -> object:
-        """POST /api/v1/ai-soc/agents/{id}/heartbeat · operationId: aiSOC_heartbeatAgent · public endpoint (no bearer token required)"""
+        """POST /api/v1/ai-soc/agents/{id}/heartbeat · operationId: aiSOC_heartbeatAgent · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/ai-soc/agents/{id}/heartbeat", path_params={"id": id}, body=body)
 
     def aiSOC_retireAgent(self, id: str, body: object) -> object:
-        """POST /api/v1/ai-soc/agents/{id}/retire · operationId: aiSOC_retireAgent · public endpoint (no bearer token required)"""
+        """POST /api/v1/ai-soc/agents/{id}/retire · operationId: aiSOC_retireAgent · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/ai-soc/agents/{id}/retire", path_params={"id": id}, body=body)
 
     def aiSOC_upsertBehavior(self, body: object) -> object:
-        """POST /api/v1/ai-soc/behavior-profiles · operationId: aiSOC_upsertBehavior · public endpoint (no bearer token required)"""
+        """POST /api/v1/ai-soc/behavior-profiles · operationId: aiSOC_upsertBehavior · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/ai-soc/behavior-profiles", body=body)
 
     def aiSOC_dashboard(self) -> object:
-        """GET /api/v1/ai-soc/dashboard · operationId: aiSOC_dashboard · public endpoint (no bearer token required)"""
+        """GET /api/v1/ai-soc/dashboard · operationId: aiSOC_dashboard · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/ai-soc/dashboard")
 
     def aiSOC_upsertDevice(self, body: object) -> object:
-        """POST /api/v1/ai-soc/device-profiles · operationId: aiSOC_upsertDevice · public endpoint (no bearer token required)"""
+        """POST /api/v1/ai-soc/device-profiles · operationId: aiSOC_upsertDevice · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/ai-soc/device-profiles", body=body)
 
     def aiSOC_listEvents(self) -> object:
-        """GET /api/v1/ai-soc/events · operationId: aiSOC_listEvents · public endpoint (no bearer token required)"""
+        """GET /api/v1/ai-soc/events · operationId: aiSOC_listEvents · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/ai-soc/events")
 
     def aiSOC_createEvent(self, body: object) -> object:
-        """POST /api/v1/ai-soc/events · operationId: aiSOC_createEvent · public endpoint (no bearer token required)"""
+        """POST /api/v1/ai-soc/events · operationId: aiSOC_createEvent · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/ai-soc/events", body=body)
 
     def aiSOC_listFeeds(self) -> object:
-        """GET /api/v1/ai-soc/feeds · operationId: aiSOC_listFeeds · public endpoint (no bearer token required)"""
+        """GET /api/v1/ai-soc/feeds · operationId: aiSOC_listFeeds · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/ai-soc/feeds")
 
     def aiSOC_registerFeed(self, body: object) -> object:
-        """POST /api/v1/ai-soc/feeds · operationId: aiSOC_registerFeed · public endpoint (no bearer token required)"""
+        """POST /api/v1/ai-soc/feeds · operationId: aiSOC_registerFeed · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/ai-soc/feeds", body=body)
 
     def aiSOC_updateFeed(self, id: str, body: object) -> object:
-        """PUT /api/v1/ai-soc/feeds/{id}/update · operationId: aiSOC_updateFeed · public endpoint (no bearer token required)"""
+        """PUT /api/v1/ai-soc/feeds/{id}/update · operationId: aiSOC_updateFeed · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("PUT", "/api/v1/ai-soc/feeds/{id}/update", path_params={"id": id}, body=body)
 
     def aiSOC_createIncident(self, body: object) -> object:
-        """POST /api/v1/ai-soc/incidents · operationId: aiSOC_createIncident · public endpoint (no bearer token required)"""
+        """POST /api/v1/ai-soc/incidents · operationId: aiSOC_createIncident · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/ai-soc/incidents", body=body)
 
     def aiSOC_resolveIncident(self, id: str, body: object) -> object:
-        """PUT /api/v1/ai-soc/incidents/{id}/resolve · operationId: aiSOC_resolveIncident · public endpoint (no bearer token required)"""
+        """PUT /api/v1/ai-soc/incidents/{id}/resolve · operationId: aiSOC_resolveIncident · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("PUT", "/api/v1/ai-soc/incidents/{id}/resolve", path_params={"id": id}, body=body)
 
     def aiSOC_listPredictions(self) -> object:
-        """GET /api/v1/ai-soc/predictions · operationId: aiSOC_listPredictions · public endpoint (no bearer token required)"""
+        """GET /api/v1/ai-soc/predictions · operationId: aiSOC_listPredictions · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/ai-soc/predictions")
 
     def aiSOC_createPrediction(self, body: object) -> object:
-        """POST /api/v1/ai-soc/predictions · operationId: aiSOC_createPrediction · public endpoint (no bearer token required)"""
+        """POST /api/v1/ai-soc/predictions · operationId: aiSOC_createPrediction · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/ai-soc/predictions", body=body)
 
     def aiSOC_listReports(self) -> object:
-        """GET /api/v1/ai-soc/reports · operationId: aiSOC_listReports · public endpoint (no bearer token required)"""
+        """GET /api/v1/ai-soc/reports · operationId: aiSOC_listReports · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/ai-soc/reports")
 
     def aiSOC_generateReport(self, body: object) -> object:
-        """POST /api/v1/ai-soc/reports · operationId: aiSOC_generateReport · public endpoint (no bearer token required)"""
+        """POST /api/v1/ai-soc/reports · operationId: aiSOC_generateReport · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/ai-soc/reports", body=body)
 
     def aiSOC_executeResponse(self, body: object) -> object:
-        """POST /api/v1/ai-soc/responses · operationId: aiSOC_executeResponse · public endpoint (no bearer token required)"""
+        """POST /api/v1/ai-soc/responses · operationId: aiSOC_executeResponse · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/ai-soc/responses", body=body)
 
     def aiSOC_userRisk(self, userId: str) -> object:
-        """GET /api/v1/ai-soc/risk/users/{userId} · operationId: aiSOC_userRisk · public endpoint (no bearer token required)"""
+        """GET /api/v1/ai-soc/risk/users/{userId} · operationId: aiSOC_userRisk · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/ai-soc/risk/users/{userId}", path_params={"userId": userId})
 
     def aiTrainingDataset_get_(self) -> object:
@@ -742,63 +742,63 @@ class WmpcOperations:
         return self._client.request("GET", "/api/v1/ai-training-datasets/statistics")
 
     def aiWorkforce_setAgentStatus(self, agentType: str, body: object) -> object:
-        """PATCH /api/v1/ai-workforce/agents/{agentType} · operationId: aiWorkforce_setAgentStatus · public endpoint (no bearer token required)"""
+        """PATCH /api/v1/ai-workforce/agents/{agentType} · operationId: aiWorkforce_setAgentStatus · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("PATCH", "/api/v1/ai-workforce/agents/{agentType}", path_params={"agentType": agentType}, body=body)
 
     def aiWorkforce_setAgentTool(self, agentType: str, body: object) -> object:
-        """PUT /api/v1/ai-workforce/agents/{agentType}/tools · operationId: aiWorkforce_setAgentTool · public endpoint (no bearer token required)"""
+        """PUT /api/v1/ai-workforce/agents/{agentType}/tools · operationId: aiWorkforce_setAgentTool · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("PUT", "/api/v1/ai-workforce/agents/{agentType}/tools", path_params={"agentType": agentType}, body=body)
 
     def aiWorkforce_auditTrail(self) -> object:
-        """GET /api/v1/ai-workforce/audit · operationId: aiWorkforce_auditTrail · public endpoint (no bearer token required)"""
+        """GET /api/v1/ai-workforce/audit · operationId: aiWorkforce_auditTrail · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/ai-workforce/audit")
 
     def aiWorkforce_overview(self) -> object:
-        """GET /api/v1/ai-workforce/overview · operationId: aiWorkforce_overview · public endpoint (no bearer token required)"""
+        """GET /api/v1/ai-workforce/overview · operationId: aiWorkforce_overview · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/ai-workforce/overview")
 
     def aiWorkforce_runtimeStatus(self) -> object:
-        """GET /api/v1/ai-workforce/runtime · operationId: aiWorkforce_runtimeStatus · public endpoint (no bearer token required)"""
+        """GET /api/v1/ai-workforce/runtime · operationId: aiWorkforce_runtimeStatus · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/ai-workforce/runtime")
 
     def aiWorkforce_resumeSession(self, sessionKey: str, body: object) -> object:
-        """POST /api/v1/ai-workforce/sessions/{sessionKey}/resume · operationId: aiWorkforce_resumeSession · public endpoint (no bearer token required)"""
+        """POST /api/v1/ai-workforce/sessions/{sessionKey}/resume · operationId: aiWorkforce_resumeSession · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/ai-workforce/sessions/{sessionKey}/resume", path_params={"sessionKey": sessionKey}, body=body)
 
     def aiWorkforce_listTasks(self) -> object:
-        """GET /api/v1/ai-workforce/tasks · operationId: aiWorkforce_listTasks · public endpoint (no bearer token required)"""
+        """GET /api/v1/ai-workforce/tasks · operationId: aiWorkforce_listTasks · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/ai-workforce/tasks")
 
     def aiWorkforce_submitTask(self, body: object) -> object:
-        """POST /api/v1/ai-workforce/tasks · operationId: aiWorkforce_submitTask · public endpoint (no bearer token required)"""
+        """POST /api/v1/ai-workforce/tasks · operationId: aiWorkforce_submitTask · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/ai-workforce/tasks", body=body)
 
     def aiWorkforce_getTask(self, id: str) -> object:
-        """GET /api/v1/ai-workforce/tasks/{id} · operationId: aiWorkforce_getTask · public endpoint (no bearer token required)"""
+        """GET /api/v1/ai-workforce/tasks/{id} · operationId: aiWorkforce_getTask · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/ai-workforce/tasks/{id}", path_params={"id": id})
 
     def aiWorkforce_approveTask(self, id: str, body: object) -> object:
-        """POST /api/v1/ai-workforce/tasks/{id}/approve · operationId: aiWorkforce_approveTask · public endpoint (no bearer token required)"""
+        """POST /api/v1/ai-workforce/tasks/{id}/approve · operationId: aiWorkforce_approveTask · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/ai-workforce/tasks/{id}/approve", path_params={"id": id}, body=body)
 
     def aiWorkforce_cancelTask(self, id: str, body: object) -> object:
-        """POST /api/v1/ai-workforce/tasks/{id}/cancel · operationId: aiWorkforce_cancelTask · public endpoint (no bearer token required)"""
+        """POST /api/v1/ai-workforce/tasks/{id}/cancel · operationId: aiWorkforce_cancelTask · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/ai-workforce/tasks/{id}/cancel", path_params={"id": id}, body=body)
 
     def aiWorkforce_handoffTask(self, id: str, body: object) -> object:
-        """POST /api/v1/ai-workforce/tasks/{id}/handoff · operationId: aiWorkforce_handoffTask · public endpoint (no bearer token required)"""
+        """POST /api/v1/ai-workforce/tasks/{id}/handoff · operationId: aiWorkforce_handoffTask · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/ai-workforce/tasks/{id}/handoff", path_params={"id": id}, body=body)
 
     def aiWorkforce_rejectTask(self, id: str, body: object) -> object:
-        """POST /api/v1/ai-workforce/tasks/{id}/reject · operationId: aiWorkforce_rejectTask · public endpoint (no bearer token required)"""
+        """POST /api/v1/ai-workforce/tasks/{id}/reject · operationId: aiWorkforce_rejectTask · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/ai-workforce/tasks/{id}/reject", path_params={"id": id}, body=body)
 
     def aiWorkforce_runTask(self, id: str, body: object) -> object:
-        """POST /api/v1/ai-workforce/tasks/{id}/run · operationId: aiWorkforce_runTask · public endpoint (no bearer token required)"""
+        """POST /api/v1/ai-workforce/tasks/{id}/run · operationId: aiWorkforce_runTask · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/ai-workforce/tasks/{id}/run", path_params={"id": id}, body=body)
 
     def aiWorkforce_summarizeTask(self, id: str, body: object) -> object:
-        """POST /api/v1/ai-workforce/tasks/{id}/summarize · operationId: aiWorkforce_summarizeTask · public endpoint (no bearer token required)"""
+        """POST /api/v1/ai-workforce/tasks/{id}/summarize · operationId: aiWorkforce_summarizeTask · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/ai-workforce/tasks/{id}/summarize", path_params={"id": id}, body=body)
 
     def aiAssistant_health(self) -> object:
@@ -2102,19 +2102,19 @@ class WmpcOperations:
         return self._client.request("POST", "/api/v1/calendar/syncs", body=body)
 
     def campaign_listCampaigns(self) -> object:
-        """GET /api/v1/campaigns · operationId: campaign_listCampaigns · public endpoint (no bearer token required)"""
+        """GET /api/v1/campaigns · operationId: campaign_listCampaigns · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/campaigns")
 
     def campaign_createCampaign(self, body: object) -> object:
-        """POST /api/v1/campaigns · operationId: campaign_createCampaign · public endpoint (no bearer token required)"""
+        """POST /api/v1/campaigns · operationId: campaign_createCampaign · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/campaigns", body=body)
 
     def campaign_analytics(self, id: str) -> object:
-        """GET /api/v1/campaigns/{id}/analytics · operationId: campaign_analytics · public endpoint (no bearer token required)"""
+        """GET /api/v1/campaigns/{id}/analytics · operationId: campaign_analytics · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/campaigns/{id}/analytics", path_params={"id": id})
 
     def campaign_sendCampaign(self, id: str, body: object) -> object:
-        """POST /api/v1/campaigns/{id}/send · operationId: campaign_sendCampaign · public endpoint (no bearer token required)"""
+        """POST /api/v1/campaigns/{id}/send · operationId: campaign_sendCampaign · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/campaigns/{id}/send", path_params={"id": id}, body=body)
 
     def catalog_adminApprove(self, productId: str, body: object) -> object:
@@ -2930,31 +2930,31 @@ class WmpcOperations:
         return self._client.request("POST", "/api/v1/delivery-framework/repositories/{id}/populate", path_params={"id": id}, body=body)
 
     def giftCardApiAdmin_listApps(self) -> object:
-        """GET /api/v1/developer/admin/apps · operationId: giftCardApiAdmin_listApps · public endpoint (no bearer token required)"""
+        """GET /api/v1/developer/admin/apps · operationId: giftCardApiAdmin_listApps · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/developer/admin/apps")
 
     def giftCardApiAdmin_configureApp(self, userId: str, body: object) -> object:
-        """PATCH /api/v1/developer/admin/apps/{userId} · operationId: giftCardApiAdmin_configureApp · public endpoint (no bearer token required)"""
+        """PATCH /api/v1/developer/admin/apps/{userId} · operationId: giftCardApiAdmin_configureApp · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("PATCH", "/api/v1/developer/admin/apps/{userId}", path_params={"userId": userId}, body=body)
 
     def giftCardApiAdmin_approveApp(self, userId: str, body: object) -> object:
-        """POST /api/v1/developer/admin/apps/{userId}/approval · operationId: giftCardApiAdmin_approveApp · public endpoint (no bearer token required)"""
+        """POST /api/v1/developer/admin/apps/{userId}/approval · operationId: giftCardApiAdmin_approveApp · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/developer/admin/apps/{userId}/approval", path_params={"userId": userId}, body=body)
 
     def giftCardApiAdmin_auditLog(self) -> object:
-        """GET /api/v1/developer/admin/audit · operationId: giftCardApiAdmin_auditLog · public endpoint (no bearer token required)"""
+        """GET /api/v1/developer/admin/audit · operationId: giftCardApiAdmin_auditLog · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/developer/admin/audit")
 
     def giftCardApiAdmin_configureKey(self, keyId: str, body: object) -> object:
-        """PATCH /api/v1/developer/admin/keys/{keyId} · operationId: giftCardApiAdmin_configureKey · public endpoint (no bearer token required)"""
+        """PATCH /api/v1/developer/admin/keys/{keyId} · operationId: giftCardApiAdmin_configureKey · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("PATCH", "/api/v1/developer/admin/keys/{keyId}", path_params={"keyId": keyId}, body=body)
 
     def giftCardApiAdmin_revokeKey(self, keyId: str, body: object) -> object:
-        """POST /api/v1/developer/admin/keys/{keyId}/revoke · operationId: giftCardApiAdmin_revokeKey · public endpoint (no bearer token required)"""
+        """POST /api/v1/developer/admin/keys/{keyId}/revoke · operationId: giftCardApiAdmin_revokeKey · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/developer/admin/keys/{keyId}/revoke", path_params={"keyId": keyId}, body=body)
 
     def giftCardApiAdmin_usageStats(self) -> object:
-        """GET /api/v1/developer/admin/usage · operationId: giftCardApiAdmin_usageStats · public endpoint (no bearer token required)"""
+        """GET /api/v1/developer/admin/usage · operationId: giftCardApiAdmin_usageStats · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/developer/admin/usage")
 
     def developerPlatform_listKeys(self) -> object:
@@ -3730,39 +3730,39 @@ class WmpcOperations:
         return self._client.request("DELETE", "/api/v1/flash-sales/{productId}", path_params={"productId": productId})
 
     def food_createDish(self, body: object) -> object:
-        """POST /api/v1/food/dishes · operationId: food_createDish · public endpoint (no bearer token required)"""
+        """POST /api/v1/food/dishes · operationId: food_createDish · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/food/dishes", body=body)
 
     def food_listKitchenQueue(self) -> object:
-        """GET /api/v1/food/kitchen · operationId: food_listKitchenQueue · public endpoint (no bearer token required)"""
+        """GET /api/v1/food/kitchen · operationId: food_listKitchenQueue · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/food/kitchen")
 
     def food_advanceKitchenOrder(self, orderId: str, body: object) -> object:
-        """PUT /api/v1/food/kitchen/{orderId}/advance · operationId: food_advanceKitchenOrder · public endpoint (no bearer token required)"""
+        """PUT /api/v1/food/kitchen/{orderId}/advance · operationId: food_advanceKitchenOrder · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("PUT", "/api/v1/food/kitchen/{orderId}/advance", path_params={"orderId": orderId}, body=body)
 
     def food_createMenuCategory(self, body: object) -> object:
-        """POST /api/v1/food/menu-categories · operationId: food_createMenuCategory · public endpoint (no bearer token required)"""
+        """POST /api/v1/food/menu-categories · operationId: food_createMenuCategory · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/food/menu-categories", body=body)
 
     def food_listMyMenus(self) -> object:
-        """GET /api/v1/food/menus · operationId: food_listMyMenus · public endpoint (no bearer token required)"""
+        """GET /api/v1/food/menus · operationId: food_listMyMenus · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/food/menus")
 
     def food_createMenu(self, body: object) -> object:
-        """POST /api/v1/food/menus · operationId: food_createMenu · public endpoint (no bearer token required)"""
+        """POST /api/v1/food/menus · operationId: food_createMenu · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/food/menus", body=body)
 
     def food_listFoodVendors(self) -> object:
-        """GET /api/v1/food/vendors · operationId: food_listFoodVendors · public endpoint (no bearer token required)"""
+        """GET /api/v1/food/vendors · operationId: food_listFoodVendors · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/food/vendors")
 
     def food_getVendorMenu(self, vendorId: str) -> object:
-        """GET /api/v1/food/vendors/{vendorId}/menu · operationId: food_getVendorMenu · public endpoint (no bearer token required)"""
+        """GET /api/v1/food/vendors/{vendorId}/menu · operationId: food_getVendorMenu · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/food/vendors/{vendorId}/menu", path_params={"vendorId": vendorId})
 
     def food_getFoodVendorProfile(self, vendorId: str) -> object:
-        """GET /api/v1/food/vendors/{vendorId}/profile · operationId: food_getFoodVendorProfile · public endpoint (no bearer token required)"""
+        """GET /api/v1/food/vendors/{vendorId}/profile · operationId: food_getFoodVendorProfile · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/food/vendors/{vendorId}/profile", path_params={"vendorId": vendorId})
 
     def food_createFoodRequest(self, vendorId: str, body: object) -> object:
@@ -3842,31 +3842,31 @@ class WmpcOperations:
         return self._client.request("GET", "/api/v1/fraud/stats")
 
     def warehouse_listPicks(self) -> object:
-        """GET /api/v1/fulfillment/pick-lists · operationId: warehouse_listPicks · public endpoint (no bearer token required)"""
+        """GET /api/v1/fulfillment/pick-lists · operationId: warehouse_listPicks · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/fulfillment/pick-lists")
 
     def warehouse_createPick(self, body: object) -> object:
-        """POST /api/v1/fulfillment/pick-lists · operationId: warehouse_createPick · public endpoint (no bearer token required)"""
+        """POST /api/v1/fulfillment/pick-lists · operationId: warehouse_createPick · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/fulfillment/pick-lists", body=body)
 
     def warehouse_advancePick(self, id: str, body: object) -> object:
-        """PUT /api/v1/fulfillment/pick-lists/{id} · operationId: warehouse_advancePick · public endpoint (no bearer token required)"""
+        """PUT /api/v1/fulfillment/pick-lists/{id} · operationId: warehouse_advancePick · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("PUT", "/api/v1/fulfillment/pick-lists/{id}", path_params={"id": id}, body=body)
 
     def warehouse_listStock(self) -> object:
-        """GET /api/v1/fulfillment/stock · operationId: warehouse_listStock · public endpoint (no bearer token required)"""
+        """GET /api/v1/fulfillment/stock · operationId: warehouse_listStock · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/fulfillment/stock")
 
     def warehouse_upsertStock(self, body: object) -> object:
-        """PUT /api/v1/fulfillment/stock · operationId: warehouse_upsertStock · public endpoint (no bearer token required)"""
+        """PUT /api/v1/fulfillment/stock · operationId: warehouse_upsertStock · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("PUT", "/api/v1/fulfillment/stock", body=body)
 
     def warehouse_listWH(self) -> object:
-        """GET /api/v1/fulfillment/warehouses · operationId: warehouse_listWH · public endpoint (no bearer token required)"""
+        """GET /api/v1/fulfillment/warehouses · operationId: warehouse_listWH · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/fulfillment/warehouses")
 
     def warehouse_createWH(self, body: object) -> object:
-        """POST /api/v1/fulfillment/warehouses · operationId: warehouse_createWH · public endpoint (no bearer token required)"""
+        """POST /api/v1/fulfillment/warehouses · operationId: warehouse_createWH · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/fulfillment/warehouses", body=body)
 
     def giftCardTrading_adminReconcileWithdrawals(self, body: object) -> object:
@@ -4034,159 +4034,159 @@ class WmpcOperations:
         return self._client.request("POST", "/api/v1/gift-cards/{id}/cancel", path_params={"id": id}, body=body)
 
     def giftCardAdmin_listAttemptsAdmin(self) -> object:
-        """GET /api/v1/gift-cards/admin/attempts · operationId: giftCardAdmin_listAttemptsAdmin · public endpoint (no bearer token required)"""
+        """GET /api/v1/gift-cards/admin/attempts · operationId: giftCardAdmin_listAttemptsAdmin · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/gift-cards/admin/attempts")
 
     def giftCardAdmin_listBatches(self) -> object:
-        """GET /api/v1/gift-cards/admin/batches · operationId: giftCardAdmin_listBatches · public endpoint (no bearer token required)"""
+        """GET /api/v1/gift-cards/admin/batches · operationId: giftCardAdmin_listBatches · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/gift-cards/admin/batches")
 
     def giftCardAdmin_createBatch(self, body: object) -> object:
-        """POST /api/v1/gift-cards/admin/batches · operationId: giftCardAdmin_createBatch · public endpoint (no bearer token required)"""
+        """POST /api/v1/gift-cards/admin/batches · operationId: giftCardAdmin_createBatch · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/gift-cards/admin/batches", body=body)
 
     def giftCardAdmin_forecastBreakage(self, body: object) -> object:
-        """POST /api/v1/gift-cards/admin/breakage/forecast · operationId: giftCardAdmin_forecastBreakage · public endpoint (no bearer token required)"""
+        """POST /api/v1/gift-cards/admin/breakage/forecast · operationId: giftCardAdmin_forecastBreakage · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/gift-cards/admin/breakage/forecast", body=body)
 
     def giftCardAdmin_listBreakageForecasts(self) -> object:
-        """GET /api/v1/gift-cards/admin/breakage/forecasts · operationId: giftCardAdmin_listBreakageForecasts · public endpoint (no bearer token required)"""
+        """GET /api/v1/gift-cards/admin/breakage/forecasts · operationId: giftCardAdmin_listBreakageForecasts · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/gift-cards/admin/breakage/forecasts")
 
     def giftCardAdmin_listCards(self) -> object:
-        """GET /api/v1/gift-cards/admin/cards · operationId: giftCardAdmin_listCards · public endpoint (no bearer token required)"""
+        """GET /api/v1/gift-cards/admin/cards · operationId: giftCardAdmin_listCards · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/gift-cards/admin/cards")
 
     def giftCardAdmin_cancelCard(self, id: str, body: object) -> object:
-        """POST /api/v1/gift-cards/admin/cards/{id}/cancel · operationId: giftCardAdmin_cancelCard · public endpoint (no bearer token required)"""
+        """POST /api/v1/gift-cards/admin/cards/{id}/cancel · operationId: giftCardAdmin_cancelCard · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/gift-cards/admin/cards/{id}/cancel", path_params={"id": id}, body=body)
 
     def giftCardAdmin_lockCard(self, id: str, body: object) -> object:
-        """POST /api/v1/gift-cards/admin/cards/{id}/lock · operationId: giftCardAdmin_lockCard · public endpoint (no bearer token required)"""
+        """POST /api/v1/gift-cards/admin/cards/{id}/lock · operationId: giftCardAdmin_lockCard · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/gift-cards/admin/cards/{id}/lock", path_params={"id": id}, body=body)
 
     def giftCardAdmin_resetCardPinAdmin(self, id: str, body: object) -> object:
-        """POST /api/v1/gift-cards/admin/cards/{id}/pin/reset · operationId: giftCardAdmin_resetCardPinAdmin · public endpoint (no bearer token required)"""
+        """POST /api/v1/gift-cards/admin/cards/{id}/pin/reset · operationId: giftCardAdmin_resetCardPinAdmin · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/gift-cards/admin/cards/{id}/pin/reset", path_params={"id": id}, body=body)
 
     def giftCardAdmin_unlockCardPinAdmin(self, id: str, body: object) -> object:
-        """POST /api/v1/gift-cards/admin/cards/{id}/pin/unlock · operationId: giftCardAdmin_unlockCardPinAdmin · public endpoint (no bearer token required)"""
+        """POST /api/v1/gift-cards/admin/cards/{id}/pin/unlock · operationId: giftCardAdmin_unlockCardPinAdmin · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/gift-cards/admin/cards/{id}/pin/unlock", path_params={"id": id}, body=body)
 
     def giftCardAdmin_unlockCard(self, id: str, body: object) -> object:
-        """POST /api/v1/gift-cards/admin/cards/{id}/unlock · operationId: giftCardAdmin_unlockCard · public endpoint (no bearer token required)"""
+        """POST /api/v1/gift-cards/admin/cards/{id}/unlock · operationId: giftCardAdmin_unlockCard · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/gift-cards/admin/cards/{id}/unlock", path_params={"id": id}, body=body)
 
     def giftCardAdmin_listCorporateIssuances(self) -> object:
-        """GET /api/v1/gift-cards/admin/corporate-issuances · operationId: giftCardAdmin_listCorporateIssuances · public endpoint (no bearer token required)"""
+        """GET /api/v1/gift-cards/admin/corporate-issuances · operationId: giftCardAdmin_listCorporateIssuances · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/gift-cards/admin/corporate-issuances")
 
     def giftCardAdmin_requestCorporateIssuance(self, body: object) -> object:
-        """POST /api/v1/gift-cards/admin/corporate-issuances · operationId: giftCardAdmin_requestCorporateIssuance · public endpoint (no bearer token required)"""
+        """POST /api/v1/gift-cards/admin/corporate-issuances · operationId: giftCardAdmin_requestCorporateIssuance · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/gift-cards/admin/corporate-issuances", body=body)
 
     def giftCardAdmin_approveCorporateIssuance(self, id: str, body: object) -> object:
-        """POST /api/v1/gift-cards/admin/corporate-issuances/{id}/approve · operationId: giftCardAdmin_approveCorporateIssuance · public endpoint (no bearer token required)"""
+        """POST /api/v1/gift-cards/admin/corporate-issuances/{id}/approve · operationId: giftCardAdmin_approveCorporateIssuance · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/gift-cards/admin/corporate-issuances/{id}/approve", path_params={"id": id}, body=body)
 
     def giftCardAdmin_rejectCorporateIssuance(self, id: str, body: object) -> object:
-        """POST /api/v1/gift-cards/admin/corporate-issuances/{id}/reject · operationId: giftCardAdmin_rejectCorporateIssuance · public endpoint (no bearer token required)"""
+        """POST /api/v1/gift-cards/admin/corporate-issuances/{id}/reject · operationId: giftCardAdmin_rejectCorporateIssuance · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/gift-cards/admin/corporate-issuances/{id}/reject", path_params={"id": id}, body=body)
 
     def giftCardAdmin_setProgramKyc(self, id: str, body: object) -> object:
-        """POST /api/v1/gift-cards/admin/corporate-programs/{id}/kyc · operationId: giftCardAdmin_setProgramKyc · public endpoint (no bearer token required)"""
+        """POST /api/v1/gift-cards/admin/corporate-programs/{id}/kyc · operationId: giftCardAdmin_setProgramKyc · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/gift-cards/admin/corporate-programs/{id}/kyc", path_params={"id": id}, body=body)
 
     def giftCardAdmin_listDistributions(self) -> object:
-        """GET /api/v1/gift-cards/admin/distributions · operationId: giftCardAdmin_listDistributions · public endpoint (no bearer token required)"""
+        """GET /api/v1/gift-cards/admin/distributions · operationId: giftCardAdmin_listDistributions · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/gift-cards/admin/distributions")
 
     def giftCardAdmin_processQueuedDistributions(self, body: object) -> object:
-        """POST /api/v1/gift-cards/admin/distributions/process · operationId: giftCardAdmin_processQueuedDistributions · public endpoint (no bearer token required)"""
+        """POST /api/v1/gift-cards/admin/distributions/process · operationId: giftCardAdmin_processQueuedDistributions · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/gift-cards/admin/distributions/process", body=body)
 
     def giftCardMerchantNetworkAdmin_issueCredentials(self, onboardingId: str, body: object) -> object:
-        """POST /api/v1/gift-cards/admin/merchant-network/credentials/{onboardingId} · operationId: giftCardMerchantNetworkAdmin_issueCredentials · public endpoint (no bearer token required)"""
+        """POST /api/v1/gift-cards/admin/merchant-network/credentials/{onboardingId} · operationId: giftCardMerchantNetworkAdmin_issueCredentials · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/gift-cards/admin/merchant-network/credentials/{onboardingId}", path_params={"onboardingId": onboardingId}, body=body)
 
     def giftCardMerchantNetworkAdmin_adminListIntents(self) -> object:
-        """GET /api/v1/gift-cards/admin/merchant-network/intents · operationId: giftCardMerchantNetworkAdmin_adminListIntents · public endpoint (no bearer token required)"""
+        """GET /api/v1/gift-cards/admin/merchant-network/intents · operationId: giftCardMerchantNetworkAdmin_adminListIntents · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/gift-cards/admin/merchant-network/intents")
 
     def giftCardMerchantNetworkAdmin_adminListLedger(self) -> object:
-        """GET /api/v1/gift-cards/admin/merchant-network/ledger · operationId: giftCardMerchantNetworkAdmin_adminListLedger · public endpoint (no bearer token required)"""
+        """GET /api/v1/gift-cards/admin/merchant-network/ledger · operationId: giftCardMerchantNetworkAdmin_adminListLedger · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/gift-cards/admin/merchant-network/ledger")
 
     def giftCardMerchantNetworkAdmin_adminListPayments(self) -> object:
-        """GET /api/v1/gift-cards/admin/merchant-network/payments · operationId: giftCardMerchantNetworkAdmin_adminListPayments · public endpoint (no bearer token required)"""
+        """GET /api/v1/gift-cards/admin/merchant-network/payments · operationId: giftCardMerchantNetworkAdmin_adminListPayments · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/gift-cards/admin/merchant-network/payments")
 
     def giftCardMerchantNetworkAdmin_reconcile(self) -> object:
-        """GET /api/v1/gift-cards/admin/merchant-network/reconcile · operationId: giftCardMerchantNetworkAdmin_reconcile · public endpoint (no bearer token required)"""
+        """GET /api/v1/gift-cards/admin/merchant-network/reconcile · operationId: giftCardMerchantNetworkAdmin_reconcile · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/gift-cards/admin/merchant-network/reconcile")
 
     def giftCardMerchantNetworkAdmin_adminListRefunds(self) -> object:
-        """GET /api/v1/gift-cards/admin/merchant-network/refunds · operationId: giftCardMerchantNetworkAdmin_adminListRefunds · public endpoint (no bearer token required)"""
+        """GET /api/v1/gift-cards/admin/merchant-network/refunds · operationId: giftCardMerchantNetworkAdmin_adminListRefunds · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/gift-cards/admin/merchant-network/refunds")
 
     def giftCardMerchantNetworkAdmin_adminListSettlements(self) -> object:
-        """GET /api/v1/gift-cards/admin/merchant-network/settlements · operationId: giftCardMerchantNetworkAdmin_adminListSettlements · public endpoint (no bearer token required)"""
+        """GET /api/v1/gift-cards/admin/merchant-network/settlements · operationId: giftCardMerchantNetworkAdmin_adminListSettlements · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/gift-cards/admin/merchant-network/settlements")
 
     def giftCardMerchantNetworkAdmin_settleMerchantSettlement(self, settlementId: str, body: object) -> object:
-        """POST /api/v1/gift-cards/admin/merchant-network/settlements/{settlementId}/settle · operationId: giftCardMerchantNetworkAdmin_settleMerchantSettlement · public endpoint (no bearer token required)"""
+        """POST /api/v1/gift-cards/admin/merchant-network/settlements/{settlementId}/settle · operationId: giftCardMerchantNetworkAdmin_settleMerchantSettlement · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/gift-cards/admin/merchant-network/settlements/{settlementId}/settle", path_params={"settlementId": settlementId}, body=body)
 
     def giftCardMerchantNetworkAdmin_adminListWebhookEvents(self) -> object:
-        """GET /api/v1/gift-cards/admin/merchant-network/webhook-events · operationId: giftCardMerchantNetworkAdmin_adminListWebhookEvents · public endpoint (no bearer token required)"""
+        """GET /api/v1/gift-cards/admin/merchant-network/webhook-events · operationId: giftCardMerchantNetworkAdmin_adminListWebhookEvents · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/gift-cards/admin/merchant-network/webhook-events")
 
     def giftCardMerchantNetworkAdmin_processWebhookQueue(self, body: object) -> object:
-        """POST /api/v1/gift-cards/admin/merchant-network/webhooks/process · operationId: giftCardMerchantNetworkAdmin_processWebhookQueue · public endpoint (no bearer token required)"""
+        """POST /api/v1/gift-cards/admin/merchant-network/webhooks/process · operationId: giftCardMerchantNetworkAdmin_processWebhookQueue · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/gift-cards/admin/merchant-network/webhooks/process", body=body)
 
     def giftCardAdmin_getGiftCardPolicy(self) -> object:
-        """GET /api/v1/gift-cards/admin/policy · operationId: giftCardAdmin_getGiftCardPolicy · public endpoint (no bearer token required)"""
+        """GET /api/v1/gift-cards/admin/policy · operationId: giftCardAdmin_getGiftCardPolicy · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/gift-cards/admin/policy")
 
     def giftCardAdmin_updateGiftCardPolicy(self, body: object) -> object:
-        """POST /api/v1/gift-cards/admin/policy · operationId: giftCardAdmin_updateGiftCardPolicy · public endpoint (no bearer token required)"""
+        """POST /api/v1/gift-cards/admin/policy · operationId: giftCardAdmin_updateGiftCardPolicy · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/gift-cards/admin/policy", body=body)
 
     def giftCardAdmin_listRedemptions(self) -> object:
-        """GET /api/v1/gift-cards/admin/redemptions · operationId: giftCardAdmin_listRedemptions · public endpoint (no bearer token required)"""
+        """GET /api/v1/gift-cards/admin/redemptions · operationId: giftCardAdmin_listRedemptions · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/gift-cards/admin/redemptions")
 
     def giftCardAdmin_listSecurityChecks(self) -> object:
-        """GET /api/v1/gift-cards/admin/security-checks · operationId: giftCardAdmin_listSecurityChecks · public endpoint (no bearer token required)"""
+        """GET /api/v1/gift-cards/admin/security-checks · operationId: giftCardAdmin_listSecurityChecks · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/gift-cards/admin/security-checks")
 
     def giftCardAdmin_adminSummary(self) -> object:
-        """GET /api/v1/gift-cards/admin/summary · operationId: giftCardAdmin_adminSummary · public endpoint (no bearer token required)"""
+        """GET /api/v1/gift-cards/admin/summary · operationId: giftCardAdmin_adminSummary · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/gift-cards/admin/summary")
 
     def giftCardAdmin_listTemplates(self) -> object:
-        """GET /api/v1/gift-cards/admin/templates · operationId: giftCardAdmin_listTemplates · public endpoint (no bearer token required)"""
+        """GET /api/v1/gift-cards/admin/templates · operationId: giftCardAdmin_listTemplates · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/gift-cards/admin/templates")
 
     def giftCardAdmin_createTemplate(self, body: object) -> object:
-        """POST /api/v1/gift-cards/admin/templates · operationId: giftCardAdmin_createTemplate · public endpoint (no bearer token required)"""
+        """POST /api/v1/gift-cards/admin/templates · operationId: giftCardAdmin_createTemplate · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/gift-cards/admin/templates", body=body)
 
     def giftCardAdmin_listTransfersAdmin(self) -> object:
-        """GET /api/v1/gift-cards/admin/transfers · operationId: giftCardAdmin_listTransfersAdmin · public endpoint (no bearer token required)"""
+        """GET /api/v1/gift-cards/admin/transfers · operationId: giftCardAdmin_listTransfersAdmin · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/gift-cards/admin/transfers")
 
     def giftCardAdmin_listWalletRedemptionsAdmin(self) -> object:
-        """GET /api/v1/gift-cards/admin/wallet-redemptions · operationId: giftCardAdmin_listWalletRedemptionsAdmin · public endpoint (no bearer token required)"""
+        """GET /api/v1/gift-cards/admin/wallet-redemptions · operationId: giftCardAdmin_listWalletRedemptionsAdmin · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/gift-cards/admin/wallet-redemptions")
 
     def giftCardAdmin_reverseWalletRedemptionAdmin(self, id: str, body: object) -> object:
-        """POST /api/v1/gift-cards/admin/wallet-redemptions/{id}/reverse · operationId: giftCardAdmin_reverseWalletRedemptionAdmin · public endpoint (no bearer token required)"""
+        """POST /api/v1/gift-cards/admin/wallet-redemptions/{id}/reverse · operationId: giftCardAdmin_reverseWalletRedemptionAdmin · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/gift-cards/admin/wallet-redemptions/{id}/reverse", path_params={"id": id}, body=body)
 
     def giftCardAdmin_reconcileWalletRedemptionsAdmin(self) -> object:
-        """GET /api/v1/gift-cards/admin/wallet-redemptions/reconcile · operationId: giftCardAdmin_reconcileWalletRedemptionsAdmin · public endpoint (no bearer token required)"""
+        """GET /api/v1/gift-cards/admin/wallet-redemptions/reconcile · operationId: giftCardAdmin_reconcileWalletRedemptionsAdmin · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/gift-cards/admin/wallet-redemptions/reconcile")
 
     def giftCardPlatform_createAiRecommendation(self, body: object) -> object:
@@ -6097,9 +6097,25 @@ class WmpcOperations:
         """POST /api/v1/pharmacy/admin/sweep · operationId: pharmacy_adminRunHealthcareSweep · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/pharmacy/admin/sweep", body=body)
 
+    def pharmacy_healthAssistantCapabilities(self) -> object:
+        """GET /api/v1/pharmacy/assistant · operationId: pharmacy_healthAssistantCapabilities · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/pharmacy/assistant")
+
+    def pharmacy_askHealthAssistant(self, body: object) -> object:
+        """POST /api/v1/pharmacy/assistant · operationId: pharmacy_askHealthAssistant · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/pharmacy/assistant", body=body)
+
     def pharmacy_getHealthcareAvailability(self) -> object:
         """GET /api/v1/pharmacy/availability · operationId: pharmacy_getHealthcareAvailability · public endpoint (no bearer token required)"""
         return self._client.request("GET", "/api/v1/pharmacy/availability")
+
+    def pharmacy_getBenefits(self) -> object:
+        """GET /api/v1/pharmacy/benefits · operationId: pharmacy_getBenefits · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/pharmacy/benefits")
+
+    def pharmacy_checkBenefits(self, body: object) -> object:
+        """POST /api/v1/pharmacy/benefits/check · operationId: pharmacy_checkBenefits · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/pharmacy/benefits/check", body=body)
 
     def pharmacy_getMyHealthcareConsents(self) -> object:
         """GET /api/v1/pharmacy/consents · operationId: pharmacy_getMyHealthcareConsents · requires bearer JWT (tenant scoping server-side via RLS)"""
@@ -6112,6 +6128,14 @@ class WmpcOperations:
     def pharmacy_uploadHealthcareDocument(self, body: object) -> object:
         """POST /api/v1/pharmacy/documents · operationId: pharmacy_uploadHealthcareDocument · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/pharmacy/documents", body=body)
+
+    def pharmacy_listEducation(self) -> object:
+        """GET /api/v1/pharmacy/education · operationId: pharmacy_listEducation · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/pharmacy/education")
+
+    def pharmacy_getEducationArticle(self, slug: str) -> object:
+        """GET /api/v1/pharmacy/education/{slug} · operationId: pharmacy_getEducationArticle · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/pharmacy/education/{slug}", path_params={"slug": slug})
 
     def pharmacy_reportIncident(self, body: object) -> object:
         """POST /api/v1/pharmacy/incidents · operationId: pharmacy_reportIncident · public endpoint (no bearer token required)"""
@@ -6256,6 +6280,10 @@ class WmpcOperations:
     def pharmacy_bookHealthcareService(self, serviceUid: str, body: object) -> object:
         """POST /api/v1/pharmacy/services/{serviceUid}/book · operationId: pharmacy_bookHealthcareService · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/pharmacy/services/{serviceUid}/book", path_params={"serviceUid": serviceUid}, body=body)
+
+    def pharmacy_listWellnessProgrammes(self) -> object:
+        """GET /api/v1/pharmacy/wellness · operationId: pharmacy_listWellnessProgrammes · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/pharmacy/wellness")
 
     def policyManagement_addApproval(self, body: object) -> object:
         """POST /api/v1/policies/approvals · operationId: policyManagement_addApproval · requires bearer JWT (tenant scoping server-side via RLS)"""
@@ -7378,19 +7406,19 @@ class WmpcOperations:
         return self._client.request("PATCH", "/api/v1/smm/subscriptions/{id}", path_params={"id": id}, body=body)
 
     def store_getStoreSettings(self) -> object:
-        """GET /api/v1/store/settings · operationId: store_getStoreSettings · public endpoint (no bearer token required)"""
+        """GET /api/v1/store/settings · operationId: store_getStoreSettings · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/store/settings")
 
     def store_updateStoreSettings(self, body: object) -> object:
-        """PUT /api/v1/store/settings · operationId: store_updateStoreSettings · public endpoint (no bearer token required)"""
+        """PUT /api/v1/store/settings · operationId: store_updateStoreSettings · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("PUT", "/api/v1/store/settings", body=body)
 
     def store_getStoreSettingsCategory(self, category: str) -> object:
-        """GET /api/v1/store/settings/{category} · operationId: store_getStoreSettingsCategory · public endpoint (no bearer token required)"""
+        """GET /api/v1/store/settings/{category} · operationId: store_getStoreSettingsCategory · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/store/settings/{category}", path_params={"category": category})
 
     def store_updateStoreSettingsCategory(self, category: str, body: object) -> object:
-        """PUT /api/v1/store/settings/{category} · operationId: store_updateStoreSettingsCategory · public endpoint (no bearer token required)"""
+        """PUT /api/v1/store/settings/{category} · operationId: store_updateStoreSettingsCategory · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("PUT", "/api/v1/store/settings/{category}", path_params={"category": category}, body=body)
 
     def storefront_clearBrowsingHistory(self) -> object:
@@ -7962,15 +7990,15 @@ class WmpcOperations:
         return self._client.request("POST", "/api/v1/vendor-settlements/transfers/{id}/submit", path_params={"id": id}, body=body)
 
     def vendorSla_getMySlaScore(self) -> object:
-        """GET /api/v1/vendor-sla/me · operationId: vendorSla_getMySlaScore · public endpoint (no bearer token required)"""
+        """GET /api/v1/vendor-sla/me · operationId: vendorSla_getMySlaScore · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/vendor-sla/me")
 
     def vendorSla_updateMySlaConfig(self, body: object) -> object:
-        """PUT /api/v1/vendor-sla/me/config · operationId: vendorSla_updateMySlaConfig · public endpoint (no bearer token required)"""
+        """PUT /api/v1/vendor-sla/me/config · operationId: vendorSla_updateMySlaConfig · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("PUT", "/api/v1/vendor-sla/me/config", body=body)
 
     def vendorSla_getVendorSlaScore(self, vendorId: str) -> object:
-        """GET /api/v1/vendor-sla/vendors/{vendorId} · operationId: vendorSla_getVendorSlaScore · public endpoint (no bearer token required)"""
+        """GET /api/v1/vendor-sla/vendors/{vendorId} · operationId: vendorSla_getVendorSlaScore · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/vendor-sla/vendors/{vendorId}", path_params={"vendorId": vendorId})
 
     def vendorSuccess_benchmark(self) -> object:
@@ -8146,13 +8174,13 @@ class WmpcOperations:
         return self._client.request("GET", "/api/v1/wishlist/shared/{token}", path_params={"token": token})
 
     def workflow_list(self) -> object:
-        """GET /api/v1/workflows · operationId: workflow_list · public endpoint (no bearer token required)"""
+        """GET /api/v1/workflows · operationId: workflow_list · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/workflows")
 
     def workflow_create(self, body: object) -> object:
-        """POST /api/v1/workflows · operationId: workflow_create · public endpoint (no bearer token required)"""
+        """POST /api/v1/workflows · operationId: workflow_create · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/workflows", body=body)
 
     def workflow_runs(self) -> object:
-        """GET /api/v1/workflows/runs · operationId: workflow_runs · public endpoint (no bearer token required)"""
+        """GET /api/v1/workflows/runs · operationId: workflow_runs · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/workflows/runs")
