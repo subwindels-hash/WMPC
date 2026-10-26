@@ -22,7 +22,12 @@ const nextConfig = {
       { protocol: 'http', hostname: 'localhost' },
     ],
     formats: ['image/avif', 'image/webp'],
-    deviceSizes: [360, 640, 768, 1024, 1280, 1536],
+    // Two steps beyond 1536 so a product gallery rendered at full width on a
+    // large desktop gets a genuinely sharper derivative instead of the same
+    // 1536px file scaled up. The zoom surfaces (hover magnifier and full-size
+    // viewer) do not go through the optimizer at all: they load the preserved
+    // original upload, which is what makes real magnification possible.
+    deviceSizes: [360, 640, 768, 1024, 1280, 1536, 1920, 2560],
     imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
     minimumCacheTTL: 86400,
   },

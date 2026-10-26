@@ -1,6 +1,5 @@
 'use client';
 
-import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
@@ -9,6 +8,7 @@ import type { AppDispatch, RootState } from '@/store';
 import { fetchProductDetail, fetchProductReviews } from '@/store/session3Slices';
 import { addToCart } from '@/store/cartSlice';
 import ProductActions, { toCartPayload } from '@/components/products/ProductActions';
+import ProductImageGallery from '@/components/products/ProductImageGallery';
 import VariantOptionsPicker from '@/components/products/VariantOptionsPicker';
 import { hasVariantOptions, weightPremium } from '@/lib/variantOptions';
 import type { SelectedOptions } from '@/types/store.types';
@@ -70,8 +70,6 @@ export default function ProductDetailPageClient() {
   const reviewState = useSelector((state: RootState) => state.reviews);
   const [qty, setQty] = useState(1);
   const [options, setOptions] = useState<SelectedOptions>({});
-  const [activeImage, setActiveImage] = useState(0);
-  const [zoomOpen, setZoomOpen] = useState(false);
   const [detailError, setDetailError] = useState<string | null>(null);
   const [isFetching, setIsFetching] = useState(true);
   const [loadedProductId, setLoadedProductId] = useState<number | null>(null);
@@ -85,8 +83,6 @@ export default function ProductDetailPageClient() {
   useEffect(() => {
     let cancelled = false;
     setQty(1);
-    setActiveImage(0);
-    setZoomOpen(false);
     setDetailError(null); setLoadedProductId(null);
     if (!Number.isSafeInteger(productId) || productId <= 0) {
       setDetailError('This product link is not valid.');
@@ -111,16 +107,6 @@ export default function ProductDetailPageClient() {
     }
     return () => { cancelled = true; detailRequest.abort(); reviewsRequest.abort(); };
   }, [dispatch, productId, revision, realtimeRevision]);
-
-  // The full-size product view is a modal: Escape must dismiss it.
-  useEffect(() => {
-    if (!zoomOpen) return;
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') setZoomOpen(false);
-    }
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [zoomOpen]);
 
   // Deep-link purchase intents: /products/:id?add=1 (add to cart) and
   // /products/:id?buy=1 (add + open checkout). Used by store-builder product
@@ -198,14 +184,6 @@ export default function ProductDetailPageClient() {
   }
   const product = detail;
 
-  const images = (product.images as { images?: string[] } | null)?.images ?? [];
-  const videos = (product.images as { videos?: string[] } | null)?.videos ?? [];
-  // Photos first, then videos; the buyer can view everything before buying.
-  const media: { kind: 'image' | 'video'; src: string }[] = [
-    ...images.map((src) => ({ kind: 'image' as const, src })),
-    ...videos.map((src) => ({ kind: 'video' as const, src })),
-  ];
-  const currentMedia = media[activeImage] ?? media[0] ?? null;
   const foodAttrs = product.food_attributes as Record<string, unknown> | null;
   const animal = product.animal_extension as Record<string, any> | null;
   const vendorName = detail.vendor?.vendor_profile?.business_name || 'WMPC Vendor';
@@ -286,107 +264,17 @@ export default function ProductDetailPageClient() {
       <div className="grid items-start gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,420px)_minmax(0,1fr)_340px]">
         {/* Gallery — thumbnail rail beside the main image, like the reference page */}
         <div className="min-w-0 lg:sticky lg:top-4 lg:col-start-1 lg:row-span-3 lg:row-start-1 xl:row-span-2">
-          <div className="flex flex-col gap-2 sm:flex-row sm:gap-3">
-            {media.length > 1 && (
-              <div className="order-2 flex gap-2 overflow-x-auto sm:order-1 sm:w-14 sm:shrink-0 sm:flex-col sm:overflow-visible" role="group" aria-label="Product images">
-                {media.map((m, i) => {
-                  const nth = media.slice(0, i + 1).filter((x) => x.kind === m.kind).length;
-                  const label = m.kind === 'video' ? `Play video ${nth} of ${product.name}` : `View image ${nth} of ${product.name}`;
-                  return (
-                    <button
-                      key={`${m.kind}:${m.src}:${i}`}
-                      type="button"
-                      onClick={() => setActiveImage(i)}
-                      aria-label={label}
-                      aria-pressed={activeImage === i}
-                      className={`relative h-16 w-16 shrink-0 overflow-hidden rounded border bg-white transition sm:h-12 sm:w-14 ${activeImage === i ? 'border-[#007185] ring-2 ring-[#007185]/30' : 'border-[#D5D9D9] hover:border-[#007185]'}`}
-                    >
-                      {m.kind === 'video' ? (
-                        <span className="flex h-full w-full items-center justify-center bg-slate-900 text-[10px] font-bold text-white">▶</span>
-                      ) : (
-                        <Image src={m.src} alt="" fill sizes="64px" className="object-contain p-1" />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-            <div className="order-1 min-w-0 flex-1">
-              <div className="relative overflow-hidden rounded-lg border border-[#D5D9D9] bg-white">
-                <div className="relative aspect-square">
-                  {currentMedia ? (
-                    currentMedia.kind === 'video' ? (
-                      // eslint-disable-next-line jsx-a11y/media-has-caption -- vendor-uploaded videos have no caption track yet
-                      <video
-                        key={currentMedia.src}
-                        src={currentMedia.src}
-                        controls
-                        playsInline
-                        preload="metadata"
-                        aria-label={`${product.name} video`}
-                        className="absolute inset-0 h-full w-full bg-black object-contain"
-                      />
-                    ) : (
-                      <Image
-                        src={currentMedia.src}
-                        alt={product.name}
-                        fill
-                        priority
-                        sizes="(max-width: 1024px) 100vw, 420px"
-                        className="object-contain p-4"
-                      />
-                    )
-                  ) : (
-                    <Image src="/images/marketplace-fallback.png" alt={`${product.name} image coming soon`} fill priority sizes="(max-width: 1024px) 100vw, 420px" className="object-cover opacity-80" />
-                  )}
-                  {/* Marketplace Applause — floats over the gallery, inset from
-                      the corner so it never covers the product name, price or
-                      the add-to-cart / buy-now controls in the buy box. */}
-                  <ApplauseButton targetType="PRODUCT" targetId={product.id} />
-                </div>
-              </div>
-              {currentMedia?.kind === 'image' && (
-                <button
-                  type="button"
-                  onClick={() => setZoomOpen(true)}
-                  className="mt-2 text-xs font-medium text-[#007185] hover:text-[#C7511F] hover:underline"
-                >
-                  Click to see full view
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Full-size view (lightbox) */}
-          {zoomOpen && currentMedia?.kind === 'image' && (
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-label="Full-size product image"
-              className="fixed inset-0 z-[70] flex flex-col bg-black/85 p-4"
-            >
-              {/* Backdrop: clicking outside the image dismisses the view. */}
-              <button
-                type="button"
-                tabIndex={-1}
-                aria-label="Dismiss full-size product image"
-                onClick={() => setZoomOpen(false)}
-                className="absolute inset-0 h-full w-full cursor-zoom-out bg-transparent"
-              />
-              <div className="relative flex min-h-0 flex-1 flex-col">
-                <button
-                  type="button"
-                  onClick={() => setZoomOpen(false)}
-                  className="self-end rounded-md bg-white px-3 py-1.5 text-xs font-bold text-[#0F1111] shadow"
-                >
-                  ✕ Close
-                </button>
-                <div className="relative mt-3 min-h-0 flex-1">
-                  <Image src={currentMedia.src} alt={product.name} fill sizes="100vw" className="object-contain" />
-                </div>
-              </div>
-            </div>
-          )}
+          {/* One shared gallery for every product: thumbnail rail, hover to
+              zoom inside the frame, and click/tap for the full-size viewer with
+              magnification, panning and previous/next. The zoom surface stays
+              inside the frame, so the price and the buy box beside it are never
+              covered and the layout never shifts. */}
+          <ProductImageGallery
+            images={product.images}
+            alt={product.name}
+            priority
+            overlay={<ApplauseButton targetType="PRODUCT" targetId={product.id} />}
+          />
         </div>
 
         {/* Listing detail column — buying facts first, so the buy box follows

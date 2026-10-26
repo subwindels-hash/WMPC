@@ -9,6 +9,7 @@ import { formatNaira } from '@/lib/constants';
 import type { Product } from '@/types/product.types';
 import { serviceCategoryForTags } from '@/lib/serviceCategories';
 import SmartImage from '@/components/ui/SmartImage';
+import ProductImageGallery from '@/components/products/ProductImageGallery';
 
 export default function ServiceDetailPageClient() {
   const params = useParams<{ id: string }>();
@@ -61,11 +62,16 @@ export default function ServiceDetailPageClient() {
           <span className="inline-flex items-center gap-1 rounded-full bg-primary-50 px-3 py-1 text-xs font-bold text-primary-700"><span aria-hidden="true">{category.icon}</span>{category.label}</span>
           <h1 className="mt-4 text-3xl font-black tracking-tight text-slate-900">{service.name}</h1>
           <p className="mt-2 text-sm text-slate-600">Provided by <strong className="text-slate-900">{provider}</strong></p>
-          {/* Gallery image with intrinsic max-height: raw img keeps natural
-              aspect ratio without a fixed-height positioned parent. */}
-          {images[0] && (
-            // eslint-disable-next-line @next/next/no-img-element -- intrinsic gallery sizing; alt text provided below
-            <img src={images[0]} alt={`${service.name} service`} className="mt-6 max-h-[420px] w-full rounded-xl bg-slate-100 object-cover" />
+          {/* The same gallery every product detail surface uses: all of the
+              provider's photos (not just the first), hover to zoom inside the
+              frame, and click/tap for the full-size viewer. */}
+          {images.length > 0 && (
+            <ProductImageGallery
+              images={service.images}
+              alt={`${service.name} service`}
+              className="mt-6"
+              sizes="(max-width: 1024px) 100vw, 640px"
+            />
           )}
           <section className="mt-6">
             <h2 className="text-lg font-extrabold text-slate-900">About this service</h2>

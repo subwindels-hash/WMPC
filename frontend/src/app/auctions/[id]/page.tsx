@@ -1,6 +1,6 @@
 'use client';
 
-import Image from 'next/image';
+import ProductImageGallery from '@/components/products/ProductImageGallery';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
@@ -292,13 +292,21 @@ export default function AuctionDetailPage() {
       <div className="grid gap-8 lg:grid-cols-[1.15fr_1fr]">
         {/* ---------- Gallery ---------- */}
         <section>
-          <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-neutral-200 bg-neutral-50">
-            {image ? (
-              <Image src={image} alt={auction.product.name} fill sizes="(max-width:1024px) 100vw, 55vw" className="object-contain" />
-            ) : (
+          {/* Bidders inspect what they are bidding on exactly as they would in
+              the marketplace: every photo, hover to zoom, click for the
+              full-size viewer. */}
+          {image ? (
+            <ProductImageGallery
+              images={auction.product.images}
+              alt={auction.product.name}
+              priority
+              sizes="(max-width:1024px) 100vw, 55vw"
+            />
+          ) : (
+            <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-neutral-200 bg-neutral-50">
               <div className="flex h-full items-center justify-center text-neutral-400">No image provided</div>
-            )}
-          </div>
+            </div>
+          )}
           {auction.product.description ? (
             <div className="mt-6">
               <h2 className="text-lg font-semibold text-neutral-900">About this item</h2>

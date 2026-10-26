@@ -117,7 +117,9 @@ describe('marketplace-style product detail layout', () => {
     await screen.findByRole('heading', { level: 1, name: product.name });
     fireEvent.click(screen.getByRole('button', { name: 'Click to see full view' }));
     expect(screen.getByRole('dialog', { name: 'Full-size product image' })).toBeInTheDocument();
-    fireEvent.keyDown(window, { key: 'Escape' });
+    // The viewer uses the shared useEscapeToClose hook, which listens on the
+    // document — as a real keypress reaches it before the window.
+    fireEvent.keyDown(document, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Full-size product image' })).not.toBeInTheDocument());
     fireEvent.click(screen.getByRole('button', { name: 'Click to see full view' }));
     fireEvent.click(screen.getByRole('button', { name: '✕ Close' }));

@@ -104,7 +104,7 @@ Backend — new: `src/services/discoveryIntent.ts`, `src/services/discovery.serv
 
 Backend — modified: `prisma/schema.prisma`, `prisma/migrations/000000000000_baseline/`,
 `src/controllers/search.controller.ts`, `src/routes/index.ts`,
-`src/realtime/eventCatalog.ts`, `src/services/aiAgent.service.ts`,
+`docs/event-catalog.md`, `src/services/aiAgent.service.ts`,
 `src/services/aiAgentRuntime.service.ts`, `src/services/dataSubjectRights.service.ts`,
 `tests/{forceRlsCutoverScript,tenantRlsBackfillAuditCoverage,tenantRlsMigrationIntegrity}.test.ts`,
 generated artifacts (`docs/windels-platform.openapi.yaml`, `.graphql`, `sdk/`, `docs/diagrams/`,
