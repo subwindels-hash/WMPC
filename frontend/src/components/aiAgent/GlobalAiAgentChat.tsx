@@ -41,6 +41,71 @@ function pageContextForPath(pathname: string) {
   return { entityType, entityId: Number(match[1]), route: pathname.slice(0, 160) };
 }
 
+function isExplicitPageNavigationRequest(message: string): boolean {
+  const text = message.trim().toLowerCase();
+  const mentionsPage = /\b(?:page|screen|section|dashboard|workspace|portal|menu|tab)\b/.test(text);
+  const navigationVerb = /\b(?:where|which|what|open|go to|navigate to|visit|access|find|looking for|show me|take me to)\b/.test(text);
+  const directNavigation = /^(?:open|go to|navigate to|visit|take me to)\b/.test(text);
+  const knownDestination = /\b(?:home|marketplace|categories|search|products?|deals|cart|checkout|orders?|returns?|wallet|account|profile|settings|login|register|help|support|faq|bookings?|courses|services?|vendors?|store|delivery)\b/.test(text);
+  return (mentionsPage && navigationVerb) || (directNavigation && knownDestination);
+}
+
+function isMarketplaceSearchRequest(message: string): boolean {
+  const text = message.trim().toLowerCase();
+  const asksHowTo = /^how\s+(?:do|can)\s+i\b/.test(text) && /\b(?:find|search|use|navigate|open|access|go to)\b/.test(text);
+  return !asksHowTo && /\b(?:find|search|looking for|recommend|suggest|compare|buy|shop for)\b/i.test(text);
+}
+
+function groundedSearchReply(
+  question: string,
+  agentPayload: any,
+  searchPayload: any,
+  links: { vendors: AgentVendorLink[]; products: AgentProductLink[]; services: AgentServiceLink[] },
+): string | undefined {
+  if (!isMarketplaceSearchRequest(question)) return undefined;
+
+  const hasSearchPayload = ['matches', 'services', 'vendors'].some((key) => Array.isArray(searchPayload?.[key]));
+  const toolResults: Array<{ tool?: string; status?: string; data?: unknown }> =
+    agentPayload?.toolResults ?? agentPayload?.aiMessage?.tools_used?.results ?? [];
+  const hasAgentSearchResults = toolResults.some((result) =>
+    ['catalog.search', 'services.search', 'vendors.search'].includes(String(result.tool)) &&
+    result.status === 'COMPLETED' && Array.isArray(result.data),
+  );
+  if (!hasSearchPayload && !hasAgentSearchResults) return undefined;
+
+  const groups = [
+    links.products.length ? `${links.products.length} product${links.products.length === 1 ? '' : 's'}` : '',
+    links.services.length ? `${links.services.length} service${links.services.length === 1 ? '' : 's'}` : '',
+    links.vendors.length ? `${links.vendors.length} vendor store${links.vendors.length === 1 ? '' : 's'}` : '',
+  ].filter(Boolean);
+  if (!groups.length) {
+    return `I couldn’t find any matching WMPC listings for “${question}”. Try a different keyword or refine your search.`;
+  }
+  return `I found ${groups.join(', ')} matching “${question}”. The closest matches are listed below.`;
+}
+
+function publicConversationHistory(messages: ChatMessage[]) {
+  return messages
+    .filter((message) => !(message.role === 'agent' && message.text.startsWith('Hello! I’m the native WMPC AI Agent.')))
+    .slice(-8)
+    .map((message) => {
+      const context = [message.text];
+      if (message.products?.length) {
+        context.push(`Products shown: ${message.products.map((item) => `${item.name}${item.price ? ` (${item.currency ?? 'NGN'} ${item.price})` : ''}`).join('; ')}`);
+      }
+      if (message.services?.length) {
+        context.push(`Services shown: ${message.services.map((item) => `${item.name}${item.price ? ` (${item.price})` : ''}`).join('; ')}`);
+      }
+      if (message.vendors?.length) {
+        context.push(`Vendors shown: ${message.vendors.map((item) => item.name).join('; ')}`);
+      }
+      return {
+        role: message.role === 'user' ? 'user' as const : 'assistant' as const,
+        content: context.join('\n').slice(0, 1200),
+      };
+    });
+}
+
 function extractDiscoveryLinks(agentPayload: any, assistantPayload: any): { vendors: AgentVendorLink[]; products: AgentProductLink[]; services: AgentServiceLink[] } {
   const vendorMap = new Map<number, AgentVendorLink>();
   const productMap = new Map<number, AgentProductLink>();
@@ -218,7 +283,13 @@ export default function GlobalAiAgentChat() {
     setDraft(''); setBusy(true); setMessages(current => [...current, { role: 'user', text }]);
     const pageMatches = discoverPages(text, authenticated);
     const discoveryIntent = /where|find|open|go|page|how do i|how can i|does wmpc have|manage|want to|looking for|track|sell|password/i.test(text);
-    if (discoveryIntent && pageMatches.length) {
+    const explicitPageNavigation = isExplicitPageNavigationRequest(text);
+    const marketplaceSearchIntent = isMarketplaceSearchRequest(text);
+    // A product/vendor/service search is a request for results, not a request
+    // to be sent to a generic search page. Only an explicit page/navigation
+    // question may take the page-discovery shortcut in that case.
+    const answerWithPage = discoveryIntent && (!marketplaceSearchIntent || explicitPageNavigation);
+    if (answerWithPage && pageMatches.length) {
       const first = pageMatches[0];
       const prefix = !authenticated && /order|wallet|account|return|delivery|track/i.test(text)
         ? 'Sign in first to access your private account information. After signing in, '
@@ -246,7 +317,14 @@ export default function GlobalAiAgentChat() {
         setMessages(current => [...current, { role: 'agent', text: 'I could not access your authenticated account session, so I have not looked up or answered private account data. Please retry after signing in.' }]);
         return;
       }
-      if (!data) data = (await api.post('/ai-agent/public/messages', { message: text }).catch(() => null))?.data?.data;
+      if (!data) {
+        // Guest follow-ups need the earlier public turns (and any displayed
+        // catalog results) so questions like “which one is cheaper?” resolve
+        // against the correct items. Never forward an authenticated history to
+        // the public, read-only endpoint.
+        const history = authenticated ? [] : publicConversationHistory(messages);
+        data = (await api.post('/ai-agent/public/messages', { message: text, history }).catch(() => null))?.data?.data;
+      }
       const assistantData = await assistantPromise;
       const { vendors, products, services } = extractDiscoveryLinks(data, assistantData);
       const isOffline = !data || data?.runtime?.available === false;
@@ -260,6 +338,10 @@ export default function GlobalAiAgentChat() {
         if (vendors.length > 0) parts.push(`${vendors.length} vendor store${vendors.length === 1 ? '' : 's'}`);
         reply = `I found ${parts.join(', ')} matching “${text}” in WMPC listings:`;
       }
+      // Search results are authoritative. Do not let a generic language-model
+      // answer hide or contradict the real listing results returned by WMPC.
+      const groundedReply = groundedSearchReply(text, data, assistantData, { vendors, products, services });
+      if (groundedReply) reply = groundedReply;
       const messageId = Number(data?.aiMessage?.id);
       const pendingApproval = authenticated && activeSessionId && messageId && data?.pendingApproval
         ? { sessionId: activeSessionId, messageId }

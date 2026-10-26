@@ -50,7 +50,7 @@ The backend starts even if inference is offline. `GET /api/v1/ai-agent/runtime/h
 - bounded session history supplied to inference;
 - explicit local-runtime error handling.
 
-The model writes grounded responses; it does not grant authority or execute arbitrary function calls. The deterministic planner and action registry remain the security boundary.
+The model writes grounded responses; it does not grant authority or execute arbitrary function calls. Each inference request explicitly marks the latest user question and its matching authorized results; prior turns are context only. The deterministic planner and action registry remain the security boundary.
 
 ## Registered tools
 
@@ -80,7 +80,7 @@ The registry is available at `GET /api/v1/ai-agent/tools`; executor functions ar
 
 ## API
 
-- `POST /api/v1/ai-agent/public/messages` — guest-safe, read-only, no tools/database
+- `POST /api/v1/ai-agent/public/messages` — guest-safe, read-only, no tools/database; accepts up to 8 bounded prior user/assistant turns for follow-up context
 - `GET /api/v1/ai-agent/runtime/health`
 - `GET /api/v1/ai-agent/tools`
 - `GET|POST /api/v1/ai-agent/sessions`
