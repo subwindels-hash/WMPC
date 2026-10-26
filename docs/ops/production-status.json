@@ -16,10 +16,10 @@
     "prismaModels": 791,
     "prismaEnums": 96,
     "rlsTenantTables": 731,
-    "openApiPaths": 1627,
-    "openApiOperations": 2048,
+    "openApiPaths": 1629,
+    "openApiOperations": 2050,
     "graphQlQueries": 900,
-    "graphQlMutations": 1148,
+    "graphQlMutations": 1150,
     "backendTestsPassed": 4341,
     "frontendTestsPassed": 1122,
     "frontendStaticPages": 277
