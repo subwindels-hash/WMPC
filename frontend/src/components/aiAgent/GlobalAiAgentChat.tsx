@@ -366,7 +366,7 @@ export default function GlobalAiAgentChat() {
 
   if (suppressAssistant) return null;
 
-  return <div className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-4 z-[100] sm:right-6 lg:bottom-6 lg:right-6">
+  return <div className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-4 z-[100] sm:right-6 lg:bottom-6 lg:right-6 [@media(hover:hover)_and_(pointer:fine)]:bottom-6">
     {open && <section className="mb-3 flex h-[min(620px,75vh)] w-[min(390px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-[#A8B0BA] bg-white shadow-2xl lg:mb-4 lg:max-h-[calc(100dvh-7rem)]" role="dialog" aria-label="WMPC AI Agent chat">
       <header className="flex items-center justify-between border-b border-[#A8B0BA] wmpc-metallic-silver p-4 text-[#131A22]">
         <div className="flex items-center gap-3"><Image src="/brand/wmpc-ai-agent.png" alt="WMPC AI Agent" width={44} height={44} className="rounded-full border-2 border-white shadow-sm"/><div><strong className="block text-sm font-bold text-[#131A22]">WMPC AI Agent</strong><span className="text-[10px] font-medium text-[#232F3E]">Private local intelligence · inside WMPC</span></div></div>

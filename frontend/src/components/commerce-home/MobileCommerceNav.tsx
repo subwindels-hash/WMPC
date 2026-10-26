@@ -102,7 +102,7 @@ export default function MobileCommerceNav({ categories, menuOpen, onMenuClose }:
     <>
       {menuOpen && <MenuSheet onClose={onMenuClose} />}
       {categoriesOpen && <CategoriesSheet categories={categories} onClose={() => setCategoriesOpen(false)} />}
-      <nav aria-label="Mobile primary navigation" className="fixed inset-x-0 bottom-0 z-[84] border-t border-[#3a4553] bg-[#232F3E] pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(19,26,34,0.28)] lg:hidden">
+      <nav aria-label="Mobile primary navigation" className="fixed inset-x-0 bottom-0 z-[84] border-t border-[#3a4553] bg-[#232F3E] pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(19,26,34,0.28)] lg:hidden [@media(hover:hover)_and_(pointer:fine)]:hidden">
         <div className="grid h-16 grid-cols-6">
           {items.map(item => {
             const active = item.key === 'categories' ? categoriesOpen

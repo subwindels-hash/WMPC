@@ -107,7 +107,7 @@ export default function GlobalAiAgentChatLazy() {
   if (cartOpen) return null;
 
   return (
-    <div className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-4 z-[100] sm:right-6 lg:bottom-6 lg:right-6">
+    <div className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-4 z-[100] sm:right-6 lg:bottom-6 lg:right-6 [@media(hover:hover)_and_(pointer:fine)]:bottom-6">
       <button
         type="button"
         onClick={() => {
