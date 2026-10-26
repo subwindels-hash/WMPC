@@ -36,6 +36,7 @@ export const SERVICE_TYPES = [
   'TELEHEALTH',
   'DIAGNOSTIC',
   'PHARMACIST_CONSULTATION',
+  'WELLNESS_PROGRAMME',
   'OTHER',
 ] as const;
 

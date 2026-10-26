@@ -30,6 +30,9 @@ import {
   evaluateRegionCapability,
   type RegionCapability,
 } from '../services/healthcare/healthcareCompliance.js';
+import { answerHealthQuestion, HEALTH_ASSISTANT_DISCLAIMER } from '../services/healthcare/healthAssistant.service.js';
+import { listHealthArticles, getHealthArticle } from '../services/healthcare/healthEducation.service.js';
+import { benefitsOverview, checkBenefitsCover } from '../services/healthcare/healthBenefits.service.js';
 import { healthcareActorFromRequest, healthcareVendorActor } from '../middleware/healthcare.middleware.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
@@ -839,5 +842,80 @@ export async function adminRunHealthcareSweep(_req: Request, res: Response, next
 export async function adminHealthcareStats(_req: Request, res: Response, next: NextFunction) {
   try {
     successResponse(res, await catalogue.healthcareAdminStats());
+  } catch (error) { next(error); }
+}
+
+// ---- WMPC Health: assistant, education, benefits, wellness -------------
+
+export async function healthAssistantCapabilities(_req: Request, res: Response, next: NextFunction) {
+  try {
+    successResponse(res, {
+      name: 'WMPC Health Assistant',
+      can: ['General health education', 'Explain medical terminology', 'Help navigate WMPC Health', 'Find verified providers'],
+      cannot: ['Diagnose', 'Prescribe or advise personal dosage', 'Interpret personal test results', 'Replace professional medical care'],
+      disclaimer: HEALTH_ASSISTANT_DISCLAIMER,
+    });
+  } catch (error) { next(error); }
+}
+
+export async function askHealthAssistant(req: Request, res: Response, next: NextFunction) {
+  try {
+    userId(req);
+    const { question } = z.object({ question: z.string().min(2).max(1000) }).parse(req.body);
+    successResponse(res, answerHealthQuestion(question));
+  } catch (error) { next(error); }
+}
+
+export async function listEducation(_req: Request, res: Response, next: NextFunction) {
+  try {
+    successResponse(res, listHealthArticles(), 200, {
+      notice: 'General health education only. These articles do not diagnose or treat and do not replace advice from your own clinician.',
+    });
+  } catch (error) { next(error); }
+}
+
+export async function getEducationArticle(req: Request, res: Response, next: NextFunction) {
+  try {
+    const article = getHealthArticle(String(req.params.slug ?? ''));
+    if (!article) throw createError(404, 'ARTICLE_NOT_FOUND', 'Education article not found');
+    successResponse(res, { ...article, notice: 'General health education only — not medical advice for your individual situation.' });
+  } catch (error) { next(error); }
+}
+
+export async function getBenefits(req: Request, res: Response, next: NextFunction) {
+  try {
+    const country = typeof req.query.country === 'string' ? req.query.country.toUpperCase() : undefined;
+    successResponse(res, benefitsOverview(country && /^[A-Z]{2}$/.test(country) ? country : undefined));
+  } catch (error) { next(error); }
+}
+
+export async function checkBenefits(req: Request, res: Response, next: NextFunction) {
+  try {
+    userId(req);
+    const input = z.object({
+      insurer: z.string().max(120).optional(),
+      country: z.string().length(2).optional(),
+      serviceCategory: z.string().max(60).optional(),
+    }).parse(req.body);
+    successResponse(res, checkBenefitsCover(input));
+  } catch (error) { next(error); }
+}
+
+export async function listWellnessProgrammes(req: Request, res: Response, next: NextFunction) {
+  try {
+    const query = z.object({
+      country: z.string().length(2),
+      city: z.string().max(80).optional(),
+      q: z.string().max(120).optional(),
+      limit: z.coerce.number().int().min(1).max(60).optional(),
+    }).parse(req.query);
+    const result = await services.listPublicHealthcareServices({ ...query, serviceType: 'WELLNESS_PROGRAMME' });
+    successResponse(res, result.items, 200, {
+      unavailable: result.unavailable,
+      reason: result.reason,
+      code: result.code,
+      country: result.country,
+      notice: 'Wellness programmes are delivered by independently verified providers. Enrolment is a booking with that provider, not a WMPC-run medical programme.',
+    });
   } catch (error) { next(error); }
 }
