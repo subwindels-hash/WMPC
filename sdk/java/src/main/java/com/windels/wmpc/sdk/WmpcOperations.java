@@ -6764,6 +6764,12 @@ public final class WmpcOperations
         return client.request("POST", "/api/v1/gift-cards/store/quote", Map.of(), Map.of(), body);
     }
 
+    /** POST /api/v1/gift-cards/store/redeem-code-to-wallet · operationId: giftCardStore_redeemCodeToWallet · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object giftCardStore_redeemCodeToWallet(String body)
+    {
+        return client.request("POST", "/api/v1/gift-cards/store/redeem-code-to-wallet", Map.of(), Map.of(), body);
+    }
+
     /** GET /api/v1/gift-cards/store/themes · operationId: giftCardStore_getThemeLibrary · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object giftCardStore_getThemeLibrary()
     {
@@ -12114,6 +12120,12 @@ public final class WmpcOperations
     public Object wallet_fundMyWallet(String body)
     {
         return client.request("POST", "/api/v1/wallet/fund", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/wallet/redeem-gift-card · operationId: wallet_redeemGiftCard · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object wallet_redeemGiftCard(String body)
+    {
+        return client.request("POST", "/api/v1/wallet/redeem-gift-card", Map.of(), Map.of(), body);
     }
 
     /** GET /api/v1/wallet/stats · operationId: wallet_getWalletStats · requires bearer JWT (tenant scoping server-side via RLS) */

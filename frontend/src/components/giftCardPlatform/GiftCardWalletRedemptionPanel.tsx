@@ -84,6 +84,7 @@ export default function GiftCardWalletRedemptionPanel() {
   const [reloadCard, setReloadCard] = useState<MyCard | null>(null);
   const [reloadAmount, setReloadAmount] = useState('');
   const [reloading, setReloading] = useState(false);
+  const [confirmPin, setConfirmPin] = useState('');
 
   async function load() {
     setLoading(true);
@@ -161,10 +162,11 @@ export default function GiftCardWalletRedemptionPanel() {
     if (!confirming) return;
     setProcessing(true);
     try {
-      const res = await api.post(`/gift-cards/cards/${confirming.id}/redeem-to-wallet`, { idempotency_key: cryptoKey() });
+      const res = await api.post(`/gift-cards/cards/${confirming.id}/redeem-to-wallet`, { idempotency_key: cryptoKey(), pin: confirmPin || undefined });
       const data = res.data?.data;
       setResult({ reference: data?.reference, amount: Number(data?.amount) });
       setConfirming(null);
+      setConfirmPin('');
       toast.success('Gift card redeemed to your WMPC Wallet');
       load();
     } catch (err: any) {
@@ -221,7 +223,7 @@ export default function GiftCardWalletRedemptionPanel() {
                 <button onClick={() => revealCode(c)} className="rounded border border-gray-200 px-2 py-1 text-xs hover:bg-gray-50">Code</button>
                 {c.status === 'ACTIVE' && c.balance > 0 && (
                   <button
-                    onClick={() => setConfirming(c)}
+                    onClick={() => { setConfirming(c); setConfirmPin(''); }}
                     className="rounded bg-black px-3 py-1.5 text-xs text-white hover:bg-gray-800"
                   >
                     Redeem to WMPC Wallet
@@ -248,8 +250,10 @@ export default function GiftCardWalletRedemptionPanel() {
               <div className="flex justify-between"><span>Destination</span><b>My WMPC Wallet</b></div>
             </div>
             <p className="mt-3 text-xs text-gray-500">After redemption the gift card is marked Redeemed and can no longer be used. The wallet funds remain available for future eligible payments.</p>
+            <label className="mt-3 block text-xs font-medium text-gray-600" htmlFor="wallet-redeem-pin">PIN (if required)</label>
+            <input id="wallet-redeem-pin" type="password" inputMode="numeric" autoComplete="off" value={confirmPin} onChange={(e) => setConfirmPin(e.target.value)} className="mt-1 w-full rounded border border-gray-200 px-2 py-1.5 text-sm" />
             <div className="mt-5 flex justify-end gap-2">
-              <button onClick={() => setConfirming(null)} disabled={processing} className="rounded border border-gray-200 px-4 py-2 text-sm">Cancel</button>
+              <button onClick={() => { setConfirming(null); setConfirmPin(''); }} disabled={processing} className="rounded border border-gray-200 px-4 py-2 text-sm">Cancel</button>
               <button onClick={confirmRedeem} disabled={processing} className="rounded bg-black px-4 py-2 text-sm text-white hover:bg-gray-800 disabled:opacity-50">
                 {processing ? 'Processing…' : 'Confirm Redemption'}
               </button>

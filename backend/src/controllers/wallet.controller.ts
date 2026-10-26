@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
+import crypto from 'crypto';
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import * as walletService from '../services/wallet.service.js';
@@ -33,6 +34,60 @@ const fundSchema = z.object({
   reference: z.string().min(6),
   description: z.string().optional(),
 });
+
+const redeemGiftCardSchema = z.object({
+  code: z.string().min(4).max(80).optional(),
+  card_id: z.number().int().positive().optional(),
+  pin: z.string().min(4).max(8).optional(),
+  amount: z.number().positive().optional(),
+  country: z.string().length(2).optional(),
+  idempotency_key: z.string().min(8).max(128).optional(),
+});
+
+/**
+ * Credit the signed-in account wallet from a WMPC Gift Card.
+ * The caller presents either the redemption code (bearer / owned card) or an
+ * owned card id. Value moves through the existing gift-card and wallet ledgers.
+ */
+export async function redeemGiftCard(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const data = redeemGiftCardSchema.parse(req.body ?? {});
+    const hasCode = Boolean(data.code?.trim());
+    const hasCardId = data.card_id != null;
+    if (hasCode === hasCardId) {
+      throw createError(400, 'GIFT_CARD_REDEEM_TARGET', 'Provide either a gift card code or a card_id');
+    }
+    const key = String(
+      (typeof req.headers['idempotency-key'] === 'string' ? req.headers['idempotency-key'] : undefined)
+      ?? data.idempotency_key
+      ?? `gc-wallet-${crypto.randomBytes(8).toString('hex')}`,
+    ).trim();
+    const store = await import('../services/giftCardStore.service.js');
+    const result = hasCode
+      ? await store.redeemGiftCardCodeToWallet({
+          code: data.code!.trim(),
+          userId: req.user.userId,
+          role: req.user.roleName,
+          pin: data.pin,
+          amount: data.amount,
+          country: data.country,
+          idempotencyKey: key,
+        })
+      : await store.redeemGiftCardToWalletSecure({
+          cardId: data.card_id!,
+          userId: req.user.userId,
+          role: req.user.roleName,
+          pin: data.pin,
+          amount: data.amount,
+          country: data.country,
+          idempotencyKey: key,
+        });
+    successResponse(res, result, 201);
+  } catch (error) {
+    next(error);
+  }
+}
 
 export async function fundMyWallet(req: Request, res: Response, next: NextFunction) {
   try {

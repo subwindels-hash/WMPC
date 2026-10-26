@@ -4518,6 +4518,10 @@ public sealed class WmpcOperations
     public Task<object?> GiftCardStoreQuote(object? body) =>
         _client.Request("POST", "/api/v1/gift-cards/store/quote", body: body);
 
+    /// <summary>POST /api/v1/gift-cards/store/redeem-code-to-wallet · operationId: giftCardStore_redeemCodeToWallet · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardStoreRedeemCodeToWallet(object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/store/redeem-code-to-wallet", body: body);
+
     /// <summary>GET /api/v1/gift-cards/store/themes · operationId: giftCardStore_getThemeLibrary · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> GiftCardStoreGetThemeLibrary() =>
         _client.Request("GET", "/api/v1/gift-cards/store/themes");
@@ -8085,6 +8089,10 @@ public sealed class WmpcOperations
     /// <summary>POST /api/v1/wallet/fund · operationId: wallet_fundMyWallet · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> WalletFundMyWallet(object? body) =>
         _client.Request("POST", "/api/v1/wallet/fund", body: body);
+
+    /// <summary>POST /api/v1/wallet/redeem-gift-card · operationId: wallet_redeemGiftCard · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WalletRedeemGiftCard(object? body) =>
+        _client.Request("POST", "/api/v1/wallet/redeem-gift-card", body: body);
 
     /// <summary>GET /api/v1/wallet/stats · operationId: wallet_getWalletStats · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> WalletGetWalletStats() =>

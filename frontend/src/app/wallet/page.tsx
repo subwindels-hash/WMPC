@@ -7,6 +7,7 @@ import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import WalletBalance from '@/components/wallet/WalletBalance';
 import WalletFund from '@/components/wallet/WalletFund';
+import RedeemGiftCardToWallet from '@/components/wallet/RedeemGiftCardToWallet';
 import WalletTransactions from '@/components/wallet/WalletTransactions';
 import GiftCardWalletStatus from '@/components/wallet/GiftCardWalletStatus';
 import Card from '@/components/ui/Card';
@@ -51,6 +52,7 @@ export default function WalletPage() {
             <div className="lg:col-span-1 space-y-4">
               <WalletBalance />
               <WalletFund />
+              <RedeemGiftCardToWallet />
             </div>
             <div className="lg:col-span-2 space-y-4">
               {/* Session 39: withdrawal reality for gift-card proceeds — what is

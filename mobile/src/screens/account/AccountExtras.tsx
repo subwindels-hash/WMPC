@@ -48,6 +48,7 @@ import {
   getGiftCardPolicy,
   getGiftCardTransactions,
   getMyGiftCards,
+  redeemGiftCardCodeToWallet,
   redeemGiftCardToWallet,
 } from "../../services/content.service";
 import { useAppSelector } from "../../store";
@@ -725,6 +726,10 @@ export function AffiliateScreen({ navigation }: AffProps) {
 export function GiftCardsScreen({ navigation }: GiftProps) {
   const isAuthenticated = useAppSelector((s) => s.auth.isAuthenticated);
   const currency = useAppSelector((s) => s.prefs.currency);
+  const toast = useToast();
+  const [code, setCode] = useState("");
+  const [pin, setPin] = useState("");
+  const [redeemBusy, setRedeemBusy] = useState(false);
   const { data, loading, error, reload, refreshing, refresh } = useAsync(
     getMyGiftCards,
     [],
@@ -732,6 +737,34 @@ export function GiftCardsScreen({ navigation }: GiftProps) {
       skip: !isAuthenticated,
     },
   );
+
+  async function redeemCode() {
+    const presented = code.trim();
+    if (!presented) {
+      toast.error("Enter the WMPC Gift Card code");
+      return;
+    }
+    setRedeemBusy(true);
+    try {
+      const result = await redeemGiftCardCodeToWallet({
+        code: presented,
+        pin: pin.trim() || undefined,
+      });
+      const credited = Number(result.wallet_amount ?? result.amount ?? 0);
+      toast.success(
+        credited > 0
+          ? `Redeemed ${formatMoney(credited, result.wallet_currency ?? currency)} to your wallet`
+          : "Gift card redeemed to your wallet",
+      );
+      setCode("");
+      setPin("");
+      reload();
+    } catch (err) {
+      toast.error(apiErrorMessage(err, "Could not redeem this gift card"));
+    } finally {
+      setRedeemBusy(false);
+    }
+  }
 
   return (
     <Screen edges={false}>
@@ -745,7 +778,7 @@ export function GiftCardsScreen({ navigation }: GiftProps) {
         <>
           <AppHeader
             title="Gift cards"
-            subtitle="Balances and redemption"
+            subtitle="Redeem a WMPC Gift Card to your wallet"
             onBack={() => navigation.goBack()}
           />
           {loading ? (
@@ -763,6 +796,37 @@ export function GiftCardsScreen({ navigation }: GiftProps) {
               }}
               refreshing={refreshing}
               onRefresh={refresh}
+              ListHeaderComponent={
+                <Panel>
+                  <SectionHeader title="Redeem to wallet" />
+                  <Text style={styles.hint}>
+                    Enter a WMPC Gift Card code to credit the available balance to this account wallet.
+                  </Text>
+                  <View style={{ gap: spacing.sm, marginTop: spacing.sm }}>
+                    <Input
+                      label="Gift card code"
+                      value={code}
+                      onChangeText={(value) => setCode(value.toUpperCase())}
+                      autoCapitalize="characters"
+                      autoCorrect={false}
+                      placeholder="WMPC-XXXX-XXXX-XXXX"
+                    />
+                    <Input
+                      label="PIN (if required)"
+                      value={pin}
+                      onChangeText={(value) => setPin(value.replace(/[^0-9]/g, ""))}
+                      keyboardType="number-pad"
+                      secureTextEntry
+                    />
+                    <Button
+                      title="Redeem to wallet"
+                      onPress={() => void redeemCode()}
+                      loading={redeemBusy}
+                      fullWidth
+                    />
+                  </View>
+                </Panel>
+              }
               renderItem={({ item }) => (
                 <Pressable
                   onPress={() =>
@@ -818,6 +882,7 @@ export function GiftCardDetailScreen({ navigation, route }: GiftDetailProps) {
   const toast = useToast();
   const currency = useAppSelector((s) => s.prefs.currency);
   const [busy, setBusy] = useState(false);
+  const [pin, setPin] = useState("");
   const info = useAsync(() => getGiftCardInfo(id), [id]);
   const transactions = useAsync(() => getGiftCardTransactions(id), [id]);
   const policy = useAsync(getGiftCardPolicy, []);
@@ -855,13 +920,26 @@ export function GiftCardDetailScreen({ navigation, route }: GiftDetailProps) {
                 : ""}
             </Text>
           </View>
+          <Input
+            label="PIN (if your card has one)"
+            value={pin}
+            onChangeText={(value) => setPin(value.replace(/[^0-9]/g, ""))}
+            keyboardType="number-pad"
+            secureTextEntry
+          />
           <Button
             title="Redeem to wallet"
             onPress={async () => {
               setBusy(true);
               try {
-                await redeemGiftCardToWallet(id);
-                toast.success("Gift card redeemed to your wallet");
+                const result = await redeemGiftCardToWallet(id, pin.trim() || undefined);
+                const credited = Number(result.wallet_amount ?? result.amount ?? 0);
+                toast.success(
+                  credited > 0
+                    ? `Redeemed ${formatMoney(credited, currency)} to your wallet`
+                    : "Gift card redeemed to your wallet",
+                );
+                setPin("");
                 info.reload();
               } catch (err) {
                 toast.error(apiErrorMessage(err, "Could not redeem this card"));

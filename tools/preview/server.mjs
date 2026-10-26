@@ -790,12 +790,26 @@ route("POST", /^\/appointments\/(\d+)\/reschedule$/, async ({ req, res }) => {
 route("GET", /^\/affiliate\/programs$/, ({ res }) => ok(res, fx.affiliatePrograms));
 route("GET", /^\/affiliate\/my-links$/, ({ res }) => ok(res, fx.affiliateLinks));
 route("GET", /^\/gift-cards\/mine$/, ({ res }) => ok(res, fx.giftCards));
+route("GET", /^\/gift-cards\/store\/mine$/, ({ res }) => ok(res, (fx.giftCards ?? []).map((g) => ({
+  id: g.id,
+  serial: g.code ?? `WMPC-GC-${g.id}`,
+  amount: g.initial_balance ?? g.balance ?? 50_000,
+  formatted_value: `₦${Number(g.initial_balance ?? g.balance ?? 50_000).toLocaleString()}`,
+  balance: g.balance ?? 50_000,
+  formatted_balance: `₦${Number(g.balance ?? 50_000).toLocaleString()}`,
+  currency: g.currency ?? "NGN",
+  status: g.status ?? "ACTIVE",
+  raw_status: g.status ?? "ACTIVE",
+  pin_required: false,
+})));
 route("GET", /^\/gift-cards\/cards\/(\d+)\/info$/, ({ res, params }) => ok(res, fx.giftCards.find((g) => g.id === Number(params[0])) ?? fx.giftCards[0]));
 route("GET", /^\/gift-cards\/cards\/(\d+)\/transactions$/, ({ res }) => ok(res, [
   { id: 1, type: "CREDIT", amount: 50_000, created_at: new Date(Date.now() - 864e5 * 20).toISOString() },
   { id: 2, type: "DEBIT", amount: 5_000, created_at: new Date(Date.now() - 864e5 * 3).toISOString() },
 ]));
-route("POST", /^\/gift-cards\/cards\/(\d+)\/redeem-to-wallet$/, ({ res }) => ok(res, { redeemed: true, amount: 50_000 }));
+route("POST", /^\/gift-cards\/cards\/(\d+)\/redeem-to-wallet$/, ({ res }) => ok(res, { redeemed: true, amount: 50_000, wallet_amount: 50_000, wallet_currency: "NGN", reference: "WMPC-GCR-PREVIEW" }));
+route("POST", /^\/gift-cards\/store\/redeem-code-to-wallet$/, ({ res }) => ok(res, { wallet_amount: 50_000, wallet_currency: "NGN", reference: "WMPC-GCR-PREVIEW", status: "FULLY_REDEEMED" }));
+route("POST", /^\/wallet\/redeem-gift-card$/, ({ res }) => ok(res, { wallet_amount: 50_000, wallet_currency: "NGN", reference: "WMPC-GCR-PREVIEW", status: "FULLY_REDEEMED" }));
 
 /* ---- vendor ---- */
 route("GET", /^\/analytics\/vendor\/dashboard$/, ({ res }) => ok(res, fx.vendorDashboard));

@@ -188,7 +188,7 @@ export default function GiftCardWalletStatus() {
 
       <div className="mt-4">
         <Link href="/dashboard/gift-card-trading" className="text-sm font-semibold text-green-700 hover:underline">
-          Redeem a gift card or request a withdrawal →
+          Trade a third-party gift card or request a withdrawal →
         </Link>
       </div>
     </Card>
