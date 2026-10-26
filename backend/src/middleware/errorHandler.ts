@@ -77,13 +77,28 @@ export function globalErrorHandler(
   // Known application errors
   const statusCode = err.statusCode || 500;
   const code = err.code || 'INTERNAL_ERROR';
+  // An error deliberately raised with its own status and code (createError)
+  // carries a client-safe, curated message — "Flutterwave is not configured",
+  // "gift-card trading is not enabled for this environment". Masking those
+  // behind "An internal error occurred" made dashboards report phantom
+  // crashes for ordinary configuration states. Only errors that were NOT
+  // deliberately shaped (driver failures, programming errors — no explicit
+  // status/code pair) take the redacted path below.
+  const isKnownApplicationError =
+    typeof err.statusCode === 'number' &&
+    typeof err.code === 'string' &&
+    err.code !== 'INTERNAL_ERROR';
   // Never disclose database/driver/filesystem details, even on staging or
   // during local development. Those responses are often copied into client
   // logs and support tickets, while the redacted cause remains server-side.
-  const message = statusCode >= 500 ? 'An internal error occurred' : err.message;
+  const message =
+    statusCode >= 500 && !isKnownApplicationError ? 'An internal error occurred' : err.message;
 
-  // Log internal errors
-  if (statusCode >= 500) {
+  // Log internal errors. A deliberate 5xx (feature gate, unconfigured
+  // provider, upstream timeout) is an expected state, not a WMPC bug — like
+  // the classified upstream failures above it must not page the error budget.
+  // Deliberate 500s still log: they name a real misconfiguration.
+  if (statusCode >= 500 && !(isKnownApplicationError && statusCode !== 500)) {
     // Every unhandled 500 lands here. The raw error frequently carries the
   // request payload that caused it — addresses, emails, card metadata — so
   // this one line could publish more personal data than all the others

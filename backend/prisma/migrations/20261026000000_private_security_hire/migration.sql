@@ -210,9 +210,7 @@ CREATE TABLE IF NOT EXISTS "security_hire_quotes" (
     FOREIGN KEY ("vendor_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE
 );
 
-ALTER TABLE "security_hire_requests"
-  ADD CONSTRAINT "security_hire_requests_accepted_quote_id_fkey"
-  FOREIGN KEY ("accepted_quote_id") REFERENCES "security_hire_quotes"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'security_hire_requests_accepted_quote_id_fkey') THEN ALTER TABLE "security_hire_requests" ADD CONSTRAINT "security_hire_requests_accepted_quote_id_fkey" FOREIGN KEY ("accepted_quote_id") REFERENCES "security_hire_quotes" ("id") ON DELETE SET NULL ON UPDATE CASCADE; END IF; END $$;
 
 CREATE TABLE IF NOT EXISTS "security_assignments" (
   "id" SERIAL PRIMARY KEY,

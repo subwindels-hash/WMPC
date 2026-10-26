@@ -260,6 +260,12 @@ export const TABLE_LINKS: Record<string, string | null> = {
   gift_card_authorizations: null,
   // Social sign-in state names the requester `link_user_id`, not `user_id`.
   oauth_authorization_requests: 'link_user_id',
+  // Healthcare access log: the subject is the patient whose record was read
+  // (there is no `user_id`; `actor_user_id` is whoever performed the access).
+  healthcare_access_logs: 'patient_user_id',
+  // Healthcare review decisions: as with the other audit chains above, the
+  // subject is the actor — there is no `user_id` column to fall back on.
+  healthcare_review_decisions: 'actor_user_id',
 };
 
 /** Columns holding personal data inline, which anonymisation must overwrite. */
