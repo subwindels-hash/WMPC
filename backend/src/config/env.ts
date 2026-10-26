@@ -45,6 +45,17 @@ export const envSchema = z.object({
   AI_WORKFORCE_ASYNC: z.enum(['true', 'false']).default('false'),
   JWT_ACCESS_SECRET: z.string().min(32),
   JWT_REFRESH_SECRET: z.string().min(32),
+  // Gift-card pricing (2026-10-26). GIFT_CARD_QUOTE_SECRET signs the quote token
+  // that binds the price shown to a buyer to the price charged; optional, and
+  // when unset the platform derives it from JWT_ACCESS_SECRET.
+  GIFT_CARD_QUOTE_SECRET: z.string().min(32).optional(),
+  // Exchange-rate provider used to derive gift-card denomination ladders. Must
+  // be one of the registered FX adapters (`open-er-api`, `rest-api`,
+  // `wmpc-reference`); optional — falls back to the platform listing-pricing
+  // provider, then to the audited reference table.
+  GIFT_CARD_FX_PROVIDER: z.string().trim().min(1).optional(),
+  FX_PROVIDER_BASE_URL: z.string().url().optional(),
+  OPEN_ER_API_BASE_URL: z.string().url().optional(),
   JWT_ACCESS_EXPIRY: z.string().default('15m'),
   JWT_REFRESH_EXPIRY: z.string().default('7d'),
   // Session 34 — WINDELS service token lifetime (M2M integration gateway)

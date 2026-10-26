@@ -1,6 +1,6 @@
 {
   "docs/gift-card-public-api-reference.json": "f461ffe5efb6b774e1dd8d508b7d08a14a1dd6d71f57481907ad7e2574ff0726",
-  "prisma/schema.prisma": "6d228f0913390ea8e78efc25e41672f2f1ca96cf0035556410d1bbc68a15ba6d",
+  "prisma/schema.prisma": "275df17bbbf1d39af37ecf1344ce608059383dbaa52dcfaa25172e496fd38690",
   "src/config/database.ts": "dcad8f6954e58403e93506a02dbda7fbed86d6d343dd081b32a59c1ecbd95924",
   "src/controllers/appointment.controller.ts": "ff2a65561a0768ee87a228d4e20f1945d4eb0f34f1e1993b7ab43e58b65dbaf3",
   "src/controllers/auth.controller.ts": "da8e732b6807f354d19743d9d56de43a855c1cb4be5c11e01360719c67ed88fe",

@@ -4,6 +4,7 @@ import { createError } from '../middleware/errorHandler.js';
 import { successResponse } from '../utils/response.js';
 import * as store from '../services/giftCardStore.service.js';
 import * as catalogue from '../services/giftCardCatalog.service.js';
+import * as fx from '../services/giftCardFx.service.js';
 import { giftCardPackageForCard } from '../services/giftCardDelivery.service.js';
 import { generateQrReference, generateSecureGiftCardCode } from '../services/giftCardSecrets.js';
 import { maskGiftCardCode } from '../services/giftCardDesign.js';
@@ -43,7 +44,10 @@ export async function getCatalogue(req: Request, res: Response, next: NextFuncti
     }
     const country = optionalString(req.query.country);
     const currency = optionalString(req.query.currency);
-    successResponse(res, await catalogue.getStoreCatalogue({ country, currency, profileCountry }));
+    // Presentation only: the currency the buyer wants values SHOWN in. It never
+    // changes the card's issuing currency or the amount charged.
+    const displayCurrency = optionalString(req.query.displayCurrency ?? req.query.display_currency);
+    successResponse(res, await catalogue.getStoreCatalogue({ country, currency, displayCurrency, profileCountry }));
   } catch (e) { next(e); }
 }
 
@@ -110,6 +114,7 @@ export async function quote(req: Request, res: Response, next: NextFunction) {
     const d = z.object({
       denominationId: z.number().int().positive(),
       country: z.string().length(2).optional(),
+      displayCurrency: z.string().length(3).optional(),
     }).parse(req.body);
     const user = req.user;
     let profileCountry: string | null = null;
@@ -119,7 +124,13 @@ export async function quote(req: Request, res: Response, next: NextFunction) {
         return found?.country_code ?? null;
       });
     }
-    successResponse(res, await store.quoteGiftCard({ userId: user?.userId, denominationId: d.denominationId, country: d.country, profileCountry }));
+    successResponse(res, await store.quoteGiftCard({
+      userId: user?.userId,
+      denominationId: d.denominationId,
+      country: d.country,
+      displayCurrency: d.displayCurrency,
+      profileCountry,
+    }));
   } catch (e) { next(e); }
 }
 
@@ -133,6 +144,9 @@ export async function purchase(req: Request, res: Response, next: NextFunction) 
       senderName: z.string().max(60).optional(),
       message: z.string().max(280).optional(),
       idempotencyKey: z.string().min(8).max(128).optional(),
+      displayCurrency: z.string().length(3).optional(),
+      quoteToken: z.string().max(400).optional(),
+      expectedChargeAmount: z.string().max(32).optional(),
     }).parse(req.body);
     const user = req.user;
     if (!user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
@@ -146,6 +160,9 @@ export async function purchase(req: Request, res: Response, next: NextFunction) 
       senderName: d.senderName,
       message: d.message,
       idempotencyKey: key,
+      displayCurrency: d.displayCurrency,
+      quoteToken: d.quoteToken ?? (req.headers['x-quote-token'] as string | undefined) ?? null,
+      expectedChargeAmount: d.expectedChargeAmount,
     });
     successResponse(res, result, 201);
   } catch (e) { next(e); }
@@ -295,7 +312,9 @@ export async function adminCreateDenomination(req: Request, res: Response, next:
     const d = z.object({
       productId: z.number().int().positive().optional(),
       currency: z.string().length(3),
-      faceValue: z.number().positive(),
+      // A decimal string is preferred (exact); a JSON number is accepted for
+      // existing clients. Either way the value is validated in minor units.
+      faceValue: z.union([z.string().regex(/^\d{1,13}(\.\d{1,6})?$/, 'Face value must be a positive decimal amount'), z.number().positive()]),
       regionCode: z.string().min(2).max(6).optional(),
       themeKey: z.string().optional(),
       label: z.string().max(120).optional(),
@@ -353,10 +372,87 @@ export async function adminUpsertFxPolicy(req: Request, res: Response, next: Nex
       isEnabled: z.boolean(),
       markupBps: z.number().int().min(0).max(5000).optional(),
       maxRateAgeHours: z.number().int().min(1).max(720).optional(),
+      allowDisplay: z.boolean().optional(),
+      allowPurchase: z.boolean().optional(),
     }).parse(req.body);
     const saved = await catalogue.adminUpsertFxPolicy({ ...d, adminId: user?.userId });
     await auditAdmin(req, 'gift_card.fx_policy_updated', 'gift_card_fx_policy', saved.id, d);
     successResponse(res, saved, 201);
+  } catch (e) { next(e); }
+}
+
+/**
+ * Gift-card FX console: configuration, live rates with provenance, ladder
+ * comparison (what is on sale vs what the current rate derives) and cache state.
+ */
+export async function adminFxStatus(_req: Request, res: Response, next: NextFunction) {
+  try {
+    const [config, monitoring, cache, ladders] = await Promise.all([
+      fx.getGiftCardFxConfig(),
+      fxMonitoring(),
+      Promise.resolve(fx.giftCardFxCacheSnapshot()),
+      catalogue.refreshGiftCardDenominationLadders({ dryRun: true }),
+    ]);
+    successResponse(res, { config, monitoring, cache, ladders });
+  } catch (e) { next(e); }
+}
+
+async function fxMonitoring() {
+  const { getFxMonitoring } = await import('../services/fxRateSync.service.js');
+  return getFxMonitoring();
+}
+
+export async function adminUpdateFxConfig(req: Request, res: Response, next: NextFunction) {
+  try {
+    const user = req.user;
+    const d = z.object({
+      baseCurrency: z.string().length(3).optional(),
+      provider: z.string().min(3).max(60).nullable().optional(),
+      cacheTtlMinutes: z.number().int().min(1).max(1440).optional(),
+      maxRateAgeMinutes: z.number().int().min(1).max(20160).optional(),
+      autoRefresh: z.boolean().optional(),
+      conversionMarkupBps: z.number().int().min(0).max(5000).optional(),
+      platformFeeBps: z.number().int().min(0).max(5000).optional(),
+      ladderRetailStep: z.record(z.string().length(3), z.string().max(20)).optional(),
+      ladderRefreshThresholdBps: z.number().int().min(0).max(5000).optional(),
+    }).parse(req.body);
+    const saved = await fx.updateGiftCardFxConfig(d, user?.userId ?? null);
+    await auditAdmin(req, 'gift_card.fx_config_updated', 'platform_setting', null, d);
+    successResponse(res, saved);
+  } catch (e) { next(e); }
+}
+
+/** Force a provider rate sync now (bounded, single-flight, fully audited). */
+export async function adminRefreshFxRates(req: Request, res: Response, next: NextFunction) {
+  try {
+    const user = req.user;
+    const result = await fx.refreshGiftCardFxRates(`admin:${user?.userId ?? 'system'}`);
+    await auditAdmin(req, 'gift_card.fx_rates_refreshed', 'fx_rate_sync', result.id, { status: result.status, rates_updated: result.ratesUpdated });
+    successResponse(res, result);
+  } catch (e) { next(e); }
+}
+
+/**
+ * Re-derive the denomination ladders from the current audited rates.
+ * `dryRun` (default true for GET-style inspection) reports what WOULD change.
+ */
+export async function adminRefreshDenominationLadders(req: Request, res: Response, next: NextFunction) {
+  try {
+    const user = req.user;
+    const d = z.object({
+      dryRun: z.boolean().optional(),
+      currencies: z.array(z.string().length(3)).max(40).optional(),
+    }).parse(req.body ?? {});
+    const report = await catalogue.refreshGiftCardDenominationLadders({
+      dryRun: d.dryRun ?? false,
+      currencies: d.currencies,
+      actorId: user?.userId ?? null,
+    });
+    await auditAdmin(req, 'gift_card.ladder_refresh_requested', 'gift_card_denomination', null, {
+      dryRun: report.dry_run,
+      refreshed: report.currencies.filter((c) => c.status === 'REFRESHED').map((c) => c.currency),
+    });
+    successResponse(res, report);
   } catch (e) { next(e); }
 }
 

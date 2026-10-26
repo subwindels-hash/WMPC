@@ -86,8 +86,9 @@ describe('sweep schedulers are wired to the entry point, not to module import', 
     // reconciliation makes 16, the Public Gift Card API hardening
     // (2026-10-24) developer webhook retry sweep makes 17, and the pharmacy &
     // healthcare compliance sweep (2026-10-25: licence expiry, batch expiry,
-    // prescription retention) makes 18.
-    expect(count).toBe(18);
+    // prescription retention) makes 18, and the gift-card exchange-rate +
+    // denomination-ladder sweep (2026-10-26) makes 19.
+    expect(count).toBe(19);
   });
 
   it('keeps the previously orphaned sweeps inside the function body', () => {

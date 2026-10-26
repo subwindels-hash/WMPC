@@ -13,7 +13,12 @@ import { formatValue, gradientCss, type StoreTheme } from './storeTheme';
 
 export interface GiftCardVisualProps {
   theme: StoreTheme;
-  amount: number;
+  /**
+   * Face value to print on the card. Pass the exact decimal string from the API
+   * (`value.amount`); a `number` is accepted for legacy callers but the string
+   * form is what keeps a converted or high-precision value pixel-exact.
+   */
+  amount: number | string;
   currency: string;
   productName?: string;
   serial?: string | null;

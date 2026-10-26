@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { FALLBACK_THEMES, findTheme, formatValue, type StoreTheme } from '@/components/giftCardStore/storeTheme';
+import { FALLBACK_THEMES, findTheme, formatValue, toMinorUnits, type StoreTheme } from '@/components/giftCardStore/storeTheme';
 
 // ============================================================
 // Super Admin — WMPC Gift Card store console.
@@ -17,16 +17,33 @@ import { FALLBACK_THEMES, findTheme, formatValue, type StoreTheme } from '@/comp
 
 const API = (process.env.NEXT_PUBLIC_API_URL || '/api/v1').replace(/\/$/, '');
 
+/** How a denomination's face value came to exist. */
+type Derivation = {
+  derivation: 'FX_DERIVED' | 'ADMIN_FIXED' | 'LEGACY_SEED';
+  base_currency: string | null;
+  base_face_value: string | null;
+  tier_index: number | null;
+  fx_rate: string | null;
+  fx_provider: string | null;
+  fx_source: string | null;
+  fx_retrieved_at: string | null;
+  fx_derived_at: string | null;
+  note: string;
+};
+
 type Denomination = {
   id: number;
   currency: string;
   face_value: number;
+  /** Exact decimal string of the stored face value — use this, not the float. */
+  face_value_exact: string;
   region_code: string;
   theme_key: string;
   alternate_theme_keys: string[];
   label: string | null;
   is_active: boolean;
   sort_order: number;
+  provenance: Derivation;
 };
 
 type Region = {
@@ -41,7 +58,79 @@ type Region = {
   restriction_note: string | null;
 };
 
-type FxPolicy = { id: number; from_currency: string; to_currency: string; is_enabled: boolean; markup_bps: number; max_rate_age_hours: number };
+type FxPolicy = {
+  id: number;
+  from_currency: string;
+  to_currency: string;
+  is_enabled: boolean;
+  markup_bps: number;
+  max_rate_age_hours: number;
+  /** May this pair be used to SHOW a converted value? (default true) */
+  allow_display: boolean;
+  /** May this pair be used to CHARGE a converted amount? (default false) */
+  allow_purchase: boolean;
+};
+
+/** Platform-wide gift-card FX configuration (`giftcard.fx` setting). */
+type FxConfig = {
+  baseCurrency: string;
+  provider: string | null;
+  cacheTtlMinutes: number;
+  maxRateAgeMinutes: number;
+  autoRefresh: boolean;
+  conversionMarkupBps: number;
+  platformFeeBps: number;
+  ladderRetailStep: Record<string, string>;
+  ladderRefreshThresholdBps: number;
+};
+
+/** The live rate for one currency and the ladder it derives right now. */
+type FxRateRow = {
+  currency: string;
+  base_currency: string;
+  rate: string | null;
+  provider: string | null;
+  source: string | null;
+  retrieved_at: string | null;
+  age_minutes: number | null;
+  status: 'AVAILABLE' | 'UNAVAILABLE';
+  derived_ladder: string[];
+};
+
+type FxConsole = {
+  config: FxConfig;
+  fees: { baseCurrency: string; platformFeeBps: number; conversionMarkupBps: number };
+  unavailable_currencies: string[];
+  rates: FxRateRow[];
+};
+
+/** Result of a ladder refresh (dry run or applied). */
+type LadderCurrencyRefresh = {
+  currency: string;
+  status: 'UP_TO_DATE' | 'REFRESHED' | 'WOULD_REFRESH' | 'UNAVAILABLE' | 'ADMIN_FIXED';
+  rate: string | null;
+  provider: string | null;
+  source: string | null;
+  retrieved_at: string | null;
+  /** What the canonical ladder converts to at the current rate. */
+  expected: string[];
+  /** What is on sale right now. */
+  current: string[];
+  /** Largest per-tier deviation between the two, in basis points. */
+  max_deviation_bps: number | null;
+  threshold_bps: number;
+  created: Array<{ id: number | null; face_value: string; base_face_value: string; tier_index: number }>;
+  superseded: Array<{ id: number; face_value: string; replaced_by: string }>;
+  note: string;
+};
+
+type LadderRefreshReport = {
+  base_currency: string;
+  threshold_bps: number;
+  dry_run: boolean;
+  refreshed_at: string;
+  currencies: LadderCurrencyRefresh[];
+};
 
 type OrderRow = {
   purchase_id: number;
@@ -94,7 +183,16 @@ async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export default function GiftCardStoreAdmin() {
-  const [config, setConfig] = useState<{ products: Array<{ id: number; code: string; name: string; is_active: boolean }>; regions: Region[]; denominations: Denomination[]; fx_policies: FxPolicy[]; themes: StoreTheme[] } | null>(null);
+  const [config, setConfig] = useState<{
+    products: Array<{ id: number; code: string; name: string; is_active: boolean }>;
+    regions: Region[];
+    denominations: Denomination[];
+    fx_policies: FxPolicy[];
+    themes: StoreTheme[];
+    defaults: { base_currency: string; usd_denominations: string[]; tier_themes: string[] };
+    fx: FxConsole;
+  } | null>(null);
+  const [ladderReport, setLadderReport] = useState<LadderRefreshReport | null>(null);
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [cards, setCards] = useState<CardRow[]>([]);
   const [tab, setTab] = useState<'designs' | 'regions' | 'fx' | 'orders' | 'cards'>('designs');
@@ -110,19 +208,51 @@ export default function GiftCardStoreAdmin() {
   const [newDenom, setNewDenom] = useState({ currency: 'USD', faceValue: '25', regionCode: 'GLOBAL', themeKey: 'PREMIUM_BLACK' });
   // new region form
   const [newRegion, setNewRegion] = useState({ countryCode: '', countryName: '', region: 'Europe', currency: 'EUR', restrictionNote: '' });
-  // fx form
-  const [fx, setFx] = useState({ fromCurrency: 'NGN', toCurrency: 'USD', isEnabled: false, markupBps: '150' });
+  // fx policy form
+  const [fx, setFx] = useState({
+    fromCurrency: 'NGN',
+    toCurrency: 'USD',
+    isEnabled: false,
+    markupBps: '150',
+    maxRateAgeHours: '24',
+    allowDisplay: true,
+    allowPurchase: false,
+  });
+  // platform fx configuration form (mirrors config.fx.config once loaded)
+  const [fxConfig, setFxConfig] = useState({
+    provider: '',
+    cacheTtlMinutes: '15',
+    maxRateAgeMinutes: '1440',
+    conversionMarkupBps: '0',
+    platformFeeBps: '0',
+    ladderRefreshThresholdBps: '200',
+    autoRefresh: true,
+  });
+  const [fxConfigLoaded, setFxConfigLoaded] = useState(false);
 
   const load = useCallback(async () => {
     try {
       const [cfg, orderRows] = await Promise.all([api<typeof config>('/catalogue'), api<OrderRow[]>('/orders')]);
       setConfig(cfg);
       setOrders(orderRows ?? []);
+      // Seed the platform FX form once, so an admin edit starts from the truth.
+      if (cfg?.fx?.config && !fxConfigLoaded) {
+        setFxConfig({
+          provider: cfg.fx.config.provider ?? '',
+          cacheTtlMinutes: String(cfg.fx.config.cacheTtlMinutes),
+          maxRateAgeMinutes: String(cfg.fx.config.maxRateAgeMinutes),
+          conversionMarkupBps: String(cfg.fx.config.conversionMarkupBps),
+          platformFeeBps: String(cfg.fx.config.platformFeeBps),
+          ladderRefreshThresholdBps: String(cfg.fx.config.ladderRefreshThresholdBps),
+          autoRefresh: cfg.fx.config.autoRefresh,
+        });
+        setFxConfigLoaded(true);
+      }
       setError(null);
     } catch (e) {
       setError((e as Error).message);
     }
-  }, []);
+  }, [fxConfigLoaded]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -150,6 +280,48 @@ export default function GiftCardStoreAdmin() {
     }
     return [...map.entries()].sort(([a], [b]) => a.localeCompare(b));
   }, [config]);
+
+  /** What is on sale right now for a currency, in exact decimal strings. */
+  const onSaleLadder = useCallback((code: string) => (config?.denominations ?? [])
+    .filter((d) => d.currency === code && d.is_active && d.region_code === 'GLOBAL')
+    .sort((a, b) => {
+      const bySort = a.sort_order - b.sort_order;
+      if (bySort !== 0) return bySort;
+      const left = toMinorUnits(a.face_value_exact ?? a.face_value, a.currency);
+      const right = toMinorUnits(b.face_value_exact ?? b.face_value, b.currency);
+      return left < right ? -1 : left > right ? 1 : 0;
+    })
+    .map((d) => d.face_value_exact ?? String(d.face_value)), [config]);
+
+  /** Drift between the on-sale ladder and what the current rate derives, in bps. */
+  const driftBps = (next: string, current: string | undefined, code: string): number | null => {
+    if (!current) return null;
+    const a = toMinorUnits(next, code);
+    const b = toMinorUnits(current, code);
+    if (b === BigInt(0)) return null;
+    const diff = a > b ? a - b : b - a;
+    return Number((diff * BigInt(10000)) / b);
+  };
+
+  /** Preview (dry run) or apply a ladder re-derivation from the current rates. */
+  const runLadderRefresh = async (dryRun: boolean) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const report = await api<LadderRefreshReport>('/denominations/refresh', { method: 'POST', body: JSON.stringify({ dryRun }) });
+      setLadderReport(report);
+      const changing = report.currencies.filter((c) => c.status === 'WOULD_REFRESH' || c.status === 'REFRESHED');
+      setNotice(dryRun
+        ? `Preview ready — ${changing.length} of ${report.currencies.length} ladder(s) would change at the ${report.threshold_bps} bps threshold.`
+        : `Applied — ${changing.length} ladder(s) re-derived from the current rates. Previous denominations were superseded, never edited.`);
+      setTimeout(() => setNotice(null), 8000);
+      if (!dryRun) await load();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const act = async (fn: () => Promise<unknown>, message: string) => {
     setBusy(true);
@@ -217,7 +389,7 @@ export default function GiftCardStoreAdmin() {
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => void act(() => api('/denominations', { method: 'POST', body: JSON.stringify({ currency: newDenom.currency, faceValue: Number(newDenom.faceValue), regionCode: newDenom.regionCode || 'GLOBAL', themeKey: newDenom.themeKey }) }), 'Denomination created')}
+                onClick={() => void act(() => api('/denominations', { method: 'POST', body: JSON.stringify({ currency: newDenom.currency, faceValue: newDenom.faceValue.trim(), regionCode: newDenom.regionCode || 'GLOBAL', themeKey: newDenom.themeKey }) }), 'Denomination created')}
                 className="mt-4 rounded-lg bg-slate-950 px-3 py-2 text-[11px] font-bold text-white disabled:bg-slate-300"
               >
                 Add denomination
@@ -237,8 +409,16 @@ export default function GiftCardStoreAdmin() {
                   return (
                     <div key={d.id} className="rounded-xl border border-slate-200 p-3">
                       <div className="h-12 rounded-lg" style={{ backgroundImage: `linear-gradient(115deg, ${theme.colors.gradient.join(', ')})` }} aria-hidden="true" />
-                      <p className="mt-2 text-[11px] font-extrabold text-slate-900">{formatValue(d.face_value, d.currency)} · {theme.name}</p>
+                      <p className="mt-2 text-[11px] font-extrabold text-slate-900">{formatValue(d.face_value_exact ?? d.face_value, d.currency)} · {theme.name}</p>
                       <p className="text-[10px] text-slate-500">{d.region_code} · {d.is_active ? 'active' : 'disabled'}</p>
+                      <p className="mt-1 text-[9px] leading-4 text-slate-500" title={d.provenance?.note ?? ''}>
+                        <span className={`mr-1 rounded-full px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wide ${
+                          d.provenance?.derivation === 'FX_DERIVED' ? 'bg-sky-100 text-sky-800'
+                            : d.provenance?.derivation === 'ADMIN_FIXED' ? 'bg-violet-100 text-violet-800'
+                              : 'bg-amber-100 text-amber-800'
+                        }`}>{(d.provenance?.derivation ?? 'LEGACY_SEED').replace('_', ' ')}</span>
+                        {d.provenance?.note ?? 'No rate provenance recorded.'}
+                      </p>
                       <div className="mt-2 flex flex-wrap gap-1.5">
                         <select
                           value={d.theme_key}
@@ -330,6 +510,7 @@ export default function GiftCardStoreAdmin() {
       )}
 
       {tab === 'fx' && (
+        <>
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <h2 className="text-sm font-extrabold text-slate-900">Cross-currency policy</h2>
           <p className="mt-1 text-[11px] leading-5 text-slate-600">
@@ -346,13 +527,35 @@ export default function GiftCardStoreAdmin() {
             <label className="text-[10px] font-bold text-slate-700">Markup (bps)
               <input value={fx.markupBps} onChange={(e) => setFx({ ...fx, markupBps: e.target.value })} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-[11px]" />
             </label>
-            <label className="mt-5 flex items-center gap-2 text-[10px] font-bold text-slate-700">
-              <input type="checkbox" checked={fx.isEnabled} onChange={(e) => setFx({ ...fx, isEnabled: e.target.checked })} /> Enabled
+            <label className="text-[10px] font-bold text-slate-700">Max rate age (hours)
+              <input value={fx.maxRateAgeHours} onChange={(e) => setFx({ ...fx, maxRateAgeHours: e.target.value })} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-[11px]" />
             </label>
+            <div className="mt-4 flex flex-col gap-1.5 text-[10px] font-bold text-slate-700">
+              <label className="flex items-center gap-2">
+                <input type="checkbox" checked={fx.isEnabled} onChange={(e) => setFx({ ...fx, isEnabled: e.target.checked })} /> Pair enabled
+              </label>
+              <label className="flex items-center gap-2">
+                <input type="checkbox" checked={fx.allowDisplay} onChange={(e) => setFx({ ...fx, allowDisplay: e.target.checked })} /> Allow display conversion
+              </label>
+              <label className="flex items-center gap-2" title="Charging a converted amount is off by default: a card is sold in its own currency.">
+                <input type="checkbox" checked={fx.allowPurchase} onChange={(e) => setFx({ ...fx, allowPurchase: e.target.checked })} /> Allow charging in target currency
+              </label>
+            </div>
             <button
               type="button"
               disabled={busy}
-              onClick={() => void act(() => api('/fx-policies', { method: 'POST', body: JSON.stringify({ fromCurrency: fx.fromCurrency, toCurrency: fx.toCurrency, isEnabled: fx.isEnabled, markupBps: Number(fx.markupBps) }) }), 'Currency policy saved')}
+              onClick={() => void act(() => api('/fx-policies', {
+                method: 'POST',
+                body: JSON.stringify({
+                  fromCurrency: fx.fromCurrency,
+                  toCurrency: fx.toCurrency,
+                  isEnabled: fx.isEnabled,
+                  markupBps: Number(fx.markupBps),
+                  maxRateAgeHours: Number(fx.maxRateAgeHours),
+                  allowDisplay: fx.allowDisplay,
+                  allowPurchase: fx.allowPurchase,
+                }),
+              }), 'Currency policy saved')}
               className="mt-4 rounded-lg bg-slate-950 px-3 py-2 text-[11px] font-bold text-white disabled:bg-slate-300"
             >
               Save policy
@@ -363,12 +566,210 @@ export default function GiftCardStoreAdmin() {
             {(config?.fx_policies ?? []).map((p) => (
               <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 px-3 py-2 text-[11px]">
                 <span className="font-bold text-slate-900">{p.from_currency} → {p.to_currency}</span>
-                <span className="text-slate-600">markup {p.markup_bps} bps · max rate age {p.max_rate_age_hours}h</span>
+                <span className="text-slate-600">
+                  markup {p.markup_bps} bps · max rate age {p.max_rate_age_hours}h ·
+                  display {p.allow_display ? 'allowed' : 'blocked'} · charging in target {p.allow_purchase ? 'allowed' : 'blocked'}
+                </span>
                 <span className={`rounded-full px-2 py-0.5 text-[9px] font-bold ${p.is_enabled ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}`}>{p.is_enabled ? 'enabled' : 'disabled'}</span>
               </div>
             ))}
           </div>
         </section>
+
+        {/* ---------------- rates & derived ladders ---------------- */}
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-extrabold text-slate-900">Exchange rates &amp; denomination ladders</h2>
+              <p className="mt-1 max-w-3xl text-[11px] leading-5 text-slate-600">
+                Every ladder except {config?.defaults?.base_currency ?? 'USD'} is derived: the canonical{' '}
+                {config?.defaults?.base_currency ?? 'USD'} ladder ({(config?.defaults?.usd_denominations ?? []).join(' · ')})
+                converted at the rate below and rounded to that currency’s minor unit. Rates are refreshed from the configured
+                provider on a schedule and cached for a bounded period; a ladder is re-priced only when the rate has drifted past
+                the threshold. There is no hardcoded fallback rate — a currency without a fresh rate is unpublished rather than guessed.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void act(() => api('/fx/refresh', { method: 'POST', body: '{}' }), 'Rates refreshed from the provider')}
+                className="rounded-lg border border-slate-300 px-3 py-2 text-[10px] font-bold text-slate-800 disabled:bg-slate-100"
+              >
+                Refresh rates now
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void runLadderRefresh(true)}
+                className="rounded-lg border border-slate-300 px-3 py-2 text-[10px] font-bold text-slate-800 disabled:bg-slate-100"
+              >
+                Preview ladder refresh
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void runLadderRefresh(false)}
+                className="rounded-lg bg-slate-950 px-3 py-2 text-[10px] font-bold text-white disabled:bg-slate-300"
+              >
+                Apply ladder refresh
+              </button>
+            </div>
+          </div>
+
+          {/* platform configuration */}
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <label className="text-[10px] font-bold text-slate-700">Rate provider code
+              <input
+                value={fxConfig.provider}
+                placeholder="rest-api · wmpc-reference · open-er-api"
+                onChange={(e) => setFxConfig({ ...fxConfig, provider: e.target.value })}
+                className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-[11px]"
+              />
+            </label>
+            <label className="text-[10px] font-bold text-slate-700">Rate cache (minutes)
+              <input value={fxConfig.cacheTtlMinutes} onChange={(e) => setFxConfig({ ...fxConfig, cacheTtlMinutes: e.target.value })} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-[11px]" />
+            </label>
+            <label className="text-[10px] font-bold text-slate-700">Max rate age (minutes)
+              <input value={fxConfig.maxRateAgeMinutes} onChange={(e) => setFxConfig({ ...fxConfig, maxRateAgeMinutes: e.target.value })} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-[11px]" />
+            </label>
+            <label className="text-[10px] font-bold text-slate-700">Platform fee (bps of card value)
+              <input value={fxConfig.platformFeeBps} onChange={(e) => setFxConfig({ ...fxConfig, platformFeeBps: e.target.value })} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-[11px]" />
+            </label>
+            <label className="text-[10px] font-bold text-slate-700">Conversion markup (bps)
+              <input value={fxConfig.conversionMarkupBps} onChange={(e) => setFxConfig({ ...fxConfig, conversionMarkupBps: e.target.value })} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-[11px]" />
+            </label>
+            <label className="text-[10px] font-bold text-slate-700">Ladder refresh threshold (bps)
+              <input value={fxConfig.ladderRefreshThresholdBps} onChange={(e) => setFxConfig({ ...fxConfig, ladderRefreshThresholdBps: e.target.value })} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-[11px]" />
+            </label>
+            <label className="mt-5 flex items-center gap-2 text-[10px] font-bold text-slate-700">
+              <input type="checkbox" checked={fxConfig.autoRefresh} onChange={(e) => setFxConfig({ ...fxConfig, autoRefresh: e.target.checked })} />
+              Auto-refresh from the provider when a rate is missing or stale
+            </label>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void act(() => api('/fx', {
+                method: 'PUT',
+                body: JSON.stringify({
+                  provider: fxConfig.provider.trim() || null,
+                  cacheTtlMinutes: Number(fxConfig.cacheTtlMinutes),
+                  maxRateAgeMinutes: Number(fxConfig.maxRateAgeMinutes),
+                  conversionMarkupBps: Number(fxConfig.conversionMarkupBps),
+                  platformFeeBps: Number(fxConfig.platformFeeBps),
+                  ladderRefreshThresholdBps: Number(fxConfig.ladderRefreshThresholdBps),
+                  autoRefresh: fxConfig.autoRefresh,
+                }),
+              }), 'FX configuration saved')}
+              className="mt-4 rounded-lg bg-slate-950 px-3 py-2 text-[10px] font-bold text-white disabled:bg-slate-300"
+            >
+              Save FX configuration
+            </button>
+          </div>
+
+          {/* live rates vs what is on sale */}
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full text-left text-[11px]">
+              <thead className="text-[9px] uppercase tracking-[0.14em] text-slate-500">
+                <tr>
+                  <th className="py-2">Currency</th>
+                  <th>Rate per {config?.fx?.config.baseCurrency ?? 'USD'}</th>
+                  <th>Provider / source</th>
+                  <th>Retrieved</th>
+                  <th>Age</th>
+                  <th>Status</th>
+                  <th>On sale</th>
+                  <th>Derived at this rate</th>
+                  <th>Drift</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(config?.fx?.rates ?? []).map((rate) => {
+                  const onSale = onSaleLadder(rate.currency);
+                  const drift = rate.derived_ladder.length && onSale.length
+                    ? driftBps(rate.derived_ladder[0], onSale[0], rate.currency)
+                    : null;
+                  const threshold = config?.fx?.config.ladderRefreshThresholdBps ?? 200;
+                  return (
+                    <tr key={rate.currency} className="border-t border-slate-100 align-top">
+                      <td className="py-2 font-bold text-slate-900">{rate.currency}</td>
+                      <td className="font-mono text-[10px]">{rate.rate ?? '—'}</td>
+                      <td className="text-[10px] text-slate-600">{rate.provider ?? '—'}<span className="block text-[9px] text-slate-400">{rate.source ?? ''}</span></td>
+                      <td className="text-[10px] text-slate-600">{rate.retrieved_at ? new Date(rate.retrieved_at).toLocaleString() : '—'}</td>
+                      <td className="text-[10px] text-slate-600">{rate.age_minutes === null ? '—' : `${rate.age_minutes}m`}</td>
+                      <td>
+                        <span className={`rounded-full px-2 py-0.5 text-[9px] font-bold ${rate.status === 'AVAILABLE' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`}>
+                          {rate.status === 'AVAILABLE' ? 'fresh' : 'no fresh rate'}
+                        </span>
+                      </td>
+                      <td className="font-mono text-[9px] leading-4 text-slate-600">{onSale.length ? onSale.join(' · ') : '— none published —'}</td>
+                      <td className="font-mono text-[9px] leading-4 text-slate-600">{rate.derived_ladder.length ? rate.derived_ladder.join(' · ') : '—'}</td>
+                      <td className="text-[10px]">
+                        {drift === null ? '—' : (
+                          <span className={`font-bold ${drift >= threshold ? 'text-amber-700' : 'text-slate-500'}`}>
+                            {(drift / 100).toFixed(2)}%{drift >= threshold ? ' · above threshold' : ''}
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+                {(config?.fx?.rates ?? []).length === 0 && (
+                  <tr><td colSpan={9} className="py-6 text-center text-slate-500">No rates have been published for the gift-card currencies yet.</td></tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {(config?.fx?.unavailable_currencies ?? []).length > 0 && (
+            <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-[10px] font-semibold leading-4 text-amber-800">
+              No fresh rate for {(config?.fx?.unavailable_currencies ?? []).join(', ')} — those ladders are not published. WMPC never
+              derives a card value from a hardcoded or stale rate.
+            </p>
+          )}
+
+          {ladderReport && (
+            <div className="mt-4 rounded-xl border border-slate-200 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-[11px] font-extrabold text-slate-900">
+                  {ladderReport.dry_run ? 'Ladder refresh preview' : 'Ladder refresh applied'} · threshold {ladderReport.threshold_bps} bps
+                </h3>
+                <button type="button" onClick={() => setLadderReport(null)} className="rounded border border-slate-300 px-2 py-1 text-[9px] font-bold text-slate-600">Close</button>
+              </div>
+              <div className="mt-2 space-y-2">
+                {ladderReport.currencies.map((c) => (
+                  <div key={c.currency} className="rounded-lg border border-slate-200 px-3 py-2 text-[10px]">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-bold text-slate-900">{c.currency}</span>
+                      <span className={`rounded-full px-2 py-0.5 text-[9px] font-bold ${
+                        c.status === 'REFRESHED' ? 'bg-emerald-100 text-emerald-800'
+                          : c.status === 'UP_TO_DATE' ? 'bg-slate-100 text-slate-600'
+                            : c.status === 'UNAVAILABLE' ? 'bg-rose-100 text-rose-800'
+                              : 'bg-amber-100 text-amber-800'
+                      }`}>{c.status.replace(/_/g, ' ').toLowerCase()}</span>
+                    </div>
+                    <p className="mt-1 text-slate-600">
+                      {c.rate ? `rate ${c.rate} per ${ladderReport.base_currency} (${c.provider ?? 'unknown'}${c.source ? ` · ${c.source}` : ''})` : 'no fresh rate'}
+                      {c.max_deviation_bps !== null ? ` · drift ${(c.max_deviation_bps / 100).toFixed(2)}% vs the ${c.threshold_bps / 100}% threshold` : ''}
+                    </p>
+                    <p className="mt-0.5 text-slate-500">{c.note}</p>
+                    <div className="mt-1 grid gap-1 font-mono text-[9px] text-slate-700 sm:grid-cols-2">
+                      <span>on sale: {c.current.length ? c.current.join(' · ') : '—'}</span>
+                      <span>derived: {c.expected.length ? c.expected.join(' · ') : '—'}</span>
+                    </div>
+                    {(c.created.length > 0 || c.superseded.length > 0) && (
+                      <p className="mt-1 text-[9px] text-slate-500">
+                        {c.created.length} new denomination(s) inserted
+                        {c.superseded.length ? ` · ${c.superseded.length} superseded (kept for audit, no longer on sale)` : ''}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+        </>
       )}
 
       {tab === 'orders' && (

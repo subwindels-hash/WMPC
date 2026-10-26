@@ -6643,10 +6643,34 @@ final class WmpcOperations
         return $this->client->request('PATCH', '/api/v1/gift-cards/store/admin/denominations/{id}', ['id' => $id], body: $body);
     }
 
+    /** POST /api/v1/gift-cards/store/admin/denominations/refresh · operationId: giftCardStore_adminRefreshDenominationLadders · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_adminRefreshDenominationLadders(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/gift-cards/store/admin/denominations/refresh', body: $body);
+    }
+
+    /** GET /api/v1/gift-cards/store/admin/fx · operationId: giftCardStore_adminFxStatus · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_adminFxStatus(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/gift-cards/store/admin/fx');
+    }
+
+    /** PUT /api/v1/gift-cards/store/admin/fx · operationId: giftCardStore_adminUpdateFxConfig · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_adminUpdateFxConfig(array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/gift-cards/store/admin/fx', body: $body);
+    }
+
     /** POST /api/v1/gift-cards/store/admin/fx-policies · operationId: giftCardStore_adminUpsertFxPolicy · requires bearer JWT (tenant scoping server-side via RLS) */
     public function giftCardStore_adminUpsertFxPolicy(array $body): mixed
     {
         return $this->client->request('POST', '/api/v1/gift-cards/store/admin/fx-policies', body: $body);
+    }
+
+    /** POST /api/v1/gift-cards/store/admin/fx/refresh · operationId: giftCardStore_adminRefreshFxRates · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_adminRefreshFxRates(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/gift-cards/store/admin/fx/refresh', body: $body);
     }
 
     /** GET /api/v1/gift-cards/store/admin/orders · operationId: giftCardStore_adminOrders · requires bearer JWT (tenant scoping server-side via RLS) */

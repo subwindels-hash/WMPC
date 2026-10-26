@@ -17,7 +17,8 @@ declare global {
         | 'PAYOUT_DESTINATION_CHANGE'
         | 'SUPPORT_SESSION_START'
         | 'SECURITY_HOLD_DECISION'
-        | 'WITHDRAWAL_APPROVAL';
+        | 'WITHDRAWAL_APPROVAL'
+        | 'ADMIN_PIN_VERIFY';
       reauthenticatedAt: string;
     }
 

@@ -6269,6 +6269,17 @@ type GiftCardDenomination {
   is_active: Boolean!
   sort_order: Int!
   checkout_product_id: Int
+  derivation: String!
+  base_currency: String
+  base_face_value: Decimal
+  tier_index: Int
+  fx_rate: Decimal
+  fx_provider: String
+  fx_source: String
+  fx_retrieved_at: DateTime
+  fx_derived_at: DateTime
+  superseded_by_id: Int
+  superseded_at: DateTime
   created_at: DateTime!
   updated_at: DateTime!
   product: GiftCardProduct!
@@ -6297,6 +6308,8 @@ type GiftCardFxPolicy {
   is_enabled: Boolean!
   markup_bps: Int!
   max_rate_age_hours: Int!
+  allow_display: Boolean!
+  allow_purchase: Boolean!
   updated_by: Int
   created_at: DateTime!
   updated_at: DateTime!
@@ -6528,6 +6541,25 @@ type GiftCardPurchase {
   face_value: Decimal!
   charge_amount: Decimal!
   charge_currency: String!
+  face_value_minor_units: BigInt
+  charge_minor_units: BigInt
+  charge_minor_digits: Int
+  platform_fee_amount: Decimal!
+  platform_fee_bps: Int
+  tax_amount: Decimal!
+  conversion_charge_amount: Decimal!
+  conversion_markup_bps: Int
+  display_currency: String
+  display_amount: Decimal
+  fx_rate: Decimal
+  fx_market_rate: Decimal
+  fx_rate_provider: String
+  fx_rate_source: String
+  fx_rate_retrieved_at: DateTime
+  fx_converted_at: DateTime
+  quote_token: String
+  quote_expires_at: DateTime
+  quote_expected_charge: Decimal
   region_code: String!
   theme_key: String!
   recipient_name: String
@@ -15048,6 +15080,8 @@ type Query {
   giftCardStore_adminCardDetail(id: String!): JSON
   """GET /api/v1/gift-cards/store/admin/catalogue · operationId `giftCardStore_adminCatalogue` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   giftCardStore_adminCatalogue: JSON
+  """GET /api/v1/gift-cards/store/admin/fx · operationId `giftCardStore_adminFxStatus` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardStore_adminFxStatus: JSON
   """GET /api/v1/gift-cards/store/admin/orders · operationId `giftCardStore_adminOrders` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   giftCardStore_adminOrders: JSON
   """GET /api/v1/gift-cards/store/cards/{id} · operationId `giftCardStore_cardPackage` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -17117,8 +17151,14 @@ type Mutation {
   giftCardStore_adminCreateDenomination(input: JSON!): JSON
   """PATCH /api/v1/gift-cards/store/admin/denominations/{id} · operationId `giftCardStore_adminUpdateDenomination` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   giftCardStore_adminUpdateDenomination(id: String!, input: JSON!): JSON
+  """POST /api/v1/gift-cards/store/admin/denominations/refresh · operationId `giftCardStore_adminRefreshDenominationLadders` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardStore_adminRefreshDenominationLadders(input: JSON!): JSON
+  """PUT /api/v1/gift-cards/store/admin/fx · operationId `giftCardStore_adminUpdateFxConfig` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardStore_adminUpdateFxConfig(input: JSON!): JSON
   """POST /api/v1/gift-cards/store/admin/fx-policies · operationId `giftCardStore_adminUpsertFxPolicy` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   giftCardStore_adminUpsertFxPolicy(input: JSON!): JSON
+  """POST /api/v1/gift-cards/store/admin/fx/refresh · operationId `giftCardStore_adminRefreshFxRates` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  giftCardStore_adminRefreshFxRates(input: JSON!): JSON
   """POST /api/v1/gift-cards/store/admin/regions · operationId `giftCardStore_adminUpsertRegion` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   giftCardStore_adminUpsertRegion(input: JSON!): JSON
   """POST /api/v1/gift-cards/store/cards/{id}/redeem-to-wallet · operationId `giftCardStore_redeemToWallet` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""

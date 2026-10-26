@@ -62,7 +62,8 @@ export type IntegrationGroup =
   | 'storage'
   | 'ai'
   | 'media'
-  | 'security';
+  | 'security'
+  | 'compliance';
 
 export interface ApiIntegrationDescriptor {
   id: string;
@@ -503,8 +504,8 @@ export const API_INTEGRATIONS: ApiIntegrationDescriptor[] = [
         name: 'provider',
         label: 'Rate provider',
         kind: 'select',
-        options: ['manual', 'wmpc-reference', 'rest-api'],
-        help: 'manual = admin-entered rates only; wmpc-reference = built-in reference rates; rest-api = configured FX API. Missing or stale rates report conversion unavailable — never invented.',
+        options: ['manual', 'wmpc-reference', 'rest-api', 'open-er-api'],
+        help: 'manual = admin-entered rates only; wmpc-reference = built-in display-only reference rates; rest-api = configured FX API; open-er-api = keyless public market rates (the gift-card default). Missing or stale rates report conversion unavailable — never invented.',
       },
       {
         name: 'refreshMinutes',

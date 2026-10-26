@@ -7315,6 +7315,17 @@ entity "gift_card_denominations" as GiftCardDenomination {
   * is_active : Boolean
   * sort_order : Int
   * checkout_product_id : Int
+  * derivation : String
+  * base_currency : String
+  * base_face_value : Decimal
+  * tier_index : Int
+  * fx_rate : Decimal
+  * fx_provider : String
+  * fx_source : String
+  * fx_retrieved_at : DateTime
+  * fx_derived_at : DateTime
+  * superseded_by_id : Int
+  * superseded_at : DateTime
   * created_at : DateTime
   * updated_at : DateTime
 }
@@ -7341,6 +7352,8 @@ entity "gift_card_fx_policies" as GiftCardFxPolicy {
   * is_enabled : Boolean
   * markup_bps : Int
   * max_rate_age_hours : Int
+  * allow_display : Boolean
+  * allow_purchase : Boolean
   * updated_by : Int
   * created_at : DateTime
   * updated_at : DateTime
@@ -7356,6 +7369,25 @@ entity "gift_card_purchases" as GiftCardPurchase {
   * face_value : Decimal
   * charge_amount : Decimal
   * charge_currency : String
+  * face_value_minor_units : BigInt
+  * charge_minor_units : BigInt
+  * charge_minor_digits : Int
+  * platform_fee_amount : Decimal
+  * platform_fee_bps : Int
+  * tax_amount : Decimal
+  * conversion_charge_amount : Decimal
+  * conversion_markup_bps : Int
+  * display_currency : String
+  * display_amount : Decimal
+  * fx_rate : Decimal
+  * fx_market_rate : Decimal
+  * fx_rate_provider : String
+  * fx_rate_source : String
+  * fx_rate_retrieved_at : DateTime
+  * fx_converted_at : DateTime
+  * quote_token : String
+  * quote_expires_at : DateTime
+  * quote_expected_charge : Decimal
   * region_code : String
   * theme_key : String
   * recipient_name : String

@@ -4,7 +4,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import GiftCardVisual from './GiftCardVisual';
 import MyGiftCards from './MyGiftCards';
-import { COUNTRY_FALLBACKS, FALLBACK_THEMES, findTheme, formatValue, type StoreTheme } from './storeTheme';
+import {
+  COUNTRY_FALLBACKS,
+  FALLBACK_THEMES,
+  findTheme,
+  formatValue,
+  toMinorUnits,
+  type StoreTheme,
+} from './storeTheme';
 
 // ============================================================
 // WMPC Gift Card store — buyer journey.
@@ -20,11 +27,86 @@ import { COUNTRY_FALLBACKS, FALLBACK_THEMES, findTheme, formatValue, type StoreT
 
 const API = (process.env.NEXT_PUBLIC_API_URL || '/api/v1').replace(/\/$/, '');
 
+/**
+ * A monetary amount as the server sends it: the exact integer minor units as a
+ * decimal string plus a canonical major-unit string and a formatted label.
+ * The storefront renders these verbatim — it never re-derives a money value
+ * from a float.
+ */
+type Money = {
+  amount: string;
+  minor_units: string;
+  currency: string;
+  digits: number;
+  formatted: string;
+  symbol: string;
+};
+
+/** Provenance of the exchange rate behind a converted figure. */
+type Fx = {
+  from: string;
+  to: string;
+  rate: string;
+  market_rate: string;
+  markup_bps: number;
+  provider: string;
+  source: string;
+  retrieved_at: string;
+  converted_at: string;
+  age_minutes: number;
+  max_rate_age_minutes: number;
+  via: string | null;
+};
+
+/** Face value expressed in the buyer's selected display currency. */
+type DisplayValue = {
+  status: 'IDENTITY' | 'CONVERTED' | 'UNAVAILABLE';
+  currency: string;
+  value: Money | null;
+  fx: Fx | null;
+  notice: string | null;
+};
+
+/** What the buyer actually pays, decomposed. */
+type PriceBreakdown = {
+  currency: string;
+  face_value: Money;
+  platform_fee: Money;
+  tax: Money;
+  conversion_charge: Money;
+  total: Money;
+  lines: Array<{ key: string; label: string; amount: Money; bps: number | null }>;
+  tax_status: 'RESOLVED' | 'RESOLVED_AT_CHECKOUT';
+  has_additional_charges: boolean;
+  note: string;
+};
+
+/** How the denomination's face value was produced (rate + provider + when). */
+type Derivation = {
+  derivation: 'FX_DERIVED' | 'ADMIN_FIXED' | 'LEGACY_SEED';
+  base_currency: string | null;
+  base_face_value: string | null;
+  tier_index: number | null;
+  fx_rate: string | null;
+  fx_provider: string | null;
+  fx_source: string | null;
+  fx_retrieved_at: string | null;
+  fx_derived_at: string | null;
+  note: string;
+};
+
 type Denomination = {
   id: number;
   currency: string;
-  face_value: number;
+  /** The card's own value in its issuing currency, as an exact decimal string. */
+  face_value: string;
+  /** @deprecated float copy kept for older clients; use `value.amount`. */
+  face_value_number: number;
   formatted_value: string;
+  value: Money;
+  display: DisplayValue;
+  price: PriceBreakdown;
+  derivation: Derivation;
   label: string;
   region_code: string;
   theme: StoreTheme;
@@ -38,18 +120,78 @@ type Catalogue = {
   product: { name: string; tagline: string | null; description: string | null; issuer: string; support_url: string | null };
   buyer: { country: string; country_name: string; region: string; detected_currency: string; selected_currency: string; purchase_enabled: boolean; redemption_enabled: boolean };
   regions: Array<{ country_code: string; country_name: string; region: string; currency: string; purchase_enabled: boolean; redemption_enabled: boolean; restriction_note: string | null }>;
-  currencies: Array<{ code: string; symbol: string; denominations: number[]; countries: string[]; available: boolean }>;
+  currencies: Array<{
+    code: string;
+    symbol: string;
+    precision: number;
+    denominations: string[];
+    supported: boolean;
+    countries: string[];
+    available: boolean;
+    fx: { from: string; to: string; rate: string; provider: string; source: string; retrieved_at: string | null } | null;
+  }>;
   denominations: Denomination[];
   themes: StoreTheme[];
   cross_currency: { enabled_pairs: Array<{ from: string; to: string; markup_bps: number }>; policy: string };
+  /** Which rate is in force, who produced it, when, and what it may change. */
+  fx: {
+    base_currency: string;
+    display_currency: string;
+    display_rate: { from: string; to: string; rate: string; provider: string; source: string; retrieved_at: string; age_minutes: number } | null;
+    provider: string | null;
+    cache_ttl_minutes: number;
+    max_rate_age_minutes: number;
+    conversion_markup_bps: number;
+    platform_fee_bps: number;
+    unavailable_currencies: string[];
+    notice: string;
+  };
   restrictions: string[];
   formatting: { sample: string; symbol: string; precision: number };
+};
+
+/** A signed price quote: the total the server promises to charge. */
+type Quote = {
+  value: Money;
+  display: DisplayValue;
+  price: PriceBreakdown;
+  fx: { from: string; to: string; rate: string; provider: string; source: string; retrieved_at: string; age_minutes: number } | null;
+  quote: { token: string; expires_at: string; ttl_minutes: number; revalidation: string };
+  charge: {
+    currency: string;
+    formatted_amount: string;
+    amount_minor_units: string;
+    wallet_currency: string | null;
+    currency_matches_wallet: boolean;
+    can_purchase: boolean;
+    reason: string | null;
+  };
 };
 
 type PurchaseResult = {
   status: string;
   order: { id: number; order_number: string; status: string; total_amount: number; currency: string; paid_at: string | null; receipt_url: string };
-  purchase: { face_value: number; currency: string; formatted_value: string; recipient_name: string | null; recipient_email: string | null; message: string | null; region_code: string };
+  purchase: {
+    face_value: number;
+    currency: string;
+    formatted_value: string;
+    recipient_name: string | null;
+    recipient_email: string | null;
+    message: string | null;
+    region_code: string;
+    /** The recorded money: card value vs amount charged, with the rate used. */
+    pricing: {
+      value: Money;
+      charge: Money;
+      charge_minor_units: string;
+      components: { platform_fee: Money; tax: Money; conversion_charge: Money };
+      platform_fee_bps: number;
+      conversion_markup_bps: number;
+      display: { currency: string; value: Money } | null;
+      fx: { from: string; to: string; rate: string; provider: string | null; retrieved_at: string | null } | null;
+      note: string;
+    };
+  };
   card: {
     card_id: number;
     serial: string | null;
@@ -128,6 +270,13 @@ export default function GiftCardStore() {
   const [themes, setThemes] = useState<StoreTheme[]>(FALLBACK_THEMES);
   const [country, setCountry] = useState<string>('');
   const [currency, setCurrency] = useState<string>('');
+  /**
+   * Presentation only. Values are SHOWN in this currency; the card is still
+   * issued, charged and redeemed in its own currency, and the server says so
+   * on every converted figure (rate, provider, timestamp).
+   */
+  const [displayCurrency, setDisplayCurrency] = useState<string>('');
+  const [quote, setQuote] = useState<Quote | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [showBack, setShowBack] = useState(false);
   const [maximise, setMaximise] = useState<'front' | 'back' | null>(null);
@@ -147,6 +296,7 @@ export default function GiftCardStore() {
       const params = new URLSearchParams();
       if (nextCountry) params.set('country', nextCountry);
       if (currency) params.set('currency', currency);
+      if (displayCurrency) params.set('displayCurrency', displayCurrency);
       const data = await api<Catalogue>(`/catalogue?${params.toString()}`);
       setCatalogue(data);
       setThemes(data.themes);
@@ -155,7 +305,7 @@ export default function GiftCardStore() {
     } catch (e) {
       setError((e as Error).message);
     }
-  }, [currency]);
+  }, [currency, displayCurrency]);
 
   useEffect(() => {
     setSignedIn(Boolean(token()));
@@ -180,7 +330,44 @@ export default function GiftCardStore() {
   const selected = useMemo(() => denominations.find((d) => d.id === selectedId) ?? denominations[0] ?? null, [denominations, selectedId]);
   const selectedTheme = selected?.theme ?? themes[0] ?? FALLBACK_THEMES[0];
   const walletMatches = !wallet || !selected ? true : wallet.currency === selected.currency;
-  const walletCovers = !wallet || !selected ? true : wallet.balance >= selected.face_value;
+  // The live quote is authoritative for what will be charged; the catalogue's
+  // own breakdown is the fallback before a quote arrives.
+  const price = quote?.price ?? selected?.price ?? null;
+  const display = quote?.display ?? selected?.display ?? null;
+  // Compared in integer minor units, never as floats: the button is disabled on
+  // the exact figure the server will charge.
+  const walletCovers = !wallet || !price
+    ? true
+    : toMinorUnits(wallet.balance, wallet.currency) >= toMinorUnits(price.total.amount, price.currency);
+
+  /**
+   * Ask the server for a signed quote: the exact total, the rate behind any
+   * converted figure, and a token the purchase re-validates against. Fetched
+   * whenever the selected card or the display currency changes, and again
+   * immediately before paying, so the buyer is never charged a price they were
+   * not shown.
+   */
+  const loadQuote = useCallback(async (denominationId: number, nextDisplayCurrency: string) => {
+    if (!signedIn) { setQuote(null); return null; }
+    try {
+      const params = new URLSearchParams({ denominationId: String(denominationId) });
+      if (country) params.set('country', country);
+      if (nextDisplayCurrency) params.set('displayCurrency', nextDisplayCurrency);
+      const data = await api<Quote>(`/quote?${params.toString()}`, { method: 'POST', body: '{}' });
+      setQuote(data);
+      return data;
+    } catch {
+      // A quote failure is not fatal: the purchase re-computes server-side and
+      // refuses to charge more than quoted. Show the catalogue price meanwhile.
+      setQuote(null);
+      return null;
+    }
+  }, [signedIn, country]);
+
+  useEffect(() => {
+    if (!selected) return;
+    void loadQuote(selected.id, displayCurrency);
+  }, [selected?.id, displayCurrency, loadQuote]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const changeCountry = async (code: string) => {
     setCountry(code);
@@ -193,12 +380,20 @@ export default function GiftCardStore() {
     await loadCatalogue(country);
   };
 
+  const changeDisplayCurrency = async (code: string) => {
+    setDisplayCurrency(code);
+    await loadCatalogue(country);
+  };
+
   const purchase = async () => {
     if (!selected) return;
     setBusy(true);
     setError(null);
     try {
       const idempotencyKey = `web-${selected.id}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+      // Re-quote at the moment of payment: rates move, and the buyer must pay
+      // the price they are looking at, not one from an earlier fetch.
+      const fresh = await loadQuote(selected.id, displayCurrency);
       const data = await api<PurchaseResult>('/purchase', {
         method: 'POST',
         headers: { 'Idempotency-Key': idempotencyKey },
@@ -210,6 +405,9 @@ export default function GiftCardStore() {
           senderName: senderName.trim() || undefined,
           message: message.trim() || undefined,
           idempotencyKey,
+          displayCurrency: displayCurrency || undefined,
+          quoteToken: fresh?.quote.token,
+          expectedChargeAmount: fresh?.price.total.amount,
         }),
       });
       setResult(data);
@@ -218,7 +416,11 @@ export default function GiftCardStore() {
     } catch (e) {
       const err = e as Error & { code?: string };
       if (err.code === 'UNAUTHORIZED') setError('Please sign in to buy a WMPC Gift Card.');
-      else setError(err.message);
+      else if (err.code === 'PRICE_CHANGED' || err.code === 'QUOTE_EXPIRED' || err.code === 'QUOTE_MISMATCH') {
+        // The server refused to charge a price the buyer was not shown.
+        setError(`${err.message} The price has been refreshed — please review it and confirm again.`);
+        void loadQuote(selected.id, displayCurrency);
+      } else setError(err.message);
     } finally {
       setBusy(false);
     }
@@ -260,7 +462,7 @@ export default function GiftCardStore() {
           <div className="mx-auto w-full max-w-sm">
             <GiftCardVisual
               theme={findTheme(themes, 'BLACK_GOLD_VIP')}
-              amount={selected?.face_value ?? 500}
+              amount={selected?.value.amount ?? '5'}
               currency={selected?.currency ?? 'USD'}
               recipientName={recipientName || null}
               serial={null}
@@ -312,10 +514,33 @@ export default function GiftCardStore() {
               ))}
             </select>
           </label>
+          <label className="text-[11px] font-bold text-slate-700">
+            Show values in <span className="font-normal text-slate-500">(display only)</span>
+            <select
+              value={displayCurrency || catalogue?.buyer.selected_currency || ''}
+              onChange={(e) => void changeDisplayCurrency(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900"
+            >
+              {(catalogue?.currencies ?? []).filter((c) => c.supported).map((c) => (
+                <option key={c.code} value={c.code}>{c.code} · {c.symbol}</option>
+              ))}
+            </select>
+          </label>
         </div>
         {catalogue && (
           <ul className="mt-3 space-y-1 text-[11px] leading-5 text-slate-600">
             {catalogue.restrictions.map((line) => <li key={line}>• {line}</li>)}
+            {catalogue.fx.display_rate && (
+              <li>
+                • Values shown in {catalogue.fx.display_currency} are converted at {catalogue.fx.display_rate.rate}{' '}
+                {catalogue.fx.display_rate.to} per {catalogue.fx.display_rate.from} (source: {catalogue.fx.display_rate.provider},
+                retrieved {new Date(catalogue.fx.display_rate.retrieved_at).toLocaleString()}). They are for reference only —
+                your card is issued and charged in {catalogue.buyer.selected_currency}.
+              </li>
+            )}
+            {catalogue.fx.unavailable_currencies.length > 0 && (
+              <li className="font-semibold text-amber-700">• {catalogue.fx.notice}</li>
+            )}
           </ul>
         )}
       </section>
@@ -341,10 +566,22 @@ export default function GiftCardStore() {
                 aria-pressed={active}
                 className={`group rounded-2xl border p-2.5 text-left transition ${active ? 'border-slate-900 bg-slate-50 shadow-md' : 'border-slate-200 bg-white hover:border-slate-400 hover:shadow-sm'}`}
               >
-                <GiftCardVisual theme={d.theme} amount={d.face_value} currency={d.currency} />
+                <GiftCardVisual theme={d.theme} amount={d.value.amount} currency={d.currency} />
                 <div className="mt-2.5 flex items-start justify-between gap-2 px-0.5">
                   <div>
-                    <p className="text-xs font-extrabold text-slate-900">{d.formatted_value} — {d.theme.name}</p>
+                    {/* The card's own value, in the currency it is issued in. */}
+                    <p className="text-xs font-extrabold text-slate-900">{d.value.formatted} — {d.theme.name}</p>
+                    {d.display.status === 'CONVERTED' && d.display.value && (
+                      <p className="mt-0.5 text-[10px] font-bold leading-4 text-slate-700">
+                        ≈ {d.display.value.formatted}
+                        <span className="font-medium text-slate-500"> in {d.display.currency}</span>
+                      </p>
+                    )}
+                    {d.display.status === 'UNAVAILABLE' && d.display.currency !== d.currency && (
+                      <p className="mt-0.5 text-[10px] font-semibold leading-4 text-amber-700">
+                        {d.display.currency} value unavailable — no current rate
+                      </p>
+                    )}
                     <p className="mt-0.5 text-[10px] leading-4 text-slate-600">{d.theme.description}</p>
                   </div>
                   <span className={`mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full border text-[9px] font-black ${active ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-300 text-transparent'}`} aria-hidden="true">✓</span>
@@ -373,8 +610,8 @@ export default function GiftCardStore() {
             </div>
             <div className="mt-3">
               {showBack
-                ? <GiftCardVisual theme={selectedTheme} amount={selected.face_value} currency={selected.currency} side="back" serial={null} />
-                : <GiftCardVisual theme={selectedTheme} amount={selected.face_value} currency={selected.currency} recipientName={recipientName || null} message={message || null} />}
+                ? <GiftCardVisual theme={selectedTheme} amount={selected.value.amount} currency={selected.currency} side="back" serial={null} />
+                : <GiftCardVisual theme={selectedTheme} amount={selected.value.amount} currency={selected.currency} recipientName={recipientName || null} message={message || null} />}
             </div>
             <button type="button" onClick={() => setMaximise(showBack ? 'back' : 'front')} className="mt-3 w-full rounded-lg border border-slate-300 px-3 py-2 text-[11px] font-bold text-slate-800 hover:bg-slate-50">
               View printed artwork (PNG)
@@ -408,12 +645,69 @@ export default function GiftCardStore() {
 
             <div className="mt-4 rounded-xl bg-slate-50 p-3">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-bold text-slate-700">{selected.formatted_value} {selected.currency} card</span>
-                <span className="font-black text-slate-900">{selected.formatted_value}</span>
+                <span className="font-bold text-slate-700">{selected.value.formatted} {selected.currency} card</span>
+                <span className="font-black text-slate-900">{price ? price.total.formatted : selected.value.formatted}</span>
               </div>
+
+              {/* Value, fees, tax and total — each on its own line, so the amount
+                  charged is never confused with the value the card holds. */}
+              {price && (
+                <dl className="mt-2 space-y-1 text-[10px] leading-4">
+                  {price.lines.map((line) => (
+                    <div key={line.key} className="flex items-center justify-between gap-2">
+                      <dt className={line.key === 'FACE_VALUE' ? 'font-bold text-slate-700' : 'text-slate-600'}>
+                        {line.label}
+                        {line.bps ? ` · ${(line.bps / 100).toFixed(2)}%` : ''}
+                      </dt>
+                      <dd className={line.key === 'FACE_VALUE' ? 'font-bold text-slate-800' : 'font-semibold text-slate-700'}>
+                        {line.amount.formatted}
+                      </dd>
+                    </div>
+                  ))}
+                  <div className="flex items-center justify-between gap-2 border-t border-slate-200 pt-1">
+                    <dt className="font-black text-slate-900">Total charged ({price.currency})</dt>
+                    <dd className="font-black text-slate-900">{price.total.formatted}</dd>
+                  </div>
+                </dl>
+              )}
+              {price?.tax_status === 'RESOLVED_AT_CHECKOUT' && (
+                <p className="mt-1 text-[10px] leading-4 text-slate-600">Tax is calculated at checkout and shown before you confirm.</p>
+              )}
               <p className="mt-1 text-[10px] leading-4 text-slate-600">
-                Charged once from your WMPC Wallet in {selected.currency}. No fees. The card is issued only after payment is confirmed.
+                Charged once from your WMPC Wallet in {selected.currency}. The card keeps its {selected.value.formatted} value
+                and is issued only after payment is confirmed.
               </p>
+
+              {/* A converted figure is labelled as one, with the rate, its source
+                  and when it was retrieved — never presented as the price. */}
+              {display && display.status === 'CONVERTED' && display.value && (
+                <p className="mt-2 rounded-lg bg-white px-2 py-1.5 text-[10px] leading-4 text-slate-700 ring-1 ring-slate-200">
+                  <span className="font-black text-slate-900">≈ {display.value.formatted}</span> in {display.currency}
+                  {display.fx && (
+                    <>
+                      {' '}at {display.fx.rate} {display.fx.to}/{display.fx.from}
+                      <span className="block text-slate-500">
+                        Rate from {display.fx.provider} ({display.fx.source}), retrieved {new Date(display.fx.retrieved_at).toLocaleString()}
+                        {display.fx.markup_bps > 0 ? ` · includes a disclosed ${display.fx.markup_bps / 100}% conversion charge` : ''}
+                      </span>
+                    </>
+                  )}
+                  <span className="mt-0.5 block text-slate-600">
+                    Reference only — you are charged {price ? price.total.formatted : selected.value.formatted} {selected.currency}.
+                  </span>
+                </p>
+              )}
+              {display && display.status === 'UNAVAILABLE' && display.notice && (
+                <p className="mt-2 rounded-lg bg-amber-50 px-2 py-1.5 text-[10px] font-semibold leading-4 text-amber-800">
+                  {display.notice}
+                </p>
+              )}
+              {quote && (
+                <p className="mt-2 text-[10px] leading-4 text-slate-500">
+                  Price locked until {new Date(quote.quote.expires_at).toLocaleTimeString()} — WMPC re-checks this exact total
+                  when you pay and will not charge more.
+                </p>
+              )}
               {wallet && !walletMatches && (
                 <p className="mt-2 rounded-lg bg-amber-50 px-2 py-1.5 text-[10px] font-semibold text-amber-800">
                   Your wallet is in {wallet.currency}. Choose a {wallet.currency} card, or fund a {selected.currency} wallet first.
@@ -421,7 +715,7 @@ export default function GiftCardStore() {
               )}
               {wallet && walletMatches && !walletCovers && (
                 <p className="mt-2 rounded-lg bg-amber-50 px-2 py-1.5 text-[10px] font-semibold text-amber-800">
-                  Wallet balance {formatValue(wallet.balance, wallet.currency)} — top up to buy this card.
+                  Wallet balance {formatValue(wallet.balance, wallet.currency)} — you need {price ? price.total.formatted : selected.value.formatted} to buy this card.
                 </p>
               )}
             </div>
@@ -435,7 +729,7 @@ export default function GiftCardStore() {
                 disabled={busy || !walletMatches || !walletCovers}
                 className="mt-4 w-full rounded-xl bg-slate-950 px-4 py-3 text-xs font-black uppercase tracking-[0.14em] text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600"
               >
-                {busy ? 'Confirming payment…' : `Buy for ${selected.formatted_value}`}
+                {busy ? 'Confirming payment…' : `Buy for ${price ? price.total.formatted : selected.value.formatted}`}
               </button>
             ) : (
               <Link href="/login?next=/gift-cards" className="mt-4 block w-full rounded-xl bg-slate-950 px-4 py-3 text-center text-xs font-black uppercase tracking-[0.14em] text-white hover:bg-slate-800">
@@ -451,7 +745,7 @@ export default function GiftCardStore() {
         <div className="fixed inset-0 z-50 grid place-items-center bg-slate-950/80 p-4" role="dialog" aria-modal="true" aria-label="Printed card artwork">
           <div className="w-full max-w-3xl rounded-2xl bg-white p-4">
             <div className="flex items-center justify-between">
-              <p className="text-xs font-extrabold text-slate-900">{selected.formatted_value} — {selected.theme.name} ({maximise})</p>
+              <p className="text-xs font-extrabold text-slate-900">{selected.value.formatted} — {selected.theme.name} ({maximise})</p>
               <button type="button" onClick={() => setMaximise(null)} className="rounded-lg border border-slate-300 px-3 py-1 text-[11px] font-bold">Close</button>
             </div>
             <div className="mt-3 overflow-hidden rounded-xl bg-slate-100">
@@ -459,7 +753,7 @@ export default function GiftCardStore() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {/* Dynamic card artwork endpoint with intrinsic width: raw img. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`${API}/gift-cards/store/designs/${selected.id}/${maximise}.png`} alt={`${selected.formatted_value} gift card ${maximise} artwork`} className="w-full" />
+              <img src={`${API}/gift-cards/store/designs/${selected.id}/${maximise}.png`} alt={`${selected.value.formatted} gift card ${maximise} artwork`} className="w-full" />
             </div>
             <p className="mt-2 text-[10px] text-slate-500">Preview artwork. The printed code and PIN are always masked; the real credentials are revealed only in your WMPC account.</p>
           </div>
@@ -473,6 +767,9 @@ export default function GiftCardStore() {
 
 function PurchaseConfirmation({ result, theme, onDone, onChanged }: { result: PurchaseResult; theme: StoreTheme; onDone: () => void; onChanged: () => void }) {
   const card = result.card!;
+  // The money actually recorded against this purchase: card value, the amount
+  // charged, the fee/tax components and the rate behind any converted figure.
+  const pricing = result.purchase.pricing;
   return (
     <div className="space-y-5">
       <section className="rounded-3xl border border-emerald-200 bg-emerald-50 p-6">
@@ -512,8 +809,24 @@ function PurchaseConfirmation({ result, theme, onDone, onChanged }: { result: Pu
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <h3 className="text-sm font-extrabold text-slate-900">Card details</h3>
             <dl className="mt-3 space-y-2 text-[11px]">
-              {[
+              {([
                 ['Value', `${card.value.formatted} ${card.value.currency}`],
+                ['Amount charged', `${pricing.charge.formatted} ${pricing.charge.currency}`],
+                ...(pricing.components.platform_fee.minor_units !== '0'
+                  ? [['Platform fee', pricing.components.platform_fee.formatted]]
+                  : []),
+                ...(pricing.components.tax.minor_units !== '0'
+                  ? [['Tax', pricing.components.tax.formatted]]
+                  : []),
+                ...(pricing.components.conversion_charge.minor_units !== '0'
+                  ? [['Conversion charge', pricing.components.conversion_charge.formatted]]
+                  : []),
+                ...(pricing.display
+                  ? [['Shown as', `${pricing.display.value.formatted} (reference only)`]]
+                  : []),
+                ...(pricing.fx?.rate
+                  ? [['Rate applied', `${pricing.fx.rate} ${pricing.fx.to}/${pricing.fx.from}${pricing.fx.provider ? ` · ${pricing.fx.provider}` : ''}`]]
+                  : []),
                 ['Status', card.status.replace(/_/g, ' ')],
                 ['Serial number', card.serial ?? '—'],
                 ['Order / receipt', result.order.order_number],
@@ -521,7 +834,7 @@ function PurchaseConfirmation({ result, theme, onDone, onChanged }: { result: Pu
                 ['Expiry', card.expiry_label],
                 ['Region', `${card.region.name} (${card.region.code})`],
                 ['Recipient', card.gift.recipient_name ?? 'You'],
-              ].map(([k, v]) => (
+              ] as Array<[string, string]>).map(([k, v]) => (
                 <div key={k} className="flex justify-between gap-3 border-b border-slate-100 pb-1.5 last:border-0">
                   <dt className="font-semibold text-slate-500">{k}</dt>
                   <dd className="text-right font-bold text-slate-900">{v}</dd>

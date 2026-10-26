@@ -22478,6 +22478,28 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/store/admin/denominations/refresh:
+    post:
+      operationId: giftCardStore_adminRefreshDenominationLadders
+      summary: Admin refresh denomination ladders
+      tags: [Gift Card Store]
+      description: Handled by giftCardStore.controller.adminRefreshDenominationLadders
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/store/admin/denominations/{id}:
     parameters:
       - name: id
@@ -22506,6 +22528,44 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/store/admin/fx:
+    get:
+      operationId: giftCardStore_adminFxStatus
+      summary: Admin fx status
+      tags: [Gift Card Store]
+      description: Handled by giftCardStore.controller.adminFxStatus
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    put:
+      operationId: giftCardStore_adminUpdateFxConfig
+      summary: Admin update fx config
+      tags: [Gift Card Store]
+      description: Handled by giftCardStore.controller.adminUpdateFxConfig
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/store/admin/fx-policies:
     post:
       operationId: giftCardStore_adminUpsertFxPolicy
@@ -22514,6 +22574,28 @@ paths:
       description: Handled by giftCardStore.controller.adminUpsertFxPolicy
       x-schema-derived: false
       x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/store/admin/fx/refresh:
+    post:
+      operationId: giftCardStore_adminRefreshFxRates
+      summary: Admin refresh fx rates
+      tags: [Gift Card Store]
+      description: Handled by giftCardStore.controller.adminRefreshFxRates
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
       requestBody:
         required: true
         content:
