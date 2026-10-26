@@ -12,10 +12,17 @@ from the reference marketplace:
    magnifies the area beneath it, *inside the frame the image already occupied*.
    The surrounding page does not move, and nothing is covered: the price, the
    buy box and the delivery estimate stay exactly where they were.
-2. **Click or tap for the full-size viewer.** A modal that takes the viewport
-   shows the image at its natural aspect ratio, magnifies it further, pans while
-   magnified, steps between images with arrows, keys, swipe or a thumbnail strip,
-   and always offers a way out — a visible close button, Escape, or the backdrop.
+2. **Click or tap for the full-size viewer.** A large, light, centred panel
+   over a dimmed-but-visible page, laid out after the reference the storefront
+   was designed against: a media tab row (`VIDEOS` where the product has videos,
+   always `IMAGES`) over a hairline divider with the close control at the far
+   right; the selected image large and contained on the left; the product title
+   and a grid of small, consistently sized thumbnails on the right, the chosen
+   one ringed in the marketplace teal. On narrow screens the same parts stack in
+   reading order — image, title, horizontally scrollable strip — and the panel
+   goes full-bleed. Inside it the image keeps its natural aspect ratio,
+   magnifies further, pans while magnified, and steps by chevron, thumbnail,
+   key or swipe; dismissal is by close button, Escape or backdrop.
 
 One gallery component serves every product detail surface, so the experience is
 identical whichever category the shopper arrived from.
@@ -81,7 +88,7 @@ next originals on open, so stepping through a set is instant.
 | --- | --- |
 | `frontend/src/lib/productImageZoom.ts` | Pure geometry and the media normaliser. No React, no DOM, no network. |
 | `frontend/src/components/products/ProductImageGallery.tsx` | Rail + fitted image + hover magnifier + click/tap to open. |
-| `frontend/src/components/products/ProductImageLightbox.tsx` | The full-size modal viewer. |
+| `frontend/src/components/products/ProductImageLightbox.tsx` | The full-size modal viewer: reference layout, tabs, magnification, transitions. Semi-controlled — the parent owns the selection, the viewer moves immediately and reports upwards. |
 | `frontend/src/components/products/ProductMediaVideo.tsx` | The single renderer for a vendor product video, shared by the gallery frame and the viewer so its controls, its accessible name and its one accepted accessibility exception exist exactly once. |
 
 `productImageZoom.ts` is where the contract lives, and each export guarantees one
@@ -112,6 +119,11 @@ Surfaces wired to the shared gallery:
   viewer at all.
 - `frontend/src/app/auctions/[id]/page.tsx` — auctions, where bidders inspect
   what they are bidding on.
+- `frontend/src/components/giftCardStore/GiftCardStore.tsx` — the printed-card
+  artwork inspector. It previously opened an ad-hoc `z-50` overlay with a single
+  image; it now hands the shared viewer the real front and back artwork PNGs
+  from the public preview endpoint, so a customer comparing finishes gets the
+  same panel, thumbnails and keyboard behaviour as everywhere else.
 
 Deliberately not wired:
 
@@ -135,10 +147,29 @@ Deliberately not wired:
 - Hover applies only to a fine pointer (`(hover: hover) and (pointer: fine)`) and
   only to `pointerType === 'mouse'` events; on a touch device the magnifier is
   not mounted at all, and a tap opens the viewer instead.
-- Keys in the viewer: `←` / `→` navigate, `+` / `−` magnify, `0` fits, `Esc`
-  closes, `Tab` is trapped inside the dialog.
+- Keys in the viewer: `←` / `→` navigate (or move between tabs when focus is on
+  a tab, as the tab pattern expects), `+` / `−` magnify, `0` fits, `Esc` closes,
+  `Tab` is trapped inside the dialog.
+- The close control is icon-only with a 44 px target and its accessible name is
+  `Close`; the media tabs are a real `tablist` with `aria-selected` and a single
+  `tabpanel`.
 
-## 6. Touch interaction contract
+## 6. Stacking and motion
+
+The viewer mounts at `z-[300]`, above every fixed layer the site owns: cart
+drawer `z-[200]`, AI assistant `z-[100]`, seasonal and B2B headers `z-[80]`–
+`z-[95]`, mobile navs `z-[84]`–`z-[110]`, announcement bars `z-[70]`. Nothing a
+customer can leave open is able to cover the image under inspection, and
+`tests/components/ProductImageLightbox.test.tsx` reads those components' stack
+values and fails if any of them reaches the viewer's layer.
+
+Opening and closing ease over 190 ms (backdrop opacity, panel scale and
+opacity). Closing resolves only after the exit transition, except for customers
+with `prefers-reduced-motion: reduce`, for whom an animation they cannot
+perceive would be pure delay — they get an immediate close. `motion-reduce:`
+variants switch the transitions off entirely.
+
+## 7. Touch interaction contract
 
 - Tap the image → the viewer opens.
 - Two fingers → pinch magnification, clamped to §2.
@@ -154,7 +185,7 @@ Deliberately not wired:
 - Background scroll is locked for as long as the viewer is open, with the
   scrollbar width reserved so the page behind does not jump.
 
-## 7. Accessibility
+## 8. Accessibility
 
 - The viewer is `role="dialog"` `aria-modal="true"` with a stable accessible name,
   takes focus on open, restores it to the element that opened it on close, and
@@ -175,7 +206,7 @@ Deliberately not wired:
   the accessibility tripwire in `tests/a11y/enforcement.test.ts` still counts
   eight inline disables after this feature landed.
 
-## 8. Mobile application (Expo)
+## 9. Mobile application (Expo)
 
 `mobile/src/screens/product/ProductScreen.tsx` keeps its existing `expo-image`
 carousel. Bringing this interaction to the native app is a follow-up rather than
@@ -185,7 +216,7 @@ mouse, a viewport-sized modal, breakpoint behaviour — are properties of the
 responsive website, which phone and tablet shoppers already use. The native app's
 carousel is unaffected and unchanged.
 
-## 9. Verification
+## 10. Verification
 
 Automated:
 
@@ -201,8 +232,8 @@ npm --prefix frontend run lint
 | Suite | Tests | Pins |
 | --- | --- | --- |
 | `tests/lib/productImageZoom.test.ts` | 45 | media normalisation, contain geometry for portrait/landscape/square, the §2 ceiling, cursor-fixed zoom, frame-clamped pan, swipe and pinch rules, honest wording |
-| `tests/components/ProductImageLightbox.test.tsx` | 37 | modal size and structure, original-not-thumbnail source, aspect ratio, every close path, scroll lock and focus, magnification and its limits, pan and pinch, navigation and the strip, video, low-resolution honesty |
-| `tests/components/ProductImageGallery.test.tsx` | 26 | unchanged rail labels and optimizer usage, viewer entry points, overlay clicks, magnifier geometry and containment, pointer capability, low-resolution refusal, lazy loading, load-failure fallback |
+| `tests/components/ProductImageLightbox.test.tsx` | 44 | reference layout (image left, title + thumbnails right, mobile reading order), stacking above page chrome, tabs, thumbnail ring and in-place swap, open/close transitions and reduced motion, original-not-thumbnail source, aspect ratio, every close path, scroll lock and focus, magnification and its limits, pan and pinch, navigation, video, low-resolution honesty |
+| `tests/components/ProductImageGallery.test.tsx` | 27 | unchanged rail labels and optimizer usage, viewer entry points, overlay clicks, magnifier geometry and containment, pointer capability, low-resolution refusal, lazy loading, load-failure fallback |
 | `tests/components/ProductDetailLayout.test.tsx` | 5 | the pre-existing detail-layout contract, including Escape dismissal |
 
 Manual matrix — every cell should be checked on a real device or a resized
@@ -222,7 +253,7 @@ previous/next at both ends of the set, the buy box and price visible while
 hovering, the close control reachable, and no background scroll while the viewer
 is open.
 
-## 10. Follow-ups
+## 11. Follow-ups
 
 - Native-app pinch/swipe inspection in `mobile/src/screens/product/ProductScreen.tsx`.
 - Optional server-side generation of an explicit "zoom" derivative for very large

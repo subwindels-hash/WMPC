@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import GiftCardVisual from './GiftCardVisual';
+import ProductImageLightbox from '@/components/products/ProductImageLightbox';
 import MyGiftCards from './MyGiftCards';
 import {
   COUNTRY_FALLBACKS,
@@ -864,23 +865,20 @@ export default function GiftCardStore() {
         </section>
       )}
 
+      {/* The same full-size viewer every product surface uses, showing the
+          real front/back artwork PNGs from the public preview endpoint — so a
+          customer inspecting a finish gets the reference layout here too. */}
       {maximise && selected && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-slate-950/80 p-4" role="dialog" aria-modal="true" aria-label="Printed card artwork">
-          <div className="w-full max-w-3xl rounded-2xl bg-white p-4">
-            <div className="flex items-center justify-between">
-              <p className="text-xs font-extrabold text-slate-900">{selected.value.formatted} — {selectedTheme.name} ({maximise})</p>
-              <button type="button" onClick={() => setMaximise(null)} className="rounded-lg border border-slate-300 px-3 py-1 text-[11px] font-bold">Close</button>
-            </div>
-            <div className="mt-3 overflow-hidden rounded-xl bg-slate-100">
-              {/* public preview endpoint — no credentials, cacheable */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {/* Dynamic card artwork endpoint with intrinsic width: raw img. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={artworkUrl(maximise)} alt={`${selected.value.formatted} ${selectedTheme.name} gift card ${maximise} artwork`} className="w-full" />
-            </div>
-            <p className="mt-2 text-[10px] text-slate-500">Preview artwork. The printed code and PIN are always masked; the real credentials are revealed only in your WMPC account.</p>
-          </div>
-        </div>
+        <ProductImageLightbox
+          media={[
+            { kind: 'image', src: artworkUrl('front') },
+            { kind: 'image', src: artworkUrl('back') },
+          ]}
+          index={maximise === 'back' ? 1 : 0}
+          alt={`${selected.value.formatted} ${selectedTheme.name} gift card`}
+          onIndexChange={(at) => setMaximise(at === 1 ? 'back' : 'front')}
+          onClose={() => setMaximise(null)}
+        />
       )}
 
       <MyGiftCards key={refreshKey} signedIn={signedIn} themes={themes} />

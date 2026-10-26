@@ -1515,8 +1515,13 @@ describe('WMPC Gift Cards — automatic preview and premium finish selection', (
     // renders the same finish the buyer is looking at.
     await waitFor(() => expect(calls.some((c) => c.url.includes('/quote') && c.url.includes('themeKey=REAL_GOLD'))).toBe(true));
     fireEvent.click(screen.getByText('View printed artwork (PNG)'));
-    const art = await screen.findByAltText(/Real Gold gift card front artwork/);
+    // The shared full-size viewer now shows the printed artwork: front and
+    // back are its two thumbnails, and the main panel keeps the original PNG.
+    await screen.findByRole('dialog', { name: 'Full-size product image' });
+    const art = screen.getByTestId('lightbox-image');
     expect(art.getAttribute('src')).toContain('/designs/1/front.png?theme=REAL_GOLD');
+    fireEvent.click(screen.getByRole('button', { name: 'View image 2 of 2 in full size' }));
+    expect(screen.getByTestId('lightbox-image').getAttribute('src')).toContain('/designs/1/back.png?theme=REAL_GOLD');
   });
 
   it('sends the chosen finish to checkout so the issued card matches the preview', async () => {

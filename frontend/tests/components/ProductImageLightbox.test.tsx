@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { useState } from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -62,6 +64,21 @@ const transform = () => (screen.getByTestId('lightbox-image') as HTMLImageElemen
 const zoomIn = () => fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
 const zoomOut = () => fireEvent.click(screen.getByRole('button', { name: 'Zoom out' }));
 
+const frontendDir = path.join(__dirname, '..', '..');
+
+function stubMotionPreference(reduced: boolean) {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: reduced && query === '(prefers-reduced-motion: reduce)',
+    media: query,
+    onchange: null,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+  }));
+}
+
 afterEach(() => {
   document.body.style.overflow = '';
   document.body.style.paddingRight = '';
@@ -73,9 +90,14 @@ describe('the viewer itself', () => {
     mount();
     const dialog = screen.getByRole('dialog', { name: 'Full-size product image' });
     expect(dialog).toHaveAttribute('aria-modal', 'true');
-    // Full-bleed overlay, padded, column-flex: the stage grows into whatever is
-    // left, which is most of the screen on every breakpoint.
-    expect(dialog.className).toContain('fixed inset-0');
+    // A dimmed, full-bleed overlay above every piece of fixed page chrome; the
+    // panel inside it is a column-flex box whose stage grows into whatever is
+    // left — most of the screen on every breakpoint.
+    const wrapper = dialog.parentElement as HTMLElement;
+    expect(wrapper.className).toContain('fixed inset-0');
+    expect(wrapper.className).toContain('z-[300]');
+    // Dimmed, not opaque: the product page stays visible behind the panel.
+    expect((wrapper.firstElementChild as HTMLElement).className).toContain('bg-slate-900/55');
     expect(dialog.className).toContain('flex-col');
     const stage = screen.getByTestId('lightbox-stage');
     expect(stage.className).toContain('flex-1');
@@ -104,29 +126,29 @@ describe('the viewer itself', () => {
 
   it('names the product for a single image, where a counter would be noise', () => {
     mount({ media: [{ kind: 'image', src: ORIGINAL }], alt: 'JBL Charge 5' });
-    expect(screen.getByTestId('lightbox-counter')).toHaveTextContent('JBL Charge 5');
-    expect(screen.queryByRole('button', { name: 'Next image' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('group', { name: 'Full-size image thumbnails' })).not.toBeInTheDocument();
+    expect(screen.getByTestId('lightbox-title')).toHaveTextContent('JBL Charge 5');
+    expect(screen.getByRole('group', { name: 'Product image thumbnails' }).querySelectorAll('button')).toHaveLength(1);
+    expect(screen.queryByRole('tab', { name: 'Videos' })).not.toBeInTheDocument();
   });
 });
 
 describe('closing', () => {
-  it('closes on the labelled close button', () => {
+  it('closes on the labelled close button', async () => {
     const { onClose } = mount();
-    fireEvent.click(screen.getByRole('button', { name: '✕ Close' }));
-    expect(onClose).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   });
 
-  it('closes on Escape', () => {
+  it('closes on Escape', async () => {
     const { onClose } = mount();
     fireEvent.keyDown(document, { key: 'Escape' });
-    expect(onClose).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   });
 
-  it('closes on the backdrop while at fit scale', () => {
+  it('closes on the backdrop while at fit scale', async () => {
     const { onClose } = mount();
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss full-size product image' }));
-    expect(onClose).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   });
 
   it('does not throw the customer out mid-inspection: a backdrop click while zoomed fits the image instead', () => {
@@ -141,11 +163,12 @@ describe('closing', () => {
 
   it('keeps the close button reachable on a small screen', () => {
     mount();
-    const close = screen.getByRole('button', { name: '✕ Close' });
-    // The chrome row is above the stage and outside the swipe/pan surface, so it
-    // is never covered by the image or by the thumbnail strip.
-    expect(close.className).toContain('shrink-0');
-    expect(close.closest('[role="dialog"]')?.className).toContain('p-3');
+    const close = screen.getByRole('button', { name: 'Close' });
+    // A 44px target in the header row: first in the panel, above the image and
+    // the thumbnail strip, at every breakpoint.
+    expect(close.className).toContain('h-11 w-11');
+    const stage = screen.getByTestId('lightbox-stage');
+    expect(close.compareDocumentPosition(stage) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
 
@@ -205,15 +228,14 @@ describe('magnification', () => {
   it('refuses to magnify a low-resolution upload, and says why instead of blurring it up', () => {
     mount({ media: [{ kind: 'image', src: LOW_RES }], alt: 'Tiny vendor photo' });
     measure(210, 179);
-    expect(screen.getByRole('button', { name: 'Zoom in' })).toBeDisabled();
-    expect(screen.getByTestId('lightbox-resolution')).toHaveTextContent('210 × 179 source — shown at its full available detail');
+    expect(screen.queryByRole('group', { name: 'Image zoom controls' })).not.toBeInTheDocument();
+    expect(screen.getByTestId('lightbox-counter')).toHaveTextContent('210 × 179 source — shown at its full available detail');
     expect(screen.getByText(/already shown at its full available detail/)).toBeInTheDocument();
   });
 
   it('has no zoom to offer before the source has loaded', () => {
     mount();
-    expect(screen.getByRole('button', { name: 'Zoom in' })).toBeDisabled();
-    expect(zoomLevel()).toBe('100%');
+    expect(screen.queryByRole('group', { name: 'Image zoom controls' })).not.toBeInTheDocument();
   });
 
   it('magnifies at the cursor on the wheel, and does not scroll the page while doing it', () => {
@@ -341,8 +363,10 @@ describe('navigating a set', () => {
     const { onIndexChange } = mount({ index: 1 });
     fireEvent.click(screen.getByRole('button', { name: 'Next image' }));
     expect(onIndexChange).toHaveBeenLastCalledWith(2);
+    // The viewer has already moved to image 3 internally, so stepping back
+    // returns to image 2 — it does not wait for a parent round trip.
     fireEvent.click(screen.getByRole('button', { name: 'Previous image' }));
-    expect(onIndexChange).toHaveBeenLastCalledWith(0);
+    expect(onIndexChange).toHaveBeenLastCalledWith(1);
   });
 
   it('wraps at both ends', () => {
@@ -362,12 +386,12 @@ describe('navigating a set', () => {
     fireEvent.keyDown(dialog, { key: 'ArrowRight' });
     expect(onIndexChange).toHaveBeenLastCalledWith(1);
     fireEvent.keyDown(dialog, { key: 'ArrowLeft' });
-    expect(onIndexChange).toHaveBeenLastCalledWith(2);
+    expect(onIndexChange).toHaveBeenLastCalledWith(0);
   });
 
   it('offers a thumbnail strip, marks the current one, and jumps straight to any image', () => {
     const { onIndexChange } = mount({ index: 0 });
-    const strip = screen.getByRole('group', { name: 'Full-size image thumbnails' });
+    const strip = screen.getByRole('group', { name: 'Product image thumbnails' });
     expect(strip.querySelectorAll('button')).toHaveLength(3);
     expect(screen.getByRole('button', { name: 'View image 1 of 3 in full size' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: 'View image 3 of 3 in full size' })).toHaveAttribute('aria-pressed', 'false');
@@ -411,15 +435,22 @@ describe('video in the same viewer', () => {
     expect(video).toHaveAttribute('src', '/uploads/product-clip.mp4');
     // No magnification controls for a video, but the close button and Escape
     // are unchanged.
-    expect(screen.queryByRole('button', { name: 'Zoom in' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '✕ Close' })).toBeInTheDocument();
-    expect(screen.getByTestId('lightbox-resolution')).toHaveTextContent('Video');
+    expect(screen.queryByRole('group', { name: 'Image zoom controls' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
+    expect(screen.getByTestId('lightbox-counter')).toHaveTextContent('Video');
   });
 
-  it('counts photos and videos separately in the strip', () => {
+  it('separates photos and videos into tabs, each with its own strip', () => {
     mount({ media: withVideo, index: 0 });
+    expect(screen.getByRole('tab', { name: 'Images' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Videos' })).toHaveAttribute('aria-selected', 'false');
     expect(screen.getByRole('button', { name: 'View image 1 of 1 in full size' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Play video 1 of 1 in full size' })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Videos' }));
+    expect(screen.getByTestId('lightbox-video')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Play video 1 of 1 in full size' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'View image 1 of 1 in full size' })).not.toBeInTheDocument();
   });
 
   it('does not respond to zoom keys on a video', () => {
@@ -429,6 +460,93 @@ describe('video in the same viewer', () => {
     // Navigation still works from a video.
     fireEvent.keyDown(screen.getByRole('dialog', { name: 'Full-size product image' }), { key: 'ArrowLeft' });
     expect(onIndexChange).not.toHaveBeenCalled();
+  });
+});
+
+describe('the reference layout', () => {
+  it('image left, title and thumbnails right on desktop; stacked in reading order on mobile', () => {
+    mount();
+    const panel = screen.getByRole('tabpanel');
+    expect(panel.className).toContain('flex-col md:flex-row');
+    const stage = screen.getByTestId('lightbox-stage');
+    const title = screen.getByTestId('lightbox-title');
+    const aside = title.closest('aside') as HTMLElement;
+    const thumbs = screen.getByTestId('lightbox-thumbs');
+    expect(aside.className).toContain('md:w-[340px]');
+    // DOM order is the mobile reading order: image, then title, then strip.
+    expect(stage.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(title.compareDocumentPosition(thumbs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The strip scrolls sideways on mobile and becomes a grid from md up.
+    expect(thumbs.className).toContain('overflow-x-auto');
+    expect(thumbs.className).toContain('md:grid');
+  });
+
+  it('rings the selected thumbnail in the marketplace teal and swaps the main image in place', () => {
+    mount();
+    const first = screen.getByRole('button', { name: 'View image 1 of 3 in full size' });
+    const second = screen.getByRole('button', { name: 'View image 2 of 3 in full size' });
+    expect(first.className).toContain('border-2 border-[#007185]');
+    expect(second.className).toContain('border-[#D5D9D9]');
+
+    fireEvent.click(second);
+    expect(second.className).toContain('border-2 border-[#007185]');
+    // The deselected thumb falls back to the plain hairline (its hover rule
+    // still mentions the teal, so match the two-border selected state).
+    expect(first.className).not.toContain('border-2 border-[#007185]');
+    expect(first.className).toContain('border-[#D5D9D9]');
+    expect(screen.getByTestId('lightbox-image')).toHaveAttribute('src', SECOND);
+    // Selecting a thumbnail never dismisses the viewer.
+    expect(screen.getByRole('dialog', { name: 'Full-size product image' })).toBeInTheDocument();
+  });
+
+  it('shows the tab row only where the product actually has videos', () => {
+    mount();
+    expect(screen.getAllByRole('tab')).toHaveLength(1);
+    expect(screen.getByRole('tab', { name: 'Images' })).toBeInTheDocument();
+  });
+
+  it('sits above every piece of fixed page chrome', () => {
+    mount();
+    // Cart drawer, AI assistant and the seasonal headers are the highest
+    // fixed layers on the site; none may cover an image under inspection.
+    const chrome = [
+      'src/components/cart/CartDrawer.tsx',
+      'src/components/aiAgent/GlobalAiAgentChat.tsx',
+      'src/components/christmas-home/ChristmasHeader.tsx',
+      'src/components/b2b-home/MobileB2BNav.tsx',
+    ];
+    for (const file of chrome) {
+      const source = readFileSync(path.join(frontendDir, file), 'utf8');
+      const highest = Math.max(...[...source.matchAll(/z-\[(\d+)\]/g)].map((m) => Number(m[1])));
+      expect(highest, `${file} stacks at ${highest}`).toBeLessThan(300);
+    }
+    const wrapper = screen.getByRole('dialog', { name: 'Full-size product image' }).parentElement as HTMLElement;
+    expect(wrapper.className).toContain('z-[300]');
+  });
+});
+
+describe('opening and closing transitions', () => {
+  it('eases the panel in after mount', async () => {
+    mount();
+    const wrapper = screen.getByTestId('product-image-lightbox');
+    await waitFor(() => expect(wrapper).toHaveAttribute('data-phase', 'open'));
+    expect(wrapper.className).toContain('opacity-100');
+    expect(screen.getByRole('dialog', { name: 'Full-size product image' }).className).toContain('scale-100');
+  });
+
+  it('plays the exit transition before handing control back', async () => {
+    const { onClose } = mount();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.getByTestId('product-image-lightbox')).toHaveAttribute('data-phase', 'closing');
+    expect(onClose).not.toHaveBeenCalled();
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+  });
+
+  it('closes immediately for customers who prefer reduced motion', () => {
+    stubMotionPreference(true);
+    const { onClose } = mount();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -442,7 +560,7 @@ describe('portrait, landscape and square sources', () => {
     measure(width, height);
     zoomIn();
     expect(Number(zoomLevel()?.replace('%', ''))).toBeGreaterThan(100);
-    expect(screen.getByTestId('lightbox-resolution')).toHaveTextContent(`${width} × ${height} source`);
+    expect(screen.getByTestId('lightbox-counter')).toHaveTextContent(`${width} × ${height} source`);
     await waitFor(() => expect(screen.getByTestId('lightbox-image')).toHaveAttribute('src', ORIGINAL));
   });
 });

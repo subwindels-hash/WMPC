@@ -126,7 +126,7 @@ describe('opening the full-size viewer', () => {
     mount();
     fireEvent.click(screen.getByRole('button', { name: `Open full-size image of ${NAME}` }));
     expect(screen.getByRole('dialog', { name: 'Full-size product image' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: '✕ Close' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Click to see full view' }));
     expect(screen.getByRole('dialog', { name: 'Full-size product image' })).toBeInTheDocument();
@@ -150,7 +150,8 @@ describe('opening the full-size viewer', () => {
     mount();
     fireEvent.click(screen.getByRole('button', { name: `View image 2 of ${NAME}` }));
     fireEvent.click(screen.getByRole('button', { name: 'Click to see full view' }));
-    expect(screen.getByTestId('lightbox-counter')).toHaveTextContent('2 of 4');
+    // The IMAGES tab counts photos, not photos-plus-videos.
+    expect(screen.getByTestId('lightbox-counter')).toHaveTextContent('2 of 3');
     expect(screen.getByTestId('lightbox-image')).toHaveAttribute('src', SECOND);
   });
 

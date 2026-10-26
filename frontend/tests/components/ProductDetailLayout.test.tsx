@@ -122,7 +122,7 @@ describe('marketplace-style product detail layout', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Full-size product image' })).not.toBeInTheDocument());
     fireEvent.click(screen.getByRole('button', { name: 'Click to see full view' }));
-    fireEvent.click(screen.getByRole('button', { name: '✕ Close' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Full-size product image' })).not.toBeInTheDocument());
   });
 
