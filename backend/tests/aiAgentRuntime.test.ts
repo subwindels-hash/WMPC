@@ -50,6 +50,19 @@ describe('website-wide WMPC Agent and SEO settings', () => {
     const result = await answerPublicVisitor('Where can I shop?', inference);
     expect(result).toMatchObject({ message: 'Browse products at /products.', mode: 'PUBLIC_READ_ONLY', runtime: { available: true, provider: 'LOCAL' } });
     expect(inference.generate.mock.calls[0][0].system).toMatch(/no database access|private records|public knowledge/i);
+    expect(inference.generate.mock.calls[0][0].messages).toEqual([{ role: 'user', content: 'Where can I shop?' }]);
+  });
+
+  it('keeps a public follow-up focused on the latest question while retaining bounded context', async () => {
+    const inference = { kind: 'LOCAL' as const, model: 'qwen-test', health: vi.fn(), generate: vi.fn().mockResolvedValue({ text: 'The blue one is cheaper.', provider: 'LOCAL', model: 'qwen-test' }) };
+    const history = [
+      { role: 'user' as const, content: 'Show me two backpacks.' },
+      { role: 'assistant' as const, content: 'The blue backpack costs ₦20,000; the black backpack costs ₦25,000.' },
+    ];
+    await answerPublicVisitor('Which one is cheaper?', inference, history);
+    const request = inference.generate.mock.calls[0][0];
+    expect(request.system).toMatch(/latest visitor message directly/i);
+    expect(request.messages).toEqual([...history, { role: 'user', content: 'Which one is cheaper?' }]);
   });
 
   it('ships production-domain SEO defaults and validates edits', () => {
@@ -134,6 +147,31 @@ describe('WMPC Agent Runtime', () => {
     expect(result.runtime).toMatchObject({ available: true, provider: 'LOCAL' });
     expect(result.response).toBe('I found two authorized listings.');
     expect(inference.generate).toHaveBeenCalledOnce();
+  });
+
+  it('marks the newest request as the question to answer instead of letting history take over', async () => {
+    const inference = { kind: 'LOCAL' as const, model: 'qwen-test', health: vi.fn(), generate: vi.fn().mockResolvedValue({ text: 'The blue backpack is ₦20,000.', provider: 'LOCAL', model: 'qwen-test' }) };
+    const history = [
+      { role: 'user' as const, content: 'Find red shoes.' },
+      { role: 'assistant' as const, content: 'I found a pair of red shoes.' },
+    ];
+    const toolResults = [{ tool: 'catalog.search', status: 'COMPLETED', data: [{ id: 42, name: 'Blue Backpack', price: 20000, currency: 'NGN' }] }];
+    await runAgentTurn({
+      message: 'What is the price of the blue backpack?',
+      contextType: 'product_discovery',
+      actor: { userId: 1, role: 'CUSTOMER' },
+      history,
+      inference,
+      executePlanFn: async () => toolResults,
+    });
+
+    const request = inference.generate.mock.calls[0][0];
+    expect(request.system).toMatch(/CURRENT USER QUESTION in the latest user message directly/i);
+    expect(request.system).toMatch(/earlier turns are context only/i);
+    expect(request.messages.slice(0, 2)).toEqual(history);
+    expect(request.messages[2].content).toContain('CURRENT USER QUESTION (answer this request first)');
+    expect(request.messages[2].content).toContain(JSON.stringify('What is the price of the blue backpack?'));
+    expect(request.messages[2].content).toContain(JSON.stringify(toolResults));
   });
 
   it('returns explicit model status while preserving completed authorized tool results', async () => {

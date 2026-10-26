@@ -1,7 +1,8 @@
 import { configureStore } from '@reduxjs/toolkit';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { describe, expect, it, vi } from 'vitest';
+import api from '@/lib/api';
 import authReducer from '@/store/authSlice';
 import cartReducer from '@/store/cartSlice';
 import GlobalAiAgentChat from '@/components/aiAgent/GlobalAiAgentChat';
@@ -83,6 +84,93 @@ describe('WMPC AI Agent silver surface styling and WCAG accessibility', () => {
 
     renderWithStore(<GlobalAiAgentChat />, false);
     expect(screen.getByRole('button', { name: 'Open WMPC AI Agent' })).toBeInTheDocument();
+  });
+
+  it('answers a product-finding request instead of redirecting to the generic search page', async () => {
+    const post = vi.mocked(api.post);
+    post.mockClear();
+    renderWithStore(<GlobalAiAgentChat />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open WMPC AI Agent' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Help me find products' }));
+
+    expect(await screen.findByText('Ready.')).toBeInTheDocument();
+    expect(post).toHaveBeenCalledWith('/ai-agent/public/messages', {
+      message: 'Help me find products',
+      history: [],
+    });
+    expect(screen.queryByRole('link', { name: /Marketplace search/ })).not.toBeInTheDocument();
+  });
+
+  it('sends public follow-ups with the previous conversation context', async () => {
+    const post = vi.mocked(api.post);
+    post.mockClear();
+    renderWithStore(<GlobalAiAgentChat />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open WMPC AI Agent' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Help me find products' }));
+    expect(await screen.findByText('Ready.')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Message WMPC AI Agent' }), {
+      target: { value: 'Which one is cheaper?' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/ai-agent/public/messages', {
+      message: 'Which one is cheaper?',
+      history: [
+        { role: 'user', content: 'Help me find products' },
+        { role: 'assistant', content: 'Ready.' },
+      ],
+    }));
+  });
+
+  it('answers marketplace searches from real WMPC results instead of a generic model reply', async () => {
+    const post = vi.mocked(api.post);
+    post.mockClear();
+    post.mockResolvedValueOnce({
+      data: { data: { matches: [{ product_id: 42, name: 'Blue Backpack', price: '20000', currency: 'NGN' }], services: [], vendors: [], total: 1 } },
+    } as any);
+    post.mockResolvedValueOnce({
+      data: { data: { message: 'Browse the marketplace to see available items.', runtime: { available: true, provider: 'LOCAL', model: 'test' } } },
+    } as any);
+    renderWithStore(<GlobalAiAgentChat />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open WMPC AI Agent' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Help me find products' }));
+
+    expect(await screen.findByText(/I found 1 product matching “Help me find products”/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Blue Backpack/ })).toBeInTheDocument();
+  });
+
+  it('answers a how-to navigation question with the relevant page instead of returning zero listings', () => {
+    const post = vi.mocked(api.post);
+    post.mockClear();
+    renderWithStore(<GlobalAiAgentChat />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open WMPC AI Agent' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Message WMPC AI Agent' }), {
+      target: { value: 'How do I find products?' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+
+    expect(screen.getByRole('link', { name: /Marketplace search/ })).toBeInTheDocument();
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('uses page discovery for an explicit navigation question', () => {
+    const post = vi.mocked(api.post);
+    post.mockClear();
+    renderWithStore(<GlobalAiAgentChat />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open WMPC AI Agent' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Message WMPC AI Agent' }), {
+      target: { value: 'Where is the marketplace search page?' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+
+    expect(screen.getByRole('link', { name: /Marketplace search/ })).toBeInTheDocument();
+    expect(post).not.toHaveBeenCalled();
   });
 
   it('renders the /ai-agent workspace header in silver with zero WCAG 2.1 A/AA violations', async () => {
