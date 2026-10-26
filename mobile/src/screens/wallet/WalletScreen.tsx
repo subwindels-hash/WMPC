@@ -28,6 +28,7 @@ import {
   verifyPayment,
   withdrawFromWallet,
 } from "../../services/account.service";
+import { redeemGiftCardCodeToWallet } from "../../services/content.service";
 import { useAppSelector } from "../../store";
 import { formatMoney, formatDate, humanise } from "../../theme/format";
 import {
@@ -57,6 +58,9 @@ export function WalletScreen({ navigation }: Props) {
   const isAuthenticated = useAppSelector((s) => s.auth.isAuthenticated);
   const [topUpOpen, setTopUpOpen] = useState(false);
   const [withdrawOpen, setWithdrawOpen] = useState(false);
+  const [redeemOpen, setRedeemOpen] = useState(false);
+  const [giftCode, setGiftCode] = useState("");
+  const [giftPin, setGiftPin] = useState("");
   const [amount, setAmount] = useState("5000");
   const [gateway, setGateway] = useState<"PAYSTACK" | "FLUTTERWAVE">(
     "PAYSTACK",
@@ -164,6 +168,37 @@ export function WalletScreen({ navigation }: Props) {
     }
   }
 
+  async function redeemGiftCard() {
+    const presented = giftCode.trim();
+    if (!presented) {
+      setActionError("Enter the WMPC Gift Card code");
+      return;
+    }
+    setBusy(true);
+    setActionError(null);
+    try {
+      const result = await redeemGiftCardCodeToWallet({
+        code: presented,
+        pin: giftPin.trim() || undefined,
+      });
+      const credited = Number(result.wallet_amount ?? result.amount ?? 0);
+      toast.success(
+        credited > 0
+          ? `${formatMoney(credited, result.wallet_currency ?? currency)} added to your wallet`
+          : "Gift card redeemed to your wallet",
+      );
+      setRedeemOpen(false);
+      setGiftCode("");
+      setGiftPin("");
+      wallet.reload();
+      transactions.reload();
+    } catch (err) {
+      setActionError(apiErrorMessage(err, "Could not redeem this gift card"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const balance = Number(wallet.data?.balance ?? 0);
   const pending = Number(wallet.data?.pending_balance ?? 0);
   const frozen = Number(wallet.data?.frozen_balance ?? 0);
@@ -248,8 +283,17 @@ export function WalletScreen({ navigation }: Props) {
               <Panel padded={false}>
                 <ListRow
                   icon="gift-outline"
-                  title="Gift cards"
-                  subtitle="Redeem a WMPC gift card into your wallet"
+                  title="Redeem WMPC Gift Card"
+                  subtitle="Enter a code to credit this wallet"
+                  onPress={() => {
+                    setActionError(null);
+                    setRedeemOpen(true);
+                  }}
+                />
+                <ListRow
+                  icon="wallet-outline"
+                  title="My gift cards"
+                  subtitle="Balances and owned cards"
                   onPress={() => navigation.navigate("GiftCards")}
                 />
                 <ListRow
@@ -384,6 +428,51 @@ export function WalletScreen({ navigation }: Props) {
           <Button
             title="Request withdrawal"
             onPress={withdraw}
+            loading={busy}
+            fullWidth
+          />
+        </View>
+      </BottomSheet>
+
+      <BottomSheet
+        visible={redeemOpen}
+        onClose={() => setRedeemOpen(false)}
+        title="Redeem WMPC Gift Card"
+      >
+        <View
+          style={{
+            padding: spacing.lg,
+            gap: spacing.md,
+            paddingBottom: insets.bottom + spacing.lg,
+          }}
+        >
+          <Text style={styles.note}>
+            The available balance is credited to this account wallet. A fully
+            redeemed card cannot be used at checkout.
+          </Text>
+          <Input
+            label="Gift card code"
+            value={giftCode}
+            onChangeText={(value) => setGiftCode(value.toUpperCase())}
+            autoCapitalize="characters"
+            autoCorrect={false}
+            placeholder="WMPC-XXXX-XXXX-XXXX"
+            icon="gift-outline"
+          />
+          <Input
+            label="PIN (if your card has one)"
+            value={giftPin}
+            onChangeText={(value) => setGiftPin(value.replace(/[^0-9]/g, ""))}
+            keyboardType="number-pad"
+            secureTextEntry
+            icon="keypad-outline"
+          />
+          {actionError ? (
+            <Text style={styles.errorText}>{actionError}</Text>
+          ) : null}
+          <Button
+            title="Redeem to wallet"
+            onPress={() => void redeemGiftCard()}
             loading={busy}
             fullWidth
           />

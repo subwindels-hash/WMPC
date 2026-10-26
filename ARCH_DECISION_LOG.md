@@ -8,6 +8,26 @@ code** — this log documents what was built, not what was proposed.
 
 ---
 
+## Session 41b — WMPC Gift Card → account wallet (2026-10-26)
+
+### ADR-41b.1 — Wallet is the customer surface; gift-card store remains the money path
+
+**Context.** Customers already had owner-id redeem-to-wallet on `/gift-cards`,
+but the account wallet page only showed third-party trading status. A holder
+with a printed/emailed WMPC Gift Card code had no way to put that value on
+the wallet they actually spend from.
+
+**Decision.** Add `POST /api/v1/wallet/redeem-gift-card` as the account-money
+entrypoint. It delegates to `giftCardStore.redeemGiftCardCodeToWallet` /
+`redeemGiftCardToWalletSecure` — the same conditional-claim, PIN, region, FX
+and double-entry path. Unowned bearer cards are claimed onto the redeeming
+account (code is the credential, same as checkout); owned-by-other cards stay
+rejected. No second wallet, ledger, or cash-out.
+
+**Consequences.** `/wallet` and mobile Wallet become the place customers
+redeem WMPC Gift Cards. Third-party trading remains a separate, feature-flagged
+module. OpenAPI/GraphQL/SDK pick up the new routes from the Express tree.
+
 ## Session 42 — Parts XVI & XXI proper implementation (2026-08-15)
 
 ### ADR-42.1 — Spec steps are implemented by mapping to existing modules and building only the genuine gaps

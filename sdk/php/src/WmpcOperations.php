@@ -6757,6 +6757,12 @@ final class WmpcOperations
         return $this->client->request('POST', '/api/v1/gift-cards/store/quote', body: $body);
     }
 
+    /** POST /api/v1/gift-cards/store/redeem-code-to-wallet · operationId: giftCardStore_redeemCodeToWallet · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_redeemCodeToWallet(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/gift-cards/store/redeem-code-to-wallet', body: $body);
+    }
+
     /** GET /api/v1/gift-cards/store/themes · operationId: giftCardStore_getThemeLibrary · requires bearer JWT (tenant scoping server-side via RLS) */
     public function giftCardStore_getThemeLibrary(): mixed
     {
@@ -12107,6 +12113,12 @@ final class WmpcOperations
     public function wallet_fundMyWallet(array $body): mixed
     {
         return $this->client->request('POST', '/api/v1/wallet/fund', body: $body);
+    }
+
+    /** POST /api/v1/wallet/redeem-gift-card · operationId: wallet_redeemGiftCard · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function wallet_redeemGiftCard(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/wallet/redeem-gift-card', body: $body);
     }
 
     /** GET /api/v1/wallet/stats · operationId: wallet_getWalletStats · requires bearer JWT (tenant scoping server-side via RLS) */

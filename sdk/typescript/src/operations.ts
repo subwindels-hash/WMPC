@@ -5632,6 +5632,11 @@ export class WmpcOperations {
     return this.client.request('/api/v1/gift-cards/store/quote', { method: 'POST', body });
   }
 
+  /** POST /api/v1/gift-cards/store/redeem-code-to-wallet · operationId: giftCardStore_redeemCodeToWallet · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardStore_redeemCodeToWallet(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/store/redeem-code-to-wallet', { method: 'POST', body });
+  }
+
   /** GET /api/v1/gift-cards/store/themes · operationId: giftCardStore_getThemeLibrary · requires bearer JWT (tenant scoping server-side via RLS) */
   async giftCardStore_getThemeLibrary(): Promise<unknown> {
     return this.client.request('/api/v1/gift-cards/store/themes', { method: 'GET' });
@@ -10090,6 +10095,11 @@ export class WmpcOperations {
   /** POST /api/v1/wallet/fund · operationId: wallet_fundMyWallet · requires bearer JWT (tenant scoping server-side via RLS) */
   async wallet_fundMyWallet(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/wallet/fund', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/wallet/redeem-gift-card · operationId: wallet_redeemGiftCard · requires bearer JWT (tenant scoping server-side via RLS) */
+  async wallet_redeemGiftCard(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/wallet/redeem-gift-card', { method: 'POST', body });
   }
 
   /** GET /api/v1/wallet/stats · operationId: wallet_getWalletStats · requires bearer JWT (tenant scoping server-side via RLS) */

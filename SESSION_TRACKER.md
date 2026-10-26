@@ -7,6 +7,22 @@ Living progress record required by `CLAUDE.md` §6/§7. Update **Status** and
 >
 > The long session narrative below is historical and preserves decisions made before the current campaign.
 
+## Session 41 — Redeem WMPC Gift Card to account wallet (2026-10-26)
+
+**Code status: implemented.** Users can credit a WMPC Gift Card into the signed-in
+account wallet from `/wallet` (web) and the Wallet / Gift cards screens (mobile).
+
+- **API.** `POST /api/v1/wallet/redeem-gift-card` accepts either a redemption
+  `code` or an owned `card_id` (plus PIN when required). Unowned bearer cards are
+  claimed onto the account, then the existing store settlement path debits the
+  gift-card ledger and credits `Wallet` / `WalletLedger` (`GIFT_CARD_REDEMPTION`).
+  Duplicate of the gift-card domain: `POST /api/v1/gift-cards/store/redeem-code-to-wallet`.
+- **Ownership.** Another account's card is rejected even when the code is
+  presented. Idempotency key + rate limit apply. No new ledger or wallet.
+- **UI.** Wallet page panel: enter code/PIN, or redeem an owned card from
+  `/gift-cards/store/mine`. Mobile wallet bottom sheet and gift-cards screen
+  do the same. Owned-card redeem now sends the required idempotency key.
+
 ## Session 40 — Security, Customer Identification, Administrator Access & Payout Protection (2026-10-25)
 
 **Code status: implemented and verified on real PostgreSQL 17.10; live payouts and

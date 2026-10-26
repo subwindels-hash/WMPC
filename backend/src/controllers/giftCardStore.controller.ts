@@ -258,6 +258,31 @@ export async function redeemToWallet(req: Request, res: Response, next: NextFunc
   } catch (e) { next(e); }
 }
 
+export async function redeemCodeToWallet(req: Request, res: Response, next: NextFunction) {
+  try {
+    const user = req.user;
+    if (!user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const d = z.object({
+      code: z.string().min(4).max(80),
+      amount: z.number().positive().optional(),
+      pin: z.string().min(4).max(8).optional(),
+      country: z.string().length(2).optional(),
+      idempotencyKey: z.string().min(8).max(128).optional(),
+    }).parse(req.body ?? {});
+    const key = (req.headers['idempotency-key'] as string | undefined) ?? d.idempotencyKey ?? `gc-code-${Date.now()}-${user.userId}`;
+    const result = await store.redeemGiftCardCodeToWallet({
+      code: d.code,
+      userId: user.userId,
+      role: user.roleName,
+      amount: d.amount,
+      pin: d.pin,
+      country: d.country,
+      idempotencyKey: key,
+    });
+    successResponse(res, result, 201);
+  } catch (e) { next(e); }
+}
+
 export async function claim(req: Request, res: Response, next: NextFunction) {
   try {
     const user = req.user;

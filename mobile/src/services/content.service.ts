@@ -293,8 +293,35 @@ export async function getGiftCardTransactions(
   return Array.isArray(data) ? data : (data?.items ?? []);
 }
 
-export async function redeemGiftCardToWallet(id: number): Promise<void> {
-  await postData(`/gift-cards/cards/${id}/redeem-to-wallet`, {});
+function giftCardIdempotencyKey(prefix: string): string {
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+export async function redeemGiftCardToWallet(
+  id: number,
+  pin?: string,
+): Promise<{ wallet_amount?: number; amount?: number; reference?: string }> {
+  const key = giftCardIdempotencyKey("mobile-gcr");
+  return postData(`/gift-cards/cards/${id}/redeem-to-wallet`, {
+    idempotency_key: key,
+    pin: pin || undefined,
+  }, { headers: { "Idempotency-Key": key } });
+}
+
+export async function redeemGiftCardCodeToWallet(input: {
+  code: string;
+  pin?: string;
+}): Promise<{ wallet_amount?: number; amount?: number; wallet_currency?: string; reference?: string }> {
+  const key = giftCardIdempotencyKey("mobile-gcc");
+  return postData(
+    "/wallet/redeem-gift-card",
+    {
+      code: input.code,
+      pin: input.pin || undefined,
+      idempotency_key: key,
+    },
+    { headers: { "Idempotency-Key": key } },
+  );
 }
 
 export async function getGiftCardPolicy(): Promise<Record<
