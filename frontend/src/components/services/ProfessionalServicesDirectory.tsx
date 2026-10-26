@@ -79,6 +79,13 @@ export default function ProfessionalServicesDirectory() {
           <h3 className="text-lg font-extrabold text-slate-900">{selectedCategory === 'all' ? 'Published services' : SERVICE_CATEGORIES.find((category) => category.slug === selectedCategory)?.label}</h3>
           {!loading && <span className="text-xs text-slate-500">{filteredServices.length} listings</span>}
         </div>
+        {selectedCategory === 'private-security-hire' && (
+          <div className="mb-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
+            <strong>Private Security Hire is a regulated category.</strong> Only providers with a verified operating
+            licence can trade, bookings are made by quotation, and payment is held in escrow until you confirm completion.{' '}
+            <Link href="/services/private-security" className="font-bold underline">Open Private Security Hire →</Link>
+          </div>
+        )}
         {loading ? <div className="flex justify-center rounded-xl bg-slate-50 p-6"><Loading text="Loading professional services…" /></div>
           : loadError ? <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"><p>Service listings are temporarily unavailable.</p><button type="button" className="mt-2 font-bold underline" onClick={() => setRevision((value) => value + 1)}>Retry</button></div>
             : filteredServices.length ? (

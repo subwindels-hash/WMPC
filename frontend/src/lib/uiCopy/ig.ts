@@ -213,6 +213,9 @@ Animals & livestock\tAnụmanụ na anụ ụlọ
 Buy now, pay later\tZụta ugbu a, kwụọ mgbe e mesịrị
 Appointments & bookings\tNhọpụta na ndoputa
 All services\tỌrụ niile
+Private Security Hire\tỌrụ nchekwa nke onwe
+Request security personnel\tRịọ ndị ọrụ nchekwa
+My security hires\tỌrụ nchekwa m
 Flights & travel\tỤgbọ elu na njem
 B2B sourcing\tỊzụta B2B
 Delivery & fulfilment\tNnyefe na mmezu

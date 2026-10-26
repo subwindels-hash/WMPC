@@ -23,6 +23,13 @@ import { bookAppointment, detectAppointmentConflict, listVendorAppointments } fr
 import { appendRealtimeEvent } from './realtimeEvent.service.js';
 import { indexEntity } from './searchIntelligence.service.js';
 import { SERVICE_CATEGORIES, nextAvailableDate, parseSchedule, worksOnDay, type ServiceSchedule } from './discoveryIntent.js';
+import {
+  PRIVATE_SECURITY_CATEGORY_SLUG,
+  assertSecurityListingBookable,
+  assertVendorCanTradeSecurity,
+  firstApprovedSecurityServiceType,
+  loadSecurityVerificationStatus,
+} from './privateSecurity.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -338,10 +345,41 @@ async function ensureProviderProfile(userId: number) {
   return profile;
 }
 
+/** Private Security Hire: approved-verification precheck for listing writes. */
+async function assertVendorApprovedForSecurityCategory(
+  userId: number,
+  input: Partial<ServiceListingInput>,
+  profile: { country_name?: string | null; country_id?: number | null },
+) {
+  // Resolve an ISO code from the explicit country name when it already is
+  // one, else fall back to the profile. The authoritative per-type check
+  // happens on the security detail; here we refuse unverified vendors early.
+  const rawCountry = (input.countryName ?? profile.country_name ?? '').trim().toUpperCase();
+  const countryCode = /^[A-Z]{2}$/.test(rawCountry) ? rawCountry : null;
+  const status = await loadSecurityVerificationStatus(userId);
+  if (status !== 'APPROVED') {
+    throw createError(403, 'SECURITY_NOT_ELIGIBLE', 'Private Security Hire listings require an approved WMPC security provider verification');
+  }
+  if (countryCode) {
+    // Full per-country policy check needs a service type; use the first
+    // approved type as the probe — detail attachment re-checks precisely.
+    const serviceType = await firstApprovedSecurityServiceType(userId);
+    if (serviceType) {
+      await assertVendorCanTradeSecurity(userId, { serviceType, countryCode });
+    }
+  }
+}
+
 export async function createServiceListing(userId: number, input: ServiceListingInput) {
   validateListingInput(input);
   const vendor = await resolveProductVendor(userId);
   const profile = await ensureProviderProfile(userId);
+  if (input.serviceCategory === PRIVATE_SECURITY_CATEGORY_SLUG) {
+    // Regulated category: only verified security providers may publish.
+    // The precise service type is gated again when the security detail is
+    // attached (POST /private-security/listings/:id/detail) and at booking.
+    await assertVendorApprovedForSecurityCategory(userId, input, profile);
+  }
 
   const availability = scheduleFrom(input.availability ?? profile.availability, parseSchedule(profile.availability));
   const tags = appendCategoryTag(input.tags ?? [], input.serviceCategory);
@@ -431,6 +469,12 @@ export async function updateServiceListing(productId: number, userId: number, in
 
     if (input.serviceCategory && !isServiceCategory(input.serviceCategory)) {
       throw createError(400, 'INVALID_SERVICE_CATEGORY', 'Unknown service category');
+    }
+    const effectiveCategory = input.serviceCategory ?? product.tags.find((tag) => isServiceCategory(tag)) ?? null;
+    if (effectiveCategory === PRIVATE_SECURITY_CATEGORY_SLUG && (input.status === 'ACTIVE' || (!input.status && String(product.status) === 'ACTIVE'))) {
+      await assertVendorApprovedForSecurityCategory(userId, input, {
+        country_name: product.service_extension?.country_name ?? null,
+      });
     }
     const nextPrice = input.price != null ? new Prisma.Decimal(input.price) : undefined;
     const nextStatus = input.status ? (input.status as ProductStatus) : undefined;
@@ -673,6 +717,9 @@ export interface BookServiceInput {
 
 export async function bookServiceListing(input: BookServiceInput) {
   const listing = await getServiceListing(input.productId, { withAvailability: true });
+  if (listing.category.serviceCategory === PRIVATE_SECURITY_CATEGORY_SLUG) {
+    await assertSecurityListingBookable(input.productId);
+  }
   if (!input.confirmed) {
     // A direct API booking is the explicit confirmation; the AI path sets this
     // flag only after the user approves the prepared action.

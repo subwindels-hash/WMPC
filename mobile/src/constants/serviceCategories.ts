@@ -180,6 +180,22 @@ export const SERVICE_CATEGORIES: ServiceCategoryDef[] = [
       { label: "Welding & metalwork", icon: "🔧", keywords: ["welder", "welding", "metalwork", "gate"] },
     ],
   },
+  {
+    slug: "private-security-hire",
+    name: "Private Security Hire",
+    icon: "🛡️",
+    blurb:
+      "Licensed, WMPC-verified security companies and professionals — guards, event security, patrols and close protection. Bookings are by quotation with escrow-protected payment.",
+    keywords: ["security guard", "bodyguard", "close protection", "event security", "patrol", "bouncer", "gateman"],
+    catalogSlug: "services-private-security",
+    examples: [
+      { label: "Event security", icon: "🎤", keywords: ["event security", "bouncer", "door security", "wedding security"] },
+      { label: "Personal protection", icon: "🧍", keywords: ["bodyguard", "personal protection", "close protection"] },
+      { label: "Residential security", icon: "🏠", keywords: ["residential security", "home guard", "estate security", "gateman"] },
+      { label: "Commercial security", icon: "🏢", keywords: ["commercial security", "office security", "site security", "warehouse security"] },
+      { label: "Security patrol", icon: "🚓", keywords: ["patrol", "security patrol", "mobile patrol"] },
+    ],
+  },
 ];
 
 /** Category used when a listing cannot be matched to anything more specific. */

@@ -214,6 +214,9 @@ Animals & livestock\t动物与牲畜
 Buy now, pay later\t先买后付
 Appointments & bookings\t预约与预订
 All services\t全部服务
+Private Security Hire\t私人安保雇佣
+Request security personnel\t请求安保人员
+My security hires\t我的安保雇佣记录
 Flights & travel\t航班与旅行
 B2B sourcing\tB2B 采购
 Delivery & fulfilment\t配送与履约

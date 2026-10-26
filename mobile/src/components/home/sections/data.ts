@@ -99,7 +99,17 @@ export const PROFESSIONAL_SERVICE_GROUPS: ProfessionalGroup[] = [
       { label: "Bookkeeping & tax", icon: "🧾", category: "business-legal" },
       { label: "Legal advice", icon: "⚖️", category: "business-legal" },
     ],
+  },  {
+    title: "Private Security Hire",
+    items: [
+      { label: "Event security", icon: "🎤", category: "private-security-hire" },
+      { label: "Personal protection", icon: "🧍", category: "private-security-hire" },
+      { label: "Residential security", icon: "🏠", category: "private-security-hire" },
+      { label: "Commercial security", icon: "🏢", category: "private-security-hire" },
+      { label: "Security patrol", icon: "🚓", category: "private-security-hire" },
+    ],
   },
+
 ];
 
 /* ----------------------------------------------------------------- promos */

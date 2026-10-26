@@ -213,6 +213,9 @@ Animals & livestock\tÀwọn ẹranko àti ohun ọ̀sìn
 Buy now, pay later\tRa báyìí, san lẹ́yìn
 Appointments & bookings\tÀwọn àdéhùn àti ìforúkọsílẹ̀ àkókò
 All services\tGbogbo iṣẹ́
+Private Security Hire\tÌgbàṣẹ́ ààbò aládàáni
+Request security personnel\tBéèrè fún òṣìṣẹ́ ààbò
+My security hires\tÌgbàṣẹ́ ààbò mi
 Flights & travel\tỌkọ̀ òfúrufú àti ìrìnàjò
 B2B sourcing\tRírà ọjà B2B
 Delivery & fulfilment\tÌfijíṣẹ́ àti ìmúṣẹ

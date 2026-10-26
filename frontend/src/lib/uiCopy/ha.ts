@@ -213,6 +213,9 @@ Animals & livestock\tDabbobi da kiwo
 Buy now, pay later\tSayi yanzu, biya daga baya
 Appointments & bookings\tAlƙawura da ajiyar lokaci
 All services\tDuk ayyuka
+Private Security Hire\tHayar tsaro mai zaman kansa
+Request security personnel\tNemi ma'aikatan tsaro
+My security hires\tHayar tsaro ta
 Flights & travel\tJiragen sama da tafiye-tafiye
 B2B sourcing\tSayan kaya na B2B
 Delivery & fulfilment\tIsarwa da cikawa
