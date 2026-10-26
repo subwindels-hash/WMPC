@@ -129,6 +129,12 @@ export async function decrementOrderStock(
       roles: ['ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'], publicAudience: products.find((product) => product.id === productId)?.status === 'ACTIVE',
       payload: { version: new Date().toISOString() },
     });
+    // The public product page is cached for 30s (product.service); a stock
+    // decrement is a catalog mutation, so drop the read models on commit or
+    // the storefront keeps advertising the pre-sale stock (dynamic import:
+    // product.service is a heavy module and this runs inside payment txs).
+    const { invalidateCatalogCaches } = await import('./product.service.js');
+    invalidateCatalogCaches(productId);
   }
 }
 
@@ -190,6 +196,10 @@ export async function restockOrder(
       userIds: [p.vendor_id], roles: ['ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'], publicAudience: p.status === 'ACTIVE',
       payload: { version: new Date().toISOString() },
     });
+    // Same storefront-cache invalidation as decrementOrderStock: a restock is
+    // a catalog mutation and the product page must show the returned units.
+    const { invalidateCatalogCaches } = await import('./product.service.js');
+    invalidateCatalogCaches(p.id);
   }
 }
 

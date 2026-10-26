@@ -1,4 +1,5 @@
 import {
+  formatAddress,
   formatDate,
   formatMoney,
   formatNaira,
@@ -49,5 +50,26 @@ describe("theme/format — shared display helpers", () => {
   it("truncates long copy with an ellipsis", () => {
     expect(truncate("abcdef", 4)).toBe("abc…");
     expect(truncate("abc", 10)).toBe("abc");
+  });
+
+  it("formats structured shipping addresses without crashing React", () => {
+    // The API stores shipping_address as an object and copies it onto
+    // shipments as delivery_address; rendering it raw crashed the
+    // delivery job screens ("Objects are not valid as a React child").
+    expect(
+      formatAddress({
+        fullName: "Ada Lovelace",
+        phone: "08030000000",
+        address: "12 Marina Road",
+        city: "Lagos",
+        state: "Lagos",
+        country: "Nigeria",
+      }),
+    ).toBe("Ada Lovelace, 08030000000, 12 Marina Road, Lagos, Lagos, Nigeria");
+    expect(formatAddress(" 5 Broad Street ")).toBe(" 5 Broad Street ");
+    expect(formatAddress(null)).toBe("—");
+    expect(formatAddress(undefined, "See order address")).toBe("See order address");
+    expect(formatAddress({})).toBe("—");
+    expect(formatAddress({ address: " ", city: "Abuja" })).toBe("Abuja");
   });
 });

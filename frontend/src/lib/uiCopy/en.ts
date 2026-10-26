@@ -762,4 +762,12 @@ export const EN_UI_COPY: readonly string[] = [
   'Licensed pharmacies & clinics',
   'Consultations & screenings',
   'Submit & track prescriptions',
+  'WMPC Health',
+  'Consultations & appointments',
+  'Wellness programmes',
+  'Health benefits & insurance',
+  'Health education',
+  'WMPC Health Assistant',
+  'How WMPC Health works',
+  'WMPC Health FAQ',
 ];

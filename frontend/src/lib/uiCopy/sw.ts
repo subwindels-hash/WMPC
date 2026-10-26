@@ -734,4 +734,12 @@ Medicines & verified providers\tDawa na watoa huduma waliothibitishwa
 Licensed pharmacies & clinics\tDuka la dawa na kliniki zilizoidhinishwa
 Consultations & screenings\tUshauri na uchunguzi
 Submit & track prescriptions\tWasilisha na ufuatilie maagizo ya dawa
+WMPC Health\tAfya ya WMPC
+Consultations & appointments\tMashauriano na miadi
+Wellness programmes\tProgramu za ustawi
+Health benefits & insurance\tFaida za afya na bima
+Health education\tElimu ya afya
+WMPC Health Assistant\tMsaidizi wa Afya wa WMPC
+How WMPC Health works\tJinsi Afya ya WMPC inavyofanya kazi
+WMPC Health FAQ\tMaswali yanayoulizwa mara kwa mara kuhusu Afya ya WMPC
 `;

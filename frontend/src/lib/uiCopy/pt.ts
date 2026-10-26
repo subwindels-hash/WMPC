@@ -734,4 +734,12 @@ Medicines & verified providers\tMedicamentos e prestadores verificados
 Licensed pharmacies & clinics\tFarmácias e clínicas licenciadas
 Consultations & screenings\tConsultas e rastreios
 Submit & track prescriptions\tEnviar e acompanhar receitas
+WMPC Health\tWMPC Saúde
+Consultations & appointments\tConsultas e marcações
+Wellness programmes\tProgramas de bem-estar
+Health benefits & insurance\tBenefícios de saúde e seguros
+Health education\tEducação para a saúde
+WMPC Health Assistant\tAssistente WMPC Saúde
+How WMPC Health works\tComo funciona a WMPC Saúde
+WMPC Health FAQ\tPerguntas frequentes da WMPC Saúde
 `;

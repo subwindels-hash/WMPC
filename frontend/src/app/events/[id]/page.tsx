@@ -3,12 +3,15 @@ import { notFound } from 'next/navigation';
 import EventDetailPageClient from '@/components/events/EventDetailPage.client';
 import JsonLd from '@/components/seo/JsonLd';
 import { breadcrumbSchema, buildMetadata } from '@/lib/seo';
+import { serverApiBase } from '@/lib/serverApi';
 
 /**
  * Event detail page — server component emits metadata + Event JSON-LD.
  */
 
-const apiBase = process.env.NEXT_PUBLIC_API_URL || '/api/v1';
+// Absolute server-side origin (lib/serverApi): the public '/api/v1' proxy
+// path is not resolvable by Node's fetch, which silently emptied SEO data.
+const apiBase = serverApiBase();
 
 async function fetchEvent(id: number) {
   try {

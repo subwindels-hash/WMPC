@@ -142,7 +142,9 @@ if (missing.length || stale.length || groupsWithoutBasis > 0) {
   process.exit(1);
 }
 
-console.log(
-  `✅ Personal data registry current — ${schemaTables.size} tables holding personal data, ` +
-    'all classified with a stated legal basis.',
-);
+if (!process.exitCode) {
+  console.log(
+    `✅ Personal data registry current — ${schemaTables.size} tables holding personal data, ` +
+      'all classified with a stated legal basis.',
+  );
+}

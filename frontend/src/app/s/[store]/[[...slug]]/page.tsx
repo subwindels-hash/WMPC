@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import BuilderRenderer, { builderMetadata } from '@/components/builder/BuilderRenderer';
 import PopupRuntime, { type PopupPayload } from '@/components/builder/PopupRuntime';
 import type { RenderedDocument } from '@/lib/builder/types';
+import { serverApiBase } from '@/lib/serverApi';
 
 // ============================================================
 // Customer-facing storefront route: /s/<store>/<page…>
@@ -17,12 +18,14 @@ import type { RenderedDocument } from '@/lib/builder/types';
 export const revalidate = 60; // ISR: fast pages, fresh within a minute (§39)
 
 function apiBase(): string {
-  return (process.env.NEXT_PUBLIC_API_URL || '/api/v1').replace(/\/$/, '');
+  // Server-side fetches need an absolute origin: the public '/api/v1' is a
+  // browser-proxy path that Node's fetch cannot resolve (see lib/serverApi).
+  return serverApiBase();
 }
 
 async function getJson<T>(path: string): Promise<T | null> {
   try {
-    const response = await fetch(`${apiBase()}${path}`, { next: { revalidate }, headers: { accept: 'application/json' } });
+    const response = await fetch(`${apiBase()}${path}`, { next: { revalidate }, headers: { accept: 'application/json' }, signal: AbortSignal.timeout(8000) });
     if (!response.ok) return null;
     const payload = await response.json();
     return (payload?.data ?? null) as T | null;

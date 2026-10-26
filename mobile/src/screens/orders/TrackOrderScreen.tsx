@@ -16,7 +16,7 @@ import { Input } from "../../components/ui/Input";
 import { ErrorState } from "../../components/ui/EmptyState";
 import { trackShipment } from "../../services/orders.service";
 import { SHIPMENT_FLOW, shipmentStatusMeta } from "../../utils/orderStatus";
-import { formatDate } from "../../theme/format";
+import { formatDate, formatAddress } from "../../theme/format";
 import { colors, radius, spacing, typography } from "../../theme/tokens";
 import type { RootStackParamList } from "../../navigation/types";
 import type { Shipment } from "../../types";
@@ -175,7 +175,7 @@ export function TrackOrderScreen({ navigation, route }: Props) {
                 <ListRow
                   icon="cube-outline"
                   title="Pickup"
-                  subtitle={shipment.pickup_address}
+                  subtitle={formatAddress(shipment.pickup_address)}
                   chevron={false}
                 />
               ) : null}
@@ -183,7 +183,7 @@ export function TrackOrderScreen({ navigation, route }: Props) {
                 <ListRow
                   icon="home-outline"
                   title="Delivery"
-                  subtitle={shipment.delivery_address}
+                  subtitle={formatAddress(shipment.delivery_address)}
                   chevron={false}
                 />
               ) : null}

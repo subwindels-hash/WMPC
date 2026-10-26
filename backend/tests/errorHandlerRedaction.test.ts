@@ -98,6 +98,29 @@ describe('Prisma request errors are classified, never reported as 500', () => {
     expect(response.statusCode).toBe(404);
     expect((response.body as { error: { code: string } }).error.code).toBe('REFUND_NOT_FOUND');
   });
+
+  it('keeps the curated message of a deliberate 5xx application error', () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const error = new Error('Gift-card trading is not enabled for this environment') as AppError;
+    error.statusCode = 503;
+    error.code = 'GIFT_CARD_TRADING_DISABLED';
+    const response = invoke(error);
+    expect(response.statusCode).toBe(503);
+    const body = response.body as { error: { code: string; message: string } };
+    expect(body.error.code).toBe('GIFT_CARD_TRADING_DISABLED');
+    expect(body.error.message).toBe('Gift-card trading is not enabled for this environment');
+    // An expected release-gate state must not page as an internal error.
+    expect(log).not.toHaveBeenCalled();
+  });
+
+  it('still masks a 5xx that carries only a generic INTERNAL_ERROR code', () => {
+    const error = new Error('connection string password=secret') as AppError;
+    error.statusCode = 500;
+    error.code = 'INTERNAL_ERROR';
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const response = invoke(error);
+    expect((response.body as { error: { message: string } }).error.message).toBe('An internal error occurred');
+  });
 });
 
 describe('outbound provider failures are classified as upstream errors', () => {

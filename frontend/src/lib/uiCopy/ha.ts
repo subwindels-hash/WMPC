@@ -734,4 +734,12 @@ Medicines & verified providers\tMagunguna da masu bayarwa da aka tabbatar
 Licensed pharmacies & clinics\tKantunan magani da asibitoci masu lasisi
 Consultations & screenings\tShawarwari da gwaje-gwaje
 Submit & track prescriptions\tMika da bin diddigin takardun magani
+WMPC Health\tLafiyar WMPC
+Consultations & appointments\tShawarwari da alƙawura
+Wellness programmes\tShirye-shiryen lafiya da kuzari
+Health benefits & insurance\tFa'idodin lafiya da inshora
+Health education\tIlimin lafiya
+WMPC Health Assistant\tMataimakin Lafiya na WMPC
+How WMPC Health works\tYadda Lafiyar WMPC ke aiki
+WMPC Health FAQ\tTambayoyin Lafiyar WMPC
 `;

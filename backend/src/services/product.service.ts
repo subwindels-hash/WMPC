@@ -17,9 +17,23 @@ import { CACHE_NAMESPACE, cacheDelete, cacheInvalidatePrefix, cacheKeys, remembe
 // cache and always read authoritative rows inside their transactions.
 const CATEGORIES_TTL_SECONDS = 300;
 const PRODUCT_DETAIL_TTL_SECONDS = 30;
+const PRODUCT_LIST_TTL_SECONDS = 30;
 
-/** Drop cached catalog read models after a catalog mutation commits. */
-function invalidateCatalogCaches(productId?: number): void {
+/** Small stable djb2 hash so query fingerprints stay short and key-safe. */
+function stableHash(value: string): string {
+  let hash = 5381;
+  for (let i = 0; i < value.length; i += 1) {
+    hash = ((hash << 5) + hash + value.charCodeAt(i)) | 0;
+  }
+  return (hash >>> 0).toString(36);
+}
+
+/** Drop cached catalog read models after a catalog mutation commits.
+ * Exported for the order-lifecycle stock hooks (productInventory.service):
+ * a paid order's stock decrement — and a cancel/refund restock — are catalog
+ * mutations too, and without this the 30s product-detail cache kept telling
+ * shoppers the pre-order stock after checkout. */
+export function invalidateCatalogCaches(productId?: number): void {
   onPostCommit(() => {
     const keys = [
       cacheKeys.categories(),
@@ -30,6 +44,7 @@ function invalidateCatalogCaches(productId?: number): void {
         Promise.all([
           cacheInvalidatePrefix(`${CACHE_NAMESPACE}:search:`),
           cacheInvalidatePrefix(`${CACHE_NAMESPACE}:storefront:feed:`),
+          cacheInvalidatePrefix(`${CACHE_NAMESPACE}:catalog:products:`),
         ]),
       )
       .catch(() => undefined);
@@ -353,7 +368,7 @@ async function executeGetProduct(productId: number, includeInactive: boolean, cu
   });
 }
 
-export async function listProducts(query: {
+export interface ListProductsQuery {
   page?: number;
   limit?: number;
   categoryId?: number;
@@ -367,8 +382,38 @@ export async function listProducts(query: {
   species?: string;
   breed?: string;
   sex?: string;
-}) {
+}
+
+export async function listProducts(query: ListProductsQuery) {
   const { page, limit, skip } = getPagination(query);
+  // The catalog list is the marketplace's hottest read: public ACTIVE
+  // products only, identical for every viewer (no per-user fields), so a
+  // short-lived shared entry keyed by the full normalized query is safe.
+  // Catalog writes invalidate the whole prefix via
+  // invalidateCatalogCaches(), and checkout/payment never read this path.
+  const fingerprint = stableHash(JSON.stringify({
+    page,
+    limit,
+    categoryId: query.categoryId ?? null,
+    vendorId: query.vendorId ?? null,
+    // Exact value, not normalized: the OR branch `tags: { has: search }` is
+    // case-sensitive even though the name/description branches are not.
+    search: query.search ? query.search : null,
+    minPrice: query.minPrice ?? null,
+    maxPrice: query.maxPrice ?? null,
+    tags: [...(query.tags ?? [])].sort(),
+    productType: query.productType?.toUpperCase() ?? null,
+    animalCategory: query.animalCategory?.toUpperCase() ?? null,
+    species: query.species?.trim().toLowerCase() ?? null,
+    breed: query.breed?.trim().toLowerCase() ?? null,
+    sex: query.sex?.toUpperCase() ?? null,
+  }));
+  return remember(cacheKeys.productList(fingerprint), PRODUCT_LIST_TTL_SECONDS, () =>
+    executeListProducts(query, page, limit, skip),
+  );
+}
+
+async function executeListProducts(query: ListProductsQuery, page: number, limit: number, skip: number) {
 
   const where: Record<string, unknown> = { status: 'ACTIVE' };
   if (query.categoryId) where.category_id = query.categoryId;

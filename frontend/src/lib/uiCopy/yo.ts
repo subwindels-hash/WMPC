@@ -734,4 +734,12 @@ Medicines & verified providers\tÀwọn òògùn àti olùpèsè tí a fọwọ�
 Licensed pharmacies & clinics\tÀwọn ilé-elegbogi àti ilé-ìwòsàn tó ní ìwé-àṣẹ
 Consultations & screenings\tÌjọ̀sọ̀rọ̀ àti àyẹ̀wò
 Submit & track prescriptions\tFi ìwé òògùn ránṣẹ́ kí o sì tọpinpin
+WMPC Health\tÌlera WMPC
+Consultations & appointments\tÌgbìmọ̀ràn àti àwọn àdéhùn ìpàdé
+Wellness programmes\tÀwọn ètò àlàáfíà ara
+Health benefits & insurance\tÀwọn àǹfààní ìlera àti ìníṣúrá
+Health education\tẸ̀kọ́ ìlera
+WMPC Health Assistant\tOlùrànlọ́wọ́ Ìlera WMPC
+How WMPC Health works\tBí Ìlera WMPC ṣe ń ṣiṣẹ́
+WMPC Health FAQ\tÀwọn ìbéèrè tó wọ́pọ̀ nípa Ìlera WMPC
 `;

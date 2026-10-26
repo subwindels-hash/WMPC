@@ -3,8 +3,11 @@ import { notFound } from 'next/navigation';
 import VendorStorePageClient from '@/components/stores/VendorStorePage.client';
 import JsonLd from '@/components/seo/JsonLd';
 import { SITE_URL, breadcrumbSchema, buildMetadata, localBusinessSchema } from '@/lib/seo';
+import { serverApiBase } from '@/lib/serverApi';
 
-const apiBase = process.env.NEXT_PUBLIC_API_URL || '/api/v1';
+// Absolute server-side origin (lib/serverApi): the public '/api/v1' proxy
+// path is not resolvable by Node's fetch, which silently emptied SEO data.
+const apiBase = serverApiBase();
 
 async function fetchVendor(vendorId: number) {
   try {

@@ -89,9 +89,16 @@ function parseRouteFile(file) {
         : null;
       const handlerMatch = rest.match(/([\w]+)\.([\w]+)\s*$/m) || rest.match(/([\w]+)\.([\w]+)\s*\)?\s*$/);
       const handler = handlerMatch ? handlerMatch[2] : null;
+      // Path-scoped `router.use('/admin', authenticate, requireRoles(...))`
+      // middleware applies to routes under that prefix.
+      const scoped = (inherited.pathScoped ?? []).find(
+        (s) => routePath === s.prefix || routePath.startsWith(`${s.prefix}/`),
+      );
       ops.push({
-        verb, routePath, roles, platformRoles, handler,
-        auth: inherited.auth || /\bauthenticate\b/.test(rest),
+        verb, routePath,
+        roles: roles ?? scoped?.roles ?? null,
+        platformRoles, handler,
+        auth: inherited.auth || scoped?.auth || /\bauthenticate\b/.test(rest),
         mountPrefix: inherited.mountPrefix ?? '',
       });
     }
@@ -100,8 +107,37 @@ function parseRouteFile(file) {
 
   // Middleware attached directly to the exported router applies to all its
   // top-level routes. Nested routers inherit their own `.use(...)` chain.
-  const fileLevelAuth = /router\.use\(\s*authenticate\s*\)/.test(src);
-  const ops = parseRouter(src, 'router', { auth: fileLevelAuth });
+  // Handles every call shape used in the route tree:
+  //   router.use(authenticate)
+  //   router.use(authenticate, requireRoles('ADMIN', 'SUPER_ADMIN'))
+  //   router.use(authenticate); router.use(requireRoles('ADMIN'))
+  //   router.use('/admin', authenticate, requireRoles('ADMIN'))  (path-scoped)
+  // (Previously only the exact single-argument form was recognised, so
+  // secured routers using the combined form were documented as public.)
+  const parseRoles = (args) => {
+    const m = args.match(/requireRoles\(([^)]*)\)/);
+    return m
+      ? m[1].split(',').map((r) => r.trim().replace(/['"]/g, '')).filter(Boolean)
+      : null;
+  };
+  let fileLevelAuth = false;
+  let fileLevelRoles = null;
+  const pathScoped = [];
+  for (const useMatch of src.matchAll(/router\.use\(([^;]*?)\);/g)) {
+    const args = useMatch[1];
+    const pathMatch = args.match(/^\s*'([^']*)'\s*,/);
+    const auth = /\bauthenticate\b/.test(args);
+    const roles = parseRoles(args);
+    if (pathMatch) {
+      if (auth || roles) pathScoped.push({ prefix: pathMatch[1], auth, roles });
+    } else {
+      if (auth) fileLevelAuth = true;
+      if (roles && !fileLevelRoles) fileLevelRoles = roles;
+    }
+  }
+  const ops = parseRouter(src, 'router', {
+    auth: fileLevelAuth, roles: fileLevelRoles, pathScoped,
+  });
   const nestedMounts = [...src.matchAll(/router\.use\(\s*'([^']+)'\s*,\s*(\w+)\s*\)/g)];
   for (const [, mountPrefix, variable] of nestedMounts) {
     if (!new RegExp(`const\\s+${variable}\\s*=\\s*Router\\s*\\(`).test(src)) continue;

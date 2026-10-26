@@ -138,3 +138,23 @@ export function truncate(
   if (!value) return "";
   return value.length > length ? `${value.slice(0, length - 1)}…` : value;
 }
+
+/**
+ * Render an address that may arrive as a plain string OR as the structured
+ * shipping-address object ({ fullName, phone, address, city, state,
+ * country }) the API stores on orders and copies onto shipments. Rendering
+ * the object raw crashes React ("Objects are not valid as a React child").
+ * Mirrors the web dashboard's formatAddress so both clients show the same
+ * one-line address.
+ */
+export function formatAddress(value: unknown, fallback = "—"): string {
+  if (!value) return fallback;
+  if (typeof value === "string") return value.trim() ? value : fallback;
+  if (typeof value === "object") {
+    const parts = Object.values(value as Record<string, unknown>).filter(
+      (v): v is string => typeof v === "string" && v.trim().length > 0,
+    );
+    return parts.length ? parts.join(", ") : fallback;
+  }
+  return String(value);
+}
