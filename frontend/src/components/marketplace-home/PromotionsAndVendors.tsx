@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useSelector } from 'react-redux';
@@ -22,21 +22,81 @@ type Promo = {
   /** Description colour, tuned per finish so body copy keeps sufficient contrast. */
   bodyClass: string;
   accent: string;
+  /** Emoji shown when a card has no artwork — and the fallback if artwork fails. */
   art: string;
+  /**
+   * Self-hosted circular artwork. These live in /public so they render without
+   * a third-party fetch: the previous Unsplash URLs could not be fetched by the
+   * image optimizer in restricted networks/CDNs, so the circles stayed empty.
+   */
   artImage?: string;
+  /** Describes the artwork for assistive technology. */
+  artAlt?: string;
 };
 
 const PROMOS: Promo[] = [
-  { eyebrow: 'LIVE', title: 'Go Live. Grow Faster.', text: 'Vendors, start your live show and reach more customers.', cta: 'Go Live Now', href: '/live', finish: 'diamond', bodyClass: 'text-slate-600', accent: 'bg-rose-600', art: '🎥', artImage: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500' },
-  { eyebrow: 'DIGITAL', title: 'Sell Digital Products', text: 'Courses, Ebooks, Audios & more. Earn while you sleep.', cta: 'Start Selling', href: '/sell', finish: 'silver', bodyClass: 'text-slate-800', accent: 'bg-primary-700', art: '🎧', artImage: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=500' },
-  { eyebrow: 'RECURRING', title: 'Earn with Subscriptions', text: 'Offer plans your customers will love and pay for.', cta: 'Learn More', href: '/subscriptions', finish: 'gold', bodyClass: 'text-slate-900', accent: 'bg-primary-700', art: '🗓️' },
-  { eyebrow: 'FINTECH', title: 'Customer Wallet', text: 'Pay, save and shop more. Your money, your control.', cta: 'View Wallet', href: '/wallet', background: 'from-[#E5E7EB] to-[#A8B0BA]', bodyClass: 'text-slate-600', accent: 'bg-amber-600', art: '👛' },
+  {
+    eyebrow: 'LIVE', title: 'Go Live. Grow Faster.', text: 'Vendors, start your live show and reach more customers.',
+    cta: 'Go Live Now', href: '/live', finish: 'diamond', bodyClass: 'text-slate-600', accent: 'bg-rose-600',
+    art: '🎥', artImage: '/images/promotions/live-studio.jpg',
+    artAlt: 'A live-streaming studio with a camera, ring light and phone broadcasting a show',
+  },
+  {
+    eyebrow: 'DIGITAL', title: 'Sell Digital Products', text: 'Courses, Ebooks, Audios & more. Earn while you sleep.',
+    cta: 'Start Selling', href: '/sell', finish: 'silver', bodyClass: 'text-slate-800', accent: 'bg-primary-700',
+    art: '🎧', artImage: '/images/promotions/digital-products.jpg',
+    artAlt: 'A tablet showing an ebook beside printed books, headphones and a download icon',
+  },
+  {
+    eyebrow: 'RECURRING', title: 'Earn with Subscriptions', text: 'Offer plans your customers will love and pay for.',
+    cta: 'Learn More', href: '/subscriptions', finish: 'gold', bodyClass: 'text-slate-900', accent: 'bg-primary-700', art: '🗓️',
+  },
+  {
+    eyebrow: 'FINTECH', title: 'Customer Wallet', text: 'Pay, save and shop more. Your money, your control.',
+    cta: 'View Wallet', href: '/wallet', background: 'from-[#E5E7EB] to-[#A8B0BA]', bodyClass: 'text-slate-600', accent: 'bg-amber-600', art: '👛',
+  },
 ];
+
+/**
+ * The circular artwork for a promotional card.
+ *
+ * The circle keeps the original geometry (`h-28 w-28`, bottom-right, clipped by
+ * `overflow-hidden rounded-full`). Artwork is rendered with next/image inside
+ * that box; if the file cannot be loaded the card degrades to its emoji rather
+ * than showing a broken-image icon or an empty ring.
+ */
+function PromoArtwork({ art, artImage, artAlt }: { art: string; artImage?: string; artAlt?: string }) {
+  const [failed, setFailed] = useState(false);
+  // A new source gets a fresh chance to load (cards are keyed by title, but the
+  // guard keeps the component correct if artwork ever becomes dynamic).
+  useEffect(() => {
+    setFailed(false);
+  }, [artImage]);
+
+  const showImage = Boolean(artImage) && !failed;
+  return (
+    <div className="absolute -bottom-2 right-2 flex h-28 w-28 items-center justify-center overflow-hidden rounded-full bg-white/45 text-6xl drop-shadow-lg">
+      {showImage ? (
+        <Image
+          src={artImage as string}
+          alt={artAlt ?? ''}
+          fill
+          sizes="112px"
+          loading="lazy"
+          className="object-cover"
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        <span aria-hidden="true">{art}</span>
+      )}
+    </div>
+  );
+}
 
 export function PromotionalCards() {
   const isAuthenticated = useSelector((state: RootState) => state.auth.isAuthenticated);
   const promos = PROMOS.filter((p) => isAuthenticated || p.href !== '/wallet');
-  return <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{promos.map((promo, index) => <article key={promo.title} className={`relative min-h-36 overflow-hidden rounded-xl p-4 shadow-sm ring-1 ring-slate-300/70 ${promo.finish ? `promo-finish--${promo.finish}` : `bg-gradient-to-br ${promo.background ?? ''}`}`}><div className="relative z-10 max-w-[68%]"><span className={`rounded px-1.5 py-0.5 text-[8px] font-black text-white ${promo.accent}`}>{promo.eyebrow}</span><h3 className="mt-2 text-sm font-extrabold text-slate-900">{promo.title}</h3><p className={`mt-1 text-[9px] leading-4 ${promo.bodyClass}`}>{promo.text}</p><Link href={promo.href} className={`mt-3 inline-flex rounded-lg bg-white px-3 py-2 text-[9px] font-bold shadow-sm ${index === 0 ? 'text-rose-700' : 'text-primary-700'}`}>{promo.cta}</Link></div><div className="absolute -bottom-2 right-2 flex h-28 w-28 items-center justify-center overflow-hidden rounded-full bg-white/45 text-6xl drop-shadow-lg">{promo.artImage ? <Image src={promo.artImage} alt="" fill sizes="112px" loading="lazy" className="object-cover"/> : promo.art}</div>{index === 0 && <span className="absolute right-3 top-3 rounded bg-rose-600 px-2 py-1 text-[9px] font-black text-white">LIVE</span>}</article>)}</section>;
+  return <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{promos.map((promo, index) => <article key={promo.title} className={`relative min-h-36 overflow-hidden rounded-xl p-4 shadow-sm ring-1 ring-slate-300/70 ${promo.finish ? `promo-finish--${promo.finish}` : `bg-gradient-to-br ${promo.background ?? ''}`}`}><div className="relative z-10 max-w-[68%]"><span className={`rounded px-1.5 py-0.5 text-[8px] font-black text-white ${promo.accent}`}>{promo.eyebrow}</span><h3 className="mt-2 text-sm font-extrabold text-slate-900">{promo.title}</h3><p className={`mt-1 text-[9px] leading-4 ${promo.bodyClass}`}>{promo.text}</p><Link href={promo.href} className={`mt-3 inline-flex rounded-lg bg-white px-3 py-2 text-[9px] font-bold shadow-sm ${index === 0 ? 'text-rose-700' : 'text-primary-700'}`}>{promo.cta}</Link></div><PromoArtwork art={promo.art} artImage={promo.artImage} artAlt={promo.artAlt}/>{index === 0 && <span className="absolute right-3 top-3 rounded bg-rose-600 px-2 py-1 text-[9px] font-black text-white">LIVE</span>}</article>)}</section>;
 }
 
 function reviewLabel(count: number) { return count >= 1000 ? `${(count / 1000).toFixed(1)}K` : count.toLocaleString(); }

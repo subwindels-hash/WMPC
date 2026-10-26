@@ -1,7 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import api from '@/lib/api';
+import { cachedGet, PUBLIC_CACHE_TTL_MS } from '@/lib/publicDataCache';
 import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 import type { Product } from '@/types/product.types';
 import ProductCard from '@/components/products/ProductCard';
@@ -15,18 +17,30 @@ import {
 } from '@/lib/browsingHistory';
 import { subscribeToSyncTopics } from '@/lib/sync';
 import { ProductSkeletons } from './FeaturedMarketplace';
+import MarketplaceIcon from './MarketplaceIcon';
 
 const RESULT_LIMIT = 18;
 const RAIL_CARD_CLASS =
   'w-[72%] min-w-0 shrink-0 snap-start sm:w-[calc((100%-1rem)/3)] md:w-[calc((100%-1.5rem)/4)] lg:w-[calc((100%-2rem)/5)] xl:w-[calc((100%-2.5rem)/6)] 2xl:w-[calc((100%-3rem)/7)]';
 
-type RailMeta = { source?: string; personalized?: boolean };
+type RailMeta = { source?: string; personalized?: boolean; historyCount?: number };
+
+/** A product row is eligible only when it is live, in stock and sellable. */
+function isEligibleProduct(product: Product): boolean {
+  return (
+    String(product.status ?? '').toUpperCase() === 'ACTIVE' &&
+    Number(product.stock) > 0 &&
+    Number.isSafeInteger(product.id) &&
+    product.id > 0
+  );
+}
 
 /**
  * Real catalog rail placed directly after the gift-card line under
  * MoreProducts on MarketplaceHome (and directly after MoreProducts when the
  * gift-card section is disabled).
- * It intentionally does not consume the homepage's demo/fallback arrays.
+ * It intentionally does not consume the homepage's demo/fallback arrays: every
+ * card comes from the live catalogue or from the shopper's own history.
  */
 export default function BrowsingHistoryRecommendations() {
   const isAuthenticated = useIsAuthenticated();
@@ -57,24 +71,45 @@ export default function BrowsingHistoryRecommendations() {
       const response = await api.post('/storefront/recommendations/browsing-history', {
         limit: RESULT_LIMIT,
         consent: consent === 'granted',
+        // Only explicitly consented device ids leave the browser. Anonymous
+        // visitors who chose "Not now" send nothing at all.
         viewedProductIds: consent === 'granted' ? getLocalBrowsingHistory() : [],
       });
       if (requestRef.current !== requestId) return;
       const data = response.data?.data;
-      setItems(Array.isArray(data) ? (data as Product[]) : []);
+      const rows = Array.isArray(data) ? (data as Product[]) : [];
+      setItems(rows.filter(isEligibleProduct));
       setMeta((response.data?.meta ?? {}) as RailMeta);
     } catch (cause: any) {
       if (requestRef.current !== requestId) return;
-      setItems([]);
-      setError(cause?.response?.data?.error?.message || 'Recommendations could not be loaded. Please try again.');
+      // The recommendations endpoint answered with an error (or is not
+      // available on this deployment). Rather than leaving the section empty,
+      // fall back to the public storefront feed — the same real, published
+      // catalogue the rest of the homepage uses — and keep only eligible rows.
+      try {
+        const feed = await cachedGet('/storefront/feed', {
+          params: { limit: 24, template: 'MARKETPLACE' },
+        }, PUBLIC_CACHE_TTL_MS.short);
+        if (requestRef.current !== requestId) return;
+        const rows = Array.isArray(feed.data?.data) ? (feed.data.data as Product[]) : [];
+        setItems(rows.filter(isEligibleProduct).slice(0, RESULT_LIMIT));
+        setMeta({ source: 'feed' });
+      } catch {
+        if (requestRef.current !== requestId) return;
+        setItems([]);
+        setMeta({});
+        setError(cause?.response?.data?.error?.message || 'Recommendations could not be loaded. Please try again.');
+      }
     } finally {
       if (requestRef.current === requestId) setLoading(false);
     }
-  }, [consent, isAuthenticated]);
+  }, [consent]);
 
+  // Re-read when the history revision changes, and when sign-in/sign-out
+  // switches between account history and consented device history.
   useEffect(() => {
     void load();
-  }, [load, historyRevision]);
+  }, [load, historyRevision, isAuthenticated]);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -131,7 +166,9 @@ export default function BrowsingHistoryRecommendations() {
       : 'Based on this device’s consented browsing history.'
     : meta.source === 'preferences'
       ? 'Popular products matching your stated preferences.'
-      : 'Popular products while your browsing history is empty.';
+      : meta.source === 'feed'
+        ? 'Popular products from the live marketplace catalogue.'
+        : 'Popular products while your browsing history is empty.';
 
   return (
     <section aria-labelledby="browsing-history-recommendations-heading" className="mt-3 min-w-0 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
@@ -174,7 +211,9 @@ export default function BrowsingHistoryRecommendations() {
       )}
 
       {loading ? (
-        <div role="status" aria-label="Loading browsing-history recommendations"><ProductSkeletons /></div>
+        <div role="status" aria-label="Loading browsing-history recommendations">
+          <ProductSkeletons />
+        </div>
       ) : error ? (
         <div className="rounded-xl bg-rose-50 px-4 py-8 text-center" role="alert">
           <p className="text-xs font-semibold text-rose-800">{error}</p>
@@ -185,6 +224,10 @@ export default function BrowsingHistoryRecommendations() {
           ref={railRef}
           data-testid="browsing-history-recommendations-rail"
           role="region"
+          // The rail is a scroll container: making it focusable lets
+          // keyboard-only shoppers scroll it with the arrow keys.
+          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+          tabIndex={0}
           aria-label="Recommended products. Scroll horizontally for more."
           onScroll={updateScrollState}
           className="flex snap-x snap-mandatory gap-2 overflow-x-auto scroll-smooth pb-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
@@ -196,9 +239,17 @@ export default function BrowsingHistoryRecommendations() {
           ))}
         </div>
       ) : (
-        <div className="rounded-xl bg-slate-50 py-10 text-center">
-          <p className="text-xs font-bold text-slate-700">No recommendations available yet</p>
-          <p className="mt-1 text-[10px] text-slate-500">Eligible in-stock products will appear here when vendors publish them.</p>
+        <div className="rounded-xl bg-slate-50 px-4 py-10 text-center" data-testid="browsing-history-recommendations-empty">
+          <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-white text-primary-700 shadow-sm">
+            <MarketplaceIcon name="sparkles" className="h-5 w-5" />
+          </span>
+          <p className="mt-3 text-xs font-bold text-slate-700">Recommendations will appear when products become available</p>
+          <p className="mx-auto mt-1 max-w-sm text-[10px] leading-4 text-slate-500">
+            We only recommend active, in-stock products from approved WMPC vendors. In the meantime, browse the marketplace to find something you love.
+          </p>
+          <Link href="/products" className="mt-3 inline-flex min-h-9 items-center rounded-lg border border-primary-200 bg-white px-3 text-[10px] font-bold text-primary-700 hover:bg-primary-50">
+            Browse products
+          </Link>
         </div>
       )}
     </section>
