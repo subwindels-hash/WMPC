@@ -139,6 +139,22 @@ function coViewCounts(rows: Array<{ product_id: number }>): Map<number, number> 
   return counts;
 }
 
+/**
+ * Eligibility gate shared by every branch of the home "also viewed" rail.
+ *
+ * A listing may only be recommended when it is live, has stock, and the selling
+ * vendor is an active, approved marketplace vendor (account status ACTIVE with a
+ * vendor profile). Products from suspended or deactivated vendors, drafts and
+ * out-of-stock rows never reach the shopper.
+ */
+export function recommendableProductWhere(): Prisma.ProductWhereInput {
+  return {
+    status: 'ACTIVE',
+    stock: { gt: 0 },
+    vendor: { is: { account_status: 'ACTIVE', vendor_profile: { isNot: null } } },
+  };
+}
+
 function clampLimit(value: unknown): number {
   const parsed = Math.floor(Number(value) || 12);
   return Math.min(MAX_RESULTS, Math.max(1, parsed));
@@ -236,9 +252,10 @@ export async function getBrowsingHistoryRecommendations(input: BrowsingHistoryRe
       for (const row of rejected) excludedIds.add(row.product_id);
     }
 
+    const eligibleProductWhere = recommendableProductWhere();
+
     const eligibleWhere: Prisma.ProductWhereInput = {
-      status: 'ACTIVE',
-      stock: { gt: 0 },
+      ...eligibleProductWhere,
       ...(excludedIds.size ? { id: { notIn: [...excludedIds] } } : {}),
     };
 
@@ -333,7 +350,7 @@ export async function getBrowsingHistoryRecommendations(input: BrowsingHistoryRe
       candidates = candidates.filter((product) => visibleIds.has(product.id));
     }
 
-    const ranked = candidates
+    let ranked = candidates
       .map((product) => ({
         product,
         score: scoreBrowsingHistoryCandidate(product, {
@@ -353,6 +370,27 @@ export async function getBrowsingHistoryRecommendations(input: BrowsingHistoryRe
       .slice(0, limit)
       .map(({ product }) => product);
 
+    // Small catalogues can be fully covered by the shopper's own history, which
+    // would leave the rail empty even though every one of those listings is
+    // still sellable. As a last resort, re-surface those eligible items
+    // (most popular first) instead of showing an empty rail.
+    let backfilledFromHistory = false;
+    if (!ranked.length && viewedIds.length) {
+      const revisitIds = viewedIds.filter((id) => id !== excludeProductId);
+      if (revisitIds.length) {
+        const revisit = await db.product.findMany({
+          where: { ...eligibleProductWhere, id: { in: revisitIds } },
+          include: RECOMMENDATION_INCLUDE,
+          orderBy: [{ sales_count: 'desc' }, { average_rating: 'desc' }, { rating_count: 'desc' }, { created_at: 'desc' }],
+          take: limit,
+        });
+        if (revisit.length) {
+          ranked = revisit as unknown as typeof ranked;
+          backfilledFromHistory = true;
+        }
+      }
+    }
+
     let items = await enrichWithFlashSales(ranked as unknown as Array<Record<string, unknown>>);
     if (input.customerLocation?.countryId != null && items.length) {
       const { enrichWithRegionPricing } = await import('./location.service.js');
@@ -366,6 +404,9 @@ export async function getBrowsingHistoryRecommendations(input: BrowsingHistoryRe
         personalized: personalize && viewedIds.length > 0,
         historyCount: viewedIds.length,
         count: items.length,
+        // True when the only eligible matches were items from the shopper's own
+        // history (very small catalogues). Never set for cold-start/popular.
+        backfilledFromHistory,
       },
     };
   });
