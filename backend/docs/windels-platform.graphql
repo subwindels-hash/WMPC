@@ -8943,6 +8943,7 @@ type Order {
   items: [OrderItem!]!
   escrow: EscrowLedger
   animal_fulfillment: AnimalFulfillment
+  security_assignment: SecurityAssignment
   gift_card_redemptions: [GiftCardRedemption!]!
   promotion_usages: [PromotionUsage!]!
   status_history: [OrderStatusHistory!]!
@@ -9672,6 +9673,7 @@ type Product {
   stream_extension: StreamProduct
   community_extension: CommunityProduct
   animal_extension: AnimalProduct
+  security_extension: SecurityListingDetail
   brand_id: Int
   brand: ProductBrand
   tags_map: [ProductTagMap!]!
@@ -11417,6 +11419,43 @@ type SecurityAgent {
   retired_at: DateTime
   metadata: JSON
 }
+"""Prisma model `SecurityAssignment` — see prisma/schema.prisma for constraints.
+Maps to table `security_assignments`.
+"""
+type SecurityAssignment {
+  id: Int!
+  tenant_id: Int
+  request_id: Int!
+  quote_id: Int!
+  order_id: Int!
+  customer_id: Int!
+  vendor_id: Int!
+  product_id: Int!
+  service_type: String!
+  status: String!
+  agreed_price: Decimal!
+  deposit_amount: Decimal!
+  currency: String!
+  personnel_count: Int!
+  starts_at: DateTime!
+  ends_at: DateTime!
+  assigned_personnel: JSON!
+  terms_snapshot: JSON!
+  provider_started_at: DateTime
+  completion_claimed_at: DateTime
+  completion_claim_note: String
+  customer_confirmed_at: DateTime
+  cancelled_at: DateTime
+  cancelled_by: Int
+  cancellation_reason: String
+  created_at: DateTime!
+  updated_at: DateTime!
+  request: SecurityHireRequest!
+  quote: SecurityHireQuote!
+  order: Order!
+  customer: User!
+  vendor: User!
+}
 """Prisma model `SecurityAuditEvent` — see prisma/schema.prisma for constraints.
 Maps to table `security_audit_events`.
 """
@@ -11465,6 +11504,179 @@ type SecurityEvent {
   incident_id: Int
   created_at: DateTime!
 }
+"""Prisma model `SecurityHireQuote` — see prisma/schema.prisma for constraints.
+Maps to table `security_hire_quotes`.
+"""
+type SecurityHireQuote {
+  id: Int!
+  tenant_id: Int
+  request_id: Int!
+  vendor_id: Int!
+  product_id: Int
+  total_price: Decimal!
+  deposit_amount: Decimal!
+  currency: String!
+  personnel_count: Int!
+  terms: String
+  cancellation_policy: String
+  notes: String
+  valid_until: DateTime
+  status: String!
+  responded_at: DateTime
+  created_at: DateTime!
+  updated_at: DateTime!
+  request: SecurityHireRequest!
+  accepted_by_request: SecurityHireRequest
+  vendor: User!
+  assignment: SecurityAssignment
+}
+"""Prisma model `SecurityHireRequest` — see prisma/schema.prisma for constraints.
+Maps to table `security_hire_requests`.
+"""
+type SecurityHireRequest {
+  id: Int!
+  tenant_id: Int
+  customer_id: Int!
+  service_type: String!
+  title: String!
+  description: String
+  personnel_count: Int!
+  arrangement: String!
+  starts_at: DateTime!
+  ends_at: DateTime!
+  timezone: String!
+  country_code: String!
+  state_name: String
+  city_name: String
+  area_name: String
+  service_address: String
+  budget_amount: Decimal
+  budget_currency: String!
+  required_qualifications: [String!]!
+  armed_requested: Boolean!
+  target_vendor_id: Int
+  target_product_id: Int
+  status: String!
+  accepted_quote_id: Int
+  idempotency_key: String
+  expires_at: DateTime
+  cancelled_at: DateTime
+  cancellation_reason: String
+  created_at: DateTime!
+  updated_at: DateTime!
+  customer: User!
+  quotes: [SecurityHireQuote!]!
+  accepted_quote: SecurityHireQuote
+  assignment: SecurityAssignment
+}
+"""Prisma model `SecurityListingDetail` — see prisma/schema.prisma for constraints.
+Maps to table `security_listing_details`.
+"""
+type SecurityListingDetail {
+  id: Int!
+  tenant_id: Int
+  product_id: Int!
+  vendor_id: Int!
+  service_type: String!
+  country_code: String!
+  armed: Boolean!
+  min_personnel: Int!
+  max_personnel: Int
+  coverage_states: [String!]!
+  coverage_cities: [String!]!
+  deposit_percent: Int!
+  cancellation_policy: String
+  qualifications: [String!]!
+  status: String!
+  created_at: DateTime!
+  updated_at: DateTime!
+  product: Product!
+}
+"""Prisma model `SecurityProviderDocument` — see prisma/schema.prisma for constraints.
+Maps to table `security_provider_documents`.
+"""
+type SecurityProviderDocument {
+  id: Int!
+  tenant_id: Int
+  verification_id: Int!
+  vendor_id: Int!
+  document_type: String!
+  title: String!
+  document_url: String!
+  document_number: String
+  issuer: String
+  subject_name: String
+  issued_at: DateTime
+  expires_at: DateTime
+  status: String!
+  reviewer_id: Int
+  review_note: String
+  reviewed_at: DateTime
+  created_at: DateTime!
+  updated_at: DateTime!
+  verification: SecurityProviderVerification!
+  vendor: User!
+}
+"""Prisma model `SecurityProviderReport` — see prisma/schema.prisma for constraints.
+Maps to table `security_provider_reports`.
+"""
+type SecurityProviderReport {
+  id: Int!
+  tenant_id: Int
+  reporter_id: Int!
+  vendor_id: Int!
+  assignment_id: Int
+  request_id: Int
+  category: String!
+  description: String!
+  status: String!
+  admin_note: String
+  resolved_by: Int
+  resolved_at: DateTime
+  created_at: DateTime!
+  updated_at: DateTime!
+  reporter: User!
+  vendor: User!
+}
+"""Prisma model `SecurityProviderVerification` — see prisma/schema.prisma for constraints.
+Maps to table `security_provider_verifications`.
+"""
+type SecurityProviderVerification {
+  id: Int!
+  tenant_id: Int
+  vendor_id: Int!
+  status: String!
+  provider_kind: String!
+  legal_name: String
+  business_registration_number: String
+  country_code: String
+  operating_licence_number: String
+  licence_issuer: String
+  licence_expires_at: DateTime
+  insurance_provider: String
+  insurance_policy_number: String
+  insurance_expires_at: DateTime
+  requested_service_types: [String!]!
+  approved_service_types: [String!]!
+  coverage_countries: [String!]!
+  coverage_states: [String!]!
+  coverage_cities: [String!]!
+  armed_authorised: Boolean!
+  verification_method: String!
+  verification_limitations: String
+  application_data: JSON
+  submitted_at: DateTime
+  reviewer_id: Int
+  review_note: String
+  reviewed_at: DateTime
+  next_reverification_at: DateTime
+  suspended_at: DateTime
+  suspension_reason: String
+  created_at: DateTime!
+  updated_at: DateTime!
+  vendor: User!
+  documents: [SecurityProviderDocument!]!
+}
 """Prisma model `SecurityReport` — see prisma/schema.prisma for constraints.
 Maps to table `security_reports`.
 """
@@ -11477,6 +11689,33 @@ type SecurityReport {
   summary: JSON
   generated_by: Int
   created_at: DateTime!
+}
+"""Prisma model `SecurityServicePolicy` — see prisma/schema.prisma for constraints.
+Maps to table `security_service_policies`.
+"""
+type SecurityServicePolicy {
+  id: Int!
+  tenant_id: Int
+  country_code: String!
+  is_enabled: Boolean!
+  regulator_name: String
+  regulatory_note: String
+  enabled_service_types: [String!]!
+  prohibited_service_types: [String!]!
+  allow_individual_providers: Boolean!
+  armed_services_enabled: Boolean!
+  require_business_registration: Boolean!
+  require_operating_licence: Boolean!
+  require_insurance: Boolean!
+  require_guard_licences: Boolean!
+  required_document_types: [String!]!
+  reverification_interval_days: Int!
+  cancellation_free_hours: Int!
+  max_personnel_per_request: Int!
+  verification_limitations: String
+  updated_by: Int
+  created_at: DateTime!
+  updated_at: DateTime!
 }
 """Prisma model `SelfServiceAnalytics` — see prisma/schema.prisma for constraints.
 Maps to table `self_service_analytics`.
@@ -12921,6 +13160,14 @@ type User {
   role: Role!
   vendor_profile: VendorProfile
   professional_service_profile: ProfessionalServiceProfile
+  security_verification: SecurityProviderVerification
+  security_documents: [SecurityProviderDocument!]!
+  security_requests: [SecurityHireRequest!]!
+  security_quotes: [SecurityHireQuote!]!
+  security_assignments_customer: [SecurityAssignment!]!
+  security_assignments_vendor: [SecurityAssignment!]!
+  security_reports_made: [SecurityProviderReport!]!
+  security_reports_against: [SecurityProviderReport!]!
   refresh_tokens: [RefreshToken!]!
   password_resets: [PasswordResetToken!]!
   login_activities: [LoginActivity!]!
@@ -15237,6 +15484,40 @@ type Query {
   policyManagement_listEvidence(policyId: String!): JSON
   """GET /api/v1/policies/policies/{policyId}/versions · operationId `policyManagement_listVersions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   policyManagement_listVersions(policyId: String!): JSON
+  """GET /api/v1/private-security/admin/analytics · operationId `privateSecurity_adminAnalytics` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  privateSecurity_adminAnalytics: JSON
+  """GET /api/v1/private-security/admin/assignments · operationId `privateSecurity_adminAssignments` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  privateSecurity_adminAssignments: JSON
+  """GET /api/v1/private-security/admin/policies · operationId `privateSecurity_adminPolicies` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  privateSecurity_adminPolicies: JSON
+  """GET /api/v1/private-security/admin/reports · operationId `privateSecurity_adminReports` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  privateSecurity_adminReports: JSON
+  """GET /api/v1/private-security/admin/requests · operationId `privateSecurity_adminRequests` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  privateSecurity_adminRequests: JSON
+  """GET /api/v1/private-security/admin/verifications · operationId `privateSecurity_adminVerifications` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  privateSecurity_adminVerifications: JSON
+  """GET /api/v1/private-security/admin/verifications/{vendorId} · operationId `privateSecurity_adminVerification` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  privateSecurity_adminVerification(vendorId: String!): JSON
+  """GET /api/v1/private-security/assignments/mine · operationId `privateSecurity_myAssignments` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  privateSecurity_myAssignments: JSON
+  """GET /api/v1/private-security/catalog · operationId `privateSecurity_catalog` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  privateSecurity_catalog: JSON
+  """GET /api/v1/private-security/listings · operationId `privateSecurity_listings` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  privateSecurity_listings: JSON
+  """GET /api/v1/private-security/providers · operationId `privateSecurity_providers` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  privateSecurity_providers: JSON
+  """GET /api/v1/private-security/providers/{vendorId} · operationId `privateSecurity_provider` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  privateSecurity_provider(vendorId: String!): JSON
+  """GET /api/v1/private-security/requests/{requestId} · operationId `privateSecurity_getRequest` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  privateSecurity_getRequest(requestId: String!): JSON
+  """GET /api/v1/private-security/requests/mine · operationId `privateSecurity_myRequests` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  privateSecurity_myRequests: JSON
+  """GET /api/v1/private-security/vendor/open-requests · operationId `privateSecurity_openRequests` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  privateSecurity_openRequests: JSON
+  """GET /api/v1/private-security/vendor/quotes · operationId `privateSecurity_myQuotes` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  privateSecurity_myQuotes: JSON
+  """GET /api/v1/private-security/verification/me · operationId `privateSecurity_myVerification` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  privateSecurity_myVerification: JSON
   """GET /api/v1/procurement/bids · operationId `procurement_listBids` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   procurement_listBids: JSON
   """GET /api/v1/procurement/contracts · operationId `procurement_listContracts` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -17318,6 +17599,50 @@ type Mutation {
   policyManagement_attachEvidence(input: JSON!): JSON
   """POST /api/v1/policies/versions · operationId `policyManagement_createVersion` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   policyManagement_createVersion(input: JSON!): JSON
+  """POST /api/v1/private-security/admin/documents/{documentId}/review · operationId `privateSecurity_adminReviewDocument` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  privateSecurity_adminReviewDocument(documentId: String!, input: JSON!): JSON
+  """POST /api/v1/private-security/admin/expire-sweep · operationId `privateSecurity_adminExpireSweep` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  privateSecurity_adminExpireSweep(input: JSON!): JSON
+  """PUT /api/v1/private-security/admin/policies · operationId `privateSecurity_adminUpsertPolicy` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  privateSecurity_adminUpsertPolicy(input: JSON!): JSON
+  """POST /api/v1/private-security/admin/reports/{reportId}/resolve · operationId `privateSecurity_adminResolveReport` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  privateSecurity_adminResolveReport(reportId: String!, input: JSON!): JSON
+  """POST /api/v1/private-security/admin/verifications/{vendorId}/review · operationId `privateSecurity_adminReviewVerification` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  privateSecurity_adminReviewVerification(vendorId: String!, input: JSON!): JSON
+  """POST /api/v1/private-security/assignments/{assignmentId}/cancel · operationId `privateSecurity_cancelAssignment` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  privateSecurity_cancelAssignment(assignmentId: String!, input: JSON!): JSON
+  """POST /api/v1/private-security/assignments/{assignmentId}/claim-completion · operationId `privateSecurity_claimCompletion` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  privateSecurity_claimCompletion(assignmentId: String!, input: JSON!): JSON
+  """POST /api/v1/private-security/assignments/{assignmentId}/confirm-completion · operationId `privateSecurity_confirmCompletion` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  privateSecurity_confirmCompletion(assignmentId: String!, input: JSON!): JSON
+  """POST /api/v1/private-security/assignments/{assignmentId}/dispute · operationId `privateSecurity_disputeAssignment` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  privateSecurity_disputeAssignment(assignmentId: String!, input: JSON!): JSON
+  """POST /api/v1/private-security/assignments/{assignmentId}/reject-claim · operationId `privateSecurity_rejectClaim` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  privateSecurity_rejectClaim(assignmentId: String!, input: JSON!): JSON
+  """POST /api/v1/private-security/assignments/{assignmentId}/start · operationId `privateSecurity_startAssignment` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  privateSecurity_startAssignment(assignmentId: String!, input: JSON!): JSON
+  """PUT /api/v1/private-security/listings/{productId}/detail · operationId `privateSecurity_upsertListingDetail` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  privateSecurity_upsertListingDetail(productId: String!, input: JSON!): JSON
+  """POST /api/v1/private-security/quotes/{quoteId}/accept · operationId `privateSecurity_acceptQuote` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  privateSecurity_acceptQuote(quoteId: String!, input: JSON!): JSON
+  """POST /api/v1/private-security/quotes/{quoteId}/reject · operationId `privateSecurity_rejectQuote` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  privateSecurity_rejectQuote(quoteId: String!, input: JSON!): JSON
+  """POST /api/v1/private-security/quotes/{quoteId}/withdraw · operationId `privateSecurity_withdrawQuote` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  privateSecurity_withdrawQuote(quoteId: String!, input: JSON!): JSON
+  """POST /api/v1/private-security/reports · operationId `privateSecurity_reportProvider` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  privateSecurity_reportProvider(input: JSON!): JSON
+  """POST /api/v1/private-security/requests · operationId `privateSecurity_createRequest` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  privateSecurity_createRequest(input: JSON!): JSON
+  """POST /api/v1/private-security/requests/{requestId}/cancel · operationId `privateSecurity_cancelRequest` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  privateSecurity_cancelRequest(requestId: String!, input: JSON!): JSON
+  """POST /api/v1/private-security/requests/{requestId}/quotes · operationId `privateSecurity_submitQuote` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  privateSecurity_submitQuote(requestId: String!, input: JSON!): JSON
+  """POST /api/v1/private-security/verification/apply · operationId `privateSecurity_apply` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  privateSecurity_apply(input: JSON!): JSON
+  """POST /api/v1/private-security/verification/documents · operationId `privateSecurity_addDocument` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  privateSecurity_addDocument(input: JSON!): JSON
+  """DELETE /api/v1/private-security/verification/documents/{documentId} · operationId `privateSecurity_removeDocument` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  privateSecurity_removeDocument(documentId: String!): JSON
   """POST /api/v1/procurement/approvals · operationId `procurement_approvePurchase` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   procurement_approvePurchase(input: JSON!): JSON
   """POST /api/v1/procurement/bid-evaluations · operationId `procurement_evaluateBid` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""

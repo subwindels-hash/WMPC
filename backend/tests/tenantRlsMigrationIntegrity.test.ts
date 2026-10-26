@@ -141,6 +141,10 @@ describe('tenant RLS migration integrity', () => {
     // prescription reviews, consents, access logs, service offerings, pharmacy
     // orders, dispense records, incidents). All sixteen get ENABLE + FORCE +
     // tenant_isolation from the migration's FOREACH loop.
-    expect(tenantBoundTables.size).toBe(758);
+    // 758 -> 766 on merge with the private-security vertical
+    // (20261026000000_private_security_hire), which adds eight more
+    // tenant-bound tables. Both verticals install their policies from a
+    // FOREACH loop, so completeness stays at 100%.
+    expect(tenantBoundTables.size).toBe(766);
   });
 });

@@ -5,6 +5,14 @@ erDiagram
     USER ||--|| ROLE : "role"
     USER ||--o| VENDORPROFILE : "vendor_profile"
     USER ||--o| PROFESSIONALSERVICEPROFILE : "professional_service_profile"
+    USER ||--o| SECURITYPROVIDERVERIFICATION : "security_verification"
+    USER ||--o{ SECURITYPROVIDERDOCUMENT : "security_documents"
+    USER ||--o{ SECURITYHIREREQUEST : "security_requests"
+    USER ||--o{ SECURITYHIREQUOTE : "security_quotes"
+    USER ||--o{ SECURITYASSIGNMENT : "security_assignments_customer"
+    USER ||--o{ SECURITYASSIGNMENT : "security_assignments_vendor"
+    USER ||--o{ SECURITYPROVIDERREPORT : "security_reports_made"
+    USER ||--o{ SECURITYPROVIDERREPORT : "security_reports_against"
     USER ||--o{ REFRESHTOKEN : "refresh_tokens"
     USER ||--o{ PASSWORDRESETTOKEN : "password_resets"
     USER ||--o{ LOGINACTIVITY : "login_activities"
@@ -92,6 +100,7 @@ erDiagram
     ORDER ||--o{ ORDERITEM : "items"
     ORDER ||--o| ESCROWLEDGER : "escrow"
     ORDER ||--o| ANIMALFULFILLMENT : "animal_fulfillment"
+    ORDER ||--o| SECURITYASSIGNMENT : "security_assignment"
     ORDER ||--o{ GIFTCARDREDEMPTION : "gift_card_redemptions"
     ORDER ||--o{ PROMOTIONUSAGE : "promotion_usages"
     ORDER ||--o{ ORDERSTATUSHISTORY : "status_history"
@@ -145,6 +154,7 @@ erDiagram
     PRODUCT ||--o| STREAMPRODUCT : "stream_extension"
     PRODUCT ||--o| COMMUNITYPRODUCT : "community_extension"
     PRODUCT ||--o| ANIMALPRODUCT : "animal_extension"
+    PRODUCT ||--o| SECURITYLISTINGDETAIL : "security_extension"
     PRODUCT ||--o| PRODUCTBRAND : "brand"
     PRODUCT ||--o{ PRODUCTTAGMAP : "tags_map"
     PRODUCT ||--o| PRODUCTINVENTORY : "inventory"
@@ -685,6 +695,26 @@ erDiagram
     WALLETWITHDRAWAL ||--|| WALLET : "wallet"
     WALLETWITHDRAWAL ||--|| CUSTOMERBANKACCOUNT : "bank_account"
     OAUTHIDENTITY ||--|| USER : "user"
+    SECURITYPROVIDERVERIFICATION ||--|| USER : "vendor"
+    SECURITYPROVIDERVERIFICATION ||--o{ SECURITYPROVIDERDOCUMENT : "documents"
+    SECURITYPROVIDERDOCUMENT ||--|| SECURITYPROVIDERVERIFICATION : "verification"
+    SECURITYPROVIDERDOCUMENT ||--|| USER : "vendor"
+    SECURITYLISTINGDETAIL ||--|| PRODUCT : "product"
+    SECURITYHIREREQUEST ||--|| USER : "customer"
+    SECURITYHIREREQUEST ||--o{ SECURITYHIREQUOTE : "quotes"
+    SECURITYHIREREQUEST ||--o| SECURITYHIREQUOTE : "accepted_quote"
+    SECURITYHIREREQUEST ||--o| SECURITYASSIGNMENT : "assignment"
+    SECURITYHIREQUOTE ||--|| SECURITYHIREREQUEST : "request"
+    SECURITYHIREQUOTE ||--o| SECURITYHIREREQUEST : "accepted_by_request"
+    SECURITYHIREQUOTE ||--|| USER : "vendor"
+    SECURITYHIREQUOTE ||--o| SECURITYASSIGNMENT : "assignment"
+    SECURITYASSIGNMENT ||--|| SECURITYHIREREQUEST : "request"
+    SECURITYASSIGNMENT ||--|| SECURITYHIREQUOTE : "quote"
+    SECURITYASSIGNMENT ||--|| ORDER : "order"
+    SECURITYASSIGNMENT ||--|| USER : "customer"
+    SECURITYASSIGNMENT ||--|| USER : "vendor"
+    SECURITYPROVIDERREPORT ||--|| USER : "reporter"
+    SECURITYPROVIDERREPORT ||--|| USER : "vendor"
     ROLE {
         Int id
         RoleName name
@@ -10202,6 +10232,199 @@ erDiagram
         DateTime released_at
         String release_reason
         Json review_history
+        DateTime created_at
+        DateTime updated_at
+    }
+    SECURITYSERVICEPOLICY {
+        Int id
+        Int tenant_id
+        String country_code
+        Boolean is_enabled
+        String regulator_name
+        String regulatory_note
+        String enabled_service_types[]
+        String prohibited_service_types[]
+        Boolean allow_individual_providers
+        Boolean armed_services_enabled
+        Boolean require_business_registration
+        Boolean require_operating_licence
+        Boolean require_insurance
+        Boolean require_guard_licences
+        String required_document_types[]
+        Int reverification_interval_days
+        Int cancellation_free_hours
+        Int max_personnel_per_request
+        String verification_limitations
+        Int updated_by
+        DateTime created_at
+        DateTime updated_at
+    }
+    SECURITYPROVIDERVERIFICATION {
+        Int id
+        Int tenant_id
+        Int vendor_id
+        String status
+        String provider_kind
+        String legal_name
+        String business_registration_number
+        String country_code
+        String operating_licence_number
+        String licence_issuer
+        DateTime licence_expires_at
+        String insurance_provider
+        String insurance_policy_number
+        DateTime insurance_expires_at
+        String requested_service_types[]
+        String approved_service_types[]
+        String coverage_countries[]
+        String coverage_states[]
+        String coverage_cities[]
+        Boolean armed_authorised
+        String verification_method
+        String verification_limitations
+        Json application_data
+        DateTime submitted_at
+        Int reviewer_id
+        String review_note
+        DateTime reviewed_at
+        DateTime next_reverification_at
+        DateTime suspended_at
+        String suspension_reason
+        DateTime created_at
+        DateTime updated_at
+    }
+    SECURITYPROVIDERDOCUMENT {
+        Int id
+        Int tenant_id
+        Int verification_id
+        Int vendor_id
+        String document_type
+        String title
+        String document_url
+        String document_number
+        String issuer
+        String subject_name
+        DateTime issued_at
+        DateTime expires_at
+        String status
+        Int reviewer_id
+        String review_note
+        DateTime reviewed_at
+        DateTime created_at
+        DateTime updated_at
+    }
+    SECURITYLISTINGDETAIL {
+        Int id
+        Int tenant_id
+        Int product_id
+        Int vendor_id
+        String service_type
+        String country_code
+        Boolean armed
+        Int min_personnel
+        Int max_personnel
+        String coverage_states[]
+        String coverage_cities[]
+        Int deposit_percent
+        String cancellation_policy
+        String qualifications[]
+        String status
+        DateTime created_at
+        DateTime updated_at
+    }
+    SECURITYHIREREQUEST {
+        Int id
+        Int tenant_id
+        Int customer_id
+        String service_type
+        String title
+        String description
+        Int personnel_count
+        String arrangement
+        DateTime starts_at
+        DateTime ends_at
+        String timezone
+        String country_code
+        String state_name
+        String city_name
+        String area_name
+        String service_address
+        Decimal budget_amount
+        String budget_currency
+        String required_qualifications[]
+        Boolean armed_requested
+        Int target_vendor_id
+        Int target_product_id
+        String status
+        Int accepted_quote_id
+        String idempotency_key
+        DateTime expires_at
+        DateTime cancelled_at
+        String cancellation_reason
+        DateTime created_at
+        DateTime updated_at
+    }
+    SECURITYHIREQUOTE {
+        Int id
+        Int tenant_id
+        Int request_id
+        Int vendor_id
+        Int product_id
+        Decimal total_price
+        Decimal deposit_amount
+        String currency
+        Int personnel_count
+        String terms
+        String cancellation_policy
+        String notes
+        DateTime valid_until
+        String status
+        DateTime responded_at
+        DateTime created_at
+        DateTime updated_at
+    }
+    SECURITYASSIGNMENT {
+        Int id
+        Int tenant_id
+        Int request_id
+        Int quote_id
+        Int order_id
+        Int customer_id
+        Int vendor_id
+        Int product_id
+        String service_type
+        String status
+        Decimal agreed_price
+        Decimal deposit_amount
+        String currency
+        Int personnel_count
+        DateTime starts_at
+        DateTime ends_at
+        Json assigned_personnel
+        Json terms_snapshot
+        DateTime provider_started_at
+        DateTime completion_claimed_at
+        String completion_claim_note
+        DateTime customer_confirmed_at
+        DateTime cancelled_at
+        Int cancelled_by
+        String cancellation_reason
+        DateTime created_at
+        DateTime updated_at
+    }
+    SECURITYPROVIDERREPORT {
+        Int id
+        Int tenant_id
+        Int reporter_id
+        Int vendor_id
+        Int assignment_id
+        Int request_id
+        String category
+        String description
+        String status
+        String admin_note
+        Int resolved_by
+        DateTime resolved_at
         DateTime created_at
         DateTime updated_at
     }

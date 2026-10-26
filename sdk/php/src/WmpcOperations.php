@@ -9427,6 +9427,240 @@ final class WmpcOperations
         return $this->client->request('POST', '/api/v1/policies/versions', body: $body);
     }
 
+    /** GET /api/v1/private-security/admin/analytics · operationId: privateSecurity_adminAnalytics · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function privateSecurity_adminAnalytics(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/private-security/admin/analytics');
+    }
+
+    /** GET /api/v1/private-security/admin/assignments · operationId: privateSecurity_adminAssignments · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function privateSecurity_adminAssignments(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/private-security/admin/assignments');
+    }
+
+    /** POST /api/v1/private-security/admin/documents/{documentId}/review · operationId: privateSecurity_adminReviewDocument · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function privateSecurity_adminReviewDocument(string $documentId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/private-security/admin/documents/{documentId}/review', ['documentId' => $documentId], body: $body);
+    }
+
+    /** POST /api/v1/private-security/admin/expire-sweep · operationId: privateSecurity_adminExpireSweep · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function privateSecurity_adminExpireSweep(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/private-security/admin/expire-sweep', body: $body);
+    }
+
+    /** GET /api/v1/private-security/admin/policies · operationId: privateSecurity_adminPolicies · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function privateSecurity_adminPolicies(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/private-security/admin/policies');
+    }
+
+    /** PUT /api/v1/private-security/admin/policies · operationId: privateSecurity_adminUpsertPolicy · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function privateSecurity_adminUpsertPolicy(array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/private-security/admin/policies', body: $body);
+    }
+
+    /** GET /api/v1/private-security/admin/reports · operationId: privateSecurity_adminReports · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function privateSecurity_adminReports(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/private-security/admin/reports');
+    }
+
+    /** POST /api/v1/private-security/admin/reports/{reportId}/resolve · operationId: privateSecurity_adminResolveReport · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function privateSecurity_adminResolveReport(string $reportId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/private-security/admin/reports/{reportId}/resolve', ['reportId' => $reportId], body: $body);
+    }
+
+    /** GET /api/v1/private-security/admin/requests · operationId: privateSecurity_adminRequests · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function privateSecurity_adminRequests(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/private-security/admin/requests');
+    }
+
+    /** GET /api/v1/private-security/admin/verifications · operationId: privateSecurity_adminVerifications · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function privateSecurity_adminVerifications(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/private-security/admin/verifications');
+    }
+
+    /** GET /api/v1/private-security/admin/verifications/{vendorId} · operationId: privateSecurity_adminVerification · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function privateSecurity_adminVerification(string $vendorId): mixed
+    {
+        return $this->client->request('GET', '/api/v1/private-security/admin/verifications/{vendorId}', ['vendorId' => $vendorId]);
+    }
+
+    /** POST /api/v1/private-security/admin/verifications/{vendorId}/review · operationId: privateSecurity_adminReviewVerification · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function privateSecurity_adminReviewVerification(string $vendorId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/private-security/admin/verifications/{vendorId}/review', ['vendorId' => $vendorId], body: $body);
+    }
+
+    /** POST /api/v1/private-security/assignments/{assignmentId}/cancel · operationId: privateSecurity_cancelAssignment · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function privateSecurity_cancelAssignment(string $assignmentId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/private-security/assignments/{assignmentId}/cancel', ['assignmentId' => $assignmentId], body: $body);
+    }
+
+    /** POST /api/v1/private-security/assignments/{assignmentId}/claim-completion · operationId: privateSecurity_claimCompletion · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function privateSecurity_claimCompletion(string $assignmentId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/private-security/assignments/{assignmentId}/claim-completion', ['assignmentId' => $assignmentId], body: $body);
+    }
+
+    /** POST /api/v1/private-security/assignments/{assignmentId}/confirm-completion · operationId: privateSecurity_confirmCompletion · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function privateSecurity_confirmCompletion(string $assignmentId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/private-security/assignments/{assignmentId}/confirm-completion', ['assignmentId' => $assignmentId], body: $body);
+    }
+
+    /** POST /api/v1/private-security/assignments/{assignmentId}/dispute · operationId: privateSecurity_disputeAssignment · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function privateSecurity_disputeAssignment(string $assignmentId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/private-security/assignments/{assignmentId}/dispute', ['assignmentId' => $assignmentId], body: $body);
+    }
+
+    /** POST /api/v1/private-security/assignments/{assignmentId}/reject-claim · operationId: privateSecurity_rejectClaim · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function privateSecurity_rejectClaim(string $assignmentId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/private-security/assignments/{assignmentId}/reject-claim', ['assignmentId' => $assignmentId], body: $body);
+    }
+
+    /** POST /api/v1/private-security/assignments/{assignmentId}/start · operationId: privateSecurity_startAssignment · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function privateSecurity_startAssignment(string $assignmentId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/private-security/assignments/{assignmentId}/start', ['assignmentId' => $assignmentId], body: $body);
+    }
+
+    /** GET /api/v1/private-security/assignments/mine · operationId: privateSecurity_myAssignments · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function privateSecurity_myAssignments(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/private-security/assignments/mine');
+    }
+
+    /** GET /api/v1/private-security/catalog · operationId: privateSecurity_catalog · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function privateSecurity_catalog(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/private-security/catalog');
+    }
+
+    /** GET /api/v1/private-security/listings · operationId: privateSecurity_listings · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function privateSecurity_listings(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/private-security/listings');
+    }
+
+    /** PUT /api/v1/private-security/listings/{productId}/detail · operationId: privateSecurity_upsertListingDetail · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function privateSecurity_upsertListingDetail(string $productId, array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/private-security/listings/{productId}/detail', ['productId' => $productId], body: $body);
+    }
+
+    /** GET /api/v1/private-security/providers · operationId: privateSecurity_providers · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function privateSecurity_providers(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/private-security/providers');
+    }
+
+    /** GET /api/v1/private-security/providers/{vendorId} · operationId: privateSecurity_provider · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function privateSecurity_provider(string $vendorId): mixed
+    {
+        return $this->client->request('GET', '/api/v1/private-security/providers/{vendorId}', ['vendorId' => $vendorId]);
+    }
+
+    /** POST /api/v1/private-security/quotes/{quoteId}/accept · operationId: privateSecurity_acceptQuote · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function privateSecurity_acceptQuote(string $quoteId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/private-security/quotes/{quoteId}/accept', ['quoteId' => $quoteId], body: $body);
+    }
+
+    /** POST /api/v1/private-security/quotes/{quoteId}/reject · operationId: privateSecurity_rejectQuote · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function privateSecurity_rejectQuote(string $quoteId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/private-security/quotes/{quoteId}/reject', ['quoteId' => $quoteId], body: $body);
+    }
+
+    /** POST /api/v1/private-security/quotes/{quoteId}/withdraw · operationId: privateSecurity_withdrawQuote · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function privateSecurity_withdrawQuote(string $quoteId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/private-security/quotes/{quoteId}/withdraw', ['quoteId' => $quoteId], body: $body);
+    }
+
+    /** POST /api/v1/private-security/reports · operationId: privateSecurity_reportProvider · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function privateSecurity_reportProvider(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/private-security/reports', body: $body);
+    }
+
+    /** POST /api/v1/private-security/requests · operationId: privateSecurity_createRequest · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function privateSecurity_createRequest(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/private-security/requests', body: $body);
+    }
+
+    /** GET /api/v1/private-security/requests/{requestId} · operationId: privateSecurity_getRequest · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function privateSecurity_getRequest(string $requestId): mixed
+    {
+        return $this->client->request('GET', '/api/v1/private-security/requests/{requestId}', ['requestId' => $requestId]);
+    }
+
+    /** POST /api/v1/private-security/requests/{requestId}/cancel · operationId: privateSecurity_cancelRequest · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function privateSecurity_cancelRequest(string $requestId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/private-security/requests/{requestId}/cancel', ['requestId' => $requestId], body: $body);
+    }
+
+    /** POST /api/v1/private-security/requests/{requestId}/quotes · operationId: privateSecurity_submitQuote · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function privateSecurity_submitQuote(string $requestId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/private-security/requests/{requestId}/quotes', ['requestId' => $requestId], body: $body);
+    }
+
+    /** GET /api/v1/private-security/requests/mine · operationId: privateSecurity_myRequests · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function privateSecurity_myRequests(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/private-security/requests/mine');
+    }
+
+    /** GET /api/v1/private-security/vendor/open-requests · operationId: privateSecurity_openRequests · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function privateSecurity_openRequests(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/private-security/vendor/open-requests');
+    }
+
+    /** GET /api/v1/private-security/vendor/quotes · operationId: privateSecurity_myQuotes · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function privateSecurity_myQuotes(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/private-security/vendor/quotes');
+    }
+
+    /** POST /api/v1/private-security/verification/apply · operationId: privateSecurity_apply · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function privateSecurity_apply(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/private-security/verification/apply', body: $body);
+    }
+
+    /** POST /api/v1/private-security/verification/documents · operationId: privateSecurity_addDocument · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function privateSecurity_addDocument(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/private-security/verification/documents', body: $body);
+    }
+
+    /** DELETE /api/v1/private-security/verification/documents/{documentId} · operationId: privateSecurity_removeDocument · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function privateSecurity_removeDocument(string $documentId): mixed
+    {
+        return $this->client->request('DELETE', '/api/v1/private-security/verification/documents/{documentId}', ['documentId' => $documentId]);
+    }
+
+    /** GET /api/v1/private-security/verification/me · operationId: privateSecurity_myVerification · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function privateSecurity_myVerification(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/private-security/verification/me');
+    }
+
     /** POST /api/v1/procurement/approvals · operationId: procurement_approvePurchase · requires bearer JWT (tenant scoping server-side via RLS) */
     public function procurement_approvePurchase(array $body): mixed
     {

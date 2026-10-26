@@ -7857,6 +7857,201 @@ export class WmpcOperations {
     return this.client.request('/api/v1/policies/versions', { method: 'POST', body });
   }
 
+  /** GET /api/v1/private-security/admin/analytics · operationId: privateSecurity_adminAnalytics · requires bearer JWT (tenant scoping server-side via RLS) */
+  async privateSecurity_adminAnalytics(): Promise<unknown> {
+    return this.client.request('/api/v1/private-security/admin/analytics', { method: 'GET' });
+  }
+
+  /** GET /api/v1/private-security/admin/assignments · operationId: privateSecurity_adminAssignments · requires bearer JWT (tenant scoping server-side via RLS) */
+  async privateSecurity_adminAssignments(): Promise<unknown> {
+    return this.client.request('/api/v1/private-security/admin/assignments', { method: 'GET' });
+  }
+
+  /** POST /api/v1/private-security/admin/documents/{documentId}/review · operationId: privateSecurity_adminReviewDocument · requires bearer JWT (tenant scoping server-side via RLS) */
+  async privateSecurity_adminReviewDocument(documentId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/private-security/admin/documents/{documentId}/review', { method: 'POST', pathParams: { documentId }, body });
+  }
+
+  /** POST /api/v1/private-security/admin/expire-sweep · operationId: privateSecurity_adminExpireSweep · requires bearer JWT (tenant scoping server-side via RLS) */
+  async privateSecurity_adminExpireSweep(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/private-security/admin/expire-sweep', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/private-security/admin/policies · operationId: privateSecurity_adminPolicies · requires bearer JWT (tenant scoping server-side via RLS) */
+  async privateSecurity_adminPolicies(): Promise<unknown> {
+    return this.client.request('/api/v1/private-security/admin/policies', { method: 'GET' });
+  }
+
+  /** PUT /api/v1/private-security/admin/policies · operationId: privateSecurity_adminUpsertPolicy · requires bearer JWT (tenant scoping server-side via RLS) */
+  async privateSecurity_adminUpsertPolicy(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/private-security/admin/policies', { method: 'PUT', body });
+  }
+
+  /** GET /api/v1/private-security/admin/reports · operationId: privateSecurity_adminReports · requires bearer JWT (tenant scoping server-side via RLS) */
+  async privateSecurity_adminReports(): Promise<unknown> {
+    return this.client.request('/api/v1/private-security/admin/reports', { method: 'GET' });
+  }
+
+  /** POST /api/v1/private-security/admin/reports/{reportId}/resolve · operationId: privateSecurity_adminResolveReport · requires bearer JWT (tenant scoping server-side via RLS) */
+  async privateSecurity_adminResolveReport(reportId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/private-security/admin/reports/{reportId}/resolve', { method: 'POST', pathParams: { reportId }, body });
+  }
+
+  /** GET /api/v1/private-security/admin/requests · operationId: privateSecurity_adminRequests · requires bearer JWT (tenant scoping server-side via RLS) */
+  async privateSecurity_adminRequests(): Promise<unknown> {
+    return this.client.request('/api/v1/private-security/admin/requests', { method: 'GET' });
+  }
+
+  /** GET /api/v1/private-security/admin/verifications · operationId: privateSecurity_adminVerifications · requires bearer JWT (tenant scoping server-side via RLS) */
+  async privateSecurity_adminVerifications(): Promise<unknown> {
+    return this.client.request('/api/v1/private-security/admin/verifications', { method: 'GET' });
+  }
+
+  /** GET /api/v1/private-security/admin/verifications/{vendorId} · operationId: privateSecurity_adminVerification · requires bearer JWT (tenant scoping server-side via RLS) */
+  async privateSecurity_adminVerification(vendorId: string): Promise<unknown> {
+    return this.client.request('/api/v1/private-security/admin/verifications/{vendorId}', { method: 'GET', pathParams: { vendorId } });
+  }
+
+  /** POST /api/v1/private-security/admin/verifications/{vendorId}/review · operationId: privateSecurity_adminReviewVerification · requires bearer JWT (tenant scoping server-side via RLS) */
+  async privateSecurity_adminReviewVerification(vendorId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/private-security/admin/verifications/{vendorId}/review', { method: 'POST', pathParams: { vendorId }, body });
+  }
+
+  /** POST /api/v1/private-security/assignments/{assignmentId}/cancel · operationId: privateSecurity_cancelAssignment · requires bearer JWT (tenant scoping server-side via RLS) */
+  async privateSecurity_cancelAssignment(assignmentId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/private-security/assignments/{assignmentId}/cancel', { method: 'POST', pathParams: { assignmentId }, body });
+  }
+
+  /** POST /api/v1/private-security/assignments/{assignmentId}/claim-completion · operationId: privateSecurity_claimCompletion · requires bearer JWT (tenant scoping server-side via RLS) */
+  async privateSecurity_claimCompletion(assignmentId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/private-security/assignments/{assignmentId}/claim-completion', { method: 'POST', pathParams: { assignmentId }, body });
+  }
+
+  /** POST /api/v1/private-security/assignments/{assignmentId}/confirm-completion · operationId: privateSecurity_confirmCompletion · requires bearer JWT (tenant scoping server-side via RLS) */
+  async privateSecurity_confirmCompletion(assignmentId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/private-security/assignments/{assignmentId}/confirm-completion', { method: 'POST', pathParams: { assignmentId }, body });
+  }
+
+  /** POST /api/v1/private-security/assignments/{assignmentId}/dispute · operationId: privateSecurity_disputeAssignment · requires bearer JWT (tenant scoping server-side via RLS) */
+  async privateSecurity_disputeAssignment(assignmentId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/private-security/assignments/{assignmentId}/dispute', { method: 'POST', pathParams: { assignmentId }, body });
+  }
+
+  /** POST /api/v1/private-security/assignments/{assignmentId}/reject-claim · operationId: privateSecurity_rejectClaim · requires bearer JWT (tenant scoping server-side via RLS) */
+  async privateSecurity_rejectClaim(assignmentId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/private-security/assignments/{assignmentId}/reject-claim', { method: 'POST', pathParams: { assignmentId }, body });
+  }
+
+  /** POST /api/v1/private-security/assignments/{assignmentId}/start · operationId: privateSecurity_startAssignment · requires bearer JWT (tenant scoping server-side via RLS) */
+  async privateSecurity_startAssignment(assignmentId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/private-security/assignments/{assignmentId}/start', { method: 'POST', pathParams: { assignmentId }, body });
+  }
+
+  /** GET /api/v1/private-security/assignments/mine · operationId: privateSecurity_myAssignments · requires bearer JWT (tenant scoping server-side via RLS) */
+  async privateSecurity_myAssignments(): Promise<unknown> {
+    return this.client.request('/api/v1/private-security/assignments/mine', { method: 'GET' });
+  }
+
+  /** GET /api/v1/private-security/catalog · operationId: privateSecurity_catalog · requires bearer JWT (tenant scoping server-side via RLS) */
+  async privateSecurity_catalog(): Promise<unknown> {
+    return this.client.request('/api/v1/private-security/catalog', { method: 'GET' });
+  }
+
+  /** GET /api/v1/private-security/listings · operationId: privateSecurity_listings · requires bearer JWT (tenant scoping server-side via RLS) */
+  async privateSecurity_listings(): Promise<unknown> {
+    return this.client.request('/api/v1/private-security/listings', { method: 'GET' });
+  }
+
+  /** PUT /api/v1/private-security/listings/{productId}/detail · operationId: privateSecurity_upsertListingDetail · requires bearer JWT (tenant scoping server-side via RLS) */
+  async privateSecurity_upsertListingDetail(productId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/private-security/listings/{productId}/detail', { method: 'PUT', pathParams: { productId }, body });
+  }
+
+  /** GET /api/v1/private-security/providers · operationId: privateSecurity_providers · requires bearer JWT (tenant scoping server-side via RLS) */
+  async privateSecurity_providers(): Promise<unknown> {
+    return this.client.request('/api/v1/private-security/providers', { method: 'GET' });
+  }
+
+  /** GET /api/v1/private-security/providers/{vendorId} · operationId: privateSecurity_provider · requires bearer JWT (tenant scoping server-side via RLS) */
+  async privateSecurity_provider(vendorId: string): Promise<unknown> {
+    return this.client.request('/api/v1/private-security/providers/{vendorId}', { method: 'GET', pathParams: { vendorId } });
+  }
+
+  /** POST /api/v1/private-security/quotes/{quoteId}/accept · operationId: privateSecurity_acceptQuote · requires bearer JWT (tenant scoping server-side via RLS) */
+  async privateSecurity_acceptQuote(quoteId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/private-security/quotes/{quoteId}/accept', { method: 'POST', pathParams: { quoteId }, body });
+  }
+
+  /** POST /api/v1/private-security/quotes/{quoteId}/reject · operationId: privateSecurity_rejectQuote · requires bearer JWT (tenant scoping server-side via RLS) */
+  async privateSecurity_rejectQuote(quoteId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/private-security/quotes/{quoteId}/reject', { method: 'POST', pathParams: { quoteId }, body });
+  }
+
+  /** POST /api/v1/private-security/quotes/{quoteId}/withdraw · operationId: privateSecurity_withdrawQuote · requires bearer JWT (tenant scoping server-side via RLS) */
+  async privateSecurity_withdrawQuote(quoteId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/private-security/quotes/{quoteId}/withdraw', { method: 'POST', pathParams: { quoteId }, body });
+  }
+
+  /** POST /api/v1/private-security/reports · operationId: privateSecurity_reportProvider · requires bearer JWT (tenant scoping server-side via RLS) */
+  async privateSecurity_reportProvider(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/private-security/reports', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/private-security/requests · operationId: privateSecurity_createRequest · requires bearer JWT (tenant scoping server-side via RLS) */
+  async privateSecurity_createRequest(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/private-security/requests', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/private-security/requests/{requestId} · operationId: privateSecurity_getRequest · requires bearer JWT (tenant scoping server-side via RLS) */
+  async privateSecurity_getRequest(requestId: string): Promise<unknown> {
+    return this.client.request('/api/v1/private-security/requests/{requestId}', { method: 'GET', pathParams: { requestId } });
+  }
+
+  /** POST /api/v1/private-security/requests/{requestId}/cancel · operationId: privateSecurity_cancelRequest · requires bearer JWT (tenant scoping server-side via RLS) */
+  async privateSecurity_cancelRequest(requestId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/private-security/requests/{requestId}/cancel', { method: 'POST', pathParams: { requestId }, body });
+  }
+
+  /** POST /api/v1/private-security/requests/{requestId}/quotes · operationId: privateSecurity_submitQuote · requires bearer JWT (tenant scoping server-side via RLS) */
+  async privateSecurity_submitQuote(requestId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/private-security/requests/{requestId}/quotes', { method: 'POST', pathParams: { requestId }, body });
+  }
+
+  /** GET /api/v1/private-security/requests/mine · operationId: privateSecurity_myRequests · requires bearer JWT (tenant scoping server-side via RLS) */
+  async privateSecurity_myRequests(): Promise<unknown> {
+    return this.client.request('/api/v1/private-security/requests/mine', { method: 'GET' });
+  }
+
+  /** GET /api/v1/private-security/vendor/open-requests · operationId: privateSecurity_openRequests · requires bearer JWT (tenant scoping server-side via RLS) */
+  async privateSecurity_openRequests(): Promise<unknown> {
+    return this.client.request('/api/v1/private-security/vendor/open-requests', { method: 'GET' });
+  }
+
+  /** GET /api/v1/private-security/vendor/quotes · operationId: privateSecurity_myQuotes · requires bearer JWT (tenant scoping server-side via RLS) */
+  async privateSecurity_myQuotes(): Promise<unknown> {
+    return this.client.request('/api/v1/private-security/vendor/quotes', { method: 'GET' });
+  }
+
+  /** POST /api/v1/private-security/verification/apply · operationId: privateSecurity_apply · requires bearer JWT (tenant scoping server-side via RLS) */
+  async privateSecurity_apply(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/private-security/verification/apply', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/private-security/verification/documents · operationId: privateSecurity_addDocument · requires bearer JWT (tenant scoping server-side via RLS) */
+  async privateSecurity_addDocument(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/private-security/verification/documents', { method: 'POST', body });
+  }
+
+  /** DELETE /api/v1/private-security/verification/documents/{documentId} · operationId: privateSecurity_removeDocument · requires bearer JWT (tenant scoping server-side via RLS) */
+  async privateSecurity_removeDocument(documentId: string): Promise<unknown> {
+    return this.client.request('/api/v1/private-security/verification/documents/{documentId}', { method: 'DELETE', pathParams: { documentId } });
+  }
+
+  /** GET /api/v1/private-security/verification/me · operationId: privateSecurity_myVerification · requires bearer JWT (tenant scoping server-side via RLS) */
+  async privateSecurity_myVerification(): Promise<unknown> {
+    return this.client.request('/api/v1/private-security/verification/me', { method: 'GET' });
+  }
+
   /** POST /api/v1/procurement/approvals · operationId: procurement_approvePurchase · requires bearer JWT (tenant scoping server-side via RLS) */
   async procurement_approvePurchase(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/procurement/approvals', { method: 'POST', body });

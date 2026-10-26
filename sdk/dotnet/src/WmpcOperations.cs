@@ -6298,6 +6298,162 @@ public sealed class WmpcOperations
     public Task<object?> PolicyManagementCreateVersion(object? body) =>
         _client.Request("POST", "/api/v1/policies/versions", body: body);
 
+    /// <summary>GET /api/v1/private-security/admin/analytics · operationId: privateSecurity_adminAnalytics · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PrivateSecurityAdminAnalytics() =>
+        _client.Request("GET", "/api/v1/private-security/admin/analytics");
+
+    /// <summary>GET /api/v1/private-security/admin/assignments · operationId: privateSecurity_adminAssignments · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PrivateSecurityAdminAssignments() =>
+        _client.Request("GET", "/api/v1/private-security/admin/assignments");
+
+    /// <summary>POST /api/v1/private-security/admin/documents/{documentId}/review · operationId: privateSecurity_adminReviewDocument · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PrivateSecurityAdminReviewDocument(string documentId, object? body) =>
+        _client.Request("POST", "/api/v1/private-security/admin/documents/{documentId}/review", new Dictionary<string, object?> { ["documentId"] = documentId }, body: body);
+
+    /// <summary>POST /api/v1/private-security/admin/expire-sweep · operationId: privateSecurity_adminExpireSweep · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PrivateSecurityAdminExpireSweep(object? body) =>
+        _client.Request("POST", "/api/v1/private-security/admin/expire-sweep", body: body);
+
+    /// <summary>GET /api/v1/private-security/admin/policies · operationId: privateSecurity_adminPolicies · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PrivateSecurityAdminPolicies() =>
+        _client.Request("GET", "/api/v1/private-security/admin/policies");
+
+    /// <summary>PUT /api/v1/private-security/admin/policies · operationId: privateSecurity_adminUpsertPolicy · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PrivateSecurityAdminUpsertPolicy(object? body) =>
+        _client.Request("PUT", "/api/v1/private-security/admin/policies", body: body);
+
+    /// <summary>GET /api/v1/private-security/admin/reports · operationId: privateSecurity_adminReports · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PrivateSecurityAdminReports() =>
+        _client.Request("GET", "/api/v1/private-security/admin/reports");
+
+    /// <summary>POST /api/v1/private-security/admin/reports/{reportId}/resolve · operationId: privateSecurity_adminResolveReport · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PrivateSecurityAdminResolveReport(string reportId, object? body) =>
+        _client.Request("POST", "/api/v1/private-security/admin/reports/{reportId}/resolve", new Dictionary<string, object?> { ["reportId"] = reportId }, body: body);
+
+    /// <summary>GET /api/v1/private-security/admin/requests · operationId: privateSecurity_adminRequests · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PrivateSecurityAdminRequests() =>
+        _client.Request("GET", "/api/v1/private-security/admin/requests");
+
+    /// <summary>GET /api/v1/private-security/admin/verifications · operationId: privateSecurity_adminVerifications · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PrivateSecurityAdminVerifications() =>
+        _client.Request("GET", "/api/v1/private-security/admin/verifications");
+
+    /// <summary>GET /api/v1/private-security/admin/verifications/{vendorId} · operationId: privateSecurity_adminVerification · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PrivateSecurityAdminVerification(string vendorId) =>
+        _client.Request("GET", "/api/v1/private-security/admin/verifications/{vendorId}", new Dictionary<string, object?> { ["vendorId"] = vendorId });
+
+    /// <summary>POST /api/v1/private-security/admin/verifications/{vendorId}/review · operationId: privateSecurity_adminReviewVerification · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PrivateSecurityAdminReviewVerification(string vendorId, object? body) =>
+        _client.Request("POST", "/api/v1/private-security/admin/verifications/{vendorId}/review", new Dictionary<string, object?> { ["vendorId"] = vendorId }, body: body);
+
+    /// <summary>POST /api/v1/private-security/assignments/{assignmentId}/cancel · operationId: privateSecurity_cancelAssignment · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PrivateSecurityCancelAssignment(string assignmentId, object? body) =>
+        _client.Request("POST", "/api/v1/private-security/assignments/{assignmentId}/cancel", new Dictionary<string, object?> { ["assignmentId"] = assignmentId }, body: body);
+
+    /// <summary>POST /api/v1/private-security/assignments/{assignmentId}/claim-completion · operationId: privateSecurity_claimCompletion · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PrivateSecurityClaimCompletion(string assignmentId, object? body) =>
+        _client.Request("POST", "/api/v1/private-security/assignments/{assignmentId}/claim-completion", new Dictionary<string, object?> { ["assignmentId"] = assignmentId }, body: body);
+
+    /// <summary>POST /api/v1/private-security/assignments/{assignmentId}/confirm-completion · operationId: privateSecurity_confirmCompletion · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PrivateSecurityConfirmCompletion(string assignmentId, object? body) =>
+        _client.Request("POST", "/api/v1/private-security/assignments/{assignmentId}/confirm-completion", new Dictionary<string, object?> { ["assignmentId"] = assignmentId }, body: body);
+
+    /// <summary>POST /api/v1/private-security/assignments/{assignmentId}/dispute · operationId: privateSecurity_disputeAssignment · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PrivateSecurityDisputeAssignment(string assignmentId, object? body) =>
+        _client.Request("POST", "/api/v1/private-security/assignments/{assignmentId}/dispute", new Dictionary<string, object?> { ["assignmentId"] = assignmentId }, body: body);
+
+    /// <summary>POST /api/v1/private-security/assignments/{assignmentId}/reject-claim · operationId: privateSecurity_rejectClaim · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PrivateSecurityRejectClaim(string assignmentId, object? body) =>
+        _client.Request("POST", "/api/v1/private-security/assignments/{assignmentId}/reject-claim", new Dictionary<string, object?> { ["assignmentId"] = assignmentId }, body: body);
+
+    /// <summary>POST /api/v1/private-security/assignments/{assignmentId}/start · operationId: privateSecurity_startAssignment · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PrivateSecurityStartAssignment(string assignmentId, object? body) =>
+        _client.Request("POST", "/api/v1/private-security/assignments/{assignmentId}/start", new Dictionary<string, object?> { ["assignmentId"] = assignmentId }, body: body);
+
+    /// <summary>GET /api/v1/private-security/assignments/mine · operationId: privateSecurity_myAssignments · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PrivateSecurityMyAssignments() =>
+        _client.Request("GET", "/api/v1/private-security/assignments/mine");
+
+    /// <summary>GET /api/v1/private-security/catalog · operationId: privateSecurity_catalog · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PrivateSecurityCatalog() =>
+        _client.Request("GET", "/api/v1/private-security/catalog");
+
+    /// <summary>GET /api/v1/private-security/listings · operationId: privateSecurity_listings · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PrivateSecurityListings() =>
+        _client.Request("GET", "/api/v1/private-security/listings");
+
+    /// <summary>PUT /api/v1/private-security/listings/{productId}/detail · operationId: privateSecurity_upsertListingDetail · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PrivateSecurityUpsertListingDetail(string productId, object? body) =>
+        _client.Request("PUT", "/api/v1/private-security/listings/{productId}/detail", new Dictionary<string, object?> { ["productId"] = productId }, body: body);
+
+    /// <summary>GET /api/v1/private-security/providers · operationId: privateSecurity_providers · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PrivateSecurityProviders() =>
+        _client.Request("GET", "/api/v1/private-security/providers");
+
+    /// <summary>GET /api/v1/private-security/providers/{vendorId} · operationId: privateSecurity_provider · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PrivateSecurityProvider(string vendorId) =>
+        _client.Request("GET", "/api/v1/private-security/providers/{vendorId}", new Dictionary<string, object?> { ["vendorId"] = vendorId });
+
+    /// <summary>POST /api/v1/private-security/quotes/{quoteId}/accept · operationId: privateSecurity_acceptQuote · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PrivateSecurityAcceptQuote(string quoteId, object? body) =>
+        _client.Request("POST", "/api/v1/private-security/quotes/{quoteId}/accept", new Dictionary<string, object?> { ["quoteId"] = quoteId }, body: body);
+
+    /// <summary>POST /api/v1/private-security/quotes/{quoteId}/reject · operationId: privateSecurity_rejectQuote · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PrivateSecurityRejectQuote(string quoteId, object? body) =>
+        _client.Request("POST", "/api/v1/private-security/quotes/{quoteId}/reject", new Dictionary<string, object?> { ["quoteId"] = quoteId }, body: body);
+
+    /// <summary>POST /api/v1/private-security/quotes/{quoteId}/withdraw · operationId: privateSecurity_withdrawQuote · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PrivateSecurityWithdrawQuote(string quoteId, object? body) =>
+        _client.Request("POST", "/api/v1/private-security/quotes/{quoteId}/withdraw", new Dictionary<string, object?> { ["quoteId"] = quoteId }, body: body);
+
+    /// <summary>POST /api/v1/private-security/reports · operationId: privateSecurity_reportProvider · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PrivateSecurityReportProvider(object? body) =>
+        _client.Request("POST", "/api/v1/private-security/reports", body: body);
+
+    /// <summary>POST /api/v1/private-security/requests · operationId: privateSecurity_createRequest · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PrivateSecurityCreateRequest(object? body) =>
+        _client.Request("POST", "/api/v1/private-security/requests", body: body);
+
+    /// <summary>GET /api/v1/private-security/requests/{requestId} · operationId: privateSecurity_getRequest · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PrivateSecurityGetRequest(string requestId) =>
+        _client.Request("GET", "/api/v1/private-security/requests/{requestId}", new Dictionary<string, object?> { ["requestId"] = requestId });
+
+    /// <summary>POST /api/v1/private-security/requests/{requestId}/cancel · operationId: privateSecurity_cancelRequest · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PrivateSecurityCancelRequest(string requestId, object? body) =>
+        _client.Request("POST", "/api/v1/private-security/requests/{requestId}/cancel", new Dictionary<string, object?> { ["requestId"] = requestId }, body: body);
+
+    /// <summary>POST /api/v1/private-security/requests/{requestId}/quotes · operationId: privateSecurity_submitQuote · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PrivateSecuritySubmitQuote(string requestId, object? body) =>
+        _client.Request("POST", "/api/v1/private-security/requests/{requestId}/quotes", new Dictionary<string, object?> { ["requestId"] = requestId }, body: body);
+
+    /// <summary>GET /api/v1/private-security/requests/mine · operationId: privateSecurity_myRequests · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PrivateSecurityMyRequests() =>
+        _client.Request("GET", "/api/v1/private-security/requests/mine");
+
+    /// <summary>GET /api/v1/private-security/vendor/open-requests · operationId: privateSecurity_openRequests · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PrivateSecurityOpenRequests() =>
+        _client.Request("GET", "/api/v1/private-security/vendor/open-requests");
+
+    /// <summary>GET /api/v1/private-security/vendor/quotes · operationId: privateSecurity_myQuotes · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PrivateSecurityMyQuotes() =>
+        _client.Request("GET", "/api/v1/private-security/vendor/quotes");
+
+    /// <summary>POST /api/v1/private-security/verification/apply · operationId: privateSecurity_apply · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PrivateSecurityApply(object? body) =>
+        _client.Request("POST", "/api/v1/private-security/verification/apply", body: body);
+
+    /// <summary>POST /api/v1/private-security/verification/documents · operationId: privateSecurity_addDocument · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PrivateSecurityAddDocument(object? body) =>
+        _client.Request("POST", "/api/v1/private-security/verification/documents", body: body);
+
+    /// <summary>DELETE /api/v1/private-security/verification/documents/{documentId} · operationId: privateSecurity_removeDocument · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PrivateSecurityRemoveDocument(string documentId) =>
+        _client.Request("DELETE", "/api/v1/private-security/verification/documents/{documentId}", new Dictionary<string, object?> { ["documentId"] = documentId });
+
+    /// <summary>GET /api/v1/private-security/verification/me · operationId: privateSecurity_myVerification · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PrivateSecurityMyVerification() =>
+        _client.Request("GET", "/api/v1/private-security/verification/me");
+
     /// <summary>POST /api/v1/procurement/approvals · operationId: procurement_approvePurchase · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> ProcurementApprovePurchase(object? body) =>
         _client.Request("POST", "/api/v1/procurement/approvals", body: body);

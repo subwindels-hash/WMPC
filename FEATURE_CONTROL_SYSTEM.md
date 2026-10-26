@@ -1,7 +1,7 @@
 # WMPC Platform Feature Control System — Evidence & Seam Map
 
 **Status:** ✅ Implemented and enforced in code
-**Last verified:** 2026-10-25 (Pharmacy & Healthcare — `commerce.pharmacy_healthcare` and its five regulated capabilities; census 179 → 185)
+**Last verified:** 2026-10-26 (Pharmacy & Healthcare — `commerce.pharmacy_healthcare` and its five regulated capabilities; merged with the Private Security Hire vertical's three capabilities. Census 179 → **188**)
 **Referenced by:** `CLAUDE.md` §20 (feature registry evidence + seam map), `ARCH_DECISION_LOG.md` → "Platform Feature Control System"
 
 > **Why this file exists.** `CLAUDE.md` §20 and `ARCH_DECISION_LOG.md` both cite
@@ -24,21 +24,22 @@ across 33 modules"**. Re-counting the catalog directly:
 
 ```
 $ node -e "…count key: '…' literals in FEATURE_CATALOG…"
-entries 185 · unique 185 · modules 34 · financial 43 · explicit deps 70
+entries 188 · unique 188 · modules 34 · financial 44 · explicit deps 71
 ```
 
 | Figure | Published claim | Verified in code (2026-08-14) |
 |---|---|---|
-| Controllable capabilities | 132 | **185** |
+| Controllable capabilities | 132 | **188** |
 | Top-level modules | 33 | **34** ✅ |
 | Duplicate keys | — | **0** (uniqueness enforced by `validateCatalog`) |
 
 The module count is correct. The capability count is **understated by 35** — the
 catalog grew past the figure recorded in the docs. This is documentation drift in
 the *safe* direction (more coverage than claimed, not less), but it is corrected
-here rather than carried forward. **185** is the number to cite
+here rather than carried forward. **188** is the number to cite
 (169 before the Session 37 auction module added 10 capabilities; +10 auctions =
-179; +6 pharmacy & healthcare capabilities = 185).
+179; +6 pharmacy & healthcare capabilities = 185; +3 private security hire
+capabilities = 188).
 
 ---
 
@@ -46,11 +47,11 @@ here rather than carried forward. **185** is the number to cite
 
 | Property | Value |
 |---|---|
-| Catalog entries | **185** |
-| Unique keys | **185** (no duplicates) |
+| Catalog entries | **188** |
+| Unique keys | **188** (no duplicates) |
 | Top-level modules | **34** |
-| Financial-tier capabilities | **43** |
-| Entries with explicit cross-branch deps | **70** |
+| Financial-tier capabilities | **44** |
+| Entries with explicit cross-branch deps | **71** |
 | `INTEGRATION`-level overrides | **23** |
 | Typed `FEATURE_KEYS` handles | **47** |
 | Depth 1 / 2 / 3 keys | **34 / 97 / 54** |
@@ -61,7 +62,8 @@ here rather than carried forward. **185** is the number to cite
 |---|---|
 | `communication_hub` | 31 |
 | `payments` | 22 |
-| `commerce` | 25 |
+| `commerce` | 28 |
+| `auctions` | 10 |
 | `developer_platform` | 11 |
 | `products` | 9 |
 | `ai_platform` | 9 |
@@ -93,7 +95,17 @@ data-driven decision (`healthcare_region_policies`, default `NOT_CONFIGURED`), a
 the checkout gate reads it directly. Disabling any of these keys blocks *new* use
 (423 `FEATURE_DISABLED`); it never rewrites existing records.
 
-**Total: 185 across 34 modules.**
+### Private Security Hire capabilities (2026-10-26)
+
+Merged from a parallel vertical; `commerce` grew from 25 to 28 with them:
+
+| Key | Financial tier | Depends on | Gates |
+|---|---|---|---|
+| `commerce.private_security_hire` | ✅ | `commerce` | requests, quotes, assignments |
+| `commerce.private_security_hire.verification` | ❌ | parent | provider licensing and vetting |
+| `commerce.private_security_hire.booking` | ❌ | parent, `bookings` | booking/scheduling of guards |
+
+**Total: 188 across 34 modules.**
 
 ---
 

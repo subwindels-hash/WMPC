@@ -370,6 +370,8 @@ tags:
     description: Operations mounted at /api/v1/admin/features
   - name: Policy Management
     description: Operations mounted at /api/v1/policies
+  - name: Private Security
+    description: Operations mounted at /api/v1/private-security
   - name: Procurement
     description: Operations mounted at /api/v1/procurement
   - name: Product
@@ -31433,6 +31435,833 @@ paths:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/private-security/admin/analytics:
+    get:
+      operationId: privateSecurity_adminAnalytics
+      summary: Admin analytics
+      tags: [Private Security]
+      description: Handled by privateSecurity.controller.adminAnalytics
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/private-security/admin/assignments:
+    get:
+      operationId: privateSecurity_adminAssignments
+      summary: Admin assignments
+      tags: [Private Security]
+      description: Handled by privateSecurity.controller.adminAssignments
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/private-security/admin/documents/{documentId}/review:
+    parameters:
+      - name: documentId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: privateSecurity_adminReviewDocument
+      summary: Admin review document
+      tags: [Private Security]
+      description: Handled by privateSecurity.controller.adminReviewDocument
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/private-security/admin/expire-sweep:
+    post:
+      operationId: privateSecurity_adminExpireSweep
+      summary: Admin expire sweep
+      tags: [Private Security]
+      description: Handled by privateSecurity.controller.adminExpireSweep
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/private-security/admin/policies:
+    get:
+      operationId: privateSecurity_adminPolicies
+      summary: Admin policies
+      tags: [Private Security]
+      description: Handled by privateSecurity.controller.adminPolicies
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    put:
+      operationId: privateSecurity_adminUpsertPolicy
+      summary: Admin upsert policy
+      tags: [Private Security]
+      description: Handled by privateSecurity.controller.adminUpsertPolicy
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/private-security/admin/reports:
+    get:
+      operationId: privateSecurity_adminReports
+      summary: Admin reports
+      tags: [Private Security]
+      description: Handled by privateSecurity.controller.adminReports
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/private-security/admin/reports/{reportId}/resolve:
+    parameters:
+      - name: reportId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: privateSecurity_adminResolveReport
+      summary: Admin resolve report
+      tags: [Private Security]
+      description: Handled by privateSecurity.controller.adminResolveReport
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/private-security/admin/requests:
+    get:
+      operationId: privateSecurity_adminRequests
+      summary: Admin requests
+      tags: [Private Security]
+      description: Handled by privateSecurity.controller.adminRequests
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/private-security/admin/verifications:
+    get:
+      operationId: privateSecurity_adminVerifications
+      summary: Admin verifications
+      tags: [Private Security]
+      description: Handled by privateSecurity.controller.adminVerifications
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/private-security/admin/verifications/{vendorId}:
+    parameters:
+      - name: vendorId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: privateSecurity_adminVerification
+      summary: Admin verification
+      tags: [Private Security]
+      description: Handled by privateSecurity.controller.adminVerification
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/private-security/admin/verifications/{vendorId}/review:
+    parameters:
+      - name: vendorId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: privateSecurity_adminReviewVerification
+      summary: Admin review verification
+      tags: [Private Security]
+      description: Handled by privateSecurity.controller.adminReviewVerification
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/private-security/assignments/mine:
+    get:
+      operationId: privateSecurity_myAssignments
+      summary: My assignments
+      tags: [Private Security]
+      description: Handled by privateSecurity.controller.myAssignments
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/private-security/assignments/{assignmentId}/cancel:
+    parameters:
+      - name: assignmentId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: privateSecurity_cancelAssignment
+      summary: Cancel assignment
+      tags: [Private Security]
+      description: Handled by privateSecurity.controller.cancelAssignment
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/private-security/assignments/{assignmentId}/claim-completion:
+    parameters:
+      - name: assignmentId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: privateSecurity_claimCompletion
+      summary: Claim completion
+      tags: [Private Security]
+      description: Handled by privateSecurity.controller.claimCompletion
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/private-security/assignments/{assignmentId}/confirm-completion:
+    parameters:
+      - name: assignmentId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: privateSecurity_confirmCompletion
+      summary: Confirm completion
+      tags: [Private Security]
+      description: Handled by privateSecurity.controller.confirmCompletion
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/private-security/assignments/{assignmentId}/dispute:
+    parameters:
+      - name: assignmentId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: privateSecurity_disputeAssignment
+      summary: Dispute assignment
+      tags: [Private Security]
+      description: Handled by privateSecurity.controller.disputeAssignment
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/private-security/assignments/{assignmentId}/reject-claim:
+    parameters:
+      - name: assignmentId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: privateSecurity_rejectClaim
+      summary: Reject claim
+      tags: [Private Security]
+      description: Handled by privateSecurity.controller.rejectClaim
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/private-security/assignments/{assignmentId}/start:
+    parameters:
+      - name: assignmentId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: privateSecurity_startAssignment
+      summary: Start assignment
+      tags: [Private Security]
+      description: Handled by privateSecurity.controller.startAssignment
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/private-security/catalog:
+    get:
+      operationId: privateSecurity_catalog
+      summary: Catalog
+      tags: [Private Security]
+      description: Handled by privateSecurity.controller.catalog
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/private-security/listings:
+    get:
+      operationId: privateSecurity_listings
+      summary: Listings
+      tags: [Private Security]
+      description: Handled by privateSecurity.controller.listings
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/private-security/listings/{productId}/detail:
+    parameters:
+      - name: productId
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      operationId: privateSecurity_upsertListingDetail
+      summary: Upsert listing detail
+      tags: [Private Security]
+      description: Handled by privateSecurity.controller.upsertListingDetail
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/private-security/providers:
+    get:
+      operationId: privateSecurity_providers
+      summary: Providers
+      tags: [Private Security]
+      description: Handled by privateSecurity.controller.providers
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/private-security/providers/{vendorId}:
+    parameters:
+      - name: vendorId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: privateSecurity_provider
+      summary: Provider
+      tags: [Private Security]
+      description: Handled by privateSecurity.controller.provider
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/private-security/quotes/{quoteId}/accept:
+    parameters:
+      - name: quoteId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: privateSecurity_acceptQuote
+      summary: Accept quote
+      tags: [Private Security]
+      description: Handled by privateSecurity.controller.acceptQuote
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/private-security/quotes/{quoteId}/reject:
+    parameters:
+      - name: quoteId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: privateSecurity_rejectQuote
+      summary: Reject quote
+      tags: [Private Security]
+      description: Handled by privateSecurity.controller.rejectQuote
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/private-security/quotes/{quoteId}/withdraw:
+    parameters:
+      - name: quoteId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: privateSecurity_withdrawQuote
+      summary: Withdraw quote
+      tags: [Private Security]
+      description: Handled by privateSecurity.controller.withdrawQuote
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/private-security/reports:
+    post:
+      operationId: privateSecurity_reportProvider
+      summary: Report provider
+      tags: [Private Security]
+      description: Handled by privateSecurity.controller.reportProvider
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/private-security/requests:
+    post:
+      operationId: privateSecurity_createRequest
+      summary: Create request
+      tags: [Private Security]
+      description: Handled by privateSecurity.controller.createRequest
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/private-security/requests/mine:
+    get:
+      operationId: privateSecurity_myRequests
+      summary: My requests
+      tags: [Private Security]
+      description: Handled by privateSecurity.controller.myRequests
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/private-security/requests/{requestId}:
+    parameters:
+      - name: requestId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: privateSecurity_getRequest
+      summary: Get request
+      tags: [Private Security]
+      description: Handled by privateSecurity.controller.getRequest
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/private-security/requests/{requestId}/cancel:
+    parameters:
+      - name: requestId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: privateSecurity_cancelRequest
+      summary: Cancel request
+      tags: [Private Security]
+      description: Handled by privateSecurity.controller.cancelRequest
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/private-security/requests/{requestId}/quotes:
+    parameters:
+      - name: requestId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: privateSecurity_submitQuote
+      summary: Submit quote
+      tags: [Private Security]
+      description: Handled by privateSecurity.controller.submitQuote
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/private-security/vendor/open-requests:
+    get:
+      operationId: privateSecurity_openRequests
+      summary: Open requests
+      tags: [Private Security]
+      description: Handled by privateSecurity.controller.openRequests
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/private-security/vendor/quotes:
+    get:
+      operationId: privateSecurity_myQuotes
+      summary: My quotes
+      tags: [Private Security]
+      description: Handled by privateSecurity.controller.myQuotes
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/private-security/verification/apply:
+    post:
+      operationId: privateSecurity_apply
+      summary: Apply
+      tags: [Private Security]
+      description: Handled by privateSecurity.controller.apply
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/private-security/verification/documents:
+    post:
+      operationId: privateSecurity_addDocument
+      summary: Add document
+      tags: [Private Security]
+      description: Handled by privateSecurity.controller.addDocument
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/private-security/verification/documents/{documentId}:
+    parameters:
+      - name: documentId
+        in: path
+        required: true
+        schema: { type: string }
+    delete:
+      operationId: privateSecurity_removeDocument
+      summary: Remove document
+      tags: [Private Security]
+      description: Handled by privateSecurity.controller.removeDocument
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/private-security/verification/me:
+    get:
+      operationId: privateSecurity_myVerification
+      summary: My verification
+      tags: [Private Security]
+      description: Handled by privateSecurity.controller.myVerification
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/procurement/approvals:
     post:

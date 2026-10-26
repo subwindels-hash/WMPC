@@ -9434,6 +9434,240 @@ public final class WmpcOperations
         return client.request("POST", "/api/v1/policies/versions", Map.of(), Map.of(), body);
     }
 
+    /** GET /api/v1/private-security/admin/analytics · operationId: privateSecurity_adminAnalytics · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object privateSecurity_adminAnalytics()
+    {
+        return client.request("GET", "/api/v1/private-security/admin/analytics", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/private-security/admin/assignments · operationId: privateSecurity_adminAssignments · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object privateSecurity_adminAssignments()
+    {
+        return client.request("GET", "/api/v1/private-security/admin/assignments", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/private-security/admin/documents/{documentId}/review · operationId: privateSecurity_adminReviewDocument · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object privateSecurity_adminReviewDocument(String documentId, String body)
+    {
+        return client.request("POST", "/api/v1/private-security/admin/documents/{documentId}/review", WmpcClient.of("documentId", documentId), Map.of(), body);
+    }
+
+    /** POST /api/v1/private-security/admin/expire-sweep · operationId: privateSecurity_adminExpireSweep · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object privateSecurity_adminExpireSweep(String body)
+    {
+        return client.request("POST", "/api/v1/private-security/admin/expire-sweep", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/private-security/admin/policies · operationId: privateSecurity_adminPolicies · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object privateSecurity_adminPolicies()
+    {
+        return client.request("GET", "/api/v1/private-security/admin/policies", Map.of(), Map.of(), null);
+    }
+
+    /** PUT /api/v1/private-security/admin/policies · operationId: privateSecurity_adminUpsertPolicy · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object privateSecurity_adminUpsertPolicy(String body)
+    {
+        return client.request("PUT", "/api/v1/private-security/admin/policies", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/private-security/admin/reports · operationId: privateSecurity_adminReports · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object privateSecurity_adminReports()
+    {
+        return client.request("GET", "/api/v1/private-security/admin/reports", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/private-security/admin/reports/{reportId}/resolve · operationId: privateSecurity_adminResolveReport · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object privateSecurity_adminResolveReport(String reportId, String body)
+    {
+        return client.request("POST", "/api/v1/private-security/admin/reports/{reportId}/resolve", WmpcClient.of("reportId", reportId), Map.of(), body);
+    }
+
+    /** GET /api/v1/private-security/admin/requests · operationId: privateSecurity_adminRequests · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object privateSecurity_adminRequests()
+    {
+        return client.request("GET", "/api/v1/private-security/admin/requests", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/private-security/admin/verifications · operationId: privateSecurity_adminVerifications · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object privateSecurity_adminVerifications()
+    {
+        return client.request("GET", "/api/v1/private-security/admin/verifications", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/private-security/admin/verifications/{vendorId} · operationId: privateSecurity_adminVerification · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object privateSecurity_adminVerification(String vendorId)
+    {
+        return client.request("GET", "/api/v1/private-security/admin/verifications/{vendorId}", WmpcClient.of("vendorId", vendorId), Map.of(), null);
+    }
+
+    /** POST /api/v1/private-security/admin/verifications/{vendorId}/review · operationId: privateSecurity_adminReviewVerification · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object privateSecurity_adminReviewVerification(String vendorId, String body)
+    {
+        return client.request("POST", "/api/v1/private-security/admin/verifications/{vendorId}/review", WmpcClient.of("vendorId", vendorId), Map.of(), body);
+    }
+
+    /** POST /api/v1/private-security/assignments/{assignmentId}/cancel · operationId: privateSecurity_cancelAssignment · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object privateSecurity_cancelAssignment(String assignmentId, String body)
+    {
+        return client.request("POST", "/api/v1/private-security/assignments/{assignmentId}/cancel", WmpcClient.of("assignmentId", assignmentId), Map.of(), body);
+    }
+
+    /** POST /api/v1/private-security/assignments/{assignmentId}/claim-completion · operationId: privateSecurity_claimCompletion · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object privateSecurity_claimCompletion(String assignmentId, String body)
+    {
+        return client.request("POST", "/api/v1/private-security/assignments/{assignmentId}/claim-completion", WmpcClient.of("assignmentId", assignmentId), Map.of(), body);
+    }
+
+    /** POST /api/v1/private-security/assignments/{assignmentId}/confirm-completion · operationId: privateSecurity_confirmCompletion · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object privateSecurity_confirmCompletion(String assignmentId, String body)
+    {
+        return client.request("POST", "/api/v1/private-security/assignments/{assignmentId}/confirm-completion", WmpcClient.of("assignmentId", assignmentId), Map.of(), body);
+    }
+
+    /** POST /api/v1/private-security/assignments/{assignmentId}/dispute · operationId: privateSecurity_disputeAssignment · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object privateSecurity_disputeAssignment(String assignmentId, String body)
+    {
+        return client.request("POST", "/api/v1/private-security/assignments/{assignmentId}/dispute", WmpcClient.of("assignmentId", assignmentId), Map.of(), body);
+    }
+
+    /** POST /api/v1/private-security/assignments/{assignmentId}/reject-claim · operationId: privateSecurity_rejectClaim · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object privateSecurity_rejectClaim(String assignmentId, String body)
+    {
+        return client.request("POST", "/api/v1/private-security/assignments/{assignmentId}/reject-claim", WmpcClient.of("assignmentId", assignmentId), Map.of(), body);
+    }
+
+    /** POST /api/v1/private-security/assignments/{assignmentId}/start · operationId: privateSecurity_startAssignment · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object privateSecurity_startAssignment(String assignmentId, String body)
+    {
+        return client.request("POST", "/api/v1/private-security/assignments/{assignmentId}/start", WmpcClient.of("assignmentId", assignmentId), Map.of(), body);
+    }
+
+    /** GET /api/v1/private-security/assignments/mine · operationId: privateSecurity_myAssignments · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object privateSecurity_myAssignments()
+    {
+        return client.request("GET", "/api/v1/private-security/assignments/mine", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/private-security/catalog · operationId: privateSecurity_catalog · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object privateSecurity_catalog()
+    {
+        return client.request("GET", "/api/v1/private-security/catalog", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/private-security/listings · operationId: privateSecurity_listings · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object privateSecurity_listings()
+    {
+        return client.request("GET", "/api/v1/private-security/listings", Map.of(), Map.of(), null);
+    }
+
+    /** PUT /api/v1/private-security/listings/{productId}/detail · operationId: privateSecurity_upsertListingDetail · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object privateSecurity_upsertListingDetail(String productId, String body)
+    {
+        return client.request("PUT", "/api/v1/private-security/listings/{productId}/detail", WmpcClient.of("productId", productId), Map.of(), body);
+    }
+
+    /** GET /api/v1/private-security/providers · operationId: privateSecurity_providers · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object privateSecurity_providers()
+    {
+        return client.request("GET", "/api/v1/private-security/providers", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/private-security/providers/{vendorId} · operationId: privateSecurity_provider · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object privateSecurity_provider(String vendorId)
+    {
+        return client.request("GET", "/api/v1/private-security/providers/{vendorId}", WmpcClient.of("vendorId", vendorId), Map.of(), null);
+    }
+
+    /** POST /api/v1/private-security/quotes/{quoteId}/accept · operationId: privateSecurity_acceptQuote · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object privateSecurity_acceptQuote(String quoteId, String body)
+    {
+        return client.request("POST", "/api/v1/private-security/quotes/{quoteId}/accept", WmpcClient.of("quoteId", quoteId), Map.of(), body);
+    }
+
+    /** POST /api/v1/private-security/quotes/{quoteId}/reject · operationId: privateSecurity_rejectQuote · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object privateSecurity_rejectQuote(String quoteId, String body)
+    {
+        return client.request("POST", "/api/v1/private-security/quotes/{quoteId}/reject", WmpcClient.of("quoteId", quoteId), Map.of(), body);
+    }
+
+    /** POST /api/v1/private-security/quotes/{quoteId}/withdraw · operationId: privateSecurity_withdrawQuote · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object privateSecurity_withdrawQuote(String quoteId, String body)
+    {
+        return client.request("POST", "/api/v1/private-security/quotes/{quoteId}/withdraw", WmpcClient.of("quoteId", quoteId), Map.of(), body);
+    }
+
+    /** POST /api/v1/private-security/reports · operationId: privateSecurity_reportProvider · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object privateSecurity_reportProvider(String body)
+    {
+        return client.request("POST", "/api/v1/private-security/reports", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/private-security/requests · operationId: privateSecurity_createRequest · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object privateSecurity_createRequest(String body)
+    {
+        return client.request("POST", "/api/v1/private-security/requests", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/private-security/requests/{requestId} · operationId: privateSecurity_getRequest · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object privateSecurity_getRequest(String requestId)
+    {
+        return client.request("GET", "/api/v1/private-security/requests/{requestId}", WmpcClient.of("requestId", requestId), Map.of(), null);
+    }
+
+    /** POST /api/v1/private-security/requests/{requestId}/cancel · operationId: privateSecurity_cancelRequest · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object privateSecurity_cancelRequest(String requestId, String body)
+    {
+        return client.request("POST", "/api/v1/private-security/requests/{requestId}/cancel", WmpcClient.of("requestId", requestId), Map.of(), body);
+    }
+
+    /** POST /api/v1/private-security/requests/{requestId}/quotes · operationId: privateSecurity_submitQuote · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object privateSecurity_submitQuote(String requestId, String body)
+    {
+        return client.request("POST", "/api/v1/private-security/requests/{requestId}/quotes", WmpcClient.of("requestId", requestId), Map.of(), body);
+    }
+
+    /** GET /api/v1/private-security/requests/mine · operationId: privateSecurity_myRequests · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object privateSecurity_myRequests()
+    {
+        return client.request("GET", "/api/v1/private-security/requests/mine", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/private-security/vendor/open-requests · operationId: privateSecurity_openRequests · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object privateSecurity_openRequests()
+    {
+        return client.request("GET", "/api/v1/private-security/vendor/open-requests", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/private-security/vendor/quotes · operationId: privateSecurity_myQuotes · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object privateSecurity_myQuotes()
+    {
+        return client.request("GET", "/api/v1/private-security/vendor/quotes", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/private-security/verification/apply · operationId: privateSecurity_apply · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object privateSecurity_apply(String body)
+    {
+        return client.request("POST", "/api/v1/private-security/verification/apply", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/private-security/verification/documents · operationId: privateSecurity_addDocument · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object privateSecurity_addDocument(String body)
+    {
+        return client.request("POST", "/api/v1/private-security/verification/documents", Map.of(), Map.of(), body);
+    }
+
+    /** DELETE /api/v1/private-security/verification/documents/{documentId} · operationId: privateSecurity_removeDocument · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object privateSecurity_removeDocument(String documentId)
+    {
+        return client.request("DELETE", "/api/v1/private-security/verification/documents/{documentId}", WmpcClient.of("documentId", documentId), Map.of(), null);
+    }
+
+    /** GET /api/v1/private-security/verification/me · operationId: privateSecurity_myVerification · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object privateSecurity_myVerification()
+    {
+        return client.request("GET", "/api/v1/private-security/verification/me", Map.of(), Map.of(), null);
+    }
+
     /** POST /api/v1/procurement/approvals · operationId: procurement_approvePurchase · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object procurement_approvePurchase(String body)
     {
