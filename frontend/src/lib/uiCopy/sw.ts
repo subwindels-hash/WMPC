@@ -724,4 +724,14 @@ WMPC Global B2B Marketplace	Soko la Kimataifa la Jumla la WMPC
 Recurring boxes & plans	Vifurushi vya usajili
 Member groups & hubs	Vikundi vya wanachama
 Membership pricing & benefits	Bei na faida za uanachama
+Pharmacy & healthcare\tDuka la dawa na afya
+Verified healthcare providers\tWatoa huduma za afya waliothibitishwa
+Healthcare services\tHuduma za afya
+My prescriptions\tMaagizo yangu ya dawa
+Healthcare provider verification\tUthibitishaji wa watoa huduma za afya
+Report a healthcare concern\tRipoti tatizo la afya
+Medicines & verified providers\tDawa na watoa huduma waliothibitishwa
+Licensed pharmacies & clinics\tDuka la dawa na kliniki zilizoidhinishwa
+Consultations & screenings\tUshauri na uchunguzi
+Submit & track prescriptions\tWasilisha na ufuatilie maagizo ya dawa
 `;

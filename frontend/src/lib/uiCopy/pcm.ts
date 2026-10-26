@@ -725,4 +725,14 @@ WMPC Global B2B Marketplace	WMPC Global Wholesale Market
 Recurring boxes & plans	Steady subscription boxes
 Member groups & hubs	Member group & community
 Membership pricing & benefits	Membership price & benefits
+Pharmacy & healthcare\tPharmacy & helt
+Verified healthcare providers\tVerified helt providers
+Healthcare services\tHelt services
+My prescriptions\tMy prescrishon dem
+Healthcare provider verification\tHelt provider verificashon
+Report a healthcare concern\tReport helt concern
+Medicines & verified providers\tMedicine dem & verified providers
+Licensed pharmacies & clinics\tLicensed pharmacy & clinic dem
+Consultations & screenings\tConsultashon & screening
+Submit & track prescriptions\tSubmit & track prescrishon dem
 `;

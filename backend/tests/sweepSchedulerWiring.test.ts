@@ -83,9 +83,11 @@ describe('sweep schedulers are wired to the entry point, not to module import', 
     // the SMM panel status sweep (2026-08-19) made 12, SMM phase 2 added the
     // subscription + average-completion-time sweeps (14), the Nigerian
     // provider-health rollup makes 15, Session 38 gift-card trade/payout
-    // reconciliation makes 16, and the Public Gift Card API hardening
-    // (2026-10-24) developer webhook retry sweep makes 17.
-    expect(count).toBe(17);
+    // reconciliation makes 16, the Public Gift Card API hardening
+    // (2026-10-24) developer webhook retry sweep makes 17, and the pharmacy &
+    // healthcare compliance sweep (2026-10-25: licence expiry, batch expiry,
+    // prescription retention) makes 18.
+    expect(count).toBe(18);
   });
 
   it('keeps the previously orphaned sweeps inside the function body', () => {

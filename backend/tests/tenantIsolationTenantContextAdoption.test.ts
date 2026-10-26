@@ -557,8 +557,15 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // fifty-one more wrappers (1085 -> 1136); both numbers are computed from
     // the tree, so they are re-pinned to the merged reality rather than to
     // either parent branch's snapshot.
-    expect(spans).toBe(1136);
-    expect(files).toBe(239);
+    // Re-pinned 2026-10-25 (pharmacy & healthcare vertical): 1136 -> 1182
+    // spans, 239 -> 247 files. The sixteen healthcare tables are read and
+    // written only through scoped wrappers: every public read uses
+    // healthcarePlatformContext(...) and every owner-scoped read/write uses
+    // getServiceContext(...), so a customer can only ever see their own
+    // prescription and a provider only its own queue. No healthcare service
+    // opens an unscoped client.
+    expect(spans).toBe(1182);
+    expect(files).toBe(247);
   });
 
   it('no writer function escapes adoption (documented exclusions only)', () => {

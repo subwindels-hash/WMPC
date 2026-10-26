@@ -282,6 +282,30 @@ const PAGES: Record<InfoPageKey, PageContent> = {
     ],
     webPath: "/customer-care",
   },
+  pharmacy: {
+    title: "Pharmacy & healthcare",
+    intro:
+      "WMPC hosts licensed pharmacies, clinics and verified medical providers — with prescription checks that cannot be skipped. Availability is decided country by country, and a country is shown as unavailable until its licensing and prescription rules have been reviewed.",
+    sections: [
+      {
+        heading: "Prescriptions are never bypassed",
+        body: "Prescription-only medicines require a valid prescription and a licensed pharmacist's review before dispatch. Checkout refuses payment without one — on the website and on every API request, not just in the app. Prescription documents are encrypted and readable only by you and the pharmacy you choose.",
+      },
+      {
+        heading: "Verification, not a badge",
+        body: "A pharmacy, clinic or doctor appears only after WMPC has reviewed the licences and permits that provider type requires. Verification lapses automatically when a licence expires, and the listing stops selling.",
+      },
+      {
+        heading: "Not available everywhere",
+        body: "Pharmacy sales are enabled per country after a legal review of licensing, prescription handling, medicine registration and data-protection rules. Where that has not happened, WMPC says so plainly instead of showing a storefront.",
+      },
+      {
+        heading: "Report a concern",
+        body: "Suspected counterfeits, unsafe products and licence concerns can be reported without an account. Reports are triaged, and a listing or provider can be suspended while the investigation runs.",
+      },
+    ],
+    webPath: "/pharmacy",
+  },
   "trust-reputation": {
     title: "Trust & reputation",
     intro:

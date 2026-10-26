@@ -7010,6 +7010,417 @@ type HaStatus {
   uptime_pct: Decimal!
   last_check_at: DateTime!
 }
+"""Prisma model `HealthcareAccessLog` — see prisma/schema.prisma for constraints.
+Maps to table `healthcare_access_logs`.
+"""
+type HealthcareAccessLog {
+  id: Int!
+  tenant_id: Int
+  event_uid: String!
+  occurred_at: DateTime!
+  actor_user_id: Int
+  actor_type: String!
+  actor_role: String
+  patient_user_id: Int
+  resource_type: String!
+  resource_id: Int!
+  action: String!
+  purpose: String!
+  lawful_basis: String!
+  ip_address: String
+  user_agent: String
+  request_id: String
+  prev_hash: String
+  entry_hash: String!
+  metadata: JSON
+}
+"""Prisma model `HealthcareConsent` — see prisma/schema.prisma for constraints.
+Maps to table `healthcare_consents`.
+"""
+type HealthcareConsent {
+  id: Int!
+  tenant_id: Int
+  consent_uid: String!
+  user_id: Int!
+  purpose: String!
+  granted: Boolean!
+  policy_version: String!
+  granted_at: DateTime
+  withdrawn_at: DateTime
+  evidence_hash: String!
+  ip_address: String
+  created_at: DateTime!
+  updated_at: DateTime!
+}
+"""Prisma model `HealthcareDispenseRecord` — see prisma/schema.prisma for constraints.
+Maps to table `healthcare_dispense_records`.
+"""
+type HealthcareDispenseRecord {
+  id: Int!
+  tenant_id: Int
+  pharmacy_order_id: Int!
+  medicine_id: Int!
+  batch_id: Int
+  batch_number: String!
+  expiry_date: DateTime!
+  quantity: Int!
+  dispensed_by_user_id: Int
+  dispensed_at: DateTime!
+  notes: String
+  created_at: DateTime!
+}
+"""Prisma model `HealthcareIncident` — see prisma/schema.prisma for constraints.
+Maps to table `healthcare_incidents`.
+"""
+type HealthcareIncident {
+  id: Int!
+  tenant_id: Int
+  incident_uid: String!
+  reporter_user_id: Int
+  reporter_role: String!
+  provider_id: Int
+  product_id: Int
+  order_id: Int
+  prescription_id: Int
+  type: String!
+  severity: String!
+  summary: String!
+  description_encrypted: String
+  status: String!
+  assigned_to: Int
+  action_taken: String
+  resolved_by: Int
+  resolved_at: DateTime
+  created_at: DateTime!
+  updated_at: DateTime!
+}
+"""Prisma model `HealthcareMedicine` — see prisma/schema.prisma for constraints.
+Maps to table `healthcare_medicines`.
+"""
+type HealthcareMedicine {
+  id: Int!
+  tenant_id: Int
+  product_id: Int!
+  provider_id: Int!
+  medicine_type: String!
+  generic_name: String
+  brand_name: String
+  manufacturer: String
+  strength: String
+  dosage_form: String
+  package_size: String
+  ingredients: JSON
+  active_ingredients: [String!]!
+  approved_indications: String
+  warnings: String
+  storage_conditions: String
+  product_registration_number: String
+  registration_country: String
+  registration_expires_at: DateTime
+  is_controlled: Boolean!
+  controlled_schedule: String
+  prescription_required: Boolean!
+  pharmacist_review_required: Boolean!
+  import_restricted: Boolean!
+  cold_chain_required: Boolean!
+  max_quantity_per_order: Int
+  leaflet_url: String
+  approved_information: JSON
+  regulatory_status: String!
+  listing_status: String!
+  approved_by: Int
+  approved_at: DateTime
+  rejection_reason: String
+  created_at: DateTime!
+  updated_at: DateTime!
+}
+"""Prisma model `HealthcareMedicineBatch` — see prisma/schema.prisma for constraints.
+Maps to table `healthcare_medicine_batches`.
+"""
+type HealthcareMedicineBatch {
+  id: Int!
+  tenant_id: Int
+  medicine_id: Int!
+  product_id: Int!
+  batch_number: String!
+  expiry_date: DateTime!
+  quantity_received: Int!
+  quantity_available: Int!
+  supplier: String
+  storage_location: String
+  status: String!
+  received_at: DateTime!
+  recalled_at: DateTime
+  recall_reason: String
+  created_at: DateTime!
+  updated_at: DateTime!
+}
+"""Prisma model `HealthcarePharmacyOrder` — see prisma/schema.prisma for constraints.
+Maps to table `healthcare_pharmacy_orders`.
+"""
+type HealthcarePharmacyOrder {
+  id: Int!
+  tenant_id: Int
+  order_uid: String!
+  order_id: Int!
+  provider_id: Int!
+  prescription_id: Int
+  prescription_verified_at: DateTime
+  pharmacist_review_status: String!
+  reviewed_by_user_id: Int
+  reviewed_at: DateTime
+  review_note: String
+  dispense_status: String!
+  dispensed_by_user_id: Int
+  dispensed_at: DateTime
+  delivery_method: String!
+  cancellation_reason: String
+  refund_status: String!
+  support_case_ref: String
+  created_at: DateTime!
+  updated_at: DateTime!
+}
+"""Prisma model `HealthcarePrescription` — see prisma/schema.prisma for constraints.
+Maps to table `healthcare_prescriptions`.
+"""
+type HealthcarePrescription {
+  id: Int!
+  tenant_id: Int
+  prescription_ref: String!
+  patient_user_id: Int!
+  status: String!
+  channel: String!
+  assigned_provider_id: Int
+  encrypted_payload: String!
+  encryption_version: Int!
+  payload_sha256: String!
+  item_count: Int!
+  document_ref: String
+  document_sha256: String
+  document_mime: String
+  consent_id: Int
+  valid_until: DateTime
+  submitted_at: DateTime
+  reviewed_at: DateTime
+  rejection_reason: String
+  dispensed_at: DateTime
+  deleted_at: DateTime
+  created_at: DateTime!
+  updated_at: DateTime!
+}
+"""Prisma model `HealthcarePrescriptionItem` — see prisma/schema.prisma for constraints.
+Maps to table `healthcare_prescription_items`.
+"""
+type HealthcarePrescriptionItem {
+  id: Int!
+  tenant_id: Int
+  prescription_id: Int!
+  medicine_id: Int
+  prescribed_name: String!
+  prescribed_strength: String
+  dosage_form: String
+  quantity: Int!
+  approved_quantity: Int
+  directions_encrypted: String
+  status: String!
+  substitution_allowed: Boolean!
+  pharmacist_note: String
+  order_item_id: Int
+  created_at: DateTime!
+  updated_at: DateTime!
+}
+"""Prisma model `HealthcarePrescriptionReview` — see prisma/schema.prisma for constraints.
+Maps to table `healthcare_prescription_reviews`.
+"""
+type HealthcarePrescriptionReview {
+  id: Int!
+  tenant_id: Int
+  review_uid: String!
+  prescription_id: Int!
+  provider_id: Int!
+  reviewer_user_id: Int!
+  reviewer_licence: String
+  decision: String!
+  checklist: JSON
+  notes_encrypted: String
+  signature_hash: String!
+  reviewed_at: DateTime!
+  created_at: DateTime!
+}
+"""Prisma model `HealthcareProviderCredential` — see prisma/schema.prisma for constraints.
+Maps to table `healthcare_provider_credentials`.
+"""
+type HealthcareProviderCredential {
+  id: Int!
+  tenant_id: Int
+  credential_uid: String!
+  provider_id: Int!
+  credential_type: String!
+  issuer: String
+  credential_number: String
+  holder_name: String
+  issued_at: DateTime
+  expires_at: DateTime
+  document_ref: String
+  document_sha256: String
+  document_mime: String
+  status: String!
+  verification_method: String!
+  verification_reference: String
+  mandatory: Boolean!
+  verified_by: Int
+  verified_at: DateTime
+  rejection_reason: String
+  created_at: DateTime!
+  updated_at: DateTime!
+}
+"""Prisma model `HealthcareProviderProfile` — see prisma/schema.prisma for constraints.
+Maps to table `healthcare_provider_profiles`.
+"""
+type HealthcareProviderProfile {
+  id: Int!
+  tenant_id: Int
+  provider_uid: String!
+  vendor_user_id: Int!
+  provider_types: [String!]!
+  primary_type: String!
+  legal_name: String!
+  trading_name: String
+  registration_number: String
+  regulator_name: String
+  registration_country: String!
+  operating_countries: [String!]!
+  delivery_countries: [String!]!
+  premises_address: JSON
+  contact_phone: String
+  contact_email: String
+  public_slug: String!
+  public_summary: String
+  logo_url: String
+  status: String!
+  verification_level: String!
+  is_published: Boolean!
+  offers_delivery: Boolean!
+  offers_pickup: Boolean!
+  accepts_prescriptions: Boolean!
+  verified_at: DateTime
+  verification_expires_at: DateTime
+  next_review_at: DateTime
+  suspended_reason: String
+  suspended_scope: [String!]!
+  application_data: JSON
+  reviewer_id: Int
+  created_at: DateTime!
+  updated_at: DateTime!
+}
+"""Prisma model `HealthcareProviderStaff` — see prisma/schema.prisma for constraints.
+Maps to table `healthcare_provider_staff`.
+"""
+type HealthcareProviderStaff {
+  id: Int!
+  tenant_id: Int
+  provider_id: Int!
+  user_id: Int!
+  staff_role: String!
+  full_name: String!
+  licence_number: String
+  licence_expires_at: DateTime
+  can_review_prescriptions: Boolean!
+  can_dispense: Boolean!
+  is_active: Boolean!
+  credential_id: Int
+  added_by: Int
+  created_at: DateTime!
+  updated_at: DateTime!
+}
+"""Prisma model `HealthcareRegionPolicy` — see prisma/schema.prisma for constraints.
+Maps to table `healthcare_region_policies`.
+"""
+type HealthcareRegionPolicy {
+  id: Int!
+  tenant_id: Int
+  country_code: String!
+  status: String!
+  pharmacy_enabled: Boolean!
+  otc_enabled: Boolean!
+  prescription_enabled: Boolean!
+  controlled_medicines_enabled: Boolean!
+  telehealth_enabled: Boolean!
+  provider_types_allowed: [String!]!
+  medicine_categories_allowed: [String!]!
+  regulator_name: String
+  regulator_reference: String
+  pharmacy_licensing_rule: String
+  prescription_rule: String
+  medicine_registration_rule: String
+  import_rule: String
+  delivery_rule: String
+  professional_practice_rule: String
+  data_protection_rule: String
+  law_reference: String
+  legal_basis_notes: String
+  prescription_retention_days: Int!
+  access_log_retention_days: Int!
+  require_pharmacist_review: Boolean!
+  require_identity_verification: Boolean!
+  reviewed_by: Int
+  reviewed_at: DateTime
+  activated_by: Int
+  activated_at: DateTime
+  suspension_reason: String
+  created_at: DateTime!
+  updated_at: DateTime!
+}
+"""Prisma model `HealthcareReviewDecision` — see prisma/schema.prisma for constraints.
+Maps to table `healthcare_review_decisions`.
+"""
+type HealthcareReviewDecision {
+  id: Int!
+  tenant_id: Int
+  decision_uid: String!
+  resource_type: String!
+  resource_id: Int!
+  provider_id: Int
+  action: String!
+  previous_status: String
+  new_status: String
+  reason: String
+  evidence: JSON
+  actor_user_id: Int
+  actor_role: String
+  ip_address: String
+  request_id: String
+  prev_hash: String
+  entry_hash: String!
+  created_at: DateTime!
+}
+"""Prisma model `HealthcareServiceOffering` — see prisma/schema.prisma for constraints.
+Maps to table `healthcare_service_offerings`.
+"""
+type HealthcareServiceOffering {
+  id: Int!
+  tenant_id: Int
+  service_uid: String!
+  provider_id: Int!
+  product_id: Int
+  service_type: String!
+  title: String!
+  description: String
+  delivery_mode: String!
+  country_code: String!
+  state: String
+  city: String
+  price: Decimal
+  currency: String!
+  duration_minutes: Int
+  professional_user_id: Int
+  professional_credential_id: Int
+  status: String!
+  approved_by: Int
+  approved_at: DateTime
+  created_at: DateTime!
+  updated_at: DateTime!
+}
 """Prisma model `HealthCheck` — see prisma/schema.prisma for constraints.
 Maps to table `health_checks`.
 """
@@ -14748,6 +15159,76 @@ type Query {
   payment_myTransactions: JSON
   """GET /api/v1/payments/verify · operationId `payment_verifyPayment` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   payment_verifyPayment: JSON
+  """GET /api/v1/pharmacy · operationId `pharmacy_getHealthcareOverview` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_getHealthcareOverview: JSON
+  """GET /api/v1/pharmacy/admin/audit/access · operationId `pharmacy_adminAccessLogs` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_adminAccessLogs: JSON
+  """GET /api/v1/pharmacy/admin/audit/decisions · operationId `pharmacy_adminReviewDecisions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_adminReviewDecisions: JSON
+  """GET /api/v1/pharmacy/admin/audit/verify · operationId `pharmacy_adminVerifyAuditChain` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_adminVerifyAuditChain: JSON
+  """GET /api/v1/pharmacy/admin/expiring-credentials · operationId `pharmacy_adminExpiringCredentials` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_adminExpiringCredentials: JSON
+  """GET /api/v1/pharmacy/admin/incidents · operationId `pharmacy_adminListIncidents` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_adminListIncidents: JSON
+  """GET /api/v1/pharmacy/admin/incidents/{ref} · operationId `pharmacy_adminGetIncident` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_adminGetIncident(ref: String!): JSON
+  """GET /api/v1/pharmacy/admin/incidents/stats · operationId `pharmacy_adminIncidentStats` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_adminIncidentStats: JSON
+  """GET /api/v1/pharmacy/admin/medicines · operationId `pharmacy_adminListMedicines` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_adminListMedicines: JSON
+  """GET /api/v1/pharmacy/admin/providers · operationId `pharmacy_adminListProviders` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_adminListProviders: JSON
+  """GET /api/v1/pharmacy/admin/regions · operationId `pharmacy_adminListRegions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_adminListRegions: JSON
+  """GET /api/v1/pharmacy/admin/services · operationId `pharmacy_adminListServices` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_adminListServices: JSON
+  """GET /api/v1/pharmacy/admin/stats · operationId `pharmacy_adminHealthcareStats` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_adminHealthcareStats: JSON
+  """GET /api/v1/pharmacy/availability · operationId `pharmacy_getHealthcareAvailability` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_getHealthcareAvailability: JSON
+  """GET /api/v1/pharmacy/consents · operationId `pharmacy_getMyHealthcareConsents` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_getMyHealthcareConsents: JSON
+  """GET /api/v1/pharmacy/incidents/mine · operationId `pharmacy_listMyIncidents` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_listMyIncidents: JSON
+  """GET /api/v1/pharmacy/medicines · operationId `pharmacy_listHealthcareMedicines` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_listHealthcareMedicines: JSON
+  """GET /api/v1/pharmacy/medicines/{productId} · operationId `pharmacy_getHealthcareMedicine` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_getHealthcareMedicine(productId: String!): JSON
+  """GET /api/v1/pharmacy/orders · operationId `pharmacy_listMyPharmacyOrders` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_listMyPharmacyOrders: JSON
+  """GET /api/v1/pharmacy/orders/{orderId}/manifest · operationId `pharmacy_getPharmacyOrderManifest` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_getPharmacyOrderManifest(orderId: String!): JSON
+  """GET /api/v1/pharmacy/orders/queue · operationId `pharmacy_listProviderPharmacyOrders` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_listProviderPharmacyOrders: JSON
+  """GET /api/v1/pharmacy/pharmacy-product-flags · operationId `pharmacy_getMyPrescriptionFlags` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_getMyPrescriptionFlags: JSON
+  """GET /api/v1/pharmacy/prescription-requirements · operationId `pharmacy_getPrescriptionRequirements` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_getPrescriptionRequirements: JSON
+  """GET /api/v1/pharmacy/prescriptions · operationId `pharmacy_listMyPrescriptions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_listMyPrescriptions: JSON
+  """GET /api/v1/pharmacy/prescriptions/{ref} · operationId `pharmacy_getMyPrescription` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_getMyPrescription(ref: String!): JSON
+  """GET /api/v1/pharmacy/prescriptions/{ref}/access-log · operationId `pharmacy_getMyPrescriptionAccess` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_getMyPrescriptionAccess(ref: String!): JSON
+  """GET /api/v1/pharmacy/prescriptions/queue · operationId `pharmacy_listPharmacyPrescriptionQueue` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_listPharmacyPrescriptionQueue: JSON
+  """GET /api/v1/pharmacy/provider/me · operationId `pharmacy_getMyHealthcareProvider` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_getMyHealthcareProvider: JSON
+  """GET /api/v1/pharmacy/provider/medicines · operationId `pharmacy_listMyMedicines` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_listMyMedicines: JSON
+  """GET /api/v1/pharmacy/provider/medicines/{productId}/batches · operationId `pharmacy_listMedicineBatches` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_listMedicineBatches(productId: String!): JSON
+  """GET /api/v1/pharmacy/provider/services · operationId `pharmacy_listMyHealthcareServices` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_listMyHealthcareServices: JSON
+  """GET /api/v1/pharmacy/provider/staff · operationId `pharmacy_listHealthcareStaff` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_listHealthcareStaff: JSON
+  """GET /api/v1/pharmacy/providers · operationId `pharmacy_listHealthcareProviders` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_listHealthcareProviders: JSON
+  """GET /api/v1/pharmacy/providers/{slug} · operationId `pharmacy_getHealthcareProvider` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_getHealthcareProvider(slug: String!): JSON
+  """GET /api/v1/pharmacy/services · operationId `pharmacy_listHealthcareServices` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_listHealthcareServices: JSON
   """GET /api/v1/policies/enforcements · operationId `policyManagement_listEnforcements` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   policyManagement_listEnforcements: JSON
   """GET /api/v1/policies/policies/{policyId}/approvals · operationId `policyManagement_listApprovals` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -16775,6 +17256,58 @@ type Mutation {
   payment_initializePayment(input: JSON!): JSON
   """POST /api/v1/payments/webhook/{gateway} · operationId `payment_webhook` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   payment_webhook(gateway: String!, input: JSON!): JSON
+  """POST /api/v1/pharmacy/admin/credentials/{credentialId}/review · operationId `pharmacy_adminReviewCredential` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_adminReviewCredential(credentialId: String!, input: JSON!): JSON
+  """POST /api/v1/pharmacy/admin/incidents/{ref}/action · operationId `pharmacy_adminActOnIncident` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_adminActOnIncident(ref: String!, input: JSON!): JSON
+  """POST /api/v1/pharmacy/admin/medicines/{medicineId}/review · operationId `pharmacy_adminReviewMedicine` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_adminReviewMedicine(medicineId: String!, input: JSON!): JSON
+  """POST /api/v1/pharmacy/admin/providers/{providerId}/review · operationId `pharmacy_adminReviewProvider` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_adminReviewProvider(providerId: String!, input: JSON!): JSON
+  """PUT /api/v1/pharmacy/admin/regions · operationId `pharmacy_adminUpsertRegion` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_adminUpsertRegion(input: JSON!): JSON
+  """POST /api/v1/pharmacy/admin/regions/{countryCode}/suspend · operationId `pharmacy_adminSuspendRegion` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_adminSuspendRegion(countryCode: String!, input: JSON!): JSON
+  """POST /api/v1/pharmacy/admin/services/{serviceUid}/review · operationId `pharmacy_adminReviewService` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_adminReviewService(serviceUid: String!, input: JSON!): JSON
+  """POST /api/v1/pharmacy/admin/sweep · operationId `pharmacy_adminRunHealthcareSweep` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_adminRunHealthcareSweep(input: JSON!): JSON
+  """POST /api/v1/pharmacy/consents · operationId `pharmacy_setMyHealthcareConsent` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_setMyHealthcareConsent(input: JSON!): JSON
+  """POST /api/v1/pharmacy/documents · operationId `pharmacy_uploadHealthcareDocument` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_uploadHealthcareDocument(input: JSON!): JSON
+  """POST /api/v1/pharmacy/incidents · operationId `pharmacy_reportIncident` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_reportIncident(input: JSON!): JSON
+  """POST /api/v1/pharmacy/orders/{orderId}/cancel · operationId `pharmacy_cancelPharmacyOrder` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_cancelPharmacyOrder(orderId: String!, input: JSON!): JSON
+  """POST /api/v1/pharmacy/orders/{orderId}/review · operationId `pharmacy_reviewPharmacyOrder` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_reviewPharmacyOrder(orderId: String!, input: JSON!): JSON
+  """POST /api/v1/pharmacy/prescriptions · operationId `pharmacy_submitPrescription` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_submitPrescription(input: JSON!): JSON
+  """DELETE /api/v1/pharmacy/prescriptions/{ref} · operationId `pharmacy_deleteMyPrescription` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_deleteMyPrescription(ref: String!): JSON
+  """POST /api/v1/pharmacy/prescriptions/{ref}/cancel · operationId `pharmacy_cancelMyPrescription` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_cancelMyPrescription(ref: String!, input: JSON!): JSON
+  """POST /api/v1/pharmacy/prescriptions/{ref}/review · operationId `pharmacy_reviewPrescription` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_reviewPrescription(ref: String!, input: JSON!): JSON
+  """POST /api/v1/pharmacy/provider/apply · operationId `pharmacy_applyAsHealthcareProvider` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_applyAsHealthcareProvider(input: JSON!): JSON
+  """POST /api/v1/pharmacy/provider/credentials · operationId `pharmacy_addHealthcareCredential` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_addHealthcareCredential(input: JSON!): JSON
+  """POST /api/v1/pharmacy/provider/medicines · operationId `pharmacy_upsertMyMedicine` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_upsertMyMedicine(input: JSON!): JSON
+  """POST /api/v1/pharmacy/provider/medicines/{productId}/batches · operationId `pharmacy_addMedicineBatch` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_addMedicineBatch(productId: String!, input: JSON!): JSON
+  """POST /api/v1/pharmacy/provider/medicines/{productId}/submit · operationId `pharmacy_submitMyMedicine` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_submitMyMedicine(productId: String!, input: JSON!): JSON
+  """POST /api/v1/pharmacy/provider/services · operationId `pharmacy_upsertMyHealthcareService` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_upsertMyHealthcareService(input: JSON!): JSON
+  """POST /api/v1/pharmacy/provider/staff · operationId `pharmacy_addHealthcareStaff` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_addHealthcareStaff(input: JSON!): JSON
+  """POST /api/v1/pharmacy/provider/submit-verification · operationId `pharmacy_submitHealthcareVerification` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_submitHealthcareVerification(input: JSON!): JSON
+  """POST /api/v1/pharmacy/services/{serviceUid}/book · operationId `pharmacy_bookHealthcareService` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pharmacy_bookHealthcareService(serviceUid: String!, input: JSON!): JSON
   """POST /api/v1/policies/approvals · operationId `policyManagement_addApproval` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   policyManagement_addApproval(input: JSON!): JSON
   """POST /api/v1/policies/compliance-dashboard · operationId `policyManagement_upsertDashboard` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""

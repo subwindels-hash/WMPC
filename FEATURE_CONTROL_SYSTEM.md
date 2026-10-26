@@ -1,7 +1,7 @@
 # WMPC Platform Feature Control System — Evidence & Seam Map
 
 **Status:** ✅ Implemented and enforced in code
-**Last verified:** 2026-10-16 (Marketplace Applause — `streaming.applause`, `streaming.applause.realtime`; census 167 → 169)
+**Last verified:** 2026-10-25 (Pharmacy & Healthcare — `commerce.pharmacy_healthcare` and its five regulated capabilities; census 179 → 185)
 **Referenced by:** `CLAUDE.md` §20 (feature registry evidence + seam map), `ARCH_DECISION_LOG.md` → "Platform Feature Control System"
 
 > **Why this file exists.** `CLAUDE.md` §20 and `ARCH_DECISION_LOG.md` both cite
@@ -24,20 +24,21 @@ across 33 modules"**. Re-counting the catalog directly:
 
 ```
 $ node -e "…count key: '…' literals in FEATURE_CATALOG…"
-entries 179 · unique 179 · modules 34 · financial 40 · explicit deps 64
+entries 185 · unique 185 · modules 34 · financial 43 · explicit deps 70
 ```
 
 | Figure | Published claim | Verified in code (2026-08-14) |
 |---|---|---|
-| Controllable capabilities | 132 | **179** |
+| Controllable capabilities | 132 | **185** |
 | Top-level modules | 33 | **34** ✅ |
 | Duplicate keys | — | **0** (uniqueness enforced by `validateCatalog`) |
 
 The module count is correct. The capability count is **understated by 35** — the
 catalog grew past the figure recorded in the docs. This is documentation drift in
 the *safe* direction (more coverage than claimed, not less), but it is corrected
-here rather than carried forward. **179** is the number to cite
-(169 before the Session 37 auction module added 10 capabilities).
+here rather than carried forward. **185** is the number to cite
+(169 before the Session 37 auction module added 10 capabilities; +10 auctions =
+179; +6 pharmacy & healthcare capabilities = 185).
 
 ---
 
@@ -45,14 +46,14 @@ here rather than carried forward. **179** is the number to cite
 
 | Property | Value |
 |---|---|
-| Catalog entries | **179** |
-| Unique keys | **179** (no duplicates) |
+| Catalog entries | **185** |
+| Unique keys | **185** (no duplicates) |
 | Top-level modules | **34** |
-| Financial-tier capabilities | **40** |
-| Entries with explicit cross-branch deps | **64** |
+| Financial-tier capabilities | **43** |
+| Entries with explicit cross-branch deps | **70** |
 | `INTEGRATION`-level overrides | **23** |
-| Typed `FEATURE_KEYS` handles | **41** |
-| Depth 1 / 2 / 3 keys | **34 / 96 / 49** |
+| Typed `FEATURE_KEYS` handles | **47** |
+| Depth 1 / 2 / 3 keys | **34 / 97 / 54** |
 
 ### Per-module capability counts
 
@@ -60,7 +61,7 @@ here rather than carried forward. **179** is the number to cite
 |---|---|
 | `communication_hub` | 31 |
 | `payments` | 22 |
-| `commerce` | 19 |
+| `commerce` | 25 |
 | `developer_platform` | 11 |
 | `products` | 9 |
 | `ai_platform` | 9 |
@@ -74,7 +75,25 @@ here rather than carried forward. **179** is the number to cite
 | `streaming` | 3 |
 | `marketplace`, `customers`, `orders`, `wallet`, `ledger`, `escrow`, `subscriptions`, `bookings`, `tickets`, `courses`, `community`, `analytics`, `business_intelligence`, `notifications`, `fraud_risk`, `audit_compliance`, `app_marketplace`, `ai_agent_marketplace`, `white_label` | 1 each |
 
-**Total: 169 across 33 modules.**
+### Pharmacy & Healthcare capabilities (2026-10-25)
+
+`commerce` grew from 19 to 25 with the regulated healthcare vertical:
+
+| Key | Financial tier | Depends on | Gates |
+|---|---|---|---|
+| `commerce.pharmacy_healthcare` | ✅ | `commerce` | the vertical (all pharmacy routes) |
+| `commerce.pharmacy_healthcare.prescriptions` | ✅ | parent | prescription intake, pharmacist review, Rx checkout |
+| `commerce.pharmacy_healthcare.controlled_medicines` | ✅ | prescriptions | controlled-schedule medicines |
+| `commerce.pharmacy_healthcare.provider_verification` | ❌ | parent | provider applications, licences, staff |
+| `commerce.pharmacy_healthcare.healthcare_services` | ❌ | parent, `bookings` | clinic appointments and consultations |
+| `commerce.pharmacy_healthcare.telehealth` | ❌ | healthcare_services | virtual consultations only |
+
+**A feature flag never enables a country.** Country availability is a separate,
+data-driven decision (`healthcare_region_policies`, default `NOT_CONFIGURED`), and
+the checkout gate reads it directly. Disabling any of these keys blocks *new* use
+(423 `FEATURE_DISABLED`); it never rewrites existing records.
+
+**Total: 185 across 34 modules.**
 
 ---
 

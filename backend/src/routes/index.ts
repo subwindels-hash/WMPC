@@ -213,6 +213,9 @@ import { whatsAppRoutes } from './whatsApp.routes.js';
 import { telegramRoutes } from './telegram.routes.js';
 import { windelsRoutes } from './windels.routes.js';
 import { marketplaceRfqRoutes } from './marketplaceRfq.routes.js';
+// Pharmacy & Healthcare marketplace (2026-10-25) — regulated vertical over the
+// existing catalogue; prescription gate lives in order.service.createOrder.
+import { pharmacyRoutes } from './pharmacy.routes.js';
 import { currencyRoutes } from './currency.routes.js';
 import { observabilityRoutes } from './observability.routes.js';
 import { animalMarketplaceRoutes } from './animalMarketplace.routes.js';
@@ -497,6 +500,10 @@ router.use('/integrations/telegram', telegramRoutes);
 router.use('/telegram', telegramRoutes);
 // Session 34 — WMPC WINDELS AI OS Integration Gateway (M2M)
 router.use('/integrations/windels', windelsRoutes);
+// Pharmacy & Healthcare. Mounted before the generic product/cart routers so
+// its literal `/prescriptions`, `/orders` and `/admin` sub-paths are never
+// swallowed by a `:id` route elsewhere.
+router.use('/pharmacy', pharmacyRoutes);
 router.use('/marketplace', marketplaceRfqRoutes);
 router.use('/currency', currencyRoutes);
 router.use('/observability', observabilityRoutes);

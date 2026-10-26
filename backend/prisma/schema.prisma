@@ -17628,3 +17628,519 @@ model SecurityProviderReport {
   @@index([status, created_at])
   @@map("security_provider_reports")
 }
+
+// ============================================================
+// Pharmacy & Healthcare Marketplace (2026-10-25)
+//
+// A regulated vertical on top of the ONE WMPC catalogue: medicines are
+// ordinary Products with a HealthcareMedicine extension, so cart, checkout,
+// payments, escrow, settlement, reviews and search are reused unchanged.
+// What is new here is everything that makes regulated healthcare commerce
+// lawful:
+//
+//   • country-level capability policy (nothing is available until a
+//     jurisdiction is explicitly activated after legal review),
+//   • provider + credential verification with an append-only decision trail,
+//   • prescription intake, pharmacist review and a checkout gate that no
+//     direct API call can bypass,
+//   • batch/expiry tracking for dispensing,
+//   • encrypted-at-rest health documents (never stored in the public upload
+//     directory, never in a URL, notification or analytics payload),
+//   • consent, access logging and retention controls for PHI.
+//
+// Every table carries tenant_id and is bound by the tenant RLS migration.
+// ============================================================
+
+/// Country-level pharmacy/healthcare capability. A row is created only through
+/// the administrator legal-review workflow; until its status is ACTIVE the
+/// pharmacy surfaces report the service as unavailable (fail-closed).
+model HealthcareRegionPolicy {
+  id                             Int      @id @default(autoincrement())
+  tenant_id                      Int?     @map("tenant_id")
+  country_code                   String   @unique @db.Char(2)
+  status                         String   @default("NOT_CONFIGURED") // NOT_CONFIGURED|LEGAL_REVIEW|ACTIVE|SUSPENDED|PROHIBITED
+  pharmacy_enabled               Boolean  @default(false) @map("pharmacy_enabled")
+  otc_enabled                    Boolean  @default(false) @map("otc_enabled")
+  prescription_enabled           Boolean  @default(false) @map("prescription_enabled")
+  controlled_medicines_enabled   Boolean  @default(false) @map("controlled_medicines_enabled")
+  telehealth_enabled             Boolean  @default(false) @map("telehealth_enabled")
+  provider_types_allowed         String[] @default([]) @map("provider_types_allowed")
+  medicine_categories_allowed    String[] @default([]) @map("medicine_categories_allowed")
+  regulator_name                 String?  @map("regulator_name")
+  regulator_reference            String?  @map("regulator_reference")
+  pharmacy_licensing_rule        String?  @map("pharmacy_licensing_rule")
+  prescription_rule              String?  @map("prescription_rule")
+  medicine_registration_rule     String?  @map("medicine_registration_rule")
+  import_rule                    String?  @map("import_rule")
+  delivery_rule                  String?  @map("delivery_rule")
+  professional_practice_rule     String?  @map("professional_practice_rule")
+  data_protection_rule           String?  @map("data_protection_rule")
+  law_reference                  String?  @map("law_reference")
+  legal_basis_notes              String?  @map("legal_basis_notes")
+  prescription_retention_days    Int      @default(365) @map("prescription_retention_days")
+  access_log_retention_days      Int      @default(1095) @map("access_log_retention_days")
+  require_pharmacist_review      Boolean  @default(true) @map("require_pharmacist_review")
+  require_identity_verification  Boolean  @default(true) @map("require_identity_verification")
+  reviewed_by                    Int?     @map("reviewed_by")
+  reviewed_at                    DateTime? @map("reviewed_at")
+  activated_by                   Int?     @map("activated_by")
+  activated_at                   DateTime? @map("activated_at")
+  suspension_reason              String?  @map("suspension_reason")
+  created_at                     DateTime @default(now()) @map("created_at")
+  updated_at                     DateTime @updatedAt @map("updated_at")
+
+  @@index([tenant_id, status])
+  @@map("healthcare_region_policies")
+}
+
+/// A healthcare business on WMPC. One per vendor account. `status` gates every
+/// action: only VERIFIED providers may publish medicines, dispense or offer
+/// clinical services, and only while every mandatory credential is valid.
+model HealthcareProviderProfile {
+  id                    Int      @id @default(autoincrement())
+  tenant_id             Int?     @map("tenant_id")
+  provider_uid          String   @unique @map("provider_uid")
+  vendor_user_id        Int      @unique @map("vendor_user_id")
+  provider_types        String[] @default([]) @map("provider_types") // PHARMACY|DISTRIBUTOR|EQUIPMENT_VENDOR|CLINIC|DOCTOR|PHARMACIST|OTHER
+  primary_type          String   @map("primary_type")
+  legal_name            String   @map("legal_name")
+  trading_name          String?  @map("trading_name")
+  registration_number   String?  @map("registration_number")
+  regulator_name        String?  @map("regulator_name")
+  registration_country  String   @db.Char(2) @map("registration_country")
+  operating_countries   String[] @default([]) @map("operating_countries")
+  delivery_countries    String[] @default([]) @map("delivery_countries")
+  premises_address      Json?    @map("premises_address")
+  contact_phone         String?  @map("contact_phone")
+  contact_email         String?  @map("contact_email")
+  public_slug           String   @unique @map("public_slug")
+  public_summary        String?  @map("public_summary")
+  logo_url              String?  @map("logo_url")
+  status                String   @default("DRAFT") // DRAFT|PENDING_VERIFICATION|UNDER_REVIEW|VERIFIED|REJECTED|SUSPENDED|EXPIRED|RENEWAL_DUE
+  verification_level    String   @default("NONE") @map("verification_level") // NONE|DOCUMENT_VERIFIED|REGULATOR_VERIFIED
+  is_published          Boolean  @default(false) @map("is_published")
+  offers_delivery       Boolean  @default(false) @map("offers_delivery")
+  offers_pickup         Boolean  @default(false) @map("offers_pickup")
+  accepts_prescriptions Boolean  @default(false) @map("accepts_prescriptions")
+  verified_at           DateTime? @map("verified_at")
+  verification_expires_at DateTime? @map("verification_expires_at")
+  next_review_at        DateTime? @map("next_review_at")
+  suspended_reason      String?  @map("suspended_reason")
+  suspended_scope       String[] @default([]) @map("suspended_scope") // LISTINGS|DISPENSING|SERVICES
+  application_data      Json?    @map("application_data")
+  reviewer_id           Int?     @map("reviewer_id")
+  created_at            DateTime @default(now()) @map("created_at")
+  updated_at            DateTime @updatedAt @map("updated_at")
+
+  @@index([tenant_id, status])
+  @@index([status, is_published])
+  @@index([registration_country])
+  @@map("healthcare_provider_profiles")
+}
+
+/// A licence, permit, registration or appointment certificate submitted by a
+/// provider. Documents are encrypted at rest; only `document_ref` is stored,
+/// and it resolves through an authorised, audited endpoint.
+model HealthcareProviderCredential {
+  id                    Int      @id @default(autoincrement())
+  tenant_id             Int?     @map("tenant_id")
+  credential_uid        String   @unique @map("credential_uid")
+  provider_id           Int      @map("provider_id")
+  credential_type       String   @map("credential_type") // BUSINESS_REGISTRATION|PHARMACY_PERMIT|PHARMACIST_LICENCE|MEDICAL_LICENCE|FACILITY_LICENCE|PRODUCT_REGISTRATION|IMPORT_PERMIT|TAX_ID|PROFESSIONAL_INDEMNITY|OTHER
+  issuer                String?  @map("issuer")
+  credential_number     String?  @map("credential_number")
+  holder_name           String?  @map("holder_name")
+  issued_at             DateTime? @map("issued_at")
+  expires_at            DateTime? @map("expires_at")
+  document_ref          String?  @map("document_ref")
+  document_sha256       String?  @map("document_sha256")
+  document_mime         String?  @map("document_mime")
+  status                String   @default("PENDING") // PENDING|UNDER_REVIEW|VERIFIED|REJECTED|EXPIRED|REVOKED
+  verification_method   String   @default("DOCUMENT_REVIEW") @map("verification_method") // DOCUMENT_REVIEW|REGULATOR_API|REGULATOR_PORTAL|IN_PERSON
+  verification_reference String? @map("verification_reference")
+  mandatory             Boolean  @default(true)
+  verified_by           Int?     @map("verified_by")
+  verified_at           DateTime? @map("verified_at")
+  rejection_reason      String?  @map("rejection_reason")
+  created_at            DateTime @default(now()) @map("created_at")
+  updated_at            DateTime @updatedAt @map("updated_at")
+
+  @@unique([provider_id, credential_type, credential_number])
+  @@index([provider_id, status])
+  @@index([tenant_id, expires_at])
+  @@map("healthcare_provider_credentials")
+}
+
+/// Named professionals attached to a provider. Prescription review and
+/// dispensing require an ACTIVE staff member with the matching permission and
+/// a valid professional licence — holding the VENDOR role is not enough.
+model HealthcareProviderStaff {
+  id                      Int      @id @default(autoincrement())
+  tenant_id               Int?     @map("tenant_id")
+  provider_id             Int      @map("provider_id")
+  user_id                 Int      @map("user_id")
+  staff_role              String   @map("staff_role") // PHARMACIST|PHARMACY_TECHNICIAN|MEDICAL_DIRECTOR|DOCTOR|NURSE|SUPPORT|ADMIN
+  full_name               String   @map("full_name")
+  licence_number          String?  @map("licence_number")
+  licence_expires_at      DateTime? @map("licence_expires_at")
+  can_review_prescriptions Boolean @default(false) @map("can_review_prescriptions")
+  can_dispense            Boolean  @default(false) @map("can_dispense")
+  is_active               Boolean  @default(true) @map("is_active")
+  credential_id           Int?     @map("credential_id")
+  added_by                Int?     @map("added_by")
+  created_at              DateTime @default(now()) @map("created_at")
+  updated_at              DateTime @updatedAt @map("updated_at")
+
+  @@unique([provider_id, user_id])
+  @@index([tenant_id, user_id])
+  @@index([provider_id, is_active])
+  @@map("healthcare_provider_staff")
+}
+
+/// Append-only, hash-chained record of every verification decision. Admin
+/// consoles read it; nothing edits or deletes it.
+model HealthcareReviewDecision {
+  id              Int      @id @default(autoincrement())
+  tenant_id       Int?     @map("tenant_id")
+  decision_uid    String   @unique @map("decision_uid")
+  resource_type   String   @map("resource_type") // PROVIDER|CREDENTIAL|MEDICINE|SERVICE|INCIDENT|REGION
+  resource_id     Int      @map("resource_id")
+  provider_id     Int?     @map("provider_id")
+  action          String   // SUBMITTED|INFO_REQUESTED|APPROVED|REJECTED|SUSPENDED|REINSTATED|RENEWED|EXPIRED|LISTINGS_SUSPENDED|ACTIVATED
+  previous_status String?  @map("previous_status")
+  new_status      String?  @map("new_status")
+  reason          String?
+  evidence        Json?
+  actor_user_id   Int?     @map("actor_user_id")
+  actor_role      String?  @map("actor_role")
+  ip_address      String?  @map("ip_address")
+  request_id      String?  @map("request_id")
+  prev_hash       String?  @map("prev_hash")
+  entry_hash      String   @map("entry_hash")
+  created_at      DateTime @default(now()) @map("created_at")
+
+  @@index([resource_type, resource_id, created_at])
+  @@index([provider_id, created_at])
+  @@index([tenant_id, created_at])
+  @@map("healthcare_review_decisions")
+}
+
+/// Product-level medicine metadata. The Product row remains authoritative for
+/// price, stock, media, status and vendor; this row carries the regulated
+/// attributes and the listing approval state.
+model HealthcareMedicine {
+  id                         Int      @id @default(autoincrement())
+  tenant_id                  Int?     @map("tenant_id")
+  product_id                 Int      @unique @map("product_id")
+  provider_id                Int      @map("provider_id")
+  medicine_type              String   @map("medicine_type") // PRESCRIPTION|PHARMACY_ONLY|OTC|CONTROLLED|VITAMIN|MEDICAL_DEVICE|FIRST_AID|MEDICAL_SUPPLY
+  generic_name               String?  @map("generic_name")
+  brand_name                 String?  @map("brand_name")
+  manufacturer               String?  @map("manufacturer")
+  strength                   String?
+  dosage_form                String?  @map("dosage_form")
+  package_size               String?  @map("package_size")
+  ingredients                Json?
+  active_ingredients         String[] @default([]) @map("active_ingredients")
+  approved_indications       String?  @map("approved_indications")
+  warnings                   String?
+  storage_conditions         String?  @map("storage_conditions")
+  product_registration_number String? @map("product_registration_number")
+  registration_country       String?  @db.Char(2) @map("registration_country")
+  registration_expires_at    DateTime? @map("registration_expires_at")
+  is_controlled              Boolean  @default(false) @map("is_controlled")
+  controlled_schedule        String?  @map("controlled_schedule")
+  prescription_required      Boolean  @default(false) @map("prescription_required")
+  pharmacist_review_required Boolean  @default(true) @map("pharmacist_review_required")
+  import_restricted          Boolean  @default(false) @map("import_restricted")
+  cold_chain_required        Boolean  @default(false) @map("cold_chain_required")
+  max_quantity_per_order     Int?     @map("max_quantity_per_order")
+  leaflet_url                String?  @map("leaflet_url")
+  approved_information       Json?    @map("approved_information")
+  regulatory_status          String   @default("UNREGISTERED") @map("regulatory_status") // UNREGISTERED|PENDING|REGISTERED|RECALLED|SUSPENDED
+  listing_status             String   @default("DRAFT") @map("listing_status") // DRAFT|PENDING_REVIEW|APPROVED|PUBLISHED|SUSPENDED|RECALLED|EXPIRED
+  approved_by                Int?     @map("approved_by")
+  approved_at                DateTime? @map("approved_at")
+  rejection_reason           String?  @map("rejection_reason")
+  created_at                 DateTime @default(now()) @map("created_at")
+  updated_at                 DateTime @updatedAt @map("updated_at")
+
+  @@index([provider_id, listing_status])
+  @@index([tenant_id, medicine_type])
+  @@index([medicine_type, listing_status])
+  @@map("healthcare_medicines")
+}
+
+/// Batch and expiry tracking. A dispense must record the batch it consumed;
+/// expired or quarantined batches are never dispensable and the checkout gate
+/// refuses a product whose only stock is expired.
+model HealthcareMedicineBatch {
+  id                  Int      @id @default(autoincrement())
+  tenant_id           Int?     @map("tenant_id")
+  medicine_id         Int      @map("medicine_id")
+  product_id          Int      @map("product_id")
+  batch_number        String   @map("batch_number")
+  expiry_date         DateTime @map("expiry_date")
+  quantity_received   Int      @default(0) @map("quantity_received")
+  quantity_available  Int      @default(0) @map("quantity_available")
+  supplier            String?
+  storage_location    String?  @map("storage_location")
+  status              String   @default("ACTIVE") // ACTIVE|DEPLETED|EXPIRED|QUARANTINED|RECALLED|DESTROYED
+  received_at         DateTime @default(now()) @map("received_at")
+  recalled_at         DateTime? @map("recalled_at")
+  recall_reason       String?  @map("recall_reason")
+  created_at          DateTime @default(now()) @map("created_at")
+  updated_at          DateTime @updatedAt @map("updated_at")
+
+  @@unique([product_id, batch_number])
+  @@index([medicine_id, status])
+  @@index([expiry_date])
+  @@index([tenant_id, status])
+  @@map("healthcare_medicine_batches")
+}
+
+/// A patient's prescription. Clinical content is stored ONLY as an AES-256-GCM
+/// envelope in `encrypted_payload`; the public identifier is an opaque
+/// reference, so no diagnosis, medicine name or patient detail can appear in a
+/// URL, log line or notification.
+model HealthcarePrescription {
+  id                  Int      @id @default(autoincrement())
+  tenant_id           Int?     @map("tenant_id")
+  prescription_ref    String   @unique @map("prescription_ref")
+  patient_user_id     Int      @map("patient_user_id")
+  status              String   @default("DRAFT") // DRAFT|SUBMITTED|UNDER_REVIEW|INFO_REQUESTED|APPROVED|PARTIALLY_APPROVED|REJECTED|EXPIRED|CANCELLED|DISPENSED
+  channel             String   @default("UPLOAD") // UPLOAD|CLINIC|TELEHEALTH|TRANSFER
+  assigned_provider_id Int?    @map("assigned_provider_id")
+  encrypted_payload   String   @map("encrypted_payload")
+  encryption_version  Int      @default(1) @map("encryption_version")
+  payload_sha256      String   @map("payload_sha256")
+  item_count          Int      @default(0) @map("item_count")
+  document_ref        String?  @map("document_ref")
+  document_sha256     String?  @map("document_sha256")
+  document_mime       String?  @map("document_mime")
+  consent_id          Int?     @map("consent_id")
+  valid_until         DateTime? @map("valid_until")
+  submitted_at        DateTime? @map("submitted_at")
+  reviewed_at         DateTime? @map("reviewed_at")
+  rejection_reason    String?  @map("rejection_reason")
+  dispensed_at        DateTime? @map("dispensed_at")
+  deleted_at          DateTime? @map("deleted_at")
+  created_at          DateTime @default(now()) @map("created_at")
+  updated_at          DateTime @updatedAt @map("updated_at")
+
+  @@index([patient_user_id, status])
+  @@index([assigned_provider_id, status])
+  @@index([tenant_id, status])
+  @@map("healthcare_prescriptions")
+}
+
+/// One prescribed line. `directions_encrypted` holds SIG instructions; the
+/// non-clinical columns drive matching and the checkout gate.
+model HealthcarePrescriptionItem {
+  id                  Int      @id @default(autoincrement())
+  tenant_id           Int?     @map("tenant_id")
+  prescription_id     Int      @map("prescription_id")
+  medicine_id         Int?     @map("medicine_id")
+  prescribed_name     String   @map("prescribed_name")
+  prescribed_strength String?  @map("prescribed_strength")
+  dosage_form         String?  @map("dosage_form")
+  quantity            Int      @default(1)
+  approved_quantity   Int?     @map("approved_quantity")
+  directions_encrypted String? @map("directions_encrypted")
+  status              String   @default("PENDING") // PENDING|APPROVED|REJECTED|SUBSTITUTED|DISPENSED
+  substitution_allowed Boolean @default(false) @map("substitution_allowed")
+  pharmacist_note     String?  @map("pharmacist_note")
+  order_item_id       Int?     @map("order_item_id")
+  created_at          DateTime @default(now()) @map("created_at")
+  updated_at          DateTime @updatedAt @map("updated_at")
+
+  @@index([prescription_id, status])
+  @@index([medicine_id])
+  @@index([tenant_id, status])
+  @@map("healthcare_prescription_items")
+}
+
+/// A licensed pharmacist's clinical decision on a prescription.
+model HealthcarePrescriptionReview {
+  id               Int      @id @default(autoincrement())
+  tenant_id        Int?     @map("tenant_id")
+  review_uid       String   @unique @map("review_uid")
+  prescription_id  Int      @map("prescription_id")
+  provider_id      Int      @map("provider_id")
+  reviewer_user_id Int      @map("reviewer_user_id")
+  reviewer_licence String?  @map("reviewer_licence")
+  decision         String   // APPROVED|PARTIALLY_APPROVED|REJECTED|INFO_REQUESTED
+  checklist        Json?
+  notes_encrypted  String?  @map("notes_encrypted")
+  signature_hash   String   @map("signature_hash")
+  reviewed_at      DateTime @default(now()) @map("reviewed_at")
+  created_at       DateTime @default(now()) @map("created_at")
+
+  @@index([prescription_id, reviewed_at])
+  @@index([tenant_id, reviewer_user_id])
+  @@map("healthcare_prescription_reviews")
+}
+
+/// Explicit, versioned patient consent for each healthcare processing purpose.
+model HealthcareConsent {
+  id             Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  consent_uid    String   @unique @map("consent_uid")
+  user_id        Int      @map("user_id")
+  purpose        String   // PRESCRIPTION_PROCESSING|PHI_SHARING_WITH_PROVIDER|HEALTHCARE_MARKETING|RESEARCH
+  granted        Boolean
+  policy_version String   @map("policy_version")
+  granted_at     DateTime? @map("granted_at")
+  withdrawn_at   DateTime? @map("withdrawn_at")
+  evidence_hash  String   @map("evidence_hash")
+  ip_address     String?  @map("ip_address")
+  created_at     DateTime @default(now()) @map("created_at")
+  updated_at     DateTime @updatedAt @map("updated_at")
+
+  @@unique([user_id, purpose, policy_version])
+  @@index([tenant_id, user_id])
+  @@map("healthcare_consents")
+}
+
+/// Every read of a prescription, health document or credential is recorded,
+/// hash-chained and retained per the region policy.
+model HealthcareAccessLog {
+  id              Int      @id @default(autoincrement())
+  tenant_id       Int?     @map("tenant_id")
+  event_uid       String   @unique @map("event_uid")
+  occurred_at     DateTime @default(now()) @map("occurred_at")
+  actor_user_id   Int?     @map("actor_user_id")
+  actor_type      String   @map("actor_type") // PATIENT|PHARMACIST|DOCTOR|ADMIN|SYSTEM
+  actor_role      String?  @map("actor_role")
+  patient_user_id Int?     @map("patient_user_id")
+  resource_type   String   @map("resource_type") // PRESCRIPTION|PRESCRIPTION_ITEM|DOCUMENT|ORDER|CREDENTIAL|PROVIDER
+  resource_id     Int      @map("resource_id")
+  action          String   // VIEW|DOWNLOAD|SUBMIT|REVIEW|APPROVE|REJECT|DISPENSE|SHARE|EXPORT|DELETE
+  purpose         String
+  lawful_basis    String   @map("lawful_basis")
+  ip_address      String?  @map("ip_address")
+  user_agent      String?  @map("user_agent")
+  request_id      String?  @map("request_id")
+  prev_hash       String?  @map("prev_hash")
+  entry_hash      String   @map("entry_hash")
+  metadata        Json?
+
+  @@index([patient_user_id, occurred_at])
+  @@index([resource_type, resource_id, occurred_at])
+  @@index([actor_user_id, occurred_at])
+  @@index([tenant_id, occurred_at])
+  @@map("healthcare_access_logs")
+}
+
+/// A clinical service a verified provider offers (consultation, screening,
+/// vaccination, pharmacist consultation). Bookings are fulfilled by the
+/// existing appointment engine; the SERVICE product carries price and stock.
+model HealthcareServiceOffering {
+  id                       Int      @id @default(autoincrement())
+  tenant_id                Int?     @map("tenant_id")
+  service_uid              String   @unique @map("service_uid")
+  provider_id              Int      @map("provider_id")
+  product_id               Int?     @unique @map("product_id")
+  service_type             String   @map("service_type") // CONSULTATION|SCREENING|VACCINATION|HOME_CARE|TELEHEALTH|DIAGNOSTIC|PHARMACIST_CONSULTATION|OTHER
+  title                    String
+  description              String?
+  delivery_mode            String   @default("IN_PERSON") @map("delivery_mode") // IN_PERSON|VIRTUAL|BOTH
+  country_code             String   @db.Char(2) @map("country_code")
+  state                    String?
+  city                     String?
+  price                    Decimal? @db.Decimal(12, 2)
+  currency                 String   @default("NGN") @db.Char(3)
+  duration_minutes         Int?     @map("duration_minutes")
+  professional_user_id     Int?     @map("professional_user_id")
+  professional_credential_id Int?   @map("professional_credential_id")
+  status                   String   @default("DRAFT") // DRAFT|PENDING_REVIEW|ACTIVE|PAUSED|SUSPENDED|REJECTED
+  approved_by              Int?     @map("approved_by")
+  approved_at              DateTime? @map("approved_at")
+  created_at               DateTime @default(now()) @map("created_at")
+  updated_at               DateTime @updatedAt @map("updated_at")
+
+  @@index([provider_id, status])
+  @@index([tenant_id, country_code, status])
+  @@map("healthcare_service_offerings")
+}
+
+/// Pharmacy fulfilment record for an order. The order, payment, escrow and
+/// settlement remain authoritative; this row proves the prescription gate and
+/// the pharmacist's dispensing decision.
+model HealthcarePharmacyOrder {
+  id                     Int      @id @default(autoincrement())
+  tenant_id              Int?     @map("tenant_id")
+  order_uid              String   @unique @map("order_uid")
+  order_id               Int      @unique @map("order_id")
+  provider_id            Int      @map("provider_id")
+  prescription_id        Int?     @map("prescription_id")
+  prescription_verified_at DateTime? @map("prescription_verified_at")
+  pharmacist_review_status String @default("PENDING") @map("pharmacist_review_status") // NOT_REQUIRED|PENDING|APPROVED|REJECTED|HELD
+  reviewed_by_user_id    Int?     @map("reviewed_by_user_id")
+  reviewed_at            DateTime? @map("reviewed_at")
+  review_note            String?  @map("review_note")
+  dispense_status        String   @default("PENDING") @map("dispense_status") // PENDING|PREPARING|READY|DISPENSED|SHIPPED|DELIVERED|COLLECTED|CANCELLED
+  dispensed_by_user_id   Int?     @map("dispensed_by_user_id")
+  dispensed_at           DateTime? @map("dispensed_at")
+  delivery_method        String   @default("DELIVERY") @map("delivery_method") // DELIVERY|PICKUP|COLD_CHAIN_COURIER
+  cancellation_reason    String?  @map("cancellation_reason")
+  refund_status          String   @default("NONE") @map("refund_status") // NONE|REQUESTED|APPROVED|PROCESSED|DECLINED
+  support_case_ref       String?  @map("support_case_ref")
+  created_at             DateTime @default(now()) @map("created_at")
+  updated_at             DateTime @updatedAt @map("updated_at")
+
+  @@index([provider_id, pharmacist_review_status])
+  @@index([tenant_id, dispense_status])
+  @@map("healthcare_pharmacy_orders")
+}
+
+/// Which physical batch supplied each dispensed line.
+model HealthcareDispenseRecord {
+  id                Int      @id @default(autoincrement())
+  tenant_id         Int?     @map("tenant_id")
+  pharmacy_order_id Int      @map("pharmacy_order_id")
+  medicine_id       Int      @map("medicine_id")
+  batch_id          Int?     @map("batch_id")
+  batch_number      String   @map("batch_number")
+  expiry_date       DateTime @map("expiry_date")
+  quantity          Int
+  dispensed_by_user_id Int?  @map("dispensed_by_user_id")
+  dispensed_at      DateTime @default(now()) @map("dispensed_at")
+  notes             String?
+  created_at        DateTime @default(now()) @map("created_at")
+
+  @@index([pharmacy_order_id])
+  @@index([tenant_id, dispensed_at])
+  @@map("healthcare_dispense_records")
+}
+
+/// Complaints, suspected counterfeits, adverse events and licence concerns.
+/// Clinical detail lives in the encrypted body; `summary` is the only field
+/// shown in admin queues.
+model HealthcareIncident {
+  id                   Int      @id @default(autoincrement())
+  tenant_id            Int?     @map("tenant_id")
+  incident_uid         String   @unique @map("incident_uid")
+  reporter_user_id     Int?     @map("reporter_user_id")
+  reporter_role        String   @default("CUSTOMER") @map("reporter_role")
+  provider_id          Int?     @map("provider_id")
+  product_id           Int?     @map("product_id")
+  order_id             Int?     @map("order_id")
+  prescription_id      Int?     @map("prescription_id")
+  type                 String   // COUNTERFEIT_SUSPECTED|UNSAFE_PRODUCT|ADVERSE_EVENT|LICENCE_CONCERN|PRESCRIPTION_MISUSE|DELIVERY_INTEGRITY|OTHER
+  severity             String   @default("MEDIUM") // LOW|MEDIUM|HIGH|CRITICAL
+  summary              String
+  description_encrypted String? @map("description_encrypted")
+  status               String   @default("OPEN") // OPEN|TRIAGE|INVESTIGATING|ACTION_TAKEN|RESOLVED|DISMISSED
+  assigned_to          Int?     @map("assigned_to")
+  action_taken         String?  @map("action_taken")
+  resolved_by          Int?     @map("resolved_by")
+  resolved_at          DateTime? @map("resolved_at")
+  created_at           DateTime @default(now()) @map("created_at")
+  updated_at           DateTime @updatedAt @map("updated_at")
+
+  @@index([status, severity, created_at])
+  @@index([provider_id, created_at])
+  @@index([tenant_id, status])
+  @@map("healthcare_incidents")
+}

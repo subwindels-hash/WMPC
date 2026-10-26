@@ -134,6 +134,13 @@ describe('tenant RLS migration integrity', () => {
     //   vendor_settlement_triggers.
     // All twelve carry a tenant_isolation policy (eleven installed from a
     // PL/pgSQL FOREACH loop, one statically), so completeness stays at 100%.
-    expect(tenantBoundTables.size).toBe(742);
+    // 742 -> 758 on the pharmacy & healthcare vertical
+    // (20261025180000_pharmacy_healthcare_marketplace), which adds sixteen
+    // tenant-bound tables (region policies, providers, credentials, staff,
+    // review decisions, medicines, batches, prescriptions, prescription items,
+    // prescription reviews, consents, access logs, service offerings, pharmacy
+    // orders, dispense records, incidents). All sixteen get ENABLE + FORCE +
+    // tenant_isolation from the migration's FOREACH loop.
+    expect(tenantBoundTables.size).toBe(758);
   });
 });

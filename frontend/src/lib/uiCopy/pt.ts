@@ -724,4 +724,14 @@ WMPC Global B2B Marketplace	Mercado Atacadista Global B2B WMPC
 Recurring boxes & plans	Caixas e planos recorrentes
 Member groups & hubs	Grupos e espaços de membros
 Membership pricing & benefits	Preços e benefícios da assinatura
+Pharmacy & healthcare\tFarmácia e saúde
+Verified healthcare providers\tPrestadores de saúde verificados
+Healthcare services\tServiços de saúde
+My prescriptions\tAs minhas receitas
+Healthcare provider verification\tVerificação de prestadores de saúde
+Report a healthcare concern\tComunicar um problema de saúde
+Medicines & verified providers\tMedicamentos e prestadores verificados
+Licensed pharmacies & clinics\tFarmácias e clínicas licenciadas
+Consultations & screenings\tConsultas e rastreios
+Submit & track prescriptions\tEnviar e acompanhar receitas
 `;

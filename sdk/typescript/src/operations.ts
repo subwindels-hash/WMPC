@@ -7507,6 +7507,311 @@ export class WmpcOperations {
     return this.client.request('/api/v1/payments/webhook/{gateway}', { method: 'POST', pathParams: { gateway }, body });
   }
 
+  /** GET /api/v1/pharmacy · operationId: pharmacy_getHealthcareOverview · public endpoint (no bearer token required) */
+  async pharmacy_getHealthcareOverview(): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy', { method: 'GET' });
+  }
+
+  /** GET /api/v1/pharmacy/admin/audit/access · operationId: pharmacy_adminAccessLogs · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_adminAccessLogs(): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/admin/audit/access', { method: 'GET' });
+  }
+
+  /** GET /api/v1/pharmacy/admin/audit/decisions · operationId: pharmacy_adminReviewDecisions · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_adminReviewDecisions(): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/admin/audit/decisions', { method: 'GET' });
+  }
+
+  /** GET /api/v1/pharmacy/admin/audit/verify · operationId: pharmacy_adminVerifyAuditChain · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_adminVerifyAuditChain(): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/admin/audit/verify', { method: 'GET' });
+  }
+
+  /** POST /api/v1/pharmacy/admin/credentials/{credentialId}/review · operationId: pharmacy_adminReviewCredential · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_adminReviewCredential(credentialId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/admin/credentials/{credentialId}/review', { method: 'POST', pathParams: { credentialId }, body });
+  }
+
+  /** GET /api/v1/pharmacy/admin/expiring-credentials · operationId: pharmacy_adminExpiringCredentials · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_adminExpiringCredentials(): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/admin/expiring-credentials', { method: 'GET' });
+  }
+
+  /** GET /api/v1/pharmacy/admin/incidents · operationId: pharmacy_adminListIncidents · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_adminListIncidents(): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/admin/incidents', { method: 'GET' });
+  }
+
+  /** GET /api/v1/pharmacy/admin/incidents/{ref} · operationId: pharmacy_adminGetIncident · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_adminGetIncident(ref: string): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/admin/incidents/{ref}', { method: 'GET', pathParams: { ref } });
+  }
+
+  /** POST /api/v1/pharmacy/admin/incidents/{ref}/action · operationId: pharmacy_adminActOnIncident · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_adminActOnIncident(ref: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/admin/incidents/{ref}/action', { method: 'POST', pathParams: { ref }, body });
+  }
+
+  /** GET /api/v1/pharmacy/admin/incidents/stats · operationId: pharmacy_adminIncidentStats · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_adminIncidentStats(): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/admin/incidents/stats', { method: 'GET' });
+  }
+
+  /** GET /api/v1/pharmacy/admin/medicines · operationId: pharmacy_adminListMedicines · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_adminListMedicines(): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/admin/medicines', { method: 'GET' });
+  }
+
+  /** POST /api/v1/pharmacy/admin/medicines/{medicineId}/review · operationId: pharmacy_adminReviewMedicine · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_adminReviewMedicine(medicineId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/admin/medicines/{medicineId}/review', { method: 'POST', pathParams: { medicineId }, body });
+  }
+
+  /** GET /api/v1/pharmacy/admin/providers · operationId: pharmacy_adminListProviders · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_adminListProviders(): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/admin/providers', { method: 'GET' });
+  }
+
+  /** POST /api/v1/pharmacy/admin/providers/{providerId}/review · operationId: pharmacy_adminReviewProvider · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_adminReviewProvider(providerId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/admin/providers/{providerId}/review', { method: 'POST', pathParams: { providerId }, body });
+  }
+
+  /** GET /api/v1/pharmacy/admin/regions · operationId: pharmacy_adminListRegions · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_adminListRegions(): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/admin/regions', { method: 'GET' });
+  }
+
+  /** PUT /api/v1/pharmacy/admin/regions · operationId: pharmacy_adminUpsertRegion · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_adminUpsertRegion(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/admin/regions', { method: 'PUT', body });
+  }
+
+  /** POST /api/v1/pharmacy/admin/regions/{countryCode}/suspend · operationId: pharmacy_adminSuspendRegion · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_adminSuspendRegion(countryCode: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/admin/regions/{countryCode}/suspend', { method: 'POST', pathParams: { countryCode }, body });
+  }
+
+  /** GET /api/v1/pharmacy/admin/services · operationId: pharmacy_adminListServices · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_adminListServices(): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/admin/services', { method: 'GET' });
+  }
+
+  /** POST /api/v1/pharmacy/admin/services/{serviceUid}/review · operationId: pharmacy_adminReviewService · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_adminReviewService(serviceUid: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/admin/services/{serviceUid}/review', { method: 'POST', pathParams: { serviceUid }, body });
+  }
+
+  /** GET /api/v1/pharmacy/admin/stats · operationId: pharmacy_adminHealthcareStats · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_adminHealthcareStats(): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/admin/stats', { method: 'GET' });
+  }
+
+  /** POST /api/v1/pharmacy/admin/sweep · operationId: pharmacy_adminRunHealthcareSweep · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_adminRunHealthcareSweep(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/admin/sweep', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/pharmacy/availability · operationId: pharmacy_getHealthcareAvailability · public endpoint (no bearer token required) */
+  async pharmacy_getHealthcareAvailability(): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/availability', { method: 'GET' });
+  }
+
+  /** GET /api/v1/pharmacy/consents · operationId: pharmacy_getMyHealthcareConsents · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_getMyHealthcareConsents(): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/consents', { method: 'GET' });
+  }
+
+  /** POST /api/v1/pharmacy/consents · operationId: pharmacy_setMyHealthcareConsent · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_setMyHealthcareConsent(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/consents', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/pharmacy/documents · operationId: pharmacy_uploadHealthcareDocument · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_uploadHealthcareDocument(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/documents', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/pharmacy/incidents · operationId: pharmacy_reportIncident · public endpoint (no bearer token required) */
+  async pharmacy_reportIncident(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/incidents', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/pharmacy/incidents/mine · operationId: pharmacy_listMyIncidents · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_listMyIncidents(): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/incidents/mine', { method: 'GET' });
+  }
+
+  /** GET /api/v1/pharmacy/medicines · operationId: pharmacy_listHealthcareMedicines · public endpoint (no bearer token required) */
+  async pharmacy_listHealthcareMedicines(): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/medicines', { method: 'GET' });
+  }
+
+  /** GET /api/v1/pharmacy/medicines/{productId} · operationId: pharmacy_getHealthcareMedicine · public endpoint (no bearer token required) */
+  async pharmacy_getHealthcareMedicine(productId: string): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/medicines/{productId}', { method: 'GET', pathParams: { productId } });
+  }
+
+  /** GET /api/v1/pharmacy/orders · operationId: pharmacy_listMyPharmacyOrders · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_listMyPharmacyOrders(): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/orders', { method: 'GET' });
+  }
+
+  /** POST /api/v1/pharmacy/orders/{orderId}/cancel · operationId: pharmacy_cancelPharmacyOrder · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_cancelPharmacyOrder(orderId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/orders/{orderId}/cancel', { method: 'POST', pathParams: { orderId }, body });
+  }
+
+  /** GET /api/v1/pharmacy/orders/{orderId}/manifest · operationId: pharmacy_getPharmacyOrderManifest · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_getPharmacyOrderManifest(orderId: string): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/orders/{orderId}/manifest', { method: 'GET', pathParams: { orderId } });
+  }
+
+  /** POST /api/v1/pharmacy/orders/{orderId}/review · operationId: pharmacy_reviewPharmacyOrder · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_reviewPharmacyOrder(orderId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/orders/{orderId}/review', { method: 'POST', pathParams: { orderId }, body });
+  }
+
+  /** GET /api/v1/pharmacy/orders/queue · operationId: pharmacy_listProviderPharmacyOrders · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_listProviderPharmacyOrders(): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/orders/queue', { method: 'GET' });
+  }
+
+  /** GET /api/v1/pharmacy/pharmacy-product-flags · operationId: pharmacy_getMyPrescriptionFlags · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_getMyPrescriptionFlags(): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/pharmacy-product-flags', { method: 'GET' });
+  }
+
+  /** GET /api/v1/pharmacy/prescription-requirements · operationId: pharmacy_getPrescriptionRequirements · public endpoint (no bearer token required) */
+  async pharmacy_getPrescriptionRequirements(): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/prescription-requirements', { method: 'GET' });
+  }
+
+  /** GET /api/v1/pharmacy/prescriptions · operationId: pharmacy_listMyPrescriptions · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_listMyPrescriptions(): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/prescriptions', { method: 'GET' });
+  }
+
+  /** POST /api/v1/pharmacy/prescriptions · operationId: pharmacy_submitPrescription · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_submitPrescription(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/prescriptions', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/pharmacy/prescriptions/{ref} · operationId: pharmacy_getMyPrescription · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_getMyPrescription(ref: string): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/prescriptions/{ref}', { method: 'GET', pathParams: { ref } });
+  }
+
+  /** DELETE /api/v1/pharmacy/prescriptions/{ref} · operationId: pharmacy_deleteMyPrescription · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_deleteMyPrescription(ref: string): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/prescriptions/{ref}', { method: 'DELETE', pathParams: { ref } });
+  }
+
+  /** GET /api/v1/pharmacy/prescriptions/{ref}/access-log · operationId: pharmacy_getMyPrescriptionAccess · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_getMyPrescriptionAccess(ref: string): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/prescriptions/{ref}/access-log', { method: 'GET', pathParams: { ref } });
+  }
+
+  /** POST /api/v1/pharmacy/prescriptions/{ref}/cancel · operationId: pharmacy_cancelMyPrescription · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_cancelMyPrescription(ref: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/prescriptions/{ref}/cancel', { method: 'POST', pathParams: { ref }, body });
+  }
+
+  /** POST /api/v1/pharmacy/prescriptions/{ref}/review · operationId: pharmacy_reviewPrescription · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_reviewPrescription(ref: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/prescriptions/{ref}/review', { method: 'POST', pathParams: { ref }, body });
+  }
+
+  /** GET /api/v1/pharmacy/prescriptions/queue · operationId: pharmacy_listPharmacyPrescriptionQueue · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_listPharmacyPrescriptionQueue(): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/prescriptions/queue', { method: 'GET' });
+  }
+
+  /** POST /api/v1/pharmacy/provider/apply · operationId: pharmacy_applyAsHealthcareProvider · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_applyAsHealthcareProvider(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/provider/apply', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/pharmacy/provider/credentials · operationId: pharmacy_addHealthcareCredential · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_addHealthcareCredential(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/provider/credentials', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/pharmacy/provider/me · operationId: pharmacy_getMyHealthcareProvider · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_getMyHealthcareProvider(): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/provider/me', { method: 'GET' });
+  }
+
+  /** GET /api/v1/pharmacy/provider/medicines · operationId: pharmacy_listMyMedicines · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_listMyMedicines(): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/provider/medicines', { method: 'GET' });
+  }
+
+  /** POST /api/v1/pharmacy/provider/medicines · operationId: pharmacy_upsertMyMedicine · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_upsertMyMedicine(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/provider/medicines', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/pharmacy/provider/medicines/{productId}/batches · operationId: pharmacy_listMedicineBatches · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_listMedicineBatches(productId: string): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/provider/medicines/{productId}/batches', { method: 'GET', pathParams: { productId } });
+  }
+
+  /** POST /api/v1/pharmacy/provider/medicines/{productId}/batches · operationId: pharmacy_addMedicineBatch · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_addMedicineBatch(productId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/provider/medicines/{productId}/batches', { method: 'POST', pathParams: { productId }, body });
+  }
+
+  /** POST /api/v1/pharmacy/provider/medicines/{productId}/submit · operationId: pharmacy_submitMyMedicine · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_submitMyMedicine(productId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/provider/medicines/{productId}/submit', { method: 'POST', pathParams: { productId }, body });
+  }
+
+  /** GET /api/v1/pharmacy/provider/services · operationId: pharmacy_listMyHealthcareServices · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_listMyHealthcareServices(): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/provider/services', { method: 'GET' });
+  }
+
+  /** POST /api/v1/pharmacy/provider/services · operationId: pharmacy_upsertMyHealthcareService · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_upsertMyHealthcareService(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/provider/services', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/pharmacy/provider/staff · operationId: pharmacy_listHealthcareStaff · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_listHealthcareStaff(): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/provider/staff', { method: 'GET' });
+  }
+
+  /** POST /api/v1/pharmacy/provider/staff · operationId: pharmacy_addHealthcareStaff · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_addHealthcareStaff(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/provider/staff', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/pharmacy/provider/submit-verification · operationId: pharmacy_submitHealthcareVerification · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_submitHealthcareVerification(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/provider/submit-verification', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/pharmacy/providers · operationId: pharmacy_listHealthcareProviders · public endpoint (no bearer token required) */
+  async pharmacy_listHealthcareProviders(): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/providers', { method: 'GET' });
+  }
+
+  /** GET /api/v1/pharmacy/providers/{slug} · operationId: pharmacy_getHealthcareProvider · public endpoint (no bearer token required) */
+  async pharmacy_getHealthcareProvider(slug: string): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/providers/{slug}', { method: 'GET', pathParams: { slug } });
+  }
+
+  /** GET /api/v1/pharmacy/services · operationId: pharmacy_listHealthcareServices · public endpoint (no bearer token required) */
+  async pharmacy_listHealthcareServices(): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/services', { method: 'GET' });
+  }
+
+  /** POST /api/v1/pharmacy/services/{serviceUid}/book · operationId: pharmacy_bookHealthcareService · requires bearer JWT (tenant scoping server-side via RLS) */
+  async pharmacy_bookHealthcareService(serviceUid: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/pharmacy/services/{serviceUid}/book', { method: 'POST', pathParams: { serviceUid }, body });
+  }
+
   /** POST /api/v1/policies/approvals · operationId: policyManagement_addApproval · requires bearer JWT (tenant scoping server-side via RLS) */
   async policyManagement_addApproval(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/policies/approvals', { method: 'POST', body });

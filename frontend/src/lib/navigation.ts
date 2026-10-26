@@ -39,6 +39,7 @@ const MAIN_HREFS = [
   '/deals',
   '/store',
   '/food',
+  '/pharmacy',
   '/services',
   '/gift-cards',
   '/live',

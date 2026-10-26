@@ -9014,6 +9014,372 @@ public final class WmpcOperations
         return client.request("POST", "/api/v1/payments/webhook/{gateway}", WmpcClient.of("gateway", gateway), Map.of(), body);
     }
 
+    /** GET /api/v1/pharmacy · operationId: pharmacy_getHealthcareOverview · public endpoint (no bearer token required) */
+    public Object pharmacy_getHealthcareOverview()
+    {
+        return client.request("GET", "/api/v1/pharmacy", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/pharmacy/admin/audit/access · operationId: pharmacy_adminAccessLogs · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_adminAccessLogs()
+    {
+        return client.request("GET", "/api/v1/pharmacy/admin/audit/access", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/pharmacy/admin/audit/decisions · operationId: pharmacy_adminReviewDecisions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_adminReviewDecisions()
+    {
+        return client.request("GET", "/api/v1/pharmacy/admin/audit/decisions", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/pharmacy/admin/audit/verify · operationId: pharmacy_adminVerifyAuditChain · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_adminVerifyAuditChain()
+    {
+        return client.request("GET", "/api/v1/pharmacy/admin/audit/verify", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/pharmacy/admin/credentials/{credentialId}/review · operationId: pharmacy_adminReviewCredential · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_adminReviewCredential(String credentialId, String body)
+    {
+        return client.request("POST", "/api/v1/pharmacy/admin/credentials/{credentialId}/review", WmpcClient.of("credentialId", credentialId), Map.of(), body);
+    }
+
+    /** GET /api/v1/pharmacy/admin/expiring-credentials · operationId: pharmacy_adminExpiringCredentials · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_adminExpiringCredentials()
+    {
+        return client.request("GET", "/api/v1/pharmacy/admin/expiring-credentials", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/pharmacy/admin/incidents · operationId: pharmacy_adminListIncidents · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_adminListIncidents()
+    {
+        return client.request("GET", "/api/v1/pharmacy/admin/incidents", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/pharmacy/admin/incidents/{ref} · operationId: pharmacy_adminGetIncident · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_adminGetIncident(String ref)
+    {
+        return client.request("GET", "/api/v1/pharmacy/admin/incidents/{ref}", WmpcClient.of("ref", ref), Map.of(), null);
+    }
+
+    /** POST /api/v1/pharmacy/admin/incidents/{ref}/action · operationId: pharmacy_adminActOnIncident · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_adminActOnIncident(String ref, String body)
+    {
+        return client.request("POST", "/api/v1/pharmacy/admin/incidents/{ref}/action", WmpcClient.of("ref", ref), Map.of(), body);
+    }
+
+    /** GET /api/v1/pharmacy/admin/incidents/stats · operationId: pharmacy_adminIncidentStats · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_adminIncidentStats()
+    {
+        return client.request("GET", "/api/v1/pharmacy/admin/incidents/stats", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/pharmacy/admin/medicines · operationId: pharmacy_adminListMedicines · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_adminListMedicines()
+    {
+        return client.request("GET", "/api/v1/pharmacy/admin/medicines", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/pharmacy/admin/medicines/{medicineId}/review · operationId: pharmacy_adminReviewMedicine · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_adminReviewMedicine(String medicineId, String body)
+    {
+        return client.request("POST", "/api/v1/pharmacy/admin/medicines/{medicineId}/review", WmpcClient.of("medicineId", medicineId), Map.of(), body);
+    }
+
+    /** GET /api/v1/pharmacy/admin/providers · operationId: pharmacy_adminListProviders · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_adminListProviders()
+    {
+        return client.request("GET", "/api/v1/pharmacy/admin/providers", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/pharmacy/admin/providers/{providerId}/review · operationId: pharmacy_adminReviewProvider · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_adminReviewProvider(String providerId, String body)
+    {
+        return client.request("POST", "/api/v1/pharmacy/admin/providers/{providerId}/review", WmpcClient.of("providerId", providerId), Map.of(), body);
+    }
+
+    /** GET /api/v1/pharmacy/admin/regions · operationId: pharmacy_adminListRegions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_adminListRegions()
+    {
+        return client.request("GET", "/api/v1/pharmacy/admin/regions", Map.of(), Map.of(), null);
+    }
+
+    /** PUT /api/v1/pharmacy/admin/regions · operationId: pharmacy_adminUpsertRegion · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_adminUpsertRegion(String body)
+    {
+        return client.request("PUT", "/api/v1/pharmacy/admin/regions", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/pharmacy/admin/regions/{countryCode}/suspend · operationId: pharmacy_adminSuspendRegion · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_adminSuspendRegion(String countryCode, String body)
+    {
+        return client.request("POST", "/api/v1/pharmacy/admin/regions/{countryCode}/suspend", WmpcClient.of("countryCode", countryCode), Map.of(), body);
+    }
+
+    /** GET /api/v1/pharmacy/admin/services · operationId: pharmacy_adminListServices · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_adminListServices()
+    {
+        return client.request("GET", "/api/v1/pharmacy/admin/services", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/pharmacy/admin/services/{serviceUid}/review · operationId: pharmacy_adminReviewService · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_adminReviewService(String serviceUid, String body)
+    {
+        return client.request("POST", "/api/v1/pharmacy/admin/services/{serviceUid}/review", WmpcClient.of("serviceUid", serviceUid), Map.of(), body);
+    }
+
+    /** GET /api/v1/pharmacy/admin/stats · operationId: pharmacy_adminHealthcareStats · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_adminHealthcareStats()
+    {
+        return client.request("GET", "/api/v1/pharmacy/admin/stats", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/pharmacy/admin/sweep · operationId: pharmacy_adminRunHealthcareSweep · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_adminRunHealthcareSweep(String body)
+    {
+        return client.request("POST", "/api/v1/pharmacy/admin/sweep", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/pharmacy/availability · operationId: pharmacy_getHealthcareAvailability · public endpoint (no bearer token required) */
+    public Object pharmacy_getHealthcareAvailability()
+    {
+        return client.request("GET", "/api/v1/pharmacy/availability", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/pharmacy/consents · operationId: pharmacy_getMyHealthcareConsents · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_getMyHealthcareConsents()
+    {
+        return client.request("GET", "/api/v1/pharmacy/consents", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/pharmacy/consents · operationId: pharmacy_setMyHealthcareConsent · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_setMyHealthcareConsent(String body)
+    {
+        return client.request("POST", "/api/v1/pharmacy/consents", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/pharmacy/documents · operationId: pharmacy_uploadHealthcareDocument · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_uploadHealthcareDocument(String body)
+    {
+        return client.request("POST", "/api/v1/pharmacy/documents", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/pharmacy/incidents · operationId: pharmacy_reportIncident · public endpoint (no bearer token required) */
+    public Object pharmacy_reportIncident(String body)
+    {
+        return client.request("POST", "/api/v1/pharmacy/incidents", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/pharmacy/incidents/mine · operationId: pharmacy_listMyIncidents · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_listMyIncidents()
+    {
+        return client.request("GET", "/api/v1/pharmacy/incidents/mine", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/pharmacy/medicines · operationId: pharmacy_listHealthcareMedicines · public endpoint (no bearer token required) */
+    public Object pharmacy_listHealthcareMedicines()
+    {
+        return client.request("GET", "/api/v1/pharmacy/medicines", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/pharmacy/medicines/{productId} · operationId: pharmacy_getHealthcareMedicine · public endpoint (no bearer token required) */
+    public Object pharmacy_getHealthcareMedicine(String productId)
+    {
+        return client.request("GET", "/api/v1/pharmacy/medicines/{productId}", WmpcClient.of("productId", productId), Map.of(), null);
+    }
+
+    /** GET /api/v1/pharmacy/orders · operationId: pharmacy_listMyPharmacyOrders · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_listMyPharmacyOrders()
+    {
+        return client.request("GET", "/api/v1/pharmacy/orders", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/pharmacy/orders/{orderId}/cancel · operationId: pharmacy_cancelPharmacyOrder · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_cancelPharmacyOrder(String orderId, String body)
+    {
+        return client.request("POST", "/api/v1/pharmacy/orders/{orderId}/cancel", WmpcClient.of("orderId", orderId), Map.of(), body);
+    }
+
+    /** GET /api/v1/pharmacy/orders/{orderId}/manifest · operationId: pharmacy_getPharmacyOrderManifest · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_getPharmacyOrderManifest(String orderId)
+    {
+        return client.request("GET", "/api/v1/pharmacy/orders/{orderId}/manifest", WmpcClient.of("orderId", orderId), Map.of(), null);
+    }
+
+    /** POST /api/v1/pharmacy/orders/{orderId}/review · operationId: pharmacy_reviewPharmacyOrder · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_reviewPharmacyOrder(String orderId, String body)
+    {
+        return client.request("POST", "/api/v1/pharmacy/orders/{orderId}/review", WmpcClient.of("orderId", orderId), Map.of(), body);
+    }
+
+    /** GET /api/v1/pharmacy/orders/queue · operationId: pharmacy_listProviderPharmacyOrders · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_listProviderPharmacyOrders()
+    {
+        return client.request("GET", "/api/v1/pharmacy/orders/queue", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/pharmacy/pharmacy-product-flags · operationId: pharmacy_getMyPrescriptionFlags · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_getMyPrescriptionFlags()
+    {
+        return client.request("GET", "/api/v1/pharmacy/pharmacy-product-flags", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/pharmacy/prescription-requirements · operationId: pharmacy_getPrescriptionRequirements · public endpoint (no bearer token required) */
+    public Object pharmacy_getPrescriptionRequirements()
+    {
+        return client.request("GET", "/api/v1/pharmacy/prescription-requirements", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/pharmacy/prescriptions · operationId: pharmacy_listMyPrescriptions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_listMyPrescriptions()
+    {
+        return client.request("GET", "/api/v1/pharmacy/prescriptions", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/pharmacy/prescriptions · operationId: pharmacy_submitPrescription · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_submitPrescription(String body)
+    {
+        return client.request("POST", "/api/v1/pharmacy/prescriptions", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/pharmacy/prescriptions/{ref} · operationId: pharmacy_getMyPrescription · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_getMyPrescription(String ref)
+    {
+        return client.request("GET", "/api/v1/pharmacy/prescriptions/{ref}", WmpcClient.of("ref", ref), Map.of(), null);
+    }
+
+    /** DELETE /api/v1/pharmacy/prescriptions/{ref} · operationId: pharmacy_deleteMyPrescription · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_deleteMyPrescription(String ref)
+    {
+        return client.request("DELETE", "/api/v1/pharmacy/prescriptions/{ref}", WmpcClient.of("ref", ref), Map.of(), null);
+    }
+
+    /** GET /api/v1/pharmacy/prescriptions/{ref}/access-log · operationId: pharmacy_getMyPrescriptionAccess · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_getMyPrescriptionAccess(String ref)
+    {
+        return client.request("GET", "/api/v1/pharmacy/prescriptions/{ref}/access-log", WmpcClient.of("ref", ref), Map.of(), null);
+    }
+
+    /** POST /api/v1/pharmacy/prescriptions/{ref}/cancel · operationId: pharmacy_cancelMyPrescription · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_cancelMyPrescription(String ref, String body)
+    {
+        return client.request("POST", "/api/v1/pharmacy/prescriptions/{ref}/cancel", WmpcClient.of("ref", ref), Map.of(), body);
+    }
+
+    /** POST /api/v1/pharmacy/prescriptions/{ref}/review · operationId: pharmacy_reviewPrescription · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_reviewPrescription(String ref, String body)
+    {
+        return client.request("POST", "/api/v1/pharmacy/prescriptions/{ref}/review", WmpcClient.of("ref", ref), Map.of(), body);
+    }
+
+    /** GET /api/v1/pharmacy/prescriptions/queue · operationId: pharmacy_listPharmacyPrescriptionQueue · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_listPharmacyPrescriptionQueue()
+    {
+        return client.request("GET", "/api/v1/pharmacy/prescriptions/queue", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/pharmacy/provider/apply · operationId: pharmacy_applyAsHealthcareProvider · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_applyAsHealthcareProvider(String body)
+    {
+        return client.request("POST", "/api/v1/pharmacy/provider/apply", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/pharmacy/provider/credentials · operationId: pharmacy_addHealthcareCredential · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_addHealthcareCredential(String body)
+    {
+        return client.request("POST", "/api/v1/pharmacy/provider/credentials", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/pharmacy/provider/me · operationId: pharmacy_getMyHealthcareProvider · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_getMyHealthcareProvider()
+    {
+        return client.request("GET", "/api/v1/pharmacy/provider/me", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/pharmacy/provider/medicines · operationId: pharmacy_listMyMedicines · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_listMyMedicines()
+    {
+        return client.request("GET", "/api/v1/pharmacy/provider/medicines", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/pharmacy/provider/medicines · operationId: pharmacy_upsertMyMedicine · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_upsertMyMedicine(String body)
+    {
+        return client.request("POST", "/api/v1/pharmacy/provider/medicines", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/pharmacy/provider/medicines/{productId}/batches · operationId: pharmacy_listMedicineBatches · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_listMedicineBatches(String productId)
+    {
+        return client.request("GET", "/api/v1/pharmacy/provider/medicines/{productId}/batches", WmpcClient.of("productId", productId), Map.of(), null);
+    }
+
+    /** POST /api/v1/pharmacy/provider/medicines/{productId}/batches · operationId: pharmacy_addMedicineBatch · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_addMedicineBatch(String productId, String body)
+    {
+        return client.request("POST", "/api/v1/pharmacy/provider/medicines/{productId}/batches", WmpcClient.of("productId", productId), Map.of(), body);
+    }
+
+    /** POST /api/v1/pharmacy/provider/medicines/{productId}/submit · operationId: pharmacy_submitMyMedicine · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_submitMyMedicine(String productId, String body)
+    {
+        return client.request("POST", "/api/v1/pharmacy/provider/medicines/{productId}/submit", WmpcClient.of("productId", productId), Map.of(), body);
+    }
+
+    /** GET /api/v1/pharmacy/provider/services · operationId: pharmacy_listMyHealthcareServices · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_listMyHealthcareServices()
+    {
+        return client.request("GET", "/api/v1/pharmacy/provider/services", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/pharmacy/provider/services · operationId: pharmacy_upsertMyHealthcareService · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_upsertMyHealthcareService(String body)
+    {
+        return client.request("POST", "/api/v1/pharmacy/provider/services", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/pharmacy/provider/staff · operationId: pharmacy_listHealthcareStaff · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_listHealthcareStaff()
+    {
+        return client.request("GET", "/api/v1/pharmacy/provider/staff", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/pharmacy/provider/staff · operationId: pharmacy_addHealthcareStaff · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_addHealthcareStaff(String body)
+    {
+        return client.request("POST", "/api/v1/pharmacy/provider/staff", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/pharmacy/provider/submit-verification · operationId: pharmacy_submitHealthcareVerification · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_submitHealthcareVerification(String body)
+    {
+        return client.request("POST", "/api/v1/pharmacy/provider/submit-verification", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/pharmacy/providers · operationId: pharmacy_listHealthcareProviders · public endpoint (no bearer token required) */
+    public Object pharmacy_listHealthcareProviders()
+    {
+        return client.request("GET", "/api/v1/pharmacy/providers", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/pharmacy/providers/{slug} · operationId: pharmacy_getHealthcareProvider · public endpoint (no bearer token required) */
+    public Object pharmacy_getHealthcareProvider(String slug)
+    {
+        return client.request("GET", "/api/v1/pharmacy/providers/{slug}", WmpcClient.of("slug", slug), Map.of(), null);
+    }
+
+    /** GET /api/v1/pharmacy/services · operationId: pharmacy_listHealthcareServices · public endpoint (no bearer token required) */
+    public Object pharmacy_listHealthcareServices()
+    {
+        return client.request("GET", "/api/v1/pharmacy/services", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/pharmacy/services/{serviceUid}/book · operationId: pharmacy_bookHealthcareService · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object pharmacy_bookHealthcareService(String serviceUid, String body)
+    {
+        return client.request("POST", "/api/v1/pharmacy/services/{serviceUid}/book", WmpcClient.of("serviceUid", serviceUid), Map.of(), body);
+    }
+
     /** POST /api/v1/policies/approvals · operationId: policyManagement_addApproval · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object policyManagement_addApproval(String body)
     {

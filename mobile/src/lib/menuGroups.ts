@@ -64,6 +64,10 @@ export const MENU_GROUPS: MenuGroup[] = [
       { key: "Events & tickets", path: "/events" },
       { key: "Live auctions", path: "/auctions" },
       { key: "Buy a Gift Card", path: "/gift-cards" },
+      // Regulated vertical: the row is a doorway to the web experience, which
+      // owns prescription intake and the pharmacist review. The app never
+      // renders a medicine catalogue of its own.
+      { key: "Pharmacy & healthcare", path: "/pharmacy" },
     ],
   },
   {
@@ -74,6 +78,7 @@ export const MENU_GROUPS: MenuGroup[] = [
       { key: "Vendor Stores", path: "/vendors" },
       { key: "All services", path: "/services" },
       { key: "Register as a service provider", path: "/services/post" },
+      { key: "Healthcare services", path: "/pharmacy/services" },
     ],
   },
   {

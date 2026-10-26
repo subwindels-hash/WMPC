@@ -76,6 +76,12 @@ export const SITE_PAGES: SitePage[] = [
   { href: '/recommendations', label: 'Recommended for you', group: 'Shop', description: 'Personalised product discovery powered by your shopping activity and WMPC recommendations.', menu: true },
   { href: '/animal-livestock', label: 'Animals & livestock', group: 'Shop', description: 'Buy livestock, poultry, aquaculture and farm supplies from verified agricultural vendors.', menu: true },
   { href: '/installments', label: 'Buy now, pay later', group: 'Shop', description: 'Split eligible purchases into installments with transparent schedules and no hidden fees.', menu: true },
+  { href: '/pharmacy', label: 'Pharmacy & healthcare', group: 'Shop', description: 'Prescription and over-the-counter medicines, health products and clinical services from verified pharmacies, clinics and licensed professionals — only where the country is enabled.', menu: true, featured: true, badge: 'NEW' },
+  { href: '/pharmacy/providers', label: 'Verified healthcare providers', group: 'Shop', description: 'Pharmacies, clinics, doctors and pharmacists whose licences WMPC has reviewed — with the verification actually recorded, not a badge to buy.', menu: true },
+  { href: '/pharmacy/services', label: 'Healthcare services', group: 'Shop', description: 'Consultations, screenings and clinic appointments delivered by independently licensed professionals.', menu: false },
+  { href: '/pharmacy/prescriptions', label: 'My prescriptions', group: 'Shop', description: 'Submit a prescription, follow its pharmacist review and control who may see your health records.', menu: true, authOnly: true },
+  { href: '/pharmacy/apply', label: 'Healthcare provider verification', group: 'Sell & Grow', description: 'Pharmacies, distributors, clinics and licensed professionals apply, submit licences and become verified to sell healthcare on WMPC.', menu: true },
+  { href: '/pharmacy/support', label: 'Report a healthcare concern', group: 'Help & Legal', description: 'Report a suspected counterfeit, unsafe medicine, unsafe clinical service or a licence concern — no account required.', menu: false },
   { href: '/bookings', label: 'Appointments & bookings', group: 'Shop', description: 'Book appointments, consultations, services and experiences from WMPC professionals.', menu: true },
   { href: '/marketplaces', label: 'Connected marketplaces', group: 'Shop', description: 'Shop across WMPC’s federated marketplace network and regional storefronts.', menu: false },
 

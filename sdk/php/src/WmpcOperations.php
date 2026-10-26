@@ -9007,6 +9007,372 @@ final class WmpcOperations
         return $this->client->request('POST', '/api/v1/payments/webhook/{gateway}', ['gateway' => $gateway], body: $body);
     }
 
+    /** GET /api/v1/pharmacy · operationId: pharmacy_getHealthcareOverview · public endpoint (no bearer token required) */
+    public function pharmacy_getHealthcareOverview(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/pharmacy');
+    }
+
+    /** GET /api/v1/pharmacy/admin/audit/access · operationId: pharmacy_adminAccessLogs · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_adminAccessLogs(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/pharmacy/admin/audit/access');
+    }
+
+    /** GET /api/v1/pharmacy/admin/audit/decisions · operationId: pharmacy_adminReviewDecisions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_adminReviewDecisions(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/pharmacy/admin/audit/decisions');
+    }
+
+    /** GET /api/v1/pharmacy/admin/audit/verify · operationId: pharmacy_adminVerifyAuditChain · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_adminVerifyAuditChain(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/pharmacy/admin/audit/verify');
+    }
+
+    /** POST /api/v1/pharmacy/admin/credentials/{credentialId}/review · operationId: pharmacy_adminReviewCredential · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_adminReviewCredential(string $credentialId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/pharmacy/admin/credentials/{credentialId}/review', ['credentialId' => $credentialId], body: $body);
+    }
+
+    /** GET /api/v1/pharmacy/admin/expiring-credentials · operationId: pharmacy_adminExpiringCredentials · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_adminExpiringCredentials(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/pharmacy/admin/expiring-credentials');
+    }
+
+    /** GET /api/v1/pharmacy/admin/incidents · operationId: pharmacy_adminListIncidents · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_adminListIncidents(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/pharmacy/admin/incidents');
+    }
+
+    /** GET /api/v1/pharmacy/admin/incidents/{ref} · operationId: pharmacy_adminGetIncident · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_adminGetIncident(string $ref): mixed
+    {
+        return $this->client->request('GET', '/api/v1/pharmacy/admin/incidents/{ref}', ['ref' => $ref]);
+    }
+
+    /** POST /api/v1/pharmacy/admin/incidents/{ref}/action · operationId: pharmacy_adminActOnIncident · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_adminActOnIncident(string $ref, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/pharmacy/admin/incidents/{ref}/action', ['ref' => $ref], body: $body);
+    }
+
+    /** GET /api/v1/pharmacy/admin/incidents/stats · operationId: pharmacy_adminIncidentStats · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_adminIncidentStats(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/pharmacy/admin/incidents/stats');
+    }
+
+    /** GET /api/v1/pharmacy/admin/medicines · operationId: pharmacy_adminListMedicines · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_adminListMedicines(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/pharmacy/admin/medicines');
+    }
+
+    /** POST /api/v1/pharmacy/admin/medicines/{medicineId}/review · operationId: pharmacy_adminReviewMedicine · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_adminReviewMedicine(string $medicineId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/pharmacy/admin/medicines/{medicineId}/review', ['medicineId' => $medicineId], body: $body);
+    }
+
+    /** GET /api/v1/pharmacy/admin/providers · operationId: pharmacy_adminListProviders · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_adminListProviders(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/pharmacy/admin/providers');
+    }
+
+    /** POST /api/v1/pharmacy/admin/providers/{providerId}/review · operationId: pharmacy_adminReviewProvider · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_adminReviewProvider(string $providerId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/pharmacy/admin/providers/{providerId}/review', ['providerId' => $providerId], body: $body);
+    }
+
+    /** GET /api/v1/pharmacy/admin/regions · operationId: pharmacy_adminListRegions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_adminListRegions(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/pharmacy/admin/regions');
+    }
+
+    /** PUT /api/v1/pharmacy/admin/regions · operationId: pharmacy_adminUpsertRegion · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_adminUpsertRegion(array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/pharmacy/admin/regions', body: $body);
+    }
+
+    /** POST /api/v1/pharmacy/admin/regions/{countryCode}/suspend · operationId: pharmacy_adminSuspendRegion · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_adminSuspendRegion(string $countryCode, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/pharmacy/admin/regions/{countryCode}/suspend', ['countryCode' => $countryCode], body: $body);
+    }
+
+    /** GET /api/v1/pharmacy/admin/services · operationId: pharmacy_adminListServices · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_adminListServices(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/pharmacy/admin/services');
+    }
+
+    /** POST /api/v1/pharmacy/admin/services/{serviceUid}/review · operationId: pharmacy_adminReviewService · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_adminReviewService(string $serviceUid, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/pharmacy/admin/services/{serviceUid}/review', ['serviceUid' => $serviceUid], body: $body);
+    }
+
+    /** GET /api/v1/pharmacy/admin/stats · operationId: pharmacy_adminHealthcareStats · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_adminHealthcareStats(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/pharmacy/admin/stats');
+    }
+
+    /** POST /api/v1/pharmacy/admin/sweep · operationId: pharmacy_adminRunHealthcareSweep · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_adminRunHealthcareSweep(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/pharmacy/admin/sweep', body: $body);
+    }
+
+    /** GET /api/v1/pharmacy/availability · operationId: pharmacy_getHealthcareAvailability · public endpoint (no bearer token required) */
+    public function pharmacy_getHealthcareAvailability(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/pharmacy/availability');
+    }
+
+    /** GET /api/v1/pharmacy/consents · operationId: pharmacy_getMyHealthcareConsents · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_getMyHealthcareConsents(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/pharmacy/consents');
+    }
+
+    /** POST /api/v1/pharmacy/consents · operationId: pharmacy_setMyHealthcareConsent · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_setMyHealthcareConsent(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/pharmacy/consents', body: $body);
+    }
+
+    /** POST /api/v1/pharmacy/documents · operationId: pharmacy_uploadHealthcareDocument · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_uploadHealthcareDocument(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/pharmacy/documents', body: $body);
+    }
+
+    /** POST /api/v1/pharmacy/incidents · operationId: pharmacy_reportIncident · public endpoint (no bearer token required) */
+    public function pharmacy_reportIncident(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/pharmacy/incidents', body: $body);
+    }
+
+    /** GET /api/v1/pharmacy/incidents/mine · operationId: pharmacy_listMyIncidents · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_listMyIncidents(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/pharmacy/incidents/mine');
+    }
+
+    /** GET /api/v1/pharmacy/medicines · operationId: pharmacy_listHealthcareMedicines · public endpoint (no bearer token required) */
+    public function pharmacy_listHealthcareMedicines(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/pharmacy/medicines');
+    }
+
+    /** GET /api/v1/pharmacy/medicines/{productId} · operationId: pharmacy_getHealthcareMedicine · public endpoint (no bearer token required) */
+    public function pharmacy_getHealthcareMedicine(string $productId): mixed
+    {
+        return $this->client->request('GET', '/api/v1/pharmacy/medicines/{productId}', ['productId' => $productId]);
+    }
+
+    /** GET /api/v1/pharmacy/orders · operationId: pharmacy_listMyPharmacyOrders · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_listMyPharmacyOrders(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/pharmacy/orders');
+    }
+
+    /** POST /api/v1/pharmacy/orders/{orderId}/cancel · operationId: pharmacy_cancelPharmacyOrder · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_cancelPharmacyOrder(string $orderId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/pharmacy/orders/{orderId}/cancel', ['orderId' => $orderId], body: $body);
+    }
+
+    /** GET /api/v1/pharmacy/orders/{orderId}/manifest · operationId: pharmacy_getPharmacyOrderManifest · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_getPharmacyOrderManifest(string $orderId): mixed
+    {
+        return $this->client->request('GET', '/api/v1/pharmacy/orders/{orderId}/manifest', ['orderId' => $orderId]);
+    }
+
+    /** POST /api/v1/pharmacy/orders/{orderId}/review · operationId: pharmacy_reviewPharmacyOrder · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_reviewPharmacyOrder(string $orderId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/pharmacy/orders/{orderId}/review', ['orderId' => $orderId], body: $body);
+    }
+
+    /** GET /api/v1/pharmacy/orders/queue · operationId: pharmacy_listProviderPharmacyOrders · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_listProviderPharmacyOrders(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/pharmacy/orders/queue');
+    }
+
+    /** GET /api/v1/pharmacy/pharmacy-product-flags · operationId: pharmacy_getMyPrescriptionFlags · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_getMyPrescriptionFlags(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/pharmacy/pharmacy-product-flags');
+    }
+
+    /** GET /api/v1/pharmacy/prescription-requirements · operationId: pharmacy_getPrescriptionRequirements · public endpoint (no bearer token required) */
+    public function pharmacy_getPrescriptionRequirements(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/pharmacy/prescription-requirements');
+    }
+
+    /** GET /api/v1/pharmacy/prescriptions · operationId: pharmacy_listMyPrescriptions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_listMyPrescriptions(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/pharmacy/prescriptions');
+    }
+
+    /** POST /api/v1/pharmacy/prescriptions · operationId: pharmacy_submitPrescription · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_submitPrescription(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/pharmacy/prescriptions', body: $body);
+    }
+
+    /** GET /api/v1/pharmacy/prescriptions/{ref} · operationId: pharmacy_getMyPrescription · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_getMyPrescription(string $ref): mixed
+    {
+        return $this->client->request('GET', '/api/v1/pharmacy/prescriptions/{ref}', ['ref' => $ref]);
+    }
+
+    /** DELETE /api/v1/pharmacy/prescriptions/{ref} · operationId: pharmacy_deleteMyPrescription · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_deleteMyPrescription(string $ref): mixed
+    {
+        return $this->client->request('DELETE', '/api/v1/pharmacy/prescriptions/{ref}', ['ref' => $ref]);
+    }
+
+    /** GET /api/v1/pharmacy/prescriptions/{ref}/access-log · operationId: pharmacy_getMyPrescriptionAccess · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_getMyPrescriptionAccess(string $ref): mixed
+    {
+        return $this->client->request('GET', '/api/v1/pharmacy/prescriptions/{ref}/access-log', ['ref' => $ref]);
+    }
+
+    /** POST /api/v1/pharmacy/prescriptions/{ref}/cancel · operationId: pharmacy_cancelMyPrescription · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_cancelMyPrescription(string $ref, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/pharmacy/prescriptions/{ref}/cancel', ['ref' => $ref], body: $body);
+    }
+
+    /** POST /api/v1/pharmacy/prescriptions/{ref}/review · operationId: pharmacy_reviewPrescription · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_reviewPrescription(string $ref, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/pharmacy/prescriptions/{ref}/review', ['ref' => $ref], body: $body);
+    }
+
+    /** GET /api/v1/pharmacy/prescriptions/queue · operationId: pharmacy_listPharmacyPrescriptionQueue · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_listPharmacyPrescriptionQueue(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/pharmacy/prescriptions/queue');
+    }
+
+    /** POST /api/v1/pharmacy/provider/apply · operationId: pharmacy_applyAsHealthcareProvider · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_applyAsHealthcareProvider(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/pharmacy/provider/apply', body: $body);
+    }
+
+    /** POST /api/v1/pharmacy/provider/credentials · operationId: pharmacy_addHealthcareCredential · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_addHealthcareCredential(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/pharmacy/provider/credentials', body: $body);
+    }
+
+    /** GET /api/v1/pharmacy/provider/me · operationId: pharmacy_getMyHealthcareProvider · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_getMyHealthcareProvider(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/pharmacy/provider/me');
+    }
+
+    /** GET /api/v1/pharmacy/provider/medicines · operationId: pharmacy_listMyMedicines · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_listMyMedicines(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/pharmacy/provider/medicines');
+    }
+
+    /** POST /api/v1/pharmacy/provider/medicines · operationId: pharmacy_upsertMyMedicine · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_upsertMyMedicine(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/pharmacy/provider/medicines', body: $body);
+    }
+
+    /** GET /api/v1/pharmacy/provider/medicines/{productId}/batches · operationId: pharmacy_listMedicineBatches · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_listMedicineBatches(string $productId): mixed
+    {
+        return $this->client->request('GET', '/api/v1/pharmacy/provider/medicines/{productId}/batches', ['productId' => $productId]);
+    }
+
+    /** POST /api/v1/pharmacy/provider/medicines/{productId}/batches · operationId: pharmacy_addMedicineBatch · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_addMedicineBatch(string $productId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/pharmacy/provider/medicines/{productId}/batches', ['productId' => $productId], body: $body);
+    }
+
+    /** POST /api/v1/pharmacy/provider/medicines/{productId}/submit · operationId: pharmacy_submitMyMedicine · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_submitMyMedicine(string $productId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/pharmacy/provider/medicines/{productId}/submit', ['productId' => $productId], body: $body);
+    }
+
+    /** GET /api/v1/pharmacy/provider/services · operationId: pharmacy_listMyHealthcareServices · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_listMyHealthcareServices(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/pharmacy/provider/services');
+    }
+
+    /** POST /api/v1/pharmacy/provider/services · operationId: pharmacy_upsertMyHealthcareService · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_upsertMyHealthcareService(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/pharmacy/provider/services', body: $body);
+    }
+
+    /** GET /api/v1/pharmacy/provider/staff · operationId: pharmacy_listHealthcareStaff · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_listHealthcareStaff(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/pharmacy/provider/staff');
+    }
+
+    /** POST /api/v1/pharmacy/provider/staff · operationId: pharmacy_addHealthcareStaff · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_addHealthcareStaff(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/pharmacy/provider/staff', body: $body);
+    }
+
+    /** POST /api/v1/pharmacy/provider/submit-verification · operationId: pharmacy_submitHealthcareVerification · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_submitHealthcareVerification(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/pharmacy/provider/submit-verification', body: $body);
+    }
+
+    /** GET /api/v1/pharmacy/providers · operationId: pharmacy_listHealthcareProviders · public endpoint (no bearer token required) */
+    public function pharmacy_listHealthcareProviders(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/pharmacy/providers');
+    }
+
+    /** GET /api/v1/pharmacy/providers/{slug} · operationId: pharmacy_getHealthcareProvider · public endpoint (no bearer token required) */
+    public function pharmacy_getHealthcareProvider(string $slug): mixed
+    {
+        return $this->client->request('GET', '/api/v1/pharmacy/providers/{slug}', ['slug' => $slug]);
+    }
+
+    /** GET /api/v1/pharmacy/services · operationId: pharmacy_listHealthcareServices · public endpoint (no bearer token required) */
+    public function pharmacy_listHealthcareServices(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/pharmacy/services');
+    }
+
+    /** POST /api/v1/pharmacy/services/{serviceUid}/book · operationId: pharmacy_bookHealthcareService · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function pharmacy_bookHealthcareService(string $serviceUid, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/pharmacy/services/{serviceUid}/book', ['serviceUid' => $serviceUid], body: $body);
+    }
+
     /** POST /api/v1/policies/approvals · operationId: policyManagement_addApproval · requires bearer JWT (tenant scoping server-side via RLS) */
     public function policyManagement_addApproval(array $body): mixed
     {

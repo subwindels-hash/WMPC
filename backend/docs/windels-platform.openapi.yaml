@@ -364,6 +364,8 @@ tags:
     description: Operations mounted at /api/v1/payment-intent-engine
   - name: Payment Intent Engine
     description: Operations mounted at /api/v1/payment-intent-engine
+  - name: Pharmacy
+    description: Operations mounted at /api/v1/pharmacy
   - name: Platform Feature Control
     description: Operations mounted at /api/v1/admin/features
   - name: Policy Management
@@ -30071,6 +30073,1178 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy:
+    get:
+      operationId: pharmacy_getHealthcareOverview
+      summary: Get healthcare overview
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.getHealthcareOverview
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/admin/audit/access:
+    get:
+      operationId: pharmacy_adminAccessLogs
+      summary: Admin access logs
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.adminAccessLogs
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/admin/audit/decisions:
+    get:
+      operationId: pharmacy_adminReviewDecisions
+      summary: Admin review decisions
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.adminReviewDecisions
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/admin/audit/verify:
+    get:
+      operationId: pharmacy_adminVerifyAuditChain
+      summary: Admin verify audit chain
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.adminVerifyAuditChain
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/admin/credentials/{credentialId}/review:
+    parameters:
+      - name: credentialId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: pharmacy_adminReviewCredential
+      summary: Admin review credential
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.adminReviewCredential
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/admin/expiring-credentials:
+    get:
+      operationId: pharmacy_adminExpiringCredentials
+      summary: Admin expiring credentials
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.adminExpiringCredentials
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/admin/incidents:
+    get:
+      operationId: pharmacy_adminListIncidents
+      summary: Admin list incidents
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.adminListIncidents
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/admin/incidents/stats:
+    get:
+      operationId: pharmacy_adminIncidentStats
+      summary: Admin incident stats
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.adminIncidentStats
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/admin/incidents/{ref}:
+    parameters:
+      - name: ref
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: pharmacy_adminGetIncident
+      summary: Admin get incident
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.adminGetIncident
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/admin/incidents/{ref}/action:
+    parameters:
+      - name: ref
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: pharmacy_adminActOnIncident
+      summary: Admin act on incident
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.adminActOnIncident
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/admin/medicines:
+    get:
+      operationId: pharmacy_adminListMedicines
+      summary: Admin list medicines
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.adminListMedicines
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/admin/medicines/{medicineId}/review:
+    parameters:
+      - name: medicineId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: pharmacy_adminReviewMedicine
+      summary: Admin review medicine
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.adminReviewMedicine
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/admin/providers:
+    get:
+      operationId: pharmacy_adminListProviders
+      summary: Admin list providers
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.adminListProviders
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/admin/providers/{providerId}/review:
+    parameters:
+      - name: providerId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: pharmacy_adminReviewProvider
+      summary: Admin review provider
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.adminReviewProvider
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/admin/regions:
+    get:
+      operationId: pharmacy_adminListRegions
+      summary: Admin list regions
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.adminListRegions
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    put:
+      operationId: pharmacy_adminUpsertRegion
+      summary: Admin upsert region
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.adminUpsertRegion
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/admin/regions/{countryCode}/suspend:
+    parameters:
+      - name: countryCode
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: pharmacy_adminSuspendRegion
+      summary: Admin suspend region
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.adminSuspendRegion
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/admin/services:
+    get:
+      operationId: pharmacy_adminListServices
+      summary: Admin list services
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.adminListServices
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/admin/services/{serviceUid}/review:
+    parameters:
+      - name: serviceUid
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: pharmacy_adminReviewService
+      summary: Admin review service
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.adminReviewService
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/admin/stats:
+    get:
+      operationId: pharmacy_adminHealthcareStats
+      summary: Admin healthcare stats
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.adminHealthcareStats
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/admin/sweep:
+    post:
+      operationId: pharmacy_adminRunHealthcareSweep
+      summary: Admin run healthcare sweep
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.adminRunHealthcareSweep
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/availability:
+    get:
+      operationId: pharmacy_getHealthcareAvailability
+      summary: Get healthcare availability
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.getHealthcareAvailability
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/consents:
+    get:
+      operationId: pharmacy_getMyHealthcareConsents
+      summary: Get my healthcare consents
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.getMyHealthcareConsents
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: pharmacy_setMyHealthcareConsent
+      summary: Set my healthcare consent
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.setMyHealthcareConsent
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/documents:
+    post:
+      operationId: pharmacy_uploadHealthcareDocument
+      summary: Upload healthcare document
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.uploadHealthcareDocument
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/incidents:
+    post:
+      operationId: pharmacy_reportIncident
+      summary: Report incident
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.reportIncident
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/incidents/mine:
+    get:
+      operationId: pharmacy_listMyIncidents
+      summary: List my incidents
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.listMyIncidents
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/medicines:
+    get:
+      operationId: pharmacy_listHealthcareMedicines
+      summary: List healthcare medicines
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.listHealthcareMedicines
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/medicines/{productId}:
+    parameters:
+      - name: productId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: pharmacy_getHealthcareMedicine
+      summary: Get healthcare medicine
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.getHealthcareMedicine
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/orders:
+    get:
+      operationId: pharmacy_listMyPharmacyOrders
+      summary: List my pharmacy orders
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.listMyPharmacyOrders
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/orders/queue:
+    get:
+      operationId: pharmacy_listProviderPharmacyOrders
+      summary: List provider pharmacy orders
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.listProviderPharmacyOrders
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/orders/{orderId}/cancel:
+    parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: pharmacy_cancelPharmacyOrder
+      summary: Cancel pharmacy order
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.cancelPharmacyOrder
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/orders/{orderId}/manifest:
+    parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: pharmacy_getPharmacyOrderManifest
+      summary: Get pharmacy order manifest
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.getPharmacyOrderManifest
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/orders/{orderId}/review:
+    parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: pharmacy_reviewPharmacyOrder
+      summary: Review pharmacy order
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.reviewPharmacyOrder
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/pharmacy-product-flags:
+    get:
+      operationId: pharmacy_getMyPrescriptionFlags
+      summary: Get my prescription flags
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.getMyPrescriptionFlags
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/prescription-requirements:
+    get:
+      operationId: pharmacy_getPrescriptionRequirements
+      summary: Get prescription requirements
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.getPrescriptionRequirements
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/prescriptions:
+    get:
+      operationId: pharmacy_listMyPrescriptions
+      summary: List my prescriptions
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.listMyPrescriptions
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: pharmacy_submitPrescription
+      summary: Submit prescription
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.submitPrescription
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/prescriptions/queue:
+    get:
+      operationId: pharmacy_listPharmacyPrescriptionQueue
+      summary: List pharmacy prescription queue
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.listPharmacyPrescriptionQueue
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/prescriptions/{ref}:
+    parameters:
+      - name: ref
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: pharmacy_getMyPrescription
+      summary: Get my prescription
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.getMyPrescription
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    delete:
+      operationId: pharmacy_deleteMyPrescription
+      summary: Delete my prescription
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.deleteMyPrescription
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/prescriptions/{ref}/access-log:
+    parameters:
+      - name: ref
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: pharmacy_getMyPrescriptionAccess
+      summary: Get my prescription access
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.getMyPrescriptionAccess
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/prescriptions/{ref}/cancel:
+    parameters:
+      - name: ref
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: pharmacy_cancelMyPrescription
+      summary: Cancel my prescription
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.cancelMyPrescription
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/prescriptions/{ref}/review:
+    parameters:
+      - name: ref
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: pharmacy_reviewPrescription
+      summary: Review prescription
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.reviewPrescription
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/provider/apply:
+    post:
+      operationId: pharmacy_applyAsHealthcareProvider
+      summary: Apply as healthcare provider
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.applyAsHealthcareProvider
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/provider/credentials:
+    post:
+      operationId: pharmacy_addHealthcareCredential
+      summary: Add healthcare credential
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.addHealthcareCredential
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/provider/me:
+    get:
+      operationId: pharmacy_getMyHealthcareProvider
+      summary: Get my healthcare provider
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.getMyHealthcareProvider
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/provider/medicines:
+    get:
+      operationId: pharmacy_listMyMedicines
+      summary: List my medicines
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.listMyMedicines
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: pharmacy_upsertMyMedicine
+      summary: Upsert my medicine
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.upsertMyMedicine
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/provider/medicines/{productId}/batches:
+    parameters:
+      - name: productId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: pharmacy_listMedicineBatches
+      summary: List medicine batches
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.listMedicineBatches
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: pharmacy_addMedicineBatch
+      summary: Add medicine batch
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.addMedicineBatch
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/provider/medicines/{productId}/submit:
+    parameters:
+      - name: productId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: pharmacy_submitMyMedicine
+      summary: Submit my medicine
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.submitMyMedicine
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/provider/services:
+    get:
+      operationId: pharmacy_listMyHealthcareServices
+      summary: List my healthcare services
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.listMyHealthcareServices
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: pharmacy_upsertMyHealthcareService
+      summary: Upsert my healthcare service
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.upsertMyHealthcareService
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/provider/staff:
+    get:
+      operationId: pharmacy_listHealthcareStaff
+      summary: List healthcare staff
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.listHealthcareStaff
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: pharmacy_addHealthcareStaff
+      summary: Add healthcare staff
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.addHealthcareStaff
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/provider/submit-verification:
+    post:
+      operationId: pharmacy_submitHealthcareVerification
+      summary: Submit healthcare verification
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.submitHealthcareVerification
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/providers:
+    get:
+      operationId: pharmacy_listHealthcareProviders
+      summary: List healthcare providers
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.listHealthcareProviders
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/providers/{slug}:
+    parameters:
+      - name: slug
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: pharmacy_getHealthcareProvider
+      summary: Get healthcare provider
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.getHealthcareProvider
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/services:
+    get:
+      operationId: pharmacy_listHealthcareServices
+      summary: List healthcare services
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.listHealthcareServices
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pharmacy/services/{serviceUid}/book:
+    parameters:
+      - name: serviceUid
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: pharmacy_bookHealthcareService
+      summary: Book healthcare service
+      tags: [Pharmacy]
+      description: Handled by pharmacy.controller.bookHealthcareService
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/policies/approvals:
