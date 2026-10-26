@@ -4537,6 +4537,10 @@ class WmpcOperations:
         """POST /api/v1/gift-cards/store/quote · operationId: giftCardStore_quote · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/gift-cards/store/quote", body=body)
 
+    def giftCardStore_redeemCodeToWallet(self, body: object) -> object:
+        """POST /api/v1/gift-cards/store/redeem-code-to-wallet · operationId: giftCardStore_redeemCodeToWallet · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/gift-cards/store/redeem-code-to-wallet", body=body)
+
     def giftCardStore_getThemeLibrary(self) -> object:
         """GET /api/v1/gift-cards/store/themes · operationId: giftCardStore_getThemeLibrary · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/gift-cards/store/themes")
@@ -8104,6 +8108,10 @@ class WmpcOperations:
     def wallet_fundMyWallet(self, body: object) -> object:
         """POST /api/v1/wallet/fund · operationId: wallet_fundMyWallet · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/wallet/fund", body=body)
+
+    def wallet_redeemGiftCard(self, body: object) -> object:
+        """POST /api/v1/wallet/redeem-gift-card · operationId: wallet_redeemGiftCard · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/wallet/redeem-gift-card", body=body)
 
     def wallet_getWalletStats(self) -> object:
         """GET /api/v1/wallet/stats · operationId: wallet_getWalletStats · requires bearer JWT (tenant scoping server-side via RLS)"""

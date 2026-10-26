@@ -67,6 +67,7 @@ router.get('/cards/:id/qr.png', c.cardQrPng);
 router.get('/cards/:id/barcode.png', c.cardBarcodePng);
 router.post('/cards/:id/reveal', giftCardRedemptionLimiter, c.revealCardCredentials);
 router.post('/cards/:id/redeem-to-wallet', giftCardRedemptionLimiter, c.redeemToWallet);
+router.post('/redeem-code-to-wallet', giftCardRedemptionLimiter, c.redeemCodeToWallet);
 router.post('/claim', giftCardRedemptionLimiter, c.claim);
 router.get('/orders/:orderId', c.purchaseByOrder);
 router.get('/orders/:orderId/receipt', c.orderReceipt);

@@ -23018,6 +23018,26 @@ paths:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/store/redeem-code-to-wallet:
+    post:
+      operationId: giftCardStore_redeemCodeToWallet
+      summary: Redeem code to wallet
+      tags: [Gift Card Store]
+      description: Handled by giftCardStore.controller.redeemCodeToWallet
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/store/themes:
     get:
       operationId: giftCardStore_getThemeLibrary
@@ -40816,6 +40836,26 @@ paths:
       summary: Fund my wallet
       tags: [Wallet]
       description: Handled by wallet.controller.fundMyWallet
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/wallet/redeem-gift-card:
+    post:
+      operationId: wallet_redeemGiftCard
+      summary: Redeem gift card
+      tags: [Wallet]
+      description: Handled by wallet.controller.redeemGiftCard
       x-schema-derived: false
       requestBody:
         required: true

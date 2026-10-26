@@ -104,8 +104,8 @@ which is the correct reading while hosted blockers remain open.
 | Route modules | 220 | `backend/src/routes/*.routes.ts` |
 | Service modules | 390 | `backend/src/services/` |
 | Queue workers | 4 | `backend/src/queue/*.worker.ts` |
-| Backend test files | 365 | `backend/tests/` |
-| Frontend test files | 136 | `frontend/tests/` |
+| Backend test files | 366 | `backend/tests/` |
+| Frontend test files | 138 | `frontend/tests/` |
 | Browser E2E specs | 5 | `frontend/e2e/` |
 | Frontend pages | 278 | `frontend/src/app/**/page.tsx` |
 | CI/CD workflows | 7 | `.github/workflows/` |

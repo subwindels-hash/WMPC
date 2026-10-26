@@ -1482,6 +1482,104 @@ export async function redeemGiftCardToWalletSecure(input: RedeemInput) {
   });
 }
 
+function normalisePresentedGiftCardCode(code: string): string {
+  return String(code ?? '').trim().replace(/\s+/g, '').toUpperCase();
+}
+
+/**
+ * Look up a WMPC Gift Card from a presented redemption code.
+ * Hash match is canonical; plaintext `code` is the legacy fallback.
+ */
+async function findGiftCardByPresentedCode(code: string) {
+  const normalised = normalisePresentedGiftCardCode(code);
+  if (!normalised) return null;
+  const hash = hashGiftCardCodeValue(normalised);
+  const trimmed = String(code ?? '').trim();
+  return withTenantContext(giftCardStoreContext(), async (dbtx) =>
+    dbtx.giftCard.findFirst({
+      where: {
+        OR: [
+          { code_hash: hash },
+          { code: normalised },
+          ...(trimmed && trimmed !== normalised ? [{ code: trimmed }] : []),
+        ],
+      },
+    }),
+  );
+}
+
+/**
+ * Attach a bearer (unowned) WMPC Gift Card to the redeeming account.
+ *
+ * Owned cards stay owned — presenting someone else's code is not enough to
+ * take it. Unowned cards treat the code as the credential (same doctrine as
+ * checkout). Claim commits before the wallet credit so a later money-path
+ * failure (frozen wallet, currency, PIN) still leaves the card on the
+ * account, where the holder can retry.
+ */
+async function claimBearerGiftCardForWallet(cardId: number, userId: number): Promise<void> {
+  await withTenantContext(giftCardStoreContext(), async (dbtx) => {
+    await dbtx.$queryRawUnsafe('SELECT id FROM gift_cards WHERE id = $1 FOR UPDATE', cardId);
+    const locked = await dbtx.giftCard.findUnique({ where: { id: cardId } });
+    if (!locked) throw createError(404, 'GIFT_CARD_NOT_FOUND', 'Gift card not found');
+    if (locked.owner_id != null && locked.owner_id !== userId) {
+      throw createError(403, 'GIFT_CARD_OWNERSHIP', 'This gift card belongs to another account');
+    }
+    if (locked.owner_id === userId) return;
+    await dbtx.giftCard.update({
+      where: { id: cardId },
+      data: {
+        owner_id: userId,
+        claimed_at: new Date(),
+        claim_token_hash: null,
+        claim_expires_at: null,
+      },
+    });
+    await dbtx.giftCardLifecycleEvent.create({
+      data: withTenantId({
+        card_id: cardId,
+        event: 'CLAIMED',
+        actor: String(userId),
+        metadata: { via: 'wallet_code_redemption' } as Prisma.InputJsonValue,
+      }),
+    });
+  });
+}
+
+/**
+ * Customer-facing: present a WMPC Gift Card code (and PIN when required) and
+ * credit the available balance to the signed-in account's WMPC Wallet.
+ */
+export async function redeemGiftCardCodeToWallet(input: {
+  code: string;
+  userId: number;
+  role?: string;
+  amount?: number;
+  idempotencyKey: string;
+  pin?: string;
+  country?: string | null;
+}) {
+  const key = String(input.idempotencyKey ?? '').trim();
+  if (!key) throw createError(400, 'IDEMPOTENCY_KEY_REQUIRED', 'idempotency_key is required');
+  const presented = String(input.code ?? '').trim();
+  if (!presented) throw createError(400, 'GIFT_CARD_CODE_REQUIRED', 'Gift card code is required');
+
+  const card = await findGiftCardByPresentedCode(presented);
+  if (!card) throw createError(404, 'GIFT_CARD_NOT_FOUND', 'Gift card not found');
+
+  await claimBearerGiftCardForWallet(card.id, input.userId);
+
+  return redeemGiftCardToWalletSecure({
+    cardId: card.id,
+    userId: input.userId,
+    role: input.role,
+    amount: input.amount,
+    idempotencyKey: key,
+    pin: input.pin,
+    country: input.country,
+  });
+}
+
 /**
  * Resolve the explicit conversion policy for a card→wallet pair. Disabled or
  * missing policies fail closed; the rate may not be staler than the policy.
