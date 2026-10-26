@@ -240,6 +240,14 @@ model User {
   role                Role             @relation(fields: [role_id], references: [id])
   vendor_profile      VendorProfile?
   professional_service_profile ProfessionalServiceProfile?
+  security_verification SecurityProviderVerification?
+  security_documents  SecurityProviderDocument[] @relation("SecurityDocumentVendor")
+  security_requests   SecurityHireRequest[] @relation("SecurityRequestCustomer")
+  security_quotes     SecurityHireQuote[] @relation("SecurityQuoteVendor")
+  security_assignments_customer SecurityAssignment[] @relation("SecurityAssignmentCustomer")
+  security_assignments_vendor   SecurityAssignment[] @relation("SecurityAssignmentVendor")
+  security_reports_made    SecurityProviderReport[] @relation("SecurityReportReporter")
+  security_reports_against SecurityProviderReport[] @relation("SecurityReportVendor")
   refresh_tokens      RefreshToken[]
   password_resets     PasswordResetToken[]
   login_activities    LoginActivity[]
@@ -507,6 +515,7 @@ model Order {
   items           OrderItem[]
   escrow          EscrowLedger?
   animal_fulfillment AnimalFulfillment?
+  security_assignment SecurityAssignment?
   gift_card_redemptions GiftCardRedemption[]
   promotion_usages PromotionUsage[]
   status_history  OrderStatusHistory[]
@@ -1083,6 +1092,7 @@ model Product {
   stream_extension     StreamProduct?
   community_extension  CommunityProduct?
   animal_extension     AnimalProduct?
+  security_extension   SecurityListingDetail?
 
   // Session 14 enterprise catalog — brands/tags/collections/media/inventory/shipping/SEO/pricing
   brand_id             Int?                 @map("brand_id")
@@ -17309,4 +17319,312 @@ model PaymentHold {
   @@index([user_id, status])
   @@index([subject_type, subject_id])
   @@map("payment_holds")
+}
+
+// ============================================================
+// Private Security Hire — regulated Professional Services category
+// (migration 20261026000000_private_security_hire)
+//
+// A security listing remains a catalogue Product (product_type = SERVICE,
+// tagged `private-security-hire`) with the usual ServiceProduct extension;
+// these tables add ONLY what a regulated security marketplace needs on top:
+// per-country launch policy, provider licence verification with expiry
+// tracking, customer hire requests + vendor quotations, the assignment that
+// binds an accepted quote to the existing Order/escrow/payout rails, and
+// misconduct reports. No second catalogue, checkout, wallet or payout
+// engine is created. Exact service addresses live on the request row and
+// are only serialised to the customer, an administrator, or the provider
+// whose quote was accepted (see privateSecurity.service).
+// ============================================================
+
+/// Per-country launch policy. NO row (or is_enabled = false) means Private
+/// Security Hire is NOT launched in that country: requests, listings and
+/// bookings fail closed until an administrator records the licensing regime.
+model SecurityServicePolicy {
+  id                       Int      @id @default(autoincrement())
+  tenant_id                Int?     @map("tenant_id")
+  country_code             String   @unique @db.Char(2) @map("country_code")
+  is_enabled               Boolean  @default(false) @map("is_enabled")
+  regulator_name           String?  @map("regulator_name")
+  regulatory_note          String?  @map("regulatory_note")
+  enabled_service_types    String[] @default([]) @map("enabled_service_types")
+  prohibited_service_types String[] @default([]) @map("prohibited_service_types")
+  allow_individual_providers Boolean @default(false) @map("allow_individual_providers")
+  armed_services_enabled   Boolean  @default(false) @map("armed_services_enabled")
+  require_business_registration Boolean @default(true) @map("require_business_registration")
+  require_operating_licence Boolean @default(true) @map("require_operating_licence")
+  require_insurance        Boolean  @default(true) @map("require_insurance")
+  require_guard_licences   Boolean  @default(true) @map("require_guard_licences")
+  required_document_types  String[] @default([]) @map("required_document_types")
+  reverification_interval_days Int  @default(365) @map("reverification_interval_days")
+  cancellation_free_hours  Int      @default(48) @map("cancellation_free_hours")
+  max_personnel_per_request Int     @default(200) @map("max_personnel_per_request")
+  verification_limitations String?  @map("verification_limitations")
+  updated_by               Int?     @map("updated_by")
+  created_at               DateTime @default(now()) @map("created_at")
+  updated_at               DateTime @updatedAt @map("updated_at")
+
+  @@index([tenant_id])
+  @@index([is_enabled])
+  @@map("security_service_policies")
+}
+
+/// One verification record per vendor user. A provider may only publish
+/// Private Security Hire listings, quote, or accept assignments for a
+/// service type + country while this row is APPROVED, covers that service
+/// type, and every tracked licence/insurance expiry is in the future.
+model SecurityProviderVerification {
+  id                        Int       @id @default(autoincrement())
+  tenant_id                 Int?      @map("tenant_id")
+  vendor_id                 Int       @unique @map("vendor_id")
+  status                    String    @default("NOT_APPLIED")
+  provider_kind             String    @default("COMPANY") @map("provider_kind")
+  legal_name                String?   @map("legal_name")
+  business_registration_number String? @map("business_registration_number")
+  country_code              String?   @db.Char(2) @map("country_code")
+  operating_licence_number String?   @map("operating_licence_number")
+  licence_issuer            String?   @map("licence_issuer")
+  licence_expires_at        DateTime? @map("licence_expires_at")
+  insurance_provider        String?   @map("insurance_provider")
+  insurance_policy_number   String?   @map("insurance_policy_number")
+  insurance_expires_at      DateTime? @map("insurance_expires_at")
+  requested_service_types   String[]  @default([]) @map("requested_service_types")
+  approved_service_types    String[]  @default([]) @map("approved_service_types")
+  coverage_countries        String[]  @default([]) @map("coverage_countries")
+  coverage_states           String[]  @default([]) @map("coverage_states")
+  coverage_cities           String[]  @default([]) @map("coverage_cities")
+  armed_authorised          Boolean   @default(false) @map("armed_authorised")
+  verification_method       String    @default("MANUAL_DOCUMENT_REVIEW") @map("verification_method")
+  verification_limitations  String?   @map("verification_limitations")
+  application_data          Json?     @map("application_data")
+  submitted_at              DateTime? @map("submitted_at")
+  reviewer_id               Int?      @map("reviewer_id")
+  review_note               String?   @map("review_note")
+  reviewed_at               DateTime? @map("reviewed_at")
+  next_reverification_at    DateTime? @map("next_reverification_at")
+  suspended_at              DateTime? @map("suspended_at")
+  suspension_reason         String?   @map("suspension_reason")
+  created_at                DateTime  @default(now()) @map("created_at")
+  updated_at                DateTime  @updatedAt @map("updated_at")
+
+  vendor                    User      @relation(fields: [vendor_id], references: [id], onDelete: Cascade)
+  documents                 SecurityProviderDocument[]
+
+  @@index([tenant_id])
+  @@index([status])
+  @@index([country_code, status])
+  @@index([licence_expires_at])
+  @@index([insurance_expires_at])
+  @@map("security_provider_verifications")
+}
+
+/// Evidence documents behind a verification. Document numbers and file URLs
+/// are never serialised publicly — only the vendor and administrators see them.
+model SecurityProviderDocument {
+  id              Int       @id @default(autoincrement())
+  tenant_id       Int?      @map("tenant_id")
+  verification_id Int       @map("verification_id")
+  vendor_id       Int       @map("vendor_id")
+  document_type   String    @map("document_type")
+  title           String
+  document_url    String    @map("document_url")
+  document_number String?   @map("document_number")
+  issuer          String?
+  subject_name    String?   @map("subject_name")
+  issued_at       DateTime? @map("issued_at")
+  expires_at      DateTime? @map("expires_at")
+  status          String    @default("PENDING")
+  reviewer_id     Int?      @map("reviewer_id")
+  review_note     String?   @map("review_note")
+  reviewed_at     DateTime? @map("reviewed_at")
+  created_at      DateTime  @default(now()) @map("created_at")
+  updated_at      DateTime  @updatedAt @map("updated_at")
+
+  verification    SecurityProviderVerification @relation(fields: [verification_id], references: [id], onDelete: Cascade)
+  vendor          User      @relation("SecurityDocumentVendor", fields: [vendor_id], references: [id], onDelete: Cascade)
+
+  @@index([tenant_id])
+  @@index([verification_id, status])
+  @@index([vendor_id, document_type])
+  @@index([expires_at])
+  @@map("security_provider_documents")
+}
+
+/// 1:1 security detail for a SERVICE product tagged `private-security-hire`.
+model SecurityListingDetail {
+  id                 Int      @id @default(autoincrement())
+  tenant_id          Int?     @map("tenant_id")
+  product_id         Int      @unique @map("product_id")
+  vendor_id          Int      @map("vendor_id")
+  service_type       String   @map("service_type")
+  country_code       String   @db.Char(2) @map("country_code")
+  armed              Boolean  @default(false)
+  min_personnel      Int      @default(1) @map("min_personnel")
+  max_personnel      Int?     @map("max_personnel")
+  coverage_states    String[] @default([]) @map("coverage_states")
+  coverage_cities    String[] @default([]) @map("coverage_cities")
+  deposit_percent    Int      @default(0) @map("deposit_percent")
+  cancellation_policy String? @map("cancellation_policy")
+  qualifications     String[] @default([])
+  status             String   @default("ACTIVE")
+  created_at         DateTime @default(now()) @map("created_at")
+  updated_at         DateTime @updatedAt @map("updated_at")
+
+  product            Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@index([tenant_id])
+  @@index([vendor_id, status])
+  @@index([service_type, country_code, status])
+  @@map("security_listing_details")
+}
+
+/// A customer's request for security personnel (the quotation brief).
+/// `service_address` is sensitive: it is redacted for everyone except the
+/// customer, administrators, and the provider whose quote was accepted.
+model SecurityHireRequest {
+  id                    Int       @id @default(autoincrement())
+  tenant_id             Int?      @map("tenant_id")
+  customer_id           Int       @map("customer_id")
+  service_type          String    @map("service_type")
+  title                 String
+  description           String?   @db.Text
+  personnel_count       Int       @default(1) @map("personnel_count")
+  arrangement           String    @default("ONE_TIME")
+  starts_at             DateTime  @map("starts_at")
+  ends_at               DateTime  @map("ends_at")
+  timezone              String    @default("Africa/Lagos")
+  country_code          String    @db.Char(2) @map("country_code")
+  state_name            String?   @map("state_name")
+  city_name             String?   @map("city_name")
+  area_name             String?   @map("area_name")
+  service_address       String?   @map("service_address")
+  budget_amount         Decimal?  @db.Decimal(14, 2) @map("budget_amount")
+  budget_currency       String    @default("NGN") @db.Char(3) @map("budget_currency")
+  required_qualifications String[] @default([]) @map("required_qualifications")
+  armed_requested       Boolean   @default(false) @map("armed_requested")
+  target_vendor_id      Int?      @map("target_vendor_id")
+  target_product_id     Int?      @map("target_product_id")
+  status                String    @default("OPEN")
+  accepted_quote_id     Int?      @unique @map("accepted_quote_id")
+  idempotency_key       String?   @unique @map("idempotency_key")
+  expires_at            DateTime? @map("expires_at")
+  cancelled_at          DateTime? @map("cancelled_at")
+  cancellation_reason   String?   @map("cancellation_reason")
+  created_at            DateTime  @default(now()) @map("created_at")
+  updated_at            DateTime  @updatedAt @map("updated_at")
+
+  customer              User      @relation("SecurityRequestCustomer", fields: [customer_id], references: [id], onDelete: Cascade)
+  quotes                SecurityHireQuote[] @relation("SecurityQuoteRequest")
+  accepted_quote        SecurityHireQuote? @relation("SecurityRequestAcceptedQuote", fields: [accepted_quote_id], references: [id])
+  assignment            SecurityAssignment?
+
+  @@index([tenant_id])
+  @@index([customer_id, status])
+  @@index([service_type, country_code, status])
+  @@index([target_vendor_id, status])
+  @@map("security_hire_requests")
+}
+
+model SecurityHireQuote {
+  id                  Int       @id @default(autoincrement())
+  tenant_id           Int?      @map("tenant_id")
+  request_id          Int       @map("request_id")
+  vendor_id           Int       @map("vendor_id")
+  product_id          Int?      @map("product_id")
+  total_price         Decimal   @db.Decimal(14, 2) @map("total_price")
+  deposit_amount      Decimal   @default(0) @db.Decimal(14, 2) @map("deposit_amount")
+  currency            String    @default("NGN") @db.Char(3)
+  personnel_count     Int       @map("personnel_count")
+  terms               String?   @db.Text
+  cancellation_policy String?   @map("cancellation_policy")
+  notes               String?   @db.Text
+  valid_until         DateTime? @map("valid_until")
+  status              String    @default("PENDING")
+  responded_at        DateTime? @map("responded_at")
+  created_at          DateTime  @default(now()) @map("created_at")
+  updated_at          DateTime  @updatedAt @map("updated_at")
+
+  request             SecurityHireRequest @relation("SecurityQuoteRequest", fields: [request_id], references: [id], onDelete: Cascade)
+  accepted_by_request SecurityHireRequest? @relation("SecurityRequestAcceptedQuote")
+  vendor              User      @relation("SecurityQuoteVendor", fields: [vendor_id], references: [id], onDelete: Cascade)
+  assignment          SecurityAssignment?
+
+  @@unique([request_id, vendor_id])
+  @@index([tenant_id])
+  @@index([vendor_id, status])
+  @@index([request_id, status])
+  @@map("security_hire_quotes")
+}
+
+/// The booked assignment. Binds request + accepted quote + the existing
+/// Order (payment, escrow, dispute and payout all stay on the order rails).
+/// A provider completion CLAIM only moves this row to COMPLETION_CLAIMED;
+/// the order completes — and payout can release — solely through the
+/// existing customer/administrator completion confirmation.
+model SecurityAssignment {
+  id                       Int       @id @default(autoincrement())
+  tenant_id                Int?      @map("tenant_id")
+  request_id               Int       @unique @map("request_id")
+  quote_id                 Int       @unique @map("quote_id")
+  order_id                 Int       @unique @map("order_id")
+  customer_id              Int       @map("customer_id")
+  vendor_id                Int       @map("vendor_id")
+  product_id               Int       @map("product_id")
+  service_type             String    @map("service_type")
+  status                   String    @default("PENDING_PAYMENT")
+  agreed_price             Decimal   @db.Decimal(14, 2) @map("agreed_price")
+  deposit_amount           Decimal   @default(0) @db.Decimal(14, 2) @map("deposit_amount")
+  currency                 String    @default("NGN") @db.Char(3)
+  personnel_count          Int       @map("personnel_count")
+  starts_at                DateTime  @map("starts_at")
+  ends_at                  DateTime  @map("ends_at")
+  assigned_personnel       Json      @default("[]") @map("assigned_personnel")
+  terms_snapshot           Json      @default("{}") @map("terms_snapshot")
+  provider_started_at      DateTime? @map("provider_started_at")
+  completion_claimed_at    DateTime? @map("completion_claimed_at")
+  completion_claim_note    String?   @map("completion_claim_note")
+  customer_confirmed_at    DateTime? @map("customer_confirmed_at")
+  cancelled_at             DateTime? @map("cancelled_at")
+  cancelled_by             Int?      @map("cancelled_by")
+  cancellation_reason      String?   @map("cancellation_reason")
+  created_at               DateTime  @default(now()) @map("created_at")
+  updated_at               DateTime  @updatedAt @map("updated_at")
+
+  request                  SecurityHireRequest @relation(fields: [request_id], references: [id], onDelete: Cascade)
+  quote                    SecurityHireQuote @relation(fields: [quote_id], references: [id], onDelete: Cascade)
+  order                    Order     @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  customer                 User      @relation("SecurityAssignmentCustomer", fields: [customer_id], references: [id])
+  vendor                   User      @relation("SecurityAssignmentVendor", fields: [vendor_id], references: [id])
+
+  @@index([tenant_id])
+  @@index([customer_id, status])
+  @@index([vendor_id, status])
+  @@index([starts_at])
+  @@map("security_assignments")
+}
+
+/// Misconduct / safety / unlicensed-provider reports from any signed-in user.
+model SecurityProviderReport {
+  id            Int       @id @default(autoincrement())
+  tenant_id     Int?      @map("tenant_id")
+  reporter_id   Int       @map("reporter_id")
+  vendor_id     Int       @map("vendor_id")
+  assignment_id Int?      @map("assignment_id")
+  request_id    Int?      @map("request_id")
+  category      String    @default("MISCONDUCT")
+  description   String    @db.Text
+  status        String    @default("OPEN")
+  admin_note    String?   @map("admin_note")
+  resolved_by   Int?      @map("resolved_by")
+  resolved_at   DateTime? @map("resolved_at")
+  created_at    DateTime  @default(now()) @map("created_at")
+  updated_at    DateTime  @updatedAt @map("updated_at")
+
+  reporter      User      @relation("SecurityReportReporter", fields: [reporter_id], references: [id], onDelete: Cascade)
+  vendor        User      @relation("SecurityReportVendor", fields: [vendor_id], references: [id], onDelete: Cascade)
+
+  @@index([tenant_id])
+  @@index([vendor_id, status])
+  @@index([status, created_at])
+  @@map("security_provider_reports")
 }

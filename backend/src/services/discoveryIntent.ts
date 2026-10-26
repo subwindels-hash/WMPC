@@ -41,6 +41,7 @@ export const SERVICE_CATEGORIES: ServiceCategoryDef[] = [
   { slug: 'health-care', name: 'Health & care', catalogSlug: 'services-health', keywords: ['health', 'care', 'nurse', 'caregiver', 'therapy', 'physiotherapy', 'clinic'] },
   { slug: 'logistics', name: 'Logistics & delivery', catalogSlug: 'services-logistics', keywords: ['logistics', 'delivery', 'courier', 'movers', 'moving', 'relocation', 'dispatch', 'haulage'] },
   { slug: 'construction', name: 'Construction & trades', catalogSlug: 'services-construction', keywords: ['construction', 'builder', 'mason', 'welder', 'tiler', 'bricklayer', 'surveyor', 'architect'] },
+  { slug: 'private-security-hire', name: 'Private Security Hire', catalogSlug: 'services-private-security', keywords: ['security', 'guard', 'bodyguard', 'close protection', 'bouncer', 'event security', 'patrol', 'executive protection', 'site security'] },
   { slug: 'other-services', name: 'Other services', catalogSlug: 'services-other', keywords: ['service', 'services', 'provider', 'freelancer'] },
 ];
 
@@ -61,6 +62,9 @@ export const SERVICE_SYNONYMS: Record<string, string[]> = {
   barber: ['haircut', 'grooming', 'hairdresser', 'stylist'],
   makeup: ['makeup artist', 'mua', 'beauty'],
   architect: ['building design', 'structural', 'surveyor'],
+  bodyguard: ['personal protection', 'close protection', 'executive protection', 'security guard'],
+  guard: ['security guard', 'security personnel', 'gateman', 'watchman', 'patrol'],
+  bouncer: ['event security', 'door security', 'event guard'],
   'graphic designer': ['graphic design', 'designer'],
   'website': ['web', 'web design', 'web development', 'web developer'],
   'laptop': ['computer', 'pc'],

@@ -278,6 +278,11 @@ export default function VendorServicesPage() {
               <section className="rounded-xl border border-neutral-200 bg-white p-4">
                 <h2 className="mb-3 text-sm font-extrabold uppercase tracking-wider text-slate-700">Publish a service listing</h2>
                 <p className="mb-3 text-xs text-neutral-600">Requires a provider profile. The listing is a real catalogue product, so checkout, orders and bookings work exactly as they do for other products.</p>
+                <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                  🛡️ <strong>Private Security Hire</strong> is regulated: you need an approved security verification
+                  before a security listing can go live, plus its security details.{' '}
+                  <Link href="/dashboard/vendor/security" className="font-bold underline">Manage security verification →</Link>
+                </p>
                 <form onSubmit={createListing} className="grid gap-3 sm:grid-cols-2">
                   <label className="text-xs font-semibold text-slate-700">Title
                     <input name="name" required className="mt-1 w-full rounded-md border border-neutral-300 p-2 text-sm" />

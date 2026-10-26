@@ -231,6 +231,22 @@ export default function ServiceListingPage() {
             </div>
           </section>
 
+          {listing.category.serviceCategory === 'private-security-hire' && (
+            <section aria-label="Request a security quote" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 shadow-sm">
+              <h2 className="text-sm font-extrabold text-emerald-900">🛡️ Verified Private Security Hire</h2>
+              <p className="mt-1 text-xs leading-5 text-emerald-900">
+                Security assignments are booked by quotation so personnel, dates, terms and price are agreed in
+                writing, and payment stays in escrow until you confirm completion.
+              </p>
+              <Link href={`/services/private-security/request?vendorId=${listing.provider.userId}&productId=${listing.id}`} className="mt-3 block rounded-md bg-emerald-700 px-4 py-2 text-center text-sm font-bold text-white">
+                Request a quote from this provider
+              </Link>
+              <Link href="/services/private-security" className="mt-2 block text-center text-xs font-bold text-emerald-800 underline">
+                How Private Security Hire works
+              </Link>
+            </section>
+          )}
+
           <section aria-label="Book this service" className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
             <h2 className="text-sm font-extrabold text-slate-900">Book a slot</h2>
             {booking ? (

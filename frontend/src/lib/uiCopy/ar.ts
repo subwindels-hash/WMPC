@@ -213,6 +213,9 @@ Animals & livestock\tالحيوانات والماشية
 Buy now, pay later\tاشترِ الآن وادفع لاحقًا
 Appointments & bookings\tالمواعيد والحجوزات
 All services\tكل الخدمات
+Private Security Hire\tتوظيف أمن خاص
+Request security personnel\tطلب أفراد أمن
+My security hires\tتعاقداتي الأمنية
 Flights & travel\tالرحلات والسفر
 B2B sourcing\tالتوريد بين الشركات
 Delivery & fulfilment\tالتوصيل والتنفيذ

@@ -182,6 +182,7 @@ import { commerceAssistantRoutes } from './commerceAssistant.routes.js';
 import { productDiscoveryRoutes } from './productDiscovery.routes.js';
 import { discoveryAdminRoutes } from './discoveryAdmin.routes.js';
 import { professionalServiceRoutes } from './professionalService.routes.js';
+import { privateSecurityRoutes } from './privateSecurity.routes.js';
 import { aiAssistantRoutes } from './aiAssistant.routes.js';
 import { certificationFrameworkRoutes } from './certificationFramework.routes.js';
 import { maturityModelRoutes } from './maturityModel.routes.js';
@@ -286,6 +287,7 @@ router.use('/security', securityRoutes);
 router.use('/search', searchRoutes);
 // Session 40 — professional services discovery (grounded search + booking)
 router.use('/professional-services', professionalServiceRoutes);
+router.use('/private-security', privateSecurityRoutes);
 
 // Session 4 routes — storefront + vendor store settings
 router.use('/storefront', storefrontRoutes);

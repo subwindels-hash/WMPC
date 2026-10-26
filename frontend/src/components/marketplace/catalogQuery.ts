@@ -12,6 +12,7 @@ export const SERVICE_CATEGORY_OPTIONS = [
   { slug: 'health-care', label: 'Health & care' },
   { slug: 'logistics', label: 'Logistics & delivery' },
   { slug: 'construction', label: 'Construction & trades' },
+  { slug: 'private-security-hire', label: 'Private Security Hire' },
   { slug: 'other-services', label: 'Other services' },
 ] as const;
 

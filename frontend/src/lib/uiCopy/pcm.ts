@@ -214,6 +214,9 @@ Animals & livestock\tAnimals and livestock
 Buy now, pay later\tBuy now, pay later
 Appointments & bookings\tAppointment and booking
 All services\tAll services
+Private Security Hire\tHire private security
+Request security personnel\tRequest security people
+My security hires\tMy security hire dem
 Flights & travel\tFlights and travel
 B2B sourcing\tB2B sourcing
 Delivery & fulfilment\tDelivery and fulfilment

@@ -18,5 +18,10 @@ export function serviceCategoryTag(slug: string): string {
 
 export function serviceCategoryForTags(tags: string[] | null | undefined) {
   const tag = tags?.find((value) => value.startsWith('service-category:'));
-  return SERVICE_CATEGORIES.find((category) => serviceCategoryTag(category.slug) === tag) ?? SERVICE_CATEGORIES[SERVICE_CATEGORIES.length - 1];
+  const byPrefixedTag = SERVICE_CATEGORIES.find((category) => serviceCategoryTag(category.slug) === tag);
+  if (byPrefixedTag) return byPrefixedTag;
+  // Backend service listings carry the raw category slug as a tag
+  // (professionalService.service appendCategoryTag; mobile accepts both).
+  const byRawSlug = SERVICE_CATEGORIES.find((category) => tags?.includes(category.slug));
+  return byRawSlug ?? SERVICE_CATEGORIES[SERVICE_CATEGORIES.length - 1];
 }

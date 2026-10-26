@@ -213,6 +213,9 @@ Animals & livestock\tAnimais e gado
 Buy now, pay later\tCompre agora, pague depois
 Appointments & bookings\tMarcações e reservas
 All services\tTodos os serviços
+Private Security Hire\tContratação de segurança privada
+Request security personnel\tSolicitar pessoal de segurança
+My security hires\tAs minhas contratações de segurança
 Flights & travel\tVoos e viagens
 B2B sourcing\tAprovisionamento B2B
 Delivery & fulfilment\tEntrega e cumprimento

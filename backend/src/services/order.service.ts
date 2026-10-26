@@ -464,6 +464,18 @@ interface CreateOrderInput {
     unitPrice: number;
     quantity: number;
   } | null;
+  /**
+   * Private Security Hire — accepted-quote linkage. Supplied ONLY by
+   * privateSecurity.service.acceptQuote after it claimed the quote.
+   * createOrder re-reads the quote + request rows in the same transaction
+   * and refuses to create an order whose price disagrees with the
+   * committed accepted quote (same fail-closed pattern as auctions).
+   */
+  securityQuote?: {
+    quoteId: number;
+    /** Agreed total from the accepted quote row. */
+    unitPrice: number;
+  } | null;
 }
 
 export async function createOrder(input: CreateOrderInput) {
@@ -542,13 +554,51 @@ export async function createOrder(input: CreateOrderInput) {
     auctionLink = { auctionId: winner.auction_id, auctionWinnerId: winner.id };
   }
 
+  // Private Security Hire — accepted-quote price integrity (auction
+  // precedent): the quote row was claimed by acceptQuote before this call;
+  // re-read it in this transaction and fail closed on any disagreement.
+  let securityPriceOverrides: Map<number, number> | null = null;
+  if (input.securityQuote) {
+    const quote = await prisma.securityHireQuote.findUnique({
+      where: { id: input.securityQuote.quoteId },
+      include: { request: { select: { customer_id: true, accepted_quote_id: true, status: true } } },
+    });
+    if (!quote) throw createError(404, 'SECURITY_QUOTE_NOT_FOUND', 'Security quote record not found');
+    if (quote.status !== 'ACCEPTED' || quote.request.accepted_quote_id !== quote.id) {
+      throw createError(409, 'SECURITY_QUOTE_NOT_ACCEPTED', 'Security quote is not the accepted quote for its request');
+    }
+    if (quote.request.customer_id !== input.customerId) {
+      throw createError(403, 'SECURITY_QUOTE_CUSTOMER_MISMATCH', 'Only the requesting customer can book this quote');
+    }
+    if (quote.vendor_id !== input.vendorId) {
+      throw createError(409, 'SECURITY_QUOTE_VENDOR_MISMATCH', 'Quote vendor does not match the order vendor');
+    }
+    const authoritative = Math.round(Number(quote.total_price) * 100) / 100;
+    const stated = Math.round(input.securityQuote.unitPrice * 100) / 100;
+    if (authoritative !== stated) {
+      throw createError(409, 'SECURITY_QUOTE_PRICE_MISMATCH', 'Order price does not match the accepted security quote');
+    }
+    if (!quote.product_id || input.items.length !== 1 || input.items[0].productId !== quote.product_id || input.items[0].quantity !== 1) {
+      throw createError(409, 'SECURITY_QUOTE_ITEM_MISMATCH', 'A security booking order must contain exactly the quoted listing, quantity 1');
+    }
+    const existingAssignment = await prisma.securityAssignment.findUnique({
+      where: { quote_id: quote.id },
+      select: { order_id: true },
+    });
+    if (existingAssignment) {
+      const linked = await prisma.order.findUnique({ where: { id: existingAssignment.order_id }, include: { items: true, status_history: true } });
+      if (linked) return linked; // idempotent replay: one order per accepted quote
+    }
+    securityPriceOverrides = new Map([[quote.product_id, authoritative]]);
+  }
+
   const priced = resolveOrderPricing(
     input.items,
     products as unknown as OrderPricingProduct[],
     input.vendorId,
     flashMap as unknown as Map<number, OrderPricingFlashSale>,
     new Date(),
-    auctionPriceOverrides
+    securityPriceOverrides ?? auctionPriceOverrides
   );
 
   const subtotal = priced.subtotal;

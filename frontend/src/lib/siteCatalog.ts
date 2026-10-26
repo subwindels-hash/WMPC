@@ -81,6 +81,9 @@ export const SITE_PAGES: SitePage[] = [
 
   // ── Services & Experiences ─────────────────────────────────────────────
   { href: '/services', label: 'All services', group: 'Services & Experiences', description: 'Professional services, utilities, digital products and everyday essentials in one place.', menu: true, featured: true },
+  { href: '/services/private-security', label: 'Private Security Hire', group: 'Services & Experiences', description: 'Hire licensed, WMPC-verified private security providers with escrow-protected payment.', menu: true },
+  { href: '/services/private-security/request', label: 'Request security personnel', group: 'Services & Experiences', description: 'Describe your assignment and receive quotations from verified security providers.', menu: false, authOnly: true },
+  { href: '/services/private-security/my', label: 'My security hires', group: 'My Account', description: 'Review security quotations, track assignments and confirm completion.', menu: true, authOnly: true },
   { href: '/services/flights', label: 'Flights & travel', group: 'Services & Experiences', description: 'Search multi-airline fares and book secure flight itineraries with WMPC protection.', menu: true },
   { href: '/services/voice', label: 'Voice calling', group: 'Services & Experiences', description: 'Make secure in-app voice calls to vendors, creators and support teams.', menu: false },
   { href: '/b2b', label: 'B2B sourcing', group: 'Services & Experiences', description: 'Wholesale sourcing, request-for-quote workflows and enterprise procurement on WMPC.', menu: true },
