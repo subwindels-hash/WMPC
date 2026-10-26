@@ -193,7 +193,7 @@ export default function MobileBottomNavigation() {
       <nav
         aria-label="Mobile primary navigation"
         data-testid="mobile-bottom-navigation"
-        className="fixed inset-x-0 bottom-0 z-[80] rounded-t-2xl border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_18px_rgba(15,23,42,0.08)] lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-[80] rounded-t-2xl border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_18px_rgba(15,23,42,0.08)] lg:hidden [@media(hover:hover)_and_(pointer:fine)]:hidden"
       >
         <div className="mx-auto grid h-16 max-w-2xl grid-cols-7">
           {NAV_ITEMS.map((item) => {

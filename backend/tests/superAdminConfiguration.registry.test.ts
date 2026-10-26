@@ -346,6 +346,9 @@ describe('configuration registry coverage', () => {
     'SECRETS_MASTER_KEY',
     'SECRET_MASTER_KEY',
     'ENCRYPTION_KEY',
+    // Gift-card quote tokens are signed with a platform HMAC key, the same
+    // category as the JWT secrets — not a third-party API credential.
+    'GIFT_CARD_QUOTE_SECRET',
   ]);
   const registered = new Set(
     API_INTEGRATIONS.flatMap((integration) => integration.credentials.map((c) => c.envVar)).filter((v): v is string => Boolean(v))

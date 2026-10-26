@@ -23,6 +23,27 @@ type Suggestion = { type: 'product' | 'service'; id: number; label: string; slug
 type TagSuggestion = { type: 'tag'; label: string };
 type VendorSuggestion = { type: 'vendor'; id: number; label: string; is_verified?: boolean; vendor_type?: string; store_url?: string | null };
 type Autocomplete = { suggestions: Suggestion[]; tags: TagSuggestion[]; vendors: VendorSuggestion[] };
+
+/**
+ * The autocomplete payload arrives from the network, so it is read rather than
+ * cast. A response that omits `tags` or `vendors` used to throw from inside the
+ * debounced fetch callback — after the render that started it — which surfaced
+ * as an unhandled exception instead of an empty suggestion list. Anything that
+ * is not a usable payload normalises to `null`, i.e. "no suggestions".
+ */
+function toAutocomplete(payload: unknown): Autocomplete | null {
+  if (!payload || typeof payload !== 'object') return null;
+  const record = payload as Record<string, unknown>;
+  const list = <T,>(value: unknown): T[] => (Array.isArray(value) ? (value as T[]) : []);
+  const normalised: Autocomplete = {
+    suggestions: list<Suggestion>(record.suggestions),
+    tags: list<TagSuggestion>(record.tags),
+    vendors: list<VendorSuggestion>(record.vendors),
+  };
+  return normalised.suggestions.length || normalised.tags.length || normalised.vendors.length
+    ? normalised
+    : null;
+}
 type Trending = Array<{ term: string; count: number }>;
 
 const RECENT_KEY = 'wmpc:recentSearches';
@@ -106,7 +127,7 @@ export default function TextSearchMode({ capability, relevance, query, onSearch 
     setSuggesting(true);
     debounceRef.current = setTimeout(() => {
       void api.get('/search/autocomplete', { params: { q: value } })
-        .then((response) => setSuggestions((response.data?.data ?? null) as Autocomplete | null))
+        .then((response) => setSuggestions(toAutocomplete(response.data?.data)))
         .catch(() => setSuggestions(null))
         .finally(() => setSuggesting(false));
     }, 220);

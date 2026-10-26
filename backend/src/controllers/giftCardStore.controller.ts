@@ -4,9 +4,10 @@ import { createError } from '../middleware/errorHandler.js';
 import { successResponse } from '../utils/response.js';
 import * as store from '../services/giftCardStore.service.js';
 import * as catalogue from '../services/giftCardCatalog.service.js';
+import * as fx from '../services/giftCardFx.service.js';
 import { giftCardPackageForCard } from '../services/giftCardDelivery.service.js';
 import { generateQrReference, generateSecureGiftCardCode } from '../services/giftCardSecrets.js';
-import { maskGiftCardCode } from '../services/giftCardDesign.js';
+import { maskGiftCardCode, DEFAULT_TIER_THEMES } from '../services/giftCardDesign.js';
 import { withTenantContext } from '../config/database.js';
 import { giftCardStoreContext } from '../services/giftCardCatalog.service.js';
 import { readGiftCardArtworkForViewer } from '../services/giftCardDelivery.service.js';
@@ -43,14 +44,50 @@ export async function getCatalogue(req: Request, res: Response, next: NextFuncti
     }
     const country = optionalString(req.query.country);
     const currency = optionalString(req.query.currency);
-    successResponse(res, await catalogue.getStoreCatalogue({ country, currency, profileCountry }));
+    // Presentation only: the currency the buyer wants values SHOWN in. It never
+    // changes the card's issuing currency or the amount charged.
+    const displayCurrency = optionalString(req.query.displayCurrency ?? req.query.display_currency);
+    successResponse(res, await catalogue.getStoreCatalogue({ country, currency, displayCurrency, profileCountry }));
   } catch (e) { next(e); }
 }
 
+/**
+ * The finish library a customer may be offered. Finishes an administrator has
+ * withdrawn are not published at all — the page can only ever show a finish that
+ * can actually be bought.
+ */
 export async function getThemeLibrary(_req: Request, res: Response, next: NextFunction) {
   try {
-    successResponse(res, { themes: catalogue.ALL_THEMES });
+    const config = await catalogue.getGiftCardDesignConfig();
+    successResponse(res, {
+      themes: catalogue.availableThemes(config),
+      customer_finish_choice: config.customerFinishChoice,
+      unavailable_themes: config.unavailableThemes,
+    });
   } catch (e) { next(e); }
+}
+
+/**
+ * Resolve the finish a design preview should be rendered in. The requested theme
+ * must be the denomination's configured default or an administrator-approved
+ * alternative that is still available — so the artwork a buyer sees is always
+ * artwork they can actually buy.
+ */
+async function resolvePreviewTheme(
+  design: { theme_key: string; alternate_theme_keys: unknown; tier_index: number | null; sort_order: number },
+  requested: unknown,
+): Promise<string> {
+  const config = await catalogue.getGiftCardDesignConfig();
+  const finishes = catalogue.approvedFinishes({
+    themeKey: design.theme_key,
+    alternateThemeKeys: design.alternate_theme_keys,
+    tierIndex: design.tier_index ?? design.sort_order,
+    config,
+  });
+  return catalogue.assertApprovedFinish({
+    requested: typeof requested === 'string' && requested.trim() ? requested.trim() : null,
+    finishes,
+  }).themeKey;
 }
 
 export async function getDesignPreviewFront(req: Request, res: Response, next: NextFunction) {
@@ -64,7 +101,7 @@ export async function getDesignPreviewFront(req: Request, res: Response, next: N
       denominationId: design.id,
       faceValue: Number(design.face_value),
       currency: design.currency,
-      themeKey: design.theme_key,
+      themeKey: await resolvePreviewTheme(design, req.query.theme),
     });
     res.type('png').setHeader('Cache-Control', 'public, max-age=86400, immutable');
     res.send(artwork.front);
@@ -82,7 +119,7 @@ export async function getDesignPreviewBack(req: Request, res: Response, next: Ne
       denominationId: design.id,
       faceValue: Number(design.face_value),
       currency: design.currency,
-      themeKey: design.theme_key,
+      themeKey: await resolvePreviewTheme(design, req.query.theme),
     });
     res.type('png').setHeader('Cache-Control', 'public, max-age=86400, immutable');
     res.send(artwork.back);
@@ -110,6 +147,9 @@ export async function quote(req: Request, res: Response, next: NextFunction) {
     const d = z.object({
       denominationId: z.number().int().positive(),
       country: z.string().length(2).optional(),
+      displayCurrency: z.string().length(3).optional(),
+      /** Premium finish the buyer chose (default, or an approved alternative). */
+      themeKey: z.string().min(1).max(48).optional(),
     }).parse(req.body);
     const user = req.user;
     let profileCountry: string | null = null;
@@ -119,7 +159,14 @@ export async function quote(req: Request, res: Response, next: NextFunction) {
         return found?.country_code ?? null;
       });
     }
-    successResponse(res, await store.quoteGiftCard({ userId: user?.userId, denominationId: d.denominationId, country: d.country, profileCountry }));
+    successResponse(res, await store.quoteGiftCard({
+      userId: user?.userId,
+      denominationId: d.denominationId,
+      country: d.country,
+      displayCurrency: d.displayCurrency,
+      themeKey: d.themeKey ?? null,
+      profileCountry,
+    }));
   } catch (e) { next(e); }
 }
 
@@ -133,6 +180,11 @@ export async function purchase(req: Request, res: Response, next: NextFunction) 
       senderName: z.string().max(60).optional(),
       message: z.string().max(280).optional(),
       idempotencyKey: z.string().min(8).max(128).optional(),
+      displayCurrency: z.string().length(3).optional(),
+      quoteToken: z.string().max(400).optional(),
+      expectedChargeAmount: z.string().max(32).optional(),
+      /** Premium finish to issue the card in; validated server-side. */
+      themeKey: z.string().min(1).max(48).optional(),
     }).parse(req.body);
     const user = req.user;
     if (!user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
@@ -146,6 +198,10 @@ export async function purchase(req: Request, res: Response, next: NextFunction) 
       senderName: d.senderName,
       message: d.message,
       idempotencyKey: key,
+      displayCurrency: d.displayCurrency,
+      quoteToken: d.quoteToken ?? (req.headers['x-quote-token'] as string | undefined) ?? null,
+      expectedChargeAmount: d.expectedChargeAmount,
+      themeKey: d.themeKey ?? null,
     });
     successResponse(res, result, 201);
   } catch (e) { next(e); }
@@ -320,7 +376,9 @@ export async function adminCreateDenomination(req: Request, res: Response, next:
     const d = z.object({
       productId: z.number().int().positive().optional(),
       currency: z.string().length(3),
-      faceValue: z.number().positive(),
+      // A decimal string is preferred (exact); a JSON number is accepted for
+      // existing clients. Either way the value is validated in minor units.
+      faceValue: z.union([z.string().regex(/^\d{1,13}(\.\d{1,6})?$/, 'Face value must be a positive decimal amount'), z.number().positive()]),
       regionCode: z.string().min(2).max(6).optional(),
       themeKey: z.string().optional(),
       label: z.string().max(120).optional(),
@@ -378,10 +436,127 @@ export async function adminUpsertFxPolicy(req: Request, res: Response, next: Nex
       isEnabled: z.boolean(),
       markupBps: z.number().int().min(0).max(5000).optional(),
       maxRateAgeHours: z.number().int().min(1).max(720).optional(),
+      allowDisplay: z.boolean().optional(),
+      allowPurchase: z.boolean().optional(),
     }).parse(req.body);
     const saved = await catalogue.adminUpsertFxPolicy({ ...d, adminId: user?.userId });
     await auditAdmin(req, 'gift_card.fx_policy_updated', 'gift_card_fx_policy', saved.id, d);
     successResponse(res, saved, 201);
+  } catch (e) { next(e); }
+}
+
+/**
+ * Gift-card FX console: configuration, live rates with provenance, ladder
+ * comparison (what is on sale vs what the current rate derives) and cache state.
+ */
+export async function adminFxStatus(_req: Request, res: Response, next: NextFunction) {
+  try {
+    const [config, monitoring, cache, ladders] = await Promise.all([
+      fx.getGiftCardFxConfig(),
+      fxMonitoring(),
+      Promise.resolve(fx.giftCardFxCacheSnapshot()),
+      catalogue.refreshGiftCardDenominationLadders({ dryRun: true }),
+    ]);
+    successResponse(res, { config, monitoring, cache, ladders });
+  } catch (e) { next(e); }
+}
+
+async function fxMonitoring() {
+  const { getFxMonitoring } = await import('../services/fxRateSync.service.js');
+  return getFxMonitoring();
+}
+
+export async function adminUpdateFxConfig(req: Request, res: Response, next: NextFunction) {
+  try {
+    const user = req.user;
+    const d = z.object({
+      baseCurrency: z.string().length(3).optional(),
+      provider: z.string().min(3).max(60).nullable().optional(),
+      cacheTtlMinutes: z.number().int().min(1).max(1440).optional(),
+      maxRateAgeMinutes: z.number().int().min(1).max(20160).optional(),
+      autoRefresh: z.boolean().optional(),
+      conversionMarkupBps: z.number().int().min(0).max(5000).optional(),
+      platformFeeBps: z.number().int().min(0).max(5000).optional(),
+      ladderRetailStep: z.record(z.string().length(3), z.string().max(20)).optional(),
+      ladderRefreshThresholdBps: z.number().int().min(0).max(5000).optional(),
+    }).parse(req.body);
+    const saved = await fx.updateGiftCardFxConfig(d, user?.userId ?? null);
+    await auditAdmin(req, 'gift_card.fx_config_updated', 'platform_setting', null, d);
+    successResponse(res, saved);
+  } catch (e) { next(e); }
+}
+
+/**
+ * Premium-finish configuration: which finishes are withdrawn, and whether
+ * customers may choose an approved alternative. Read by the admin panel.
+ */
+export async function adminGetDesign(_req: Request, res: Response, next: NextFunction) {
+  try {
+    const config = await catalogue.getGiftCardDesignConfig();
+    successResponse(res, {
+      config,
+      available: catalogue.availableThemes(config).map((theme) => theme.key),
+      unavailable: config.unavailableThemes,
+      themes: catalogue.ALL_THEMES,
+      tier_themes: DEFAULT_TIER_THEMES,
+      note: 'A denomination\'s default finish is its own theme_key (seeded from tier_themes by ladder position); alternatives are its alternate_theme_keys. Withdrawing a finish hides it from every denomination immediately, without a deployment.',
+    });
+  } catch (e) { next(e); }
+}
+
+/** Withdraw/restore finishes and allow/deny customer finish choice (super admin only). */
+export async function adminUpdateDesign(req: Request, res: Response, next: NextFunction) {
+  try {
+    const user = req.user;
+    const d = z.object({
+      unavailableThemes: z.array(z.string().min(1).max(48)).max(64).optional(),
+      customerFinishChoice: z.boolean().optional(),
+    }).parse(req.body);
+    const known = new Set(catalogue.ALL_THEMES.map((theme) => theme.key));
+    for (const key of d.unavailableThemes ?? []) {
+      if (!known.has(key)) throw createError(400, 'THEME_NOT_FOUND', `Unknown premium finish "${key}"`);
+    }
+    const saved = await catalogue.updateGiftCardDesignConfig(d, user?.userId ?? null);
+    await auditAdmin(req, 'gift_card.design_config_updated', 'platform_setting', null, d);
+    successResponse(res, {
+      config: saved,
+      available: catalogue.availableThemes(saved).map((theme) => theme.key),
+      unavailable: saved.unavailableThemes,
+    });
+  } catch (e) { next(e); }
+}
+
+/** Force a provider rate sync now (bounded, single-flight, fully audited). */
+export async function adminRefreshFxRates(req: Request, res: Response, next: NextFunction) {
+  try {
+    const user = req.user;
+    const result = await fx.refreshGiftCardFxRates(`admin:${user?.userId ?? 'system'}`);
+    await auditAdmin(req, 'gift_card.fx_rates_refreshed', 'fx_rate_sync', result.id, { status: result.status, rates_updated: result.ratesUpdated });
+    successResponse(res, result);
+  } catch (e) { next(e); }
+}
+
+/**
+ * Re-derive the denomination ladders from the current audited rates.
+ * `dryRun` (default true for GET-style inspection) reports what WOULD change.
+ */
+export async function adminRefreshDenominationLadders(req: Request, res: Response, next: NextFunction) {
+  try {
+    const user = req.user;
+    const d = z.object({
+      dryRun: z.boolean().optional(),
+      currencies: z.array(z.string().length(3)).max(40).optional(),
+    }).parse(req.body ?? {});
+    const report = await catalogue.refreshGiftCardDenominationLadders({
+      dryRun: d.dryRun ?? false,
+      currencies: d.currencies,
+      actorId: user?.userId ?? null,
+    });
+    await auditAdmin(req, 'gift_card.ladder_refresh_requested', 'gift_card_denomination', null, {
+      dryRun: report.dry_run,
+      refreshed: report.currencies.filter((c) => c.status === 'REFRESHED').map((c) => c.currency),
+    });
+    successResponse(res, report);
   } catch (e) { next(e); }
 }
 

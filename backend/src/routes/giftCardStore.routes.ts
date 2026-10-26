@@ -32,9 +32,21 @@ router.use('/admin', authenticate, requireRoles('ADMIN', 'SUPER_ADMIN'));
 router.get('/admin/catalogue', c.adminCatalogue);
 router.post('/admin/catalogue/seed', c.adminSeedCatalogue);
 router.post('/admin/denominations', c.adminCreateDenomination);
+// Re-derive the per-currency ladders from the current audited exchange rates.
+// Registered before `/admin/denominations/:id` so the literal path always wins.
+router.post('/admin/denominations/refresh', authenticate, requireRoles('SUPER_ADMIN'), c.adminRefreshDenominationLadders);
 router.patch('/admin/denominations/:id', c.adminUpdateDenomination);
 router.post('/admin/regions', c.adminUpsertRegion);
 router.post('/admin/fx-policies', c.adminUpsertFxPolicy);
+// ---- gift-card FX console (rates, provenance, ladder comparison) ----
+router.get('/admin/fx', c.adminFxStatus);
+router.put('/admin/fx', authenticate, requireRoles('SUPER_ADMIN'), c.adminUpdateFxConfig);
+router.post('/admin/fx/refresh', authenticate, requireRoles('SUPER_ADMIN'), c.adminRefreshFxRates);
+// Premium finishes: which finishes are on offer and whether customers may choose
+// an administrator-approved alternative. The read mirrors the public catalogue
+// (no new information); changing it is super-admin only.
+router.get('/admin/design', c.adminGetDesign);
+router.put('/admin/design', authenticate, requireRoles('SUPER_ADMIN'), c.adminUpdateDesign);
 router.get('/admin/orders', c.adminOrders);
 router.get('/admin/cards', c.adminCards);
 router.get('/admin/cards/:id', c.adminCardDetail);

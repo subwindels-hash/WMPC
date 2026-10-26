@@ -258,4 +258,30 @@ export function startSweepSchedulers(): void {
       .catch((err: Error) => console.error('[sweep] healthcare compliance sweep failed:', err.message))
       .finally(() => { healthcareSweepRunning = false; });
   }, 60 * 60 * 1000).unref();
+  // WMPC Gift Cards (2026-10-26) — exchange-rate refresh + denomination ladder
+  // re-derivation, hourly. Rates are re-fetched from the configured provider;
+  // the ladder is rewritten ONLY when the rate has moved past the configured
+  // threshold, so a small tick cannot churn the catalogue or the checkout
+  // products. A failed refresh changes nothing: no rate is ever invented and no
+  // ladder is ever re-priced from a stale number.
+  let giftCardFxSweepRunning = false;
+  setInterval(() => {
+    if (giftCardFxSweepRunning) return;
+    giftCardFxSweepRunning = true;
+    import('../services/giftCardFx.service.js')
+      .then(async ({ refreshGiftCardFxRates }) => {
+        const sync = await refreshGiftCardFxRates('scheduled:gift-card-fx');
+        const { refreshGiftCardDenominationLadders } = await import('../services/giftCardCatalog.service.js');
+        const report = await refreshGiftCardDenominationLadders({});
+        const refreshed = report.currencies.filter((c) => c.status === 'REFRESHED');
+        if (sync.status !== 'SUCCESS' || refreshed.length > 0) {
+          console.log(
+            `[sweep] gift-card fx: sync=${sync.status} rates=${sync.ratesUpdated} `
+            + `ladders-refreshed=${refreshed.map((c) => c.currency).join(',') || 'none'}`,
+          );
+        }
+      })
+      .catch((err: Error) => console.error('[sweep] gift-card fx refresh failed:', err.message))
+      .finally(() => { giftCardFxSweepRunning = false; });
+  }, 60 * 60 * 1000).unref();
 }

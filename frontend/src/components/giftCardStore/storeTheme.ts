@@ -49,16 +49,63 @@ export function currencySymbol(code: string): string {
   return CURRENCY_SYMBOL[String(code).toUpperCase()] ?? String(code).toUpperCase();
 }
 
-/** "$50" style label — whole amounts drop the trailing .00 exactly like print. */
-export function formatValue(amount: number, currency: string): string {
+/**
+ * ISO-4217 minor-unit exponents for the currencies the store can issue in.
+ * Mirrors backend `giftCardMoney.ts` — the server stays authoritative, this
+ * copy exists so the storefront never rounds a money value with a float.
+ */
+export const CURRENCY_MINOR_UNIT_DIGITS: Record<string, number> = {
+  USD: 2, NGN: 2, GBP: 2, EUR: 2, CAD: 2, AUD: 2, GHS: 2, KES: 2, ZAR: 2,
+  AED: 2, INR: 2, JPY: 0, XOF: 0, XAF: 0, UGX: 0, RWF: 0, KWD: 3, BHD: 3,
+};
+
+export const DEFAULT_MINOR_UNIT_DIGITS = 2;
+
+export function minorUnitDigits(currency: string): number {
   const code = String(currency).toUpperCase();
-  const rounded = Math.round((Number(amount) + Number.EPSILON) * 100) / 100;
-  const hasFraction = Math.abs(rounded % 1) > 1e-9;
-  const formatted = new Intl.NumberFormat('en-US', {
-    minimumFractionDigits: hasFraction ? 2 : 0,
-    maximumFractionDigits: 2,
-  }).format(rounded);
-  return `${currencySymbol(code)}${formatted}`;
+  return CURRENCY_MINOR_UNIT_DIGITS[code] ?? DEFAULT_MINOR_UNIT_DIGITS;
+}
+
+/**
+ * Exact integer minor units from a canonical decimal string ("7750.00" →
+ * 775000n). A `number` input is first fixed to the currency's exponent, so the
+ * only float involved is the legacy caller's own value.
+ */
+export function toMinorUnits(amount: number | string, currency: string): bigint {
+  const digits = minorUnitDigits(currency);
+  const text = (typeof amount === 'string' ? amount.trim() : amount.toFixed(digits)).replace(/,/g, '');
+  const negative = text.startsWith('-');
+  const unsigned = negative ? text.slice(1) : text;
+  if (!/^\d*\.?\d*$/.test(unsigned)) throw new Error(`Not a fixed-point money value: ${text}`);
+  const [whole = '0', fraction = ''] = unsigned.split('.');
+  const kept = fraction.slice(0, digits).padEnd(digits, '0');
+  const minor = BigInt(whole || '0') * BigInt(10) ** BigInt(digits) + BigInt(kept || '0');
+  return negative ? -minor : minor;
+}
+
+/** Minor units back to a canonical decimal string (775000n → "7750.00"). */
+export function fromMinorUnits(minor: bigint, currency: string): string {
+  const digits = minorUnitDigits(currency);
+  const negative = minor < BigInt(0);
+  const scaled = (negative ? -minor : minor).toString().padStart(digits + 1, '0');
+  const whole = scaled.slice(0, scaled.length - digits);
+  const fraction = digits > 0 ? scaled.slice(scaled.length - digits) : '';
+  return `${negative ? '-' : ''}${whole}${fraction ? `.${fraction}` : ''}`;
+}
+
+/** "$50" style label — whole amounts drop the trailing .00 exactly like print. */
+export function formatValue(amount: number | string, currency: string): string {
+  const code = String(currency).toUpperCase();
+  const digits = minorUnitDigits(code);
+  const text = typeof amount === 'string' ? amount.trim().replace(/,/g, '') : amount.toFixed(digits);
+  const negative = text.startsWith('-');
+  const unsigned = negative ? text.slice(1) : text;
+  const [whole = '0', fraction = ''] = unsigned.split('.');
+  const shown = digits > 0 ? fraction.padEnd(digits, '0').slice(0, digits) : '';
+  // Grouping is done on the integer digits only — no float ever touches the value.
+  const grouped = new Intl.NumberFormat('en-US').format(BigInt(whole || '0'));
+  const hasFraction = /[1-9]/.test(shown);
+  return `${negative ? '-' : ''}${currencySymbol(code)}${hasFraction ? `${grouped}.${shown}` : grouped}`;
 }
 
 export function gradientCss(theme: StoreTheme, angle = 115): string {

@@ -564,8 +564,18 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // getServiceContext(...), so a customer can only ever see their own
     // prescription and a provider only its own queue. No healthcare service
     // opens an unscoped client.
-    expect(spans).toBe(1182);
-    expect(files).toBe(247);
+    // Re-pinned 2026-10-26 (gift-card currency conversion & pricing): 1182 ->
+    // 1183 spans, 247 -> 248 files. Two changes, both scoped:
+    //  • the refund webhook now reads the card, its purchase decomposition and
+    //    its redemptions inside one wrapper, so finance settles the amount that
+    //    was charged rather than the card's face value;
+    //  • giftCardFx.service.ts joins the census: it writes the gift-card FX
+    //    configuration through withTenantContext(getServiceContext(...)). Its
+    //    fx_rates read uses the unscoped client exactly like
+    //    listingPricing.service.ts, because exchange rates are global reference
+    //    data with no tenant_id column.
+    expect(spans).toBe(1183);
+    expect(files).toBe(248);
   });
 
   it('no writer function escapes adoption (documented exclusions only)', () => {

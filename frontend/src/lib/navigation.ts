@@ -136,3 +136,17 @@ export function showSiteChrome(pathname: string | null): boolean {
 export function showMobileBottomNavigation(_pathname: string | null): boolean {
   return true;
 }
+
+/**
+ * Product detail surfaces hide the marketing announcement bar. Nothing may
+ * sit above or overlap the product content, the image gallery or the
+ * full-size viewer, and those pages' headers do not reserve the bar's height.
+ * Listing pages (`/products`, `/services`, `/auctions`) and every other route
+ * keep the bar exactly where it is today.
+ */
+const PRODUCT_DETAIL_PREFIXES = ['/products/', '/services/', '/auctions/', '/pharmacy/medicines/'];
+
+export function showAnnouncementBar(pathname: string | null): boolean {
+  if (!pathname) return true;
+  return !PRODUCT_DETAIL_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+}

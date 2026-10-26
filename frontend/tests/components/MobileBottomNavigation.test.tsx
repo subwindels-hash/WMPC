@@ -149,3 +149,25 @@ describe('global mobile bottom navigation', () => {
     },
   );
 });
+
+describe('desktop visibility contract', () => {
+  it('hides the bar on fine-pointer devices at any width and on wide touch screens', () => {
+    renderNavigation('/');
+    const nav = screen.getByTestId('mobile-bottom-navigation');
+    // Wide screens: the original breakpoint rule, unchanged.
+    expect(nav.className).toContain('lg:hidden');
+    // Desktops and laptops identify as hover+fine pointer; the bar must not
+    // appear there even when the window (or an embedded preview frame) is
+    // narrower than the lg breakpoint. Touch devices keep the bar below lg.
+    expect(nav.className).toContain('[@media(hover:hover)_and_(pointer:fine)]:hidden');
+  });
+
+  it('still renders the full seven-item bar for mobile visitors on every route', () => {
+    renderNavigation('/products/13');
+    const nav = screen.getByTestId('mobile-bottom-navigation');
+    // Home, Categories, Search, AI Assistant, Cart, Profile and Menu — the
+    // whole bar, in order, for mobile visitors on any route.
+    expect([...nav.querySelectorAll('[data-mobile-nav-item]')].map((el) => el.getAttribute('data-mobile-nav-item')))
+      .toEqual(['home', 'categories', 'search', 'assistant', 'cart', 'account', 'menu']);
+  });
+});

@@ -110,9 +110,10 @@ tripwire fails it if the count grows.
 
 | Rule | Where | Why |
 | --- | --- | --- |
-| `no-autofocus` | 5 search/location popovers | Focus lands in a field the user just deliberately opened. Autofocus is harmful on page load; here it saves a tab rather than stealing focus. |
+| `no-autofocus` | 4 search/location popovers | Focus lands in a field the user just deliberately opened. Autofocus is harmful on page load; here it saves a tab rather than stealing focus. |
 | `media-has-caption` | 2 video renderers | A captions track *is* rendered when the author supplies one; the rule cannot see a conditional child. |
 | `media-has-caption` | `LiveStreamPlayer` | **A real gap, not a false positive.** See below. |
+| `media-has-caption` | `ProductMediaVideo` | **A real gap, not a false positive.** Vendor-uploaded product videos arrive with no caption track, and an empty track would falsely claim captions exist. One renderer serves both the product gallery and the full-size viewer, so the exception is stated once rather than once per surface. Closing it needs captions from the vendor or an ingest-side captioning service. |
 
 ### The live-stream caption gap
 

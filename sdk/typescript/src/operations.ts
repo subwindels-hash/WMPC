@@ -5537,9 +5537,39 @@ export class WmpcOperations {
     return this.client.request('/api/v1/gift-cards/store/admin/denominations/{id}', { method: 'PATCH', pathParams: { id }, body });
   }
 
+  /** POST /api/v1/gift-cards/store/admin/denominations/refresh · operationId: giftCardStore_adminRefreshDenominationLadders · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardStore_adminRefreshDenominationLadders(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/store/admin/denominations/refresh', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/gift-cards/store/admin/design · operationId: giftCardStore_adminGetDesign · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardStore_adminGetDesign(): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/store/admin/design', { method: 'GET' });
+  }
+
+  /** PUT /api/v1/gift-cards/store/admin/design · operationId: giftCardStore_adminUpdateDesign · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardStore_adminUpdateDesign(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/store/admin/design', { method: 'PUT', body });
+  }
+
+  /** GET /api/v1/gift-cards/store/admin/fx · operationId: giftCardStore_adminFxStatus · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardStore_adminFxStatus(): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/store/admin/fx', { method: 'GET' });
+  }
+
+  /** PUT /api/v1/gift-cards/store/admin/fx · operationId: giftCardStore_adminUpdateFxConfig · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardStore_adminUpdateFxConfig(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/store/admin/fx', { method: 'PUT', body });
+  }
+
   /** POST /api/v1/gift-cards/store/admin/fx-policies · operationId: giftCardStore_adminUpsertFxPolicy · requires bearer JWT (tenant scoping server-side via RLS) */
   async giftCardStore_adminUpsertFxPolicy(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/gift-cards/store/admin/fx-policies', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/gift-cards/store/admin/fx/refresh · operationId: giftCardStore_adminRefreshFxRates · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardStore_adminRefreshFxRates(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/store/admin/fx/refresh', { method: 'POST', body });
   }
 
   /** GET /api/v1/gift-cards/store/admin/orders · operationId: giftCardStore_adminOrders · requires bearer JWT (tenant scoping server-side via RLS) */

@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ALL_PAGES, ALL_PAGES_ENTRY, FOOTER_COLUMNS, MAIN_MENU, showMobileBottomNavigation, themePrimaryLinks, visibleLinks, visibleSections } from '@/lib/navigation';
+import {
+  ALL_PAGES,
+  ALL_PAGES_ENTRY,
+  FOOTER_COLUMNS,
+  MAIN_MENU,
+  showAnnouncementBar,
+  showMobileBottomNavigation,
+  themePrimaryLinks,
+  visibleLinks,
+  visibleSections,
+} from '@/lib/navigation';
 import { directoryGroups, SITE_PAGES } from '@/lib/siteCatalog';
 
 const SYSTEM_ROUTES = new Set([
@@ -121,5 +131,23 @@ describe('global mobile navigation route policy', () => {
     expect(showMobileBottomNavigation('/future-unregistered-page')).toBe(true);
     expect(showMobileBottomNavigation('/vendor-settlements')).toBe(true);
     expect(showMobileBottomNavigation(null)).toBe(true);
+  });
+});
+
+describe('showAnnouncementBar', () => {
+  it.each([
+    ['/products/13', false],
+    ['/services/7', false],
+    ['/auctions/1', false],
+    ['/pharmacy/medicines/5', false],
+    ['/', true],
+    ['/products', true],
+    ['/services', true],
+    ['/auctions', true],
+    ['/gift-cards', true],
+    ['/help', true],
+    [null, true],
+  ] as Array<[string | null, boolean]>)('hides the bar only on product detail routes (%s -> %s)', (pathname, expected) => {
+    expect(showAnnouncementBar(pathname)).toBe(expected);
   });
 });

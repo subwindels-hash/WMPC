@@ -8026,6 +8026,17 @@ erDiagram
         Boolean is_active
         Int sort_order
         Int checkout_product_id
+        String derivation
+        String base_currency
+        Decimal base_face_value
+        Int tier_index
+        Decimal fx_rate
+        String fx_provider
+        String fx_source
+        DateTime fx_retrieved_at
+        DateTime fx_derived_at
+        Int superseded_by_id
+        DateTime superseded_at
         DateTime created_at
         DateTime updated_at
     }
@@ -8052,6 +8063,8 @@ erDiagram
         Boolean is_enabled
         Int markup_bps
         Int max_rate_age_hours
+        Boolean allow_display
+        Boolean allow_purchase
         Int updated_by
         DateTime created_at
         DateTime updated_at
@@ -8067,6 +8080,25 @@ erDiagram
         Decimal face_value
         Decimal charge_amount
         String charge_currency
+        BigInt face_value_minor_units
+        BigInt charge_minor_units
+        Int charge_minor_digits
+        Decimal platform_fee_amount
+        Int platform_fee_bps
+        Decimal tax_amount
+        Decimal conversion_charge_amount
+        Int conversion_markup_bps
+        String display_currency
+        Decimal display_amount
+        Decimal fx_rate
+        Decimal fx_market_rate
+        String fx_rate_provider
+        String fx_rate_source
+        DateTime fx_rate_retrieved_at
+        DateTime fx_converted_at
+        String quote_token
+        DateTime quote_expires_at
+        Decimal quote_expected_charge
         String region_code
         String theme_key
         String recipient_name

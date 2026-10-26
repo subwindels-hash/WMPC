@@ -4437,9 +4437,33 @@ class WmpcOperations:
         """PATCH /api/v1/gift-cards/store/admin/denominations/{id} · operationId: giftCardStore_adminUpdateDenomination · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("PATCH", "/api/v1/gift-cards/store/admin/denominations/{id}", path_params={"id": id}, body=body)
 
+    def giftCardStore_adminRefreshDenominationLadders(self, body: object) -> object:
+        """POST /api/v1/gift-cards/store/admin/denominations/refresh · operationId: giftCardStore_adminRefreshDenominationLadders · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/gift-cards/store/admin/denominations/refresh", body=body)
+
+    def giftCardStore_adminGetDesign(self) -> object:
+        """GET /api/v1/gift-cards/store/admin/design · operationId: giftCardStore_adminGetDesign · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/gift-cards/store/admin/design")
+
+    def giftCardStore_adminUpdateDesign(self, body: object) -> object:
+        """PUT /api/v1/gift-cards/store/admin/design · operationId: giftCardStore_adminUpdateDesign · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PUT", "/api/v1/gift-cards/store/admin/design", body=body)
+
+    def giftCardStore_adminFxStatus(self) -> object:
+        """GET /api/v1/gift-cards/store/admin/fx · operationId: giftCardStore_adminFxStatus · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/gift-cards/store/admin/fx")
+
+    def giftCardStore_adminUpdateFxConfig(self, body: object) -> object:
+        """PUT /api/v1/gift-cards/store/admin/fx · operationId: giftCardStore_adminUpdateFxConfig · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PUT", "/api/v1/gift-cards/store/admin/fx", body=body)
+
     def giftCardStore_adminUpsertFxPolicy(self, body: object) -> object:
         """POST /api/v1/gift-cards/store/admin/fx-policies · operationId: giftCardStore_adminUpsertFxPolicy · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/gift-cards/store/admin/fx-policies", body=body)
+
+    def giftCardStore_adminRefreshFxRates(self, body: object) -> object:
+        """POST /api/v1/gift-cards/store/admin/fx/refresh · operationId: giftCardStore_adminRefreshFxRates · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/gift-cards/store/admin/fx/refresh", body=body)
 
     def giftCardStore_adminOrders(self) -> object:
         """GET /api/v1/gift-cards/store/admin/orders · operationId: giftCardStore_adminOrders · requires bearer JWT (tenant scoping server-side via RLS)"""

@@ -17,12 +17,10 @@
  * Once mounted, the real component replaces the placeholder in place.
  */
 import Image from 'next/image';
-import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
 import { useSelector } from 'react-redux';
 import type { RootState } from '@/store';
 import { AI_ASSISTANT_EVENT } from '@/lib/mobileNavigationEvents';
-import { showMobileBottomNavigation } from '@/lib/navigation';
 
 type AgentModule = typeof import('./GlobalAiAgentChat');
 
@@ -39,7 +37,6 @@ function loadAgentModule(): Promise<AgentModule> {
 }
 
 export default function GlobalAiAgentChatLazy() {
-  const pathname = usePathname() || '/';
   const cartOpen = useSelector((state: RootState) => state.cart.open);
   const [AgentChat, setAgentChat] = useState<ComponentType | null>(null);
   const pendingDetail = useRef<unknown>(undefined);
@@ -110,7 +107,7 @@ export default function GlobalAiAgentChatLazy() {
   if (cartOpen) return null;
 
   return (
-    <div className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-4 z-[100] sm:right-6 lg:bottom-6 lg:right-6">
+    <div className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-4 z-[100] sm:right-6 lg:bottom-6 lg:right-6 [@media(hover:hover)_and_(pointer:fine)]:bottom-6">
       <button
         type="button"
         onClick={() => {
@@ -124,7 +121,7 @@ export default function GlobalAiAgentChatLazy() {
         aria-haspopup="dialog"
         title="Ask WMPC AI"
         data-wmpc-chat-launcher=""
-        className={`ml-auto ${showMobileBottomNavigation(pathname) ? 'hidden md:flex' : 'flex'} items-center gap-2 rounded-full border border-[#9CA3AF] wmpc-metallic-silver p-2.5 pr-4 text-[#131A22] shadow-xl shadow-slate-900/20 transition hover:scale-105 hover:brightness-105 md:h-16 md:w-16 md:items-center md:justify-center md:gap-0 md:rounded-full md:border-[3px] md:border-white md:p-0 md:shadow-[0_10px_25px_-5px_rgba(15,23,42,0.45),0_8px_16px_-8px_rgba(15,23,42,0.35)] md:ring-1 md:ring-slate-900/10 md:hover:scale-[1.06] md:focus-visible:outline-none md:focus-visible:ring-4 md:focus-visible:ring-primary-500/60 md:focus-visible:ring-offset-2`}
+        className={`ml-auto flex max-lg:[@media(pointer:coarse)]:hidden items-center gap-2 rounded-full border border-[#9CA3AF] wmpc-metallic-silver p-2.5 pr-4 text-[#131A22] shadow-xl shadow-slate-900/20 transition hover:scale-105 hover:brightness-105 md:h-16 md:w-16 md:items-center md:justify-center md:gap-0 md:rounded-full md:border-[3px] md:border-white md:p-0 md:shadow-[0_10px_25px_-5px_rgba(15,23,42,0.45),0_8px_16px_-8px_rgba(15,23,42,0.35)] md:ring-1 md:ring-slate-900/10 md:hover:scale-[1.06] md:focus-visible:outline-none md:focus-visible:ring-4 md:focus-visible:ring-primary-500/60 md:focus-visible:ring-offset-2`}
       >
         <Image
           src="/brand/wmpc-ai-agent.png"

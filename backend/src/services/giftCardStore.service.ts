@@ -20,6 +20,7 @@ import {
   resolveDenominationForPurchase,
   seedGiftCardCatalogue,
   themePayload,
+  type ResolvedDenomination,
 } from './giftCardCatalog.service.js';
 import {
   applyConversionPolicy,
@@ -29,6 +30,26 @@ import {
   maskGiftCardPin,
   resolveGiftCardTheme,
 } from './giftCardDesign.js';
+import {
+  buildGiftCardPrice,
+  getGiftCardFeePolicy,
+  moneyPayload,
+  resolveDisplayValue,
+  signQuoteToken,
+  verifyQuoteToken,
+  type DisplayValuePayload,
+  type GiftCardPriceBreakdown,
+  type MoneyPayload,
+  type QuoteTokenPayload,
+} from './giftCardPricing.service.js';
+import { getGiftCardRate, tryGetGiftCardRate, type GiftCardFxQuote } from './giftCardFx.service.js';
+import {
+  bpsOf,
+  fromMinorUnits,
+  minorUnitDigits,
+  toMinorUnits,
+  type MinorUnits,
+} from './giftCardMoney.js';
 import {
   ensureGiftCardArtworkPaths,
   giftCardPackageForCard,
@@ -138,11 +159,16 @@ export function giftCardSellerContext(tenantId: number | null): RequestContext {
  * Provision (once) the marketplace product that sells one denomination through
  * the existing cart/order/wallet/ledger pipeline. Price and currency come from
  * the configured denomination — never from the client.
+ *
+ * The product price is the SELLING price (face value + any platform fee), while
+ * the denomination row keeps the card's face value. They are different numbers
+ * on purpose: the card is worth its face value, the buyer pays the selling
+ * price, and both are recorded.
  */
 export async function ensureCheckoutProduct(
   denominationId: number,
   tenantId: number | null = null,
-): Promise<{ productId: number; vendorId: number }> {
+): Promise<{ productId: number; vendorId: number; sellingPrice: string }> {
   // The catalogue is platform data (read under the platform GUC)…
   const denomination = await withTenantContext(giftCardStoreContext(), async (dbtx) =>
     dbtx.giftCardDenomination.findUnique({ where: { id: denominationId }, include: { product: true } }),
@@ -151,6 +177,13 @@ export async function ensureCheckoutProduct(
 
   // …while the checkout product is tenant-owned, because orders are.
   const vendorId = await ensureGiftCardVendor(tenantId);
+
+  // Selling price = face value + platform fee, computed in exact minor units.
+  const feePolicy = await getGiftCardFeePolicy();
+  const faceMinor = toMinorUnits(String(denomination.face_value), denomination.currency, 'face_value');
+  const sellingMinor = faceMinor + bpsOf(faceMinor, feePolicy.platformFeeBps, 'platformFeeBps');
+  const sellingPrice = fromMinorUnits(sellingMinor, denomination.currency);
+
   return withFreshTenantContext(giftCardSellerContext(tenantId), async (dbtx) => {
     const prisma = dbtx;
 
@@ -161,9 +194,10 @@ export async function ensureCheckoutProduct(
         && product.status === 'ACTIVE'
         && product.currency === denomination.currency
         && product.vendor_id === vendorId
-        && Math.abs(Number(product.price) - Number(denomination.face_value)) < 0.005
+        // Exact decimal comparison in minor units — never a float tolerance.
+        && toMinorUnits(String(product.price), product.currency, 'product_price') === sellingMinor
       ) {
-        return { productId: product.id, vendorId };
+        return { productId: product.id, vendorId, sellingPrice };
       }
     }
 
@@ -175,7 +209,7 @@ export async function ensureCheckoutProduct(
       where: { slug },
       update: {
         name: denomination.label ?? `WMPC Gift Card ${formatGiftCardValue(face, denomination.currency)}`,
-        price: new Prisma.Decimal(face),
+        price: new Prisma.Decimal(sellingPrice),
         currency: denomination.currency,
         status: 'ACTIVE',
         product_type: 'GIFT_CARD',
@@ -186,7 +220,7 @@ export async function ensureCheckoutProduct(
         name: denomination.label ?? `WMPC Gift Card ${formatGiftCardValue(face, denomination.currency)}`,
         slug,
         description: `${theme.name} finish. Digital WMPC Gift Card issued in ${denomination.currency}. Delivered instantly to your WMPC account after confirmed payment.`,
-        price: new Prisma.Decimal(face),
+        price: new Prisma.Decimal(sellingPrice),
         currency: denomination.currency,
         status: 'ACTIVE',
         stock: 1000000,
@@ -201,7 +235,7 @@ export async function ensureCheckoutProduct(
         catalogueTx.giftCardDenomination.update({ where: { id: denomination.id }, data: { checkout_product_id: product.id } }),
       );
     }
-    return { productId: product.id, vendorId };
+    return { productId: product.id, vendorId, sellingPrice };
   });
 }
 
@@ -209,28 +243,177 @@ export async function ensureCheckoutProduct(
 // Quote — server-authoritative price, region and restriction preview.
 // ------------------------------------------------------------------
 
-export async function quoteGiftCard(input: { userId?: number; denominationId: number; country?: string | null; profileCountry?: string | null }) {
-  const { resolved, region } = await resolveDenominationForPurchase({
+/**
+ * The authoritative charge for one denomination, computed ONCE and reused by
+ * the quote, the purchase revalidation and the receipt. Everything is exact
+ * minor units; the `number` fields exist only for legacy clients.
+ */
+export interface GiftCardChargeContext {
+  /** The card's own value (never a converted figure). */
+  value: MoneyPayload;
+  /** The same value in the buyer's selected display currency, or UNAVAILABLE. */
+  display: DisplayValuePayload;
+  /** What the buyer pays: face value + platform fee + tax + conversion charge. */
+  price: GiftCardPriceBreakdown;
+  /** Rate behind the display conversion, with full provenance. */
+  fx: GiftCardFxQuote | null;
+  faceValueMinor: MinorUnits;
+  platformFeeMinor: MinorUnits;
+  taxMinor: MinorUnits;
+  conversionChargeMinor: MinorUnits;
+  totalMinor: MinorUnits;
+  currency: string;
+}
+
+async function resolveGiftCardCharge(input: {
+  resolved: ResolvedDenomination;
+  country?: string | null;
+  userId?: number;
+  displayCurrency?: string | null;
+}): Promise<GiftCardChargeContext> {
+  const { resolved } = input;
+  const currency = resolved.currency;
+  const faceValueMinor = resolved.faceValueMinor;
+  const feePolicy = await getGiftCardFeePolicy();
+  const platformFeeMinor = bpsOf(faceValueMinor, feePolicy.platformFeeBps, 'platformFeeBps');
+
+  // Tax comes from the platform tax engine — the SAME engine createOrder runs —
+  // so the quoted total and the charged total are computed by one formula.
+  let taxMinor: MinorUnits = 0n;
+  let taxResolved = false;
+  if (input.userId) {
+    try {
+      const { resolveCheckoutTax } = await import('./taxIntelligence.service.js');
+      const taxable = Number(fromMinorUnits(faceValueMinor + platformFeeMinor, currency));
+      const resolution = await resolveCheckoutTax({
+        customerId: input.userId,
+        taxableAmount: taxable,
+        address: input.country ? { country: input.country } : undefined,
+      });
+      taxMinor = toMinorUnits(String(resolution.taxAmount), currency, 'taxAmount');
+      taxResolved = true;
+    } catch {
+      // Tax could not be resolved for this buyer yet: say so, and let checkout
+      // resolve it. Never invent a rate.
+      taxMinor = 0n;
+      taxResolved = false;
+    }
+  }
+
+  // A card is charged in its own issuing currency. Charging a converted amount
+  // requires an explicit admin-enabled pair (allow_purchase); until then the
+  // conversion charge is zero and the display conversion is informational.
+  const conversionChargeMinor: MinorUnits = 0n;
+
+  const price = buildGiftCardPrice({
+    currency,
+    faceValueMinor,
+    platformFeeBps: feePolicy.platformFeeBps,
+    taxMinor: taxResolved ? taxMinor : null,
+    conversionChargeBps: 0,
+  });
+
+  const displayCurrency = String(input.displayCurrency ?? '').trim().toUpperCase() || currency;
+  const display = await resolveDisplayValue({
+    faceValueMinor,
+    currency,
+    displayCurrency,
+    markupBps: 0,
+  });
+  const fx = displayCurrency === currency ? null : await tryGetGiftCardRate(currency, displayCurrency);
+
+  return {
+    value: moneyPayload(faceValueMinor, currency),
+    display,
+    price,
+    fx,
+    faceValueMinor,
+    platformFeeMinor,
+    taxMinor,
+    conversionChargeMinor,
+    totalMinor: BigInt(price.total.minor_units),
+    currency,
+  };
+}
+
+export async function quoteGiftCard(input: {
+  userId?: number;
+  denominationId: number;
+  country?: string | null;
+  profileCountry?: string | null;
+  /** Currency the buyer wants values SHOWN in (never the charge currency). */
+  displayCurrency?: string | null;
+  /** Premium finish the buyer chose; must be the default or an approved alternative. */
+  themeKey?: string | null;
+}) {
+  const { resolved, region, finishes } = await resolveDenominationForPurchase({
     denominationId: input.denominationId,
     country: input.country ?? input.profileCountry ?? 'US',
+    themeKey: input.themeKey ?? null,
   });
 
   let walletCurrency: string | null = null;
-  let walletBalance: number | null = null;
+  let walletBalanceMinor: MinorUnits | null = null;
   if (input.userId) {
     const wallet = await ensureWallet(input.userId);
     walletCurrency = wallet.currency;
-    walletBalance = Number(wallet.balance) - Number(wallet.frozen_balance);
+    walletBalanceMinor = toMinorUnits(String(wallet.balance), wallet.currency, 'balance')
+      - toMinorUnits(String(wallet.frozen_balance), wallet.currency, 'frozen_balance');
   }
 
+  const charge = await resolveGiftCardCharge({
+    resolved,
+    country: region.country_code,
+    userId: input.userId,
+    // A wallet in another currency is the buyer's own frame of reference.
+    displayCurrency: input.displayCurrency ?? walletCurrency ?? region.currency,
+  });
+
   const currencyMatches = !walletCurrency || walletCurrency === resolved.currency;
+  const walletCovers = walletBalanceMinor === null || walletBalanceMinor >= charge.totalMinor;
+  const quoteTtlMinutes = 30;
+  const expiresAt = Date.now() + quoteTtlMinutes * 60_000;
+  const quoteToken = signQuoteToken({
+    denominationId: resolved.id,
+    currency: charge.currency,
+    totalMinorUnits: charge.totalMinor.toString(),
+    faceValueMinorUnits: charge.faceValueMinor.toString(),
+    rate: charge.fx?.rate ?? null,
+    expiresAt,
+  });
+
   return {
+    // JSON-safe by construction: a `bigint` must never reach `res.json()`, so
+    // every exact value is emitted as its canonical decimal string.
     denomination: {
-      ...resolved,
+      id: resolved.id,
+      product_id: resolved.productId,
+      product_name: resolved.productName,
+      product_code: resolved.productCode,
+      currency: resolved.currency,
+      face_value: resolved.faceValueExact,
+      face_value_number: resolved.faceValue,
+      face_value_minor_units: resolved.faceValueMinor.toString(),
+      region_code: resolved.regionCode,
+      theme_key: resolved.themeKey,
+      /** True when the buyer kept the finish this denomination is offered in. */
+      theme_is_default: resolved.themeIsDefault,
+      label: resolved.label,
+      issuer: resolved.issuer,
+      derivation: resolved.provenance,
       theme: themePayload(resolved.themeKey),
-      formatted_value: formatGiftCardValue(resolved.faceValue, resolved.currency),
-      preview_url: `/api/v1/gift-cards/store/designs/${resolved.id}/front.png`,
-      back_preview_url: `/api/v1/gift-cards/store/designs/${resolved.id}/back.png`,
+      /** Approved finishes for this denomination — what the buyer may still pick. */
+      finishes: {
+        default_key: finishes.default_key,
+        default: finishes.default,
+        alternatives: finishes.alternatives,
+        customer_selectable: finishes.customer_selectable,
+        selectable_keys: finishes.selectable_keys,
+      },
+      formatted_value: charge.value.formatted,
+      // The preview is rendered in the finish that will actually be issued.
+      preview_url: designPreviewUrl(resolved.id, 'front', resolved.themeKey, finishes.default_key),
+      back_preview_url: designPreviewUrl(resolved.id, 'back', resolved.themeKey, finishes.default_key),
     },
     region: {
       country_code: region.country_code,
@@ -239,17 +422,48 @@ export async function quoteGiftCard(input: { userId?: number; denominationId: nu
       currency: region.currency,
       restriction_note: region.restriction_note,
     },
+    // ---- the three numbers, kept apart ----
+    /** What the card IS worth. */
+    value: charge.value,
+    /** What that is worth in the buyer's selected currency (informational). */
+    display: charge.display,
+    /** What the buyer PAYS. */
+    price: charge.price,
+    fx: charge.fx
+      ? {
+          from: charge.fx.from,
+          to: charge.fx.to,
+          rate: charge.fx.rate,
+          provider: charge.fx.provider,
+          source: charge.fx.source,
+          retrieved_at: charge.fx.retrievedAt,
+          age_minutes: charge.fx.ageMinutes,
+          max_rate_age_minutes: charge.fx.maxRateAgeMinutes,
+        }
+      : null,
+    quote: {
+      token: quoteToken,
+      expires_at: new Date(expiresAt).toISOString(),
+      ttl_minutes: quoteTtlMinutes,
+      /** Send this back with the purchase: the server re-validates the total. */
+      revalidation: 'The purchase re-computes this exact total server-side and refuses to charge more than quoted.',
+    },
     charge: {
-      amount: resolved.faceValue,
-      currency: resolved.currency,
+      amount: Number(charge.price.total.amount),
+      amount_minor_units: charge.price.total.minor_units,
+      formatted_amount: charge.price.total.formatted,
+      currency: charge.currency,
+      face_value: Number(charge.value.amount),
+      face_value_minor_units: charge.value.minor_units,
       wallet_currency: walletCurrency,
-      wallet_balance: walletBalance,
+      wallet_balance: walletBalanceMinor === null ? null : Number(fromMinorUnits(walletBalanceMinor, walletCurrency ?? charge.currency)),
+      wallet_balance_minor_units: walletBalanceMinor?.toString() ?? null,
       currency_matches_wallet: currencyMatches,
-      can_purchase: currencyMatches && (walletBalance === null || walletBalance >= resolved.faceValue),
+      can_purchase: currencyMatches && walletCovers,
       reason: !currencyMatches
         ? `Your WMPC Wallet is in ${walletCurrency}. Purchase this ${resolved.currency} card from a ${resolved.currency} wallet, or choose a ${walletCurrency} card.`
-        : walletBalance !== null && walletBalance < resolved.faceValue
-          ? `Insufficient ${resolved.currency} wallet balance.`
+        : !walletCovers
+          ? `Insufficient ${resolved.currency} wallet balance for ${charge.price.total.formatted}.`
           : null,
     },
     restrictions: buildRestrictionSummary({
@@ -271,6 +485,21 @@ async function giftCardExpiryMonths(): Promise<number | null> {
 // Purchase — paid order → card. Nothing is minted before payment.
 // ------------------------------------------------------------------
 
+/**
+ * Artwork preview URL for a denomination, rendered in the finish that will
+ * actually be issued. The default finish keeps the clean URL (and its long-lived
+ * cache entry); an approved alternative is rendered per theme.
+ */
+export function designPreviewUrl(
+  denominationId: number,
+  side: 'front' | 'back',
+  themeKey: string,
+  defaultThemeKey: string,
+): string {
+  const base = `/api/v1/gift-cards/store/designs/${denominationId}/${side}.png`;
+  return themeKey && themeKey !== defaultThemeKey ? `${base}?theme=${encodeURIComponent(themeKey)}` : base;
+}
+
 export interface PurchaseInput {
   userId: number;
   denominationId: number;
@@ -280,6 +509,18 @@ export interface PurchaseInput {
   senderName?: string | null;
   message?: string | null;
   idempotencyKey: string;
+  /** Currency the buyer was shown values in (recorded, never charged). */
+  displayCurrency?: string | null;
+  /** Token from `/quote`. When present the quoted total is re-validated. */
+  quoteToken?: string | null;
+  /** Optional client echo of the total it was shown (decimal string). */
+  expectedChargeAmount?: string | null;
+  /**
+   * Premium finish the buyer chose. Validated against the denomination's
+   * approved finishes and recorded on the purchase, so the card that is issued
+   * is the card the preview showed.
+   */
+  themeKey?: string | null;
 }
 
 /** Trim and validate the human-facing gift fields (never credentials). */
@@ -321,9 +562,10 @@ export async function purchaseGiftCard(input: PurchaseInput) {
     }
   }
 
-  const { resolved, region } = await resolveDenominationForPurchase({
+  const { resolved, region, finishes } = await resolveDenominationForPurchase({
     denominationId: input.denominationId,
     country: input.country ?? 'US',
+    themeKey: input.themeKey ?? null,
   });
 
   const wallet = await ensureWallet(input.userId);
@@ -340,16 +582,49 @@ export async function purchaseGiftCard(input: PurchaseInput) {
     const buyer = await dbtx.user.findUnique({ where: { id: input.userId }, select: { tenant_id: true } });
     return buyer?.tenant_id ?? null;
   });
-  const { productId, vendorId } = await ensureCheckoutProduct(resolved.id, buyerTenantId);
+
+  // ---- server-side revalidation of the amount the buyer was shown ----
+  // The charge is recomputed here from the denomination row and the current fee
+  // policy — never taken from the request body. A quote token binds the buyer's
+  // confirmation to that exact total; anything stale or tampered fails closed
+  // BEFORE an order exists and BEFORE any money moves.
+  const feePolicy = await getGiftCardFeePolicy();
+  const charge = await resolveGiftCardCharge({
+    resolved,
+    country: region.country_code,
+    userId: input.userId,
+    displayCurrency: input.displayCurrency ?? wallet.currency,
+  });
+  const quotedToken = verifyQuotedCharge({
+    charge,
+    denominationId: resolved.id,
+    quoteToken: input.quoteToken,
+    expectedChargeAmount: input.expectedChargeAmount,
+  });
+
+  const { productId, vendorId, sellingPrice } = await ensureCheckoutProduct(resolved.id, buyerTenantId);
 
   const order = await createOrder({
     customerId: input.userId,
     vendorId,
-    items: [{ productId, productName: resolved.productName, quantity: 1, unitPrice: resolved.faceValue }],
+    // Face value + platform fee, composed in integer minor units and only then
+    // expressed as the decimal string the order engine stores. The order engine
+    // re-reads the product price from the database, so this is a cross-check
+    // (`sellingPrice`) rather than a client-supplied price.
+    items: [{ productId, productName: resolved.productName, quantity: 1, unitPrice: Number(sellingPrice) }],
     paymentMethod: 'WALLET',
     currency: resolved.currency,
     notes: `WMPC Gift Card purchase · ${resolved.label}`,
     idempotencyKey: `gc-order:${key}`,
+  });
+
+  // The order engine is authoritative for the final total (it applies the tax
+  // engine, promotions and coupons). Charging MORE than the buyer was shown is
+  // refused outright; a lower total (a discount) is accepted and recorded.
+  const orderTotalMinor = assertOrderTotalWithinQuote({
+    orderTotal: order.total_amount,
+    orderCurrency: order.currency,
+    charge,
   });
 
   // Purchase intent row — 1:1 with the order, unique idempotency key.
@@ -361,16 +636,43 @@ export async function purchaseGiftCard(input: PurchaseInput) {
     const prisma = dbtx;
     const existing = await prisma.giftCardPurchase.findUnique({ where: { order_id: order.id } });
     if (existing) return existing;
+    // The order row is authoritative for tax (the same tax engine the quote
+    // used), so the recorded breakdown reconciles to what was really charged.
+    const taxMinor = toMinorUnits(String(order.tax_amount), order.currency, 'order_tax');
     return prisma.giftCardPurchase.create({
       data: withTenantId({
         order_id: order.id,
         product_id: resolved.productId,
         denomination_id: resolved.id,
         buyer_id: input.userId,
+        // The card's own value and issuing currency — immutable.
         currency: resolved.currency,
-        face_value: new Prisma.Decimal(resolved.faceValue),
+        face_value: new Prisma.Decimal(charge.value.amount),
+        face_value_minor_units: charge.faceValueMinor,
+        // What was actually charged, decomposed.
         charge_amount: new Prisma.Decimal(order.total_amount),
         charge_currency: order.currency,
+        charge_minor_units: orderTotalMinor,
+        charge_minor_digits: minorUnitDigits(order.currency),
+        platform_fee_amount: new Prisma.Decimal(charge.price.platform_fee.amount),
+        platform_fee_bps: feePolicy.platformFeeBps,
+        tax_amount: new Prisma.Decimal(fromMinorUnits(taxMinor, order.currency)),
+        conversion_charge_amount: new Prisma.Decimal(charge.price.conversion_charge.amount),
+        conversion_markup_bps: charge.display.fx?.markup_bps ?? 0,
+        // What the buyer was shown, and the rate behind it.
+        display_currency: charge.display.currency,
+        display_amount: charge.display.value ? new Prisma.Decimal(charge.display.value.amount) : null,
+        fx_rate: charge.display.fx ? new Prisma.Decimal(charge.display.fx.rate) : null,
+        fx_market_rate: charge.display.fx ? new Prisma.Decimal(charge.display.fx.market_rate) : null,
+        fx_rate_provider: charge.display.fx?.provider ?? null,
+        fx_rate_source: charge.display.fx?.source ?? null,
+        fx_rate_retrieved_at: charge.display.fx ? new Date(charge.display.fx.retrieved_at) : null,
+        fx_converted_at: charge.display.fx ? new Date(charge.display.fx.converted_at) : null,
+        quote_token: quotedToken ? input.quoteToken ?? null : null,
+        quote_expires_at: quotedToken ? new Date(quotedToken.expiresAt) : null,
+        quote_expected_charge: quotedToken
+          ? new Prisma.Decimal(fromMinorUnits(BigInt(quotedToken.totalMinorUnits), quotedToken.currency))
+          : null,
         region_code: region.country_code,
         theme_key: resolved.themeKey,
         recipient_name: recipientName,
@@ -386,11 +688,17 @@ export async function purchaseGiftCard(input: PurchaseInput) {
   if (order.status === 'PENDING') {
     // Payment is the activation gate. payOrderWithWallet → order PAID →
     // issueGiftCardsForPaidOrder mints the card inside the same transaction.
+    // The amount paid is the order's own recorded total — the same number that
+    // was revalidated above, quoted to the buyer and stored on the purchase.
+    const payableMinor = toMinorUnits(String(order.total_amount), order.currency, 'order_total');
+    if (payableMinor !== orderTotalMinor) {
+      throw createError(409, 'PRICE_CHANGED', 'The order total changed between creation and payment. Nothing was charged — please try again.');
+    }
     await payOrderWithWallet({
       customerId: input.userId,
       vendorId,
       orderId: order.id,
-      amount: Number(order.total_amount),
+      amount: Number(fromMinorUnits(payableMinor, order.currency)),
     });
   } else if (order.status !== 'PAID') {
     throw createError(409, 'ORDER_NOT_PAYABLE', `Order is ${order.status} and cannot be paid`);
@@ -398,6 +706,71 @@ export async function purchaseGiftCard(input: PurchaseInput) {
 
   await finalisePurchase(purchase.id);
   return buildPurchaseResponse(order.id, input.userId);
+}
+
+/**
+ * Revalidate the amount the buyer was shown against the charge the server just
+ * recomputed. Pure: no I/O, so the guard can be tested on its own and cannot
+ * drift from the flow that uses it.
+ *
+ * Fails closed with 409 BEFORE an order exists and before any money moves:
+ *   * QUOTE_EXPIRED  — the token is missing its signature, malformed or past
+ *                      its expiry (an altered total invalidates the signature);
+ *   * QUOTE_MISMATCH — the token belongs to a different card or currency;
+ *   * PRICE_CHANGED  — the recomputed total differs from the quoted/expected one
+ *                      (the ladder was re-derived, or a fee/tax rule changed).
+ */
+export function verifyQuotedCharge(input: {
+  charge: GiftCardChargeContext;
+  denominationId: number;
+  quoteToken?: string | null;
+  expectedChargeAmount?: string | null;
+}): QuoteTokenPayload | null {
+  const { charge } = input;
+  const quotedToken = verifyQuoteToken(input.quoteToken ?? null);
+  if (input.quoteToken && !quotedToken) {
+    throw createError(409, 'QUOTE_EXPIRED', 'This price quote has expired or was altered. Please review the current price and try again.');
+  }
+  if (quotedToken) {
+    if (quotedToken.denominationId !== input.denominationId || quotedToken.currency !== charge.currency) {
+      throw createError(409, 'QUOTE_MISMATCH', 'This quote is for a different gift card. Please re-quote before paying.');
+    }
+    if (quotedToken.faceValueMinorUnits !== charge.faceValueMinor.toString()) {
+      throw createError(409, 'PRICE_CHANGED', 'This card’s value changed since you were quoted (the denomination ladder was re-derived from current exchange rates). Please review the new price.');
+    }
+    if (quotedToken.totalMinorUnits !== charge.totalMinor.toString()) {
+      throw createError(409, 'PRICE_CHANGED', `The price changed since your quote (${charge.price.total.formatted} now). Please review and confirm the new amount.`);
+    }
+  }
+  if (input.expectedChargeAmount) {
+    const expectedMinor = toMinorUnits(input.expectedChargeAmount, charge.currency, 'expectedChargeAmount');
+    if (expectedMinor !== charge.totalMinor) {
+      throw createError(409, 'PRICE_CHANGED', `The amount you will be charged is ${charge.price.total.formatted}, not ${formatGiftCardValue(input.expectedChargeAmount, charge.currency)}. Please review and confirm.`);
+    }
+  }
+  return quotedToken;
+}
+
+/**
+ * Compare the order engine's total with the quoted charge, in exact minor units.
+ * A HIGHER total is refused (the buyer never agreed to it and nothing is
+ * charged); a LOWER total is accepted and returned, so the discount is visible
+ * in the recorded breakdown rather than silently absorbed.
+ */
+export function assertOrderTotalWithinQuote(input: {
+  orderTotal: unknown;
+  orderCurrency: string;
+  charge: GiftCardChargeContext;
+}): MinorUnits {
+  const orderTotalMinor = toMinorUnits(String(input.orderTotal), input.orderCurrency, 'order_total');
+  if (orderTotalMinor > input.charge.totalMinor) {
+    throw createError(
+      409,
+      'PRICE_CHANGED',
+      `Checkout calculated ${formatGiftCardValue(fromMinorUnits(orderTotalMinor, input.orderCurrency), input.orderCurrency)} but you were quoted ${input.charge.price.total.formatted}. Nothing was charged — please review the price and try again.`,
+    );
+  }
+  return orderTotalMinor;
 }
 
 /** Post-payment side effects: artwork + purchase status + delivery email. */
@@ -434,6 +807,15 @@ export async function buildPurchaseResponse(orderId: number, userId: number) {
   const order = await withTenantContext(giftCardStoreContext(), async (dbtx) => dbtx.order.findUnique({ where: { id: orderId } }));
   if (!order || order.customer_id !== userId) throw createError(403, 'ORDER_FORBIDDEN', 'This order does not belong to you');
 
+  // The finish the card was actually issued in, and whether the buyer kept the
+  // denomination's configured default — the receipt must say the same thing the
+  // preview said before checkout.
+  const denomination = await withTenantContext(giftCardStoreContext(), async (dbtx) =>
+    dbtx.giftCardDenomination.findUnique({ where: { id: purchase.denomination_id } }),
+  );
+  const issuedTheme = themePayload(purchase.theme_key);
+  const themeIsDefault = !denomination || denomination.theme_key === purchase.theme_key;
+
   let cardPackage = null;
   if (purchase.card_id) {
     cardPackage = await giftCardPackageForCard(purchase.card_id, { userId, role: 'CUSTOMER' });
@@ -454,15 +836,90 @@ export async function buildPurchaseResponse(orderId: number, userId: number) {
       id: purchase.id,
       face_value: Number(purchase.face_value),
       currency: purchase.currency,
-      formatted_value: formatGiftCardValue(Number(purchase.face_value), purchase.currency),
+      formatted_value: formatGiftCardValue(String(purchase.face_value), purchase.currency),
       region_code: purchase.region_code,
       theme_key: purchase.theme_key,
+      theme: issuedTheme,
+      theme_is_default: themeIsDefault,
+      finish_note: themeIsDefault
+        ? `${issuedTheme.name} — the default finish for this denomination`
+        : `${issuedTheme.name} — an administrator-approved alternative you selected`,
       recipient_name: purchase.recipient_name,
       recipient_email: purchase.recipient_email,
       message: purchase.message,
       issued_at: purchase.updated_at,
+      // ---- money: value vs charge, with the rate that produced any conversion ----
+      pricing: purchasePricingPayload(purchase),
     },
     card: cardPackage,
+  };
+}
+
+/**
+ * The recorded money for one purchase: what the card is worth, what was
+ * charged, the component breakdown, and the audited rate behind any converted
+ * figure. One shape used by the receipt, the order history and the admin view
+ * so the same numbers appear everywhere.
+ */
+export function purchasePricingPayload(purchase: {
+  currency: string;
+  face_value: unknown;
+  charge_currency: string;
+  charge_amount: unknown;
+  charge_minor_units?: bigint | null;
+  charge_minor_digits?: number | null;
+  platform_fee_amount?: unknown;
+  platform_fee_bps?: number | null;
+  tax_amount?: unknown;
+  conversion_charge_amount?: unknown;
+  conversion_markup_bps?: number | null;
+  display_currency?: string | null;
+  display_amount?: unknown;
+  fx_rate?: unknown;
+  fx_market_rate?: unknown;
+  fx_rate_provider?: string | null;
+  fx_rate_source?: string | null;
+  fx_rate_retrieved_at?: Date | null;
+  fx_converted_at?: Date | null;
+}) {
+  const face = String(purchase.face_value);
+  const charge = String(purchase.charge_amount);
+  const decimal = (value: unknown) => (value === null || value === undefined ? '0' : String(value));
+  const displayCurrency = purchase.display_currency ?? null;
+  const displayAmount = purchase.display_amount === null || purchase.display_amount === undefined ? null : String(purchase.display_amount);
+  return {
+    value: moneyPayload(toMinorUnits(face, purchase.currency, 'face_value'), purchase.currency),
+    charge: moneyPayload(toMinorUnits(charge, purchase.charge_currency, 'charge_amount'), purchase.charge_currency),
+    charge_minor_units: purchase.charge_minor_units === null || purchase.charge_minor_units === undefined
+      ? toMinorUnits(charge, purchase.charge_currency, 'charge_amount').toString()
+      : String(purchase.charge_minor_units),
+    charge_minor_digits: purchase.charge_minor_digits ?? minorUnitDigits(purchase.charge_currency),
+    components: {
+      platform_fee: moneyPayload(toMinorUnits(decimal(purchase.platform_fee_amount), purchase.charge_currency, 'platform_fee'), purchase.charge_currency),
+      tax: moneyPayload(toMinorUnits(decimal(purchase.tax_amount), purchase.charge_currency, 'tax'), purchase.charge_currency),
+      conversion_charge: moneyPayload(toMinorUnits(decimal(purchase.conversion_charge_amount), purchase.charge_currency, 'conversion_charge'), purchase.charge_currency),
+    },
+    platform_fee_bps: purchase.platform_fee_bps ?? 0,
+    conversion_markup_bps: purchase.conversion_markup_bps ?? 0,
+    display: displayCurrency && displayAmount
+      ? {
+          currency: displayCurrency,
+          value: moneyPayload(toMinorUnits(displayAmount, displayCurrency, 'display_amount'), displayCurrency),
+        }
+      : null,
+    fx: purchase.fx_rate
+      ? {
+          from: purchase.currency,
+          to: displayCurrency ?? purchase.charge_currency,
+          rate: String(purchase.fx_rate),
+          market_rate: purchase.fx_market_rate ? String(purchase.fx_market_rate) : String(purchase.fx_rate),
+          provider: purchase.fx_rate_provider ?? null,
+          source: purchase.fx_rate_source ?? null,
+          retrieved_at: purchase.fx_rate_retrieved_at ? purchase.fx_rate_retrieved_at.toISOString() : null,
+          converted_at: purchase.fx_converted_at ? purchase.fx_converted_at.toISOString() : null,
+        }
+      : null,
+    note: `Card value ${formatGiftCardValue(face, purchase.currency)} ${purchase.currency}; amount charged ${formatGiftCardValue(charge, purchase.charge_currency)} ${purchase.charge_currency}.`,
   };
 }
 
@@ -876,21 +1333,31 @@ export async function redeemGiftCardToWalletSecure(input: RedeemInput) {
 
     await prisma.$queryRawUnsafe('SELECT id FROM gift_cards WHERE id = $1 FOR UPDATE', card.id);
     const redemptions = await prisma.giftCardRedemption.findMany({ where: { card_id: card.id, status: { in: ['COMPLETED', 'PARTIAL'] } } });
-    const used = redemptions.reduce((sum, r) => sum + Number(r.amount), 0);
-    const balance = Math.round((Number(card.amount) - used) * 100) / 100;
-    if (balance <= 0) throw createError(400, 'GIFT_CARD_EMPTY', 'Gift card has no remaining balance');
+    // Exact minor-unit balance arithmetic: the card's face value minus the sum
+    // of completed/partial redemptions, with no floating-point accumulation.
+    const cardTotalMinor = toMinorUnits(String(card.amount), card.currency, 'card_amount');
+    const usedMinor = redemptions.reduce<MinorUnits>(
+      (sum, r) => sum + toMinorUnits(String(r.amount), card.currency, 'redemption_amount'),
+      0n,
+    );
+    const balanceMinor = cardTotalMinor - usedMinor;
+    if (balanceMinor <= 0n) throw createError(400, 'GIFT_CARD_EMPTY', 'Gift card has no remaining balance');
+    const balanceExact = fromMinorUnits(balanceMinor, card.currency);
 
     // A requested amount above the remaining balance is a hard error — never
     // silently clamped, so the holder always knows exactly what moved.
-    if (amount !== null && amount > balance) {
+    const requestedMinor = amount === null ? null : toMinorUnits(String(amount), card.currency, 'amount');
+    if (requestedMinor !== null && requestedMinor > balanceMinor) {
       throw createError(
         400,
         'GIFT_CARD_INSUFFICIENT_BALANCE',
-        `This card has ${formatGiftCardValue(balance, card.currency)} remaining — the requested ${formatGiftCardValue(amount, card.currency)} exceeds it`,
+        `This card has ${formatGiftCardValue(balanceExact, card.currency)} remaining — the requested ${formatGiftCardValue(String(amount), card.currency)} exceeds it`,
       );
     }
-    const cardAmount = amount === null ? balance : Math.round(amount * 100) / 100;
-    if (cardAmount <= 0) throw createError(400, 'INVALID_AMOUNT', 'Redemption amount must be positive');
+    const cardAmountMinor = requestedMinor ?? balanceMinor;
+    if (cardAmountMinor <= 0n) throw createError(400, 'INVALID_AMOUNT', 'Redemption amount must be positive');
+    const cardAmountExact = fromMinorUnits(cardAmountMinor, card.currency);
+    const cardAmount = Number(cardAmountExact);
 
     // Conditional claim — exactly one concurrent writer can win.
     const claimed = await prisma.$executeRawUnsafe(
@@ -903,16 +1370,24 @@ export async function redeemGiftCardToWalletSecure(input: RedeemInput) {
     );
     if (claimed === 0) throw createError(409, 'GIFT_CARD_BALANCE_RACE', 'Gift card balance changed concurrently or is insufficient');
 
-    const remaining = Math.round((balance - cardAmount) * 100) / 100;
+    const remainingMinor = balanceMinor - cardAmountMinor;
+    const remainingExact = fromMinorUnits(remainingMinor, card.currency);
+    const remaining = Number(remainingExact);
     const reference = `WMPC-GCR-${crypto.randomBytes(6).toString('hex').toUpperCase()}`;
-    const walletAmount = fx ? fx.convert(cardAmount) : cardAmount;
+    // Cross-currency credit: exact conversion at the audited rate + the policy's
+    // disclosed markup. Same-currency redemption credits the identical amount —
+    // a card's value is never changed by the wallet it lands in.
+    const conversion = fx ? fx.convertExact(cardAmountExact) : null;
+    const walletAmountMinor = conversion ? BigInt(conversion.amountMinorUnits) : cardAmountMinor;
+    const walletAmountExact = fromMinorUnits(walletAmountMinor, wallet.currency);
+    const walletAmount = Number(walletAmountExact);
     const redemption = await prisma.giftCardRedemption.create({
       data: withTenantId({
         card_id: card.id,
         user_id: input.userId,
-        amount: new Prisma.Decimal(cardAmount),
-        balance_after: new Prisma.Decimal(remaining),
-        status: remaining <= 0 ? 'COMPLETED' : 'PARTIAL',
+        amount: new Prisma.Decimal(cardAmountExact),
+        balance_after: new Prisma.Decimal(remainingExact),
+        status: remainingMinor <= 0n ? 'COMPLETED' : 'PARTIAL',
         reference: `WGC-R-${crypto.randomBytes(6).toString('hex').toUpperCase()}`,
       }),
     });
@@ -927,10 +1402,18 @@ export async function redeemGiftCardToWalletSecure(input: RedeemInput) {
         card_reference: card.card_number,
         card_currency: card.currency,
         card_amount: cardAmount,
+        card_amount_exact: cardAmountExact,
+        card_amount_minor_units: cardAmountMinor.toString(),
         wallet_currency: wallet.currency,
         wallet_amount: walletAmount,
+        wallet_amount_exact: walletAmountExact,
+        wallet_amount_minor_units: walletAmountMinor.toString(),
         fx_rate: fx?.rate ?? 1,
+        fx_rate_exact: fx?.rateExact ?? '1',
         fx_markup_bps: fx?.markupBps ?? 0,
+        fx_provider: fx?.provider ?? null,
+        fx_source: fx?.source ?? null,
+        fx_rate_retrieved_at: fx?.quote.retrievedAt ?? null,
         fx_policy: fx ? `${card.currency}->${wallet.currency}` : null,
       },
     });
@@ -940,7 +1423,7 @@ export async function redeemGiftCardToWalletSecure(input: RedeemInput) {
         card_id: card.id,
         user_id: input.userId,
         wallet_id: wallet.id,
-        amount: new Prisma.Decimal(walletAmount),
+        amount: new Prisma.Decimal(walletAmountExact),
         currency: wallet.currency,
         status: 'COMPLETED',
         reference,
@@ -956,12 +1439,17 @@ export async function redeemGiftCardToWalletSecure(input: RedeemInput) {
         actor: String(input.userId),
         metadata: {
           card_amount: cardAmount,
+          card_amount_minor_units: cardAmountMinor.toString(),
           card_currency: card.currency,
           wallet_amount: walletAmount,
+          wallet_amount_minor_units: walletAmountMinor.toString(),
           wallet_currency: wallet.currency,
           fx_rate: fx?.rate ?? 1,
+          fx_rate_exact: fx?.rateExact ?? '1',
           fx_markup_bps: fx?.markupBps ?? 0,
+          fx_provider: fx?.provider ?? null,
           balance_after: remaining,
+          balance_after_minor_units: remainingMinor.toString(),
         } as Prisma.InputJsonValue,
       }),
     });
@@ -971,15 +1459,23 @@ export async function redeemGiftCardToWalletSecure(input: RedeemInput) {
       reference,
       card_id: card.id,
       card_amount: cardAmount,
+      card_amount_exact: cardAmountExact,
+      card_amount_minor_units: cardAmountMinor.toString(),
       card_currency: card.currency,
       wallet_amount: walletAmount,
+      wallet_amount_exact: walletAmountExact,
+      wallet_amount_minor_units: walletAmountMinor.toString(),
       wallet_currency: wallet.currency,
       converted: Boolean(fx),
       fx_rate: fx?.rate ?? 1,
+      fx_rate_exact: fx?.rateExact ?? '1',
       fx_markup_bps: fx?.markupBps ?? 0,
+      fx_provider: fx?.provider ?? null,
+      fx_rate_retrieved_at: fx?.quote.retrievedAt ?? null,
       balance_after: remaining,
+      balance_after_exact: remainingExact,
       wallet_balance_after: credit.balanceAfter,
-      status: remaining <= 0 ? 'FULLY_REDEEMED' : 'PARTIALLY_REDEEMED',
+      status: remainingMinor <= 0n ? 'FULLY_REDEEMED' : 'PARTIALLY_REDEEMED',
       redemption_id: redemption.id,
       created_at: settlement.created_at,
     };
@@ -1091,40 +1587,65 @@ export async function redeemGiftCardCodeToWallet(input: {
 export async function resolveConversionPolicy(fromCurrency: string, toCurrency: string) {
   const from = String(fromCurrency).toUpperCase();
   const to = String(toCurrency).toUpperCase();
-  return withTenantContext(giftCardStoreContext(), async (dbtx) => {
-    const prisma = dbtx;
-    const policy = await prisma.giftCardFxPolicy.findUnique({ where: { from_currency_to_currency: { from_currency: from, to_currency: to } } });
-    if (!policy || !policy.is_enabled) {
-      throw createError(
-        400,
-        'GIFT_CARD_CURRENCY_MISMATCH',
-        `This card is issued in ${from} and your wallet is in ${to}. Cross-currency redemption is not enabled for this pair.`,
-      );
-    }
-    const direct = await prisma.fxRate.findUnique({ where: { from_currency_to_currency: { from_currency: from, to_currency: to } } });
-    const inverse = direct ? null : await prisma.fxRate.findUnique({ where: { from_currency_to_currency: { from_currency: to, to_currency: from } } });
-    const rateRow = direct ?? inverse;
-    if (!rateRow) throw createError(400, 'FX_RATE_UNAVAILABLE', 'No exchange rate is configured for this currency pair');
-    const asOf = rateRow.retrieved_at ?? rateRow.updated_at;
-    const ageHours = (Date.now() - new Date(asOf).getTime()) / 3600000;
-    if (ageHours > policy.max_rate_age_hours) {
+
+  // 1. The policy row is the permission gate: an explicit admin-enabled pair.
+  const policy = await withTenantContext(giftCardStoreContext(), async (dbtx) =>
+    dbtx.giftCardFxPolicy.findUnique({ where: { from_currency_to_currency: { from_currency: from, to_currency: to } } }),
+  );
+  if (!policy || !policy.is_enabled) {
+    throw createError(
+      400,
+      'GIFT_CARD_CURRENCY_MISMATCH',
+      `This card is issued in ${from} and your wallet is in ${to}. Cross-currency redemption is not enabled for this pair.`,
+    );
+  }
+
+  // 2. The rate comes from the gift-card FX service: audited `fx_rates` rows
+  //    only, the policy's own freshness limit, one bounded provider refresh,
+  //    and full provenance. A missing or stale rate fails closed — it is never
+  //    satisfied by a literal in code.
+  let quote: GiftCardFxQuote;
+  try {
+    quote = await getGiftCardRate(from, to, { config: { maxRateAgeMinutes: policy.max_rate_age_hours * 60 } });
+  } catch (error) {
+    const code = (error as { code?: string }).code;
+    if (code === 'FX_RATE_STALE') {
       throw createError(400, 'FX_RATE_STALE', `The ${from}→${to} rate is too old to use (${policy.max_rate_age_hours}h limit). Please retry after rates refresh.`);
     }
-    const marketRate = direct ? Number(rateRow.rate) : 1 / Number(rateRow.rate);
-    return {
-      rate: marketRate,
-      markupBps: policy.markup_bps,
-      maxRateAgeHours: policy.max_rate_age_hours,
-      asOf,
-      convert: (amount: number) => {
-        try {
-          return applyConversionPolicy({ amount, fromCurrency: from, toCurrency: to, rate: marketRate, markupBps: policy.markup_bps, policyEnabled: true }).amount;
-        } catch {
-          throw createError(400, 'FX_RATE_UNAVAILABLE', 'Currency conversion failed');
-        }
-      },
-    };
-  });
+    throw createError(400, 'FX_RATE_UNAVAILABLE', `No current ${from}→${to} exchange rate is available from the configured provider.`);
+  }
+
+  const marketRate = quote.rate;
+  const converted = (amount: number | string) => {
+    try {
+      return applyConversionPolicy({
+        amount,
+        fromCurrency: from,
+        toCurrency: to,
+        rate: marketRate,
+        markupBps: policy.markup_bps,
+        policyEnabled: true,
+      });
+    } catch {
+      throw createError(400, 'FX_RATE_UNAVAILABLE', 'Currency conversion failed');
+    }
+  };
+
+  return {
+    /** Market rate (legacy `number` field). */
+    rate: Number(marketRate),
+    /** Market rate as an exact decimal string — use this for money. */
+    rateExact: marketRate,
+    markupBps: policy.markup_bps,
+    maxRateAgeHours: policy.max_rate_age_hours,
+    asOf: new Date(quote.retrievedAt),
+    provider: quote.provider,
+    source: quote.source,
+    quote,
+    convert: (amount: number) => converted(amount).amount,
+    /** Exact conversion in integer minor units, with the applied rate. */
+    convertExact: (amount: number | string) => converted(amount),
+  };
 }
 
 // ------------------------------------------------------------------
@@ -1266,13 +1787,55 @@ export async function processGiftCardStoreWebhook(input: { rawBody: string; sign
   }
   if (input.event === 'refund.completed') {
     if (!input.cardId) throw createError(400, 'CARD_REQUIRED', 'cardId is required');
-    const card = await withTenantContext(giftCardStoreContext(), async (dbtx) => dbtx.giftCard.findUnique({ where: { id: input.cardId } }));
-    if (!card) throw createError(404, 'NOT_FOUND', 'Gift card not found');
+    const { card, purchase, redemptions } = await withTenantContext(giftCardStoreContext(), async (dbtx) => {
+      const found = await dbtx.giftCard.findUnique({ where: { id: input.cardId } });
+      if (!found) throw createError(404, 'NOT_FOUND', 'Gift card not found');
+      const [purchaseRow, redemptionRows] = await Promise.all([
+        dbtx.giftCardPurchase.findFirst({ where: { card_id: found.id }, orderBy: { id: 'desc' } }),
+        dbtx.giftCardRedemption.findMany({ where: { card_id: found.id, status: { in: ['COMPLETED', 'PARTIAL'] } } }),
+      ]);
+      return { card: found, purchase: purchaseRow, redemptions: redemptionRows };
+    });
+
+    // A refund returns what was CHARGED, never the card's face value: the two
+    // differ whenever a platform fee, tax or a disclosed conversion charge was
+    // applied. The recorded breakdown and the redeemed-so-far total travel with
+    // the audit row so finance can settle the correct amount without re-deriving
+    // anything (and cannot mistake one number for the other).
+    const pricing = purchase ? purchasePricingPayload(purchase) : null;
+    const redeemedMinor = redemptions.reduce<MinorUnits>(
+      (sum, r) => sum + toMinorUnits(String(r.amount), card.currency, 'redemption_amount'),
+      0n,
+    );
+    const cardTotalMinor = toMinorUnits(String(card.amount), card.currency, 'card_amount');
+    const refundable = {
+      /** What the buyer actually paid, in the charge currency. */
+      charged_amount: pricing?.charge.amount ?? null,
+      charged_currency: pricing?.charge.currency ?? null,
+      charged_minor_units: pricing?.charge_minor_units ?? null,
+      /** The card's own value — informational, and NOT the refund amount. */
+      face_value: pricing?.value.amount ?? null,
+      face_value_currency: pricing?.value.currency ?? null,
+      platform_fee: pricing?.components.platform_fee.amount ?? null,
+      tax: pricing?.components.tax.amount ?? null,
+      conversion_charge: pricing?.components.conversion_charge.amount ?? null,
+      fx_rate: pricing?.fx?.rate ?? null,
+      fx_provider: pricing?.fx?.provider ?? null,
+      /** Value already spent: a partially redeemed card cannot be refunded in full. */
+      redeemed_amount: fromMinorUnits(redeemedMinor, card.currency),
+      remaining_amount: fromMinorUnits(cardTotalMinor - redeemedMinor, card.currency),
+      fully_redeemed: redeemedMinor >= cardTotalMinor,
+    };
+
     // Refund is recorded, never applied by a webhook: the card is suspended
     // for review and an audit row is written for the finance team.
     const { recordAdminAudit } = await import('./adminAudit.service.js');
-    await recordAdminAudit(null, 'gift_card.refund_webhook', 'gift_card', card.id, { order_id: input.orderId ?? card.order_id });
-    return { event: input.event, card_id: card.id, status: card.status, note: 'Refund recorded for review' };
+    await recordAdminAudit(null, 'gift_card.refund_webhook', 'gift_card', card.id, {
+      order_id: input.orderId ?? card.order_id,
+      purchase_id: purchase?.id ?? null,
+      refundable,
+    });
+    return { event: input.event, card_id: card.id, status: card.status, refundable, note: 'Refund recorded for review' };
   }
   throw createError(400, 'UNSUPPORTED_EVENT', `Unsupported gift card webhook event: ${input.event}`);
 }

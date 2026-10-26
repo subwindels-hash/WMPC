@@ -17,7 +17,22 @@
 // Admin-approved alternatives are configurable per denomination
 // (gift_card_denominations.alternate_theme_keys). The DEFAULT theme for a
 // denomination never changes when alternates are added.
+//
+// Money in this module is delegated to giftCardMoney (integer minor units):
+// formatting, precision and conversion rounding are exact, never floating
+// point, and a currency's denomination ladder is never hardcoded here.
 // ============================================================
+
+import {
+  applyBps,
+  convertMinorUnits,
+  formatRate,
+  fromMinorUnits,
+  minorUnitDigits,
+  normalizeCurrencyCode,
+  parseRate,
+  toMinorUnits,
+} from './giftCardMoney.js';
 
 export type GiftCardThemeKey =
   | 'PREMIUM_BLACK'
@@ -212,27 +227,33 @@ export const DEFAULT_TIER_THEMES: GiftCardThemeKey[] = [
   'BLACK_GOLD_VIP',
 ];
 
-/** The seven default USD denominations from the specification. */
+/**
+ * The seven default USD denominations from the specification. This is the
+ * CANONICAL ladder: every other currency's ladder is this ladder converted at
+ * the audited exchange rate (see giftCardFx.service.deriveDenominationLadder).
+ */
 export const DEFAULT_USD_DENOMINATIONS = [5, 10, 20, 50, 100, 500, 1000] as const;
 
 /**
- * Configured denominations per currency. USD uses the specification's exact
- * values; other currencies use their own configured equivalents (never a
- * silent USD conversion at purchase).
+ * Currencies WMPC issues gift cards in.
+ *
+ * Deliberately NOT a value table. A per-currency list of face values written
+ * into source code IS a hardcoded exchange rate — the previous
+ * hardcoded NGN ladder (5,000 / 10,000 / 20,000 …) silently asserted
+ * 1 USD = 1,000 NGN and made a $5 card look like ₦5,000. Ladders are now
+ * derived at runtime from the provider-backed rate table and persisted with
+ * their rate provenance.
  */
-export const CURRENCY_DENOMINATIONS: Record<string, number[]> = {
-  USD: [5, 10, 20, 50, 100, 500, 1000],
-  NGN: [5000, 10000, 20000, 50000, 100000, 500000, 1000000],
-  GBP: [5, 10, 20, 50, 100, 500, 1000],
-  EUR: [5, 10, 20, 50, 100, 500, 1000],
-  CAD: [5, 10, 20, 50, 100, 500, 1000],
-  AUD: [5, 10, 20, 50, 100, 500, 1000],
-  GHS: [50, 100, 200, 500, 1000, 5000, 10000],
-  KES: [500, 1000, 2000, 5000, 10000, 50000, 100000],
-  ZAR: [50, 100, 200, 500, 1000, 5000, 10000],
-  AED: [20, 50, 100, 200, 500, 2000, 5000],
-  INR: [500, 1000, 2000, 5000, 10000, 50000, 100000],
-};
+export const SUPPORTED_GIFT_CARD_CURRENCIES = [
+  'USD', 'NGN', 'GBP', 'EUR', 'CAD', 'AUD', 'GHS', 'KES', 'ZAR', 'AED', 'INR',
+] as const;
+
+/**
+ * Admin-pinned ladders that must NOT be re-derived from FX. Empty by default:
+ * pinning a ladder is an explicit commercial decision (recorded on the
+ * denomination rows as `derivation = 'ADMIN_FIXED'`), never an accident.
+ */
+export const FIXED_CURRENCY_DENOMINATIONS: Record<string, string[]> = {};
 
 export const CURRENCY_SYMBOLS: Record<string, string> = {
   USD: '$', NGN: '₦', GBP: '£', EUR: '€', CAD: 'CA$', AUD: 'A$', GHS: 'GH₵',
@@ -242,8 +263,6 @@ export const CURRENCY_SYMBOLS: Record<string, string> = {
 };
 
 export const CURRENCY_PRECISION: Record<string, number> = { JPY: 0, XOF: 0, XAF: 0, UGX: 0, RWF: 0 };
-
-export const SUPPORTED_GIFT_CARD_CURRENCIES = Object.keys(CURRENCY_DENOMINATIONS);
 
 /** Resolve a theme, falling back to the tier default rather than throwing. */
 export function resolveGiftCardTheme(key?: string | null): GiftCardTheme {
@@ -259,16 +278,40 @@ export function isGiftCardThemeKey(key: unknown): key is GiftCardThemeKey {
 }
 
 /**
- * Default theme for a denomination. `tierIndex` wins when the catalogue
- * supplies an explicit position (admin-configured denominations keep the
- * finish of their tier); otherwise the value is matched to the currency's
- * configured ladder.
+ * Default theme for a denomination.
+ *
+ * The seven canonical tiers map 1:1 onto the seven finishes. Because a
+ * currency's ladder is now DERIVED from the audited FX rate, the caller passes
+ * the ladder it is working from (the catalogue always knows it); the tier is
+ * the value's position in that ladder. Without a ladder, only the canonical USD
+ * values can be matched — an unmatched value keeps the top-tier finish rather
+ * than being silently re-priced into a different tier.
  */
-export function defaultThemeForDenomination(faceValue: number, currency: string): GiftCardThemeKey {
-  const ladder = CURRENCY_DENOMINATIONS[String(currency).toUpperCase()] ?? CURRENCY_DENOMINATIONS.USD;
-  const index = ladder.findIndex((v) => Math.abs(v - faceValue) < 0.005);
-  const tier = index >= 0 ? index : ladder.length - 1;
-  return DEFAULT_TIER_THEMES[Math.min(tier, DEFAULT_TIER_THEMES.length - 1)];
+export function defaultThemeForDenomination(
+  faceValue: number | string,
+  currency: string,
+  ladder?: ReadonlyArray<number | string> | null,
+): GiftCardThemeKey {
+  const code = String(currency).toUpperCase();
+  const candidates: ReadonlyArray<number | string> = ladder
+    ?? FIXED_CURRENCY_DENOMINATIONS[code]
+    ?? (code === 'USD' ? DEFAULT_USD_DENOMINATIONS : []);
+  if (!candidates.length) return themeForTier(DEFAULT_TIER_THEMES.length - 1);
+  const index = tierIndexOfDenomination(faceValue, currency, candidates);
+  return themeForTier(index >= 0 ? index : candidates.length - 1);
+}
+
+/**
+ * Position of a face value inside a ladder, compared in the currency's exact
+ * minor units (never with floating-point tolerance).
+ */
+export function tierIndexOfDenomination(
+  faceValue: number | string,
+  currency: string,
+  ladder: ReadonlyArray<number | string>,
+): number {
+  const target = toMinorUnits(faceValue, currency, 'faceValue');
+  return ladder.findIndex((value) => toMinorUnits(value, currency, 'denomination') === target);
 }
 
 export function themeForTier(tierIndex: number): GiftCardThemeKey {
@@ -287,34 +330,66 @@ export function currencySymbol(currency: string): string {
   return CURRENCY_SYMBOLS[String(currency).toUpperCase()] ?? String(currency).toUpperCase();
 }
 
+/**
+ * Decimal places a currency uses. Delegates to the money engine's ISO-4217
+ * table so gift-card formatting and gift-card arithmetic can never disagree
+ * about how many minor units a currency has.
+ */
 export function currencyPrecision(currency: string): number {
-  return CURRENCY_PRECISION[String(currency).toUpperCase()] ?? 2;
+  const code = String(currency).toUpperCase();
+  if (Object.prototype.hasOwnProperty.call(CURRENCY_PRECISION, code)) return CURRENCY_PRECISION[code];
+  return minorUnitDigits(code);
 }
 
-/** Round to the currency's minor unit using half-up semantics (money-safe). */
-export function roundCurrency(amount: number, currency: string): number {
-  const precision = currencyPrecision(currency);
-  const factor = 10 ** precision;
-  return Math.round((Number(amount) + Number.EPSILON) * factor) / factor;
+/**
+ * Round to the currency's minor unit, HALF_UP, using exact integer arithmetic.
+ * Returns a `number` for legacy callers; new code should keep amounts in minor
+ * units (`giftCardMoney.toMinorUnits`) end to end.
+ */
+export function roundCurrency(amount: number | string, currency: string): number {
+  const code = String(currency).toUpperCase();
+  return Number(fromMinorUnits(toMinorUnits(amount, code, 'amount'), code));
 }
 
 /**
  * Format a gift-card amount for display: correct symbol, grouped thousands and
  * the currency's real precision. Whole amounts drop the trailing `.00`
- * ("$50", "₦5,000") because that is how premium cards are printed; fractional
- * amounts keep their decimals.
+ * ("$50", "₦7,750") because that is how premium cards are printed; fractional
+ * amounts keep their decimals. The value is rounded in exact minor units first,
+ * so what is printed is what the money engine holds.
  */
-export function formatGiftCardValue(amount: number, currency: string, opts: { alwaysDecimals?: boolean } = {}): string {
-  const code = String(currency).toUpperCase();
+export function formatGiftCardValue(amount: number | string, currency: string, opts: { alwaysDecimals?: boolean } = {}): string {
+  const code = normalizeCurrencyCode(currency);
   const precision = currencyPrecision(code);
-  const rounded = roundCurrency(amount, code);
-  const hasFraction = Math.abs(rounded % 1) > 1e-9;
-  const digits = opts.alwaysDecimals || (hasFraction && precision > 0) ? precision : 0;
-  const formatted = new Intl.NumberFormat('en-US', {
-    minimumFractionDigits: digits,
-    maximumFractionDigits: Math.max(digits, precision),
-  }).format(rounded);
-  return `${currencySymbol(code)}${formatted}`;
+  const minor = toMinorUnits(amount, code, 'amount');
+  const exact = fromMinorUnits(minor, code);
+  const hasFraction = precision > 0 && /[1-9]/.test(exact.split('.')[1] ?? '');
+  const digits = opts.alwaysDecimals || hasFraction ? precision : 0;
+  return `${currencySymbol(code)}${groupDecimalString(exact, digits)}`;
+}
+
+/**
+ * Group a canonical decimal string for display WITHOUT passing it through a
+ * double (`Intl.NumberFormat` would): sign, thousands separators and exactly
+ * `digits` fraction digits.
+ */
+function groupDecimalString(exact: string, digits: number): string {
+  const negative = exact.startsWith('-');
+  const unsigned = negative ? exact.slice(1) : exact;
+  const [whole, fraction = ''] = unsigned.split('.');
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  if (digits <= 0) return `${negative ? '-' : ''}${grouped}`;
+  return `${negative ? '-' : ''}${grouped}.${fraction.padEnd(digits, '0').slice(0, digits)}`;
+}
+
+/**
+ * Format an amount held in integer minor units (the representation every
+ * gift-card financial record uses).
+ */
+export function formatGiftCardMinorValue(minorUnits: bigint | string, currency: string, opts: { alwaysDecimals?: boolean } = {}): string {
+  const code = normalizeCurrencyCode(currency);
+  const minor = typeof minorUnits === 'bigint' ? minorUnits : BigInt(String(minorUnits));
+  return formatGiftCardValue(fromMinorUnits(minor, code), code, opts);
 }
 
 /**
@@ -337,24 +412,46 @@ export function regionAllowsPurchase(denominationRegion: string, buyerRegion: st
 }
 
 /**
- * Pure FX application: market rate + explicit policy markup, rounded to the
- * target currency precision. Callers pass a rate they already fetched from the
- * audited fx_rates table, plus the policy row that authorises the conversion.
+ * Pure FX application: market rate + explicit policy markup, rounded HALF_UP to
+ * the TARGET currency's minor unit with exact integer arithmetic.
+ *
+ * Callers pass a rate they already resolved from the audited `fx_rates` table
+ * (giftCardFx.service) plus the policy row that authorises the conversion. The
+ * result carries the amount in minor units as well as the legacy `number` so
+ * financial records can persist the exact value.
  */
 export function applyConversionPolicy(input: {
-  amount: number;
+  amount: number | string;
   fromCurrency: string;
   toCurrency: string;
-  rate: number;
+  rate: number | string;
   markupBps?: number;
   policyEnabled?: boolean;
-}): { amount: number; rate: number; markupBps: number; fromCurrency: string; toCurrency: string; converted: boolean } {
-  const from = String(input.fromCurrency).toUpperCase();
-  const to = String(input.toCurrency).toUpperCase();
+}): {
+  amount: number;
+  amountMinorUnits: string;
+  amountFormatted: string;
+  inputMinorUnits: string;
+  rate: number;
+  rateFormatted: string;
+  marketRateFormatted: string;
+  markupBps: number;
+  fromCurrency: string;
+  toCurrency: string;
+  converted: boolean;
+} {
+  const from = normalizeCurrencyCode(input.fromCurrency, 'fromCurrency');
+  const to = normalizeCurrencyCode(input.toCurrency, 'toCurrency');
+  const inputMinor = toMinorUnits(input.amount, from, 'amount');
   if (from === to) {
     return {
-      amount: roundCurrency(input.amount, to),
+      amount: Number(fromMinorUnits(inputMinor, to)),
+      amountMinorUnits: inputMinor.toString(),
+      amountFormatted: fromMinorUnits(inputMinor, to),
+      inputMinorUnits: inputMinor.toString(),
       rate: 1,
+      rateFormatted: formatRate(parseRate('1')),
+      marketRateFormatted: formatRate(parseRate('1')),
       markupBps: 0,
       fromCurrency: from,
       toCurrency: to,
@@ -364,14 +461,23 @@ export function applyConversionPolicy(input: {
   if (input.policyEnabled === false) {
     throw new Error('CURRENCY_CONVERSION_NOT_PERMITTED');
   }
-  if (!Number.isFinite(input.rate) || input.rate <= 0) {
+  let marketRate: bigint;
+  try {
+    marketRate = parseRate(input.rate);
+  } catch {
     throw new Error('FX_RATE_UNAVAILABLE');
   }
   const markupBps = Math.max(0, Math.trunc(input.markupBps ?? 0));
-  const effectiveRate = input.rate * (1 + markupBps / 10000);
+  const effectiveRate = markupBps > 0 ? applyBps(marketRate, markupBps, 'markupBps') : marketRate;
+  const convertedMinor = convertMinorUnits(inputMinor, from, to, effectiveRate);
   return {
-    amount: roundCurrency(input.amount * effectiveRate, to),
-    rate: effectiveRate,
+    amount: Number(fromMinorUnits(convertedMinor, to)),
+    amountMinorUnits: convertedMinor.toString(),
+    amountFormatted: fromMinorUnits(convertedMinor, to),
+    inputMinorUnits: inputMinor.toString(),
+    rate: Number(formatRate(effectiveRate)),
+    rateFormatted: formatRate(effectiveRate),
+    marketRateFormatted: formatRate(marketRate),
     markupBps,
     fromCurrency: from,
     toCurrency: to,

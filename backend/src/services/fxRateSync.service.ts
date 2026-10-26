@@ -142,9 +142,84 @@ export const restApiAdapter: FxProviderAdapter = {
   },
 };
 
+/**
+ * open.er-api.com — a keyless public rate API, wired so a deployment can run on
+ * real published rates with no credentials while an approved commercial provider
+ * is being provisioned. The provider's own `time_last_update_unix` is used as the
+ * retrieval stamp, so the freshness policy judges the AGE OF THE PUBLISHED RATE,
+ * not the moment we happened to fetch it.
+ *
+ * Base URL is overridable (`OPEN_ER_API_BASE_URL`) for a mirror or a recorded
+ * fixture in tests.
+ */
+export const openErApiAdapter: FxProviderAdapter = {
+  code: 'open-er-api',
+  label: 'Open Exchange Rate API (keyless)',
+  async fetchRates(base, symbols, opts) {
+    const baseUrl = (process.env.OPEN_ER_API_BASE_URL ?? 'https://open.er-api.com/v6/latest').replace(/\/$/, '');
+    const url = `${baseUrl}/${encodeURIComponent(base)}`;
+    const attempts = Math.max(1, opts.retries ?? 3);
+    let lastError: FxProviderError = new FxProviderError('FX provider request failed', 'NETWORK');
+
+    for (let attempt = 1; attempt <= attempts; attempt += 1) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), opts.timeoutMs ?? 8000);
+      try {
+        const response = await fetch(url, { signal: controller.signal, headers: { accept: 'application/json' } });
+        clearTimeout(timer);
+        if (response.status === 429) {
+          lastError = new FxProviderError('FX provider rate limit reached', 'RATE_LIMITED', 429);
+          continue;
+        }
+        if (!response.ok) {
+          lastError = new FxProviderError(`FX provider responded ${response.status}`, 'INVALID_RESPONSE');
+          continue;
+        }
+        const body = (await response.json()) as {
+          result?: string;
+          base_code?: string;
+          rates?: Record<string, number>;
+          time_last_update_unix?: number;
+          error_type?: string;
+        };
+        if (body.result !== 'success' || !body.rates || typeof body.rates !== 'object') {
+          throw new FxProviderError(`FX provider returned an invalid payload${body.error_type ? ` (${body.error_type})` : ''}`, 'INVALID_RESPONSE');
+        }
+        const rates: Record<string, number> = {};
+        for (const symbol of symbols) {
+          const value = Number(body.rates[symbol]);
+          if (!Number.isFinite(value) || value <= 0) {
+            throw new FxProviderError(`FX provider returned no usable rate for ${symbol}`, 'INVALID_RESPONSE');
+          }
+          rates[symbol] = value;
+        }
+        const stamp = Number(body.time_last_update_unix);
+        return {
+          base: String(body.base_code ?? base),
+          rates,
+          provider: 'open-er-api',
+          retrievedAt: Number.isFinite(stamp) && stamp > 0 ? new Date(stamp * 1000) : new Date(),
+        };
+      } catch (error) {
+        clearTimeout(timer);
+        if (error instanceof FxProviderError) {
+          if (error.kind === 'INVALID_RESPONSE' && error.message.includes('no usable rate')) throw error;
+          lastError = error;
+          continue;
+        }
+        lastError = error instanceof Error && error.name === 'AbortError'
+          ? new FxProviderError('FX provider request timed out', 'TIMEOUT', 504)
+          : new FxProviderError(`FX provider request failed: ${(error as Error)?.message ?? 'unknown'}`, 'NETWORK');
+      }
+    }
+    throw lastError;
+  },
+};
+
 export const FX_PROVIDERS: Record<string, FxProviderAdapter> = {
   'wmpc-reference': wmpcReferenceAdapter,
   'rest-api': restApiAdapter,
+  'open-er-api': openErApiAdapter,
 };
 
 export function resolveProviderAdapter(code: string): FxProviderAdapter {

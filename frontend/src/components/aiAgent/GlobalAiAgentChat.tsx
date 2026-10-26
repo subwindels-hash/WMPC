@@ -10,7 +10,6 @@ import type { RootState } from '@/store';
 import api from '@/lib/api';
 import { AI_ASSISTANT_EVENT, AI_ASSISTANT_STATE_EVENT } from '@/lib/mobileNavigationEvents';
 import { useExclusiveMenu } from '@/lib/useExclusiveMenu';
-import { showMobileBottomNavigation } from '@/lib/navigation';
 
 type AgentVendorLink = { vendor_id: number; name: string; is_verified?: boolean; vendor_type?: string; store_url: string };
 type AgentProductLink = { product_id: number; name: string; price?: string; currency?: string };
@@ -367,7 +366,7 @@ export default function GlobalAiAgentChat() {
 
   if (suppressAssistant) return null;
 
-  return <div className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-4 z-[100] sm:right-6 lg:bottom-6 lg:right-6">
+  return <div className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-4 z-[100] sm:right-6 lg:bottom-6 lg:right-6 [@media(hover:hover)_and_(pointer:fine)]:bottom-6">
     {open && <section className="mb-3 flex h-[min(620px,75vh)] w-[min(390px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-[#A8B0BA] bg-white shadow-2xl lg:mb-4 lg:max-h-[calc(100dvh-7rem)]" role="dialog" aria-label="WMPC AI Agent chat">
       <header className="flex items-center justify-between border-b border-[#A8B0BA] wmpc-metallic-silver p-4 text-[#131A22]">
         <div className="flex items-center gap-3"><Image src="/brand/wmpc-ai-agent.png" alt="WMPC AI Agent" width={44} height={44} className="rounded-full border-2 border-white shadow-sm"/><div><strong className="block text-sm font-bold text-[#131A22]">WMPC AI Agent</strong><span className="text-[10px] font-medium text-[#232F3E]">Private local intelligence · inside WMPC</span></div></div>
@@ -453,7 +452,7 @@ export default function GlobalAiAgentChat() {
       aria-haspopup="dialog"
       title="Ask WMPC AI"
       data-wmpc-chat-launcher=""
-      className={`ml-auto ${showMobileBottomNavigation(pathname) ? 'hidden md:flex' : 'flex'} items-center gap-2 rounded-full border border-[#9CA3AF] wmpc-metallic-silver p-2.5 pr-4 text-[#131A22] shadow-xl shadow-slate-900/20 transition hover:scale-105 hover:brightness-105 md:h-16 md:w-16 md:items-center md:justify-center md:gap-0 md:rounded-full md:border-[3px] md:border-white md:p-0 md:shadow-[0_10px_25px_-5px_rgba(15,23,42,0.45),0_8px_16px_-8px_rgba(15,23,42,0.35)] md:ring-1 md:ring-slate-900/10 md:hover:scale-[1.06] md:focus-visible:outline-none md:focus-visible:ring-4 md:focus-visible:ring-primary-500/60 md:focus-visible:ring-offset-2`}
+      className={`ml-auto flex max-lg:[@media(pointer:coarse)]:hidden items-center gap-2 rounded-full border border-[#9CA3AF] wmpc-metallic-silver p-2.5 pr-4 text-[#131A22] shadow-xl shadow-slate-900/20 transition hover:scale-105 hover:brightness-105 md:h-16 md:w-16 md:items-center md:justify-center md:gap-0 md:rounded-full md:border-[3px] md:border-white md:p-0 md:shadow-[0_10px_25px_-5px_rgba(15,23,42,0.45),0_8px_16px_-8px_rgba(15,23,42,0.35)] md:ring-1 md:ring-slate-900/10 md:hover:scale-[1.06] md:focus-visible:outline-none md:focus-visible:ring-4 md:focus-visible:ring-primary-500/60 md:focus-visible:ring-offset-2`}
     >
       <Image
         src="/brand/wmpc-ai-agent.png"

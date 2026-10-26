@@ -81,7 +81,7 @@ export default function MobileBottomNavigation({ walletBalance }: { walletBalanc
         </div>
       </div>
     )}
-    <nav aria-label="Mobile primary navigation" className="fixed inset-x-0 bottom-0 z-[80] border-t border-[#3a4553] bg-[#232F3E] pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(19,26,34,0.28)] xl:hidden"><div className="grid h-16 grid-cols-5">{items.map(item => {
+    <nav aria-label="Mobile primary navigation" className="fixed inset-x-0 bottom-0 z-[80] border-t border-[#3a4553] bg-[#232F3E] pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(19,26,34,0.28)] xl:hidden [@media(hover:hover)_and_(pointer:fine)]:hidden"><div className="grid h-16 grid-cols-5">{items.map(item => {
       const active = item.key === 'menu' ? menuOpen : (item.href === '/' ? pathname === '/' : Boolean(item.href && pathname.startsWith(item.href)));
       const content = <>
         <MarketplaceIcon name={item.icon} className="h-5 w-5"/>

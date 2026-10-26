@@ -9488,6 +9488,17 @@ CREATE TABLE "gift_card_denominations" (
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "sort_order" INTEGER NOT NULL DEFAULT 0,
   "checkout_product_id" INTEGER,
+  "derivation" TEXT NOT NULL DEFAULT 'LEGACY_SEED',
+  "base_currency" CHAR(3),
+  "base_face_value" DECIMAL(12, 2),
+  "tier_index" INTEGER,
+  "fx_rate" DECIMAL(18, 8),
+  "fx_provider" TEXT,
+  "fx_source" TEXT,
+  "fx_retrieved_at" TIMESTAMP(3),
+  "fx_derived_at" TIMESTAMP(3),
+  "superseded_by_id" INTEGER,
+  "superseded_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP(3) NOT NULL,
   CONSTRAINT "gift_card_denominations_pkey" PRIMARY KEY ("id")
@@ -9520,6 +9531,8 @@ CREATE TABLE "gift_card_fx_policies" (
   "is_enabled" BOOLEAN NOT NULL DEFAULT false,
   "markup_bps" INTEGER NOT NULL DEFAULT 0,
   "max_rate_age_hours" INTEGER NOT NULL DEFAULT 24,
+  "allow_display" BOOLEAN NOT NULL DEFAULT true,
+  "allow_purchase" BOOLEAN NOT NULL DEFAULT false,
   "updated_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP(3) NOT NULL,
@@ -9538,6 +9551,25 @@ CREATE TABLE "gift_card_purchases" (
   "face_value" DECIMAL(12, 2) NOT NULL,
   "charge_amount" DECIMAL(12, 2) NOT NULL,
   "charge_currency" CHAR(3) NOT NULL,
+  "face_value_minor_units" BIGINT,
+  "charge_minor_units" BIGINT,
+  "charge_minor_digits" INTEGER,
+  "platform_fee_amount" DECIMAL(12, 2) NOT NULL DEFAULT 0,
+  "platform_fee_bps" INTEGER,
+  "tax_amount" DECIMAL(12, 2) NOT NULL DEFAULT 0,
+  "conversion_charge_amount" DECIMAL(12, 2) NOT NULL DEFAULT 0,
+  "conversion_markup_bps" INTEGER,
+  "display_currency" CHAR(3),
+  "display_amount" DECIMAL(14, 2),
+  "fx_rate" DECIMAL(18, 8),
+  "fx_market_rate" DECIMAL(18, 8),
+  "fx_rate_provider" TEXT,
+  "fx_rate_source" TEXT,
+  "fx_rate_retrieved_at" TIMESTAMP(3),
+  "fx_converted_at" TIMESTAMP(3),
+  "quote_token" TEXT,
+  "quote_expires_at" TIMESTAMP(3),
+  "quote_expected_charge" DECIMAL(12, 2),
   "region_code" TEXT NOT NULL,
   "theme_key" TEXT NOT NULL,
   "recipient_name" TEXT,
@@ -15915,6 +15947,8 @@ CREATE INDEX "gift_card_denominations_currency_is_active_idx" ON "gift_card_deno
 
 CREATE INDEX "gift_card_denominations_region_code_idx" ON "gift_card_denominations" ("region_code");
 
+CREATE INDEX "gift_card_denominations_currency_derivation_is_active_idx" ON "gift_card_denominations" ("currency", "derivation", "is_active");
+
 CREATE UNIQUE INDEX "gift_card_regions_country_code_key" ON "gift_card_regions" ("country_code");
 
 CREATE INDEX "gift_card_regions_tenant_id_idx" ON "gift_card_regions" ("tenant_id");
@@ -15929,6 +15963,8 @@ CREATE INDEX "gift_card_fx_policies_tenant_id_idx" ON "gift_card_fx_policies" ("
 
 CREATE UNIQUE INDEX "gift_card_purchases_order_id_key" ON "gift_card_purchases" ("order_id");
 
+CREATE UNIQUE INDEX "gift_card_purchases_quote_token_key" ON "gift_card_purchases" ("quote_token");
+
 CREATE UNIQUE INDEX "gift_card_purchases_idempotency_key_key" ON "gift_card_purchases" ("idempotency_key");
 
 CREATE INDEX "gift_card_purchases_tenant_id_idx" ON "gift_card_purchases" ("tenant_id");
@@ -15936,6 +15972,8 @@ CREATE INDEX "gift_card_purchases_tenant_id_idx" ON "gift_card_purchases" ("tena
 CREATE INDEX "gift_card_purchases_buyer_id_created_at_idx" ON "gift_card_purchases" ("buyer_id", "created_at");
 
 CREATE INDEX "gift_card_purchases_status_idx" ON "gift_card_purchases" ("status");
+
+CREATE INDEX "gift_card_purchases_charge_currency_created_at_idx" ON "gift_card_purchases" ("charge_currency", "created_at");
 
 CREATE INDEX "gift_card_transfers_tenant_id_idx" ON "gift_card_transfers" ("tenant_id");
 

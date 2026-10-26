@@ -4442,9 +4442,33 @@ public sealed class WmpcOperations
     public Task<object?> GiftCardStoreAdminUpdateDenomination(string id, object? body) =>
         _client.Request("PATCH", "/api/v1/gift-cards/store/admin/denominations/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
 
+    /// <summary>POST /api/v1/gift-cards/store/admin/denominations/refresh · operationId: giftCardStore_adminRefreshDenominationLadders · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardStoreAdminRefreshDenominationLadders(object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/store/admin/denominations/refresh", body: body);
+
+    /// <summary>GET /api/v1/gift-cards/store/admin/design · operationId: giftCardStore_adminGetDesign · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardStoreAdminGetDesign() =>
+        _client.Request("GET", "/api/v1/gift-cards/store/admin/design");
+
+    /// <summary>PUT /api/v1/gift-cards/store/admin/design · operationId: giftCardStore_adminUpdateDesign · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardStoreAdminUpdateDesign(object? body) =>
+        _client.Request("PUT", "/api/v1/gift-cards/store/admin/design", body: body);
+
+    /// <summary>GET /api/v1/gift-cards/store/admin/fx · operationId: giftCardStore_adminFxStatus · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardStoreAdminFxStatus() =>
+        _client.Request("GET", "/api/v1/gift-cards/store/admin/fx");
+
+    /// <summary>PUT /api/v1/gift-cards/store/admin/fx · operationId: giftCardStore_adminUpdateFxConfig · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardStoreAdminUpdateFxConfig(object? body) =>
+        _client.Request("PUT", "/api/v1/gift-cards/store/admin/fx", body: body);
+
     /// <summary>POST /api/v1/gift-cards/store/admin/fx-policies · operationId: giftCardStore_adminUpsertFxPolicy · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> GiftCardStoreAdminUpsertFxPolicy(object? body) =>
         _client.Request("POST", "/api/v1/gift-cards/store/admin/fx-policies", body: body);
+
+    /// <summary>POST /api/v1/gift-cards/store/admin/fx/refresh · operationId: giftCardStore_adminRefreshFxRates · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardStoreAdminRefreshFxRates(object? body) =>
+        _client.Request("POST", "/api/v1/gift-cards/store/admin/fx/refresh", body: body);
 
     /// <summary>GET /api/v1/gift-cards/store/admin/orders · operationId: giftCardStore_adminOrders · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> GiftCardStoreAdminOrders() =>

@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import {
-  CURRENCY_DENOMINATIONS,
   CURRENCY_SYMBOLS,
   DEFAULT_TIER_THEMES,
   DEFAULT_USD_DENOMINATIONS,
+  FIXED_CURRENCY_DENOMINATIONS,
   GIFT_CARD_THEMES,
   SUPPORTED_GIFT_CARD_CURRENCIES,
   defaultThemeForDenomination,
@@ -21,6 +21,7 @@ import {
   denominationsForCurrency,
   isSupportedGiftCardCurrency,
 } from '../src/services/giftCardCatalog.service.js';
+import { deriveDenominationLadder, type GiftCardFxQuote } from '../src/services/giftCardFx.service.js';
 import { buildBackSvg, buildFrontSvg, type BuildSvgOptions } from '../src/services/giftCardArtwork.service.js';
 import {
   generateQrReference,
@@ -61,10 +62,15 @@ describe('1 — the seven default denominations', () => {
     expect([...DEFAULT_USD_DENOMINATIONS]).toEqual([5, 10, 20, 50, 100, 500, 1000]);
   });
 
-  it('configures seven denominations for every supported currency', () => {
+  it('derives seven denominations for every supported currency from that ladder', () => {
+    // Only the canonical USD ladder lives in source. Every other currency's
+    // ladder is a real conversion of it at an audited rate — see
+    // tests/giftCardCurrencyConversion.test.ts for the rate provenance tests.
+    expect(denominationsForCurrency('USD')).toHaveLength(7);
     for (const currency of SUPPORTED_GIFT_CARD_CURRENCIES) {
-      expect(denominationsForCurrency(currency), currency).toHaveLength(7);
-      expect(CURRENCY_DENOMINATIONS[currency], currency).toHaveLength(7);
+      const ladder = deriveDenominationLadder({ currency, quote: sampleQuote(currency, currency === 'USD' ? '1' : '10') });
+      expect(ladder.values, currency).toHaveLength(7);
+      expect(ladder.denominations, currency).toHaveLength(7);
     }
   });
 
@@ -75,11 +81,42 @@ describe('1 — the seven default denominations', () => {
     expect(SUPPORTED_GIFT_CARD_CURRENCIES.length).toBeGreaterThan(6);
   });
 
-  it('publishes the configured ladder for a market that uses it', () => {
-    expect(denominationsForCurrency('NGN')).toEqual([5000, 10000, 20000, 50000, 100000, 500000, 1000000]);
+  it('keeps no hardcoded ladder for any currency except the canonical USD one', () => {
+    // The NGN ladder used to be a 1000× copy of the USD ladder, which asserted
+    // 1 USD = 1000 NGN and showed a $5 card as ₦5,000. It is gone from source:
+    // NGN values exist only as the output of a conversion at a real rate.
+    expect(denominationsForCurrency('NGN')).toEqual([]);
     expect(denominationsForCurrency('XYZ')).toEqual([]);
+    expect(Object.keys(FIXED_CURRENCY_DENOMINATIONS)).toEqual([]);
+    expect(denominationsForCurrency('USD')).toEqual(['5', '10', '20', '50', '100', '500', '1000']);
+  });
+
+  it('prices a $5 card in NGN as 5 × the USD/NGN rate, never ₦5,000', () => {
+    const ladder = deriveDenominationLadder({ currency: 'NGN', quote: sampleQuote('NGN', '1550') });
+    expect(ladder.values).toEqual(['7750.00', '15500.00', '31000.00', '77500.00', '155000.00', '775000.00', '1550000.00']);
+    expect(ladder.denominations[0].baseValue).toBe('5.00');
+    expect(ladder.denominations[0].faceValue).toBe('7750.00');
   });
 });
+
+/** A provenanced rate quote, exactly as the FX service produces one. */
+function sampleQuote(currency: string, rate: string): GiftCardFxQuote {
+  const stamp = new Date('2026-10-26T09:00:00.000Z').toISOString();
+  return {
+    from: 'USD',
+    to: currency,
+    rate,
+    rateScaled: rate,
+    provider: 'acceptance-test',
+    source: 'api',
+    retrievedAt: stamp,
+    resolvedAt: stamp,
+    ageMinutes: 0,
+    maxRateAgeMinutes: 1440,
+    identity: currency === 'USD',
+    via: null,
+  };
+}
 
 describe('2 — the default premium finish for every denomination', () => {
   it('maps each of the seven USD tiers to its documented finish', () => {
@@ -105,10 +142,21 @@ describe('2 — the default premium finish for every denomination', () => {
 
   it('keeps the same tier-to-finish mapping for every currency', () => {
     for (const currency of SUPPORTED_GIFT_CARD_CURRENCIES) {
-      CURRENCY_DENOMINATIONS[currency].forEach((face, index) => {
-        expect(defaultThemeForDenomination(face, currency), `${currency} ${face}`).toBe(themeForTier(index));
+      const ladder = deriveDenominationLadder({ currency, quote: sampleQuote(currency, currency === 'USD' ? '1' : '123.45') });
+      ladder.values.forEach((face, index) => {
+        expect(defaultThemeForDenomination(face, currency, ladder.values), `${currency} ${face}`).toBe(themeForTier(index));
       });
     }
+  });
+
+  it('matches a face value to its tier by exact minor units, not by tolerance', () => {
+    const ladder = deriveDenominationLadder({ currency: 'NGN', quote: sampleQuote('NGN', '1533.77') });
+    expect(ladder.values[0]).toBe('7668.85');
+    expect(defaultThemeForDenomination('7668.85', 'NGN', ladder.values)).toBe(themeForTier(0));
+    expect(defaultThemeForDenomination(7668.85, 'NGN', ladder.values)).toBe(themeForTier(0));
+    // A value that is not in the ladder falls back to the top finish rather
+    // than silently borrowing a neighbouring tier's artwork.
+    expect(defaultThemeForDenomination('7668.86', 'NGN', ladder.values)).toBe(themeForTier(ladder.values.length - 1));
   });
 
   it('exposes seven distinct finishes with the documented names', () => {
