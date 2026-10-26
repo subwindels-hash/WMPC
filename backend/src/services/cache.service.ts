@@ -34,6 +34,7 @@ export const cacheKeys = {
   categoryNameIds: () => `${CACHE_NAMESPACE}:catalog:category-name-ids:v1`,
   tenant: (id: number | string) => `${CACHE_NAMESPACE}:tenant:${id}`,
   productDetail: (id: number | string) => `${CACHE_NAMESPACE}:catalog:product:${id}:v1`,
+  productList: (fingerprint: string) => `${CACHE_NAMESPACE}:catalog:products:${fingerprint}:v1`,
   storefrontFeed: (fingerprint: string) => `${CACHE_NAMESPACE}:storefront:feed:${fingerprint}:v1`,
   search: (fingerprint: string) => `${CACHE_NAMESPACE}:search:${fingerprint}:v1`,
   vendorNameIds: () => `${CACHE_NAMESPACE}:catalog:vendor-name-ids:v1`,
