@@ -236,6 +236,8 @@ PUT  /api/v1/gift-cards/store/admin/fx                      update the configura
 POST /api/v1/gift-cards/store/admin/fx/refresh              force a provider rate sync now
 POST /api/v1/gift-cards/store/admin/denominations/refresh   re-derive ladders ({ dryRun, currencies })
 POST /api/v1/gift-cards/store/admin/fx-policies             per-pair policy (markup, max age, allow_display, allow_purchase)
+GET  /api/v1/gift-cards/store/admin/design                  premium-finish availability (see §10)
+PUT  /api/v1/gift-cards/store/admin/design                  withdraw/restore finishes, allow/deny customer choice
 ```
 
 Buyer endpoints accept `displayCurrency` on the catalogue and the quote, and
@@ -259,3 +261,76 @@ the amount charged.
   equality at every hop and that the guards refuse any total above the quote.
 * `backend/tests/giftCardStoreAcceptance.test.ts` — catalogue/design invariants,
   including that no per-currency ladder remains in source.
+* `backend/tests/giftCardFinishSelection.test.ts` — the premium-finish rules:
+  the denomination→finish ladder, finish approval and refusal codes, and (with a
+  database) that an administrator's change reaches the catalogue, the quote and
+  the resolved purchase without a deployment.
+* `frontend/tests/components/GiftCardStoreFinishes.test.tsx` — the buyer page:
+  a session opens on the configured defaults, choosing a denomination or a
+  finish updates the preview instantly with no catalogue refetch, and the
+  chosen finish is what the quote, the checkout request and the confirmation
+  all carry.
+
+## 10. Premium finishes
+
+Every denomination is issued in exactly one **configured** finish. The mapping
+has a single source of truth and is never random, never price-inferred:
+
+| tier | face value (USD ladder) | finish |
+| --- | --- | --- |
+| 0 | $5 | Premium Black |
+| 1 | $10 | Real Silver |
+| 2 | $20 | Real Gold |
+| 3 | $50 | Black & Gold |
+| 4 | $100 | Platinum Silver |
+| 5 | $500 | Signature Gold |
+| 6 | $1,000 | Black Gold VIP |
+
+Derived ladders inherit the same tier order, so ₦7,750 (the $5 tier at 1550) is
+Premium Black and ₦1,550,000 is Black Gold VIP.
+
+**Where it lives.** `gift_card_denominations.theme_key` is the denomination's
+default finish (seeded from `DEFAULT_TIER_THEMES` by ladder position) and
+`alternate_theme_keys` are the administrator-approved alternatives. Platform
+setting `giftcard.design` holds store-wide availability:
+
+| key | default | purpose |
+| --- | --- | --- |
+| `unavailableThemes` | `[]` | finishes withdrawn from the customer page |
+| `customerFinishChoice` | `true` | whether a buyer may pick an approved alternative |
+
+**Resolution.** `approvedFinishes()` reduces a denomination's configuration to
+what may actually be sold: the default (falling back along the tier ladder if it
+has been withdrawn or is corrupt), plus the approved alternatives that are still
+available. `assertApprovedFinish()` is the single gate used by the artwork
+preview, the quote and the purchase, so all three — and the card that is issued —
+answer identically. It refuses, never substitutes:
+
+| code | when |
+| --- | --- |
+| `INVALID_THEME` | the key is not a WMPC finish |
+| `THEME_UNAVAILABLE` | an administrator withdrew that finish |
+| `THEME_CHOICE_DISABLED` | approved, but customer choice is switched off |
+| `THEME_NOT_APPROVED` | a real finish that this denomination was not given |
+
+**Buyer surface.** `GET /catalogue` publishes `themes` (available finishes only),
+`design.customer_finish_choice`, and per denomination `theme`,
+`default_theme_key`, `alternate_themes` and `finish_choice`. The quote and the
+purchase accept `themeKey`; the quote answers with
+`denomination.theme_is_default`, the approved set, and a `preview_url` that
+renders the chosen finish (`…/front.png?theme=REAL_GOLD` — the default keeps the
+clean, long-cached URL). Artwork previews accept the same `?theme=` parameter and
+are validated by the same gate.
+
+Selecting a denomination on the page resets the finish to that denomination's
+own default, and a new page session always starts from the current configured
+defaults — a stale choice is never carried onto a card that was not offered in
+it. The finish does not change the money: face value, fees, tax and the charge
+are identical whichever approved finish is on screen.
+
+**Issued card.** `gift_card_purchases.theme_key` records the choice and the card
+is stamped with it, so the receipt, the order history and the secure card view
+show the finish the buyer was previewing. `GET /admin/design` and the
+denomination editor (`PATCH /admin/denominations/:id` with `themeKey` /
+`alternateThemeKeys`) are the administrator surface; writes require
+`SUPER_ADMIN` and are audited as `gift_card.design_config_updated`.

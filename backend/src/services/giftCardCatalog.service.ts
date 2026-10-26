@@ -1,5 +1,5 @@
 import { Prisma } from '@prisma/client';
-import { withTenantId, withTenantContext } from '../config/database.js';
+import { prisma, withTenantId, withTenantContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import {
@@ -210,6 +210,193 @@ export function assertApprovedTheme(themeKey: string): string {
 }
 
 // ------------------------------------------------------------------
+// Premium finishes — which design a denomination is offered in, and which
+// alternatives a customer may choose. Everything here is administrator
+// configuration stored in the database, so a finish can be withdrawn or
+// offered without a code deployment.
+//
+// The denomination-to-finish mapping has one source of truth: the
+// `theme_key` on the denomination row (seeded from `DEFAULT_TIER_THEMES`, the
+// tier-indexed premium black / real silver / real gold ladder). A finish is
+// never assigned at random and never inferred from the price.
+// ------------------------------------------------------------------
+
+export const GIFT_CARD_DESIGN_SETTING_KEY = 'giftcard.design';
+
+export interface GiftCardDesignConfig {
+  /**
+   * Finishes withdrawn from the customer-facing page. Cards already issued keep
+   * their finish; nothing is restyled retroactively.
+   */
+  unavailableThemes: string[];
+  /** Whether customers may choose an approved alternative finish at all. */
+  customerFinishChoice: boolean;
+}
+
+export const DEFAULT_GIFT_CARD_DESIGN_CONFIG: GiftCardDesignConfig = {
+  unavailableThemes: [],
+  customerFinishChoice: true,
+};
+
+function normaliseThemeList(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const out: string[] = [];
+  for (const entry of value) {
+    const key = typeof entry === 'string' ? entry.trim().toUpperCase() : '';
+    if (isGiftCardThemeKey(key) && !out.includes(key)) out.push(key);
+  }
+  return out;
+}
+
+/** Read the finish configuration (defaults when nothing has been configured). */
+export async function getGiftCardDesignConfig(): Promise<GiftCardDesignConfig> {
+  const row = await prisma.platformSetting.findUnique({ where: { key: GIFT_CARD_DESIGN_SETTING_KEY } }).catch(() => null);
+  const raw = (row?.value && typeof row.value === 'object' && !Array.isArray(row.value) ? row.value : {}) as Record<string, unknown>;
+  return {
+    unavailableThemes: normaliseThemeList(raw.unavailableThemes),
+    customerFinishChoice: typeof raw.customerFinishChoice === 'boolean'
+      ? raw.customerFinishChoice
+      : DEFAULT_GIFT_CARD_DESIGN_CONFIG.customerFinishChoice,
+  };
+}
+
+/**
+ * Update the finish configuration. SUPER_ADMIN only (enforced on the route) and
+ * audited by the caller; takes effect on the next catalogue read, so the
+ * customer-facing page changes without a deployment.
+ */
+export async function updateGiftCardDesignConfig(
+  input: { unavailableThemes?: unknown; customerFinishChoice?: unknown },
+  actorId: number | null,
+): Promise<GiftCardDesignConfig> {
+  const current = await getGiftCardDesignConfig();
+  const next: GiftCardDesignConfig = {
+    unavailableThemes: input.unavailableThemes === undefined ? current.unavailableThemes : normaliseThemeList(input.unavailableThemes),
+    customerFinishChoice: input.customerFinishChoice === undefined
+      ? current.customerFinishChoice
+      : Boolean(input.customerFinishChoice),
+  };
+  await withTenantContext(giftCardStoreContext(), async (dbtx) => {
+    await dbtx.platformSetting.upsert({
+      where: { key: GIFT_CARD_DESIGN_SETTING_KEY },
+      create: {
+        key: GIFT_CARD_DESIGN_SETTING_KEY,
+        value: { unavailableThemes: next.unavailableThemes, customerFinishChoice: next.customerFinishChoice } as Prisma.InputJsonObject,
+        category: 'giftcard',
+        updated_by: actorId,
+      },
+      update: {
+        value: { unavailableThemes: next.unavailableThemes, customerFinishChoice: next.customerFinishChoice } as Prisma.InputJsonObject,
+        updated_by: actorId,
+      },
+    });
+  });
+  return next;
+}
+
+/** Every finish a customer may be shown, in tier order. */
+export function availableThemes(config: GiftCardDesignConfig = DEFAULT_GIFT_CARD_DESIGN_CONFIG) {
+  const withdrawn = new Set(config.unavailableThemes);
+  return ALL_THEMES.filter((theme) => !withdrawn.has(theme.key));
+}
+
+export type ThemePayload = ReturnType<typeof themePayload>;
+
+export interface ApprovedFinishes {
+  /** The finish this denomination is offered in by default. */
+  default_key: string;
+  default: ThemePayload;
+  /** Administrator-approved alternatives that are also currently available. */
+  alternatives: ThemePayload[];
+  /** Whether the customer may pick one of those alternatives. */
+  customer_selectable: boolean;
+  /** Every key the customer is allowed to choose (default first). */
+  selectable_keys: string[];
+  /** Finishes an administrator has withdrawn from sale. */
+  unavailable_keys: string[];
+}
+
+/**
+ * The finish a denomination falls back to when its configured default cannot be
+ * offered (withdrawn by an administrator, or corrupt/missing configuration).
+ *
+ * The tier ladder is walked outward from this denomination's own position — its
+ * tier first, then the tiers above it, then the ones below — so the replacement
+ * is deterministic, still premium, and never a withdrawn finish. A denomination
+ * is never offered with no design at all.
+ */
+export function fallbackFinish(tierIndex: number | null | undefined, withdrawn: ReadonlySet<string>): string {
+  const ladder = DEFAULT_TIER_THEMES as string[];
+  const start = Math.min(Math.max(Number.isInteger(tierIndex) ? Number(tierIndex) : 0, 0), ladder.length - 1);
+  const order = [...ladder.slice(start), ...ladder.slice(0, start).reverse()];
+  return order.find((key) => !withdrawn.has(key)) ?? ladder[start];
+}
+
+/**
+ * The finishes a denomination may be sold in: its configured default plus the
+ * administrator-approved alternatives that are still available. A withdrawn
+ * finish is never offered, and an unavailable default falls back along the tier
+ * ladder so the denomination is never offered with no design at all.
+ */
+export function approvedFinishes(input: {
+  themeKey: string;
+  alternateThemeKeys: unknown;
+  tierIndex?: number | null;
+  config: GiftCardDesignConfig;
+}): ApprovedFinishes {
+  const withdrawn = new Set(input.config.unavailableThemes);
+  const requestedDefault = isGiftCardThemeKey(input.themeKey) ? input.themeKey : null;
+  const defaultKey = requestedDefault && !withdrawn.has(requestedDefault)
+    ? requestedDefault
+    : fallbackFinish(input.tierIndex, withdrawn);
+  const alternates = normaliseThemeList(input.alternateThemeKeys).filter(
+    (key) => key !== defaultKey && !withdrawn.has(key),
+  );
+  return {
+    default_key: defaultKey,
+    default: themePayload(defaultKey),
+    alternatives: alternates.map((key) => themePayload(key)),
+    customer_selectable: input.config.customerFinishChoice && alternates.length > 0,
+    selectable_keys: [defaultKey, ...alternates],
+    unavailable_keys: [...withdrawn],
+  };
+}
+
+/**
+ * Resolve the finish a customer asked for.
+ *
+ * The preview, the quote, the order summary and the issued card all use this one
+ * answer, so what the customer sees is what they buy. Anything that is not the
+ * configured default or an approved, available alternative is refused rather
+ * than silently substituted.
+ */
+export function assertApprovedFinish(input: {
+  requested?: string | null;
+  finishes: ApprovedFinishes;
+}): { themeKey: string; isDefault: boolean } {
+  const requested = typeof input.requested === 'string' ? input.requested.trim().toUpperCase() : '';
+  if (!requested) return { themeKey: input.finishes.default_key, isDefault: true };
+  if (requested === input.finishes.default_key) return { themeKey: requested, isDefault: true };
+  if (!isGiftCardThemeKey(requested)) {
+    throw createError(400, 'INVALID_THEME', `Unknown gift card finish “${requested}”. Approved finishes: ${Object.keys(GIFT_CARD_THEMES).join(', ')}`);
+  }
+  if (input.finishes.selectable_keys.includes(requested)) {
+    if (!input.finishes.customer_selectable) {
+      throw createError(400, 'THEME_CHOICE_DISABLED', 'Choosing an alternative finish is not currently permitted for this denomination');
+    }
+    return { themeKey: requested, isDefault: false };
+  }
+  if (input.finishes.unavailable_keys.includes(requested)) {
+    throw createError(400, 'THEME_UNAVAILABLE', `The ${resolveGiftCardTheme(requested).name} finish has been withdrawn from sale`);
+  }
+  throw createError(
+    400,
+    'THEME_NOT_APPROVED',
+    `The ${resolveGiftCardTheme(requested).name} finish is not an approved alternative for this denomination. Approved: ${input.finishes.alternatives.map((t) => t.name).join(', ') || 'none'}`,
+  );
+}
+
+// ------------------------------------------------------------------
 // Lazy, idempotent catalogue seed. The migration inserts the same rows so a
 // freshly migrated database is usable before the first API call; this keeps
 // development/test databases consistent even when they predate the migration.
@@ -225,6 +412,59 @@ export interface SeedResult {
    * hardcoded ladder.
    */
   unavailableCurrencies: string[];
+  /**
+   * Ladders taken off sale by this call: pre-provenance rows whose values came
+   * from the retired hardcoded multiplier, in a currency for which no audited
+   * rate exists to replace them. Retiring is reversible (`is_active`) and never
+   * touches a card that was already issued.
+   */
+  retiredLadders: Array<{ currency: string; rows: number }>;
+}
+
+/**
+ * Should a ladder that predates rate provenance be taken off sale?
+ *
+ * A LEGACY_SEED value in a non-base currency was produced by the old hardcoded
+ * multiplier (a $5 card presented as ₦5,000), not by an exchange rate, so it is
+ * wrong by construction. It is retired only when there is nothing better to put
+ * in its place: if an audited rate is already stored, the ladder refresh
+ * supersedes the rows with properly derived values instead — a read path never
+ * re-prices anything. Derived and admin-pinned ladders are never retired for
+ * lack of a rate; a provider outage must not empty a correct catalogue.
+ */
+export function legacyLadderDecision(input: {
+  currency: string;
+  baseCurrency: string;
+  activeRows: ReadonlyArray<{ derivation: string | null }>;
+  storedRateAvailable: boolean;
+}): { retire: boolean; reason: string } {
+  const code = String(input.currency).trim().toUpperCase();
+  const base = String(input.baseCurrency).trim().toUpperCase();
+  if (input.activeRows.length === 0) return { retire: false, reason: 'NOTHING_ON_SALE' };
+  if (code === base) {
+    return { retire: false, reason: 'BASE_CURRENCY' };
+  }
+  if (input.activeRows.some((row) => row.derivation !== 'LEGACY_SEED')) {
+    return { retire: false, reason: 'ALREADY_DERIVED' };
+  }
+  if (input.storedRateAvailable) {
+    return { retire: false, reason: 'REFRESH_WILL_SUPERSEDE' };
+  }
+  return { retire: true, reason: 'LEGACY_VALUE_WITHOUT_RATE' };
+}
+
+/**
+ * Is a fresh rate for this pair already stored? Never calls the provider — the
+ * read path must not perform network work, and a miss must not be papered over.
+ */
+async function isStoredRateAvailable(from: string, to: string): Promise<boolean> {
+  if (from === to) return true;
+  try {
+    await getGiftCardRate(from, to, { config: { autoRefresh: false } });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -256,22 +496,46 @@ export async function seedGiftCardCatalogue(): Promise<SeedResult> {
   // a rate. Rates are resolved BEFORE the transaction opens — a provider call
   // must never hold a database transaction open — and only for currencies that
   // are actually missing. Steady state performs no FX work at all.
-  const existingCounts = await withTenantContext(giftCardStoreContext(), async (dbtx) =>
+  // Only ACTIVE rows count: a ladder retired by a previous call must be derived
+  // again as soon as a rate exists, rather than being blocked by its own history.
+  const activeGroups = await withTenantContext(giftCardStoreContext(), async (dbtx) =>
     dbtx.giftCardDenomination.groupBy({
-      by: ['currency'],
-      where: { region_code: 'GLOBAL' },
+      by: ['currency', 'derivation'],
+      where: { region_code: 'GLOBAL', is_active: true },
       _count: { _all: true },
     }),
-  ).catch(() => [] as Array<{ currency: string; _count: { _all: number } }>);
-  const haveRows = new Map(existingCounts.map((row) => [row.currency, row._count._all]));
+  ).catch(() => [] as Array<{ currency: string; derivation: string; _count: { _all: number } }>);
+  const haveRows = new Map<string, number>();
+  const hasDerivedRows = new Set<string>();
+  for (const row of activeGroups) {
+    haveRows.set(row.currency, (haveRows.get(row.currency) ?? 0) + row._count._all);
+    if (row.derivation !== 'LEGACY_SEED') hasDerivedRows.add(row.currency);
+  }
 
+  const config = await getGiftCardFxConfig();
   const ladders = new Map<string, DerivedLadder>();
   const unavailableCurrencies: string[] = [];
+  const retirements: string[] = [];
   for (const currency of SUPPORTED_GIFT_CARD_CURRENCIES) {
-    if (haveRows.has(currency)) continue;
-    const ladder = await deriveLadderForCurrency(currency);
-    if (ladder) ladders.set(currency, ladder);
-    else unavailableCurrencies.push(currency);
+    if (!haveRows.has(currency)) {
+      const ladder = await deriveLadderForCurrency(currency);
+      if (ladder) ladders.set(currency, ladder);
+      else unavailableCurrencies.push(currency);
+      continue;
+    }
+    if (hasDerivedRows.has(currency)) continue;
+    // Every row on sale for this currency predates rate provenance. Retire it if
+    // no audited rate exists to replace it — stored rates only, no provider call.
+    const decision = legacyLadderDecision({
+      currency,
+      baseCurrency: config.baseCurrency,
+      activeRows: [{ derivation: 'LEGACY_SEED' }],
+      storedRateAvailable: await isStoredRateAvailable(config.baseCurrency, currency),
+    });
+    if (decision.retire) {
+      retirements.push(currency);
+      unavailableCurrencies.push(currency);
+    }
   }
 
   return withTenantContext(giftCardStoreContext(), async (dbtx) => {
@@ -319,13 +583,33 @@ export async function seedGiftCardCatalogue(): Promise<SeedResult> {
       regions += 1;
     }
 
+    // ---- retire pre-provenance ladders that no audited rate can replace ----
+    // Reversible (is_active) and invisible to cards already issued: a sold card
+    // keeps its own stored value, only the offer to sell that value stops.
+    const retiredLadders: Array<{ currency: string; rows: number }> = [];
+    const retiredAt = new Date();
+    for (const currency of retirements) {
+      const result = await prisma.giftCardDenomination.updateMany({
+        where: {
+          product_id: product.id,
+          currency,
+          region_code: 'GLOBAL',
+          is_active: true,
+          derivation: 'LEGACY_SEED',
+        },
+        data: { is_active: false, superseded_at: retiredAt },
+      });
+      if (result.count > 0) retiredLadders.push({ currency, rows: result.count });
+    }
+
     let denominations = 0;
     for (const currency of SUPPORTED_GIFT_CARD_CURRENCIES) {
       // Rows already exist: leave them exactly as they are. Re-deriving on a
       // read would churn the catalogue (and the checkout products) every time a
       // rate ticks; ladder refresh is an explicit, audited operation.
-      const existingCount = haveRows.get(currency);
-      if (existingCount) {
+      const retiredHere = retiredLadders.find((entry) => entry.currency === currency)?.rows ?? 0;
+      const existingCount = (haveRows.get(currency) ?? 0) - retiredHere;
+      if (existingCount > 0) {
         denominations += existingCount;
         continue;
       }
@@ -333,6 +617,36 @@ export async function seedGiftCardCatalogue(): Promise<SeedResult> {
       if (!ladder) continue;
       for (const denomination of ladder.denominations) {
         const themeKey = themeForTier(denomination.tier);
+        // A retired legacy row can still hold the unique key for a value the
+        // derived ladder also wants. Bring it back as a properly provenanced
+        // derived row instead of leaving that tier missing from the ladder.
+        await prisma.giftCardDenomination.updateMany({
+          where: {
+            product_id: product.id,
+            currency,
+            region_code: 'GLOBAL',
+            face_value: new Prisma.Decimal(denomination.faceValue),
+            derivation: 'LEGACY_SEED',
+            is_active: false,
+          },
+          data: {
+            is_active: true,
+            superseded_by_id: null,
+            superseded_at: null,
+            derivation: 'FX_DERIVED',
+            base_currency: denomination.baseCurrency,
+            base_face_value: new Prisma.Decimal(denomination.baseValue),
+            tier_index: denomination.tier,
+            fx_rate: new Prisma.Decimal(ladder.rate),
+            fx_provider: ladder.provider,
+            fx_source: ladder.source,
+            fx_retrieved_at: new Date(ladder.rateRetrievedAt),
+            fx_derived_at: new Date(ladder.derivedAt),
+            theme_key: themeKey,
+            label: denominationLabel(denomination.faceValue, currency, themeKey),
+            sort_order: denomination.tier,
+          },
+        });
         await prisma.giftCardDenomination.upsert({
           where: {
             product_id_currency_face_value_region_code: {
@@ -368,7 +682,7 @@ export async function seedGiftCardCatalogue(): Promise<SeedResult> {
       }
     }
 
-    return { productId: product.id, regions, denominations, unavailableCurrencies };
+    return { productId: product.id, regions, denominations, unavailableCurrencies, retiredLadders };
   });
 }
 
@@ -383,7 +697,13 @@ export async function seedGiftCardCatalogue(): Promise<SeedResult> {
 
 export interface LadderCurrencyRefresh {
   currency: string;
-  status: 'UP_TO_DATE' | 'REFRESHED' | 'WOULD_REFRESH' | 'UNAVAILABLE' | 'ADMIN_FIXED';
+  /**
+   * RETIRED / WOULD_RETIRE: the ladder on sale predates rate provenance (its
+   * values came from the retired hardcoded multiplier) and no audited rate
+   * exists to re-derive it, so it is taken off sale instead of being offered at
+   * a value no exchange rate supports.
+   */
+  status: 'UP_TO_DATE' | 'REFRESHED' | 'WOULD_REFRESH' | 'UNAVAILABLE' | 'RETIRED' | 'WOULD_RETIRE' | 'ADMIN_FIXED';
   rate: string | null;
   provider: string | null;
   source: string | null;
@@ -397,6 +717,8 @@ export interface LadderCurrencyRefresh {
   threshold_bps: number;
   created: Array<{ id: number | null; face_value: string; base_face_value: string; tier_index: number }>;
   superseded: Array<{ id: number; face_value: string; replaced_by: string }>;
+  /** Pre-provenance rows taken off sale by this refresh. */
+  retired: Array<{ id: number; face_value: string }>;
   note: string;
 }
 
@@ -457,6 +779,7 @@ export async function refreshGiftCardDenominationLadders(input: {
 
   const results: LadderCurrencyRefresh[] = [];
   const plans: Array<{ currency: string; ladder: DerivedLadder; rows: DenominationRow[] }> = [];
+  const retirementPlans: Array<{ currency: string; rows: DenominationRow[] }> = [];
 
   for (const code of targets) {
     const ladder = ladders.get(code) ?? null;
@@ -467,16 +790,33 @@ export async function refreshGiftCardDenominationLadders(input: {
     if (active.some((row) => row.derivation === 'ADMIN_FIXED')) {
       results.push({
         currency: code, status: 'ADMIN_FIXED', rate: null, provider: null, source: null, retrieved_at: null,
-        expected: [], current, max_deviation_bps: null, threshold_bps: threshold, created: [], superseded: [],
+        expected: [], current, max_deviation_bps: null, threshold_bps: threshold, created: [], superseded: [], retired: [],
         note: 'An administrator pinned this ladder; automatic FX re-derivation is disabled for it.',
       });
       continue;
     }
     if (!ladder) {
+      // No audited rate exists for this pair. A ladder that was already derived
+      // from a rate stays exactly as it is — a provider outage must never empty
+      // a correct catalogue. But a ladder whose every active row predates rate
+      // provenance was produced by the retired hardcoded multiplier (a $5 card
+      // offered as ₦5,000), so with nothing to re-derive it from it is taken off
+      // sale rather than left on offer at a value no exchange rate supports.
+      const decision = legacyLadderDecision({
+        currency: code,
+        baseCurrency: base,
+        activeRows: active,
+        storedRateAvailable: false,
+      });
+      if (decision.retire) retirementPlans.push({ currency: code, rows: active });
       results.push({
-        currency: code, status: 'UNAVAILABLE', rate: null, provider: null, source: null, retrieved_at: null,
-        expected: [], current, max_deviation_bps: null, threshold_bps: threshold, created: [], superseded: [],
-        note: `No fresh ${base}→${code} exchange rate is available, so the ladder was left exactly as it is. Nothing was re-priced from a stale or invented rate.`,
+        currency: code,
+        status: decision.retire ? (dryRun ? 'WOULD_RETIRE' : 'RETIRED') : 'UNAVAILABLE',
+        rate: null, provider: null, source: null, retrieved_at: null,
+        expected: [], current, max_deviation_bps: null, threshold_bps: threshold, created: [], superseded: [], retired: [],
+        note: decision.retire
+          ? `No fresh ${base}→${code} exchange rate is available and the ladder on sale predates rate provenance — its values came from the retired hardcoded multiplier, not from a conversion. ${dryRun ? 'It would be taken off sale.' : 'It has been taken off sale.'} Nothing was re-priced from a stale or invented rate, and the ladder is derived again automatically as soon as an audited rate exists. Cards already issued keep their value.`
+          : `No fresh ${base}→${code} exchange rate is available, so the ladder was left exactly as it is. Nothing was re-priced from a stale or invented rate.`,
       });
       continue;
     }
@@ -499,7 +839,7 @@ export async function refreshGiftCardDenominationLadders(input: {
       results.push({
         currency: code, status: 'UP_TO_DATE', rate: ladder.rate, provider: ladder.provider, source: ladder.source,
         retrieved_at: ladder.rateRetrievedAt, expected: ladder.values, current,
-        max_deviation_bps: maxDeviation, threshold_bps: threshold, created: [], superseded: [],
+        max_deviation_bps: maxDeviation, threshold_bps: threshold, created: [], superseded: [], retired: [],
         note: `Within the ${threshold} bps refresh threshold — the ladder on sale still matches ${ladder.values[0] ?? ''}… at ${ladder.rate}.`,
       });
       continue;
@@ -514,15 +854,26 @@ export async function refreshGiftCardDenominationLadders(input: {
         id: null, face_value: denomination.faceValue, base_face_value: denomination.baseValue, tier_index: denomination.tier,
       })),
       superseded: [],
+      retired: [],
       note: maxDeviation === null
         ? 'The ladder on sale does not match the derived ladder; it will be re-derived.'
         : `The rate moved ${maxDeviation} bps (threshold ${threshold}) — the ladder will be re-derived at ${ladder.rate} ${code} per ${base}.`,
     });
   }
 
-  if (!dryRun && plans.length && catalogue) {
+  if (!dryRun && (plans.length || retirementPlans.length) && catalogue) {
     await withTenantContext(giftCardStoreContext(), async (dbtx) => {
       const prisma = dbtx;
+      for (const retirement of retirementPlans) {
+        const result = results.find((r) => r.currency === retirement.currency);
+        const rows = retirement.rows.filter((row) => row.derivation === 'LEGACY_SEED');
+        if (!rows.length) continue;
+        await prisma.giftCardDenomination.updateMany({
+          where: { id: { in: rows.map((row) => row.id) } },
+          data: { is_active: false, superseded_at: new Date() },
+        });
+        if (result) result.retired = rows.map((row) => ({ id: row.id, face_value: String(row.face_value) }));
+      }
       for (const plan of plans) {
         const result = results.find((r) => r.currency === plan.currency);
         if (!result) continue;
@@ -672,9 +1023,13 @@ export interface CatalogueDenomination {
   derivation: DenominationProvenance;
   region_code: string;
   label: string;
-  theme: ReturnType<typeof themePayload>;
+  /** The finish this denomination is offered in by default (administrator-set). */
+  theme: ThemePayload;
   default_theme_key: string;
-  alternate_themes: ReturnType<typeof themePayload>[];
+  /** Administrator-approved alternatives that are also currently available. */
+  alternate_themes: ThemePayload[];
+  /** Whether the customer may choose one of those alternatives. */
+  finish_choice: boolean;
   preview_url: string;
   back_preview_url: string;
 }
@@ -797,6 +1152,10 @@ export async function getStoreCatalogue(options: CatalogueOptions = {}) {
     .filter((d) => d.currency === currency)
     .filter((d) => d.region_code === 'GLOBAL' || d.region_code === country);
 
+  // Finish availability is administrator configuration, read once per render so
+  // a withdrawn finish disappears from the page without a deployment.
+  const designConfig = await getGiftCardDesignConfig();
+
   const denominations: CatalogueDenomination[] = [];
   for (const d of rows) {
     const faceMinor = toMinorUnits(String(d.face_value), d.currency, 'face_value');
@@ -816,7 +1175,12 @@ export async function getStoreCatalogue(options: CatalogueOptions = {}) {
       taxMinor: null,
       conversionChargeBps: 0,
     });
-    const alternates = Array.isArray(d.alternate_theme_keys) ? (d.alternate_theme_keys as string[]) : [];
+    const finishes = approvedFinishes({
+      themeKey: d.theme_key,
+      alternateThemeKeys: d.alternate_theme_keys,
+      tierIndex: d.tier_index ?? d.sort_order,
+      config: designConfig,
+    });
     denominations.push({
       id: d.id,
       product_id: d.product_id,
@@ -830,9 +1194,10 @@ export async function getStoreCatalogue(options: CatalogueOptions = {}) {
       derivation: denominationProvenance(d),
       region_code: d.region_code,
       label: d.label ?? denominationLabel(fromMinorUnits(faceMinor, d.currency), d.currency, d.theme_key),
-      theme: themePayload(d.theme_key),
-      default_theme_key: d.theme_key,
-      alternate_themes: alternates.filter((key) => isGiftCardThemeKey(key)).map(themePayload),
+      theme: finishes.default,
+      default_theme_key: finishes.default_key,
+      alternate_themes: finishes.alternatives,
+      finish_choice: finishes.customer_selectable,
       preview_url: `/api/v1/gift-cards/store/designs/${d.id}/front.png`,
       back_preview_url: `/api/v1/gift-cards/store/designs/${d.id}/back.png`,
     });
@@ -874,7 +1239,16 @@ export async function getStoreCatalogue(options: CatalogueOptions = {}) {
     })),
     currencies,
     denominations,
-    themes: ALL_THEMES,
+    // Withdrawn finishes are not published at all: the customer only ever sees a
+    // finish they are actually allowed to buy.
+    themes: availableThemes(designConfig),
+    design: {
+      customer_finish_choice: designConfig.customerFinishChoice,
+      unavailable_themes: designConfig.unavailableThemes,
+      note: designConfig.customerFinishChoice
+        ? 'Each denomination is offered in its configured premium finish; approved alternatives can be chosen before checkout and the preview, order summary and issued card all follow that choice.'
+        : 'Each denomination is offered in its configured premium finish. Alternative finishes are not currently selectable.',
+    },
     cross_currency: {
       enabled_pairs: fxPolicies.map((p) => ({ from: p.from_currency, to: p.to_currency, markup_bps: p.markup_bps })),
       policy: fxPolicies.length
@@ -947,14 +1321,17 @@ export interface ResolvedDenomination {
   /** Integer minor units of the face value ("500"). */
   faceValueMinor: MinorUnits;
   regionCode: string;
+  /** The finish the card will be issued in (default, or an approved choice). */
   themeKey: string;
+  /** Whether that finish is the denomination's configured default. */
+  themeIsDefault: boolean;
   label: string;
   issuer: string;
   /** How this face value was derived (rate, provider, timestamp). */
   provenance: DenominationProvenance;
 }
 
-export async function resolveDenominationForPurchase(input: { denominationId: number; country: string }) {
+export async function resolveDenominationForPurchase(input: { denominationId: number; country: string; themeKey?: string | null }) {
   await seedGiftCardCatalogue();
   return withTenantContext(giftCardStoreContext(), async (dbtx) => {
     const prisma = dbtx;
@@ -982,9 +1359,22 @@ export async function resolveDenominationForPurchase(input: { denominationId: nu
     }
     const faceValueMinor = toMinorUnits(String(denomination.face_value), denomination.currency, 'face_value');
     const faceValueExact = fromMinorUnits(faceValueMinor, denomination.currency);
+    // The finish the customer chose is validated against this denomination's
+    // approved, available finishes — the same list the storefront was shown, so
+    // the preview, the order and the issued card cannot disagree.
+    const designConfig = await getGiftCardDesignConfig();
+    const finishes = approvedFinishes({
+      themeKey: denomination.theme_key,
+      alternateThemeKeys: denomination.alternate_theme_keys,
+      tierIndex: denomination.tier_index ?? denomination.sort_order,
+      config: designConfig,
+    });
+    const finish = assertApprovedFinish({ requested: input.themeKey ?? null, finishes });
     return {
       denomination,
       region,
+      finishes,
+      finish,
       resolved: {
         id: denomination.id,
         productId: denomination.product_id,
@@ -995,8 +1385,14 @@ export async function resolveDenominationForPurchase(input: { denominationId: nu
         faceValueExact,
         faceValueMinor,
         regionCode: denomination.region_code,
-        themeKey: denomination.theme_key,
-        label: denomination.label ?? denominationLabel(faceValueExact, denomination.currency, denomination.theme_key),
+        themeKey: finish.themeKey,
+        /** True when the customer kept the denomination's configured finish. */
+        themeIsDefault: finish.isDefault,
+        // The stored label names the denomination's default finish, so a chosen
+        // alternative gets a label that describes the card actually being bought.
+        label: finish.isDefault && denomination.label
+          ? denomination.label
+          : denominationLabel(faceValueExact, denomination.currency, finish.themeKey),
         issuer: denomination.product.issuer,
         provenance: denominationProvenance(denomination),
       } satisfies ResolvedDenomination,
@@ -1022,6 +1418,7 @@ export async function adminGetCatalogueConfig() {
   });
 
   const fxConfig = await getGiftCardFxConfig();
+  const designConfig = await getGiftCardDesignConfig();
   const feePolicy = await getGiftCardFeePolicy();
   // Live rate per currency so an administrator can compare what is on sale with
   // what the current rate says it should be.
@@ -1038,10 +1435,25 @@ export async function adminGetCatalogueConfig() {
       face_value: Number(d.face_value),
       face_value_exact: String(d.face_value),
       theme: themePayload(d.theme_key),
+      finishes: approvedFinishes({
+        themeKey: d.theme_key,
+        alternateThemeKeys: d.alternate_theme_keys,
+        tierIndex: d.tier_index ?? d.sort_order,
+        config: designConfig,
+      }),
       provenance: denominationProvenance(d),
     })),
     fx_policies: raw.fxPolicies,
+    // Administrators see every finish, including withdrawn ones, so they can
+    // bring one back.
     themes: ALL_THEMES,
+    design: {
+      config: designConfig,
+      available: availableThemes(designConfig).map((theme) => theme.key),
+      unavailable: designConfig.unavailableThemes,
+      tier_themes: DEFAULT_TIER_THEMES,
+      note: 'The default finish for a denomination is its own theme_key (seeded from tier_themes by ladder position). Alternatives are the denomination\'s alternate_theme_keys; withdrawn finishes are hidden from customers immediately, without a deployment.',
+    },
     defaults: {
       base_currency: fxConfig.baseCurrency,
       usd_denominations: DEFAULT_USD_DENOMINATIONS.map((value) => String(value)),

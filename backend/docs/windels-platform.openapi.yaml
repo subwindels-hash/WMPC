@@ -22528,6 +22528,44 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/gift-cards/store/admin/design:
+    get:
+      operationId: giftCardStore_adminGetDesign
+      summary: Admin get design
+      tags: [Gift Card Store]
+      description: Handled by giftCardStore.controller.adminGetDesign
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    put:
+      operationId: giftCardStore_adminUpdateDesign
+      summary: Admin update design
+      tags: [Gift Card Store]
+      description: Handled by giftCardStore.controller.adminUpdateDesign
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/gift-cards/store/admin/fx:
     get:
       operationId: giftCardStore_adminFxStatus

@@ -42,6 +42,11 @@ router.post('/admin/fx-policies', c.adminUpsertFxPolicy);
 router.get('/admin/fx', c.adminFxStatus);
 router.put('/admin/fx', authenticate, requireRoles('SUPER_ADMIN'), c.adminUpdateFxConfig);
 router.post('/admin/fx/refresh', authenticate, requireRoles('SUPER_ADMIN'), c.adminRefreshFxRates);
+// Premium finishes: which finishes are on offer and whether customers may choose
+// an administrator-approved alternative. The read mirrors the public catalogue
+// (no new information); changing it is super-admin only.
+router.get('/admin/design', c.adminGetDesign);
+router.put('/admin/design', authenticate, requireRoles('SUPER_ADMIN'), c.adminUpdateDesign);
 router.get('/admin/orders', c.adminOrders);
 router.get('/admin/cards', c.adminCards);
 router.get('/admin/cards/:id', c.adminCardDetail);

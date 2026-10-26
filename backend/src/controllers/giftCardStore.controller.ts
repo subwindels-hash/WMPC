@@ -7,7 +7,7 @@ import * as catalogue from '../services/giftCardCatalog.service.js';
 import * as fx from '../services/giftCardFx.service.js';
 import { giftCardPackageForCard } from '../services/giftCardDelivery.service.js';
 import { generateQrReference, generateSecureGiftCardCode } from '../services/giftCardSecrets.js';
-import { maskGiftCardCode } from '../services/giftCardDesign.js';
+import { maskGiftCardCode, DEFAULT_TIER_THEMES } from '../services/giftCardDesign.js';
 import { withTenantContext } from '../config/database.js';
 import { giftCardStoreContext } from '../services/giftCardCatalog.service.js';
 import { readGiftCardArtworkForViewer } from '../services/giftCardDelivery.service.js';
@@ -51,10 +51,43 @@ export async function getCatalogue(req: Request, res: Response, next: NextFuncti
   } catch (e) { next(e); }
 }
 
+/**
+ * The finish library a customer may be offered. Finishes an administrator has
+ * withdrawn are not published at all — the page can only ever show a finish that
+ * can actually be bought.
+ */
 export async function getThemeLibrary(_req: Request, res: Response, next: NextFunction) {
   try {
-    successResponse(res, { themes: catalogue.ALL_THEMES });
+    const config = await catalogue.getGiftCardDesignConfig();
+    successResponse(res, {
+      themes: catalogue.availableThemes(config),
+      customer_finish_choice: config.customerFinishChoice,
+      unavailable_themes: config.unavailableThemes,
+    });
   } catch (e) { next(e); }
+}
+
+/**
+ * Resolve the finish a design preview should be rendered in. The requested theme
+ * must be the denomination's configured default or an administrator-approved
+ * alternative that is still available — so the artwork a buyer sees is always
+ * artwork they can actually buy.
+ */
+async function resolvePreviewTheme(
+  design: { theme_key: string; alternate_theme_keys: unknown; tier_index: number | null; sort_order: number },
+  requested: unknown,
+): Promise<string> {
+  const config = await catalogue.getGiftCardDesignConfig();
+  const finishes = catalogue.approvedFinishes({
+    themeKey: design.theme_key,
+    alternateThemeKeys: design.alternate_theme_keys,
+    tierIndex: design.tier_index ?? design.sort_order,
+    config,
+  });
+  return catalogue.assertApprovedFinish({
+    requested: typeof requested === 'string' && requested.trim() ? requested.trim() : null,
+    finishes,
+  }).themeKey;
 }
 
 export async function getDesignPreviewFront(req: Request, res: Response, next: NextFunction) {
@@ -68,7 +101,7 @@ export async function getDesignPreviewFront(req: Request, res: Response, next: N
       denominationId: design.id,
       faceValue: Number(design.face_value),
       currency: design.currency,
-      themeKey: design.theme_key,
+      themeKey: await resolvePreviewTheme(design, req.query.theme),
     });
     res.type('png').setHeader('Cache-Control', 'public, max-age=86400, immutable');
     res.send(artwork.front);
@@ -86,7 +119,7 @@ export async function getDesignPreviewBack(req: Request, res: Response, next: Ne
       denominationId: design.id,
       faceValue: Number(design.face_value),
       currency: design.currency,
-      themeKey: design.theme_key,
+      themeKey: await resolvePreviewTheme(design, req.query.theme),
     });
     res.type('png').setHeader('Cache-Control', 'public, max-age=86400, immutable');
     res.send(artwork.back);
@@ -115,6 +148,8 @@ export async function quote(req: Request, res: Response, next: NextFunction) {
       denominationId: z.number().int().positive(),
       country: z.string().length(2).optional(),
       displayCurrency: z.string().length(3).optional(),
+      /** Premium finish the buyer chose (default, or an approved alternative). */
+      themeKey: z.string().min(1).max(48).optional(),
     }).parse(req.body);
     const user = req.user;
     let profileCountry: string | null = null;
@@ -129,6 +164,7 @@ export async function quote(req: Request, res: Response, next: NextFunction) {
       denominationId: d.denominationId,
       country: d.country,
       displayCurrency: d.displayCurrency,
+      themeKey: d.themeKey ?? null,
       profileCountry,
     }));
   } catch (e) { next(e); }
@@ -147,6 +183,8 @@ export async function purchase(req: Request, res: Response, next: NextFunction) 
       displayCurrency: z.string().length(3).optional(),
       quoteToken: z.string().max(400).optional(),
       expectedChargeAmount: z.string().max(32).optional(),
+      /** Premium finish to issue the card in; validated server-side. */
+      themeKey: z.string().min(1).max(48).optional(),
     }).parse(req.body);
     const user = req.user;
     if (!user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
@@ -163,6 +201,7 @@ export async function purchase(req: Request, res: Response, next: NextFunction) 
       displayCurrency: d.displayCurrency,
       quoteToken: d.quoteToken ?? (req.headers['x-quote-token'] as string | undefined) ?? null,
       expectedChargeAmount: d.expectedChargeAmount,
+      themeKey: d.themeKey ?? null,
     });
     successResponse(res, result, 201);
   } catch (e) { next(e); }
@@ -419,6 +458,46 @@ export async function adminUpdateFxConfig(req: Request, res: Response, next: Nex
     const saved = await fx.updateGiftCardFxConfig(d, user?.userId ?? null);
     await auditAdmin(req, 'gift_card.fx_config_updated', 'platform_setting', null, d);
     successResponse(res, saved);
+  } catch (e) { next(e); }
+}
+
+/**
+ * Premium-finish configuration: which finishes are withdrawn, and whether
+ * customers may choose an approved alternative. Read by the admin panel.
+ */
+export async function adminGetDesign(_req: Request, res: Response, next: NextFunction) {
+  try {
+    const config = await catalogue.getGiftCardDesignConfig();
+    successResponse(res, {
+      config,
+      available: catalogue.availableThemes(config).map((theme) => theme.key),
+      unavailable: config.unavailableThemes,
+      themes: catalogue.ALL_THEMES,
+      tier_themes: DEFAULT_TIER_THEMES,
+      note: 'A denomination\'s default finish is its own theme_key (seeded from tier_themes by ladder position); alternatives are its alternate_theme_keys. Withdrawing a finish hides it from every denomination immediately, without a deployment.',
+    });
+  } catch (e) { next(e); }
+}
+
+/** Withdraw/restore finishes and allow/deny customer finish choice (super admin only). */
+export async function adminUpdateDesign(req: Request, res: Response, next: NextFunction) {
+  try {
+    const user = req.user;
+    const d = z.object({
+      unavailableThemes: z.array(z.string().min(1).max(48)).max(64).optional(),
+      customerFinishChoice: z.boolean().optional(),
+    }).parse(req.body);
+    const known = new Set(catalogue.ALL_THEMES.map((theme) => theme.key));
+    for (const key of d.unavailableThemes ?? []) {
+      if (!known.has(key)) throw createError(400, 'THEME_NOT_FOUND', `Unknown premium finish "${key}"`);
+    }
+    const saved = await catalogue.updateGiftCardDesignConfig(d, user?.userId ?? null);
+    await auditAdmin(req, 'gift_card.design_config_updated', 'platform_setting', null, d);
+    successResponse(res, {
+      config: saved,
+      available: catalogue.availableThemes(saved).map((theme) => theme.key),
+      unavailable: saved.unavailableThemes,
+    });
   } catch (e) { next(e); }
 }
 

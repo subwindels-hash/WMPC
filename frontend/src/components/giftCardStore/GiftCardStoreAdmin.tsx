@@ -44,6 +44,15 @@ type Denomination = {
   is_active: boolean;
   sort_order: number;
   provenance: Derivation;
+  /** What customers may actually be offered for this denomination right now. */
+  finishes?: {
+    default_key: string;
+    default: StoreTheme;
+    alternatives: StoreTheme[];
+    customer_selectable: boolean;
+    selectable_keys: string[];
+    unavailable_keys: string[];
+  };
 };
 
 type Region = {
@@ -107,7 +116,7 @@ type FxConsole = {
 /** Result of a ladder refresh (dry run or applied). */
 type LadderCurrencyRefresh = {
   currency: string;
-  status: 'UP_TO_DATE' | 'REFRESHED' | 'WOULD_REFRESH' | 'UNAVAILABLE' | 'ADMIN_FIXED';
+  status: 'UP_TO_DATE' | 'REFRESHED' | 'WOULD_REFRESH' | 'UNAVAILABLE' | 'RETIRED' | 'WOULD_RETIRE' | 'ADMIN_FIXED';
   rate: string | null;
   provider: string | null;
   source: string | null;
@@ -121,6 +130,8 @@ type LadderCurrencyRefresh = {
   threshold_bps: number;
   created: Array<{ id: number | null; face_value: string; base_face_value: string; tier_index: number }>;
   superseded: Array<{ id: number; face_value: string; replaced_by: string }>;
+  /** Pre-provenance values taken off sale because no audited rate can replace them. */
+  retired: Array<{ id: number; face_value: string }>;
   note: string;
 };
 
@@ -190,8 +201,22 @@ export default function GiftCardStoreAdmin() {
     fx_policies: FxPolicy[];
     themes: StoreTheme[];
     defaults: { base_currency: string; usd_denominations: string[]; tier_themes: string[] };
+    /** Finish availability + whether customers may choose an alternative. */
+    design?: {
+      config: { unavailableThemes: string[]; customerFinishChoice: boolean };
+      available: string[];
+      unavailable: string[];
+      tier_themes: string[];
+      note: string;
+    };
     fx: FxConsole;
   } | null>(null);
+  // Draft of the finish-availability form, seeded from the server once.
+  const [designDraft, setDesignDraft] = useState<{ unavailableThemes: string[]; customerFinishChoice: boolean }>({
+    unavailableThemes: [],
+    customerFinishChoice: true,
+  });
+  const [designLoaded, setDesignLoaded] = useState(false);
   const [ladderReport, setLadderReport] = useState<LadderRefreshReport | null>(null);
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [cards, setCards] = useState<CardRow[]>([]);
@@ -248,11 +273,19 @@ export default function GiftCardStoreAdmin() {
         });
         setFxConfigLoaded(true);
       }
+      // Seed the finish form once, so an administrator edits the live truth.
+      if (cfg?.design?.config && !designLoaded) {
+        setDesignDraft({
+          unavailableThemes: [...cfg.design.config.unavailableThemes],
+          customerFinishChoice: cfg.design.config.customerFinishChoice,
+        });
+        setDesignLoaded(true);
+      }
       setError(null);
     } catch (e) {
       setError((e as Error).message);
     }
-  }, [fxConfigLoaded]);
+  }, [fxConfigLoaded, designLoaded]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -311,9 +344,10 @@ export default function GiftCardStoreAdmin() {
       const report = await api<LadderRefreshReport>('/denominations/refresh', { method: 'POST', body: JSON.stringify({ dryRun }) });
       setLadderReport(report);
       const changing = report.currencies.filter((c) => c.status === 'WOULD_REFRESH' || c.status === 'REFRESHED');
+      const retiring = report.currencies.filter((c) => c.status === 'WOULD_RETIRE' || c.status === 'RETIRED');
       setNotice(dryRun
-        ? `Preview ready — ${changing.length} of ${report.currencies.length} ladder(s) would change at the ${report.threshold_bps} bps threshold.`
-        : `Applied — ${changing.length} ladder(s) re-derived from the current rates. Previous denominations were superseded, never edited.`);
+        ? `Preview ready — ${changing.length} of ${report.currencies.length} ladder(s) would change at the ${report.threshold_bps} bps threshold${retiring.length ? `, ${retiring.length} pre-provenance ladder(s) would come off sale for want of an audited rate` : ''}.`
+        : `Applied — ${changing.length} ladder(s) re-derived from the current rates${retiring.length ? `, ${retiring.length} pre-provenance ladder(s) taken off sale (no audited rate to derive them from)` : ''}. Previous denominations were superseded, never edited.`);
       setTimeout(() => setNotice(null), 8000);
       if (!dryRun) await load();
     } catch (e) {
@@ -365,6 +399,86 @@ export default function GiftCardStoreAdmin() {
 
       {tab === 'designs' && (
         <>
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-extrabold text-slate-900">Premium finishes</h2>
+                <p className="mt-1 max-w-3xl text-[11px] leading-4 text-slate-600">
+                  {config?.design?.note ?? 'Each denomination is issued in its own default finish; approved alternatives can be offered to customers.'}
+                  {' '}Changes here apply to the live customer page immediately — no deployment needed.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void act(() => api('/design', { method: 'PUT', body: JSON.stringify(designDraft) }), 'Finish availability updated')
+                  .then(() => load())}
+                className="rounded-lg bg-slate-950 px-3 py-2 text-[11px] font-bold text-white disabled:bg-slate-300"
+              >
+                Save finish settings
+              </button>
+            </div>
+
+            <div className="mt-3 rounded-xl border border-slate-200 p-3">
+              <label htmlFor="gift-card-customer-finish-choice" className="flex items-start gap-2 text-[11px] font-extrabold text-slate-900">
+                <input
+                  id="gift-card-customer-finish-choice"
+                  type="checkbox"
+                  checked={designDraft.customerFinishChoice}
+                  onChange={(e) => setDesignDraft((prev) => ({ ...prev, customerFinishChoice: e.target.checked }))}
+                  className="mt-0.5"
+                />
+                Let customers choose an approved alternative finish
+              </label>
+              <p className="mt-1 pl-6 text-[10px] leading-4 text-slate-600">
+                When off, every denomination is sold in its configured default finish only. Approved alternatives stay configured but are not offered.
+              </p>
+            </div>
+
+            <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+              {themes.map((t) => {
+                const withdrawn = designDraft.unavailableThemes.includes(t.key);
+                const inUseBy = (config?.denominations ?? []).filter((d) => d.theme_key === t.key).length;
+                return (
+                  <div key={t.key} className={`rounded-xl border p-2.5 ${withdrawn ? 'border-rose-200 bg-rose-50/60' : 'border-slate-200'}`}>
+                    <div className="flex items-center gap-2">
+                      <span className="h-6 w-10 shrink-0 rounded" style={{ backgroundImage: `linear-gradient(115deg, ${t.colors.gradient.join(', ')})` }} aria-hidden="true" />
+                      <div className="min-w-0">
+                        <p className="truncate text-[11px] font-extrabold text-slate-900">{t.name}</p>
+                        <p className="truncate text-[9px] text-slate-500">{t.key} · tier {t.tier}</p>
+                      </div>
+                    </div>
+                    <p className="mt-1 text-[9px] leading-4 text-slate-600">{t.description}</p>
+                    <div className="mt-1.5 flex items-center justify-between gap-2">
+                      <span className={`rounded-full px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wide ${withdrawn ? 'bg-rose-200 text-rose-900' : 'bg-emerald-100 text-emerald-800'}`}>
+                        {withdrawn ? 'Withdrawn' : 'Available'}
+                      </span>
+                      <span className="text-[9px] text-slate-500">{inUseBy} default{inUseBy === 1 ? '' : 's'}</span>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setDesignDraft((prev) => ({
+                        ...prev,
+                        unavailableThemes: withdrawn
+                          ? prev.unavailableThemes.filter((k) => k !== t.key)
+                          : [...prev.unavailableThemes, t.key],
+                      }))}
+                      className={`mt-2 w-full rounded border px-2 py-1 text-[9px] font-bold ${withdrawn ? 'border-emerald-300 text-emerald-800 hover:bg-emerald-50' : 'border-rose-300 text-rose-700 hover:bg-rose-50'}`}
+                    >
+                      {withdrawn ? 'Restore finish' : 'Withdraw finish'}
+                    </button>
+                    {withdrawn && inUseBy > 0 && (
+                      <p className="mt-1 text-[9px] leading-4 text-rose-700">
+                        {inUseBy} denomination{inUseBy === 1 ? '' : 's'} use this as their default — they will fall back to their tier finish until it is restored or re-assigned.
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <h2 className="text-sm font-extrabold text-slate-900">Add a denomination</h2>
             <p className="mt-1 text-[11px] text-slate-600">Each denomination owns a default premium finish; approved alternatives can be added afterwards.</p>
@@ -436,7 +550,41 @@ export default function GiftCardStoreAdmin() {
                           {d.is_active ? 'Disable' : 'Enable'}
                         </button>
                       </div>
-                      {d.alternate_theme_keys?.length > 0 && <p className="mt-1 text-[9px] text-slate-500">Alternates: {d.alternate_theme_keys.join(', ')}</p>}
+                      {/* Approved alternatives for this denomination. */}
+                      <div className="mt-2 border-t border-slate-100 pt-2">
+                        <p className="text-[9px] font-black uppercase tracking-[0.12em] text-slate-500">Approved alternatives</p>
+                        <div className="mt-1 flex flex-wrap gap-1">
+                          {themes.filter((t) => t.key !== d.theme_key).map((t) => {
+                            const approved = (d.alternate_theme_keys ?? []).includes(t.key);
+                            const offered = d.finishes?.alternatives.some((a) => a.key === t.key) ?? false;
+                            return (
+                              <button
+                                key={t.key}
+                                type="button"
+                                disabled={busy}
+                                aria-pressed={approved}
+                                title={approved && !offered ? 'Approved but withdrawn from sale' : t.description}
+                                onClick={() => void act(() => api(`/denominations/${d.id}`, {
+                                  method: 'PATCH',
+                                  body: JSON.stringify({
+                                    alternateThemeKeys: approved
+                                      ? (d.alternate_theme_keys ?? []).filter((k) => k !== t.key)
+                                      : [...(d.alternate_theme_keys ?? []), t.key],
+                                  }),
+                                }), approved ? 'Alternative removed' : 'Alternative approved').then(() => load())}
+                                className={`rounded-full border px-2 py-0.5 text-[9px] font-bold ${approved ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-300 text-slate-600 hover:border-slate-500'}`}
+                              >
+                                {t.name}{approved && !offered ? ' (withdrawn)' : ''}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <p className="mt-1 text-[9px] text-slate-500">
+                          {d.finishes?.customer_selectable
+                            ? `Customers may choose: ${d.finishes.selectable_keys.map((k) => findTheme(themes, k).name).join(', ')}`
+                            : 'Customer choice is switched off — sold in the default finish only.'}
+                        </p>
+                      </div>
                     </div>
                   );
                 })}
@@ -744,7 +892,7 @@ export default function GiftCardStoreAdmin() {
                       <span className={`rounded-full px-2 py-0.5 text-[9px] font-bold ${
                         c.status === 'REFRESHED' ? 'bg-emerald-100 text-emerald-800'
                           : c.status === 'UP_TO_DATE' ? 'bg-slate-100 text-slate-600'
-                            : c.status === 'UNAVAILABLE' ? 'bg-rose-100 text-rose-800'
+                            : c.status === 'UNAVAILABLE' || c.status === 'RETIRED' ? 'bg-rose-100 text-rose-800'
                               : 'bg-amber-100 text-amber-800'
                       }`}>{c.status.replace(/_/g, ' ').toLowerCase()}</span>
                     </div>
@@ -757,10 +905,11 @@ export default function GiftCardStoreAdmin() {
                       <span>on sale: {c.current.length ? c.current.join(' · ') : '—'}</span>
                       <span>derived: {c.expected.length ? c.expected.join(' · ') : '—'}</span>
                     </div>
-                    {(c.created.length > 0 || c.superseded.length > 0) && (
+                    {(c.created.length > 0 || c.superseded.length > 0 || c.retired.length > 0) && (
                       <p className="mt-1 text-[9px] text-slate-500">
                         {c.created.length} new denomination(s) inserted
                         {c.superseded.length ? ` · ${c.superseded.length} superseded (kept for audit, no longer on sale)` : ''}
+                        {c.retired.length ? ` · ${c.retired.length} pre-provenance value(s) taken off sale: ${c.retired.map((r) => r.face_value).join(' · ')}` : ''}
                       </p>
                     )}
                   </div>

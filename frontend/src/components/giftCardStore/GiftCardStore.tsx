@@ -109,9 +109,13 @@ type Denomination = {
   derivation: Derivation;
   label: string;
   region_code: string;
+  /** The finish this denomination is offered in (administrator-configured). */
   theme: StoreTheme;
   default_theme_key: string;
+  /** Administrator-approved alternatives that are also currently available. */
   alternate_themes: StoreTheme[];
+  /** Whether the buyer may pick one of those alternatives. */
+  finish_choice: boolean;
   preview_url: string;
   back_preview_url: string;
 };
@@ -132,6 +136,8 @@ type Catalogue = {
   }>;
   denominations: Denomination[];
   themes: StoreTheme[];
+  /** Finish availability, straight from administrator configuration. */
+  design: { customer_finish_choice: boolean; unavailable_themes: string[]; note: string };
   cross_currency: { enabled_pairs: Array<{ from: string; to: string; markup_bps: number }>; policy: string };
   /** Which rate is in force, who produced it, when, and what it may change. */
   fx: {
@@ -157,6 +163,8 @@ type Quote = {
   price: PriceBreakdown;
   fx: { from: string; to: string; rate: string; provider: string; source: string; retrieved_at: string; age_minutes: number } | null;
   quote: { token: string; expires_at: string; ttl_minutes: number; revalidation: string };
+  /** The finish this quote was priced for — what the card will be issued in. */
+  denomination?: { theme_key: string; theme_is_default: boolean; theme: StoreTheme };
   charge: {
     currency: string;
     formatted_amount: string;
@@ -179,6 +187,11 @@ type PurchaseResult = {
     recipient_email: string | null;
     message: string | null;
     region_code: string;
+    /** The finish the card was actually issued in. */
+    theme_key?: string;
+    theme?: { key: string; name: string; description: string };
+    theme_is_default?: boolean;
+    finish_note?: string;
     /** The recorded money: card value vs amount charged, with the rate used. */
     pricing: {
       value: Money;
@@ -278,6 +291,13 @@ export default function GiftCardStore() {
   const [displayCurrency, setDisplayCurrency] = useState<string>('');
   const [quote, setQuote] = useState<Quote | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  /**
+   * The premium finish the buyer chose. `null` means "this denomination's own
+   * configured default", so a new page session always starts from the current
+   * administrator defaults and switching denomination never carries a finish
+   * across to a card that was not offered in it.
+   */
+  const [finishKey, setFinishKey] = useState<string | null>(null);
   const [showBack, setShowBack] = useState(false);
   const [maximise, setMaximise] = useState<'front' | 'back' | null>(null);
   const [recipientName, setRecipientName] = useState('');
@@ -302,6 +322,14 @@ export default function GiftCardStore() {
       setThemes(data.themes);
       setCountry(data.buyer.country);
       setSelectedId((prev) => (data.denominations.some((d) => d.id === prev) ? prev : data.denominations[0]?.id ?? null));
+      // A withdrawn or no-longer-approved finish is dropped, not silently kept.
+      setFinishKey((prev) => {
+        if (!prev) return prev;
+        const stillApproved = data.denominations.some(
+          (d) => d.theme.key === prev || d.alternate_themes.some((t) => t.key === prev),
+        );
+        return stillApproved ? prev : null;
+      });
     } catch (e) {
       setError((e as Error).message);
     }
@@ -328,7 +356,39 @@ export default function GiftCardStore() {
 
   const denominations = useMemo(() => catalogue?.denominations ?? [], [catalogue]);
   const selected = useMemo(() => denominations.find((d) => d.id === selectedId) ?? denominations[0] ?? null, [denominations, selectedId]);
-  const selectedTheme = selected?.theme ?? themes[0] ?? FALLBACK_THEMES[0];
+
+  /** Every finish this denomination may be issued in (already filtered server-side to what is available). */
+  const approvedFinishes = useMemo<StoreTheme[]>(
+    () => (selected ? [selected.theme, ...selected.alternate_themes.filter((t) => t.key !== selected.theme.key)] : []),
+    [selected],
+  );
+  /** The finish currently on screen — and the one that will be issued. */
+  const activeFinishKey = useMemo(() => {
+    if (!selected) return null;
+    return finishKey && approvedFinishes.some((t) => t.key === finishKey) ? finishKey : selected.default_theme_key;
+  }, [selected, finishKey, approvedFinishes]);
+  const selectedTheme = useMemo(
+    () => approvedFinishes.find((t) => t.key === activeFinishKey) ?? selected?.theme ?? themes[0] ?? FALLBACK_THEMES[0],
+    [approvedFinishes, activeFinishKey, selected, themes],
+  );
+  const finishIsDefault = !selected || activeFinishKey === selected.default_theme_key;
+  /** Artwork for the finish on screen; the default keeps its clean, cacheable URL. */
+  const artworkUrl = useCallback(
+    (side: 'front' | 'back') => {
+      if (!selected) return '';
+      const base = `${API}/gift-cards/store/designs/${selected.id}/${side}.png`;
+      return activeFinishKey && activeFinishKey !== selected.default_theme_key
+        ? `${base}?theme=${encodeURIComponent(activeFinishKey)}`
+        : base;
+    },
+    [selected, activeFinishKey],
+  );
+  /** Selecting a denomination resets to its own configured finish and front face. */
+  const selectDenomination = useCallback((id: number) => {
+    setSelectedId(id);
+    setFinishKey(null);
+    setShowBack(false);
+  }, []);
   const walletMatches = !wallet || !selected ? true : wallet.currency === selected.currency;
   // The live quote is authoritative for what will be charged; the catalogue's
   // own breakdown is the fallback before a quote arrives.
@@ -347,12 +407,14 @@ export default function GiftCardStore() {
    * immediately before paying, so the buyer is never charged a price they were
    * not shown.
    */
-  const loadQuote = useCallback(async (denominationId: number, nextDisplayCurrency: string) => {
+  const loadQuote = useCallback(async (denominationId: number, nextDisplayCurrency: string, nextThemeKey?: string | null) => {
     if (!signedIn) { setQuote(null); return null; }
     try {
       const params = new URLSearchParams({ denominationId: String(denominationId) });
       if (country) params.set('country', country);
       if (nextDisplayCurrency) params.set('displayCurrency', nextDisplayCurrency);
+      // Priced for the finish on screen, so the summary cannot drift from the preview.
+      if (nextThemeKey) params.set('themeKey', nextThemeKey);
       const data = await api<Quote>(`/quote?${params.toString()}`, { method: 'POST', body: '{}' });
       setQuote(data);
       return data;
@@ -364,10 +426,12 @@ export default function GiftCardStore() {
     }
   }, [signedIn, country]);
 
+  // Instant refresh: the quote is re-fetched the moment the denomination, the
+  // display currency or the chosen finish changes — no page reload involved.
   useEffect(() => {
     if (!selected) return;
-    void loadQuote(selected.id, displayCurrency);
-  }, [selected?.id, displayCurrency, loadQuote]); // eslint-disable-line react-hooks/exhaustive-deps
+    void loadQuote(selected.id, displayCurrency, activeFinishKey);
+  }, [selected?.id, displayCurrency, activeFinishKey, loadQuote]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const changeCountry = async (code: string) => {
     setCountry(code);
@@ -393,7 +457,7 @@ export default function GiftCardStore() {
       const idempotencyKey = `web-${selected.id}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
       // Re-quote at the moment of payment: rates move, and the buyer must pay
       // the price they are looking at, not one from an earlier fetch.
-      const fresh = await loadQuote(selected.id, displayCurrency);
+      const fresh = await loadQuote(selected.id, displayCurrency, activeFinishKey);
       const data = await api<PurchaseResult>('/purchase', {
         method: 'POST',
         headers: { 'Idempotency-Key': idempotencyKey },
@@ -408,6 +472,8 @@ export default function GiftCardStore() {
           displayCurrency: displayCurrency || undefined,
           quoteToken: fresh?.quote.token,
           expectedChargeAmount: fresh?.price.total.amount,
+          // The finish on screen is the finish the card is issued in.
+          themeKey: activeFinishKey ?? undefined,
         }),
       });
       setResult(data);
@@ -419,7 +485,7 @@ export default function GiftCardStore() {
       else if (err.code === 'PRICE_CHANGED' || err.code === 'QUOTE_EXPIRED' || err.code === 'QUOTE_MISMATCH') {
         // The server refused to charge a price the buyer was not shown.
         setError(`${err.message} The price has been refreshed — please review it and confirm again.`);
-        void loadQuote(selected.id, displayCurrency);
+        void loadQuote(selected.id, displayCurrency, activeFinishKey);
       } else setError(err.message);
     } finally {
       setBusy(false);
@@ -461,7 +527,7 @@ export default function GiftCardStore() {
           </div>
           <div className="mx-auto w-full max-w-sm">
             <GiftCardVisual
-              theme={findTheme(themes, 'BLACK_GOLD_VIP')}
+              theme={selected ? selectedTheme : findTheme(themes, 'BLACK_GOLD_VIP')}
               amount={selected?.value.amount ?? '5'}
               currency={selected?.currency ?? 'USD'}
               recipientName={recipientName || null}
@@ -562,7 +628,7 @@ export default function GiftCardStore() {
               <button
                 key={d.id}
                 type="button"
-                onClick={() => setSelectedId(d.id)}
+                onClick={() => selectDenomination(d.id)}
                 aria-pressed={active}
                 className={`group rounded-2xl border p-2.5 text-left transition ${active ? 'border-slate-900 bg-slate-50 shadow-md' : 'border-slate-200 bg-white hover:border-slate-400 hover:shadow-sm'}`}
               >
@@ -616,9 +682,56 @@ export default function GiftCardStore() {
             <button type="button" onClick={() => setMaximise(showBack ? 'back' : 'front')} className="mt-3 w-full rounded-lg border border-slate-300 px-3 py-2 text-[11px] font-bold text-slate-800 hover:bg-slate-50">
               View printed artwork (PNG)
             </button>
-            {selected.alternate_themes.length > 0 && (
-              <p className="mt-2 text-[10px] text-slate-500">Approved alternatives: {selected.alternate_themes.map((t) => t.name).join(', ')}</p>
-            )}
+            {/* ---- premium finish: the denomination's own default, plus any
+                   administrator-approved alternative the buyer may choose ---- */}
+            <div className="mt-3 border-t border-slate-200 pt-3" data-testid="finish-picker">
+              <div className="flex items-center justify-between gap-2">
+                <h4 className="text-[11px] font-extrabold text-slate-900">Premium finish</h4>
+                <span className={`rounded-full px-2 py-0.5 text-[9px] font-black uppercase tracking-[0.12em] ${finishIsDefault ? 'bg-slate-200 text-slate-700' : 'bg-emerald-100 text-emerald-800'}`}>
+                  {finishIsDefault ? 'Default' : 'Approved alternative'}
+                </span>
+              </div>
+              <p className="mt-1 text-[10px] leading-4 text-slate-600">{selectedTheme.description}</p>
+              {approvedFinishes.length > 1 ? (
+                <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Premium finish">
+                  {approvedFinishes.map((t) => {
+                    const active = t.key === activeFinishKey;
+                    const isDefault = t.key === selected.default_theme_key;
+                    // Only approved, still-available finishes are offered, and only
+                    // when the administrator allows the customer to choose.
+                    const selectable = isDefault || selected.finish_choice;
+                    return (
+                      <button
+                        key={t.key}
+                        type="button"
+                        disabled={!selectable}
+                        aria-pressed={active}
+                        title={selectable ? t.description : 'This alternative is not currently selectable'}
+                        onClick={() => setFinishKey(isDefault ? null : t.key)}
+                        className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-bold transition disabled:cursor-not-allowed disabled:opacity-45 ${active ? 'border-slate-900 bg-slate-900 text-white shadow-sm' : 'border-slate-300 bg-white text-slate-700 hover:border-slate-500'}`}
+                      >
+                        <span
+                          className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-black/10"
+                          style={{ background: `linear-gradient(135deg, ${t.colors.gradient[0]}, ${t.colors.gradient[1] ?? t.colors.base})` }}
+                          aria-hidden="true"
+                        />
+                        {t.name}
+                        {isDefault && <span className={`text-[9px] font-black uppercase ${active ? 'text-white/70' : 'text-slate-500'}`}>default</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="mt-1.5 text-[10px] text-slate-500">
+                  This denomination is issued in {selectedTheme.name}. No alternative finishes are approved for it.
+                </p>
+              )}
+              {!selected.finish_choice && approvedFinishes.length > 1 && (
+                <p className="mt-1.5 text-[10px] text-slate-500">
+                  Approved alternatives exist for this denomination but customer selection is currently switched off.
+                </p>
+              )}
+            </div>
           </div>
 
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -647,6 +760,16 @@ export default function GiftCardStore() {
               <div className="flex items-center justify-between text-xs">
                 <span className="font-bold text-slate-700">{selected.value.formatted} {selected.currency} card</span>
                 <span className="font-black text-slate-900">{price ? price.total.formatted : selected.value.formatted}</span>
+              </div>
+              {/* The finish being bought — the same one the preview is showing. */}
+              <div className="mt-1.5 flex items-center justify-between text-[11px]" data-testid="finish-summary">
+                <span className="font-bold text-slate-700">Premium finish</span>
+                <span className="font-black text-slate-900">
+                  {selectedTheme.name}
+                  <span className={`ml-1.5 rounded-full px-2 py-0.5 text-[9px] font-black uppercase tracking-wide ${finishIsDefault ? 'bg-slate-200 text-slate-700' : 'bg-emerald-100 text-emerald-800'}`}>
+                    {finishIsDefault ? 'default' : 'approved alternative'}
+                  </span>
+                </span>
               </div>
 
               {/* Value, fees, tax and total — each on its own line, so the amount
@@ -745,7 +868,7 @@ export default function GiftCardStore() {
         <div className="fixed inset-0 z-50 grid place-items-center bg-slate-950/80 p-4" role="dialog" aria-modal="true" aria-label="Printed card artwork">
           <div className="w-full max-w-3xl rounded-2xl bg-white p-4">
             <div className="flex items-center justify-between">
-              <p className="text-xs font-extrabold text-slate-900">{selected.value.formatted} — {selected.theme.name} ({maximise})</p>
+              <p className="text-xs font-extrabold text-slate-900">{selected.value.formatted} — {selectedTheme.name} ({maximise})</p>
               <button type="button" onClick={() => setMaximise(null)} className="rounded-lg border border-slate-300 px-3 py-1 text-[11px] font-bold">Close</button>
             </div>
             <div className="mt-3 overflow-hidden rounded-xl bg-slate-100">
@@ -753,7 +876,7 @@ export default function GiftCardStore() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {/* Dynamic card artwork endpoint with intrinsic width: raw img. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`${API}/gift-cards/store/designs/${selected.id}/${maximise}.png`} alt={`${selected.value.formatted} gift card ${maximise} artwork`} className="w-full" />
+              <img src={artworkUrl(maximise)} alt={`${selected.value.formatted} ${selectedTheme.name} gift card ${maximise} artwork`} className="w-full" />
             </div>
             <p className="mt-2 text-[10px] text-slate-500">Preview artwork. The printed code and PIN are always masked; the real credentials are revealed only in your WMPC account.</p>
           </div>
@@ -812,6 +935,11 @@ function PurchaseConfirmation({ result, theme, onDone, onChanged }: { result: Pu
               {([
                 ['Value', `${card.value.formatted} ${card.value.currency}`],
                 ['Amount charged', `${pricing.charge.formatted} ${pricing.charge.currency}`],
+                // The finish the card was issued in, and whether the buyer kept
+                // the denomination's default or chose an approved alternative.
+                ['Premium finish', `${result.purchase.theme?.name ?? card.theme.name} — ${
+                  result.purchase.theme_is_default === false ? 'approved alternative' : 'default for this denomination'
+                }`],
                 ...(pricing.components.platform_fee.minor_units !== '0'
                   ? [['Platform fee', pricing.components.platform_fee.formatted]]
                   : []),
@@ -841,6 +969,9 @@ function PurchaseConfirmation({ result, theme, onDone, onChanged }: { result: Pu
                 </div>
               ))}
             </dl>
+            {result.purchase.finish_note && (
+              <p data-testid="issued-finish-note" className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-[10px] leading-4 text-slate-600">{result.purchase.finish_note}</p>
+            )}
             {card.region.restriction_note && <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-[10px] leading-4 text-slate-600">{card.region.restriction_note}</p>}
           </div>
 

@@ -343,10 +343,13 @@ export async function quoteGiftCard(input: {
   profileCountry?: string | null;
   /** Currency the buyer wants values SHOWN in (never the charge currency). */
   displayCurrency?: string | null;
+  /** Premium finish the buyer chose; must be the default or an approved alternative. */
+  themeKey?: string | null;
 }) {
-  const { resolved, region } = await resolveDenominationForPurchase({
+  const { resolved, region, finishes } = await resolveDenominationForPurchase({
     denominationId: input.denominationId,
     country: input.country ?? input.profileCountry ?? 'US',
+    themeKey: input.themeKey ?? null,
   });
 
   let walletCurrency: string | null = null;
@@ -393,13 +396,24 @@ export async function quoteGiftCard(input: {
       face_value_minor_units: resolved.faceValueMinor.toString(),
       region_code: resolved.regionCode,
       theme_key: resolved.themeKey,
+      /** True when the buyer kept the finish this denomination is offered in. */
+      theme_is_default: resolved.themeIsDefault,
       label: resolved.label,
       issuer: resolved.issuer,
       derivation: resolved.provenance,
       theme: themePayload(resolved.themeKey),
+      /** Approved finishes for this denomination — what the buyer may still pick. */
+      finishes: {
+        default_key: finishes.default_key,
+        default: finishes.default,
+        alternatives: finishes.alternatives,
+        customer_selectable: finishes.customer_selectable,
+        selectable_keys: finishes.selectable_keys,
+      },
       formatted_value: charge.value.formatted,
-      preview_url: `/api/v1/gift-cards/store/designs/${resolved.id}/front.png`,
-      back_preview_url: `/api/v1/gift-cards/store/designs/${resolved.id}/back.png`,
+      // The preview is rendered in the finish that will actually be issued.
+      preview_url: designPreviewUrl(resolved.id, 'front', resolved.themeKey, finishes.default_key),
+      back_preview_url: designPreviewUrl(resolved.id, 'back', resolved.themeKey, finishes.default_key),
     },
     region: {
       country_code: region.country_code,
@@ -471,6 +485,21 @@ async function giftCardExpiryMonths(): Promise<number | null> {
 // Purchase — paid order → card. Nothing is minted before payment.
 // ------------------------------------------------------------------
 
+/**
+ * Artwork preview URL for a denomination, rendered in the finish that will
+ * actually be issued. The default finish keeps the clean URL (and its long-lived
+ * cache entry); an approved alternative is rendered per theme.
+ */
+export function designPreviewUrl(
+  denominationId: number,
+  side: 'front' | 'back',
+  themeKey: string,
+  defaultThemeKey: string,
+): string {
+  const base = `/api/v1/gift-cards/store/designs/${denominationId}/${side}.png`;
+  return themeKey && themeKey !== defaultThemeKey ? `${base}?theme=${encodeURIComponent(themeKey)}` : base;
+}
+
 export interface PurchaseInput {
   userId: number;
   denominationId: number;
@@ -486,6 +515,12 @@ export interface PurchaseInput {
   quoteToken?: string | null;
   /** Optional client echo of the total it was shown (decimal string). */
   expectedChargeAmount?: string | null;
+  /**
+   * Premium finish the buyer chose. Validated against the denomination's
+   * approved finishes and recorded on the purchase, so the card that is issued
+   * is the card the preview showed.
+   */
+  themeKey?: string | null;
 }
 
 /** Trim and validate the human-facing gift fields (never credentials). */
@@ -527,9 +562,10 @@ export async function purchaseGiftCard(input: PurchaseInput) {
     }
   }
 
-  const { resolved, region } = await resolveDenominationForPurchase({
+  const { resolved, region, finishes } = await resolveDenominationForPurchase({
     denominationId: input.denominationId,
     country: input.country ?? 'US',
+    themeKey: input.themeKey ?? null,
   });
 
   const wallet = await ensureWallet(input.userId);
@@ -771,6 +807,15 @@ export async function buildPurchaseResponse(orderId: number, userId: number) {
   const order = await withTenantContext(giftCardStoreContext(), async (dbtx) => dbtx.order.findUnique({ where: { id: orderId } }));
   if (!order || order.customer_id !== userId) throw createError(403, 'ORDER_FORBIDDEN', 'This order does not belong to you');
 
+  // The finish the card was actually issued in, and whether the buyer kept the
+  // denomination's configured default — the receipt must say the same thing the
+  // preview said before checkout.
+  const denomination = await withTenantContext(giftCardStoreContext(), async (dbtx) =>
+    dbtx.giftCardDenomination.findUnique({ where: { id: purchase.denomination_id } }),
+  );
+  const issuedTheme = themePayload(purchase.theme_key);
+  const themeIsDefault = !denomination || denomination.theme_key === purchase.theme_key;
+
   let cardPackage = null;
   if (purchase.card_id) {
     cardPackage = await giftCardPackageForCard(purchase.card_id, { userId, role: 'CUSTOMER' });
@@ -794,6 +839,11 @@ export async function buildPurchaseResponse(orderId: number, userId: number) {
       formatted_value: formatGiftCardValue(String(purchase.face_value), purchase.currency),
       region_code: purchase.region_code,
       theme_key: purchase.theme_key,
+      theme: issuedTheme,
+      theme_is_default: themeIsDefault,
+      finish_note: themeIsDefault
+        ? `${issuedTheme.name} — the default finish for this denomination`
+        : `${issuedTheme.name} — an administrator-approved alternative you selected`,
       recipient_name: purchase.recipient_name,
       recipient_email: purchase.recipient_email,
       message: purchase.message,

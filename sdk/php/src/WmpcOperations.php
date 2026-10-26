@@ -6649,6 +6649,18 @@ final class WmpcOperations
         return $this->client->request('POST', '/api/v1/gift-cards/store/admin/denominations/refresh', body: $body);
     }
 
+    /** GET /api/v1/gift-cards/store/admin/design · operationId: giftCardStore_adminGetDesign · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_adminGetDesign(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/gift-cards/store/admin/design');
+    }
+
+    /** PUT /api/v1/gift-cards/store/admin/design · operationId: giftCardStore_adminUpdateDesign · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function giftCardStore_adminUpdateDesign(array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/gift-cards/store/admin/design', body: $body);
+    }
+
     /** GET /api/v1/gift-cards/store/admin/fx · operationId: giftCardStore_adminFxStatus · requires bearer JWT (tenant scoping server-side via RLS) */
     public function giftCardStore_adminFxStatus(): mixed
     {

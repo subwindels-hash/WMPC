@@ -4441,6 +4441,14 @@ class WmpcOperations:
         """POST /api/v1/gift-cards/store/admin/denominations/refresh · operationId: giftCardStore_adminRefreshDenominationLadders · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/gift-cards/store/admin/denominations/refresh", body=body)
 
+    def giftCardStore_adminGetDesign(self) -> object:
+        """GET /api/v1/gift-cards/store/admin/design · operationId: giftCardStore_adminGetDesign · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/gift-cards/store/admin/design")
+
+    def giftCardStore_adminUpdateDesign(self, body: object) -> object:
+        """PUT /api/v1/gift-cards/store/admin/design · operationId: giftCardStore_adminUpdateDesign · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PUT", "/api/v1/gift-cards/store/admin/design", body=body)
+
     def giftCardStore_adminFxStatus(self) -> object:
         """GET /api/v1/gift-cards/store/admin/fx · operationId: giftCardStore_adminFxStatus · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/gift-cards/store/admin/fx")

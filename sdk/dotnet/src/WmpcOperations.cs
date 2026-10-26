@@ -4446,6 +4446,14 @@ public sealed class WmpcOperations
     public Task<object?> GiftCardStoreAdminRefreshDenominationLadders(object? body) =>
         _client.Request("POST", "/api/v1/gift-cards/store/admin/denominations/refresh", body: body);
 
+    /// <summary>GET /api/v1/gift-cards/store/admin/design · operationId: giftCardStore_adminGetDesign · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardStoreAdminGetDesign() =>
+        _client.Request("GET", "/api/v1/gift-cards/store/admin/design");
+
+    /// <summary>PUT /api/v1/gift-cards/store/admin/design · operationId: giftCardStore_adminUpdateDesign · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> GiftCardStoreAdminUpdateDesign(object? body) =>
+        _client.Request("PUT", "/api/v1/gift-cards/store/admin/design", body: body);
+
     /// <summary>GET /api/v1/gift-cards/store/admin/fx · operationId: giftCardStore_adminFxStatus · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> GiftCardStoreAdminFxStatus() =>
         _client.Request("GET", "/api/v1/gift-cards/store/admin/fx");

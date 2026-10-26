@@ -33,7 +33,7 @@ import {
   themeForTier,
 } from '../src/services/giftCardDesign.js';
 import { FX_PROVIDERS, resolveProviderAdapter } from '../src/services/fxRateSync.service.js';
-import { deviationBps, denominationsForCurrency } from '../src/services/giftCardCatalog.service.js';
+import { deviationBps, denominationsForCurrency, legacyLadderDecision } from '../src/services/giftCardCatalog.service.js';
 import { convertMinorUnits, fromMinorUnits, parseRate, toMinorUnits } from '../src/services/giftCardMoney.js';
 
 // ============================================================
@@ -379,6 +379,43 @@ describe('2 — rates come from a provider, with provenance and a freshness poli
       if (priorBase === undefined) delete process.env.OPEN_ER_API_BASE_URL;
       else process.env.OPEN_ER_API_BASE_URL = priorBase;
     }
+  });
+
+  it('takes a pre-provenance ladder off sale instead of selling a value no rate supports', () => {
+    // The reported defect lived in a migration-seeded ladder: ₦5,000 for a $5
+    // card, derived from a hardcoded ×1000 multiplier rather than a rate. With
+    // no audited rate to replace it, that ladder must stop being sold.
+    const legacy = [{ derivation: 'LEGACY_SEED' }, { derivation: 'LEGACY_SEED' }];
+    const retire = legacyLadderDecision({ currency: 'NGN', baseCurrency: 'USD', activeRows: legacy, storedRateAvailable: false });
+    expect(retire.retire).toBe(true);
+    expect(retire.reason).toBe('LEGACY_VALUE_WITHOUT_RATE');
+
+    // With a stored rate the read path never re-prices: the audited ladder
+    // refresh supersedes the legacy values instead.
+    expect(legacyLadderDecision({ currency: 'NGN', baseCurrency: 'USD', activeRows: legacy, storedRateAvailable: true }))
+      .toEqual({ retire: false, reason: 'REFRESH_WILL_SUPERSEDE' });
+
+    // A ladder that was already derived from a rate is never retired for want of
+    // a fresh one — a provider outage must not empty a correct catalogue.
+    expect(legacyLadderDecision({
+      currency: 'NGN', baseCurrency: 'USD',
+      activeRows: [{ derivation: 'FX_DERIVED' }, { derivation: 'FX_DERIVED' }],
+      storedRateAvailable: false,
+    })).toEqual({ retire: false, reason: 'ALREADY_DERIVED' });
+
+    // An admin-pinned ladder is untouchable, and a mixed ladder keeps selling.
+    expect(legacyLadderDecision({
+      currency: 'NGN', baseCurrency: 'USD',
+      activeRows: [{ derivation: 'LEGACY_SEED' }, { derivation: 'ADMIN_FIXED' }],
+      storedRateAvailable: false,
+    })).toEqual({ retire: false, reason: 'ALREADY_DERIVED' });
+
+    // The base currency's ladder IS the canonical ladder — never retired.
+    expect(legacyLadderDecision({ currency: 'USD', baseCurrency: 'USD', activeRows: legacy, storedRateAvailable: false }))
+      .toEqual({ retire: false, reason: 'BASE_CURRENCY' });
+    // Nothing on sale, nothing to retire.
+    expect(legacyLadderDecision({ currency: 'NGN', baseCurrency: 'USD', activeRows: [], storedRateAvailable: false }))
+      .toEqual({ retire: false, reason: 'NOTHING_ON_SALE' });
   });
 
 describe('3 — a converted amount carries its rate, source and timestamp', () => {

@@ -5542,6 +5542,16 @@ export class WmpcOperations {
     return this.client.request('/api/v1/gift-cards/store/admin/denominations/refresh', { method: 'POST', body });
   }
 
+  /** GET /api/v1/gift-cards/store/admin/design · operationId: giftCardStore_adminGetDesign · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardStore_adminGetDesign(): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/store/admin/design', { method: 'GET' });
+  }
+
+  /** PUT /api/v1/gift-cards/store/admin/design · operationId: giftCardStore_adminUpdateDesign · requires bearer JWT (tenant scoping server-side via RLS) */
+  async giftCardStore_adminUpdateDesign(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/gift-cards/store/admin/design', { method: 'PUT', body });
+  }
+
   /** GET /api/v1/gift-cards/store/admin/fx · operationId: giftCardStore_adminFxStatus · requires bearer JWT (tenant scoping server-side via RLS) */
   async giftCardStore_adminFxStatus(): Promise<unknown> {
     return this.client.request('/api/v1/gift-cards/store/admin/fx', { method: 'GET' });

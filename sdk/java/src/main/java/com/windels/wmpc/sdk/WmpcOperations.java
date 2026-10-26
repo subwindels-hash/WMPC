@@ -6656,6 +6656,18 @@ public final class WmpcOperations
         return client.request("POST", "/api/v1/gift-cards/store/admin/denominations/refresh", Map.of(), Map.of(), body);
     }
 
+    /** GET /api/v1/gift-cards/store/admin/design · operationId: giftCardStore_adminGetDesign · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object giftCardStore_adminGetDesign()
+    {
+        return client.request("GET", "/api/v1/gift-cards/store/admin/design", Map.of(), Map.of(), null);
+    }
+
+    /** PUT /api/v1/gift-cards/store/admin/design · operationId: giftCardStore_adminUpdateDesign · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object giftCardStore_adminUpdateDesign(String body)
+    {
+        return client.request("PUT", "/api/v1/gift-cards/store/admin/design", Map.of(), Map.of(), body);
+    }
+
     /** GET /api/v1/gift-cards/store/admin/fx · operationId: giftCardStore_adminFxStatus · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object giftCardStore_adminFxStatus()
     {
