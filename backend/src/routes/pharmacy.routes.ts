@@ -88,6 +88,22 @@ router.get('/medicines', c.listHealthcareMedicines);
 router.get('/medicines/:productId', c.getHealthcareMedicine);
 router.get('/services', c.listHealthcareServices);
 
+router.get('/education', c.listEducation);
+router.get('/education/:slug', c.getEducationArticle);
+router.get('/benefits', c.getBenefits);
+router.get('/wellness', c.listWellnessProgrammes);
+router.get('/assistant', c.healthAssistantCapabilities);
+const assistantLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: Number(process.env.HEALTHCARE_ASSISTANT_RATE_LIMIT_MAX) || 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, error: { code: 'ASSISTANT_RATE_LIMIT', message: 'Too many assistant messages, please try again later' } },
+  keyGenerator: (req) => (req.user?.userId ? `hai:${req.user.userId}` : `hai:${req.ip ?? 'unknown'}`),
+});
+router.post('/assistant', authenticate, vertical, assistantLimiter, c.askHealthAssistant);
+router.post('/benefits/check', authenticate, vertical, c.checkBenefits);
+
 // Public safety reporting (no account required — a counterfeit concern must
 // never be blocked by a login).
 router.post('/incidents', incidentLimiter, vertical, c.reportIncident);
