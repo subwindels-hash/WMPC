@@ -47,42 +47,31 @@ export default function MarketplaceHome() {
       {/* Food vendors sit above the product grid: quick food ordering is a
           top-of-page job on mobile, not a discovery section further down. */}
       {enabled('foodVendors') && <div style={{ order: order('foodVendors', 25) }}><FoodQuickOrder limit={4}/></div>}
-      {/* Commerce stack: Popular categories → Top selling products → mixed
-          media carousel → Discover your next best seller. The carousel and
-          discovery section share one order slot so the carousel stays directly
-          above discovery (top-selling placement remains a product requirement). */}
-      {enabled('popularCategories') && (
-        <div style={{ order: order('popularCategories', 30) }}>
-          <PopularCategories categories={data.categories} loading={loading}/>
-        </div>
-      )}
+      {/* Keep the mixed-media promotions rail directly below Popular
+          Categories. They share an order slot so homepage section ordering
+          cannot separate the two; product discovery follows afterward. */}
+      <div className="flex min-w-0 flex-col gap-3" style={{ order: order('popularCategories', 30) }}>
+        {enabled('popularCategories') && <PopularCategories categories={data.categories} loading={loading}/>}
+        {enabled('promoCarousel') && <PromotionalCarousel config={config.promotionalCarousel} loading={loading}/>}
+      </div>
       {enabled('topSellingProducts') && (
         <div className="min-w-0" style={{ order: order('topSellingProducts', 32) }}>
           <TopSellingProducts/>
         </div>
       )}
-      <div className="flex min-w-0 flex-col gap-3" style={{ order: order('discoverBestSellers', 35) }}>
-        {/* Web-only mixed-media rail is the very next section above Discover
-            your next best seller. Keeping both in one order slot prevents an
-            admin section order from separating them. */}
-        {enabled('promoCarousel') && <PromotionalCarousel config={config.promotionalCarousel} loading={loading}/>}
-        {enabled('discoverBestSellers') && <DiscoverBestSellers products={data.products} loading={loading}/>}
-      </div>
+      {enabled('discoverBestSellers') && (
+        <div className="min-w-0" style={{ order: order('discoverBestSellers', 35) }}>
+          <DiscoverBestSellers products={data.products} loading={loading}/>
+        </div>
+      )}
       {enabled('featuredProducts') && <div className="min-w-0" style={{ order: order('featuredProducts', 40) }}><FeaturedProducts products={data.products} loading={loading}/></div>}
       {enabled('productPickForYou') && <div style={{ order: order('productPickForYou', order('moreProducts', 45) - 1) }}><ProductPickForYou products={data.products} loading={loading}/></div>}
       {enabled('categoryShowcase') && <div style={{ order: order('categoryShowcase', order('productPickForYou', order('moreProducts', 45) - 1)) }}><ProductCategoriesShowcase categories={data.categories} products={data.products} config={config.categoryShowcase} loading={loading}/></div>}
-      <div style={{ order: order('moreProducts', 45) }}>
+      <div className="flex min-w-0 flex-col gap-3" style={{ order: order('moreProducts', 45) }}>
         {enabled('moreProducts') && <MoreProducts products={data.products} loading={loading}/>}
-        {/* Promotional shopping carousel sits IMMEDIATELY below More products to
-            explore, inside the same stack so no other section can drift between
-            them. Web only: this component is part of the marketplace homepage
-            bundle and is never imported by the native app.
-            It has its own `promoShoppingCarousel` section key: the mixed-media
-            `promoCarousel` rail above Discover best sellers is a separate
-            section, and one switch must not silently control both. */}
+        {/* Shopping promotions sit directly under More products to explore;
+            keep the independent carousel switch and links intact. */}
         {enabled('promoShoppingCarousel') && <PromoShoppingCarousel/>}
-        {/* Gift cards and browsing history keep their original relative order
-            immediately below More products to explore. */}
         {enabled('giftCards') && <GiftCardBrands/>}
         <BrowsingHistoryRecommendations/>
       </div>

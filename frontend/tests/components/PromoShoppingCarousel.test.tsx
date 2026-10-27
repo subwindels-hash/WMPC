@@ -106,6 +106,32 @@ describe('PromoShoppingCarousel — rendering', () => {
     expect(screen.getAllByRole('article')).toHaveLength(3);
   });
 
+  it('fills the image frame for portrait and landscape promotional artwork', () => {
+    render(<PromoShoppingCarousel cards={[
+      card({ id: 1, title: 'Wide campaign', imageAlt: 'Wide campaign', imageUrl: '/images/promo-wide-1600x600.jpg' }),
+      card({ id: 2, title: 'Portrait campaign', imageAlt: 'Portrait campaign', imageUrl: '/images/promo-portrait-600x900.jpg' }),
+    ]} />);
+
+    for (const alt of ['Wide campaign', 'Portrait campaign']) {
+      const image = screen.getByAltText(alt);
+      expect(image.className).toContain('object-cover');
+      expect(image.className).toContain('object-center');
+      expect(image.className).not.toContain('object-contain');
+      expect(image.style.objectPosition).toBe('center 82%');
+      expect(image.parentElement?.className).toContain('aspect-[4/3]');
+    }
+  });
+
+  it('fits three complete cards from tablet widths upward and keeps intentional peeks on smaller screens', () => {
+    render(<PromoShoppingCarousel cards={[card(), card({ id: 2 }), card({ id: 3 })]} />);
+    const rail = screen.getByRole('region', { name: 'Promotional campaigns' });
+    const firstCard = screen.getAllByRole('article')[0];
+    expect(firstCard.className).toContain('w-[calc((100%_-_3px)/1.25)]');
+    expect(firstCard.className).toContain('sm:w-[calc((100%_-_16.8px)/2.4)]');
+    expect(firstCard.className).toContain('md:w-[calc((100%_-_24px)/3)]');
+    expect(rail.className).toContain('overflow-x-auto');
+  });
+
   it('renders nothing when no promotion is published', () => {
     const { container } = render(<PromoShoppingCarousel cards={[]} />);
     expect(container.querySelector('section')).toBeNull();
@@ -177,20 +203,16 @@ describe('PromoShoppingCarousel — rendering', () => {
     expect(scrollBy).toHaveBeenNthCalledWith(2, expect.objectContaining({ left: -240 }));
   });
 
-  it('is placed immediately after "More products to explore" on the marketplace homepage', () => {
+  it('is placed immediately below More products to explore on the marketplace homepage', () => {
     const home = fs.readFileSync(path.resolve('src/components/marketplace-home/MarketplaceHome.tsx'), 'utf8');
     const moreIdx = home.indexOf('<MoreProducts');
-    const carouselIdx = home.indexOf('<PromoShoppingCarousel');
-    const giftIdx = home.indexOf('<GiftCardBrands');
+    const carouselIdx = home.indexOf('<PromoShoppingCarousel/>');
+    const giftIdx = home.indexOf('<GiftCardBrands/>');
     expect(moreIdx).toBeGreaterThan(-1);
-    // Directly after More products — and before the blocks that already sat
-    // under it, so no other section can drift between the two.
+    // The adjacent sections share an ordered stack so other homepage sections
+    // cannot drift between More products and the promo rail.
     expect(carouselIdx).toBeGreaterThan(moreIdx);
     expect(giftIdx).toBeGreaterThan(carouselIdx);
-    // The shopping rail has its own section key: the mixed-media `promoCarousel`
-    // rail above Discover best sellers is a separate, independently togglable
-    // section (merged from the other implementation), so one switch cannot
-    // silently control two different carousels.
     expect(home).toContain("enabled('promoShoppingCarousel')");
   });
 

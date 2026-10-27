@@ -47,12 +47,13 @@ function prefersReducedMotion(): boolean {
  * Widths are expressed against the rail, so the card count per view is a
  * layout decision rather than a magic pixel size:
  *   1.25 cards on narrow web widths (the next card peeks to signal scrolling)
- *   2.4  on small tablets, 2.6 on tablets, 3.4 on small laptops,
- *   5.4  on wide desktops — five full cards plus a partial sixth.
- * The 12px gap is `gap-3` on the rail, which matches each calc().
+ *   2.4 on small tablets (a peek remains to signal scrolling)
+ *   3 full cards from tablet/desktop widths upward, so no desktop card is
+ *   clipped at the rail edge. The 12px gap is `gap-3` and each calc() reserves
+ *   the exact gap space for its visible-card count.
  */
 const CARD_WIDTH =
-  'w-[calc((100%_-_3px)/1.25)] sm:w-[calc((100%_-_16.8px)/2.4)] md:w-[calc((100%_-_19.2px)/2.6)] lg:w-[calc((100%_-_28.8px)/3.4)] xl:w-[calc((100%_-_52.8px)/5.4)]';
+  'w-[calc((100%_-_3px)/1.25)] sm:w-[calc((100%_-_16.8px)/2.4)] md:w-[calc((100%_-_24px)/3)]';
 
 export function PromoCardTile({
   card,
@@ -75,7 +76,7 @@ export function PromoCardTile({
 
   return (
     <article
-      className={`group relative h-[250px] shrink-0 snap-start overflow-hidden rounded-2xl shadow-sm ring-1 ring-black/5 transition duration-200 hover:shadow-md motion-reduce:transition-none ${widthClassName} ${className}`}
+      className={`group relative flex shrink-0 snap-start flex-col overflow-hidden rounded-2xl shadow-sm ring-1 ring-black/5 transition duration-200 hover:shadow-md motion-reduce:transition-none ${widthClassName} ${className}`}
       style={{ backgroundColor: background }}
     >
       <Link
@@ -83,7 +84,23 @@ export function PromoCardTile({
         className="flex h-full flex-col rounded-2xl outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-primary-600"
         aria-label={`${card.title}${card.offer ? ` — ${card.offer}` : ''}`}
       >
-        <div className="relative z-10 p-4">
+        {/* These source images are portrait product/lifestyle photos with most
+            of their pixels reserved for empty backdrop. A broad 4:3 crop fills
+            the card image panel and focuses on the products instead of shrinking
+            the whole portrait into a narrow strip. */}
+        <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden" style={{ backgroundColor: background }}>
+          <Image
+            src={card.imageUrl}
+            alt={alt}
+            fill
+            sizes="(max-width: 640px) 80vw, (max-width: 768px) 42vw, 33vw"
+            loading={eager ? 'eager' : 'lazy'}
+            className="object-cover object-center"
+            style={{ objectPosition: 'center 82%' }}
+          />
+        </div>
+
+        <div className="flex min-h-0 flex-1 flex-col p-3 sm:p-4">
           {card.eyebrow && (
             <p className={`text-[9px] font-black uppercase tracking-[0.18em] ${tone.eyebrow}`}>{card.eyebrow}</p>
           )}
@@ -94,25 +111,10 @@ export function PromoCardTile({
             <p className={`mt-1 line-clamp-2 text-[10px] leading-4 ${tone.body}`}>{card.body}</p>
           )}
           {card.offer && (
-            <span className={`mt-2 inline-flex rounded-full px-2 py-0.5 text-[9px] font-black shadow-sm ${tone.offer}`}>
+            <span className={`mt-2 inline-flex self-start rounded-full px-2 py-0.5 text-[9px] font-black shadow-sm ${tone.offer}`}>
               {card.offer}
             </span>
           )}
-        </div>
-
-        {/* The artwork fills the rest of the card and is clipped by the card's
-            own rounded overflow, so the image itself needs no radius. `fill`
-            inside a flex-1 box reserves the space before the image loads —
-            that is what keeps the card from shifting. */}
-        <div className="relative mt-auto min-h-0 flex-1 overflow-hidden">
-          <Image
-            src={card.imageUrl}
-            alt={alt}
-            fill
-            sizes="(max-width: 640px) 80vw, (max-width: 768px) 42vw, (max-width: 1024px) 34vw, (max-width: 1280px) 29vw, 260px"
-            loading={eager ? 'eager' : 'lazy'}
-            className="object-cover object-center transition duration-300 group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
-          />
         </div>
       </Link>
     </article>
@@ -212,7 +214,7 @@ export default function PromoShoppingCarousel({
       aria-labelledby="promo-carousel-heading"
       className={`min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4 ${className}`}
     >
-      <div className="mb-3 flex items-end justify-between gap-3">
+      <div className="mb-3 flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
         <div className="min-w-0">
           <h2 id="promo-carousel-heading" className="text-sm font-extrabold text-slate-900">{title}</h2>
           <p className="mt-0.5 text-[10px] text-slate-500">{subtitle}</p>

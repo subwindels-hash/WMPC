@@ -119,18 +119,16 @@ describe('PromotionalCarousel — layout and coexistence', () => {
     expect(scrollByMock).toHaveBeenCalled();
   });
 
-  it('is placed directly above Discover your next best seller and is not imported into the native app', () => {
+  it('is placed directly below Popular Categories and remains web-only', () => {
     const home = fs.readFileSync(path.resolve('src/components/marketplace-home/MarketplaceHome.tsx'), 'utf8');
+    const popular = home.indexOf('<PopularCategories');
     const carousel = home.indexOf('<PromotionalCarousel');
+    const topSelling = home.indexOf('<TopSellingProducts');
     const discover = home.indexOf('<DiscoverBestSellers');
-    const more = home.indexOf('<MoreProducts');
-    const gift = home.indexOf('<GiftCardBrands');
-    const history = home.indexOf('<BrowsingHistoryRecommendations');
-    expect(carousel).toBeGreaterThan(-1);
-    expect(discover).toBeGreaterThan(carousel);
-    expect(more).toBeGreaterThan(discover);
-    expect(gift).toBeGreaterThan(more);
-    expect(history).toBeGreaterThan(gift);
+    expect(popular).toBeGreaterThan(-1);
+    expect(carousel).toBeGreaterThan(popular);
+    expect(topSelling).toBeGreaterThan(carousel);
+    expect(discover).toBeGreaterThan(topSelling);
 
     const mobileHome = fs.readFileSync(path.resolve('../mobile/src/screens/home/HomeScreen.tsx'), 'utf8');
     expect(mobileHome).not.toContain('PromotionalCarousel');

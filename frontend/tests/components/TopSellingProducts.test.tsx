@@ -155,17 +155,18 @@ describe('TopSellingProducts — homepage rail', () => {
 describe('TopSellingProducts — homepage placement', () => {
   const read = (file: string) => fs.readFileSync(path.resolve(file), 'utf8');
 
-  it('sits below Popular categories and above the promotional carousel and Discover best sellers', () => {
+  it('keeps promotions directly below Popular categories, followed by top selling and Discover best sellers', () => {
     const home = read('src/components/marketplace-home/MarketplaceHome.tsx');
     const popularIdx = home.indexOf('<PopularCategories');
-    const topSellingIdx = home.indexOf('<TopSellingProducts');
     const promoIdx = home.indexOf('<PromotionalCarousel');
+    const topSellingIdx = home.indexOf('<TopSellingProducts');
     const discoverIdx = home.indexOf('<DiscoverBestSellers');
     expect(popularIdx).toBeGreaterThan(-1);
-    expect(topSellingIdx).toBeGreaterThan(popularIdx);
-    expect(promoIdx).toBeGreaterThan(topSellingIdx);
-    expect(discoverIdx).toBeGreaterThan(promoIdx);
-    // Default order: popular 30 → top selling 32 → carousel/discover 35.
+    expect(promoIdx).toBeGreaterThan(popularIdx);
+    expect(topSellingIdx).toBeGreaterThan(promoIdx);
+    expect(discoverIdx).toBeGreaterThan(topSellingIdx);
+    // Default order: popular + promo 30 → top selling 32 → discovery 35.
+    expect(home).toContain("order('popularCategories', 30)");
     expect(home).toContain("order('topSellingProducts', 32)");
   });
 
