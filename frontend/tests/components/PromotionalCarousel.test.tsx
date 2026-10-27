@@ -97,7 +97,7 @@ afterEach(() => {
 });
 
 function config(cards: PromotionalCard[], title = 'Promotions in motion') {
-  return { sectionTitle: title, sectionSubtitle: 'Image offers, live stories and silent video previews.', cards };
+  return { sectionTitle: title, sectionSubtitle: 'Fresh finds, live moments, and quick video previews to inspire your next buy.', cards };
 }
 
 describe('PromotionalCarousel — layout and coexistence', () => {

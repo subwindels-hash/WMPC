@@ -82,7 +82,7 @@ const rawCardSchema = z.object({
 
 const rawCarouselSchema = z.object({
   sectionTitle: z.string().trim().max(80).optional().default('Promotions in motion'),
-  sectionSubtitle: z.string().trim().max(160).optional().default('Image offers, live stories and silent video previews.'),
+  sectionSubtitle: z.string().trim().max(160).optional().default('Fresh finds, live moments, and quick video previews to inspire your next buy.'),
   cards: z.array(rawCardSchema).min(0).max(MAX_CARDS).default([]),
   updatedAt: z.string().trim().max(40).nullable().optional(),
   updatedBy: z.number().int().positive().nullable().optional(),
@@ -156,7 +156,7 @@ export interface PublicPromotionalCarouselConfig {
  */
 export const DEFAULT_PROMOTIONAL_CAROUSEL: PromotionalCarouselConfig = {
   sectionTitle: 'Promotions in motion',
-  sectionSubtitle: 'Image offers, live stories and silent video previews.',
+  sectionSubtitle: 'Fresh finds, live moments, and quick video previews to inspire your next buy.',
   cards: [
     {
       id: 'fresh-finds', type: 'image', intro: 'NEW SEASON PICKS', headline: 'Fresh finds for every day', offer: 'From ₦3,500', ctaLabel: 'Shop new arrivals', destination: '/products?sort=newest', backgroundColor: '#f8e8c8', imageUrl: '/images/marketplace-hero-purple.jpg', posterUrl: '', imageAlt: 'A curated collection of marketplace products', videoUrl: '', captionsUrl: '', captionsLabel: '', autoplay: false, loop: false, muted: false, showControls: false, isActive: true, startAt: null, endAt: null, sortOrder: 0,

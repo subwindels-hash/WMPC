@@ -39,7 +39,7 @@ export const PROMO_CAROUSEL_LIMIT = 12;
 export const PROMO_CAROUSEL_DEFAULT_BACKGROUND = '#fff4e5';
 export const PROMO_SHOPPING_DEFAULT_COPY = {
   title: "Today's promotions",
-  subtitle: 'Seasonal offers, featured deals and new arrivals from WMPC vendors.',
+  subtitle: 'Discover seasonal favourites, standout deals, and fresh finds from trusted WMPC sellers.',
 } as const;
 
 export type PromoImageFit = 'cover' | 'contain';

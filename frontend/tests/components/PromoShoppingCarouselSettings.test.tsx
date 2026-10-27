@@ -54,7 +54,7 @@ describe('PromoShoppingCarouselSettings — admin controls', () => {
   it('uses the defaults when no section copy has been saved yet', () => {
     render(<PromoShoppingCarouselSettings homepage={homepage} onSave={vi.fn()} />);
     expect(screen.getByLabelText('Section heading')).toHaveValue("Today's promotions");
-    expect(screen.getByLabelText('Section description')).toHaveValue('Seasonal offers, featured deals and new arrivals from WMPC vendors.');
+    expect(screen.getByLabelText('Section description')).toHaveValue('Discover seasonal favourites, standout deals, and fresh finds from trusted WMPC sellers.');
     expect(screen.getByLabelText('Promotional image fit')).toHaveValue('cover');
   });
 
