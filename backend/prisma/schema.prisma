@@ -351,6 +351,10 @@ model User {
   customer_bank_accounts      CustomerBankAccount[]
   wallet_withdrawals          WalletWithdrawal[]
 
+  // Vendor Invoicing — back-relations (Invoice.vendor / Invoice.customer)
+  vendor_invoices     Invoice[] @relation("InvoiceVendor")
+  customer_invoices   Invoice[] @relation("InvoiceCustomer")
+
   @@index([email])
   @@index([role_id])
   @@index([account_status])
@@ -1728,6 +1732,7 @@ model PaymentTransaction {
   id                Int                      @id @default(autoincrement())
   user_id           Int                      @map("user_id")
   order_id          Int?                     @map("order_id")
+  invoice_id        Int?                     @map("invoice_id")
   gateway           GatewayName
   gateway_reference String                   @map("gateway_reference")
   amount            Decimal                  @db.Decimal(12, 2)
@@ -1738,12 +1743,14 @@ model PaymentTransaction {
   updated_at        DateTime                 @updatedAt @map("updated_at")
 
   user              User                     @relation(fields: [user_id], references: [id])
+  invoice           Invoice?                 @relation("InvoicePayments", fields: [invoice_id], references: [id])
 
 
   tenant_id    Int?     @map("tenant_id")
   @@index([tenant_id])
   @@index([user_id])
   @@index([order_id])
+  @@index([invoice_id])
   @@index([gateway])
   @@index([status])
   @@unique([gateway, gateway_reference])
@@ -18207,4 +18214,95 @@ model HealthcareIncident {
   @@index([provider_id, created_at])
   @@index([tenant_id, status])
   @@map("healthcare_incidents")
+}
+
+// ============================================================
+// Vendor Invoicing (all approved vendors)
+//
+// A vendor-issued invoice is a receivable: the vendor creates it, sends it to
+// a customer (by email or a secure link), and the customer pays it through the
+// SAME payment gateways/PaymentTransaction rail used by orders. Payments are
+// verified by the shared payment verifier before the invoice balance/status is
+// updated. Paying an invoice credits the vendor's receivable/ledger but NEVER
+// auto-releases vendor funds — payouts follow the existing settlement rules.
+// ============================================================
+
+enum InvoiceLifecycleStatus {
+  DRAFT
+  SENT
+  VIEWED
+  PARTIALLY_PAID
+  PAID
+  OVERDUE
+  CANCELLED
+  REFUNDED
+}
+
+model Invoice {
+  id                   Int                     @id @default(autoincrement())
+  tenant_id            Int?                    @map("tenant_id")
+  vendor_id            Int                     @map("vendor_id") // vendor profile user_id
+  customer_id          Int?                    @map("customer_id") // customer user_id (null for secure-link guests)
+  customer_name        String                  @map("customer_name")
+  customer_email       String                  @map("customer_email")
+  customer_phone       String?                 @map("customer_phone")
+  customer_address     String?                 @map("customer_address")
+  invoice_number       String                  @map("invoice_number")
+  issue_date           DateTime                @map("issue_date")
+  due_date             DateTime?               @map("due_date")
+  currency             String                  @default("NGN") @db.Char(3)
+  subtotal             Decimal                 @db.Decimal(12,2)
+  discount_amount      Decimal                 @db.Decimal(12,2) @default(0) @map("discount_amount")
+  tax_amount           Decimal                 @db.Decimal(12,2) @default(0) @map("tax_amount")
+  fee_amount           Decimal                 @db.Decimal(12,2) @default(0) @map("fee_amount")
+  total_amount         Decimal                 @db.Decimal(12,2) @map("total_amount")
+  amount_paid          Decimal                 @db.Decimal(12,2) @default(0) @map("amount_paid")
+  balance_amount       Decimal                 @db.Decimal(12,2) @map("balance_amount")
+  status               InvoiceLifecycleStatus @default(DRAFT)
+  payment_terms        String?                 @map("payment_terms")
+  notes                String?
+  vendor_business_name String                  @map("vendor_business_name")
+  vendor_contact       String?                 @map("vendor_contact")
+  vendor_address       String?                 @map("vendor_address")
+  access_token         String?                 @unique @map("access_token") // secure link token (hashed at rest)
+  sent_at              DateTime?               @map("sent_at")
+  viewed_at            DateTime?               @map("viewed_at")
+  paid_at              DateTime?               @map("paid_at")
+  overdue_notified_at  DateTime?               @map("overdue_notified_at")
+  pdf_generated_at     DateTime?               @map("pdf_generated_at")
+  metadata             Json?
+  created_at           DateTime                @default(now()) @map("created_at")
+  updated_at           DateTime                @updatedAt @map("updated_at")
+
+  vendor   User              @relation("InvoiceVendor", fields: [vendor_id], references: [id])
+  customer User?              @relation("InvoiceCustomer", fields: [customer_id], references: [id])
+  items    InvoiceItem[]
+  payments PaymentTransaction[] @relation("InvoicePayments")
+
+  @@unique([vendor_id, invoice_number])
+  @@index([tenant_id])
+  @@index([vendor_id, status])
+  @@index([customer_id, status])
+  @@index([status])
+  @@map("invoices")
+}
+
+model InvoiceItem {
+  id             Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  invoice_id     Int      @map("invoice_id")
+  description    String   @map("description")
+  quantity       Decimal  @db.Decimal(12,2)
+  unit_price     Decimal  @db.Decimal(12,2)
+  discount_amount Decimal @db.Decimal(12,2) @default(0) @map("discount_amount")
+  tax_rate       Decimal  @db.Decimal(5,2) @default(0) @map("tax_rate")
+  amount         Decimal  @db.Decimal(12,2)
+  sort_order     Int      @default(0) @map("sort_order")
+  created_at     DateTime @default(now()) @map("created_at")
+
+  invoice Invoice @relation(fields: [invoice_id], references: [id], onDelete: Cascade)
+
+  @@index([invoice_id])
+  @@index([tenant_id])
+  @@map("invoice_items")
 }

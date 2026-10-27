@@ -1,4 +1,4 @@
-import { PrismaClient, GatewayName } from '@prisma/client';
+import { PrismaClient, Prisma, GatewayName } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import crypto from 'crypto';
 import { withTenantId, withTenantContext, withFreshTenantContext, getServiceContext, onPostCommit } from '../config/database.js';
@@ -15,6 +15,13 @@ import { notify } from './notification.service.js';
 import { holdInEscrow } from './escrow.service.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 import { recordAdminAudit } from './adminAudit.service.js';
+import { emitFinancialEvent } from './financialEvents.service.js';
+import {
+  verifyProviderResult,
+  resolveExpectedPayment,
+  overpaymentPolicyFromEnv,
+  type VerificationOutcome,
+} from './payments/paymentVerification.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -84,6 +91,111 @@ export function gatewayServiceOrderId(metadata: unknown): number | null {
   return value.purpose === 'NIGERIAN_SERVICE' && Number.isInteger(id) && id > 0 ? id : null;
 }
 
+// ------------------------------------------------------------------
+// Payment verification hardening — mismatch recording.
+//
+// When a provider-reported result does not match the persisted invoice
+// (identity / amount / currency / final state), settlement is refused and
+// the discrepancy is recorded durably so finance/ops can reconcile. It is
+// NEVER a silent no-op: a reconciliation_record, an audit_logs entry and a
+// financial event are all written.
+// ------------------------------------------------------------------
+
+export interface DiscrepancyTransaction {
+  id: number;
+  tenant_id: number | null;
+  user_id: number;
+  gateway_reference: string;
+  amount: number | { toString(): string };
+  currency: string;
+}
+
+async function recordVerificationDiscrepancy(
+  prisma: Prisma.TransactionClient,
+  input: {
+    gateway: GatewayName;
+    tx: DiscrepancyTransaction;
+    provider: VerifyResult;
+    outcome: VerificationOutcome;
+  },
+): Promise<void> {
+  const expectedAmount = Number(input.tx.amount);
+  const providerAmount = input.provider.amount != null ? Number(input.provider.amount) : expectedAmount;
+  const discrepancy = providerAmount - expectedAmount;
+  const notes = `${input.outcome.code ?? 'UNKNOWN'}: ${input.outcome.reason ?? ''}`.slice(0, 500);
+
+  try {
+    await prisma.reconciliationRecord.create({
+      data: withTenantId({
+        tenant_id: input.tx.tenant_id ?? null,
+        provider_transaction_id: input.provider.providerTransactionId ?? input.tx.gateway_reference,
+        wmpc_amount: expectedAmount,
+        provider_amount: providerAmount,
+        match: false,
+        discrepancy,
+        status: 'MISMATCHED',
+        notes,
+      }),
+    });
+  } catch (err) {
+    console.error('[payment-gateway] failed to persist reconciliation record', (err as Error).message);
+  }
+
+  await recordAdminAudit(input.tx.user_id, 'payment_verification_discrepancy', 'payment_transaction', input.tx.id, {
+    gateway: input.gateway,
+    reference: input.tx.gateway_reference,
+    code: input.outcome.code,
+    reason: input.outcome.reason,
+    expected_amount: expectedAmount,
+    provider_amount: providerAmount,
+    currency: input.tx.currency,
+  }).catch(() => undefined);
+
+  await emitFinancialEvent({
+    eventKey: `verify:${input.gateway}:${input.tx.gateway_reference}:${input.outcome.code ?? 'mismatch'}`,
+    eventType: 'payment.reconciliation_mismatch',
+    aggregateType: 'payment_transaction',
+    aggregateId: input.tx.id,
+    tenantId: input.tx.tenant_id ?? undefined,
+    payload: {
+      reference: input.tx.gateway_reference,
+      gateway: input.gateway,
+      code: input.outcome.code,
+      reason: input.outcome.reason,
+      expected_amount: expectedAmount,
+      provider_amount: providerAmount,
+      currency: input.tx.currency,
+      discrepancy,
+    },
+    emittedBy: 'WEBHOOK_GATEWAY',
+  }).catch(() => undefined);
+}
+
+/**
+ * Read a previously-persisted provider verification from transaction metadata.
+ * The webhook handler stores the signed provider result before settlement so
+ * the canonical settle chain can verify it against the invoice even though it
+ * runs in a fresh tenant-scoped transaction.
+ */
+function readProviderVerification(metadata: unknown): VerifyResult | undefined {
+  if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) return undefined;
+  const stored = (metadata as Record<string, unknown>).provider_verify;
+  if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return undefined;
+  const v = stored as Record<string, unknown>;
+  if (typeof v.status !== 'string') return undefined;
+  return {
+    status: v.status as VerifyResult['status'],
+    reference: v.reference != null ? String(v.reference) : undefined,
+    providerTransactionId: v.providerTransactionId != null ? String(v.providerTransactionId) : undefined,
+    amount: v.amount != null ? Number(v.amount) : undefined,
+    currency: v.currency != null ? String(v.currency) : undefined,
+    paidAt: v.paidAt != null ? String(v.paidAt) : undefined,
+    paidAtSource: v.paidAtSource as VerifyResult['paidAtSource'] | undefined,
+    confirmations: v.confirmations != null ? Number(v.confirmations) : undefined,
+    raw: v.raw as Record<string, unknown> | undefined,
+  };
+}
+
 // ---- Initialize ----
 
 export async function initializePayment(input: {
@@ -93,6 +205,7 @@ export async function initializePayment(input: {
   currency?: string;
   email: string;
   orderId?: number;
+  invoiceId?: number;
   reference?: string;
   metadata?: Record<string, unknown>;
 }) {
@@ -120,6 +233,7 @@ export async function initializePayment(input: {
       data: withTenantId({
         user_id: input.userId,
         order_id: input.orderId,
+        invoice_id: input.invoiceId,
         gateway: input.gateway,
         gateway_reference: reference,
         amount: input.amount,
@@ -145,31 +259,54 @@ export async function verifyPayment(userId: number, gateway: GatewayName, refere
   // Module 8: network verify hoisted outside the tenant-scoped transaction.
   const result = await adapter.verify(reference);
 
-  const status = result.status === 'SUCCESS' ? 'SUCCESS' : result.status === 'PENDING' ? 'PENDING' : 'FAILED';
   return withTenantContext(getServiceContext('paymentGateway.service'), async (dbtx) => {
     const prisma = dbtx;
     const existingTransaction = await prisma.paymentTransaction.findUnique({
       where: { gateway_gateway_reference: { gateway, gateway_reference: reference } },
     });
+    if (!existingTransaction) {
+      throw createError(404, 'PAYMENT_TRANSACTION_NOT_FOUND', 'No payment transaction matches this reference');
+    }
+    if (existingTransaction.user_id !== userId) {
+      throw createError(403, 'FORBIDDEN', 'Payment transaction belongs to another user');
+    }
     const existingMetadata = existingTransaction?.metadata && typeof existingTransaction.metadata === 'object' && !Array.isArray(existingTransaction.metadata)
       ? existingTransaction.metadata as Record<string, unknown>
       : {};
-    await prisma.paymentTransaction.updateMany({
-      where: { gateway, gateway_reference: reference, user_id: userId },
-      data: {
-        status,
-        metadata: {
-          ...existingMetadata,
-          ...(result.raw ? { provider_verify: JSON.parse(JSON.stringify(result.raw)) } : {}),
-        } as never,
-      },
-    });
 
-    if (result.status === 'SUCCESS') {
-      await settleSuccessfulPayment(userId, gateway, reference);
+    // ---- Trusted-invoice verification: the provider result must match THIS
+    // transaction's reference, amount and currency before any paid status. ----
+    const expected = resolveExpectedPayment({
+      gateway,
+      gateway_reference: existingTransaction.gateway_reference,
+      amount: Number(existingTransaction.amount),
+      currency: existingTransaction.currency,
+      metadata: existingTransaction.metadata,
+    });
+    const outcome = verifyProviderResult({ expected, provider: result, overpaymentPolicy: overpaymentPolicyFromEnv() });
+
+    if (!outcome.settled) {
+      if (existingTransaction.status !== 'SUCCESS') {
+        await prisma.paymentTransaction.updateMany({
+          where: { gateway, gateway_reference: reference, user_id: userId },
+          data: {
+            status: outcome.status === 'FAILED' ? 'FAILED' : 'PENDING',
+            metadata: {
+              ...existingMetadata,
+              ...(result.raw ? { provider_verify: JSON.parse(JSON.stringify(result.raw)) } : {}),
+            } as never,
+          },
+        });
+      }
+      if (!outcome.ok) {
+        await recordVerificationDiscrepancy(prisma, { gateway, tx: existingTransaction, provider: result, outcome });
+      }
+      return { ...result, verified: outcome.ok, settled: false };
     }
 
-    return result;
+    // Verified SUCCESS → canonical settlement chain (order/wallet/escrow/vendor).
+    await settleSuccessfulPayment(userId, gateway, reference, result);
+    return { ...result, verified: true, settled: true };
   });
 }
 
@@ -206,6 +343,36 @@ export async function handleWebhook(gateway: GatewayName, headers: Record<string
         select: { tenant_id: true },
       }),
     );
+    // Persist the signed provider result so the settlement chain (which runs in
+    // a fresh tenant-scoped transaction) can verify it against the invoice.
+    await withFreshTenantContext(paymentGatewayWebhookContext(matchedTransaction?.tenant_id ?? null), async (dbtx) => {
+      const existing = await dbtx.paymentTransaction.findUnique({
+        where: { gateway_gateway_reference: { gateway, gateway_reference: result.reference! } },
+        select: { metadata: true },
+      });
+      const metadata = existing?.metadata && typeof existing.metadata === 'object' && !Array.isArray(existing.metadata)
+        ? existing.metadata as Record<string, unknown>
+        : {};
+      await dbtx.paymentTransaction.update({
+        where: { gateway_gateway_reference: { gateway, gateway_reference: result.reference! } },
+        data: {
+          metadata: {
+            ...metadata,
+            provider_verify: {
+              status: result.status,
+              reference: result.reference,
+              providerTransactionId: result.providerTransactionId,
+              amount: result.amount,
+              currency: result.currency,
+              paidAt: result.paidAt,
+              paidAtSource: result.paidAtSource,
+              confirmations: result.confirmations,
+              raw: result.raw,
+            } as unknown as Record<string, unknown>,
+          } as never,
+        },
+      });
+    });
     await withFreshTenantContext(
       paymentGatewayWebhookContext(matchedTransaction?.tenant_id ?? null),
       () => settleSuccessfulPayment(0, gateway, result.reference!),
@@ -222,7 +389,7 @@ export async function handleWebhook(gateway: GatewayName, headers: Record<string
  * escrow hold → stock/digital/loyalty hooks → wallet top-up). One settle chain
  * for every payment rail — the intent engine never re-implements it.
  */
-export async function settleGatewayPaymentSuccess(userId: number, gateway: GatewayName, reference: string) {
+export async function settleGatewayPaymentSuccess(userId: number, gateway: GatewayName, reference: string, providerVerification?: VerifyResult) {
   // Module 8 (FORCE-RLS adoption): run inside a GUC-scoped tenant
   // transaction. `prisma` below is shadowed onto the tenant-scoped tx,
   // so every read/write in this function flows through withTenantContext.
@@ -231,7 +398,7 @@ export async function settleGatewayPaymentSuccess(userId: number, gateway: Gatew
   return withTenantContext(getServiceContext('paymentGateway.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return settleSuccessfulPayment(userId, gateway, reference);
+  return settleSuccessfulPayment(userId, gateway, reference, providerVerification);
   });}
 
 // ---- Settlement (Deep Batch 2 hardened) ----
@@ -244,7 +411,7 @@ export async function settleGatewayPaymentSuccess(userId: number, gateway: Gatew
 //  • order-less transactions are wallet top-ups: the wallet is credited via
 //    fundWallet with the gateway reference (idempotent replay-proof).
 
-async function settleSuccessfulPayment(userId: number, gateway: GatewayName, reference: string) {
+async function settleSuccessfulPayment(userId: number, gateway: GatewayName, reference: string, providerVerification?: VerifyResult) {
   // Module 8 (FORCE-RLS adoption): run inside a GUC-scoped tenant
   // transaction. `prisma` below is shadowed onto the tenant-scoped tx,
   // so every read/write in this function flows through withTenantContext.
@@ -257,15 +424,59 @@ async function settleSuccessfulPayment(userId: number, gateway: GatewayName, ref
     where: { gateway_gateway_reference: { gateway, gateway_reference: reference } },
   });
 
-  if (tx && tx.status !== 'SUCCESS') {
-    await prisma.paymentTransaction.update({
-      where: { id: tx.id },
-      data: { status: 'SUCCESS' },
-    });
-  } else if (!tx) {
+  if (!tx) {
     // Webhook for a payment we never initialized (e.g. race) — log for audit
     await recordAdminAudit(userId || null, 'payment_webhook_unknown', 'payment_transaction', undefined, { gateway});
     return;
+  }
+
+  // The provider result may be supplied directly (verify/confirm paths) or
+  // read from the metadata persisted by the webhook handler.
+  const verification = providerVerification ?? readProviderVerification(tx.metadata);
+
+  // ---- Trusted-invoice verification (payment verification hardening). ----
+  // A provider-reported SUCCESS alone authorises NOTHING. The provider result
+  // must match THIS PaymentTransaction's reference, amount and currency, and
+  // report a final captured state, before paid status / order transition /
+  // wallet credit / escrow / vendor payout. On mismatch: no settlement, record
+  // the discrepancy (reconciliation_record + audit_logs + financial event).
+  if (verification) {
+    const expected = resolveExpectedPayment({
+      gateway,
+      gateway_reference: tx.gateway_reference,
+      amount: Number(tx.amount),
+      currency: tx.currency,
+      metadata: tx.metadata,
+    });
+    const outcome = verifyProviderResult({ expected, provider: verification, overpaymentPolicy: overpaymentPolicyFromEnv() });
+    if (!outcome.settled) {
+      if (!outcome.ok) {
+        await recordVerificationDiscrepancy(prisma, { gateway, tx, provider: verification, outcome });
+      }
+      // Never mark paid / fulfil / credit / release on a mismatch.
+      if (outcome.status === 'FAILED' && tx.status !== 'SUCCESS') {
+        await prisma.paymentTransaction.update({ where: { id: tx.id }, data: { status: 'FAILED' } });
+      }
+      return { verified: false, settled: false, outcome };
+    }
+    // Persist the verified amount/currency/timestamp provenance on the transaction.
+    await prisma.paymentTransaction.update({
+      where: { id: tx.id },
+      data: {
+        status: 'SUCCESS',
+        metadata: {
+          ...((tx.metadata as Record<string, unknown>) ?? {}),
+          provider_verify: JSON.parse(JSON.stringify(verification)),
+          verified_amount: outcome.amount,
+          verified_currency: outcome.currency,
+          verified_paid_at: outcome.paidAt,
+          verified_at: new Date().toISOString(),
+        } as never,
+      },
+    });
+  } else {
+    // No provider verification available → fail closed: never grant paid status.
+    return { verified: false, settled: false, reason: 'provider verification unavailable' };
   }
 
   // Order-bound transactions settle order-side; order-less transactions are
@@ -392,6 +603,25 @@ async function settleSuccessfulPayment(userId: number, gateway: GatewayName, ref
           console.error('[entitlements] dispatch failed for order', order.id, (e as Error).message);
         }
       });
+    } else if (tx.invoice_id) {
+      // Verified invoice payment settlement. Records the vendor receivable in
+      // the existing settlement ledger and updates the invoice balance/status.
+      // Does NOT credit the customer wallet (they are the payer) and does NOT
+      // auto-release vendor funds — the receivable enters the normal payout flow.
+      try {
+        const { applyInvoicePayment } = await import('./invoices/invoice.service.js');
+        await applyInvoicePayment({
+          invoiceId: tx.invoice_id,
+          paymentTransactionId: tx.id,
+          amount: Number(tx.amount),
+          currency: tx.currency,
+          gateway,
+          reference,
+          paidAt: new Date(),
+        });
+      } catch (err) {
+        console.error(`[payment] invoice settlement failed for ${reference}:`, (err as Error).message);
+      }
     } else if (tx?.user_id) {
     // Wallet top-up completion (Step 17 × Steps 8–9): credit the wallet once;
     // verify+webhook races replay idempotently on the gateway reference.

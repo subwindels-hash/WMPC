@@ -12,6 +12,7 @@ import {
 import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { gateways, settleGatewayPaymentSuccess } from './paymentGateway.service.js';
+import type { VerifyResult } from './gateways/types.js';
 import {
   smartProviderScore,
   geoBillingDecide,
@@ -264,7 +265,7 @@ export async function settleIntentMoney(intent: {
   currency: string | null;
   tenant_id: number | null;
   metadata?: unknown;
-}, provider: string): Promise<{ settled: boolean; reason: string }> {
+}, provider: string, providerVerification?: VerifyResult): Promise<{ settled: boolean; reason: string }> {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
   return withTenantContext(getServiceContext('paymentExecution.service'), async (dbtx) => {
@@ -309,7 +310,7 @@ export async function settleIntentMoney(intent: {
     }
   }
   try {
-    await settleGatewayPaymentSuccess(userId, provider as GatewayName, intent.intent_key);
+    await settleGatewayPaymentSuccess(userId, provider as GatewayName, intent.intent_key, providerVerification);
     return { settled: true, reason: 'funds landed via canonical settle chain' };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
@@ -508,12 +509,14 @@ export async function confirmPaymentIntent(intentId: number, opts: { sandboxForc
   let succeeded: boolean;
   let note: string;
   let providerTx: string | undefined;
+  let providerVerification: VerifyResult | undefined;
   if (mode.mode === 'LIVE') {
     const adapter = adapterForProvider(provider)!;
     const result = await adapter.verify(intent.intent_key);
     succeeded = result.status === 'SUCCESS';
     note = `live verify → ${result.status}`;
     providerTx = result.reference;
+    providerVerification = result;
   } else {
     const outcome = sandboxOutcome({ force: opts.sandboxForce, amount: Number(intent.amount) });
     succeeded = outcome.success;
@@ -529,7 +532,7 @@ export async function confirmPaymentIntent(intentId: number, opts: { sandboxForc
     await updateIntentStatus(intentId, 'SUCCEEDED');
     // LIVE: provider captured real funds — land them via the canonical settle
     // chain (PaymentTransaction/order/escrow/wallet). SANDBOX: no-op.
-    await settleIntentMoney(intent, provider);
+    await settleIntentMoney(intent, provider, providerVerification);
   } else {
     const failedCount = await prisma.paymentAttempt.count({ where: { intent_id: intentId, status: 'FAILED' } });
     await updateIntentStatus(intentId, 'FAILED', { recentFailureCount: failedCount + 1 });
@@ -634,7 +637,7 @@ export async function processEngineWebhook(provider: string, headers: Record<str
         // settle chain (idempotent by (gateway, intent_key)); sandbox webhooks
         // never fire (they require provider secrets) and this is a LIVE no-op
         // guard anyway.
-        await settleIntentMoney(intent, provider);
+        await settleIntentMoney(intent, provider, result);
         return finishProcessed({ stateChange: true, intentStatus: 'SUCCEEDED' });
       }
       if (result.status === 'FAILED') {

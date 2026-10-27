@@ -63,8 +63,12 @@ export const blockonomicsGateway: GatewayAdapter = {
     const btcAmount = input.amount / btcPrice;
 
     return {
+      gateway: 'BLOCKONOMICS',
       reference: input.reference,
       authorizationUrl: `https://www.blockonomics.co/#/payment?addr=${addrJson.address}&amount=${btcAmount.toFixed(8)}`,
+      providerTransactionId: addrJson.address,
+      amount: input.amount,
+      currency: input.currency,
       raw: { address: addrJson.address, btcAmount: btcAmount.toFixed(8), price: btcPrice },
     };
   },
@@ -77,9 +81,24 @@ export const blockonomicsGateway: GatewayAdapter = {
       headers: { Authorization: `Bearer ${env.BLOCKONOMICS_API_KEY}` },
     });
     const json = await res.json() as any;
-    const tx = Array.isArray(json) ? json.find((t: any) => t.status === 2) : undefined;
+    // status 2 = paid to the derived address. Pick the most recent confirmed
+    // transaction; the shared verifier requires the BTC amount/currency to match
+    // the invoice-derived expectation and the confirmations to be final.
+    const confirmed = Array.isArray(json) ? json.filter((t: any) => t.status === 2) : [];
+    confirmed.sort((a: any, b: any) => Number(b.time ?? 0) - Number(a.time ?? 0));
+    const tx = confirmed[0];
     return tx
-      ? { status: 'SUCCESS', amount: Number(tx.value) / 1e8, currency: 'BTC', paidAt: tx.time ? new Date(tx.time * 1000).toISOString() : undefined, raw: tx }
+      ? {
+          status: 'SUCCESS',
+          reference,
+          providerTransactionId: tx.txid != null ? String(tx.txid) : undefined,
+          amount: Number(tx.value) / 1e8,
+          currency: 'BTC',
+          confirmations: tx.confirmations != null ? Number(tx.confirmations) : 1,
+          paidAt: tx.time ? new Date(tx.time * 1000).toISOString() : undefined,
+          paidAtSource: tx.time ? 'provider_capture' : 'verification_timestamp',
+          raw: tx,
+        }
       : { status: 'PENDING' };
   },
 
@@ -94,7 +113,17 @@ export const blockonomicsGateway: GatewayAdapter = {
     if (secret !== blockonomicsCallbackSecret(ref)) throw createError(401, 'INVALID_SIGNATURE', 'Blockonomics callback secret does not bind to the reference');
     const event = JSON.parse(rawBody) as any;
     if (event.status === 2) {
-      return { status: 'SUCCESS', reference: ref, raw: event };
+      return {
+        status: 'SUCCESS',
+        reference: ref,
+        providerTransactionId: event.txid != null ? String(event.txid) : undefined,
+        amount: Number(event.value) / 1e8,
+        currency: 'BTC',
+        confirmations: event.confirmations != null ? Number(event.confirmations) : 1,
+        paidAt: event.time ? new Date(event.time * 1000).toISOString() : undefined,
+        paidAtSource: event.time ? 'provider_capture' : 'verification_timestamp',
+        raw: event,
+      };
     }
     return null;
   },

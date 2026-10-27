@@ -59,6 +59,7 @@ export const paypalGateway: GatewayAdapter = {
         intent: 'CAPTURE',
         purchase_units: [{
           reference_id: input.reference,
+          custom_id: input.reference,
           amount: { currency_code: input.currency, value: input.amount.toFixed(2) },
         }],
         application_context: {
@@ -71,24 +72,60 @@ export const paypalGateway: GatewayAdapter = {
     const json = await res.json() as any;
     if (!res.ok) throw createError(502, 'GATEWAY_ERROR', json.message || 'PayPal order creation failed');
     const approveLink = (json.links ?? []).find((l: any) => l.rel === 'approve');
-    return { reference: input.reference, authorizationUrl: approveLink?.href, raw: json };
+    return {
+      gateway: 'PAYPAL',
+      reference: input.reference,
+      authorizationUrl: approveLink?.href,
+      providerTransactionId: json.id,
+      amount: input.amount,
+      currency: input.currency,
+      raw: json,
+    };
   },
 
-  async verify(reference: string): Promise<VerifyResult> {
+  async verify(reference: string, context?: { providerTransactionId?: string }): Promise<VerifyResult> {
     const token = await getAccessToken();
-    const res = await fetch(`${getBase()}/v2/checkout/orders/${encodeURIComponent(reference)}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    const json = await res.json() as any;
-    if (!res.ok) return { status: 'FAILED', raw: json };
-    const status = json.status === 'COMPLETED' ? 'SUCCESS' : json.status === 'APPROVED' ? 'PENDING' : 'FAILED';
-    const amount = json.purchase_units?.[0]?.payments?.captures?.[0]?.amount?.value;
+    const headers = { Authorization: `Bearer ${token}` } as const;
+    let order: any;
+    if (context?.providerTransactionId) {
+      // Preferred: we stored the PayPal order id at initialize.
+      const res = await fetch(`${getBase()}/v2/checkout/orders/${encodeURIComponent(context.providerTransactionId)}`, { headers });
+      const json = await res.json() as any;
+      if (res.ok) order = json;
+    } else {
+      // Fallback: list recent orders and match by the reference_id we set at
+      // initialize. Only an order whose purchase_unit reference_id equals the
+      // requested reference is accepted (a different order is NOT a match).
+      const res = await fetch(`${getBase()}/v2/checkout/orders`, { headers });
+      const json = await res.json() as any;
+      const orders: any[] = Array.isArray(json.orders) ? json.orders : [];
+      order = orders.find((o) => o?.purchase_units?.[0]?.reference_id === reference);
+    }
+    if (!order) return { status: 'PENDING' };
+
+    const pu = order.purchase_units?.[0];
+    const orderReference = pu?.reference_id;
+    if (orderReference !== reference) {
+      // A search hit for a different reference is not a payment for this invoice.
+      return { status: 'PENDING' };
+    }
+    const captures: any[] = pu?.payments?.captures ?? [];
+    const completed = captures.filter((c) => c.status === 'COMPLETED');
+    // Order COMPLETED alone is not a verified capture: at least one COMPLETED
+    // capture (and no outstanding authorization) must be present.
+    const isFinal = order.status === 'COMPLETED' && completed.length > 0 && completed.length === captures.length;
+    const status = isFinal ? 'SUCCESS' : order.status === 'APPROVED' ? 'PENDING' : 'FAILED';
+    const capture = completed[0] ?? captures[0];
+    const captureAmount = capture?.amount?.value ?? pu?.amount?.value;
     return {
       status,
-      amount: amount ? Number(amount) : undefined,
-      currency: json.purchase_units?.[0]?.amount?.currency_code,
-      paidAt: json.update_time,
-      raw: json,
+      reference: orderReference,
+      providerTransactionId: order.id,
+      amount: captureAmount != null ? Number(captureAmount) : undefined,
+      currency: capture?.amount?.currency_code ?? pu?.amount?.currency_code,
+      paidAt: capture?.update_time ?? capture?.create_time,
+      paidAtSource: capture?.update_time ? 'provider_capture' : 'verification_timestamp',
+      raw: order,
     };
   },
 
@@ -143,15 +180,37 @@ export const paypalGateway: GatewayAdapter = {
       throw createError(401, 'INVALID_SIGNATURE', `PayPal webhook signature verification ${verifyJson.verification_status ?? 'failed'}`);
     }
     const resource = event.resource;
-    const reference = resource.reference_id || resource.custom_id;
-    if (event.event_type === 'CHECKOUT.ORDER.APPROVED' || event.event_type === 'PAYMENT.CAPTURE.COMPLETED') {
+    // `custom_id` is set on the purchase_unit at initialize, so capture events
+    // carry our reference even though the capture object has no reference_id.
+    const reference = resource.custom_id || resource.reference_id;
+    const providerTransactionId = resource.id != null ? String(resource.id) : undefined;
+    if (event.event_type === 'PAYMENT.CAPTURE.COMPLETED') {
       if (reference) {
         return {
           status: 'SUCCESS',
           reference,
+          providerTransactionId: providerTransactionId ?? resource.id,
           amount: resource.amount?.value ? Number(resource.amount.value) : undefined,
           currency: resource.amount?.currency_code,
           paidAt: resource.update_time || event.create_time,
+          paidAtSource: resource.update_time ? 'provider_capture' : 'verification_timestamp',
+          raw: event,
+        };
+      }
+    }
+    if (event.event_type === 'CHECKOUT.ORDER.APPROVED') {
+      // Authorized is NOT captured — a successful-only contract must never
+      // authorise fulfilment on approval. Report PENDING and wait for the
+      // PAYMENT.CAPTURE.COMPLETED event (or an authenticated /confirm).
+      if (reference) {
+        return {
+          status: 'PENDING',
+          reference,
+          providerTransactionId,
+          amount: resource.amount?.value ? Number(resource.amount.value) : undefined,
+          currency: resource.amount?.currency_code,
+          paidAt: resource.update_time || event.create_time,
+          paidAtSource: 'provider_update',
           raw: event,
         };
       }

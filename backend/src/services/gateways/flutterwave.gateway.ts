@@ -39,7 +39,15 @@ export const flutterwaveGateway: GatewayAdapter = {
     if (!res.ok || json.status !== 'success') {
       throw createError(502, 'GATEWAY_ERROR', json.message || 'Flutterwave initialization failed');
     }
-    return { reference: input.reference, authorizationUrl: json.data.link, raw: json.data };
+    return {
+      gateway: 'FLUTTERWAVE',
+      reference: input.reference,
+      authorizationUrl: json.data.link,
+      providerTransactionId: json.data.tx_ref != null ? String(json.data.tx_ref) : undefined,
+      amount: input.amount,
+      currency: input.currency,
+      raw: json.data,
+    };
   },
 
   async verify(reference: string): Promise<VerifyResult> {
@@ -53,7 +61,18 @@ export const flutterwaveGateway: GatewayAdapter = {
     }
     const d = json.data;
     const status = d.status === 'successful' ? 'SUCCESS' : d.status === 'pending' ? 'PENDING' : 'FAILED';
-    return { status, amount: d.amount, currency: d.currency, paidAt: d.created_at, raw: d };
+    // Bind the result to the exact transaction (tx_ref) + verified amount/currency.
+    // `completed_at` is the captured time — never the order creation/update time.
+    return {
+      status,
+      reference: d.tx_ref,
+      providerTransactionId: d.tx_id != null ? String(d.tx_id) : undefined,
+      amount: d.amount != null ? Number(d.amount) : undefined,
+      currency: d.currency,
+      paidAt: d.completed_at ?? d.updated_at ?? new Date().toISOString(),
+      paidAtSource: d.completed_at ? 'provider_capture' : d.updated_at ? 'provider_update' : 'verification_timestamp',
+      raw: d,
+    };
   },
 
   async verifyWebhook(headers: Record<string, string | undefined>, rawBody: string): Promise<VerifyResult | null> {
@@ -71,9 +90,11 @@ export const flutterwaveGateway: GatewayAdapter = {
       return {
         status: 'SUCCESS',
         reference: event.data.tx_ref,
-        amount: event.data.amount,
+        providerTransactionId: event.data.tx_id != null ? String(event.data.tx_id) : undefined,
+        amount: event.data.amount != null ? Number(event.data.amount) : undefined,
         currency: event.data.currency,
-        paidAt: event.data.created_at,
+        paidAt: event.data.completed_at ?? event.data.updated_at ?? new Date().toISOString(),
+        paidAtSource: event.data.completed_at ? 'provider_capture' : event.data.updated_at ? 'provider_update' : 'verification_timestamp',
         raw: event,
       };
     }
