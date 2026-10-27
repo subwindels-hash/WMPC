@@ -227,11 +227,20 @@ export function detectDeviceLocale(): DetectedLocale {
     let timeZone: string | null = null;
 
     // Try expo-localization first (native iOS/Android). On web, it can return
-    // empty arrays in some preview/sandbox environments, so fall through to
-    // the browser's own navigator APIs below.
+    // empty arrays in some preview/sandbox environments, or throw if
+    // `Intl.Locale` (used internally) doesn't support the reported tag.
+    // In either case fall through to the browser's own navigator APIs below.
     try {
       const locales = Localization.getLocales?.() ?? [];
-      tags = locales.map((l) => l?.languageTag).filter(Boolean);
+      tags = locales
+        .map((l) => {
+          try {
+            return l?.languageTag;
+          } catch {
+            return null;
+          }
+        })
+        .filter(Boolean) as string[];
       const calendars = Localization.getCalendars?.();
       timeZone = calendars?.[0]?.timeZone ?? null;
     } catch {

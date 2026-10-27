@@ -23,7 +23,6 @@ function mkStore() {
 }
 
 beforeEach(() => {
-  // @ts-expect-error — mock API
   AsyncStorage.clear?.();
   return AsyncStorage.multiRemove
     ? AsyncStorage.multiRemove([

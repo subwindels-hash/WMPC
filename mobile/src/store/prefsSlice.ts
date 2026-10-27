@@ -27,9 +27,20 @@ interface PrefsState {
   hydrated: boolean;
 }
 
+// Synchronous boot default: run detection at module load so the UI paints
+// with the correct detected currency/language *before* the async
+// AsyncStorage read resolves. Without this, the first paint always shows
+// NGN/en-NG (the hard-coded fallback) and only corrects after hydratePrefs
+// resolves — a visible flash that looked like "detect didn't work".
+const _boot = detectDeviceLocale();
+if (__DEV__) {
+  // eslint-disable-next-line no-console
+  console.log("[prefs] boot detect:", _boot);
+}
+
 const initialState: PrefsState = {
-  currency: DEFAULT_CURRENCY.code,
-  locale: DEFAULT_LANGUAGE.tag,
+  currency: _boot.currency,
+  locale: _boot.languageTag,
   countryCode: null,
   followingDevice: true,
   hydrated: false,
@@ -108,19 +119,16 @@ export const hydratePrefs = createAsyncThunk("prefs/hydrate", async () => {
       ? stored.countryCode.trim().toUpperCase()
       : null;
   const storedFollowing = stored?.followingDevice;
-  // If the stored blob doesn't carry the flag (legacy entry before v2),
-  // defer to the web source marker; otherwise assume manual (the legacy
-  // code path wrote the blob only after user choice).
-  const mergedFollowing =
-    storedFollowing === false
-      ? false
-      : storedFollowing === true
-      ? true
-      : webFallback.followingDevice === false
-      ? false
-      : webFallback.followingDevice === true
-      ? true
-      : !stored; // first launch with no prior prefs → follow device
+  // Resolve "are we following the device right now?":
+  //  - an explicit false on either side → manual pick, trust stored value
+  //  - an explicit true on either side → re-detect against live signals
+  //  - nothing recorded (legacy blob pre-v2, or fresh install) → follow
+  //    device. Earlier code defaulted to false here, which locked users
+  //    into whatever NGN default had been persisted on a prior visit and
+  //    is the reason "auto detect" looked like it never changed.
+  const hasManualMarker =
+    storedFollowing === false || webFallback.followingDevice === false;
+  const mergedFollowing = !hasManualMarker;
 
   if (!stored && !webFallback.currency && !webFallback.locale) {
     // True first launch (nothing persisted anywhere): adopt device.
