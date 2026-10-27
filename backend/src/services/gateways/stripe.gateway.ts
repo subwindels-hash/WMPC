@@ -41,8 +41,12 @@ export const stripeGateway: GatewayAdapter = {
       throw createError(502, 'GATEWAY_ERROR', json.error?.message || 'Stripe initialization failed');
     }
     return {
+      gateway: 'STRIPE',
       reference: input.reference,
       authorizationUrl: json.next_action?.redirect_to_url?.url,
+      providerTransactionId: json.id,
+      amount: input.amount,
+      currency: input.currency,
       raw: json,
     };
   },
@@ -50,19 +54,32 @@ export const stripeGateway: GatewayAdapter = {
   async verify(reference: string): Promise<VerifyResult> {
     if (!this.isConfigured()) throw createError(503, 'GATEWAY_NOT_CONFIGURED', 'Stripe is not configured');
     // Provider-side metadata search avoids false PENDING results once the
-    // account has more than 100 recent intents.
-    const query = new URLSearchParams({ query: `metadata['reference']:'${reference.replace(/'/g, '')}'`, limit: '1' });
+    // account has more than 100 recent intents. Escape quotes for the
+    // metadata query; the RESULT is then matched against the exact reference
+    // (a search hit whose metadata differs is never trusted).
+    const safeReference = reference.replace(/'/g, "''");
+    const query = new URLSearchParams({ query: `metadata['reference']:'${safeReference}'`, limit: '10' });
     const res = await providerFetch(`${BASE}/payment_intents/search?${query}`, {
       headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}` },
     }, { provider: 'Stripe', operation: 'verify', retryable: true });
     const json = await res.json() as any;
     if (!res.ok) throw createError(502, 'GATEWAY_ERROR', json.error?.message || 'Stripe verification failed');
-    const intent = (json.data ?? [])[0];
+    const intents = Array.isArray(json.data) ? json.data : [];
+    const intent = intents.find((candidate: any) => candidate?.metadata?.reference === reference);
     if (!intent) return { status: 'PENDING' };
+
+    // Partial capture: the verified amount is what was actually captured.
+    const capturedCents = intent.amount_captured != null ? intent.amount_captured : intent.amount;
+    const capture = intent.charges?.data?.[0];
+    const capturedAt = capture?.captured_at ?? capture?.created;
     return {
       status: intent.status === 'succeeded' ? 'SUCCESS' : intent.status === 'requires_payment_method' ? 'FAILED' : 'PENDING',
-      amount: intent.amount ? intent.amount / 100 : undefined,
+      reference: intent.metadata?.reference,
+      providerTransactionId: intent.id,
+      amount: capturedCents != null ? Number(capturedCents) / 100 : undefined,
       currency: intent.currency?.toUpperCase(),
+      paidAt: capturedAt ? new Date(Number(capturedAt) * 1000).toISOString() : undefined,
+      paidAtSource: capture?.captured_at ? 'provider_capture' : capture?.created ? 'provider_capture' : 'verification_timestamp',
       raw: intent,
     };
   },
@@ -93,11 +110,18 @@ export const stripeGateway: GatewayAdapter = {
 
     const event = JSON.parse(rawBody) as any;
     if (event.type === 'payment_intent.succeeded' && event.data?.object?.metadata?.reference) {
+      const intent = event.data.object;
+      const capturedCents = intent.amount_captured != null ? intent.amount_captured : intent.amount;
+      const capture = intent.charges?.data?.[0];
+      const capturedAt = capture?.captured_at ?? capture?.created;
       return {
         status: 'SUCCESS',
-        reference: event.data.object.metadata.reference,
-        amount: event.data.object.amount ? event.data.object.amount / 100 : undefined,
-        currency: event.data.object.currency?.toUpperCase(),
+        reference: intent.metadata.reference,
+        providerTransactionId: intent.id,
+        amount: capturedCents != null ? Number(capturedCents) / 100 : undefined,
+        currency: intent.currency?.toUpperCase(),
+        paidAt: capturedAt ? new Date(Number(capturedAt) * 1000).toISOString() : undefined,
+        paidAtSource: capture?.captured_at ? 'provider_capture' : capture?.created ? 'provider_capture' : 'verification_timestamp',
         raw: event,
       };
     }

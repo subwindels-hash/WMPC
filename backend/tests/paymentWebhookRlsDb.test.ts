@@ -90,7 +90,7 @@ async function deliverVerifiedWebhook(
   const originalIsConfigured = adapter.isConfigured;
   const originalVerifyWebhook = adapter.verifyWebhook;
   adapter.isConfigured = () => true;
-  adapter.verifyWebhook = async () => ({ status: 'SUCCESS', reference: fixture.intentKey });
+  adapter.verifyWebhook = async () => ({ status: 'SUCCESS', reference: fixture.intentKey, amount: 125, currency: 'NGN' });
 
   try {
     return await runWithTenantContext(context, () =>

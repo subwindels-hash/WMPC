@@ -38,7 +38,15 @@ export const paystackGateway: GatewayAdapter = {
     if (!res.ok || !json.status) {
       throw createError(502, 'GATEWAY_ERROR', json.message || 'Paystack initialization failed');
     }
-    return { reference: input.reference, authorizationUrl: json.data.authorization_url, raw: json.data };
+    return {
+      gateway: 'PAYSTACK',
+      reference: input.reference,
+      authorizationUrl: json.data.authorization_url,
+      providerTransactionId: json.data.id != null ? String(json.data.id) : undefined,
+      amount: input.amount,
+      currency: input.currency,
+      raw: json.data,
+    };
   },
 
   async verify(reference: string): Promise<VerifyResult> {
@@ -51,11 +59,18 @@ export const paystackGateway: GatewayAdapter = {
       throw createError(502, 'GATEWAY_ERROR', json.message || 'Paystack verification failed');
     }
     const d = json.data;
+    // Return the provider's canonical reference + verified amount/currency so
+    // the settlement layer can bind the result to the exact invoice. The
+    // shared verifier rejects a result whose reference differs from the
+    // reference the payment was requested with.
     return {
       status: d.status === 'success' ? 'SUCCESS' : d.status === 'pending' ? 'PENDING' : 'FAILED',
-      amount: d.amount ? d.amount / 100 : undefined,
+      reference: d.reference,
+      providerTransactionId: d.id != null ? String(d.id) : undefined,
+      amount: d.amount ? Number(d.amount) / 100 : undefined,
       currency: d.currency,
       paidAt: d.paid_at,
+      paidAtSource: d.paid_at ? 'provider_capture' : 'verification_timestamp',
       raw: d,
     };
   },
@@ -72,9 +87,11 @@ export const paystackGateway: GatewayAdapter = {
       return {
         status: 'SUCCESS',
         reference: event.data.reference,
-        amount: event.data.amount ? event.data.amount / 100 : undefined,
+        providerTransactionId: event.data.id != null ? String(event.data.id) : undefined,
+        amount: event.data.amount ? Number(event.data.amount) / 100 : undefined,
         currency: event.data.currency,
         paidAt: event.data.paid_at,
+        paidAtSource: event.data.paid_at ? 'provider_capture' : 'verification_timestamp',
         raw: event,
       };
     }
