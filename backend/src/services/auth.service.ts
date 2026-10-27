@@ -154,7 +154,20 @@ export async function register(input: RegisterInput) {
     },
   });
 
-  // For now, auto-verify email (proper email flow in Session 3)
+  // Registration marks the address verified and the account ACTIVE.
+  //
+  // There is no email-verification flow in this repository: no token model, no
+  // verify route, no frontend page. Implementing one is a product feature, not a
+  // switch — and flipping this to `email_verified: false` today would make every
+  // new account permanently unverified, because no transactional email provider
+  // is provisioned (EMAIL_FROM unset in every environment this repo can run in).
+  // Accounts that must prove address ownership are gated elsewhere: OAuth
+  // sign-in uses the provider's own verified claim, and auction bidding honours
+  // the per-auction `bidder_verification_required` flag.
+  //
+  // Consequence, stated plainly: `users.email_verified` is NOT evidence of
+  // address ownership for password sign-ups. Tracked as open work in
+  // SESSION_TRACKER.md so it is not mistaken for a completed control.
   await prisma.user.update({
     where: { id: user.id },
     data: {

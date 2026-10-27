@@ -88,38 +88,43 @@ CREATE INDEX IF NOT EXISTS "invoice_items_invoice_id_idx" ON "invoice_items"("in
 CREATE INDEX IF NOT EXISTS "invoice_items_tenant_id_idx"  ON "invoice_items"("tenant_id");
 
 -- ---------- 5. relations ----------
--- The regenerated baseline already contains these foreign keys on fresh installs.
+-- Guarded: the regenerated baseline already contains these constraints (the
+-- baseline always mirrors the current schema), so a fresh `migrate deploy`
+-- runs this migration AFTER a baseline that created the invoices tables and
+-- their foreign keys. Plain ADD CONSTRAINT then fails with
+-- `constraint "invoice_items_invoice_id_fkey" for relation "invoice_items"
+-- already exists` — verified on a fresh PostgreSQL 17 database. The
+-- migration header promises idempotency, so each constraint is added only
+-- when it is missing.
 DO $$ BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'invoice_items_invoice_id_fkey' AND conrelid = 'invoice_items'::regclass) THEN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'invoice_items_invoice_id_fkey') THEN
     ALTER TABLE "invoice_items"
-  ADD CONSTRAINT "invoice_items_invoice_id_fkey"
-  FOREIGN KEY ("invoice_id") REFERENCES "invoices"("id") ON DELETE CASCADE;
+      ADD CONSTRAINT "invoice_items_invoice_id_fkey"
+      FOREIGN KEY ("invoice_id") REFERENCES "invoices"("id") ON DELETE CASCADE;
   END IF;
 END $$;
 
--- The regenerated baseline already contains these foreign keys on fresh installs.
 DO $$ BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'invoices_vendor_id_fkey' AND conrelid = 'invoices'::regclass) THEN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'invoices_vendor_id_fkey') THEN
     ALTER TABLE "invoices"
-  ADD CONSTRAINT "invoices_vendor_id_fkey"
-  FOREIGN KEY ("vendor_id") REFERENCES "users"("id") ON DELETE CASCADE;
+      ADD CONSTRAINT "invoices_vendor_id_fkey"
+      FOREIGN KEY ("vendor_id") REFERENCES "users"("id") ON DELETE CASCADE;
   END IF;
 END $$;
 
--- The regenerated baseline already contains these foreign keys on fresh installs.
 DO $$ BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'invoices_customer_id_fkey' AND conrelid = 'invoices'::regclass) THEN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'invoices_customer_id_fkey') THEN
     ALTER TABLE "invoices"
-  ADD CONSTRAINT "invoices_customer_id_fkey"
-  FOREIGN KEY ("customer_id") REFERENCES "users"("id") ON DELETE SET NULL;
+      ADD CONSTRAINT "invoices_customer_id_fkey"
+      FOREIGN KEY ("customer_id") REFERENCES "users"("id") ON DELETE SET NULL;
   END IF;
 END $$;
 
--- The regenerated baseline already contains these foreign keys on fresh installs.
 DO $$ BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'payment_transactions_invoice_id_fkey' AND conrelid = 'payment_transactions'::regclass) THEN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'payment_transactions_invoice_id_fkey') THEN
     ALTER TABLE "payment_transactions"
-  ADD CONSTRAINT "payment_transactions_invoice_id_fkey"
-  FOREIGN KEY ("invoice_id") REFERENCES "invoices"("id") ON DELETE SET NULL;
+      ADD CONSTRAINT "payment_transactions_invoice_id_fkey"
+      FOREIGN KEY ("invoice_id") REFERENCES "invoices"("id") ON DELETE SET NULL;
   END IF;
 END $$;
+

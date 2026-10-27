@@ -138,8 +138,36 @@ export async function issueVendorInvoice(id: number): Promise<{ invoice: Invoice
   return data.data;
 }
 
+/**
+ * (Re)send an invoice to the customer. A DRAFT is issued; an already-issued
+ * invoice gets a fresh secure link and a reminder. `delivery` reports what
+ * actually left the server (in-app copy and/or email) instead of assuming the
+ * customer received it.
+ */
+export async function sendVendorInvoice(id: number): Promise<{
+  invoice: Invoice;
+  accessToken: string;
+  delivery?: { inApp: boolean; emailed: boolean };
+}> {
+  const { data } = await api.post(`/invoices/${id}/send`);
+  return data.data;
+}
+
 export async function cancelVendorInvoice(id: number): Promise<Invoice> {
   const { data } = await api.post(`/invoices/${id}/cancel`);
+  return data.data;
+}
+
+/**
+ * Record a refund that was issued at the payment provider. The API flips the
+ * invoice PAID -> REFUNDED and cancels (or reverses, when the payout already
+ * completed) the vendor receivable — it never moves money itself.
+ */
+export async function refundVendorInvoice(
+  id: number,
+  input: { reason: string; providerReference?: string | null },
+): Promise<{ invoice: Invoice; settlement: string }> {
+  const { data } = await api.post(`/invoices/${id}/refund`, input);
   return data.data;
 }
 
@@ -184,6 +212,3 @@ export function publicInvoicePdfUrl(token: string): string {
   return `/api/v1/public/invoices/${token}/pdf`;
 }
 
-export function publicInvoicePayUrl(token: string): string {
-  return `/api/v1/public/invoices/${token}/pay`;
-}

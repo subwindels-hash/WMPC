@@ -34,6 +34,19 @@ describe('bounded-memory TypeScript runner', () => {
     expect(compilerHeapMiB({ totalMemory: 4096 * MiB, constrainedMemory: 16384 * MiB })).toBe(3840);
   });
 
+  it('extends the budget into configured swap so a small host can still typecheck', () => {
+    // 3.9 GiB resident * 0.95 -> 3712, plus half of a 6 GiB swap (3072) = 6784,
+    // capped at the 6144 ceiling. Without swap this stays 3712 (see the next
+    // case), so the change only ever adds headroom.
+    const totalMemory = 3939 * MiB;
+    expect(compilerHeapMiB({ totalMemory, swapMiB: 0 })).toBe(3712);
+    expect(compilerHeapMiB({ totalMemory, swapMiB: 6143 })).toBe(6144);
+  });
+
+  it('never exceeds the 6 GiB ceiling, however much swap exists', () => {
+    expect(compilerHeapMiB({ totalMemory: 8192 * MiB, swapMiB: 65536 })).toBe(6144);
+  });
+
   it('accepts an explicit operator heap override', () => {
     expect(compilerHeapMiB({ totalMemory: 8192 * MiB, override: '6144' })).toBe(6144);
   });
@@ -49,7 +62,7 @@ describe('bounded-memory TypeScript runner', () => {
   it('forwards the real compiler, project settings and diagnostics without weakening checks', () => {
     const spawn = vi.fn(() => ({ status: 0 }));
     const env = { WMPC_TSC_HEAP_MB: '3328' };
-    expect(runTypeScript(['--noEmit', '--extendedDiagnostics'], { env, totalMemory: 4096 * MiB, spawn })).toBe(0);
+    expect(runTypeScript(['--noEmit', '--extendedDiagnostics'], { env, totalMemory: 4096 * MiB, swapMiB: 0, spawn })).toBe(0);
     expect(spawn).toHaveBeenCalledWith(process.execPath, [
       '--max-old-space-size=3328', '--max-semi-space-size=4', '--optimize-for-size',
       expect.stringMatching(/node_modules\/typescript\/bin\/tsc$/), '--noEmit', '--extendedDiagnostics',

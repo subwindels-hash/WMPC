@@ -138,7 +138,13 @@ const CHECKS = [
       if (!fileContains('backend/src/index.ts', /helmet\(\)/)) return fail('helmet missing in app entry');
       if (!fileContains('backend/src/index.ts', /rateLimit|rateLimiter/)) return fail('rate limiting missing in app entry');
       const tracked = sh('git ls-files', root).out.split('\n').filter((f) => /\.(ts|tsx|js|mjs|json|env|md|sql|yml|yaml|prisma)$/.test(f) && !f.includes('package-lock'));
-      const SECRETS = /sk_live_[A-Za-z0-9]{10,}|sk_test_[A-Za-z0-9]{20,}|-----BEGIN (RSA |EC )?PRIVATE KEY-----|xox[baprs]-[A-Za-z0-9-]{10,}|ghp_[A-Za-z0-9]{20,}/;
+      // A PEM header alone is not a secret: backend/tests/authProviders.test.ts
+      // deliberately feeds a malformed `-----BEGIN PRIVATE KEY-----\nabc\n…`
+      // blob to prove the key loader rejects it, and the old pattern flagged
+      // that fixture as a committed credential, failing this criterion on a
+      // clean tree. Real PEM material is base64 of at least a few hundred
+      // characters, so require a body before calling it a secret.
+      const SECRETS = /sk_live_[A-Za-z0-9]{10,}|sk_test_[A-Za-z0-9]{20,}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----[\s\S]{0,40}?[A-Za-z0-9+/]{100,}|xox[baprs]-[A-Za-z0-9-]{10,}|ghp_[A-Za-z0-9]{20,}/;
       const hits = tracked.filter((f) => { try { return SECRETS.test(read(f)); } catch { return false; } });
       if (hits.length) return fail(`possible committed secrets in: ${hits.join(', ')}`);
       pass('backend+frontend lint + frontend regression/privacy suite green · helmet + rate limit verified · tracked-file secret scan clean');

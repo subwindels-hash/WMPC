@@ -906,6 +906,7 @@ enum NotificationType {
   ANNOUNCEMENT
   SECURITY
   MARKETPLACE // RFQ sourcing requests, quotes and match alerts
+  INVOICE // vendor invoices: issued, viewed, partially paid, paid, overdue
 }
 
 enum NotificationChannel {

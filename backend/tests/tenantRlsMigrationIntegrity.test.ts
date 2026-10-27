@@ -145,6 +145,14 @@ describe('tenant RLS migration integrity', () => {
     // (20261026000000_private_security_hire), which adds eight more
     // tenant-bound tables. Both verticals install their policies from a
     // FOREACH loop, so completeness stays at 100%.
-    expect(tenantBoundTables.size).toBe(766);
+    // 766 -> 768 on merge of the vendor-invoicing feature
+    // (20261027000000_vendor_invoicing: invoices, invoice_items). That
+    // migration created both tables WITHOUT a policy, which is exactly what
+    // this guard exists to catch — the merge reddened it with
+    // uncovered = ['invoice_items', 'invoices']. 20261027120000_
+    // vendor_invoicing_rls installs ENABLE + FORCE + tenant_isolation for both
+    // from a FOREACH loop, so completeness returns to 100% rather than the
+    // expectation being relaxed.
+    expect(tenantBoundTables.size).toBe(768);
   });
 });

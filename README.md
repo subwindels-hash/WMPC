@@ -50,7 +50,7 @@ node scripts/miniredis.mjs                            # 0.0.0.0:6379
 #    `migrate deploy` equivalent (it writes _prisma_migrations the same way).
 export DATABASE_URL='postgresql://wmpc:wmpc_dev@127.0.0.1:5432/wmpc'
 node scripts/generate-client.mjs
-node scripts/pg-evidence/apply-migrations.mjs         # 78 migrations
+node scripts/pg-evidence/apply-migrations.mjs         # 122 migrations
 npx tsx prisma/seed.ts
 
 # 4. Run it
@@ -62,11 +62,11 @@ The frontend proxies `/api/v1`, `/socket.io` and `/uploads` to the backend
 (see `next.config.mjs`), so the browser only ever talks to port 3000 and
 `NEXT_PUBLIC_API_URL` can stay unset.
 
-**Tenant context.** 731 tables enforce row-level security. Requests carry
+**Tenant context.** 768 tables enforce row-level security. Requests carry
 their tenant via the `X-Tenant-ID` header (id or slug — `1` / `wmpc` for the
 seeded default tenant); without it, tenant-scoped reads are empty by design.
 
-To run the DB-gated test suites (45 files that are skipped offline):
+To run the DB-gated test suites (93 files that are skipped offline):
 
 ```bash
 WMPC_RUN_DB_TESTS=1 DATABASE_URL=postgresql://wmpc:wmpc_dev@127.0.0.1:5432/wmpc_suite npx vitest run

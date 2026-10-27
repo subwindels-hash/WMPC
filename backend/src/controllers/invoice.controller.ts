@@ -53,6 +53,19 @@ function requireCustomer(req: Request): number {
   return req.user.userId;
 }
 
+/**
+ * Refunds are the vendor's own decision on their receivable, or a platform
+ * finance action. Returns the actor id plus whether they hold a platform role.
+ */
+function requireVendorOrAdmin(req: Request): { userId: number; role: string | null } {
+  if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+  const role = req.user.roleName ?? null;
+  if (role !== 'VENDOR' && role !== 'ADMIN' && role !== 'SUPER_ADMIN') {
+    throw createError(403, 'FORBIDDEN', 'Only the invoicing vendor or an administrator can refund an invoice');
+  }
+  return { userId: req.user.userId, role };
+}
+
 function parseId(value: string): number {
   const id = Number(value);
   if (!Number.isInteger(id) || id <= 0) throw createError(400, 'INVALID_INVOICE_ID', 'Invalid invoice id');
@@ -114,7 +127,7 @@ export async function issueInvoice(req: Request, res: Response, next: NextFuncti
     const vendorId = requireVendor(req);
     const invoiceId = parseId(req.params.id);
     const result = await invoiceService.issueInvoice(vendorId, invoiceId);
-    successResponse(res, { invoice: result.invoice, accessToken: result.accessToken });
+    successResponse(res, { invoice: result.invoice, accessToken: result.accessToken, delivery: result.delivery });
   } catch (error) {
     next(error);
   }
@@ -125,7 +138,7 @@ export async function sendInvoice(req: Request, res: Response, next: NextFunctio
     const vendorId = requireVendor(req);
     const invoiceId = parseId(req.params.id);
     const result = await invoiceService.sendInvoice(vendorId, invoiceId);
-    successResponse(res, { invoice: result.invoice, accessToken: result.accessToken });
+    successResponse(res, { invoice: result.invoice, accessToken: result.accessToken, delivery: result.delivery });
   } catch (error) {
     next(error);
   }
@@ -137,6 +150,29 @@ export async function cancelInvoice(req: Request, res: Response, next: NextFunct
     const invoiceId = parseId(req.params.id);
     const invoice = await invoiceService.cancelInvoice(vendorId, invoiceId);
     successResponse(res, invoice);
+  } catch (error) {
+    next(error);
+  }
+}
+
+const refundInvoiceSchema = z.object({
+  reason: z.string().trim().min(3).max(500),
+  providerReference: z.string().trim().max(120).optional().nullable(),
+});
+
+export async function refundInvoice(req: Request, res: Response, next: NextFunction) {
+  try {
+    const actor = requireVendorOrAdmin(req);
+    const invoiceId = parseId(req.params.id);
+    const body = refundInvoiceSchema.parse(req.body ?? {});
+    const result = await invoiceService.refundInvoicePayment({
+      invoiceId,
+      actorUserId: actor.userId,
+      actorRole: actor.role,
+      reason: body.reason,
+      providerReference: body.providerReference ?? null,
+    });
+    successResponse(res, result);
   } catch (error) {
     next(error);
   }
@@ -197,46 +233,9 @@ export async function downloadCustomerInvoicePdf(req: Request, res: Response, ne
   try {
     const customerId = requireCustomer(req);
     const invoiceId = parseId(req.params.id);
-    const invoice = await invoiceService.getInvoiceForCustomer(customerId, invoiceId);
-    const { generateInvoicePdf } = await import('../services/invoices/invoicePdf.js');
-    const buffer = await generateInvoicePdf({
-      invoiceNumber: invoice.invoice_number,
-      status: invoice.status,
-      currency: invoice.currency,
-      issueDate: invoice.issue_date,
-      dueDate: invoice.due_date,
-      paymentTerms: invoice.payment_terms,
-      vendorBusinessName: invoice.vendor_business_name,
-      vendorContact: invoice.vendor_contact,
-      vendorAddress: invoice.vendor_address,
-      customerName: invoice.customer_name,
-      customerEmail: invoice.customer_email,
-      customerPhone: invoice.customer_phone,
-      customerAddress: invoice.customer_address,
-      subtotal: Number(invoice.subtotal),
-      discountAmount: Number(invoice.discount_amount),
-      taxAmount: Number(invoice.tax_amount),
-      feeAmount: Number(invoice.fee_amount),
-      totalAmount: Number(invoice.total_amount),
-      amountPaid: Number(invoice.amount_paid),
-      balanceAmount: Number(invoice.balance_amount),
-      notes: invoice.notes,
-      items: invoice.items.map((item) => ({
-        description: item.description,
-        quantity: Number(item.quantity),
-        unit_price: Number(item.unit_price),
-        discount_amount: Number(item.discount_amount),
-        tax_rate: Number(item.tax_rate),
-        amount: Number(item.amount),
-      })),
-      payments: invoice.payments.map((payment) => ({
-        gateway: payment.gateway,
-        amount: Number(payment.amount),
-        currency: payment.currency,
-        reference: payment.gateway_reference,
-        paid_at: payment.created_at,
-      })),
-    });
+    // Rendering (and the field mapping) lives in the service so the vendor,
+    // customer and secure-link PDFs cannot drift apart.
+    const buffer = await invoiceService.generateInvoicePdfForCustomer(customerId, invoiceId);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="invoice-${invoiceId}.pdf"`);
     res.send(buffer);
@@ -250,7 +249,9 @@ export async function downloadCustomerInvoicePdf(req: Request, res: Response, ne
 export async function viewInvoiceByToken(req: Request, res: Response, next: NextFunction) {
   try {
     const token = String(req.params.token);
-    const invoice = await invoiceService.getInvoiceByToken(token);
+    // Opening the link is the VIEWED transition — markInvoiceViewed existed but
+    // was never called by any route, so the status stayed SENT forever.
+    const invoice = await invoiceService.viewInvoiceByToken(token);
     successResponse(res, invoice);
   } catch (error) {
     next(error);

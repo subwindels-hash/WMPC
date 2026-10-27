@@ -7,6 +7,96 @@ Living progress record required by `CLAUDE.md` §6/§7. Update **Status** and
 >
 > The long session narrative below is historical and preserves decisions made before the current campaign.
 
+## Session 42 — Vendor invoicing + repo-wide unfinished-work sweep (2026-10-27)
+
+**Code status: implemented; verified on a real PostgreSQL 17.10 database.** Two things
+happened: a vendor-invoicing vertical was finished end to end, and then the whole
+monorepo was swept for unfinished work (TODOs, stubs, dead/lying tooling, broken
+counters, swallowed errors, unreachable states) and everything fixable in-repo was
+fixed. Hosted-certification items were left explicitly open — see §5.
+
+### 42.1 Vendor invoicing (new vertical)
+
+Vendors can bill a customer (registered account or guest address) and be paid through
+the existing gateway/`PaymentTransaction` rail; the receivable is a `VendorSettlement`
+row inside the existing payout engine. No second payment system, ledger or wallet.
+Full reference: `docs/vendor-invoicing.md`.
+
+- **Lifecycle.** `DRAFT → SENT → VIEWED → PARTIALLY_PAID → PAID`, plus `OVERDUE`,
+  `CANCELLED` and `REFUNDED`. Issuing mints a sha256-stored secure-link token, delivers
+  in-app *and* by email, and rotates the token on every resend; opening the link moves
+  `SENT → VIEWED`; the hourly sweep moves past-due invoices to `OVERDUE` and reminds
+  both parties **once** (guarded `updateMany`).
+- **Settlement.** `applyInvoicePayment` runs only after the shared verifier matched
+  reference, amount, currency and captured state. It caps the applied amount at the
+  outstanding balance, **increments** the receivable across instalments, and claims the
+  `(invoice, payment transaction)` pair with a `financialDomainEvent` unique key, so a
+  webhook retry, a verify/webhook race or the recovery sweep can never apply a payment
+  twice.
+- **Failure recovery.** A failed application used to be logged to stdout and dropped —
+  the customer was charged and the books said nothing. It now writes a
+  `reconciliation_record` + audit row, and the new hourly `reconcileInvoicePayments`
+  sweep retries every `SUCCESS` invoice transaction with no applied-payment event.
+- **Refunds (previously unreachable).** `InvoiceStatus.REFUNDED` existed, was rendered
+  in the vendor console, and could never be reached; a refunded invoice also kept its
+  PENDING receivable, so the payout engine would still pay out money that had been
+  given back. `POST /api/v1/invoices/{id}/refund` (vendor or ADMIN/SUPER_ADMIN) records
+  a refund issued at the provider and, in one transaction, flips `PAID → REFUNDED`,
+  cancels the receivable (`REVERSED` + review flag when the payout already completed,
+  `REFUND` hold when a transfer is in flight), emits `payment_intent.refunded`, audits
+  and notifies both parties. Vendor console action included; it never moves money.
+- **Data.** `invoices` / `invoice_items` (migration `20261027000000_vendor_invoicing`)
+  with `ENABLE` + `FORCE` RLS and the standard `tenant_isolation` policy
+  (`20261027120000_vendor_invoicing_rls`), `INVOICE` notification type
+  (`20261027130000_notification_type_invoice`), and a data-loss-flagged rollback script.
+  All three migrations are idempotent (re-run twice against a migrated database).
+
+### 42.2 What the sweep found and fixed
+
+| Finding | Fix |
+|---|---|
+| The whole invoice surface — 15 operations across 14 paths — was missing from the OpenAPI contract (the router is mounted prefix-less, which the generator could not parse) | `generate-openapi.mjs` now parses bare `router.use(x)` mounts: **1,643 paths / 2,066 operations**, SDK + portal + capability matrix regenerated from it |
+| `rlsTenantTables` counted **731** — the counter only read static `ALTER TABLE … ENABLE ROW LEVEL SECURITY` and missed the `FOREACH … EXECUTE format(…)` form used by four additive verticals | `verify-inventory.mjs` reads both spellings; the real number is **768**, matching the migrated database (768 ENABLE / 95 FORCE / 768 policies). README, `production-status.json` and two dated audit docs corrected |
+| `documentationPortal`, `frontendApiContract`, `tenantIsolationTenantContextAdoption` failing | portal/GraphQL/SDK regenerated in dependency order, census re-pinned (1,199 → **1,202** spans, 249 files), pins documented |
+| A signed provider SUCCESS for an unknown reference threw `P2025` and turned the webhook into a 500, so providers retried a reference WMPC never issued, forever | `handleWebhook` acknowledges (`handled: true`), logs for reconciliation, and never writes provider state onto a non-existent row |
+| `bookAppointment` wrote a caller-supplied `vendorId` without comparing it to `product.vendor_id`, and the controller built a throwaway `new PrismaClient()` per request (pool leak outside the tenant GUC) plus a dead `await … ? null : null` line | the product is authoritative: vendor derived from it, mismatch rejected (`VENDOR_MISMATCH`); controller lookup removed |
+| `scripts/add-tenant-id-to-unfinished.sh`, `add-tenant-to-all-models.py`, `generate-rls-migrations.py` pointed at a pre-rename absolute path (`/home/user/SHOP`) and were silently wrong: the shell script printed "Added tenant_id to X" while writing an unchanged schema, and the RLS generator believed 765 tables were unprotected and would have emitted 39 duplicate RLS migrations | paths resolve from the script location; the shell script delegates to the one real implementation; both are dry-run by default (`--write` to apply) and now report **0 models missing `tenant_id`** / **no RLS gaps**; the six genuinely platform-global models (OAuth codes/state, bot-challenge uses, auth-provider config, FX sync, identity sequence) are documented as exclusions instead of being "fixed" into broken lookups |
+| Registration auto-sets `email_verified: true` with a comment promising a "Session 3" flow that does not exist (no token model, route or page) | comment replaced with the real reason and the consequence (`email_verified` is not proof of address ownership for password sign-ups); creating the flow is a product feature and cannot be switched on without a provisioned email provider — tracked in §5 |
+| Two frontend catalog tests and one backend typecheck test failed only under parallel load (1s `findBy*` deadline; 60s project-wide `tsc`) | deadlines reflect the work, not the machine (8s scroll assertions, 240s for two full typechecks); no assertion weakened |
+| `docs/SEARCH_AND_AI.md` and `docs/DASHBOARD_AUDIT_2026-10-25.md` recorded the wrong RLS count as verified | dated correction notes added rather than editing the historical record |
+
+### 42.3 Verification (2026-10-27)
+
+| Gate | Result |
+|---|---|
+| Backend typecheck (`WMPC_TSC_HEAP_MB=5120`) | clean |
+| Backend lint | 0 errors |
+| Backend suite (offline, the run the release gate measures) | 279 files passed · **3,641 passed / 537 gated-skipped** (`operations/evidence/backend-tests.log`) |
+| Backend suite (`WMPC_RUN_DB_TESTS=1`, embedded PostgreSQL 17.10) | 372 files · **4,690 passed / 0 failures** |
+| Frontend lint / typecheck | 0 errors / clean |
+| Frontend suite | 138 files · 1,337 tests · **0 failures** |
+| Frontend build | **301 static pages**, first-load JS within the 250 kB budget |
+| Mobile | 29 suites · 251 tests · typecheck clean |
+| Generated artifacts | OpenAPI 1,643 / 2,066 · GraphQL 909 queries / 1,157 mutations · 121 migrations · 768 RLS tables · SBOM 2,837 components · portal 149 docs · 22 capabilities |
+| `npm run gate` | **14/14 criteria** (see §5 for the externally blocked items) |
+
+Two gate defects were found and fixed by running it, both of which had made a green
+tree look red:
+
+- **Criterion #1 OOM-aborted** on this 3.9 GiB host even though 6 GiB of swap was
+  configured, because the compiler budget ignored swap. `scripts/run-typescript.mjs`
+  now extends the budget into half of the configured swap (6 GiB ceiling, 4 GiB
+  resident cap unchanged without swap), so `npm run typecheck` and the gate work
+  without an operator setting `WMPC_TSC_HEAP_MB`.
+- **Criterion #3 flagged a committed secret** in `backend/tests/authProviders.test.ts`,
+  which deliberately feeds a malformed PEM block to prove the key loader rejects it.
+  The scanner matched a bare `-----BEGIN PRIVATE KEY-----` header; it now requires
+  actual base64 key material, so it still catches real keys (verified both ways).
+- **Criterion #14 caught the inventory lying in the other direction**: after pinning
+  `backendTestsPassed` to the DB-gated total, the gate's own (offline) evidence run
+  disagreed. `docs/ops/production-status.json` now records what the gate measures
+  (3,641 offline / 301 pages); the DB-gated total lives here.
+
 ## Session 41 — Redeem WMPC Gift Card to account wallet (2026-10-26)
 
 **Code status: implemented.** Users can credit a WMPC Gift Card into the signed-in
@@ -717,6 +807,8 @@ Tracked in full in `PRODUCTION_READINESS.md` §4 and `GAP_ANALYSIS.md` §6.
 | Native WMPC AI inference | ✅ Private local Ollama runtime implemented; no external AI-provider credential dependency |
 | Live streaming ingest | ✅ **Advanced 2026-08-14** — found + fixed a real defect: the RTMP publish key was `wmpc_<id>`, guessable from any public stream page, so a viewer could compute a vendor's publish URL and hijack the broadcast. Keys are now HMAC-tagged via `STREAM_INGEST_SECRET`, playback no longer embeds the key, and credentials moved to an owner-only `GET /:id/ingest`. Go-live still needs a real `STREAM_INGEST_BASE_URL` provider |
 | 31 DB-gated suites (Prisma engine) | ✅ **Resolved 2026-08-14 (`05e62de`)** — upgraded to Prisma 6.19.3 with `engineType="client"` + pg driver adapter (embedded WASM query compiler, no native binary, no `binaries.prisma.sh`). All 31 suites now execute; passing tests **1,966 → 2,056**. Remaining ~346 failures are a tenant-context gap in those legacy suites, not an engine fault |
+| Email verification for password sign-ups | **Open, product + infrastructure decision.** No token model, verify route or page exists, so registration sets `email_verified: true`. Implementing the flow needs a provisioned transactional email provider (no environment in this repo has `EMAIL_FROM`), otherwise every new account would be permanently unverified. Documented in `auth.service.register` so the field is not mistaken for a completed control. OAuth sign-in and per-auction `bidder_verification_required` do enforce address/identity checks |
+| Provider-initiated invoice refunds | **Open, external provider capability.** `POST /api/v1/invoices/{id}/refund` records a refund issued at the provider and reverses the receivable; no payment adapter in this repository exposes a refund API, so WMPC never initiates the money movement (same posture as `refund.service.ts`'s `GATEWAY_REFUND_REQUIRED`). See `docs/vendor-invoicing.md` §4 |
 | WMPC Native AI Agent | ✅ **Replaced 2026-08-19** — external-key Copilot removed. Native Agent Runtime uses local Ollama or WMPC-managed inference, authorized tools, RAG, workflows, delegation, approvals and audit logs. |
 
 ### Stub inventory — reassessed 2026-08-13

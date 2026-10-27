@@ -45,9 +45,20 @@ function parseImports(src) {
  * ------------------------------------------------------------------ */
 function parseMounts(src) {
   const mounts = [];
+  // `router.use('/prefix', someRoutes)` — the usual form.
   const re = /router\.use\(\s*'([^']+)'\s*,\s*(\w+)\s*\)/g;
   let m;
   while ((m = re.exec(src))) mounts.push({ prefix: m[1], varName: m[2] });
+  // `router.use(someRoutes)` — a PREFIX-LESS mount. A router may declare its
+  // own full paths (vendor invoicing does: /invoices, /customer/invoices,
+  // /public/invoices/:token). These mounts were invisible to this generator,
+  // so every invoice endpoint — a money-moving surface — was missing from the
+  // OpenAPI contract while the server served it, and the frontend contract
+  // test flagged the resulting orphan calls. Only a bare identifier is
+  // matched, so `router.use(helmet())`-style middleware is not treated as a
+  // router.
+  const bare = /router\.use\(\s*(\w+)\s*\)\s*;/g;
+  while ((m = bare.exec(src))) mounts.push({ prefix: '', varName: m[1] });
   return mounts;
 }
 

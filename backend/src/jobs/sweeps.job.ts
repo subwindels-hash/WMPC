@@ -284,4 +284,48 @@ export function startSweepSchedulers(): void {
       .catch((err: Error) => console.error('[sweep] gift-card fx refresh failed:', err.message))
       .finally(() => { giftCardFxSweepRunning = false; });
   }, 60 * 60 * 1000).unref();
+
+  // Vendor invoicing (2026-10-27) — invoice-payment recovery, hourly. A
+  // verified gateway payment is recorded SUCCESS before the invoice balance is
+  // updated; if that update fails (RLS, a concurrent edit, a rollback) the
+  // customer has paid and the invoice still shows SENT. The recovery sweep
+  // re-applies every SUCCESS invoice transaction with no applied-payment event;
+  // the event claim makes the retry exactly-once, so racing the webhook is safe.
+  let invoicePaymentReconcileRunning = false;
+  setInterval(() => {
+    if (invoicePaymentReconcileRunning) return;
+    invoicePaymentReconcileRunning = true;
+    import('../services/invoices/invoice.service.js')
+      .then(({ reconcileInvoicePayments }) =>
+        reconcileInvoicePayments()
+          .then((result) => {
+            if (result.applied > 0 || result.failed > 0) {
+              console.log(`[sweep] invoice payments reconciled: applied=${result.applied} failed=${result.failed} scanned=${result.scanned}`);
+            }
+          })
+          .catch((err: Error) => console.error('[sweep] invoice payment reconciliation failed:', err.message))
+      )
+      .catch((err: Error) => console.error('[sweep] invoice payment reconciliation unavailable:', err.message))
+      .finally(() => { invoicePaymentReconcileRunning = false; });
+  }, 60 * 60 * 1000).unref();
+
+  // Vendor invoicing (2026-10-27) — overdue receivables, hourly. Invoices past
+  // their due date move SENT/VIEWED/PARTIALLY_PAID -> OVERDUE and both parties
+  // are reminded once. Nothing wrote the OVERDUE state before this sweep, so
+  // due_date / overdue_notified_at were dead columns and a vendor's "overdue"
+  // filter could never match. The transition is a guarded updateMany, so a
+  // restart, a duplicate tick or two workers cannot double-notify.
+  let invoiceOverdueSweepRunning = false;
+  setInterval(() => {
+    if (invoiceOverdueSweepRunning) return;
+    invoiceOverdueSweepRunning = true;
+    import('../services/invoices/invoice.service.js')
+      .then(({ markOverdueInvoices }) =>
+        markOverdueInvoices()
+          .then((result) => { if (result.marked > 0) console.log(`[sweep] invoices overdue: ${result.marked} marked, ${result.notified} vendor notice(s)`); })
+          .catch((err: Error) => console.error('[sweep] invoice overdue sweep failed:', err.message))
+      )
+      .catch((err: Error) => console.error('[sweep] invoice overdue sweep unavailable:', err.message))
+      .finally(() => { invoiceOverdueSweepRunning = false; });
+  }, 60 * 60 * 1000).unref();
 }

@@ -170,7 +170,7 @@ export function getFinancialEventQueue(): Queue {
 
 export interface NotificationJobPayload {
   userId: number;
-  type: 'ORDER' | 'WALLET' | 'ESCROW' | 'SUBSCRIPTION' | 'EVENT' | 'CHAT' | 'FRAUD' | 'DELIVERY' | 'PROMOTION' | 'SYSTEM' | 'AFFILIATE' | 'ANNOUNCEMENT' | 'SECURITY' | 'MARKETPLACE';
+  type: 'ORDER' | 'WALLET' | 'ESCROW' | 'SUBSCRIPTION' | 'EVENT' | 'CHAT' | 'FRAUD' | 'DELIVERY' | 'PROMOTION' | 'SYSTEM' | 'AFFILIATE' | 'ANNOUNCEMENT' | 'SECURITY' | 'MARKETPLACE' | 'INVOICE';
   title: string;
   body?: string;
   data?: Record<string, unknown>;
