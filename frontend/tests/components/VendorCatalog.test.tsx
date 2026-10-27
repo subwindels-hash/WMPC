@@ -30,10 +30,12 @@ describe('vendor catalog within the unchanged API contract', () => {
     expect(screen.getByText(/Draft and review-state inventory requires an approved/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /load more|next|previous/i })).not.toBeInTheDocument();
     fireEvent.scroll(window);
-    expect(await screen.findByText('Second page vendor listing')).toBeInTheDocument();
+    expect(await screen.findByText('Second page vendor listing', undefined, { timeout: 8000 })).toBeInTheDocument();
     expect(screen.getByText('Published test listing')).toBeInTheDocument();
     await waitFor(() => expect(mocks.get).toHaveBeenLastCalledWith('/products', expect.objectContaining({ params: expect.objectContaining({ vendorId: 7, page: 2 }) })));
-  });
+    // The default 5s test budget is not enough for scroll -> fetch -> render when
+    // the whole suite runs in parallel (observed timeouts on a green tree).
+  }, 20_000);
   it('does not offer a publish override for suspended or review-state records', async () => {
     mocks.get.mockResolvedValue({ data: { data: [{ id: 9, name: 'Suspended test listing', status: 'SUSPENDED', stock: 0, price: '100' }] } });
     renderCatalog(); await screen.findByText('Suspended test listing');

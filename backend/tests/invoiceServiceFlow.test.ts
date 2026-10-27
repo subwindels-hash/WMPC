@@ -77,8 +77,14 @@ const { store, makeDbtx, createError } = vi.hoisted(() => {
         },
       },
       financialDomainEvent: {
+        // applyInvoicePayment claims the (invoice, payment transaction) pair by
+        // event_key before touching money; a replay must find the existing row
+        // and become a no-op rather than reducing the balance twice.
+        findUnique: async ({ where }: { where: { event_key: string } }) => store.events.get(where.event_key) ?? null,
         create: async ({ data }: { data: Record<string, unknown> }) => {
-          store.events.set(String(data.event_key), data);
+          const key = String(data.event_key);
+          if (store.events.has(key)) throw Object.assign(new Error('Unique constraint failed'), { code: 'P2002' });
+          store.events.set(key, data);
           return { ...data };
         },
       },

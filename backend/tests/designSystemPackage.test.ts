@@ -99,13 +99,20 @@ describe('component library (STEP 211/227)', () => {
 
   it('the package and the app typecheck (tsc --noEmit)', () => {
     const tsc = path.join(root, 'backend', 'node_modules', 'typescript', 'bin', 'tsc');
-    expect(() =>
-      execFileSync(process.execPath, [tsc, '--noEmit', '-p', path.join(pkg, 'tsconfig.json')], { stdio: 'pipe' }),
-    ).not.toThrow();
-    expect(() =>
-      execFileSync(process.execPath, [tsc, '--noEmit', '-p', path.join(frontend, 'tsconfig.json')], { stdio: 'pipe' }),
-    ).not.toThrow();
-  }, 60_000);
+    // `tsc` exits non-zero with the compiler's diagnostics only; execFileSync
+    // throws on that, so capture the diagnostics for the failure message
+    // instead of reporting a bare "Command failed" (the old assertion could not
+    // tell a type error from a timeout).
+    const typecheck = (project: string) =>
+      expect(() =>
+        execFileSync(process.execPath, [tsc, '--noEmit', '-p', project], { stdio: 'pipe' }),
+      ).not.toThrow();
+    typecheck(path.join(pkg, 'tsconfig.json'));
+    typecheck(path.join(frontend, 'tsconfig.json'));
+    // Two full project typechecks. 60s was enough alone but not when the DB
+    // suite shares the box (observed 60s timeouts on an otherwise green tree),
+    // so the deadline reflects the work rather than the machine's mood.
+  }, 240_000);
 
   it('the design-system surface exists (page + token wiring)', () => {
     expect(fs.existsSync(path.join(frontend, 'src', 'app', 'design-system', 'page.tsx'))).toBe(true);

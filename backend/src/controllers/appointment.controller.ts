@@ -1,4 +1,3 @@
-import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import * as svc from '../services/appointment.service.js';
@@ -18,17 +17,14 @@ export async function book(req: Request, res: Response, next: NextFunction) {
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Auth required');
     const data = bookSchema.parse({ ...req.body, productId: Number(req.params.productId) });
-    // product vendor is owner — fetch for vendorId
-    const product = await (await import('@prisma/client')).PrismaClient ? null : null;
-    // Simpler: service will look up vendor from product itself? We'll pass vendorId from product lookup inside service, but we need vendorId.
-    // For now, fetch product vendor via appointment service — we will retrieve inside controller via prisma
-    const { PrismaClient } = await import('@prisma/client');
-    const prisma = new PrismaClient(prismaClientOptions());
-    const prod = await prisma.product.findUnique({ where: { id: data.productId } });
-    if (!prod) throw createError(404, 'NOT_FOUND', 'Product not found');
+    // No controller-side product lookup. The previous version built a throwaway
+    // `new PrismaClient()` per request (a connection-pool leak outside the
+    // tenant-scoped transaction, so under FORCE RLS its read could return
+    // nothing) and had a dead `const product = await …PrismaClient ? null : null`
+    // line above it. `bookAppointment` already loads the product inside the
+    // tenant transaction and derives the vendor from it.
     successResponse(res, await svc.bookAppointment({
       productId: data.productId,
-      vendorId: prod.vendor_id,
       customerId: req.user.userId,
       slotStart: new Date(data.slotStart),
       slotEnd: new Date(data.slotEnd),

@@ -33,10 +33,15 @@ describe('integrated server-filtered catalog', () => {
     expect(screen.getByText('61 results')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /load more|next|previous/i })).not.toBeInTheDocument();
     fireEvent.scroll(window);
-    expect(await screen.findByText('Scrolled page 3 record')).toBeInTheDocument();
+    // findBy* defaults to a 1s deadline, which the scroll -> fetch -> render chain
+    // can exceed when the whole suite runs in parallel. Generous timeout, same
+    // assertion.
+    expect(await screen.findByText('Scrolled page 3 record', undefined, { timeout: 8000 })).toBeInTheDocument();
     expect(screen.getByText('Catalog test record')).toBeInTheDocument();
     expect(mocks.get).toHaveBeenCalledWith('/search', expect.objectContaining({ params: expect.objectContaining({ q: 'bolts', page: 3, sort: 'price_asc', limit: 24 }) }));
-  });
+    // The default 5s test budget is not enough for scroll -> fetch -> render when
+    // the whole suite runs in parallel (observed timeouts on a green tree).
+  }, 20_000);
   it('resets the page and keeps filters in the URL on sort change', async () => {
     render(<ProductCatalog />); await screen.findByText('Catalog test record');
     fireEvent.change(screen.getByRole('combobox', { name: 'Sort products' }), { target: { value: 'rating' } });
@@ -195,7 +200,7 @@ describe('integrated server-filtered catalog', () => {
     render(<ProductCatalog vendorId={7} />);
     expect(await screen.findByText('Catalog test record')).toBeInTheDocument();
     fireEvent.scroll(window);
-    expect(await screen.findByText('Vendor page 2 product')).toBeInTheDocument();
+    expect(await screen.findByText('Vendor page 2 product', undefined, { timeout: 8000 })).toBeInTheDocument();
     expect(screen.getAllByText('Catalog test record')).toHaveLength(1);
     expect(mocks.get).toHaveBeenCalledWith('/search', expect.objectContaining({ params: expect.objectContaining({ vendorId: 7, page: 2 }) }));
   });
@@ -213,7 +218,7 @@ describe('integrated server-filtered catalog', () => {
     expect(screen.queryByText('Current product excluded')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /load more|next|previous/i })).not.toBeInTheDocument();
     fireEvent.scroll(window);
-    expect(await screen.findByText('More to explore page 2')).toBeInTheDocument();
+    expect(await screen.findByText('More to explore page 2', undefined, { timeout: 8000 })).toBeInTheDocument();
   });
 
   it('appendUniqueProducts preserves order and deduplicates by id without mutating inputs', () => {

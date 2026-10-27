@@ -2829,6 +2829,22 @@ class WmpcOperations:
         """POST /api/v1/customer-care/visual-discovery · operationId: customerCareWorkforce_visualDiscoveryConversational · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/customer-care/visual-discovery", body=body)
 
+    def invoice_listCustomerInvoices(self) -> object:
+        """GET /api/v1/customer/invoices · operationId: invoice_listCustomerInvoices · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/customer/invoices")
+
+    def invoice_getCustomerInvoice(self, id: str) -> object:
+        """GET /api/v1/customer/invoices/{id} · operationId: invoice_getCustomerInvoice · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/customer/invoices/{id}", path_params={"id": id})
+
+    def invoice_initiatePayment(self, id: str, body: object) -> object:
+        """POST /api/v1/customer/invoices/{id}/pay · operationId: invoice_initiatePayment · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/customer/invoices/{id}/pay", path_params={"id": id}, body=body)
+
+    def invoice_downloadCustomerInvoicePdf(self, id: str) -> object:
+        """GET /api/v1/customer/invoices/{id}/pdf · operationId: invoice_downloadCustomerInvoicePdf · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/customer/invoices/{id}/pdf", path_params={"id": id})
+
     def dataGovernance_listCatalog(self) -> object:
         """GET /api/v1/data-governance/catalog · operationId: dataGovernance_listCatalog · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/data-governance/catalog")
@@ -4977,6 +4993,46 @@ class WmpcOperations:
         """POST /api/v1/intelligence/secrets · operationId: intelligence_storeSecret · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/intelligence/secrets", body=body)
 
+    def invoice_listInvoices(self) -> object:
+        """GET /api/v1/invoices · operationId: invoice_listInvoices · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/invoices")
+
+    def invoice_createInvoice(self, body: object) -> object:
+        """POST /api/v1/invoices · operationId: invoice_createInvoice · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/invoices", body=body)
+
+    def invoice_getInvoice(self, id: str) -> object:
+        """GET /api/v1/invoices/{id} · operationId: invoice_getInvoice · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/invoices/{id}", path_params={"id": id})
+
+    def invoice_updateInvoice(self, id: str, body: object) -> object:
+        """PUT /api/v1/invoices/{id} · operationId: invoice_updateInvoice · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PUT", "/api/v1/invoices/{id}", path_params={"id": id}, body=body)
+
+    def invoice_cancelInvoice(self, id: str, body: object) -> object:
+        """POST /api/v1/invoices/{id}/cancel · operationId: invoice_cancelInvoice · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/invoices/{id}/cancel", path_params={"id": id}, body=body)
+
+    def invoice_issueInvoice(self, id: str, body: object) -> object:
+        """POST /api/v1/invoices/{id}/issue · operationId: invoice_issueInvoice · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/invoices/{id}/issue", path_params={"id": id}, body=body)
+
+    def invoice_downloadInvoicePdf(self, id: str) -> object:
+        """GET /api/v1/invoices/{id}/pdf · operationId: invoice_downloadInvoicePdf · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/invoices/{id}/pdf", path_params={"id": id})
+
+    def invoice_getInvoiceReceipt(self, id: str) -> object:
+        """GET /api/v1/invoices/{id}/receipt · operationId: invoice_getInvoiceReceipt · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/invoices/{id}/receipt", path_params={"id": id})
+
+    def invoice_refundInvoice(self, id: str, body: object) -> object:
+        """POST /api/v1/invoices/{id}/refund · operationId: invoice_refundInvoice · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/invoices/{id}/refund", path_params={"id": id}, body=body)
+
+    def invoice_sendInvoice(self, id: str, body: object) -> object:
+        """POST /api/v1/invoices/{id}/send · operationId: invoice_sendInvoice · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/invoices/{id}/send", path_params={"id": id}, body=body)
+
     def knowledgeGraph_createEdge(self, body: object) -> object:
         """POST /api/v1/knowledge-graph/edges · operationId: knowledgeGraph_createEdge · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/knowledge-graph/edges", body=body)
@@ -6696,6 +6752,14 @@ class WmpcOperations:
     def promotion_listMyPromotions(self) -> object:
         """GET /api/v1/promotions/mine · operationId: promotion_listMyPromotions · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/promotions/mine")
+
+    def invoice_viewInvoiceByToken(self, token: str) -> object:
+        """GET /api/v1/public/invoices/{token} · operationId: invoice_viewInvoiceByToken · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/public/invoices/{token}", path_params={"token": token})
+
+    def invoice_downloadInvoicePdfByToken(self, token: str) -> object:
+        """GET /api/v1/public/invoices/{token}/pdf · operationId: invoice_downloadInvoicePdfByToken · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/public/invoices/{token}/pdf", path_params={"token": token})
 
     def realtime_listEvents(self) -> object:
         """GET /api/v1/realtime/events · operationId: realtime_listEvents · requires bearer JWT (tenant scoping server-side via RLS)"""

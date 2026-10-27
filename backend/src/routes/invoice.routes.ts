@@ -16,6 +16,10 @@ router.put('/invoices/:id', authenticate, invoiceController.updateInvoice);
 router.post('/invoices/:id/issue', authenticate, invoiceController.issueInvoice);
 router.post('/invoices/:id/send', authenticate, invoiceController.sendInvoice);
 router.post('/invoices/:id/cancel', authenticate, invoiceController.cancelInvoice);
+// Records a refund that was issued at the payment provider and reverses the
+// vendor receivable (PAID -> REFUNDED). Role checked in the controller: the
+// invoice's vendor or a platform administrator.
+router.post('/invoices/:id/refund', authenticate, invoiceController.refundInvoice);
 router.get('/invoices/:id/pdf', authenticate, invoiceController.downloadInvoicePdf);
 router.get('/invoices/:id/receipt', authenticate, invoiceController.getInvoiceReceipt);
 

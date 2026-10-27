@@ -181,7 +181,9 @@ platform/catalog batch creation; hashing `omit` on user/product responses;
 | Frontend `next build` | compiled, 277 static pages, all dashboard routes |
 | Backend `vitest run` (full, after all fixes) | **356 files, 0 failed — 3,346 passed, 508 skipped (4,368)**. An intermediate run reported 3 failures, all stale derived artifacts (`docs/portal/*`, the `errorHandler.ts` sha256 pin); both were regenerated and the suite re-ran green — see §6 |
 | Frontend `vitest run` | 123 files, **1,123 passed, 0 failed** |
-| `verify-inventory.mjs` (all measured flags) | green: 1,526 paths / 1,935 operations / 841 queries / 1,094 mutations / 731 RLS tables / 3,346 backend tests / 1,123 frontend tests / 277 static pages |
+| `verify-inventory.mjs` (all measured flags) | green: 1,526 paths / 1,935 operations / 841 queries / 1,094 mutations / 731 RLS tables¹ / 3,346 backend tests / 1,123 frontend tests / 277 static pages |
+
+¹ Corrected 2026-10-27: the counter missed `FOREACH … EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY')` loops, so the true isolated-table count at the time was **768**, not 731. The checker reads both spellings now (see `SESSION_TRACKER.md` §Session 42).
 | `errorHandlerRedaction` | 19/19 |
 | `adminReportingQueryParams` | 7/7 |
 | `tenantIsolationTenantContextAdoption` | 228/228 |
