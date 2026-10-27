@@ -11,10 +11,22 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BottomSheet } from "../ui/Sheet";
 import { BrandLockup } from "../brand/BrandLockup";
 import { useAppDispatch, useAppSelector } from "../../store";
-import { setCurrency, setLocale } from "../../store/prefsSlice";
+import {
+  setCurrency,
+  setLocale,
+  setCountryCode,
+} from "../../store/prefsSlice";
 import { useCopy, SUPPORTED_LANGUAGES } from "../../lib/i18n";
 import { DISPLAY_CURRENCIES, findCurrency } from "../../theme/format";
 import { colors, radius, spacing, typography } from "../../theme/tokens";
+import CountryFlag from "../ui/CountryFlag";
+import useDetectedCountry from "../../hooks/useDetectedCountry";
+import {
+  countryName,
+  detectDeviceCountry,
+  FLAG_COUNTRIES,
+  PLATFORM_COUNTRY,
+} from "../../lib/countryDetection";
 
 /**
  * WMPC mobile footer.
@@ -146,33 +158,6 @@ export function localeSelectorLayout(width: number): LocaleSelectorLayout {
 }
 
 /**
- * Nigerian flag drawn from three stripes: no image asset to load, no emoji
- * fallback that renders as "NG" on some platforms, and it stays crisp at any
- * size. Purely decorative — the control carries the accessible name.
- */
-function NigeriaFlag({ height }: { height: number }) {
-  const width = Math.round(height * 1.5);
-  return (
-    <View
-      accessible={false}
-      style={{
-        width,
-        height,
-        flexDirection: "row",
-        borderRadius: 2,
-        overflow: "hidden",
-        borderWidth: StyleSheet.hairlineWidth,
-        borderColor: "rgba(255,255,255,0.35)",
-      }}
-    >
-      <View style={{ flex: 1, backgroundColor: "#008751" }} />
-      <View style={{ flex: 1, backgroundColor: "#ffffff" }} />
-      <View style={{ flex: 1, backgroundColor: "#008751" }} />
-    </View>
-  );
-}
-
-/**
  * One selector cell. Owns only its focus state — the chosen value always comes
  * from the existing store (prefs / location), never from local state, so the
  * footer cannot drift from the rest of the app.
@@ -245,16 +230,27 @@ export function MobileFooter({
   const dispatch = useAppDispatch();
   const { language, rtl, t } = useCopy();
   const currency = useAppSelector((state) => state.prefs.currency);
+  const pinnedCountry = useAppSelector((state) => state.prefs.countryCode);
   const isAuthenticated = useAppSelector((state) => state.auth.isAuthenticated);
   const locationLabel = useAppSelector((state) => state.location.location.label);
   const deliveryCountry = useAppSelector((state) => state.location.location.country);
-  const [sheet, setSheet] = useState<"language" | "currency" | null>(null);
+  const detectedCountry = useDetectedCountry();
+  const [sheet, setSheet] = useState<"language" | "currency" | "country" | null>(
+    null,
+  );
 
   const localeLayout = localeSelectorLayout(width);
   // `label` is optional on the stored delivery location, so the region control
   // falls back to the country rather than rendering an empty cell.
   const regionLabel = locationLabel || deliveryCountry || "Nigeria";
   const currencyOption = findCurrency(currency);
+  // Label shown on the flag pill: "Nigeria · Global" when the flag matches
+  // the platform default and nothing was overridden; otherwise the detected
+  // or chosen country name. Users tapping it pick from the country sheet.
+  const flagCountryLabel =
+    detectedCountry === PLATFORM_COUNTRY && !pinnedCountry
+      ? `${countryName(detectedCountry)} · Global`
+      : countryName(detectedCountry);
 
   return (
     <View style={[styles.root, style]} accessibilityLabel="WMPC footer">
@@ -337,14 +333,17 @@ export function MobileFooter({
           <LocaleControl
             rtl={rtl}
             layout={localeLayout}
-            // The delivery location is a screen, not a menu, so this control
-            // keeps a forward chevron instead of the dropdown arrow.
-            chevron="forward"
-            icon={<NigeriaFlag height={localeLayout.iconSize - 1} />}
-            text={localeLayout.showRegionDetail ? regionLabel : deliveryCountry}
-            onPress={() => onOpen("/location")}
-            accessibilityLabel={`${t("Deliver to")} ${regionLabel}. Change region`}
-            accessibilityHint="Opens the delivery location screen"
+            icon={
+              <CountryFlag code={detectedCountry} size={localeLayout.iconSize + 1} />
+            }
+            text={
+              localeLayout.showRegionDetail
+                ? flagCountryLabel
+                : countryName(detectedCountry)
+            }
+            onPress={() => setSheet("country")}
+            accessibilityLabel={`${t("Deliver to")} ${countryName(detectedCountry)}. Change country flag`}
+            accessibilityHint="Opens the country flag picker"
           />
         </View>
       </View>
@@ -488,6 +487,126 @@ export function MobileFooter({
               </Pressable>
             );
           })}
+        </View>
+      </BottomSheet>
+
+      {/* Country / flag picker — mirrors web footer's detected-country pill.
+          "Auto" re-enables on-device detection (locale + time zone, falling
+          back to the signed-in account's countryCode); any other option pins
+          that flag via `setCountryCode`. Delivery location is still reachable
+          via the item below — it edits shipping address, not the display flag. */}
+      <BottomSheet
+        visible={sheet === "country"}
+        onClose={() => setSheet(null)}
+        title="Country / region"
+        logo={<BrandLockup height={24} />}
+      >
+        <View style={styles.sheetBody}>
+          <Pressable
+            onPress={() => {
+              dispatch(setCountryCode(null));
+              setSheet(null);
+            }}
+            accessibilityRole="radio"
+            accessibilityLabel={`Auto-detect (${countryName(detectDeviceCountry())})`}
+            accessibilityState={{ selected: pinnedCountry === null }}
+            style={({ pressed }) => [
+              styles.sheetRow,
+              pinnedCountry === null && styles.sheetRowSelected,
+              pressed && styles.pressed,
+            ]}
+          >
+            <View style={styles.sheetFlag}>
+              <CountryFlag
+                code={detectDeviceCountry()}
+                size={18}
+              />
+            </View>
+            <View style={styles.sheetColumn}>
+              <Text style={styles.sheetLabel}>
+                Auto-detect
+              </Text>
+              <Text style={styles.sheetHint}>
+                Use device language & time zone · currently{" "}
+                {countryName(detectDeviceCountry())}
+              </Text>
+            </View>
+            {pinnedCountry === null ? (
+              <Ionicons name="checkmark" size={16} color={colors.primary[600]} />
+            ) : null}
+          </Pressable>
+
+          {FLAG_COUNTRIES.map((option) => {
+            const selected = option.code === detectedCountry && pinnedCountry !== null;
+            return (
+              <Pressable
+                key={option.code}
+                onPress={() => {
+                  dispatch(setCountryCode(option.code));
+                  setSheet(null);
+                }}
+                accessibilityRole="radio"
+                accessibilityLabel={option.name}
+                accessibilityState={{ selected }}
+                style={({ pressed }) => [
+                  styles.sheetRow,
+                  selected && styles.sheetRowSelected,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <View style={styles.sheetFlag}>
+                  <CountryFlag code={option.code} size={18} />
+                </View>
+                <Text style={styles.sheetLabel}>{option.name}</Text>
+                <Text style={styles.sheetCode}>{option.code}</Text>
+                {selected ? (
+                  <Ionicons
+                    name="checkmark"
+                    size={16}
+                    color={colors.primary[600]}
+                  />
+                ) : null}
+              </Pressable>
+            );
+          })}
+
+          <Pressable
+            onPress={() => {
+              setSheet(null);
+              onOpen("/location");
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Change delivery location"
+            style={({ pressed }) => [
+              styles.sheetRow,
+              styles.sheetRowLink,
+              pressed && styles.pressed,
+            ]}
+          >
+            <Ionicons
+              name="location-outline"
+              size={18}
+              color={colors.primary[600]}
+            />
+            <View style={styles.sheetColumn}>
+              <Text
+                style={[
+                  styles.sheetLabel,
+                  { color: colors.primary[700] },
+                ]}
+              >
+                Change delivery address…
+              </Text>
+              <Text style={styles.sheetHint}>
+                Delivering to {regionLabel}
+              </Text>
+            </View>
+            <Ionicons
+              name="chevron-forward"
+              size={14}
+              color={colors.primary[600]}
+            />
+          </Pressable>
         </View>
       </BottomSheet>
     </View>
@@ -708,6 +827,17 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   sheetHint: { ...typography.small, color: colors.text.muted, marginTop: 1 },
+  sheetFlag: {
+    width: 30,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  sheetRowLink: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.chrome.border,
+    marginTop: spacing.sm,
+    paddingTop: spacing.md,
+  },
 });
 
 export default MobileFooter;

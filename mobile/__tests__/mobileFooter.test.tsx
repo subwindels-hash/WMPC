@@ -6,7 +6,7 @@ import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
 import { store } from "../src/store";
-import { setCurrency, setLocale } from "../src/store/prefsSlice";
+import { setCurrency, setLocale, setCountryCode } from "../src/store/prefsSlice";
 import { setUser } from "../src/store/authSlice";
 import {
   MobileFooter,
@@ -89,6 +89,7 @@ beforeEach(() => {
   act(() => {
     store.dispatch(setCurrency("NGN"));
     store.dispatch(setLocale("en-NG"));
+    store.dispatch(setCountryCode(null));
     store.dispatch(setUser(null));
   });
 });
@@ -290,9 +291,12 @@ describe("mobile footer — language / currency / region row", () => {
         layout.bandPaddingHorizontal * 2;
 
       // Everything left over is shared between the three labels. A conservative
-      // 0.62em per character keeps this an upper bound for the bold face.
+      // 0.62em per character keeps this an upper bound for the bold face. The
+      // region/flag pill shows "Nigeria · Global" on wide screens and
+      // "Nigeria" on narrow ones (a country name, never the delivery address),
+      // matching how the web footer reads.
       const widestLabels = layout.showLanguageLabel
-        ? ["English (EN)", "$ USD", layout.showRegionDetail ? "Lagos, Nigeria" : "Nigeria"]
+        ? ["English (EN)", "$ USD", layout.showRegionDetail ? "Nigeria · Global" : "Nigeria"]
         : ["EN", "$ USD", "Nigeria"];
       const textNeed =
         widestLabels.join("").length * layout.fontSize * 0.62;
@@ -349,8 +353,8 @@ describe("mobile footer — language / currency / region row", () => {
     expect(localeSelectorLayout(768).showLanguageLabel).toBe(true);
     expect(localeSelectorLayout(768).showRegionDetail).toBe(true);
 
-    // Phones keep the full language label but cap the region at the country:
-    // "Lagos, Nigeria" beside the other two needs ~490px to stay unellipsised.
+    // Phones keep the full language label but cap the flag pill at the country:
+    // "Nigeria · Global" beside the other two needs ~490px to stay unellipsised.
     for (const width of [375, 390, 430]) {
       expect(localeSelectorLayout(width).showLanguageLabel).toBe(true);
       expect(localeSelectorLayout(width).showRegionDetail).toBe(false);
@@ -365,7 +369,7 @@ describe("mobile footer — language / currency / region row", () => {
     const { tree } = await renderFooter();
     expect(byLabel(tree, /Change language/)).toBeDefined();
     expect(byLabel(tree, /Change currency/)).toBeDefined();
-    expect(byLabel(tree, /Change region/)).toBeDefined();
+    expect(byLabel(tree, /Change country flag/)).toBeDefined();
     act(() => tree.unmount());
   });
 
@@ -389,10 +393,28 @@ describe("mobile footer — language / currency / region row", () => {
     act(() => tree.unmount());
   });
 
-  it("sends the region control to the existing location screen", async () => {
-    const { tree, onOpen } = await renderFooter();
-    act(() => byLabel(tree, /Change region/)!.props.onPress());
-    expect(onOpen).toHaveBeenCalledWith("/location");
+  it("opens the country/flag picker from the flag pill", async () => {
+    const { tree } = await renderFooter();
+    act(() => byLabel(tree, /Change country flag/)!.props.onPress());
+    // Auto-detect entry + at least one country row renders in the sheet.
+    expect(byLabel(tree, /Auto-detect/)).toBeDefined();
+    expect(byLabel(tree, "Ghana")).toBeDefined();
+    act(() => tree.unmount());
+  });
+
+  it("pins a country when picked and can return to auto-detect", async () => {
+    const { tree } = await renderFooter();
+    act(() => byLabel(tree, /Change country flag/)!.props.onPress());
+    const ghana = byLabel(tree, "Ghana");
+    expect(ghana).toBeDefined();
+    act(() => ghana!.props.onPress());
+    expect(store.getState().prefs.countryCode).toBe("GH");
+    // Re-open and reset to auto.
+    act(() => byLabel(tree, /Change country flag/)!.props.onPress());
+    const auto = byLabel(tree, /Auto-detect/);
+    expect(auto).toBeDefined();
+    act(() => auto!.props.onPress());
+    expect(store.getState().prefs.countryCode).toBeNull();
     act(() => tree.unmount());
   });
 
@@ -513,10 +535,14 @@ describe("mobile footer — account state and roles", () => {
 
   // Row-level behaviour (guest -> sign-in, signed-in -> real page, vendor-only
   // dashboard) moved with the rows: it is covered in __tests__/menuSheet.test.tsx.
-  it("routes its remaining controls through the app router", async () => {
+  it("exposes a delivery-address deep-link inside the country sheet", async () => {
     const { tree, onOpen } = await renderFooter();
-    // The locale row is the only outbound navigation left in the footer.
-    act(() => byLabel(tree, /Change region/)!.props.onPress());
+    // The flag pill opens the country sheet; the sheet carries a link to the
+    // existing delivery location screen.
+    act(() => byLabel(tree, /Change country flag/)!.props.onPress());
+    const delivery = byLabel(tree, /Change delivery location/);
+    expect(delivery).toBeDefined();
+    act(() => delivery!.props.onPress());
     expect(onOpen).toHaveBeenCalledWith("/location");
     act(() => tree.unmount());
   });
@@ -533,8 +559,9 @@ describe("mobile footer — language and currency", () => {
     // The language controls shows "Français (FR)" and the currency "‹symbol› USD".
     expect(body).toContain("Français (FR)");
     expect(body).toContain("$ USD");
-    // The region control reflects the stored delivery location.
-    expect(body).toContain("Lagos, Nigeria");
+    // The flag pill shows the detected country (Nigeria, auto-detected from the
+    // device locale/time zone), labelled "Nigeria · Global" like web.
+    expect(body).toContain("Nigeria · Global");
     act(() => tree.unmount());
   });
 
@@ -691,11 +718,14 @@ describe("mobile footer — shared across screens", () => {
       tree = TestRenderer.create(<Host />);
     });
     expect(texts(tree)).toContain("Back to top");
-    // The region control is the footer's only outbound route now; it must go
-    // through ScreenFooter's real `openPath` wiring without throwing.
-    const region = byLabel(tree, /Change region/);
-    expect(region).toBeDefined();
-    expect(() => act(() => region!.props.onPress())).not.toThrow();
+    // The flag pill opens the country picker through ScreenFooter's real
+    // `openPath`-compatible wiring without throwing.
+    const flagPill = byLabel(tree, /Change country flag/);
+    expect(flagPill).toBeDefined();
+    expect(() => act(() => flagPill!.props.onPress())).not.toThrow();
+    // The delivery-location deep link inside the sheet also routes cleanly.
+    const delivery = byLabel(tree, /Change delivery location/);
+    expect(delivery).toBeDefined();
     act(() => tree.unmount());
   });
 });

@@ -146,6 +146,8 @@ const PREFS_KEY = "wmpc:display_prefs";
 export interface DisplayPrefs {
   currency: string;
   locale: string;
+  /** ISO 3166-1 alpha-2 flag override (null = auto-detect). */
+  countryCode?: string | null;
 }
 
 export async function loadDisplayPrefs(): Promise<DisplayPrefs | null> {
