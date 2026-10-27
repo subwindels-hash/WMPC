@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import * as storefrontService from '../services/storefront.service.js';
+import { enrichProductReactions } from '../services/productReaction.service.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
 import { recordAdminAudit } from '../services/adminAudit.service.js';
@@ -54,7 +55,8 @@ export async function getStorefrontFeed(req: Request, res: Response, next: NextF
       } catch { /* best-effort */ }
     }
     const { items, shuffled } = await storefrontService.getStorefrontFeed({ limit, categoryId, template, customerLocation });
-    successResponse(res, items, 200, { shuffled, geoFiltered: Boolean(customerLocation) });
+    res.setHeader('Cache-Control', 'private, no-store');
+    successResponse(res, await enrichProductReactions(items, req.user?.userId ?? null), 200, { shuffled, geoFiltered: Boolean(customerLocation) });
   } catch (error) {
     next(error);
   }
@@ -76,7 +78,8 @@ export async function getTopSellingProducts(req: Request, res: Response, next: N
       throw createError(400, 'INVALID_INPUT', 'offset must be a non-negative number');
     }
     const { items, total } = await storefrontService.getTopSellingProducts({ limit, offset });
-    successResponse(res, items, 200, { total });
+    res.setHeader('Cache-Control', 'private, no-store');
+    successResponse(res, await enrichProductReactions(items, req.user?.userId ?? null), 200, { total });
   } catch (error) {
     next(error);
   }
@@ -90,7 +93,8 @@ export async function getRecommendations(req: Request, res: Response, next: Next
     }
     const limit = req.query.limit ? Number(req.query.limit) : 6;
     const items = await storefrontService.getRecommendations(productId, limit);
-    successResponse(res, items);
+    res.setHeader('Cache-Control', 'private, no-store');
+    successResponse(res, await enrichProductReactions(items, req.user?.userId ?? null));
   } catch (error) {
     next(error);
   }
@@ -167,7 +171,8 @@ export async function getFrequentlyBought(req: Request, res: Response, next: Nex
     const productId = Number(req.params.id);
     if (!Number.isFinite(productId) || productId < 1) throw createError(400, 'INVALID_INPUT', 'Invalid product ID');
     const items = await storefrontService.getFrequentlyBoughtTogether(productId, req.query.limit ? Number(req.query.limit) : 4);
-    successResponse(res, items);
+    res.setHeader('Cache-Control', 'private, no-store');
+    successResponse(res, await enrichProductReactions(items, req.user?.userId ?? null));
   } catch (error) {
     next(error);
   }
@@ -178,7 +183,8 @@ export async function getAlsoViewed(req: Request, res: Response, next: NextFunct
     const productId = Number(req.params.id);
     if (!Number.isFinite(productId) || productId < 1) throw createError(400, 'INVALID_INPUT', 'Invalid product ID');
     const items = await storefrontService.getCustomersAlsoViewed(productId, req.query.limit ? Number(req.query.limit) : 6);
-    successResponse(res, items);
+    res.setHeader('Cache-Control', 'private, no-store');
+    successResponse(res, await enrichProductReactions(items, req.user?.userId ?? null));
   } catch (error) {
     next(error);
   }
@@ -188,7 +194,8 @@ export async function getPersonalized(req: Request, res: Response, next: NextFun
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
     const items = await storefrontService.getPersonalizedRecommendations(req.user.userId, req.query.limit ? Number(req.query.limit) : 8);
-    successResponse(res, items);
+    res.setHeader('Cache-Control', 'private, no-store');
+    successResponse(res, await enrichProductReactions(items, req.user?.userId ?? null));
   } catch (error) {
     next(error);
   }
@@ -230,7 +237,8 @@ export async function getRecentlyViewed(req: Request, res: Response, next: NextF
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
     const items = await storefrontService.getRecentlyViewed(req.user.userId, req.query.limit ? Number(req.query.limit) : 10);
-    successResponse(res, items);
+    res.setHeader('Cache-Control', 'private, no-store');
+    successResponse(res, await enrichProductReactions(items, req.user?.userId ?? null));
   } catch (error) {
     next(error);
   }

@@ -88,18 +88,38 @@ CREATE INDEX IF NOT EXISTS "invoice_items_invoice_id_idx" ON "invoice_items"("in
 CREATE INDEX IF NOT EXISTS "invoice_items_tenant_id_idx"  ON "invoice_items"("tenant_id");
 
 -- ---------- 5. relations ----------
-ALTER TABLE "invoice_items"
+-- The regenerated baseline already contains these foreign keys on fresh installs.
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'invoice_items_invoice_id_fkey' AND conrelid = 'invoice_items'::regclass) THEN
+    ALTER TABLE "invoice_items"
   ADD CONSTRAINT "invoice_items_invoice_id_fkey"
   FOREIGN KEY ("invoice_id") REFERENCES "invoices"("id") ON DELETE CASCADE;
+  END IF;
+END $$;
 
-ALTER TABLE "invoices"
+-- The regenerated baseline already contains these foreign keys on fresh installs.
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'invoices_vendor_id_fkey' AND conrelid = 'invoices'::regclass) THEN
+    ALTER TABLE "invoices"
   ADD CONSTRAINT "invoices_vendor_id_fkey"
   FOREIGN KEY ("vendor_id") REFERENCES "users"("id") ON DELETE CASCADE;
+  END IF;
+END $$;
 
-ALTER TABLE "invoices"
+-- The regenerated baseline already contains these foreign keys on fresh installs.
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'invoices_customer_id_fkey' AND conrelid = 'invoices'::regclass) THEN
+    ALTER TABLE "invoices"
   ADD CONSTRAINT "invoices_customer_id_fkey"
   FOREIGN KEY ("customer_id") REFERENCES "users"("id") ON DELETE SET NULL;
+  END IF;
+END $$;
 
-ALTER TABLE "payment_transactions"
+-- The regenerated baseline already contains these foreign keys on fresh installs.
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'payment_transactions_invoice_id_fkey' AND conrelid = 'payment_transactions'::regclass) THEN
+    ALTER TABLE "payment_transactions"
   ADD CONSTRAINT "payment_transactions_invoice_id_fkey"
   FOREIGN KEY ("invoice_id") REFERENCES "invoices"("id") ON DELETE SET NULL;
+  END IF;
+END $$;

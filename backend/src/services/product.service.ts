@@ -414,6 +414,7 @@ export async function listProducts(query: ListProductsQuery) {
 }
 
 async function executeListProducts(query: ListProductsQuery, page: number, limit: number, skip: number) {
+  return withTenantContext(catalogPlatformContext(), async (prisma) => {
 
   const where: Record<string, unknown> = { status: 'ACTIVE' };
   if (query.categoryId) where.category_id = query.categoryId;
@@ -462,6 +463,7 @@ async function executeListProducts(query: ListProductsQuery, page: number, limit
   // Session 6 Deep Batch 2 — flash-price coherence across list pages.
   const items = await enrichWithFlashSales(rawItems as unknown as Record<string, unknown>[]);
   return { items, meta: paginationMeta(page, limit, total) };
+  });
 }
 
 // ---- Categories ----

@@ -5,6 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import api from '@/lib/api';
 import { formatNaira } from '@/lib/constants';
+import ProductReactionButtons from '@/components/products/ProductReactionButtons';
 
 type DealApiItem = {
   [key: string]: unknown;
@@ -267,6 +268,7 @@ function DealProductCard({ deal, priority = false }: { deal: DealCard; priority?
           <div className="h-full rounded-full bg-rose-600 transition-all" style={{ width: `${deal.claimed}%` }} />
         </div>
         <p className="mt-2 min-h-8 text-[10px] leading-4 text-slate-600">{deal.delivery}</p>
+        {!deal.preview && <ProductReactionButtons product={{ id: deal.id, name: deal.title }} className="mt-2" />}
         <Link href={deal.href} className="mt-3 inline-flex min-h-9 items-center justify-center rounded-lg bg-[#232F3E] px-3 py-2 text-[11px] font-extrabold text-white transition hover:bg-[#37475A]">View deal</Link>
       </div>
     </article>

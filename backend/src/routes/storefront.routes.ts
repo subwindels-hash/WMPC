@@ -9,14 +9,14 @@ const router = Router();
 // Public storefront reads (no auth)
 router.get('/homepage', storefrontController.getActiveHomepage);
 router.get('/homepages', storefrontController.listHomepages);
-router.get('/feed', storefrontController.getStorefrontFeed);
+router.get('/feed', optionalAuthenticate, storefrontController.getStorefrontFeed);
 // Top-selling products ranked by units sold across paid/fulfilled orders
 // (homepage section + /products/top-selling listing page).
-router.get('/top-selling', storefrontController.getTopSellingProducts);
-router.get('/products/:id/recommendations', storefrontController.getRecommendations);
+router.get('/top-selling', optionalAuthenticate, storefrontController.getTopSellingProducts);
+router.get('/products/:id/recommendations', optionalAuthenticate, storefrontController.getRecommendations);
 router.get('/recently-viewed', authenticate, storefrontController.getRecentlyViewed);
-router.get('/products/:id/frequently-bought', storefrontController.getFrequentlyBought);
-router.get('/products/:id/also-viewed', storefrontController.getAlsoViewed);
+router.get('/products/:id/frequently-bought', optionalAuthenticate, storefrontController.getFrequentlyBought);
+router.get('/products/:id/also-viewed', optionalAuthenticate, storefrontController.getAlsoViewed);
 // Optional auth attributes account history when a valid token is present.
 // Guests remain device-local unless they explicitly consent to a session id.
 router.post('/products/:id/view', optionalAuthenticate, storefrontController.recordView); // best-effort view tracking

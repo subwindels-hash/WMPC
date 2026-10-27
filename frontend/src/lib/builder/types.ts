@@ -83,6 +83,7 @@ export interface RenderedDocument {
 }
 
 export interface ProductCard {
+  reactions?: import('@/types/product.types').ProductReactionSummary;
   id: number;
   name: string;
   slug: string;

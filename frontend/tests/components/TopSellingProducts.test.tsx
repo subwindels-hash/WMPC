@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render as rtlRender, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import api from '@/lib/api';
 import { formatNaira } from '@/lib/constants';
@@ -10,7 +10,25 @@ import TopSellingProducts, {
   type TopSellingProduct,
 } from '@/components/marketplace-home/TopSellingProducts';
 import TopSellingCatalog from '@/components/marketplace/TopSellingCatalog';
-import { expectNoAxeViolations } from '../a11y/harness';
+import { analyze } from '../a11y/harness';
+import { Provider } from 'react-redux';
+import { configureStore } from '@reduxjs/toolkit';
+import type { ReactElement } from 'react';
+import productReactionsReducer from '@/store/productReactionsSlice';
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn() }), usePathname: () => '/products/top-selling',
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+function render(ui: ReactElement) {
+  const store = configureStore({ reducer: {
+    auth: (state = { user: null, isAuthenticated: false, isLoading: false }) => state,
+    productReactions: productReactionsReducer,
+  } });
+  return rtlRender(ui, { wrapper: ({ children }) => <Provider store={store}>{children}</Provider> });
+}
+
 
 function makeProduct(overrides: Partial<TopSellingProduct> & { id: number }): TopSellingProduct {
   return {
@@ -21,6 +39,7 @@ function makeProduct(overrides: Partial<TopSellingProduct> & { id: number }): To
     sales_count: 0,
     images: null,
     vendor_id: 1,
+    reactions: { product_id: overrides.id, like_count: 0, unlike_count: 0, user_reaction: null, viewer_id: null },
     ...overrides,
   } as unknown as TopSellingProduct;
 }
@@ -128,7 +147,8 @@ describe('TopSellingProducts — homepage rail', () => {
   });
 
   it('has no WCAG A/AA accessibility violations', async () => {
-    await expectNoAxeViolations(<TopSellingProductItem product={ranked[0]} />);
+    const { container } = render(<TopSellingProductItem product={ranked[0]} />);
+    expect(await analyze(container)).toEqual([]);
   });
 });
 
@@ -156,7 +176,7 @@ describe('TopSellingProducts — homepage placement', () => {
 
   it('serves the section from a public ranked-sales endpoint', () => {
     const routes = read('../backend/src/routes/storefront.routes.ts');
-    expect(routes).toContain("router.get('/top-selling', storefrontController.getTopSellingProducts)");
+    expect(routes).toContain("router.get('/top-selling', optionalAuthenticate, storefrontController.getTopSellingProducts)");
     const service = read('../backend/src/services/storefront.service.ts');
     // Real sales only: paid/fulfilled order lifecycle, never carts/cancelled/refunded.
     expect(service).toContain("in: ['PAID', 'PROCESSING', 'SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED', 'COMPLETED']");

@@ -3211,12 +3211,20 @@ enum RefundStatus {
 
 // ---- Show Love (Step 92): likes, follows, monetary gifting ----
 
+enum ProductReaction {
+  LIKE
+  UNLIKE
+}
+
+// One row per user/product. Existing likes remain LIKE; removing a reaction
+// deletes the row rather than maintaining a second set of mutable counters.
 model ProductLike {
 
   id         Int      @id @default(autoincrement())
   tenant_id      Int?     @map("tenant_id")
   user_id    Int      @map("user_id")
   product_id Int      @map("product_id")
+  reaction   ProductReaction @default(LIKE)
   created_at DateTime @default(now()) @map("created_at")
 
   user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)

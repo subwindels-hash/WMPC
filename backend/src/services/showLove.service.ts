@@ -5,6 +5,7 @@ import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { debitWalletInTx, creditWalletInTx } from './wallet.service.js';
 import { authIdentityContext } from './auth.service.js';
+import { setProductReaction } from './productReaction.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -53,34 +54,21 @@ export async function resolveShowLoveUserTenant(userId: number): Promise<number 
 
 // ---- Likes ----
 
+/** Legacy like routes share the one reaction authority. DELETE /like removes
+ * a LIKE only, never a newer UNLIKE selected by another device. */
 export async function likeProduct(userId: number, productId: number) {
-  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('showLove.service'), async (dbtx) => {
-  const prisma = dbtx;
-
-  return prisma.productLike.upsert({
-    where: { user_id_product_id: { user_id: userId, product_id: productId } },
-    update: {},
-    create: withTenantId({ user_id: userId, product_id: productId }),
-  });
-  });}
+  return setProductReaction(userId, productId, 'LIKE');
+}
 
 export async function unlikeProduct(userId: number, productId: number) {
-  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('showLove.service'), async (dbtx) => {
-  const prisma = dbtx;
-
-  await prisma.productLike.deleteMany({ where: { user_id: userId, product_id: productId } });
-  return { unliked: true };
-  });}
+  return { ...await setProductReaction(userId, productId, null, 'LIKE'), unliked: true };
+}
 
 export async function productLikeCount(productId: number) {
   // Module 36 — public by-product-id mall count.
   return withTenantContext(showLovePlatformContext(), async (dbtx) => {
     const prisma = dbtx;
-    return prisma.productLike.count({ where: { product_id: productId } });
+    return prisma.productLike.count({ where: { product_id: productId, reaction: 'LIKE' } });
   });
 }
 

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import * as showLove from '../services/showLove.service.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
+import { productReactionId } from './productReaction.controller.js';
 
 const giftSchema = z.object({
   toUserId: z.number().int().positive(),
@@ -15,13 +16,13 @@ const giftSchema = z.object({
 export async function likeProduct(req: Request, res: Response, next: NextFunction) {
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
-    successResponse(res, await showLove.likeProduct(req.user.userId, Number(req.params.productId)), 201);
+    successResponse(res, await showLove.likeProduct(req.user.userId, productReactionId.parse(req.params.productId)), 201);
   } catch (e) { next(e); }
 }
 export async function unlikeProduct(req: Request, res: Response, next: NextFunction) {
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
-    successResponse(res, await showLove.unlikeProduct(req.user.userId, Number(req.params.productId)));
+    successResponse(res, await showLove.unlikeProduct(req.user.userId, productReactionId.parse(req.params.productId)));
   } catch (e) { next(e); }
 }
 export async function followVendor(req: Request, res: Response, next: NextFunction) {

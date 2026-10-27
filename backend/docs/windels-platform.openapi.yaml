@@ -33238,6 +33238,21 @@ paths:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/products/reactions:
+    get:
+      operationId: product_listReactions
+      summary: List reactions
+      tags: [Product]
+      description: Handled by product.controller.listReactions
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/products/{id}:
     parameters:
       - name: id
@@ -33305,6 +33320,53 @@ paths:
       summary: Frequently purchased handler
       tags: [Product Discovery]
       description: Handled by productDiscovery.controller.frequentlyPurchasedHandler
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/products/{id}/reaction:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      operationId: product_setReaction
+      summary: Set reaction
+      tags: [Product]
+      description: Handled by product.controller.setReaction
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/products/{id}/reactions:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: product_getReactions
+      summary: Get reactions
+      tags: [Product]
+      description: Handled by product.controller.getReactions
       x-schema-derived: false
       security: []
       responses:

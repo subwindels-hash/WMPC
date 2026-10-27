@@ -6601,6 +6601,14 @@ class WmpcOperations:
         """GET /api/v1/products/{id}/frequently-bought-with · operationId: productDiscovery_frequentlyPurchasedHandler · public endpoint (no bearer token required)"""
         return self._client.request("GET", "/api/v1/products/{id}/frequently-bought-with", path_params={"id": id})
 
+    def product_setReaction(self, id: str, body: object) -> object:
+        """PUT /api/v1/products/{id}/reaction · operationId: product_setReaction · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PUT", "/api/v1/products/{id}/reaction", path_params={"id": id}, body=body)
+
+    def product_getReactions(self, id: str) -> object:
+        """GET /api/v1/products/{id}/reactions · operationId: product_getReactions · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/products/{id}/reactions", path_params={"id": id})
+
     def productDiscovery_similarHandler(self, id: str) -> object:
         """GET /api/v1/products/{id}/similar · operationId: productDiscovery_similarHandler · public endpoint (no bearer token required)"""
         return self._client.request("GET", "/api/v1/products/{id}/similar", path_params={"id": id})
@@ -6620,6 +6628,10 @@ class WmpcOperations:
     def product_uploadProductMedia(self, body: object) -> object:
         """POST /api/v1/products/media-upload · operationId: product_uploadProductMedia · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/products/media-upload", body=body)
+
+    def product_listReactions(self) -> object:
+        """GET /api/v1/products/reactions · operationId: product_listReactions · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/products/reactions")
 
     def professionalService_bookings(self) -> object:
         """GET /api/v1/professional-services/bookings · operationId: professionalService_bookings · requires bearer JWT (tenant scoping server-side via RLS)"""

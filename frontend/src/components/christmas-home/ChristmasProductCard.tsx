@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import ProductReactionButtons from '@/components/products/ProductReactionButtons';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useDispatch, useSelector } from 'react-redux';
@@ -209,6 +210,7 @@ export default function ChristmasProductCard({ product, badge, rank, variant = '
           <MarketplaceIcon name="cart" className="h-3.5 w-3.5" />Add to Cart
         </button>
       </div>
+      <ProductReactionButtons product={product} className="mx-3 mb-3" />
       {quickView && <ChristmasQuickView product={product} onClose={() => setQuickView(false)} />}
     </div>
   );

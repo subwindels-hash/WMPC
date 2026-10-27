@@ -250,6 +250,12 @@ export async function getBrowsingHistoryRecommendations(input: BrowsingHistoryRe
         take: 200,
       });
       for (const row of rejected) excludedIds.add(row.product_id);
+      const unliked = await db.productLike.findMany({
+        where: { user_id: userId, reaction: 'UNLIKE' },
+        select: { product_id: true },
+        take: 200,
+      });
+      for (const row of unliked) excludedIds.add(row.product_id);
     }
 
     const eligibleProductWhere = recommendableProductWhere();

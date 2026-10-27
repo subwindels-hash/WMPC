@@ -10,49 +10,34 @@ import toast from 'react-hot-toast';
 import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 import { useWalletBalance } from '@/hooks/useWalletBalance';
 import { formatNaira } from '@/lib/constants';
+import ProductReactionButtons, { type ReactableProduct } from '@/components/products/ProductReactionButtons';
 
 /** Likes, follows and monetary gifts are private, signed-in account actions. */
-export default function ShowLoveButton({ productId, vendorId }: { productId: number; vendorId: number }) {
+export default function ShowLoveButton({ productId, vendorId, productName = 'this product', reactions }: { productId: number; vendorId: number; productName?: string; reactions?: ReactableProduct['reactions'] }) {
   const authenticated = useIsAuthenticated();
   if (!authenticated) {
     return (
-      <p className="text-xs text-slate-600">
+      <div className="space-y-2">
+        <ProductReactionButtons product={{ id: productId, name: productName, reactions }} />
+        <p className="text-xs text-slate-600">
         <Link href={`/login?redirect=${encodeURIComponent(`/products/${productId}`)}`} className="font-bold text-primary-700 hover:underline">
           Sign in to like products or follow this seller
         </Link>
-      </p>
+        </p>
+      </div>
     );
   }
-  return <ShowLoveControls key={`${productId}:${vendorId}`} productId={productId} vendorId={vendorId} />;
+  return <div className="space-y-2"><ProductReactionButtons product={{ id: productId, name: productName, reactions }} /><ShowLoveControls key={`${productId}:${vendorId}`} productId={productId} vendorId={vendorId} /></div>;
 }
 
 function ShowLoveControls({ productId, vendorId }: { productId: number; vendorId: number }) {
   const router = useRouter();
   const walletBalance = useWalletBalance();
-  const [liked, setLiked] = useState(false);
-  const [likeCount, setLikeCount] = useState(0);
   const [following, setFollowing] = useState(false);
   const [showGift, setShowGift] = useState(false);
   const [amount, setAmount] = useState('');
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
-
-  async function toggleLike() {
-    try {
-      if (liked) {
-        await api.delete(`/show-love/products/${productId}/like`);
-        setLiked(false);
-        setLikeCount((c) => Math.max(0, c - 1));
-      } else {
-        await api.post(`/show-love/products/${productId}/like`);
-        setLiked(true);
-        setLikeCount((c) => c + 1);
-        toast.success('Liked 💗');
-      }
-    } catch (err: any) {
-      toast.error(err?.response?.data?.error?.message || 'Failed');
-    }
-  }
 
   async function toggleFollow() {
     try {
@@ -99,9 +84,6 @@ function ShowLoveControls({ productId, vendorId }: { productId: number; vendorId
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Button variant={liked ? 'danger' : 'secondary'} size="sm" onClick={toggleLike}>
-        {liked ? '💗 Liked' : '🤍 Like'}{likeCount > 0 ? ` (${likeCount})` : ''}
-      </Button>
       <Button variant={following ? 'primary' : 'secondary'} size="sm" onClick={toggleFollow}>
         {following ? '✓ Following' : '+ Follow store'}
       </Button>

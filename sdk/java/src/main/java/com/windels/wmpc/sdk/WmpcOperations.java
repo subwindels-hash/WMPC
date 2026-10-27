@@ -9896,6 +9896,18 @@ public final class WmpcOperations
         return client.request("GET", "/api/v1/products/{id}/frequently-bought-with", WmpcClient.of("id", id), Map.of(), null);
     }
 
+    /** PUT /api/v1/products/{id}/reaction · operationId: product_setReaction · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object product_setReaction(String id, String body)
+    {
+        return client.request("PUT", "/api/v1/products/{id}/reaction", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** GET /api/v1/products/{id}/reactions · operationId: product_getReactions · public endpoint (no bearer token required) */
+    public Object product_getReactions(String id)
+    {
+        return client.request("GET", "/api/v1/products/{id}/reactions", WmpcClient.of("id", id), Map.of(), null);
+    }
+
     /** GET /api/v1/products/{id}/similar · operationId: productDiscovery_similarHandler · public endpoint (no bearer token required) */
     public Object productDiscovery_similarHandler(String id)
     {
@@ -9924,6 +9936,12 @@ public final class WmpcOperations
     public Object product_uploadProductMedia(String body)
     {
         return client.request("POST", "/api/v1/products/media-upload", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/products/reactions · operationId: product_listReactions · public endpoint (no bearer token required) */
+    public Object product_listReactions()
+    {
+        return client.request("GET", "/api/v1/products/reactions", Map.of(), Map.of(), null);
     }
 
     /** GET /api/v1/professional-services/bookings · operationId: professionalService_bookings · requires bearer JWT (tenant scoping server-side via RLS) */

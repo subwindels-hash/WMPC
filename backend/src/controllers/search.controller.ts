@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import multer from 'multer';
 import * as searchService from '../services/search.service.js';
+import { enrichProductReactions } from '../services/productReaction.service.js';
 import * as voiceSearchService from '../services/voiceSearch.service.js';
 import * as imageSearchService from '../services/imageSearch.service.js';
 import * as barcodeSearchService from '../services/barcodeSearch.service.js';
@@ -75,7 +76,8 @@ export async function search(req: Request, res: Response, next: NextFunction) {
         ...(query.city ? { city: query.city } : {}),
       },
     }).catch(() => null);
-    successResponse(res, result.items, 200, { ...result.meta, ...(searchTrackingToken ? { searchTrackingToken } : {}) });
+    res.setHeader('Cache-Control', 'private, no-store');
+    successResponse(res, await enrichProductReactions(result.items, req.user?.userId ?? null), 200, { ...result.meta, ...(searchTrackingToken ? { searchTrackingToken } : {}) });
   } catch (error) {
     next(error);
   }
@@ -107,7 +109,12 @@ export async function unifiedSearch(req: Request, res: Response, next: NextFunct
       searchType: 'FULL_TEXT',
       filters: { entityType: query.entityType ?? 'all', ...(query.vendorType ? { vendorType: query.vendorType } : {}) },
     }).catch(() => null);
-    successResponse(res, result, 200, { ...(searchTrackingToken ? { searchTrackingToken } : {}) });
+    const [products, services] = await Promise.all([
+      enrichProductReactions(result.products, req.user?.userId ?? null),
+      enrichProductReactions(result.services, req.user?.userId ?? null),
+    ]);
+    res.setHeader('Cache-Control', 'private, no-store');
+    successResponse(res, { ...result, products, services }, 200, { ...(searchTrackingToken ? { searchTrackingToken } : {}) });
   } catch (error) {
     next(error);
   }

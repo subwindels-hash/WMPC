@@ -2,6 +2,7 @@
 
 // MarketplacesSections: Services You Can Book, Digital Products, Food Near You (Order Now via FoodQuickOrder), Agriculture & Livestock
 import Link from 'next/link';
+import ProductReactionButtons from '@/components/products/ProductReactionButtons';
 import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
 import { formatNaira } from '@/lib/constants';
 import type { Product } from '@/types/product.types';
@@ -102,7 +103,8 @@ export function CommerceAgriculture({ products, loading }: { products: Product[]
       {agri.length > 0 && (
         <div className="mt-3 flex snap-x gap-3 overflow-x-auto border-t border-slate-100 pt-3">
           {agri.map(product => (
-            <Link key={product.id} href={product.id > 0 ? `/products/${product.id}` : '/animal-livestock'} className="flex min-w-[240px] shrink-0 items-center gap-3 rounded-xl bg-emerald-50/50 p-2.5 transition hover:bg-emerald-50">
+            <article key={product.id} className="min-w-[240px] shrink-0 rounded-xl bg-emerald-50/50 p-2.5">
+            <Link href={product.id > 0 ? `/products/${product.id}` : '/animal-livestock'} className="flex items-center gap-3 transition hover:bg-emerald-50">
               <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white">{productImage(product) ? <SmartImage src={productImage(product)!} alt="" className="h-full w-full object-cover" loading="lazy" /> : '🌾'}</span>
               <span className="min-w-0 flex-1">
                 <strong className="block truncate text-[10px] text-slate-900">{product.name}</strong>
@@ -110,6 +112,8 @@ export function CommerceAgriculture({ products, loading }: { products: Product[]
               </span>
               <MarketplaceIcon name="arrowRight" className="h-4 w-4 shrink-0 text-emerald-600" />
             </Link>
+            <ProductReactionButtons product={product} className="mt-2" />
+            </article>
           ))}
         </div>
       )}

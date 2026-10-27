@@ -9889,6 +9889,18 @@ final class WmpcOperations
         return $this->client->request('GET', '/api/v1/products/{id}/frequently-bought-with', ['id' => $id]);
     }
 
+    /** PUT /api/v1/products/{id}/reaction · operationId: product_setReaction · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function product_setReaction(string $id, array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/products/{id}/reaction', ['id' => $id], body: $body);
+    }
+
+    /** GET /api/v1/products/{id}/reactions · operationId: product_getReactions · public endpoint (no bearer token required) */
+    public function product_getReactions(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/products/{id}/reactions', ['id' => $id]);
+    }
+
     /** GET /api/v1/products/{id}/similar · operationId: productDiscovery_similarHandler · public endpoint (no bearer token required) */
     public function productDiscovery_similarHandler(string $id): mixed
     {
@@ -9917,6 +9929,12 @@ final class WmpcOperations
     public function product_uploadProductMedia(array $body): mixed
     {
         return $this->client->request('POST', '/api/v1/products/media-upload', body: $body);
+    }
+
+    /** GET /api/v1/products/reactions · operationId: product_listReactions · public endpoint (no bearer token required) */
+    public function product_listReactions(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/products/reactions');
     }
 
     /** GET /api/v1/professional-services/bookings · operationId: professionalService_bookings · requires bearer JWT (tenant scoping server-side via RLS) */

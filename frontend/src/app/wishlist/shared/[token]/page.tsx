@@ -6,6 +6,7 @@ import { useParams } from 'next/navigation';
 import api from '@/lib/api';
 import { formatNaira } from '@/lib/constants';
 import ProductActions from '@/components/products/ProductActions';
+import ProductReactionButtons from '@/components/products/ProductReactionButtons';
 import SmartImage from '@/components/ui/SmartImage';
 
 /**
@@ -116,6 +117,7 @@ export default function SharedWishlistPage() {
                     {item.product.vendor?.vendor_profile?.is_verified ? ' ✓' : ''}
                   </p>
                   <p className="mt-1.5 text-sm font-black text-[#c1121f]">{formatNaira(Number(item.product.price))}</p>
+                  <ProductReactionButtons product={item.product} className="mt-2" />
                   <div className="mt-2">
                     <ProductActions product={item.product} layout="card" buyNowLabel="Buy this gift" />
                   </div>

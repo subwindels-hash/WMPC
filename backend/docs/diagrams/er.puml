@@ -1,6 +1,6 @@
 @startuml er
 ' WMPC — Entity-Relationship diagram
-' Machine-derived from prisma/schema.prisma (791 models).
+' Machine-derived from prisma/schema.prisma (793 models).
 ' Regenerate: node scripts/generate-diagrams.mjs
 hide circle
 skinparam classAttributeIconSize 0
@@ -605,6 +605,7 @@ entity "payment_transactions" as PaymentTransaction {
   * id : Int
   * user_id : Int
   * order_id : Int
+  * invoice_id : Int
   * gateway : GatewayName
   * gateway_reference : String
   * amount : Decimal
@@ -1264,6 +1265,7 @@ entity "product_likes" as ProductLike {
   * tenant_id : Int
   * user_id : Int
   * product_id : Int
+  * reaction : ProductReaction
   * created_at : DateTime
 }
 entity "vendor_follows" as VendorFollow {
@@ -10112,6 +10114,55 @@ entity "healthcare_incidents" as HealthcareIncident {
   * created_at : DateTime
   * updated_at : DateTime
 }
+entity "invoices" as Invoice {
+  * id : Int
+  * tenant_id : Int
+  * vendor_id : Int
+  * customer_id : Int
+  * customer_name : String
+  * customer_email : String
+  * customer_phone : String
+  * customer_address : String
+  * invoice_number : String
+  * issue_date : DateTime
+  * due_date : DateTime
+  * currency : String
+  * subtotal : Decimal
+  * discount_amount : Decimal
+  * tax_amount : Decimal
+  * fee_amount : Decimal
+  * total_amount : Decimal
+  * amount_paid : Decimal
+  * balance_amount : Decimal
+  * status : InvoiceLifecycleStatus
+  * payment_terms : String
+  * notes : String
+  * vendor_business_name : String
+  * vendor_contact : String
+  * vendor_address : String
+  * access_token : String
+  * sent_at : DateTime
+  * viewed_at : DateTime
+  * paid_at : DateTime
+  * overdue_notified_at : DateTime
+  * pdf_generated_at : DateTime
+  * metadata : Json
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "invoice_items" as InvoiceItem {
+  * id : Int
+  * tenant_id : Int
+  * invoice_id : Int
+  * description : String
+  * quantity : Decimal
+  * unit_price : Decimal
+  * discount_amount : Decimal
+  * tax_rate : Decimal
+  * amount : Decimal
+  * sort_order : Int
+  * created_at : DateTime
+}
 Role ||--o{ Permission : "permissions"
 Role ||--o{ User : "users"
 Permission ||--|| Role : "role"
@@ -10204,6 +10255,8 @@ User ||--o{ GiftCardTradeQuote : "gift_card_trade_quotes"
 User ||--o{ GiftCardTradeRedemption : "gift_card_trade_redemptions"
 User ||--o{ CustomerBankAccount : "customer_bank_accounts"
 User ||--o{ WalletWithdrawal : "wallet_withdrawals"
+User ||--o{ Invoice : "vendor_invoices"
+User ||--o{ Invoice : "customer_invoices"
 VendorProfile ||--|| User : "user"
 RefreshToken ||--|| User : "user"
 PasswordResetToken ||--|| User : "user"
@@ -10348,6 +10401,7 @@ NotificationPreference ||--|| User : "user"
 AnalyticsEvent ||--o| User : "user"
 AnalyticsEvent ||--o| User : "vendor"
 PaymentTransaction ||--|| User : "user"
+PaymentTransaction ||--o| Invoice : "invoice"
 Conversation ||--o{ ConversationParticipant : "participants"
 Conversation ||--o{ ChatMessage : "messages"
 ConversationParticipant ||--|| Conversation : "conversation"
@@ -10828,4 +10882,9 @@ SecurityAssignment ||--|| User : "customer"
 SecurityAssignment ||--|| User : "vendor"
 SecurityProviderReport ||--|| User : "reporter"
 SecurityProviderReport ||--|| User : "vendor"
+Invoice ||--|| User : "vendor"
+Invoice ||--o| User : "customer"
+Invoice ||--o{ InvoiceItem : "items"
+Invoice ||--o{ PaymentTransaction : "payments"
+InvoiceItem ||--|| Invoice : "invoice"
 @enduml

@@ -6,6 +6,7 @@ import {
   getBrowsingHistoryRecommendations,
 } from '../services/browsingHistoryRecommendation.service.js';
 import { successResponse } from '../utils/response.js';
+import { enrichProductReactions } from '../services/productReaction.service.js';
 
 const idList = z.array(z.number().int().positive()).max(24);
 const locationSchema = z.object({
@@ -50,7 +51,8 @@ export async function getBrowsingHistoryRail(req: Request, res: Response, next: 
       // their explicit consent flag is present (for both guests and accounts).
       viewedProductIds: body.consent === true ? body.viewedProductIds : [],
     });
-    successResponse(res, result.items, 200, result.meta);
+    res.setHeader('Cache-Control', 'private, no-store');
+    successResponse(res, await enrichProductReactions(result.items, req.user?.userId ?? null), 200, result.meta);
   } catch (error) {
     next(error);
   }
