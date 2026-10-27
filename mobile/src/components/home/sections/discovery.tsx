@@ -27,6 +27,8 @@ import {
 } from "../../../theme/tokens";
 import { formatMoney } from "../../../theme/format";
 import { useAppSelector } from "../../../store";
+import useDetectedCountry from "../../../hooks/useDetectedCountry";
+import CountryFlag from "../../ui/CountryFlag";
 import {
   CardHeader,
   EmptyNote,
@@ -88,21 +90,14 @@ export function HeroAdBanners({ onOpen }: { onOpen: (url: string) => void }) {
   );
 }
 
-/* -------------------------------------------------- other (NG) services */
-
-function NigeriaFlag() {
-  return (
-    <View style={styles.flag} accessibilityElementsHidden>
-      <View style={[styles.flagStripe, { backgroundColor: "#059669" }]} />
-      <View style={[styles.flagStripe, { backgroundColor: "#ffffff" }]} />
-      <View style={[styles.flagStripe, { backgroundColor: "#059669" }]} />
-    </View>
-  );
-}
+/* -------------------------------------------------- other services */
 
 /**
  * "Other services" rail — airtime, data, bills, identity, business and
- * messaging services, exactly the 23 tiles the web strip renders.
+ * messaging services, exactly the tiles the web strip renders. The flag
+ * beside the title mirrors web: it shows the visitor's detected country
+ * (flag pill / account country), defaulting to Nigeria, so a visitor from
+ * another market sees their own flag just like the desktop footer does.
  */
 export function OtherServicesRail({
   onOpen,
@@ -112,12 +107,15 @@ export function OtherServicesRail({
   onSeeAll: () => void;
 }) {
   const { width } = useWindowDimensions();
+  const country = useDetectedCountry();
   const tileWidth = Math.max(72, (width - spacing.md * 2 - spacing.md * 2 - spacing.sm * 3) / 4);
   return (
     <HomeCard>
       <View style={styles.serviceHeader}>
         <View style={styles.serviceTitleRow}>
-          <NigeriaFlag />
+          <View style={styles.flag} accessibilityElementsHidden>
+            <CountryFlag code={country} size={12} />
+          </View>
           <Text style={styles.serviceTitle} accessibilityRole="header">
             Other services
           </Text>
@@ -614,15 +612,16 @@ const styles = StyleSheet.create({
   },
   serviceAction: { ...typography.small, fontWeight: "800", color: colors.primary[700] },
   flag: {
-    width: 18,
-    height: 12,
+    width: 22,
+    height: 16,
     borderRadius: 2,
     overflow: "hidden",
-    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
     borderWidth: 1,
     borderColor: colors.silver[300],
+    backgroundColor: "#ffffff",
   },
-  flagStripe: { flex: 1, height: "100%" },
   serviceTile: {
     alignItems: "center",
     justifyContent: "center",
