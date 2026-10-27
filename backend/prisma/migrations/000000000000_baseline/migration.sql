@@ -1560,6 +1560,14 @@ CREATE TABLE "banner_ads" (
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "vendor_id" INTEGER,
   "created_by" INTEGER,
+  "eyebrow" TEXT,
+  "body" TEXT,
+  "offer_text" TEXT,
+  "image_alt" TEXT,
+  "background_color" TEXT,
+  "ink" TEXT,
+  "display_order" INTEGER NOT NULL DEFAULT 0,
+  "archived_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP(3) NOT NULL,
   CONSTRAINT "banner_ads_pkey" PRIMARY KEY ("id")
@@ -13389,6 +13397,8 @@ CREATE INDEX "featured_placements_slot_is_active_idx" ON "featured_placements" (
 CREATE INDEX "featured_placements_tenant_id_idx" ON "featured_placements" ("tenant_id");
 
 CREATE INDEX "banner_ads_placement_is_active_idx" ON "banner_ads" ("placement", "is_active");
+
+CREATE INDEX "banner_ads_placement_is_active_display_order_idx" ON "banner_ads" ("placement", "is_active", "display_order");
 
 CREATE INDEX "banner_ads_tenant_id_idx" ON "banner_ads" ("tenant_id");
 

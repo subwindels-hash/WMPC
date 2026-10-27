@@ -5426,6 +5426,34 @@ public sealed class WmpcOperations
     public Task<object?> MonetizationDeleteBanner(string id) =>
         _client.Request("DELETE", "/api/v1/monetization/admin/banners/{id}", new Dictionary<string, object?> { ["id"] = id });
 
+    /// <summary>GET /api/v1/monetization/admin/promotions · operationId: monetization_adminListCards · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MonetizationAdminListCards() =>
+        _client.Request("GET", "/api/v1/monetization/admin/promotions");
+
+    /// <summary>POST /api/v1/monetization/admin/promotions · operationId: monetization_createCard · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MonetizationCreateCard(object? body) =>
+        _client.Request("POST", "/api/v1/monetization/admin/promotions", body: body);
+
+    /// <summary>PUT /api/v1/monetization/admin/promotions/{id} · operationId: monetization_updateCard · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MonetizationUpdateCard(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/monetization/admin/promotions/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>DELETE /api/v1/monetization/admin/promotions/{id} · operationId: monetization_removeCard · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MonetizationRemoveCard(string id) =>
+        _client.Request("DELETE", "/api/v1/monetization/admin/promotions/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/monetization/admin/promotions/media · operationId: monetization_uploadCardImage · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MonetizationUploadCardImage(object? body) =>
+        _client.Request("POST", "/api/v1/monetization/admin/promotions/media", body: body);
+
+    /// <summary>PUT /api/v1/monetization/admin/promotions/order · operationId: monetization_reorderCards · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MonetizationReorderCards(object? body) =>
+        _client.Request("PUT", "/api/v1/monetization/admin/promotions/order", body: body);
+
+    /// <summary>GET /api/v1/monetization/admin/promotions/preview · operationId: monetization_previewCards · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> MonetizationPreviewCards() =>
+        _client.Request("GET", "/api/v1/monetization/admin/promotions/preview");
+
     /// <summary>GET /api/v1/monetization/banners · operationId: monetization_listBanners · public endpoint (no bearer token required)</summary>
     public Task<object?> MonetizationListBanners() =>
         _client.Request("GET", "/api/v1/monetization/banners");
@@ -5441,6 +5469,10 @@ public sealed class WmpcOperations
     /// <summary>POST /api/v1/monetization/featured/quote · operationId: monetization_quoteFeatured · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> MonetizationQuoteFeatured(object? body) =>
         _client.Request("POST", "/api/v1/monetization/featured/quote", body: body);
+
+    /// <summary>GET /api/v1/monetization/promotions · operationId: monetization_listCards · public endpoint (no bearer token required)</summary>
+    public Task<object?> MonetizationListCards() =>
+        _client.Request("GET", "/api/v1/monetization/promotions");
 
     /// <summary>POST /api/v1/newsletters/campaigns · operationId: newsletter_createCampaign · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> NewsletterCreateCampaign(object? body) =>

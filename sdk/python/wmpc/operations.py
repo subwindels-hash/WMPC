@@ -5421,6 +5421,34 @@ class WmpcOperations:
         """DELETE /api/v1/monetization/admin/banners/{id} · operationId: monetization_deleteBanner · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("DELETE", "/api/v1/monetization/admin/banners/{id}", path_params={"id": id})
 
+    def monetization_adminListCards(self) -> object:
+        """GET /api/v1/monetization/admin/promotions · operationId: monetization_adminListCards · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/monetization/admin/promotions")
+
+    def monetization_createCard(self, body: object) -> object:
+        """POST /api/v1/monetization/admin/promotions · operationId: monetization_createCard · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/monetization/admin/promotions", body=body)
+
+    def monetization_updateCard(self, id: str, body: object) -> object:
+        """PUT /api/v1/monetization/admin/promotions/{id} · operationId: monetization_updateCard · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PUT", "/api/v1/monetization/admin/promotions/{id}", path_params={"id": id}, body=body)
+
+    def monetization_removeCard(self, id: str) -> object:
+        """DELETE /api/v1/monetization/admin/promotions/{id} · operationId: monetization_removeCard · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("DELETE", "/api/v1/monetization/admin/promotions/{id}", path_params={"id": id})
+
+    def monetization_uploadCardImage(self, body: object) -> object:
+        """POST /api/v1/monetization/admin/promotions/media · operationId: monetization_uploadCardImage · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/monetization/admin/promotions/media", body=body)
+
+    def monetization_reorderCards(self, body: object) -> object:
+        """PUT /api/v1/monetization/admin/promotions/order · operationId: monetization_reorderCards · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PUT", "/api/v1/monetization/admin/promotions/order", body=body)
+
+    def monetization_previewCards(self) -> object:
+        """GET /api/v1/monetization/admin/promotions/preview · operationId: monetization_previewCards · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/monetization/admin/promotions/preview")
+
     def monetization_listBanners(self) -> object:
         """GET /api/v1/monetization/banners · operationId: monetization_listBanners · public endpoint (no bearer token required)"""
         return self._client.request("GET", "/api/v1/monetization/banners")
@@ -5436,6 +5464,10 @@ class WmpcOperations:
     def monetization_quoteFeatured(self, body: object) -> object:
         """POST /api/v1/monetization/featured/quote · operationId: monetization_quoteFeatured · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/monetization/featured/quote", body=body)
+
+    def monetization_listCards(self) -> object:
+        """GET /api/v1/monetization/promotions · operationId: monetization_listCards · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/monetization/promotions")
 
     def newsletter_createCampaign(self, body: object) -> object:
         """POST /api/v1/newsletters/campaigns · operationId: newsletter_createCampaign · requires bearer JWT (tenant scoping server-side via RLS)"""

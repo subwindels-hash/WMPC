@@ -861,6 +861,73 @@ async function main() {
   }
   console.log(`  → Homepage templates: ${homepageTemplates.length} (including WMPC Premium Marketplace variant as default)`);
 
+  // ---- Promotional shopping carousel (web marketplace homepage only) ----
+  // Cards are `banner_ads` rows under the HOMEPAGE_CAROUSEL placement. The copy
+  // and artwork are original WMPC content shipped in /public/images/promotions;
+  // no third-party promotional material is mirrored. Keyed on the headline so a
+  // re-seed never duplicates a card and never overwrites an administrator's
+  // edit (the update half only re-attributes the tenant).
+  const promoCarouselCards = [
+    {
+      title: 'Seasonal Offers', eyebrow: 'Festive season', body: 'Gifting, decor and festive essentials from verified vendors.',
+      offer: 'Up to 40% off', image_url: '/images/promotions/carousel-seasonal.jpg',
+      image_alt: 'Wrapped gift boxes, baubles and a paper shopping bag on a warm amber backdrop',
+      background_color: '#fde8c8', ink: 'DARK', target_url: '/products?deals=1', display_order: 0,
+    },
+    {
+      title: 'New Season Fashion', eyebrow: 'Fashion & style', body: 'Denim, bags, sneakers and accessories for the new season.',
+      offer: 'From ₦4,500', image_url: '/images/promotions/carousel-fashion.jpg',
+      image_alt: 'Folded denim jacket, leather handbag, white sneakers and sunglasses flat-lay',
+      background_color: '#fbdcd8', ink: 'DARK', target_url: '/search?q=fashion', display_order: 1,
+    },
+    {
+      title: 'Tech That Keeps Up', eyebrow: 'Electronics', body: 'Headphones, wearables and devices with verified warranty.',
+      offer: 'Save 25%', image_url: '/images/promotions/carousel-electronics.jpg',
+      image_alt: 'Wireless headphones, a smartwatch and a smartphone on a pale blue backdrop',
+      background_color: '#d8e6fb', ink: 'DARK', target_url: '/search?q=electronics', display_order: 2,
+    },
+    {
+      title: 'Home Essentials', eyebrow: 'Home & kitchen', body: 'Everyday comforts, storage and kitchenware that lasts.',
+      offer: 'Bundle & save', image_url: '/images/promotions/carousel-home.jpg',
+      image_alt: 'Folded linens, a ceramic mug, a small plant and a woven basket on sage green',
+      background_color: '#dcece0', ink: 'DARK', target_url: '/search?q=home%20%26%20kitchen', display_order: 3,
+    },
+    {
+      title: 'Deals of the Week', eyebrow: 'Featured deals', body: 'Hand-picked markdowns refreshed every Monday morning.',
+      offer: 'Limited stock', image_url: '/images/promotions/carousel-deals.jpg',
+      image_alt: 'Shopping bags, a price tag and packaged boxes on a soft lilac backdrop',
+      background_color: '#e3dcfb', ink: 'DARK', target_url: '/deals', display_order: 4,
+    },
+    {
+      title: 'Beauty & Self-Care', eyebrow: 'Beauty', body: 'Skincare and personal care from trusted beauty sellers.',
+      offer: 'Buy 2, get 1', image_url: '/images/promotions/carousel-beauty.jpg',
+      image_alt: 'Skincare bottles, a cream jar, a folded towel and eucalyptus on soft peach',
+      background_color: '#fbe0d3', ink: 'DARK', target_url: '/search?q=beauty', display_order: 5,
+    },
+  ];
+  for (const card of promoCarouselCards) {
+    const existingCard = await prisma.bannerAd.findFirst({
+      where: { placement: 'HOMEPAGE_CAROUSEL', title: card.title },
+    });
+    if (existingCard) {
+      await prisma.bannerAd.update({ where: { id: existingCard.id }, data: { tenant_id: defaultTenant.id } });
+      continue;
+    }
+    await prisma.bannerAd.create({
+      data: {
+        ...card,
+        tenant_id: defaultTenant.id,
+        placement: 'HOMEPAGE_CAROUSEL',
+        // An open-ended campaign: the service serializes this sentinel back to
+        // a null end date, so the card shows no misleading "ends on" date.
+        start_at: new Date('2026-01-01T00:00:00.000Z'),
+        end_at: new Date('9999-12-31T23:59:59.000Z'),
+        is_active: true,
+      } as never,
+    });
+  }
+  console.log(`  → Promotional carousel cards: ${promoCarouselCards.length} (web marketplace homepage)`);
+
   // ---- Blog / Journal (2026-10-21): categories + sample articles ----
   // Category and article copy lives in `prisma/blog-sample-content.mjs` so the
   // editorial content is reviewable without reading seed logic. Upserts are

@@ -583,8 +583,15 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // recovery sweep, refundInvoicePayment (which flips the invoice and
     // reverses its vendor settlement row) and their two bookkeeping reads.
     // 1195 -> 1200, files stay 249.
-    expect(spans).toBe(1200);
-    expect(files).toBe(249);
+    // Re-pinned 2026-10-27 (promotional shopping carousel): 1200 -> 1204
+    // spans, 249 -> 250 files. promoShoppingCarousel.service.ts administers
+    // homepage cards through four ambient wrappers (create, update, archive,
+    // reorder), all under getServiceContext(...) so platform staff writes stay
+    // tenant-scoped. Its two PUBLIC/homepage reads deliberately use
+    // monetizationPlatformContext() — the same platform-global read posture as
+    // listBanners — so they are (correctly) not part of this census.
+    expect(spans).toBe(1204);
+    expect(files).toBe(250);
   });
 
   it('no writer function escapes adoption (documented exclusions only)', () => {

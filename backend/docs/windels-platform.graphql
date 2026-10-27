@@ -2375,6 +2375,14 @@ type BannerAd {
   is_active: Boolean!
   vendor_id: Int
   created_by: Int
+  eyebrow: String
+  body: String
+  offer_text: String
+  image_alt: String
+  background_color: String
+  ink: String
+  display_order: Int!
+  archived_at: DateTime
   created_at: DateTime!
   updated_at: DateTime!
   owner: User
@@ -15398,10 +15406,16 @@ type Query {
   maturityModel_listDimensions: JSON
   """GET /api/v1/monetization/admin/banners · operationId `monetization_adminListBanners` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   monetization_adminListBanners: JSON
+  """GET /api/v1/monetization/admin/promotions · operationId `monetization_adminListCards` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  monetization_adminListCards: JSON
+  """GET /api/v1/monetization/admin/promotions/preview · operationId `monetization_previewCards` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  monetization_previewCards: JSON
   """GET /api/v1/monetization/banners · operationId `monetization_listBanners` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   monetization_listBanners: JSON
   """GET /api/v1/monetization/featured · operationId `monetization_listFeatured` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   monetization_listFeatured: JSON
+  """GET /api/v1/monetization/promotions · operationId `monetization_listCards` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  monetization_listCards: JSON
   """GET /api/v1/newsletters/subscribers · operationId `newsletter_subscribers` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   newsletter_subscribers: JSON
   """GET /api/v1/newsletters/subscription · operationId `newsletter_getSubscription` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -17513,6 +17527,16 @@ type Mutation {
   monetization_createBanner(input: JSON!): JSON
   """DELETE /api/v1/monetization/admin/banners/{id} · operationId `monetization_deleteBanner` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   monetization_deleteBanner(id: String!): JSON
+  """POST /api/v1/monetization/admin/promotions · operationId `monetization_createCard` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  monetization_createCard(input: JSON!): JSON
+  """PUT /api/v1/monetization/admin/promotions/{id} · operationId `monetization_updateCard` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  monetization_updateCard(id: String!, input: JSON!): JSON
+  """DELETE /api/v1/monetization/admin/promotions/{id} · operationId `monetization_removeCard` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  monetization_removeCard(id: String!): JSON
+  """POST /api/v1/monetization/admin/promotions/media · operationId `monetization_uploadCardImage` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  monetization_uploadCardImage(input: JSON!): JSON
+  """PUT /api/v1/monetization/admin/promotions/order · operationId `monetization_reorderCards` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  monetization_reorderCards(input: JSON!): JSON
   """POST /api/v1/monetization/featured · operationId `monetization_createFeatured` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   monetization_createFeatured(input: JSON!): JSON
   """POST /api/v1/monetization/featured/quote · operationId `monetization_quoteFeatured` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
