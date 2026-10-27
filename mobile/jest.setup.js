@@ -65,3 +65,11 @@ jest.mock('expo-image', () => {
     ImageBackground: make('expo-image-background'),
   };
 });
+
+// Deterministic locale for unit tests: pretend the device is en-NG / Lagos so
+// auto-detect doesn't pick up the CI host's TZ/language (which can drift) and
+// tests that assert on the default "Nigeria · Global" pill stay stable.
+jest.mock('expo-localization', () => ({
+  getLocales: () => [{ languageTag: 'en-NG' }],
+  getCalendars: () => [{ timeZone: 'Africa/Lagos' }],
+}));

@@ -223,15 +223,50 @@ export function detectLocale(input: {
 /** Read the live device signals via expo-localization (safe on every platform). */
 export function detectDeviceLocale(): DetectedLocale {
   try {
-    const locales = Localization.getLocales?.() ?? [];
-    const tags = locales.map((l) => l?.languageTag).filter(Boolean);
+    let tags: (string | null | undefined)[] = [];
     let timeZone: string | null = null;
+
+    // Try expo-localization first (native iOS/Android). On web, it can return
+    // empty arrays in some preview/sandbox environments, so fall through to
+    // the browser's own navigator APIs below.
     try {
+      const locales = Localization.getLocales?.() ?? [];
+      tags = locales.map((l) => l?.languageTag).filter(Boolean);
       const calendars = Localization.getCalendars?.();
       timeZone = calendars?.[0]?.timeZone ?? null;
     } catch {
+      tags = [];
       timeZone = null;
     }
+
+    // Web / react-native-web fallback: expo-localization doesn't always
+    // populate reliably inside sandboxes, but the browser's own APIs are
+    // always authoritative on web and match web's detectBrowserLocale().
+    if (
+      (tags.length === 0 || !timeZone) &&
+      typeof navigator !== "undefined"
+    ) {
+      if (tags.length === 0) {
+        const navLanguages =
+          (navigator as Navigator & { languages?: readonly string[] })
+            ?.languages ??
+          ((navigator as Navigator).language ? [(navigator as Navigator).language] : []);
+        tags = [...navLanguages];
+      }
+      if (!timeZone) {
+        try {
+          timeZone =
+            (Intl.DateTimeFormat() as Intl.DateTimeFormat & {
+              resolvedOptions?: () => { timeZone?: string };
+            })
+              .resolvedOptions?.()
+              ?.timeZone ?? null;
+        } catch {
+          timeZone = null;
+        }
+      }
+    }
+
     return detectLocale({ languageTags: tags, timeZone });
   } catch {
     return {
