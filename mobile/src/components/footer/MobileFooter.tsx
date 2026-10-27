@@ -15,6 +15,7 @@ import {
   setCurrency,
   setLocale,
   setCountryCode,
+  resetToDevice,
 } from "../../store/prefsSlice";
 import { useCopy, SUPPORTED_LANGUAGES } from "../../lib/i18n";
 import { DISPLAY_CURRENCIES, findCurrency } from "../../theme/format";
@@ -231,6 +232,7 @@ export function MobileFooter({
   const { language, rtl, t } = useCopy();
   const currency = useAppSelector((state) => state.prefs.currency);
   const pinnedCountry = useAppSelector((state) => state.prefs.countryCode);
+  const followingDevice = useAppSelector((state) => state.prefs.followingDevice);
   const isAuthenticated = useAppSelector((state) => state.auth.isAuthenticated);
   const locationLabel = useAppSelector((state) => state.location.location.label);
   const deliveryCountry = useAppSelector((state) => state.location.location.country);
@@ -416,8 +418,39 @@ export function MobileFooter({
         logo={<BrandLockup height={24} />}
       >
         <View style={styles.sheetBody}>
+          <Pressable
+            onPress={() => {
+              dispatch(resetToDevice());
+              setSheet(null);
+            }}
+            accessibilityRole="radio"
+            accessibilityLabel="Use device settings"
+            accessibilityState={{ selected: followingDevice }}
+            style={({ pressed }) => [
+              styles.sheetRow,
+              followingDevice && styles.sheetRowSelected,
+              pressed && styles.pressed,
+            ]}
+          >
+            <Ionicons
+              name="phone-portrait-outline"
+              size={18}
+              color={colors.primary[600]}
+              style={styles.sheetFlag}
+            />
+            <View style={styles.sheetColumn}>
+              <Text style={styles.sheetLabel}>Auto-detect (device)</Text>
+              <Text style={styles.sheetHint}>
+                Match the language set on this device
+              </Text>
+            </View>
+            {followingDevice ? (
+              <Ionicons name="checkmark" size={16} color={colors.primary[600]} />
+            ) : null}
+          </Pressable>
+
           {SUPPORTED_LANGUAGES.map((option) => {
-            const selected = option.code === language.code;
+            const selected = option.code === language.code && !followingDevice;
             return (
               <Pressable
                 key={option.code}
@@ -453,8 +486,39 @@ export function MobileFooter({
         logo={<BrandLockup height={24} />}
       >
         <View style={styles.sheetBody}>
+          <Pressable
+            onPress={() => {
+              dispatch(resetToDevice());
+              setSheet(null);
+            }}
+            accessibilityRole="radio"
+            accessibilityLabel="Auto-detect currency from device"
+            accessibilityState={{ selected: followingDevice }}
+            style={({ pressed }) => [
+              styles.sheetRow,
+              followingDevice && styles.sheetRowSelected,
+              pressed && styles.pressed,
+            ]}
+          >
+            <Ionicons
+              name="phone-portrait-outline"
+              size={18}
+              color={colors.primary[600]}
+              style={styles.sheetFlag}
+            />
+            <View style={styles.sheetColumn}>
+              <Text style={styles.sheetLabel}>Auto-detect (device)</Text>
+              <Text style={styles.sheetHint}>
+                Use your device's region · currently {currencyOption.code}
+              </Text>
+            </View>
+            {followingDevice ? (
+              <Ionicons name="checkmark" size={16} color={colors.primary[600]} />
+            ) : null}
+          </Pressable>
+
           {DISPLAY_CURRENCIES.map((option) => {
-            const selected = option.code === currencyOption.code;
+            const selected = option.code === currencyOption.code && !followingDevice;
             return (
               <Pressable
                 key={option.code}
@@ -527,7 +591,7 @@ export function MobileFooter({
                 Auto-detect
               </Text>
               <Text style={styles.sheetHint}>
-                Use device language & time zone · currently{" "}
+                Use device region · currently{" "}
                 {countryName(detectDeviceCountry())}
               </Text>
             </View>
