@@ -633,7 +633,7 @@ export default function PromotionalCarousel({ config, loading = false }: Promoti
       ref={sectionRef}
       aria-labelledby="promotional-carousel-heading"
       aria-busy={loading}
-      className="mt-3 min-h-[420px] min-w-0 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4"
+      className="min-h-[420px] min-w-0 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4"
       data-testid="promotional-carousel"
     >
       <header className="mb-3 flex items-center justify-between gap-3">

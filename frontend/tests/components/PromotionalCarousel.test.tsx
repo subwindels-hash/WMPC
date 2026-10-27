@@ -119,15 +119,17 @@ describe('PromotionalCarousel — layout and coexistence', () => {
     expect(scrollByMock).toHaveBeenCalled();
   });
 
-  it('is placed directly below More products to explore and is not imported into the native app', () => {
+  it('is placed directly above Discover your next best seller and is not imported into the native app', () => {
     const home = fs.readFileSync(path.resolve('src/components/marketplace-home/MarketplaceHome.tsx'), 'utf8');
-    const more = home.indexOf('<MoreProducts');
     const carousel = home.indexOf('<PromotionalCarousel');
+    const discover = home.indexOf('<DiscoverBestSellers');
+    const more = home.indexOf('<MoreProducts');
     const gift = home.indexOf('<GiftCardBrands');
     const history = home.indexOf('<BrowsingHistoryRecommendations');
-    expect(more).toBeGreaterThan(-1);
-    expect(carousel).toBeGreaterThan(more);
-    expect(gift).toBeGreaterThan(carousel);
+    expect(carousel).toBeGreaterThan(-1);
+    expect(discover).toBeGreaterThan(carousel);
+    expect(more).toBeGreaterThan(discover);
+    expect(gift).toBeGreaterThan(more);
     expect(history).toBeGreaterThan(gift);
 
     const mobileHome = fs.readFileSync(path.resolve('../mobile/src/screens/home/HomeScreen.tsx'), 'utf8');

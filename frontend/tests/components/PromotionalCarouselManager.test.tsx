@@ -49,7 +49,7 @@ const homepage = {
   is_default: true,
   config: {
     hero: { heading: 'Preserve me' },
-    sections: [{ key: 'promoCarousel', enabled: true, order: 46 }],
+    sections: [{ key: 'promoCarousel', enabled: true, order: 34 }],
     promotionalCarousel: {
       sectionTitle: 'Promotions in motion',
       sectionSubtitle: 'Image offers and video stories.',

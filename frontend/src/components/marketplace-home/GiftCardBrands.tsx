@@ -5,8 +5,9 @@ import Link from 'next/link';
 import api from '@/lib/api';
 
 // ---------------------------------------------------------------------------
-// Gift-card line for the marketplace homepage — one straight rail below the
-// mixed-media promotional carousel that follows "More products to explore".
+// Gift-card line for the marketplace homepage — one straight rail below
+// "More products to explore". The mixed-media promotional carousel now sits
+// above "Discover your next best seller" elsewhere on the homepage.
 //
 // The rail always opens with the WMPC native gift card, then shows one tile
 // per connected external gift card brand. Brands are never invented here: the

@@ -1,24 +1,28 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('Mixed-media promotional carousel', () => {
-  test('sits below More products to explore and mixes image/video campaigns', async ({ page }) => {
+  test('sits directly above Discover your next best seller and mixes image/video campaigns', async ({ page }) => {
     await page.goto('/');
 
+    const discover = page.getByRole('heading', { name: 'Discover your next best seller' });
     const more = page.getByRole('heading', { name: 'More products to explore' });
     const promo = page.getByTestId('promotional-carousel');
     const gift = page.getByRole('heading', { name: 'Gift cards' });
     await expect(promo).toBeVisible();
     await expect(promo.getByRole('heading', { name: 'Promotions in motion' })).toBeVisible();
 
+    const discoverSection = discover.locator('xpath=ancestor::section[1]');
     const moreSection = more.locator('xpath=ancestor::section[1]');
     const giftSection = gift.locator('xpath=ancestor::section[1]');
-    const [moreBox, promoBox, giftBox] = await Promise.all([
-      moreSection.boundingBox(), promo.boundingBox(), giftSection.boundingBox(),
+    const [promoBox, discoverBox, moreBox, giftBox] = await Promise.all([
+      promo.boundingBox(), discoverSection.boundingBox(), moreSection.boundingBox(), giftSection.boundingBox(),
     ]);
-    expect(moreBox && promoBox && giftBox).toBeTruthy();
-    expect(promoBox!.y).toBeGreaterThan(moreBox!.y + moreBox!.height - 4);
-    expect(promoBox!.y - (moreBox!.y + moreBox!.height)).toBeLessThan(32);
-    expect(giftBox!.y).toBeGreaterThan(promoBox!.y);
+    expect(promoBox && discoverBox && moreBox && giftBox).toBeTruthy();
+    expect(promoBox!.y).toBeLessThan(discoverBox!.y);
+    expect(promoBox!.y + promoBox!.height).toBeLessThanOrEqual(discoverBox!.y + 4);
+    expect(discoverBox!.y - (promoBox!.y + promoBox!.height)).toBeLessThan(24);
+    expect(moreBox!.y).toBeGreaterThan(discoverBox!.y);
+    expect(giftBox!.y).toBeGreaterThan(moreBox!.y);
 
     await expect(promo.locator('[data-promo-card-type="image"]').first()).toBeVisible();
     await expect(promo.locator('[data-promo-card-type="video"]').first()).toBeVisible();

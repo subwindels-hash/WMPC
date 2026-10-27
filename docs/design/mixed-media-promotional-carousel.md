@@ -1,11 +1,11 @@
 # Mixed image and video promotional carousel
 
-The web marketplace homepage includes an Amazon-inspired promotional rail directly below **More products to explore**. It uses WMPC-owned copy, imagery, generated video clips and interaction patterns — no Amazon branding or proprietary assets.
+The web marketplace homepage includes an Amazon-inspired promotional rail immediately above **Discover your next best seller**. It uses WMPC-owned copy, imagery, generated video clips and interaction patterns — no Amazon branding or proprietary assets.
 
 ## Scope
 
 - Web application only. The component is imported by `frontend/src/components/marketplace-home/MarketplaceHome.tsx` and is not part of the native mobile app.
-- The rest of the homepage keeps its existing order: More products → promotional carousel → gift cards → browsing history.
+- The carousel is grouped directly above **Discover your next best seller**; More products to explore, gift cards and browsing history keep their existing relative order further down the page.
 - On wide desktop, roughly five 272–280px cards are visible with a partial neighbor indicating more content.
 
 ## Card formats
