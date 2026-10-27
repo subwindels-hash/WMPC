@@ -97,6 +97,44 @@ tree look red:
   disagreed. `docs/ops/production-status.json` now records what the gate measures
   (3,641 offline / 301 pages); the DB-gated total lives here.
 
+### 42.4 Merge rebuild — PR #126 rebased onto a squashed main (2026-10-27)
+
+PR #126 could not merge. `main`'s history was rewritten by squash-merging #125, so the
+branch and `main` had **no common ancestor** (`git merge-base` exited 1) and GitHub
+reported `CONFLICTING` / `DIRTY`: not a content conflict, a structural one. The session-42
+work was therefore re-applied onto `825b3d3` instead of merged:
+
+| Area | Resolution |
+|---|---|
+| `schema.prisma` | 3-way merge — main's `ProductReaction` enum and `ProductLike.reaction` kept, `NotificationType.INVOICE` added (the only line the merge contributed) |
+| `backend/prisma/migrations/20261027000000_vendor_invoicing/migration.sql` | both sides guarded the same FKs; kept the branch version (`conname`-only guard, comment explains the fresh `migrate deploy` failure) |
+| `tenantIsolationTenantContextAdoption.test.ts` | re-pinned to the **measured** merged census — 1,200 wrappers across 249 files (main's 1,195 + 5 `invoice.service` wrappers), not either branch's number |
+| Derived artifacts | never hand-merged — regenerated: Prisma client + baseline (793 tables / 362 FKs), OpenAPI **1,646 paths / 2,069 ops**, GraphQL **911 / 1,158**, diagrams, SBOM, 5 SDKs, API reference (29 ops / 13 groups), capability matrix (22 staged), docs portal (150 docs) |
+| `docs/ops/production-status.json` | re-pinned against measured evidence: `openApiPaths` 1,632→1,646, `openApiOperations` 2,053→2,069, `graphQlQueries` 902→911, `graphQlMutations` 1,151→1,158, `rlsTenantTables` 731→**768**, tests 4,341→3,670 / 1,122→1,354, `frontendStaticPages` 277→**301** |
+
+Two defects that only the merged tree exposed, both fixed:
+
+- **`backend/src/loadEnv.ts` did not typecheck** — `import.meta.url` in a project that
+  compiles to CommonJS (no `"type": "module"` in `backend/package.json`) is a hard
+  `TS1470` error. It was masked on main because criterion #1 OOM-aborted here before
+  printing the error; once the compiler had a real budget it reported it. The module now
+  resolves `backend/.env` by walking up from the working directory (override:
+  `WMPC_ENV_FILE`), which also covers a server started from the repository root.
+- **Two release-gate criteria reported wrong numbers while passing.** #04 printed
+  "`? tests`" because the gate runs commands with `CI=true` and `/Tests\s+(\d+) passed/`
+  cannot match colour-wrapped output; #05 printed "262 static pages" (route-table `○`
+  rows) against the 301 that Next actually generated *and* that
+  `docs/ops/production-status.json` pins. #04 now strips ANSI; #05 quotes and
+  floor-checks Next's own `Generating static pages (N/N)` total and reports the route
+  count alongside it.
+
+Verification on the rebuilt branch (`004ccf5` + fixes): backend typecheck clean, backend
+suite **3,670 passed / 553 gated-skipped**, frontend suite **1,354 passed**, `next build`
+**301 static pages**, `inventory:check` and `docs-reference-check` pass, **`npm run gate`
+14/14**. A `VendorCatalog` scroll test (from main, untouched here) failed once under full
+parallel load and passed on re-run in isolation and in the next full run — reported
+rather than silently re-pinned.
+
 ## Session 41 — Redeem WMPC Gift Card to account wallet (2026-10-26)
 
 **Code status: implemented.** Users can credit a WMPC Gift Card into the signed-in
