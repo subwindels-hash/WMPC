@@ -48,6 +48,20 @@ function sh(cmd, cwd, { allowFail = false, evidenceFile } = {}) {
   return result;
 }
 
+/**
+ * Strip ANSI escapes from captured command output.
+ *
+ * `sh()` runs every command with `CI=true`, which makes vitest and Next emit
+ * colour even through a pipe, so a summary arrives as
+ * `Tests  \x1b[1m\x1b[32m3670 passed`. Matching `/Tests\s+(\d+) passed/` against
+ * that string fails (an escape sequence is not whitespace) and the criterion
+ * printed a bare "? tests" while passing — the check ran, the number was lost.
+ */
+function stripAnsi(text) {
+  // eslint-disable-next-line no-control-regex
+  return (text ?? '').replace(/\u001B\[[0-9;]*[A-Za-z]/g, '');
+}
+
 function fileContains(relPath, regex) {
   const p = path.join(root, relPath);
   return fs.existsSync(p) && regex.test(fs.readFileSync(p, 'utf8'));
@@ -138,7 +152,13 @@ const CHECKS = [
       if (!fileContains('backend/src/index.ts', /helmet\(\)/)) return fail('helmet missing in app entry');
       if (!fileContains('backend/src/index.ts', /rateLimit|rateLimiter/)) return fail('rate limiting missing in app entry');
       const tracked = sh('git ls-files', root).out.split('\n').filter((f) => /\.(ts|tsx|js|mjs|json|env|md|sql|yml|yaml|prisma)$/.test(f) && !f.includes('package-lock'));
-      const SECRETS = /sk_live_[A-Za-z0-9]{10,}|sk_test_[A-Za-z0-9]{20,}|-----BEGIN (RSA |EC )?PRIVATE KEY-----|xox[baprs]-[A-Za-z0-9-]{10,}|ghp_[A-Za-z0-9]{20,}/;
+      // A PEM header alone is not a secret: backend/tests/authProviders.test.ts
+      // deliberately feeds a malformed `-----BEGIN PRIVATE KEY-----\nabc\n…`
+      // blob to prove the key loader rejects it, and the old pattern flagged
+      // that fixture as a committed credential, failing this criterion on a
+      // clean tree. Real PEM material is base64 of at least a few hundred
+      // characters, so require a body before calling it a secret.
+      const SECRETS = /sk_live_[A-Za-z0-9]{10,}|sk_test_[A-Za-z0-9]{20,}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----[\s\S]{0,40}?[A-Za-z0-9+/]{100,}|xox[baprs]-[A-Za-z0-9-]{10,}|ghp_[A-Za-z0-9]{20,}/;
       const hits = tracked.filter((f) => { try { return SECRETS.test(read(f)); } catch { return false; } });
       if (hits.length) return fail(`possible committed secrets in: ${hits.join(', ')}`);
       pass('backend+frontend lint + frontend regression/privacy suite green · helmet + rate limit verified · tracked-file secret scan clean');
@@ -154,8 +174,9 @@ const CHECKS = [
       const tests = sh('npx vitest run', path.join(root, 'backend'), { allowFail: true, evidenceFile: 'operations/evidence/backend-tests.log' });
       if (!tests.ok) return fail(`backend test suite failing:\n${tests.out.slice(-800)}`);
       if (!/session32\.test\.ts/.test(tests.out)) return fail('session32 AI-safety test file did not run');
-      const summary = tests.out.match(/Tests\s+(\d+) passed/);
-      pass(`AI_MUST_NOT + permissionGuard intact · full backend suite green (${summary?.[1] ?? '?'} tests incl. event-bus AI-safety invariant)`);
+      const summary = stripAnsi(tests.out).match(/Tests\s+(\d+) passed/);
+      if (!summary) warn('could not parse the backend vitest summary — the suite ran green, the count is unreported');
+      pass(`AI_MUST_NOT + permissionGuard intact · full backend suite green (${summary?.[1] ?? 'count unparsed'} tests incl. event-bus AI-safety invariant)`);
     },
   },
   {
@@ -169,9 +190,19 @@ const CHECKS = [
       const m = fe.out.match(/First Load JS shared by all\s+([\d.]+)\s*kB/i);
       if (m && Number(m[1]) > 250) return fail(`shared First Load JS ${m[1]} kB exceeds 250 kB budget`);
       if (!m) warn('could not parse First Load JS from build output — budget check advisory-only');
-      const pages = (fe.out.match(/[├└] ○/g) ?? []).length;
-      if (pages > 0 && pages < 150) return fail(`static page count ${pages} below floor 150`);
-      pass(`backend tsc + frontend next build succeed · shared First Load JS ${m?.[1] ?? '?'} kB (budget 250) · ${pages || '150+'} static pages`);
+      // Two different numbers live in a Next build log: the route table's `○`
+      // rows (prefetchable static routes) and Next's own
+      // "Generating static pages (301/301)" total, which also counts pages
+      // produced from generateStaticParams. docs/ops/production-status.json
+      // pins the second one (inventory:check parses it), so the gate must quote
+      // and floor-check the same figure — quoting the route-row count here said
+      // "262 static pages" on a build that generated 301.
+      const routes = (fe.out.match(/[├└] ○/g) ?? []).length;
+      const generated = fe.out.match(/Generating static pages \((\d+)\/(\d+)\)/g) ?? [];
+      const staticPages = Number(generated.at(-1)?.match(/\((\d+)\/(\d+)\)/)?.[2] ?? 0);
+      const pageCount = staticPages || routes;
+      if (pageCount > 0 && pageCount < 150) return fail(`static page count ${pageCount} below floor 150`);
+      pass(`backend tsc + frontend next build succeed · shared First Load JS ${m?.[1] ?? '?'} kB (budget 250) · ${pageCount || '150+'} static pages${staticPages ? ` (${routes} static routes)` : ''}`);
     },
   },
   {

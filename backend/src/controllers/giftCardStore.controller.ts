@@ -512,7 +512,9 @@ export async function adminUpdateDesign(req: Request, res: Response, next: NextF
       unavailableThemes: z.array(z.string().min(1).max(48)).max(64).optional(),
       customerFinishChoice: z.boolean().optional(),
     }).parse(req.body);
-    const known = new Set(catalogue.ALL_THEMES.map((theme) => theme.key));
+    // ALL_THEMES[].key is the narrowed GiftCardThemeKey union while the request
+    // value is a plain string, so the Set must be widened before .has(key).
+    const known = new Set<string>(catalogue.ALL_THEMES.map((theme) => theme.key));
     for (const key of d.unavailableThemes ?? []) {
       if (!known.has(key)) throw createError(400, 'THEME_NOT_FOUND', `Unknown premium finish "${key}"`);
     }

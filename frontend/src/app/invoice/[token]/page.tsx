@@ -94,6 +94,14 @@ export default function PublicInvoicePage() {
                 </button>
                 <a href={publicInvoicePdfUrl(params.token)} className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">Download PDF</a>
               </div>
+              {/* Paying an invoice settles a real receivable, so it needs an
+                  authenticated payer: the signed-in account's email must match
+                  the address this invoice was issued to. The secure link itself
+                  only grants READ access (and the PDF). */}
+              <p className="mt-3 text-xs text-indigo-700">
+                Payments are made from a WMPC account registered to <strong>{invoice.customer_email}</strong>.{' '}
+                <Link href="/login" className="font-semibold underline">Sign in</Link> with that address, then return to this link to pay.
+              </p>
             </div>
           )}
 

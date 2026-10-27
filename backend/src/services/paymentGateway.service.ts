@@ -343,6 +343,18 @@ export async function handleWebhook(gateway: GatewayName, headers: Record<string
         select: { tenant_id: true },
       }),
     );
+    // A signed SUCCESS for a reference WMPC never issued is not ours to settle
+    // (wrong merchant, rotated keys, or a forged/replayed body). Acknowledge the
+    // delivery so the provider stops retrying, log it for reconciliation, and
+    // never attempt to write provider state onto a row that does not exist —
+    // the previous unconditional update threw P2025 and turned the webhook into
+    // a 500, which made providers retry the same unknown reference forever.
+    if (!matchedTransaction) {
+      console.warn(
+        `[payment] verified ${gateway} success for unknown reference ${result.reference}; nothing to settle`,
+      );
+      return { handled: true };
+    }
     // Persist the signed provider result so the settlement chain (which runs in
     // a fresh tenant-scoped transaction) can verify it against the invoice.
     await withFreshTenantContext(paymentGatewayWebhookContext(matchedTransaction?.tenant_id ?? null), async (dbtx) => {
@@ -608,19 +620,24 @@ async function settleSuccessfulPayment(userId: number, gateway: GatewayName, ref
       // the existing settlement ledger and updates the invoice balance/status.
       // Does NOT credit the customer wallet (they are the payer) and does NOT
       // auto-release vendor funds — the receivable enters the normal payout flow.
-      try {
-        const { applyInvoicePayment } = await import('./invoices/invoice.service.js');
-        await applyInvoicePayment({
-          invoiceId: tx.invoice_id,
-          paymentTransactionId: tx.id,
-          amount: Number(tx.amount),
-          currency: tx.currency,
-          gateway,
-          reference,
-          paidAt: new Date(),
-        });
-      } catch (err) {
-        console.error(`[payment] invoice settlement failed for ${reference}:`, (err as Error).message);
+      //
+      // A failed application must not be swallowed: the provider payment is
+      // already captured, so `settleInvoicePayment` records a reconciliation
+      // row + audit trail and the hourly `reconcileInvoicePayments` sweep
+      // retries it. Never let it break the transaction that already recorded
+      // the verified payment.
+      const { settleInvoicePayment } = await import('./invoices/invoice.service.js');
+      const outcome = await settleInvoicePayment({
+        invoiceId: tx.invoice_id,
+        paymentTransactionId: tx.id,
+        amount: Number(tx.amount),
+        currency: tx.currency,
+        gateway,
+        reference,
+        paidAt: new Date(),
+      });
+      if (!outcome.applied) {
+        console.error(`[payment] invoice settlement failed for ${reference}: ${outcome.reason}`);
       }
     } else if (tx?.user_id) {
     // Wallet top-up completion (Step 17 × Steps 8–9): credit the wallet once;

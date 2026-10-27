@@ -4238,6 +4238,30 @@ public final class WmpcOperations
         return client.request("POST", "/api/v1/customer-care/visual-discovery", Map.of(), Map.of(), body);
     }
 
+    /** GET /api/v1/customer/invoices · operationId: invoice_listCustomerInvoices · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object invoice_listCustomerInvoices()
+    {
+        return client.request("GET", "/api/v1/customer/invoices", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/customer/invoices/{id} · operationId: invoice_getCustomerInvoice · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object invoice_getCustomerInvoice(String id)
+    {
+        return client.request("GET", "/api/v1/customer/invoices/{id}", WmpcClient.of("id", id), Map.of(), null);
+    }
+
+    /** POST /api/v1/customer/invoices/{id}/pay · operationId: invoice_initiatePayment · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object invoice_initiatePayment(String id, String body)
+    {
+        return client.request("POST", "/api/v1/customer/invoices/{id}/pay", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** GET /api/v1/customer/invoices/{id}/pdf · operationId: invoice_downloadCustomerInvoicePdf · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object invoice_downloadCustomerInvoicePdf(String id)
+    {
+        return client.request("GET", "/api/v1/customer/invoices/{id}/pdf", WmpcClient.of("id", id), Map.of(), null);
+    }
+
     /** GET /api/v1/data-governance/catalog · operationId: dataGovernance_listCatalog · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object dataGovernance_listCatalog()
     {
@@ -7460,6 +7484,66 @@ public final class WmpcOperations
         return client.request("POST", "/api/v1/intelligence/secrets", Map.of(), Map.of(), body);
     }
 
+    /** GET /api/v1/invoices · operationId: invoice_listInvoices · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object invoice_listInvoices()
+    {
+        return client.request("GET", "/api/v1/invoices", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/invoices · operationId: invoice_createInvoice · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object invoice_createInvoice(String body)
+    {
+        return client.request("POST", "/api/v1/invoices", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/invoices/{id} · operationId: invoice_getInvoice · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object invoice_getInvoice(String id)
+    {
+        return client.request("GET", "/api/v1/invoices/{id}", WmpcClient.of("id", id), Map.of(), null);
+    }
+
+    /** PUT /api/v1/invoices/{id} · operationId: invoice_updateInvoice · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object invoice_updateInvoice(String id, String body)
+    {
+        return client.request("PUT", "/api/v1/invoices/{id}", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** POST /api/v1/invoices/{id}/cancel · operationId: invoice_cancelInvoice · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object invoice_cancelInvoice(String id, String body)
+    {
+        return client.request("POST", "/api/v1/invoices/{id}/cancel", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** POST /api/v1/invoices/{id}/issue · operationId: invoice_issueInvoice · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object invoice_issueInvoice(String id, String body)
+    {
+        return client.request("POST", "/api/v1/invoices/{id}/issue", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** GET /api/v1/invoices/{id}/pdf · operationId: invoice_downloadInvoicePdf · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object invoice_downloadInvoicePdf(String id)
+    {
+        return client.request("GET", "/api/v1/invoices/{id}/pdf", WmpcClient.of("id", id), Map.of(), null);
+    }
+
+    /** GET /api/v1/invoices/{id}/receipt · operationId: invoice_getInvoiceReceipt · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object invoice_getInvoiceReceipt(String id)
+    {
+        return client.request("GET", "/api/v1/invoices/{id}/receipt", WmpcClient.of("id", id), Map.of(), null);
+    }
+
+    /** POST /api/v1/invoices/{id}/refund · operationId: invoice_refundInvoice · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object invoice_refundInvoice(String id, String body)
+    {
+        return client.request("POST", "/api/v1/invoices/{id}/refund", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** POST /api/v1/invoices/{id}/send · operationId: invoice_sendInvoice · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object invoice_sendInvoice(String id, String body)
+    {
+        return client.request("POST", "/api/v1/invoices/{id}/send", WmpcClient.of("id", id), Map.of(), body);
+    }
+
     /** POST /api/v1/knowledge-graph/edges · operationId: knowledgeGraph_createEdge · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object knowledgeGraph_createEdge(String body)
     {
@@ -10086,6 +10170,18 @@ public final class WmpcOperations
     public Object promotion_listMyPromotions()
     {
         return client.request("GET", "/api/v1/promotions/mine", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/public/invoices/{token} · operationId: invoice_viewInvoiceByToken · public endpoint (no bearer token required) */
+    public Object invoice_viewInvoiceByToken(String token)
+    {
+        return client.request("GET", "/api/v1/public/invoices/{token}", WmpcClient.of("token", token), Map.of(), null);
+    }
+
+    /** GET /api/v1/public/invoices/{token}/pdf · operationId: invoice_downloadInvoicePdfByToken · public endpoint (no bearer token required) */
+    public Object invoice_downloadInvoicePdfByToken(String token)
+    {
+        return client.request("GET", "/api/v1/public/invoices/{token}/pdf", WmpcClient.of("token", token), Map.of(), null);
     }
 
     /** GET /api/v1/realtime/events · operationId: realtime_listEvents · requires bearer JWT (tenant scoping server-side via RLS) */

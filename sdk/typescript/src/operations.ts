@@ -3527,6 +3527,26 @@ export class WmpcOperations {
     return this.client.request('/api/v1/customer-care/visual-discovery', { method: 'POST', body });
   }
 
+  /** GET /api/v1/customer/invoices · operationId: invoice_listCustomerInvoices · requires bearer JWT (tenant scoping server-side via RLS) */
+  async invoice_listCustomerInvoices(): Promise<unknown> {
+    return this.client.request('/api/v1/customer/invoices', { method: 'GET' });
+  }
+
+  /** GET /api/v1/customer/invoices/{id} · operationId: invoice_getCustomerInvoice · requires bearer JWT (tenant scoping server-side via RLS) */
+  async invoice_getCustomerInvoice(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/customer/invoices/{id}', { method: 'GET', pathParams: { id } });
+  }
+
+  /** POST /api/v1/customer/invoices/{id}/pay · operationId: invoice_initiatePayment · requires bearer JWT (tenant scoping server-side via RLS) */
+  async invoice_initiatePayment(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/customer/invoices/{id}/pay', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** GET /api/v1/customer/invoices/{id}/pdf · operationId: invoice_downloadCustomerInvoicePdf · requires bearer JWT (tenant scoping server-side via RLS) */
+  async invoice_downloadCustomerInvoicePdf(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/customer/invoices/{id}/pdf', { method: 'GET', pathParams: { id } });
+  }
+
   /** GET /api/v1/data-governance/catalog · operationId: dataGovernance_listCatalog · requires bearer JWT (tenant scoping server-side via RLS) */
   async dataGovernance_listCatalog(): Promise<unknown> {
     return this.client.request('/api/v1/data-governance/catalog', { method: 'GET' });
@@ -6212,6 +6232,56 @@ export class WmpcOperations {
     return this.client.request('/api/v1/intelligence/secrets', { method: 'POST', body });
   }
 
+  /** GET /api/v1/invoices · operationId: invoice_listInvoices · requires bearer JWT (tenant scoping server-side via RLS) */
+  async invoice_listInvoices(): Promise<unknown> {
+    return this.client.request('/api/v1/invoices', { method: 'GET' });
+  }
+
+  /** POST /api/v1/invoices · operationId: invoice_createInvoice · requires bearer JWT (tenant scoping server-side via RLS) */
+  async invoice_createInvoice(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/invoices', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/invoices/{id} · operationId: invoice_getInvoice · requires bearer JWT (tenant scoping server-side via RLS) */
+  async invoice_getInvoice(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/invoices/{id}', { method: 'GET', pathParams: { id } });
+  }
+
+  /** PUT /api/v1/invoices/{id} · operationId: invoice_updateInvoice · requires bearer JWT (tenant scoping server-side via RLS) */
+  async invoice_updateInvoice(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/invoices/{id}', { method: 'PUT', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/invoices/{id}/cancel · operationId: invoice_cancelInvoice · requires bearer JWT (tenant scoping server-side via RLS) */
+  async invoice_cancelInvoice(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/invoices/{id}/cancel', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/invoices/{id}/issue · operationId: invoice_issueInvoice · requires bearer JWT (tenant scoping server-side via RLS) */
+  async invoice_issueInvoice(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/invoices/{id}/issue', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** GET /api/v1/invoices/{id}/pdf · operationId: invoice_downloadInvoicePdf · requires bearer JWT (tenant scoping server-side via RLS) */
+  async invoice_downloadInvoicePdf(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/invoices/{id}/pdf', { method: 'GET', pathParams: { id } });
+  }
+
+  /** GET /api/v1/invoices/{id}/receipt · operationId: invoice_getInvoiceReceipt · requires bearer JWT (tenant scoping server-side via RLS) */
+  async invoice_getInvoiceReceipt(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/invoices/{id}/receipt', { method: 'GET', pathParams: { id } });
+  }
+
+  /** POST /api/v1/invoices/{id}/refund · operationId: invoice_refundInvoice · requires bearer JWT (tenant scoping server-side via RLS) */
+  async invoice_refundInvoice(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/invoices/{id}/refund', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/invoices/{id}/send · operationId: invoice_sendInvoice · requires bearer JWT (tenant scoping server-side via RLS) */
+  async invoice_sendInvoice(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/invoices/{id}/send', { method: 'POST', pathParams: { id }, body });
+  }
+
   /** POST /api/v1/knowledge-graph/edges · operationId: knowledgeGraph_createEdge · requires bearer JWT (tenant scoping server-side via RLS) */
   async knowledgeGraph_createEdge(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/knowledge-graph/edges', { method: 'POST', body });
@@ -8400,6 +8470,16 @@ export class WmpcOperations {
   /** GET /api/v1/promotions/mine · operationId: promotion_listMyPromotions · requires bearer JWT (tenant scoping server-side via RLS) */
   async promotion_listMyPromotions(): Promise<unknown> {
     return this.client.request('/api/v1/promotions/mine', { method: 'GET' });
+  }
+
+  /** GET /api/v1/public/invoices/{token} · operationId: invoice_viewInvoiceByToken · public endpoint (no bearer token required) */
+  async invoice_viewInvoiceByToken(token: string): Promise<unknown> {
+    return this.client.request('/api/v1/public/invoices/{token}', { method: 'GET', pathParams: { token } });
+  }
+
+  /** GET /api/v1/public/invoices/{token}/pdf · operationId: invoice_downloadInvoicePdfByToken · public endpoint (no bearer token required) */
+  async invoice_downloadInvoicePdfByToken(token: string): Promise<unknown> {
+    return this.client.request('/api/v1/public/invoices/{token}/pdf', { method: 'GET', pathParams: { token } });
   }
 
   /** GET /api/v1/realtime/events · operationId: realtime_listEvents · requires bearer JWT (tenant scoping server-side via RLS) */

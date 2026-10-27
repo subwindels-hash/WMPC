@@ -1,4 +1,4 @@
-import { expect } from 'vitest';
+import { beforeEach, expect } from 'vitest';
 import {
   afterAllDb,
   beforeAllDb,
@@ -131,6 +131,20 @@ describeDb('payment gateway settlement is gated on trusted-invoice verification'
     await cleanup();
     await seed();
   }, 60_000);
+
+  // Every test in this suite shares one wallet fixture, so the balance credit
+  // from one test leaked into the next: the mismatch/overpayment tests asserted
+  // `initialBalance` after an earlier test had already credited 125, and the
+  // duplicate-callback test expected 125 but saw 250. Reset the shared wallet to
+  // the seeded baseline (and drop this run's ledger rows) before each test so
+  // each one proves its own settlement decision.
+  beforeEach(async () => {
+    if (walletId === null) return;
+    await withTenantContext(TEST_SUPER_CONTEXT, async (tx) => {
+      await tx.walletLedger.deleteMany({ where: { reference: { in: createdReferences } } });
+      await tx.wallet.update({ where: { id: walletId as number }, data: { balance: initialBalance } });
+    });
+  });
 
   afterAllDb(cleanup, 60_000);
 

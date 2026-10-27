@@ -15,14 +15,14 @@
   "verifiedInventory": {
     "prismaModels": 793,
     "prismaEnums": 98,
-    "rlsTenantTables": 731,
-    "openApiPaths": 1638,
-    "openApiOperations": 2061,
-    "graphQlQueries": 905,
-    "graphQlMutations": 1156,
-    "backendTestsPassed": 4341,
-    "frontendTestsPassed": 1122,
-    "frontendStaticPages": 277
+    "rlsTenantTables": 768,
+    "openApiPaths": 1652,
+    "openApiOperations": 2077,
+    "graphQlQueries": 914,
+    "graphQlMutations": 1163,
+    "backendTestsPassed": 3670,
+    "frontendTestsPassed": 1354,
+    "frontendStaticPages": 301
   },
   "certifiedCapabilities": [],
   "phases": [

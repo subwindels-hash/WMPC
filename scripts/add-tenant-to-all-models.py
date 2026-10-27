@@ -10,10 +10,16 @@ This script:
 4. Writes the updated schema
 """
 
+import os
 import re
 import sys
+from pathlib import Path
 
-SCHEMA_FILE = '/home/user/SHOP/backend/prisma/schema.prisma'
+# Resolve the repository relative to this file (backend/prisma/schema.prisma).
+# The original hardcoded /home/user/SHOP, a path from the pre-rename checkout,
+# so the script could not be re-run in this repository at all.
+REPO_ROOT = Path(__file__).resolve().parent.parent
+SCHEMA_FILE = os.environ.get('WMPC_SCHEMA_FILE', str(REPO_ROOT / 'backend' / 'prisma' / 'schema.prisma'))
 BACKUP_FILE = '/tmp/schema_backup.prisma'
 
 # Models that should NOT have tenant_id (system/global models)
@@ -24,6 +30,21 @@ SYSTEM_MODELS = {
     'PlatformSetting', 'PlatformFeature', 'PlatformFeatureState', 'PlatformFeatureAudit',
     'FeatureFlag', 'FeatureRollout',
     'SecretEntry', 'EncryptionKey', 'CertificateEntry', 'RotationPolicy',
+    # Platform-global by design. Without this list the script kept reporting
+    # these six as "unfinished" and would add tenant_id to them, which would
+    # break the lookups they exist for:
+    #   IdentitySequence          — one global counter keyed by a string.
+    #   BotChallengeUse           — one-time challenge tokens verified by hash
+    #                               before any tenant is known.
+    #   OauthLoginCode            — authorization codes resolved by hash on the
+    #                               provider callback, no tenant context yet.
+    #   OauthAuthorizationRequest — same, keyed by state_hash.
+    #   AuthProviderConfig        — one row per provider (`provider @unique`);
+    #                               per-tenant rows would break the uniqueness
+    #                               that makes the config unambiguous.
+    #   FxRateSync                — sync bookkeeping for the global FxRate table.
+    'IdentitySequence', 'BotChallengeUse', 'OauthLoginCode', 'OauthAuthorizationRequest',
+    'AuthProviderConfig', 'FxRateSync',
 }
 
 def backup_schema():
@@ -87,10 +108,11 @@ def add_tenant_id_to_model(model_name, model_content):
     
     return '\n'.join(new_lines)
 
-def update_schema():
-    """Main function to update the schema."""
-    print("Starting schema update...")
-    backup_schema()
+def update_schema(write: bool = False):
+    """Main function: report (and, with --write, apply) missing tenant_id fields."""
+    print("Starting schema scan...")
+    if write:
+        backup_schema()
     
     with open(SCHEMA_FILE, 'r') as f:
         content = f.read()
@@ -123,18 +145,20 @@ def update_schema():
         new_content = add_tenant_id_to_model(model_name, model_content)
         
         if new_content != model_content:
-            # Replace the model in the content
-            old_model = f"model {model_name} {{\n{model_content}\n}}"
-            new_model = f"model {model_name} {{\n{new_content}\n}}"
-            content = content[:model_start] + new_model + content[model_end:]
+            # Replace the model in the content using the match offsets. Building
+            # the needle as f"model {name} {{\n{body}\n}}" and string-replacing
+            # it silently matched nothing (the parsed body already ends with a
+            # newline), so the script reported edits it never made.
+            content = content[:model_start] + f"model {model_name} {{{new_content}}}" + content[model_end:]
             modifications += 1
-            print(f"Added tenant_id to {model_name}")
-    
-    # Write updated content
-    with open(SCHEMA_FILE, 'w') as f:
-        f.write(content)
-    
-    print(f"\nUpdated {modifications} models")
+            print(f"{'Added' if write else 'Would add'} tenant_id to {model_name}")
+
+    if write:
+        with open(SCHEMA_FILE, 'w') as f:
+            f.write(content)
+        print(f"\nUpdated {modifications} models")
+    else:
+        print(f"\n{modifications} models would be updated (dry run — pass --write to apply)")
     
     # Verify
     with open(SCHEMA_FILE, 'r') as f:
@@ -147,4 +171,4 @@ def update_schema():
     print(f"Models without tenant_id: {len(model_matches) - models_with_tenant}")
 
 if __name__ == '__main__':
-    update_schema()
+    update_schema(write='--write' in sys.argv[1:])

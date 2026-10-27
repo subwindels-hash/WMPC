@@ -506,6 +506,7 @@ enum NotificationType {
   ANNOUNCEMENT
   SECURITY
   MARKETPLACE
+  INVOICE
 }
 
 enum OnboardingStatus {
@@ -14831,6 +14832,12 @@ type Query {
   customerCareWorkforce_listEscalations: JSON
   """GET /api/v1/customer-care/supervision · operationId `customerCareWorkforce_listSupervisionEvents` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   customerCareWorkforce_listSupervisionEvents: JSON
+  """GET /api/v1/customer/invoices · operationId `invoice_listCustomerInvoices` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  invoice_listCustomerInvoices: JSON
+  """GET /api/v1/customer/invoices/{id} · operationId `invoice_getCustomerInvoice` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  invoice_getCustomerInvoice(id: String!): JSON
+  """GET /api/v1/customer/invoices/{id}/pdf · operationId `invoice_downloadCustomerInvoicePdf` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  invoice_downloadCustomerInvoicePdf(id: String!): JSON
   """GET /api/v1/data-governance/catalog · operationId `dataGovernance_listCatalog` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   dataGovernance_listCatalog: JSON
   """GET /api/v1/data-governance/compliance-reports · operationId `dataGovernance_complianceReports` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -15295,6 +15302,14 @@ type Query {
   intelligence_listForms: JSON
   """GET /api/v1/intelligence/secrets · operationId `intelligence_listSecrets` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   intelligence_listSecrets: JSON
+  """GET /api/v1/invoices · operationId `invoice_listInvoices` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  invoice_listInvoices: JSON
+  """GET /api/v1/invoices/{id} · operationId `invoice_getInvoice` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  invoice_getInvoice(id: String!): JSON
+  """GET /api/v1/invoices/{id}/pdf · operationId `invoice_downloadInvoicePdf` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  invoice_downloadInvoicePdf(id: String!): JSON
+  """GET /api/v1/invoices/{id}/receipt · operationId `invoice_getInvoiceReceipt` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  invoice_getInvoiceReceipt(id: String!): JSON
   """GET /api/v1/knowledge-graph/nodes · operationId `knowledgeGraph_listNodes` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   knowledgeGraph_listNodes: JSON
   """GET /api/v1/knowledge-graph/search · operationId `knowledgeGraph_search` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -15705,6 +15720,10 @@ type Query {
   promotion_validateAndApply(id: String!): JSON
   """GET /api/v1/promotions/mine · operationId `promotion_listMyPromotions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   promotion_listMyPromotions: JSON
+  """GET /api/v1/public/invoices/{token} · operationId `invoice_viewInvoiceByToken` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  invoice_viewInvoiceByToken(token: String!): JSON
+  """GET /api/v1/public/invoices/{token}/pdf · operationId `invoice_downloadInvoicePdfByToken` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  invoice_downloadInvoicePdfByToken(token: String!): JSON
   """GET /api/v1/realtime/events · operationId `realtime_listEvents` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   realtime_listEvents: JSON
   """GET /api/v1/recommendations/for-you/{userId} · operationId `aiRecommendation_forYou` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
@@ -16786,6 +16805,8 @@ type Mutation {
   customerCareWorkforce_createSupervisionEvent(input: JSON!): JSON
   """POST /api/v1/customer-care/visual-discovery · operationId `customerCareWorkforce_visualDiscoveryConversational` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   customerCareWorkforce_visualDiscoveryConversational(input: JSON!): JSON
+  """POST /api/v1/customer/invoices/{id}/pay · operationId `invoice_initiatePayment` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  invoice_initiatePayment(id: String!, input: JSON!): JSON
   """POST /api/v1/data-governance/catalog · operationId `dataGovernance_createCatalog` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   dataGovernance_createCatalog(input: JSON!): JSON
   """POST /api/v1/data-mesh/contracts · operationId `dataMesh_createContract` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -17396,6 +17417,18 @@ type Mutation {
   intelligence_submitForm(formId: String!, input: JSON!): JSON
   """POST /api/v1/intelligence/secrets · operationId `intelligence_storeSecret` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   intelligence_storeSecret(input: JSON!): JSON
+  """POST /api/v1/invoices · operationId `invoice_createInvoice` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  invoice_createInvoice(input: JSON!): JSON
+  """PUT /api/v1/invoices/{id} · operationId `invoice_updateInvoice` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  invoice_updateInvoice(id: String!, input: JSON!): JSON
+  """POST /api/v1/invoices/{id}/cancel · operationId `invoice_cancelInvoice` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  invoice_cancelInvoice(id: String!, input: JSON!): JSON
+  """POST /api/v1/invoices/{id}/issue · operationId `invoice_issueInvoice` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  invoice_issueInvoice(id: String!, input: JSON!): JSON
+  """POST /api/v1/invoices/{id}/refund · operationId `invoice_refundInvoice` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  invoice_refundInvoice(id: String!, input: JSON!): JSON
+  """POST /api/v1/invoices/{id}/send · operationId `invoice_sendInvoice` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  invoice_sendInvoice(id: String!, input: JSON!): JSON
   """POST /api/v1/knowledge-graph/edges · operationId `knowledgeGraph_createEdge` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   knowledgeGraph_createEdge(input: JSON!): JSON
   """POST /api/v1/knowledge-graph/nodes · operationId `knowledgeGraph_createNode` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
