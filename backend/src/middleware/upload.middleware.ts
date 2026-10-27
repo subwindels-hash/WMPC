@@ -102,6 +102,26 @@ export const upload = multer({
   },
 });
 
+/** Artwork formats the promotional carousel accepts (modern formats first). */
+export const PROMO_IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/avif'] as const;
+
+/**
+ * Promotional artwork upload: one image, 5 MiB.
+ *
+ * Deliberately narrower than the general `upload` middleware, which also
+ * serves chat attachments and therefore accepts video/audio/PDF. A homepage
+ * promotional card has no legitimate reason to store those, so the filter
+ * rejects them before anything is written to disk or S3.
+ */
+export const imageUpload = multer({
+  storage: runtimeStorage,
+  limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+  fileFilter: (_req, file, cb) => {
+    if ((PROMO_IMAGE_MIME_TYPES as readonly string[]).includes(file.mimetype)) cb(null, true);
+    else cb(new Error('Promotional artwork must be a JPEG, PNG, WebP or AVIF image'));
+  },
+});
+
 // Maintains the existing /uploads/:filename contract while the S3 bucket stays
 // private. CloudFront can replace this API proxy later without changing stored
 // URLs. Streaming avoids loading downloaded objects into application memory.

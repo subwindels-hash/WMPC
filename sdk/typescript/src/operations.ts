@@ -6697,6 +6697,41 @@ export class WmpcOperations {
     return this.client.request('/api/v1/monetization/admin/banners/{id}', { method: 'DELETE', pathParams: { id } });
   }
 
+  /** GET /api/v1/monetization/admin/promotions · operationId: monetization_adminListCards · requires bearer JWT (tenant scoping server-side via RLS) */
+  async monetization_adminListCards(): Promise<unknown> {
+    return this.client.request('/api/v1/monetization/admin/promotions', { method: 'GET' });
+  }
+
+  /** POST /api/v1/monetization/admin/promotions · operationId: monetization_createCard · requires bearer JWT (tenant scoping server-side via RLS) */
+  async monetization_createCard(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/monetization/admin/promotions', { method: 'POST', body });
+  }
+
+  /** PUT /api/v1/monetization/admin/promotions/{id} · operationId: monetization_updateCard · requires bearer JWT (tenant scoping server-side via RLS) */
+  async monetization_updateCard(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/monetization/admin/promotions/{id}', { method: 'PUT', pathParams: { id }, body });
+  }
+
+  /** DELETE /api/v1/monetization/admin/promotions/{id} · operationId: monetization_removeCard · requires bearer JWT (tenant scoping server-side via RLS) */
+  async monetization_removeCard(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/monetization/admin/promotions/{id}', { method: 'DELETE', pathParams: { id } });
+  }
+
+  /** POST /api/v1/monetization/admin/promotions/media · operationId: monetization_uploadCardImage · requires bearer JWT (tenant scoping server-side via RLS) */
+  async monetization_uploadCardImage(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/monetization/admin/promotions/media', { method: 'POST', body });
+  }
+
+  /** PUT /api/v1/monetization/admin/promotions/order · operationId: monetization_reorderCards · requires bearer JWT (tenant scoping server-side via RLS) */
+  async monetization_reorderCards(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/monetization/admin/promotions/order', { method: 'PUT', body });
+  }
+
+  /** GET /api/v1/monetization/admin/promotions/preview · operationId: monetization_previewCards · requires bearer JWT (tenant scoping server-side via RLS) */
+  async monetization_previewCards(): Promise<unknown> {
+    return this.client.request('/api/v1/monetization/admin/promotions/preview', { method: 'GET' });
+  }
+
   /** GET /api/v1/monetization/banners · operationId: monetization_listBanners · public endpoint (no bearer token required) */
   async monetization_listBanners(): Promise<unknown> {
     return this.client.request('/api/v1/monetization/banners', { method: 'GET' });
@@ -6715,6 +6750,11 @@ export class WmpcOperations {
   /** POST /api/v1/monetization/featured/quote · operationId: monetization_quoteFeatured · requires bearer JWT (tenant scoping server-side via RLS) */
   async monetization_quoteFeatured(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/monetization/featured/quote', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/monetization/promotions · operationId: monetization_listCards · public endpoint (no bearer token required) */
+  async monetization_listCards(): Promise<unknown> {
+    return this.client.request('/api/v1/monetization/promotions', { method: 'GET' });
   }
 
   /** POST /api/v1/newsletters/campaigns · operationId: newsletter_createCampaign · requires bearer JWT (tenant scoping server-side via RLS) */

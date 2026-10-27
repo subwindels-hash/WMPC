@@ -7,6 +7,7 @@ import api from '@/lib/api';
 import toast from 'react-hot-toast';
 import type { Homepage, HomepageTemplate } from '@/types/store.types';
 import ChristmasCampaignEditor from './ChristmasCampaignEditor';
+import PromoCarouselManager from './PromoCarouselManager';
 
 type MarketplaceSection = { key: string; enabled: boolean; order: number };
 
@@ -29,7 +30,7 @@ interface HeroSlide {
 const MARKETPLACE_SECTION_LABELS: Record<string, string> = {
   hero: 'Hero / Live / Subscriptions', nigeriaServices: 'Other services (airtime & bills)', trust: 'Trust bar', foodVendors: 'Food vendors (quick order)',
   popularCategories: 'Popular categories', topSellingProducts: 'Top selling products', discoverBestSellers: 'Discover best sellers', featuredProducts: 'Featured products',
-  productPickForYou: 'Product pick for you', categoryShowcase: 'Product categories showcase', moreProducts: 'More products to explore', giftCards: 'Gift cards (WMPC + external brands)', promotions: 'Promotional cards',
+  productPickForYou: 'Product pick for you', categoryShowcase: 'Product categories showcase', moreProducts: 'More products to explore', promoCarousel: 'Promotional shopping carousel (web)', giftCards: 'Gift cards (WMPC + external brands)', promotions: 'Promotional cards',
   upcomingEvents: 'Upcoming events & tickets', rfqRequest: 'Request for quotation (RFQ)', professionalServices: 'Professional services',
   topVendors: 'Top vendors', announcements: 'Announcements',
 };
@@ -330,6 +331,12 @@ export default function HomepageManager() {
           ))}
         </div>
       )}
+
+      {/* Promotional shopping carousel — the web marketplace homepage rail that
+          sits directly below “More products to explore”. Managed here beside the
+          homepage templates because it IS homepage content; the cards themselves
+          live in the shared promotional inventory. */}
+      {homepages.some((hp) => hp.template === 'MARKETPLACE') && <PromoCarouselManager />}
     </Card>
   );
 }

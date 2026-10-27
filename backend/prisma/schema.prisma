@@ -2681,6 +2681,13 @@ model FeaturedPlacement {
 
 }
 // ---- Banner ads (Step 67 — platform monetization) ----
+//
+// The promotional shopping carousel on the web marketplace homepage is a
+// PLACEMENT of this same authority (`placement = "HOMEPAGE_CAROUSEL"`), not a
+// parallel campaign table: creation, scheduling windows, activation, audit and
+// admin RBAC all already exist here. The columns below are the card-specific
+// copy/treatment/order fields the carousel needs; every one is nullable so
+// existing STOREFRONT_TOP/CATEGORY banners are untouched.
 
 model BannerAd {
 
@@ -2689,18 +2696,28 @@ model BannerAd {
   title       String
   image_url   String    @map("image_url")
   target_url  String    @map("target_url")
-  placement   String    @default("STOREFRONT_TOP") // STOREFRONT_TOP | CATEGORY | SIDEBAR
+  placement   String    @default("STOREFRONT_TOP") // STOREFRONT_TOP | CATEGORY | SIDEBAR | HOMEPAGE_CAROUSEL
   start_at    DateTime  @default(now()) @map("start_at")
   end_at      DateTime  @map("end_at")
   is_active   Boolean   @default(true) @map("is_active")
   vendor_id   Int?      @map("vendor_id") // null = platform ad
   created_by  Int?      @map("created_by")
+  // ---- promotional carousel card fields (HOMEPAGE_CAROUSEL only) ----
+  eyebrow     String?   // short introductory line above the headline
+  body        String?   // supporting promotional sentence
+  offer_text  String?   @map("offer_text") // optional price/offer badge, e.g. "Up to 40% off"
+  image_alt   String?   @map("image_alt") // artwork description for assistive tech
+  background_color String? @map("background_color") // #rrggbb card background
+  ink         String?   // DARK | LIGHT — text/foreground treatment for contrast
+  display_order Int     @default(0) @map("display_order") // carousel order (ascending)
+  archived_at DateTime? @map("archived_at") // soft delete; archived cards never serve
   created_at  DateTime  @default(now()) @map("created_at")
   updated_at  DateTime  @updatedAt @map("updated_at")
 
   owner       User?     @relation("BannerAdOwner", fields: [vendor_id], references: [id], onDelete: SetNull)
 
   @@index([placement, is_active])
+  @@index([placement, is_active, display_order])
   @@index([tenant_id])
   @@map("banner_ads")
 

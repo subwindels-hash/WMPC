@@ -17,6 +17,7 @@ import ProfessionalServices from './ProfessionalServices';
 import DiscoverBestSellers from './DiscoverBestSellers';
 import TopSellingProducts from './TopSellingProducts';
 import MoreProducts from './MoreProducts';
+import PromoShoppingCarousel from './PromoShoppingCarousel';
 import GiftCardBrands from './GiftCardBrands';
 import BrowsingHistoryRecommendations from './BrowsingHistoryRecommendations';
 import ProductPickForYou from './ProductPickForYou';
@@ -69,6 +70,11 @@ export default function MarketplaceHome() {
       {enabled('categoryShowcase') && <div style={{ order: order('categoryShowcase', order('productPickForYou', order('moreProducts', 45) - 1)) }}><ProductCategoriesShowcase categories={data.categories} products={data.products} config={config.categoryShowcase} loading={loading}/></div>}
       <div style={{ order: order('moreProducts', 45) }}>
         {enabled('moreProducts') && <MoreProducts products={data.products} loading={loading}/>}
+        {/* Promotional shopping carousel sits IMMEDIATELY below More products to
+            explore, inside the same stack so no other section can drift between
+            them. Web only: this component is part of the marketplace homepage
+            bundle and is never imported by the native app. */}
+        {enabled('promoCarousel') && <PromoShoppingCarousel/>}
         {/* Gift-card line sits on a straight line directly below More products
             to explore: WMPC native gift cards + external gift card brands. */}
         {enabled('giftCards') && <GiftCardBrands/>}

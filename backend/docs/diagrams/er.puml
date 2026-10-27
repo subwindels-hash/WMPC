@@ -1040,6 +1040,14 @@ entity "banner_ads" as BannerAd {
   * is_active : Boolean
   * vendor_id : Int
   * created_by : Int
+  * eyebrow : String
+  * body : String
+  * offer_text : String
+  * image_alt : String
+  * background_color : String
+  * ink : String
+  * display_order : Int
+  * archived_at : DateTime
   * created_at : DateTime
   * updated_at : DateTime
 }

@@ -8035,6 +8035,48 @@ final class WmpcOperations
         return $this->client->request('DELETE', '/api/v1/monetization/admin/banners/{id}', ['id' => $id]);
     }
 
+    /** GET /api/v1/monetization/admin/promotions · operationId: monetization_adminListCards · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function monetization_adminListCards(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/monetization/admin/promotions');
+    }
+
+    /** POST /api/v1/monetization/admin/promotions · operationId: monetization_createCard · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function monetization_createCard(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/monetization/admin/promotions', body: $body);
+    }
+
+    /** PUT /api/v1/monetization/admin/promotions/{id} · operationId: monetization_updateCard · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function monetization_updateCard(string $id, array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/monetization/admin/promotions/{id}', ['id' => $id], body: $body);
+    }
+
+    /** DELETE /api/v1/monetization/admin/promotions/{id} · operationId: monetization_removeCard · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function monetization_removeCard(string $id): mixed
+    {
+        return $this->client->request('DELETE', '/api/v1/monetization/admin/promotions/{id}', ['id' => $id]);
+    }
+
+    /** POST /api/v1/monetization/admin/promotions/media · operationId: monetization_uploadCardImage · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function monetization_uploadCardImage(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/monetization/admin/promotions/media', body: $body);
+    }
+
+    /** PUT /api/v1/monetization/admin/promotions/order · operationId: monetization_reorderCards · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function monetization_reorderCards(array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/monetization/admin/promotions/order', body: $body);
+    }
+
+    /** GET /api/v1/monetization/admin/promotions/preview · operationId: monetization_previewCards · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function monetization_previewCards(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/monetization/admin/promotions/preview');
+    }
+
     /** GET /api/v1/monetization/banners · operationId: monetization_listBanners · public endpoint (no bearer token required) */
     public function monetization_listBanners(): mixed
     {
@@ -8057,6 +8099,12 @@ final class WmpcOperations
     public function monetization_quoteFeatured(array $body): mixed
     {
         return $this->client->request('POST', '/api/v1/monetization/featured/quote', body: $body);
+    }
+
+    /** GET /api/v1/monetization/promotions · operationId: monetization_listCards · public endpoint (no bearer token required) */
+    public function monetization_listCards(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/monetization/promotions');
     }
 
     /** POST /api/v1/newsletters/campaigns · operationId: newsletter_createCampaign · requires bearer JWT (tenant scoping server-side via RLS) */

@@ -42,6 +42,8 @@ HomepageRenderer
 │   ├── TrustServiceBar
 │   ├── PopularCategories
 │   ├── FeaturedProducts
+│   ├── MoreProducts
+│   ├── PromoShoppingCarousel        (web only — promotional campaign rail)
 │   ├── AnnouncementsPanel
 │   ├── PromotionalCards
 │   ├── TopRatedVendors
@@ -49,6 +51,14 @@ HomepageRenderer
 │   └── CartDrawer
 └── ClassicHomepage (CLASSIC / MINIMAL / BOLD / EDITORIAL / DEALS)
 ```
+
+## Promotional shopping carousel
+
+Directly below **More products to explore**, `PromoShoppingCarousel` renders the
+promotional campaign rail. It is web-only, backed by the existing banner
+(`banner_ads` → `HOMEPAGE_CAROUSEL`) authority, and administrable from the
+Super Admin homepage manager. Cards, validation rules, scheduling, accessibility
+and tests are documented in [PROMOTIONAL_CAROUSEL.md](PROMOTIONAL_CAROUSEL.md).
 
 ## Existing WMPC data reused
 

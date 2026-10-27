@@ -473,3 +473,32 @@
 @keyframes wmpc-loading-ring-rotate {
   to { transform: rotate(360deg); }
 }
+
+/* ============================================================
+   Promotional shopping carousel — homepage rail (web only)
+   A thin, low-contrast scrollbar keeps horizontal position legible without a
+   heavy OS scrollbar cutting across the coloured cards. The rail is still
+   scrollable by wheel, trackpad, touch and keyboard (arrows, Home/End), and
+   the section's buttons remain the primary control.
+   ============================================================ */
+.promo-carousel-rail {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(203 213 225) transparent;
+}
+
+.promo-carousel-rail::-webkit-scrollbar {
+  height: 6px;
+}
+
+.promo-carousel-rail::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.promo-carousel-rail::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background: rgb(203 213 225);
+}
+
+.promo-carousel-rail::-webkit-scrollbar-thumb:hover {
+  background: rgb(148 163 184);
+}

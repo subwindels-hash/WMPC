@@ -8042,6 +8042,48 @@ public final class WmpcOperations
         return client.request("DELETE", "/api/v1/monetization/admin/banners/{id}", WmpcClient.of("id", id), Map.of(), null);
     }
 
+    /** GET /api/v1/monetization/admin/promotions · operationId: monetization_adminListCards · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object monetization_adminListCards()
+    {
+        return client.request("GET", "/api/v1/monetization/admin/promotions", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/monetization/admin/promotions · operationId: monetization_createCard · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object monetization_createCard(String body)
+    {
+        return client.request("POST", "/api/v1/monetization/admin/promotions", Map.of(), Map.of(), body);
+    }
+
+    /** PUT /api/v1/monetization/admin/promotions/{id} · operationId: monetization_updateCard · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object monetization_updateCard(String id, String body)
+    {
+        return client.request("PUT", "/api/v1/monetization/admin/promotions/{id}", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** DELETE /api/v1/monetization/admin/promotions/{id} · operationId: monetization_removeCard · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object monetization_removeCard(String id)
+    {
+        return client.request("DELETE", "/api/v1/monetization/admin/promotions/{id}", WmpcClient.of("id", id), Map.of(), null);
+    }
+
+    /** POST /api/v1/monetization/admin/promotions/media · operationId: monetization_uploadCardImage · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object monetization_uploadCardImage(String body)
+    {
+        return client.request("POST", "/api/v1/monetization/admin/promotions/media", Map.of(), Map.of(), body);
+    }
+
+    /** PUT /api/v1/monetization/admin/promotions/order · operationId: monetization_reorderCards · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object monetization_reorderCards(String body)
+    {
+        return client.request("PUT", "/api/v1/monetization/admin/promotions/order", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/monetization/admin/promotions/preview · operationId: monetization_previewCards · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object monetization_previewCards()
+    {
+        return client.request("GET", "/api/v1/monetization/admin/promotions/preview", Map.of(), Map.of(), null);
+    }
+
     /** GET /api/v1/monetization/banners · operationId: monetization_listBanners · public endpoint (no bearer token required) */
     public Object monetization_listBanners()
     {
@@ -8064,6 +8106,12 @@ public final class WmpcOperations
     public Object monetization_quoteFeatured(String body)
     {
         return client.request("POST", "/api/v1/monetization/featured/quote", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/monetization/promotions · operationId: monetization_listCards · public endpoint (no bearer token required) */
+    public Object monetization_listCards()
+    {
+        return client.request("GET", "/api/v1/monetization/promotions", Map.of(), Map.of(), null);
     }
 
     /** POST /api/v1/newsletters/campaigns · operationId: newsletter_createCampaign · requires bearer JWT (tenant scoping server-side via RLS) */
