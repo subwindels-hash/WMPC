@@ -325,14 +325,41 @@ export function detectCountryCode(
 /** Read the live device signals via expo-localization (safe on every platform). */
 export function detectDeviceCountry(): string {
   try {
-    const locales = Localization.getLocales?.() ?? [];
-    const tags = locales.map((l) => l?.languageTag).filter(Boolean);
+    let tags: (string | null | undefined)[] = [];
     let timeZone: string | null = null;
     try {
+      const locales = Localization.getLocales?.() ?? [];
+      tags = locales.map((l) => l?.languageTag).filter(Boolean);
       const calendars = Localization.getCalendars?.();
       timeZone = calendars?.[0]?.timeZone ?? null;
     } catch {
+      tags = [];
       timeZone = null;
+    }
+    // Web / react-native-web fallback when expo-localization returns nothing.
+    if (
+      (tags.length === 0 || !timeZone) &&
+      typeof navigator !== "undefined"
+    ) {
+      if (tags.length === 0) {
+        const navLanguages =
+          (navigator as Navigator & { languages?: readonly string[] })
+            ?.languages ??
+          ((navigator as Navigator).language ? [(navigator as Navigator).language] : []);
+        tags = [...navLanguages];
+      }
+      if (!timeZone) {
+        try {
+          timeZone =
+            (Intl.DateTimeFormat() as Intl.DateTimeFormat & {
+              resolvedOptions?: () => { timeZone?: string };
+            })
+              .resolvedOptions?.()
+              ?.timeZone ?? null;
+        } catch {
+          timeZone = null;
+        }
+      }
     }
     return detectCountryCode(tags, timeZone);
   } catch {

@@ -82,30 +82,64 @@ export const DISPLAY_LANGUAGES = [
 ] as const;
 
 const CURRENCY_KEY = 'wmpc_display_currency';
+const LEGACY_CURRENCY_KEY = 'wmpc:currency';
 const LANG_KEY = 'wmpc_display_language';
+const LEGACY_LANG_KEY = 'wmpc:lang';
+const PREFERENCE_SOURCE_KEY = 'wmpc:locale-source';
+
+export function isFollowingDevice(): boolean {
+  if (typeof window === 'undefined') return false;
+  return window.localStorage.getItem(PREFERENCE_SOURCE_KEY) === 'auto';
+}
+
+function markManualChoice() {
+  if (typeof window === 'undefined') return;
+  window.localStorage.setItem(PREFERENCE_SOURCE_KEY, 'manual');
+}
 
 export function getDisplayCurrency(): DisplayCurrency {
   if (typeof window === 'undefined') return DISPLAY_CURRENCIES[0];
-  const code = window.localStorage.getItem(CURRENCY_KEY) || window.localStorage.getItem('wmpc:currency');
+  const code = window.localStorage.getItem(CURRENCY_KEY) || window.localStorage.getItem(LEGACY_CURRENCY_KEY);
   return DISPLAY_CURRENCIES.find((c) => c.code === code) ?? DISPLAY_CURRENCIES[0];
 }
 
 export function setDisplayCurrency(code: string): void {
   if (typeof window === 'undefined') return;
+  markManualChoice();
   window.localStorage.setItem(CURRENCY_KEY, code);
-  window.localStorage.setItem('wmpc:currency', code);
+  window.localStorage.setItem(LEGACY_CURRENCY_KEY, code);
   window.dispatchEvent(new CustomEvent('wmpc:prefs-changed'));
+}
+
+/** Reset to whatever detectBrowserLocale reports ("Use device settings"). */
+export function resetDisplayToDevice(): void {
+  if (typeof window === 'undefined') return;
+  // Lazy import to avoid pulling the detection module into SSR bundles.
+  import('@/lib/localeDetection').then(({ detectBrowserLocale }) => {
+    const { currency, language } = detectBrowserLocale();
+    window.localStorage.setItem(CURRENCY_KEY, currency);
+    window.localStorage.setItem(LEGACY_CURRENCY_KEY, currency);
+    window.localStorage.setItem(LANG_KEY, language);
+    window.localStorage.setItem(LEGACY_LANG_KEY, language);
+    window.localStorage.setItem(PREFERENCE_SOURCE_KEY, 'auto');
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = language;
+      document.documentElement.dir = ['ar', 'ur', 'fa', 'he'].includes(language.toLowerCase()) ? 'rtl' : 'ltr';
+    }
+    window.dispatchEvent(new CustomEvent('wmpc:prefs-changed'));
+  });
 }
 
 export function getDisplayLanguage(): string {
   if (typeof window === 'undefined') return 'en';
-  return window.localStorage.getItem(LANG_KEY) || window.localStorage.getItem('wmpc:lang') || 'en';
+  return window.localStorage.getItem(LANG_KEY) || window.localStorage.getItem(LEGACY_LANG_KEY) || 'en';
 }
 
 export function setDisplayLanguage(code: string): void {
   if (typeof window === 'undefined') return;
+  markManualChoice();
   window.localStorage.setItem(LANG_KEY, code);
-  window.localStorage.setItem('wmpc:lang', code);
+  window.localStorage.setItem(LEGACY_LANG_KEY, code);
   if (typeof document !== 'undefined') {
     document.documentElement.lang = code;
     document.documentElement.dir = ['ar', 'ur', 'fa', 'he'].includes(code.toLowerCase()) ? 'rtl' : 'ltr';

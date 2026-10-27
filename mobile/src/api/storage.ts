@@ -148,6 +148,8 @@ export interface DisplayPrefs {
   locale: string;
   /** ISO 3166-1 alpha-2 flag override (null = auto-detect). */
   countryCode?: string | null;
+  /** True while currency/language/country still follow device detection. */
+  followingDevice?: boolean;
 }
 
 export async function loadDisplayPrefs(): Promise<DisplayPrefs | null> {
