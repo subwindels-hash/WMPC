@@ -60,6 +60,12 @@ export interface MarketplaceHomepageConfig {
   categoryShowcase?: CategoryShowcaseConfig;
   /** Sanitized public cards from `homepages.config.promotionalCarousel`. */
   promotionalCarousel?: unknown;
+  /** Editable copy and artwork fit for the shopping promotion rail. */
+  promoShoppingCarousel?: {
+    title?: string;
+    subtitle?: string;
+    imageFit?: 'cover' | 'contain';
+  };
   hero?: {
     eyebrow?: string;
     heading?: string;

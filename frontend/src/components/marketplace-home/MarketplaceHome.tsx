@@ -19,6 +19,7 @@ import TopSellingProducts from './TopSellingProducts';
 import MoreProducts from './MoreProducts';
 import PromotionalCarousel from './PromotionalCarousel';
 import PromoShoppingCarousel from './PromoShoppingCarousel';
+import { PROMO_SHOPPING_DEFAULT_COPY } from './promoCarousel';
 import GiftCardBrands from './GiftCardBrands';
 import BrowsingHistoryRecommendations from './BrowsingHistoryRecommendations';
 import ProductPickForYou from './ProductPickForYou';
@@ -71,7 +72,13 @@ export default function MarketplaceHome() {
         {enabled('moreProducts') && <MoreProducts products={data.products} loading={loading}/>}
         {/* Shopping promotions sit directly under More products to explore;
             keep the independent carousel switch and links intact. */}
-        {enabled('promoShoppingCarousel') && <PromoShoppingCarousel/>}
+        {enabled('promoShoppingCarousel') && (
+          <PromoShoppingCarousel
+            title={config.promoShoppingCarousel?.title || PROMO_SHOPPING_DEFAULT_COPY.title}
+            subtitle={config.promoShoppingCarousel?.subtitle || PROMO_SHOPPING_DEFAULT_COPY.subtitle}
+            imageFit={config.promoShoppingCarousel?.imageFit}
+          />
+        )}
         {enabled('giftCards') && <GiftCardBrands/>}
         <BrowsingHistoryRecommendations/>
       </div>

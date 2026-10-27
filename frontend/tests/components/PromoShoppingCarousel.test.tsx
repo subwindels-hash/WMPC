@@ -122,6 +122,13 @@ describe('PromoShoppingCarousel — rendering', () => {
     }
   });
 
+  it('supports the admin-selected full-image display mode', () => {
+    render(<PromoShoppingCarousel cards={[card()]} imageFit="contain" />);
+    const image = screen.getByAltText('Gift boxes on an amber backdrop');
+    expect(image.className).toContain('object-contain');
+    expect(image.style.objectPosition).toBe('center');
+  });
+
   it('fits three complete cards from tablet widths upward and keeps intentional peeks on smaller screens', () => {
     render(<PromoShoppingCarousel cards={[card(), card({ id: 2 }), card({ id: 3 })]} />);
     const rail = screen.getByRole('region', { name: 'Promotional campaigns' });
@@ -206,7 +213,7 @@ describe('PromoShoppingCarousel — rendering', () => {
   it('is placed immediately below More products to explore on the marketplace homepage', () => {
     const home = fs.readFileSync(path.resolve('src/components/marketplace-home/MarketplaceHome.tsx'), 'utf8');
     const moreIdx = home.indexOf('<MoreProducts');
-    const carouselIdx = home.indexOf('<PromoShoppingCarousel/>');
+    const carouselIdx = home.indexOf('<PromoShoppingCarousel');
     const giftIdx = home.indexOf('<GiftCardBrands/>');
     expect(moreIdx).toBeGreaterThan(-1);
     // The adjacent sections share an ordered stack so other homepage sections

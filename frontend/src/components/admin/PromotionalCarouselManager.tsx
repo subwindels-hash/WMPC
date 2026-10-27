@@ -337,7 +337,7 @@ export default function PromotionalCarouselManager() {
         <div>
           <h2 className="text-xl font-bold text-gray-900">Mixed-media promotional carousel</h2>
           <p className="mt-1 max-w-2xl text-sm text-gray-500">
-            Manage image, video and silent-autoplay cards shown immediately above “Discover your next best seller” on the web marketplace homepage.
+            Manage image, video and silent-autoplay cards shown immediately below “Popular Categories” on the web marketplace homepage.
           </p>
         </div>
         <div className="flex gap-2">

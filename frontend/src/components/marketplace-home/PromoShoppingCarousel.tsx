@@ -7,8 +7,8 @@ import MarketplaceIcon from './MarketplaceIcon';
 import { cachedGet, PUBLIC_CACHE_TTL_MS } from '@/lib/publicDataCache';
 import {
   DEFAULT_PROMO_CARDS, PROMO_CAROUSEL_LIMIT, PROMO_CAROUSEL_DEFAULT_BACKGROUND,
-  inkClasses, inkFor, toCards, visibleCards,
-  type PromoCard,
+  PROMO_SHOPPING_DEFAULT_COPY, inkClasses, inkFor, toCards, visibleCards,
+  type PromoCard, type PromoImageFit,
 } from './promoCarousel';
 
 // ============================================================
@@ -35,6 +35,7 @@ interface Props {
   loading?: boolean;
   title?: string;
   subtitle?: string;
+  imageFit?: PromoImageFit;
   className?: string;
 }
 
@@ -58,11 +59,13 @@ const CARD_WIDTH =
 export function PromoCardTile({
   card,
   eager = false,
+  imageFit = 'cover',
   widthClassName = CARD_WIDTH,
   className = '',
 }: {
   card: PromoCard;
   eager?: boolean;
+  imageFit?: PromoImageFit;
   /** Override the responsive width when the tile is reused in a preview rail. */
   widthClassName?: string;
   className?: string;
@@ -84,10 +87,9 @@ export function PromoCardTile({
         className="flex h-full flex-col rounded-2xl outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-primary-600"
         aria-label={`${card.title}${card.offer ? ` — ${card.offer}` : ''}`}
       >
-        {/* These source images are portrait product/lifestyle photos with most
-            of their pixels reserved for empty backdrop. A broad 4:3 crop fills
-            the card image panel and focuses on the products instead of shrinking
-            the whole portrait into a narrow strip. */}
+        {/* A broad 4:3 panel gives portrait product photos a useful display
+            size. The admin can choose fill/crop for lifestyle images or contain
+            when a campaign artwork needs to remain fully visible. */}
         <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden" style={{ backgroundColor: background }}>
           <Image
             src={card.imageUrl}
@@ -95,8 +97,8 @@ export function PromoCardTile({
             fill
             sizes="(max-width: 640px) 80vw, (max-width: 768px) 42vw, 33vw"
             loading={eager ? 'eager' : 'lazy'}
-            className="object-cover object-center"
-            style={{ objectPosition: 'center 82%' }}
+            className={imageFit === 'contain' ? 'object-contain object-center' : 'object-cover object-center'}
+            style={{ objectPosition: imageFit === 'contain' ? 'center' : 'center 82%' }}
           />
         </div>
 
@@ -124,8 +126,9 @@ export function PromoCardTile({
 export default function PromoShoppingCarousel({
   cards: providedCards,
   loading = false,
-  title = "Today's promotions",
-  subtitle = 'Seasonal offers, featured deals and new arrivals from WMPC vendors.',
+  title = PROMO_SHOPPING_DEFAULT_COPY.title,
+  subtitle = PROMO_SHOPPING_DEFAULT_COPY.subtitle,
+  imageFit = 'cover',
   className = '',
 }: Props) {
   const railRef = useRef<HTMLDivElement>(null);
@@ -265,7 +268,7 @@ export default function PromoShoppingCarousel({
         className="promo-carousel-rail flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2"
       >
         {items.map((card, index) => (
-          <PromoCardTile key={card.id} card={card} eager={index === 0} />
+          <PromoCardTile key={card.id} card={card} eager={index === 0} imageFit={imageFit} />
         ))}
       </div>
     </section>
