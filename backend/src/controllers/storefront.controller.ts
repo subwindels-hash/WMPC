@@ -8,6 +8,7 @@ import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
 import { recordAdminAudit } from '../services/adminAudit.service.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { withPublicPromotionalCarousel } from '../services/promotionalCarousel.schema.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -18,7 +19,10 @@ const prisma = new PrismaClient(prismaClientOptions());
 export async function getActiveHomepage(_req: Request, res: Response, next: NextFunction) {
   try {
     const homepage = await storefrontService.getActiveHomepage();
-    successResponse(res, homepage);
+    // The admin config may hold unpublished/scheduled carousel cards. The
+    // public homepage read exposes only currently eligible cards and their
+    // public media fields; never raw draft campaign state.
+    successResponse(res, homepage ? withPublicPromotionalCarousel(homepage) : homepage);
   } catch (error) {
     next(error);
   }

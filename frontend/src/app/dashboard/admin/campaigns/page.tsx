@@ -6,6 +6,7 @@ import DashboardLayout from '@/components/layout/DashboardLayout';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
+import PromotionalCarouselManager from '@/components/admin/PromotionalCarouselManager';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
 import { formatDate } from '@/lib/constants';
@@ -22,7 +23,9 @@ interface Campaign {
   created_at: string;
 }
 
-function Campaigns() {
+type CampaignTab = 'growth' | 'carousel';
+
+function GrowthCampaigns() {
   const [items, setItems] = useState<Campaign[]>([]);
   const [draft, setDraft] = useState({ name: '', segment: 'ALL_CUSTOMERS', channel: 'IN_APP', subject: '', body: '' });
 
@@ -62,9 +65,9 @@ function Campaigns() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" id="growth-campaigns-panel" role="tabpanel" aria-labelledby="growth-campaigns-tab">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Growth campaigns</h1>
+        <h2 className="text-xl font-bold text-gray-900">Growth campaigns</h2>
         <p className="text-sm text-gray-500">Targeted notification campaigns by audience segment.</p>
       </div>
 
@@ -121,6 +124,59 @@ function Campaigns() {
           </div>
         )}
       </Card>
+    </div>
+  );
+}
+
+function Campaigns() {
+  const [tab, setTab] = useState<CampaignTab>('growth');
+
+  // The HomepageManager links directly to the carousel editor. Reading the
+  // query here avoids wrapping the whole client page in a Suspense boundary
+  // purely for useSearchParams.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const requested = new URLSearchParams(window.location.search).get('tab');
+    if (requested === 'promotional' || requested === 'carousel') setTab('carousel');
+  }, []);
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-gray-900">Campaign manager</h1>
+        <p className="text-sm text-gray-500">Manage notification campaigns and the mixed-media homepage promotion rail.</p>
+      </div>
+      <div role="tablist" aria-label="Campaign tools" className="flex gap-1 rounded-xl border border-gray-200 bg-gray-50 p-1">
+        <button
+          id="growth-campaigns-tab"
+          type="button"
+          role="tab"
+          aria-selected={tab === 'growth'}
+          aria-controls="growth-campaigns-panel"
+          onClick={() => setTab('growth')}
+          className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${tab === 'growth' ? 'bg-white text-primary-700 shadow-sm' : 'text-gray-600 hover:text-gray-900'}`}
+        >
+          Growth campaigns
+        </button>
+        <button
+          id="promotional-carousel-tab"
+          type="button"
+          role="tab"
+          aria-selected={tab === 'carousel'}
+          aria-controls="promotional-carousel-panel"
+          onClick={() => setTab('carousel')}
+          className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${tab === 'carousel' ? 'bg-white text-primary-700 shadow-sm' : 'text-gray-600 hover:text-gray-900'}`}
+        >
+          Promotional carousel
+        </button>
+      </div>
+      {tab === 'growth' ? (
+        <GrowthCampaigns />
+      ) : (
+        <div id="promotional-carousel-panel" role="tabpanel" aria-labelledby="promotional-carousel-tab">
+          <PromotionalCarouselManager />
+        </div>
+      )}
     </div>
   );
 }
