@@ -145,6 +145,9 @@ describe('tenant RLS migration integrity', () => {
     // (20261026000000_private_security_hire), which adds eight more
     // tenant-bound tables. Both verticals install their policies from a
     // FOREACH loop, so completeness stays at 100%.
-    expect(tenantBoundTables.size).toBe(766);
+    // 766 -> 768 with the vendor-invoicing tables (invoices and
+    // invoice_items); 20261027130000_invoice_tenant_rls installs their
+    // standard tenant_isolation policies.
+    expect(tenantBoundTables.size).toBe(768);
   });
 });

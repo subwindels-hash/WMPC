@@ -59,16 +59,18 @@ describe('GiftCardBrands — homepage gift-card line', () => {
     expect(brandAvatarHue('Amazon')).not.toBe(brandAvatarHue('Netflix'));
   });
 
-  it('sits on a straight line directly below More products to explore on MarketplaceHome', () => {
+  it('keeps the gift-card rail and browsing history in order below the new promotional carousel', () => {
     const home = fs.readFileSync(
       path.resolve('src/components/marketplace-home/MarketplaceHome.tsx'),
       'utf8',
     );
     const moreIdx = home.indexOf('<MoreProducts');
+    const carouselIdx = home.indexOf('<PromotionalCarousel');
     const giftIdx = home.indexOf('<GiftCardBrands');
     const browsingIdx = home.indexOf('<BrowsingHistoryRecommendations');
     expect(moreIdx).toBeGreaterThan(-1);
-    expect(giftIdx).toBeGreaterThan(moreIdx);
+    expect(carouselIdx).toBeGreaterThan(moreIdx);
+    expect(giftIdx).toBeGreaterThan(carouselIdx);
     expect(browsingIdx).toBeGreaterThan(giftIdx);
   });
 });

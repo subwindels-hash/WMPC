@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import api from '@/lib/api';
@@ -29,7 +30,7 @@ interface HeroSlide {
 const MARKETPLACE_SECTION_LABELS: Record<string, string> = {
   hero: 'Hero / Live / Subscriptions', nigeriaServices: 'Other services (airtime & bills)', trust: 'Trust bar', foodVendors: 'Food vendors (quick order)',
   popularCategories: 'Popular categories', topSellingProducts: 'Top selling products', discoverBestSellers: 'Discover best sellers', featuredProducts: 'Featured products',
-  productPickForYou: 'Product pick for you', categoryShowcase: 'Product categories showcase', moreProducts: 'More products to explore', giftCards: 'Gift cards (WMPC + external brands)', promotions: 'Promotional cards',
+  productPickForYou: 'Product pick for you', categoryShowcase: 'Product categories showcase', moreProducts: 'More products to explore', promoCarousel: 'Mixed-media promotional carousel', giftCards: 'Gift cards (WMPC + external brands)', promotions: 'Promotional cards',
   upcomingEvents: 'Upcoming events & tickets', rfqRequest: 'Request for quotation (RFQ)', professionalServices: 'Professional services',
   topVendors: 'Top vendors', announcements: 'Announcements',
 };
@@ -313,7 +314,7 @@ export default function HomepageManager() {
                     .map((section: MarketplaceSection, index: number) => ({ ...section, order: (configured.length + index + 1) * 10 })),
                 ];
                 const update = (next: MarketplaceSection[]) => saveMarketplaceSections(hp, next.map((section: MarketplaceSection, index: number) => ({ ...section, order: (index + 1) * 10 })));
-                return <div className="mt-3 space-y-2 rounded-lg bg-white/70 p-2"><div className="space-y-1">{sections.map((section, index) => <div key={section.key} className="flex items-center gap-1 text-[10px]"><input type="checkbox" checked={section.enabled} onChange={() => update(sections.map(item => item.key === section.key ? { ...item, enabled: !item.enabled } : item))}/><span className="min-w-0 flex-1 truncate">{labels[section.key] ?? section.key}</span><button disabled={index === 0} onClick={() => { const next = [...sections]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; update(next); }} className="rounded border px-1 disabled:opacity-30" aria-label={`Move ${section.key} up`}>↑</button><button disabled={index === sections.length - 1} onClick={() => { const next = [...sections]; [next[index], next[index + 1]] = [next[index + 1], next[index]]; update(next); }} className="rounded border px-1 disabled:opacity-30" aria-label={`Move ${section.key} down`}>↓</button></div>)}</div><MarketplaceHeroEditor homepage={hp} onSave={config => saveMarketplaceConfig(hp, config)}/>{hp.template === 'CHRISTMAS' && <ChristmasCampaignEditor homepage={hp} onSave={config => saveMarketplaceConfig(hp, config)}/>}</div>;
+                return <div className="mt-3 space-y-2 rounded-lg bg-white/70 p-2"><div className="space-y-1">{sections.map((section, index) => <div key={section.key} className="flex items-center gap-1 text-[10px]"><input type="checkbox" checked={section.enabled} onChange={() => update(sections.map(item => item.key === section.key ? { ...item, enabled: !item.enabled } : item))}/><span className="min-w-0 flex-1 truncate">{labels[section.key] ?? section.key}</span><button disabled={index === 0} onClick={() => { const next = [...sections]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; update(next); }} className="rounded border px-1 disabled:opacity-30" aria-label={`Move ${section.key} up`}>↑</button><button disabled={index === sections.length - 1} onClick={() => { const next = [...sections]; [next[index], next[index + 1]] = [next[index + 1], next[index]]; update(next); }} className="rounded border px-1 disabled:opacity-30" aria-label={`Move ${section.key} down`}>↓</button></div>)}</div><MarketplaceHeroEditor homepage={hp} onSave={config => saveMarketplaceConfig(hp, config)}/>{hp.template === 'MARKETPLACE' && <Link href="/dashboard/admin/campaigns?tab=promotional" className="inline-flex items-center rounded-md bg-white px-2 py-1 text-[10px] font-bold text-primary-700 ring-1 ring-primary-200 hover:bg-primary-50">Manage promotional carousel cards →</Link>}{hp.template === 'CHRISTMAS' && <ChristmasCampaignEditor homepage={hp} onSave={config => saveMarketplaceConfig(hp, config)}/>}</div>;
               })()}
               <div className="mt-3">
                 <Button

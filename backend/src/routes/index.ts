@@ -487,7 +487,9 @@ router.use('/vendor-settlements', vendorSettlementRoutes);
 // policy-driven triggers, durable worker, verified provider submission)
 router.use('/vendor-payouts', vendorPayoutRoutes);
 // Vendor Invoicing — vendor create/issue/track, customer view/pay, secure public link
-router.use(invoiceRoutes);
+// An explicit root prefix keeps runtime mounting identical while allowing
+// the OpenAPI/SDK generators to discover invoice paths from a mounted router.
+router.use('/', invoiceRoutes);
 // Session 32 — Financial Event Bus (Revenue Guardian ↔ Payment Intent ↔ Vendor Settlement)
 router.use('/financial-events', financialEventsRoutes);
 // Session 33 — WMPC WhatsApp Commerce Channel (a channel into the SAME WMPC)

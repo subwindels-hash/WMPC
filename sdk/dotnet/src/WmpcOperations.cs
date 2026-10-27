@@ -2834,6 +2834,22 @@ public sealed class WmpcOperations
     public Task<object?> CustomerCareWorkforceVisualDiscoveryConversational(object? body) =>
         _client.Request("POST", "/api/v1/customer-care/visual-discovery", body: body);
 
+    /// <summary>GET /api/v1/customer/invoices · operationId: invoice_listCustomerInvoices · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> InvoiceListCustomerInvoices() =>
+        _client.Request("GET", "/api/v1/customer/invoices");
+
+    /// <summary>GET /api/v1/customer/invoices/{id} · operationId: invoice_getCustomerInvoice · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> InvoiceGetCustomerInvoice(string id) =>
+        _client.Request("GET", "/api/v1/customer/invoices/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/customer/invoices/{id}/pay · operationId: invoice_initiatePayment · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> InvoiceInitiatePayment(string id, object? body) =>
+        _client.Request("POST", "/api/v1/customer/invoices/{id}/pay", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/customer/invoices/{id}/pdf · operationId: invoice_downloadCustomerInvoicePdf · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> InvoiceDownloadCustomerInvoicePdf(string id) =>
+        _client.Request("GET", "/api/v1/customer/invoices/{id}/pdf", new Dictionary<string, object?> { ["id"] = id });
+
     /// <summary>GET /api/v1/data-governance/catalog · operationId: dataGovernance_listCatalog · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> DataGovernanceListCatalog() =>
         _client.Request("GET", "/api/v1/data-governance/catalog");
@@ -4982,6 +4998,42 @@ public sealed class WmpcOperations
     public Task<object?> IntelligenceStoreSecret(object? body) =>
         _client.Request("POST", "/api/v1/intelligence/secrets", body: body);
 
+    /// <summary>GET /api/v1/invoices · operationId: invoice_listInvoices · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> InvoiceListInvoices() =>
+        _client.Request("GET", "/api/v1/invoices");
+
+    /// <summary>POST /api/v1/invoices · operationId: invoice_createInvoice · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> InvoiceCreateInvoice(object? body) =>
+        _client.Request("POST", "/api/v1/invoices", body: body);
+
+    /// <summary>GET /api/v1/invoices/{id} · operationId: invoice_getInvoice · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> InvoiceGetInvoice(string id) =>
+        _client.Request("GET", "/api/v1/invoices/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>PUT /api/v1/invoices/{id} · operationId: invoice_updateInvoice · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> InvoiceUpdateInvoice(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/invoices/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/invoices/{id}/cancel · operationId: invoice_cancelInvoice · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> InvoiceCancelInvoice(string id, object? body) =>
+        _client.Request("POST", "/api/v1/invoices/{id}/cancel", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/invoices/{id}/issue · operationId: invoice_issueInvoice · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> InvoiceIssueInvoice(string id, object? body) =>
+        _client.Request("POST", "/api/v1/invoices/{id}/issue", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/invoices/{id}/pdf · operationId: invoice_downloadInvoicePdf · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> InvoiceDownloadInvoicePdf(string id) =>
+        _client.Request("GET", "/api/v1/invoices/{id}/pdf", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/invoices/{id}/receipt · operationId: invoice_getInvoiceReceipt · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> InvoiceGetInvoiceReceipt(string id) =>
+        _client.Request("GET", "/api/v1/invoices/{id}/receipt", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/invoices/{id}/send · operationId: invoice_sendInvoice · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> InvoiceSendInvoice(string id, object? body) =>
+        _client.Request("POST", "/api/v1/invoices/{id}/send", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
     /// <summary>POST /api/v1/knowledge-graph/edges · operationId: knowledgeGraph_createEdge · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> KnowledgeGraphCreateEdge(object? body) =>
         _client.Request("POST", "/api/v1/knowledge-graph/edges", body: body);
@@ -6701,6 +6753,14 @@ public sealed class WmpcOperations
     /// <summary>GET /api/v1/promotions/mine · operationId: promotion_listMyPromotions · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> PromotionListMyPromotions() =>
         _client.Request("GET", "/api/v1/promotions/mine");
+
+    /// <summary>GET /api/v1/public/invoices/{token} · operationId: invoice_viewInvoiceByToken · public endpoint (no bearer token required)</summary>
+    public Task<object?> InvoiceViewInvoiceByToken(string token) =>
+        _client.Request("GET", "/api/v1/public/invoices/{token}", new Dictionary<string, object?> { ["token"] = token });
+
+    /// <summary>GET /api/v1/public/invoices/{token}/pdf · operationId: invoice_downloadInvoicePdfByToken · public endpoint (no bearer token required)</summary>
+    public Task<object?> InvoiceDownloadInvoicePdfByToken(string token) =>
+        _client.Request("GET", "/api/v1/public/invoices/{token}/pdf", new Dictionary<string, object?> { ["token"] = token });
 
     /// <summary>GET /api/v1/realtime/events · operationId: realtime_listEvents · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> RealtimeListEvents() =>

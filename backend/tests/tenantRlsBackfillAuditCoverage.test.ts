@@ -66,6 +66,9 @@ const NAMED_AUDIT_FILES = [
   // coverage invariant one table short once the search and payout migrations
   // landed together.
   'tenant-rls-vendor-payout-confirmations-backfill-audit.sql',
+  // Vendor invoicing tables received their FORCE RLS policies in the
+  // 2026-10-27 additive migration; this audit covers both tables.
+  'tenant-rls-invoice-backfill-audit.sql',
 ];
 const BATCH_AUDIT_FILE = 'tenant-rls-batch-backfill-audit.sql';
 
@@ -103,7 +106,8 @@ describe('module 11 — backfill-audit coverage invariant', () => {
     // no dupes: named file tables must not reappear in the batch file
     const dupes = batchTables.filter((t) => namedMap.has(t));
     expect(dupes).toEqual([]);
-    // no gaps: coverage equals the RLS table census (731 as of the merged
+    // no gaps: coverage equals the RLS table census (733 after the vendor
+    // invoicing RLS migration; the baseline was 731 as of the merged
     // product-barcode-search + vendor-payout-confirmations migrations;
     // rlsTables is computed from the migration files, never hardcoded)
     expect(covered.size).toBe(rlsTables.size);

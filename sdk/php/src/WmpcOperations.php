@@ -4231,6 +4231,30 @@ final class WmpcOperations
         return $this->client->request('POST', '/api/v1/customer-care/visual-discovery', body: $body);
     }
 
+    /** GET /api/v1/customer/invoices · operationId: invoice_listCustomerInvoices · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function invoice_listCustomerInvoices(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/customer/invoices');
+    }
+
+    /** GET /api/v1/customer/invoices/{id} · operationId: invoice_getCustomerInvoice · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function invoice_getCustomerInvoice(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/customer/invoices/{id}', ['id' => $id]);
+    }
+
+    /** POST /api/v1/customer/invoices/{id}/pay · operationId: invoice_initiatePayment · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function invoice_initiatePayment(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/customer/invoices/{id}/pay', ['id' => $id], body: $body);
+    }
+
+    /** GET /api/v1/customer/invoices/{id}/pdf · operationId: invoice_downloadCustomerInvoicePdf · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function invoice_downloadCustomerInvoicePdf(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/customer/invoices/{id}/pdf', ['id' => $id]);
+    }
+
     /** GET /api/v1/data-governance/catalog · operationId: dataGovernance_listCatalog · requires bearer JWT (tenant scoping server-side via RLS) */
     public function dataGovernance_listCatalog(): mixed
     {
@@ -7453,6 +7477,60 @@ final class WmpcOperations
         return $this->client->request('POST', '/api/v1/intelligence/secrets', body: $body);
     }
 
+    /** GET /api/v1/invoices · operationId: invoice_listInvoices · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function invoice_listInvoices(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/invoices');
+    }
+
+    /** POST /api/v1/invoices · operationId: invoice_createInvoice · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function invoice_createInvoice(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/invoices', body: $body);
+    }
+
+    /** GET /api/v1/invoices/{id} · operationId: invoice_getInvoice · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function invoice_getInvoice(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/invoices/{id}', ['id' => $id]);
+    }
+
+    /** PUT /api/v1/invoices/{id} · operationId: invoice_updateInvoice · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function invoice_updateInvoice(string $id, array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/invoices/{id}', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/invoices/{id}/cancel · operationId: invoice_cancelInvoice · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function invoice_cancelInvoice(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/invoices/{id}/cancel', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/invoices/{id}/issue · operationId: invoice_issueInvoice · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function invoice_issueInvoice(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/invoices/{id}/issue', ['id' => $id], body: $body);
+    }
+
+    /** GET /api/v1/invoices/{id}/pdf · operationId: invoice_downloadInvoicePdf · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function invoice_downloadInvoicePdf(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/invoices/{id}/pdf', ['id' => $id]);
+    }
+
+    /** GET /api/v1/invoices/{id}/receipt · operationId: invoice_getInvoiceReceipt · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function invoice_getInvoiceReceipt(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/invoices/{id}/receipt', ['id' => $id]);
+    }
+
+    /** POST /api/v1/invoices/{id}/send · operationId: invoice_sendInvoice · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function invoice_sendInvoice(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/invoices/{id}/send', ['id' => $id], body: $body);
+    }
+
     /** POST /api/v1/knowledge-graph/edges · operationId: knowledgeGraph_createEdge · requires bearer JWT (tenant scoping server-side via RLS) */
     public function knowledgeGraph_createEdge(array $body): mixed
     {
@@ -10031,6 +10109,18 @@ final class WmpcOperations
     public function promotion_listMyPromotions(): mixed
     {
         return $this->client->request('GET', '/api/v1/promotions/mine');
+    }
+
+    /** GET /api/v1/public/invoices/{token} · operationId: invoice_viewInvoiceByToken · public endpoint (no bearer token required) */
+    public function invoice_viewInvoiceByToken(string $token): mixed
+    {
+        return $this->client->request('GET', '/api/v1/public/invoices/{token}', ['token' => $token]);
+    }
+
+    /** GET /api/v1/public/invoices/{token}/pdf · operationId: invoice_downloadInvoicePdfByToken · public endpoint (no bearer token required) */
+    public function invoice_downloadInvoicePdfByToken(string $token): mixed
+    {
+        return $this->client->request('GET', '/api/v1/public/invoices/{token}/pdf', ['token' => $token]);
     }
 
     /** GET /api/v1/realtime/events · operationId: realtime_listEvents · requires bearer JWT (tenant scoping server-side via RLS) */
