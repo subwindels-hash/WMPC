@@ -89,7 +89,7 @@ export async function listVendorAppointments(vendorId: number, productId?: numbe
   });
 }
 
-export async function bookAppointment(input: { productId: number; vendorId: number; customerId: number; slotStart: Date; slotEnd: Date; timezone?: string; notes?: string; meetingUrl?: string; orderId?: number }) {
+export async function bookAppointment(input: { productId: number; vendorId?: number; customerId: number; slotStart: Date; slotEnd: Date; timezone?: string; notes?: string; meetingUrl?: string; orderId?: number }) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
   return withTenantContext(getServiceContext('appointment.service'), async (dbtx) => {
@@ -99,9 +99,20 @@ export async function bookAppointment(input: { productId: number; vendorId: numb
   if (!product) throw createError(404, 'NOT_FOUND', 'Product not found');
   if (product.product_type !== 'BOOKING' && product.product_type !== 'SERVICE') throw createError(400, 'TYPE_MISMATCH', 'Product must be BOOKING or SERVICE type');
 
+  // The vendor IS the product's owner. A caller-supplied vendorId used to be
+  // written straight into the appointment without ever being compared to
+  // product.vendor_id, so a booking could be attributed to a vendor who does
+  // not own the product — and the availability/conflict check then ran against
+  // that wrong vendor's calendar. The product is authoritative; a conflicting
+  // vendorId is rejected instead of silently accepted.
+  const vendorId = product.vendor_id;
+  if (input.vendorId != null && input.vendorId !== vendorId) {
+    throw createError(400, 'VENDOR_MISMATCH', 'The product is not owned by the supplied vendor');
+  }
+
   // Check conflict for vendor
   const existing = await prisma.appointment.findMany({
-    where: { vendor_id: input.vendorId, status: { notIn: ['CANCELLED'] }, slot_start: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) } },
+    where: { vendor_id: vendorId, status: { notIn: ['CANCELLED'] }, slot_start: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) } },
   });
 
   if (detectAppointmentConflict(existing, { slot_start: input.slotStart, slot_end: input.slotEnd })) {
@@ -120,7 +131,7 @@ export async function bookAppointment(input: { productId: number; vendorId: numb
   return prisma.appointment.create({
     data: withTenantId({
       product_id: input.productId,
-      vendor_id: input.vendorId,
+      vendor_id: vendorId,
       customer_id: input.customerId,
       order_id: input.orderId ?? null,
       slot_start: input.slotStart,

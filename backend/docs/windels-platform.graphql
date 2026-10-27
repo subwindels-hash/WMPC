@@ -506,6 +506,7 @@ enum NotificationType {
   ANNOUNCEMENT
   SECURITY
   MARKETPLACE
+  INVOICE
 }
 
 enum OnboardingStatus {
@@ -17410,6 +17411,8 @@ type Mutation {
   invoice_cancelInvoice(id: String!, input: JSON!): JSON
   """POST /api/v1/invoices/{id}/issue · operationId `invoice_issueInvoice` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   invoice_issueInvoice(id: String!, input: JSON!): JSON
+  """POST /api/v1/invoices/{id}/refund · operationId `invoice_refundInvoice` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  invoice_refundInvoice(id: String!, input: JSON!): JSON
   """POST /api/v1/invoices/{id}/send · operationId `invoice_sendInvoice` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   invoice_sendInvoice(id: String!, input: JSON!): JSON
   """POST /api/v1/knowledge-graph/edges · operationId `knowledgeGraph_createEdge` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""

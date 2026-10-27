@@ -345,7 +345,7 @@ describe('module 8 phase 3 — catalog/vendor/logistics specifics', () => {
 });
 
 describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
-  it('total adoption census: 1195 withTenantContext(getServiceContext) wrappers across src/services', () => {
+  it('total adoption census: 1200 withTenantContext(getServiceContext) wrappers across src/services', () => {
     // 870 as of phase 4; -2 since module 10 (2026-08-12): storefront
     // activateHomepage/updateHomepageConfig moved from the tenant-ambient
     // getServiceContext wrapper to the explicit homepagePlatformContext()
@@ -578,7 +578,12 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // files (+14/+1 from invoice.service, previously unpinned). Product
     // reactions remove 2 ambient legacy like/remove wrappers, delegating to
     // the single record-derived user-tenant writer: 1197 -> 1195, files stay 249.
-    expect(spans).toBe(1195);
+    // Session 42 adds 5 more wrappers, still in invoice.service.ts: the
+    // failed-settlement reconciliation record, the reconcileInvoicePayments
+    // recovery sweep, refundInvoicePayment (which flips the invoice and
+    // reverses its vendor settlement row) and their two bookkeeping reads.
+    // 1195 -> 1200, files stay 249.
+    expect(spans).toBe(1200);
     expect(files).toBe(249);
   });
 

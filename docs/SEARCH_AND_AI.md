@@ -583,6 +583,15 @@ claimed pre-merge counts (754 models, 1467 paths, 1872 operations, 818 queries,
 / 841 / 1090 / 731. `inventory:check` exists to catch exactly this, and each
 number was confirmed against the generator output before being updated.
 
+> **Correction (2026-10-27):** the RLS figure above (**731**) was itself an
+> undercount in the checker, not in the database. `verify-inventory.mjs` counted
+> only static `ALTER TABLE "t" ENABLE ROW LEVEL SECURITY` statements and missed
+> the PL/pgSQL `FOREACH ... EXECUTE format('ALTER TABLE %I …')` form used by the
+> additive verticals (vendor payout, pharmacy/healthcare, private security,
+> vendor invoicing). A migrated database reports **768** FORCE/ENABLE tables and
+> the checker now reads both spellings; every other number in this table was
+> re-verified unchanged. See §Session 42 in `SESSION_TRACKER.md`.
+
 ### 10.3 The gates, and one I initially read wrong
 
 All 14 backend release gates pass: `db:migrate:baseline`, `openapi`, `events`,

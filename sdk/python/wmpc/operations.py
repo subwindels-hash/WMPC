@@ -5025,6 +5025,10 @@ class WmpcOperations:
         """GET /api/v1/invoices/{id}/receipt · operationId: invoice_getInvoiceReceipt · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/invoices/{id}/receipt", path_params={"id": id})
 
+    def invoice_refundInvoice(self, id: str, body: object) -> object:
+        """POST /api/v1/invoices/{id}/refund · operationId: invoice_refundInvoice · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/invoices/{id}/refund", path_params={"id": id}, body=body)
+
     def invoice_sendInvoice(self, id: str, body: object) -> object:
         """POST /api/v1/invoices/{id}/send · operationId: invoice_sendInvoice · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/invoices/{id}/send", path_params={"id": id}, body=body)

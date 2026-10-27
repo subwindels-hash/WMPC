@@ -305,7 +305,7 @@ tags:
   - name: Intelligence
     description: Operations mounted at /api/v1/intelligence
   - name: Invoice
-    description: Operations mounted at /api/v1/
+    description: Operations mounted at /api/v1
   - name: Knowledge Graph
     description: Operations mounted at /api/v1/knowledge-graph
   - name: Knowledge Learning
@@ -25434,6 +25434,32 @@ paths:
       x-schema-derived: false
       responses:
         '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/invoices/{id}/refund:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: invoice_refundInvoice
+      summary: Refund invoice
+      tags: [Invoice]
+      description: Handled by invoice.controller.refundInvoice
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
           description: Successful response
           content:
             application/json:

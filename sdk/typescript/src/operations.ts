@@ -6272,6 +6272,11 @@ export class WmpcOperations {
     return this.client.request('/api/v1/invoices/{id}/receipt', { method: 'GET', pathParams: { id } });
   }
 
+  /** POST /api/v1/invoices/{id}/refund · operationId: invoice_refundInvoice · requires bearer JWT (tenant scoping server-side via RLS) */
+  async invoice_refundInvoice(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/invoices/{id}/refund', { method: 'POST', pathParams: { id }, body });
+  }
+
   /** POST /api/v1/invoices/{id}/send · operationId: invoice_sendInvoice · requires bearer JWT (tenant scoping server-side via RLS) */
   async invoice_sendInvoice(id: string, body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/invoices/{id}/send', { method: 'POST', pathParams: { id }, body });

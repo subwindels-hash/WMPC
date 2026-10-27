@@ -7,9 +7,15 @@ This script creates individual migration files for each model that needs RLS.
 import os
 import re
 from datetime import datetime
+from pathlib import Path
 
-SCHEMA_FILE = '/home/user/SHOP/backend/prisma/schema.prisma'
-MIGRATIONS_DIR = '/home/user/SHOP/backend/prisma/migrations'
+# Resolve the repository relative to this file. The original hardcoded
+# /home/user/SHOP (pre-rename checkout), which meant this generator wrote its
+# migrations outside the repository — or nowhere at all.
+REPO_ROOT = Path(__file__).resolve().parent.parent
+BACKEND_DIR = REPO_ROOT / 'backend'
+SCHEMA_FILE = os.environ.get('WMPC_SCHEMA_FILE', str(BACKEND_DIR / 'prisma' / 'schema.prisma'))
+MIGRATIONS_DIR = os.environ.get('WMPC_MIGRATIONS_DIR', str(BACKEND_DIR / 'prisma' / 'migrations'))
 
 # Models that already have RLS (from existing migrations)
 EXISTING_RLS_MODELS = {
@@ -133,31 +139,48 @@ def parse_schema(filepath):
     return models_with_tenant
 
 
-def existing_explicit_rls_tables():
-    """Read actual pre-batch migrations instead of relying on a stale model list."""
-    tables = set()
-    migrations = os.path.join(MIGRATIONS_DIR, '*', 'migration.sql')
+def existing_rls_tables():
+    """Every table an EXISTING migration already puts under RLS.
+
+    Two spellings are counted, because both are in this repository:
+
+    * static ``ALTER TABLE "x" ENABLE ROW LEVEL SECURITY`` (the foundation and
+      batch migrations);
+    * a PL/pgSQL ``FOREACH ... EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL
+      SECURITY', t)`` loop over an ``ARRAY['a','b',...]`` list, which the
+      additive verticals (vendor payout, pharmacy/healthcare, private security,
+      vendor invoicing) use.
+
+    The previous implementation skipped every ``_tenant_rls_batch_*`` migration
+    (i.e. the ~35 migrations that actually hold most of the coverage) and could
+    not see the FOREACH form at all, so it believed 765 tables were unprotected
+    and would have emitted 39 duplicate batch migrations re-declaring policies
+    that already exist. It now reports against the real, applied migrations.
+    """
     import glob
-    for path in glob.glob(migrations):
-        if '_tenant_rls_batch_' in path:
-            continue
+
+    tables: set[str] = set()
+    for path in glob.glob(os.path.join(MIGRATIONS_DIR, '*', 'migration.sql')):
         with open(path, 'r') as f:
             sql = f.read()
         tables.update(re.findall(r'ALTER TABLE(?: IF EXISTS)? "([^"]+)" (?:ENABLE|FORCE) ROW LEVEL SECURITY', sql))
+        if 'ALTER TABLE %I ENABLE ROW LEVEL SECURITY' in sql:
+            for block in re.findall(r'FOREACH\s+\w+\s+IN\s+ARRAY\s+ARRAY\[([\s\S]*?)\]', sql):
+                tables.update(re.findall(r"'([a-z0-9_]+)'", block))
     return tables
 
 
-def generate_migrations():
-    """Generate RLS migration files for all models with tenant_id."""
+def generate_migrations(write: bool = False) -> int:
+    """Report (and, with --write, generate) RLS migrations for tenant_id models."""
     print("Parsing schema...")
     models = parse_schema(SCHEMA_FILE)
     print(f"Found {len(models)} models with tenant_id")
 
-    # Filter by real table coverage in explicit migrations. Hard-coded model
-    # lists drifted and previously produced 26 batches targeting nonexistent
-    # names such as `nigerianserviceorders` instead of @@map's
+    # Filter by real table coverage across every existing migration. Hard-coded
+    # model lists drifted and previously produced 26 batches targeting
+    # nonexistent names such as `nigerianserviceorders` instead of @@map's
     # `nigerian_service_orders`.
-    existing_tables = existing_explicit_rls_tables()
+    existing_tables = existing_rls_tables()
     models_needing_rls = [
         (model_name, table_name)
         for model_name, table_name in models
@@ -169,8 +192,17 @@ def generate_migrations():
     batch_size = 20
     batches = [models_needing_rls[i:i + batch_size] for i in range(0, len(models_needing_rls), batch_size)]
     
-    print(f"Will create {len(batches)} batch migration files")
-    
+    print(f"Batch migration files required: {len(batches)}")
+
+    if not write:
+        # Dry run is the default: writing 39 migrations that re-declare existing
+        # policies is not a safe side effect of a status check.
+        print("Dry run — pass --write to create the migration files.")
+        for batch in batches[:5]:
+            print("  would cover: " + ", ".join(table for _model, table in batch))
+        print("RESULT: " + ("no RLS gaps" if not batches else f"{len(models_needing_rls)} tenant tables without RLS"))
+        return 0 if not batches else 1
+
     # Create migrations directory if it doesn't exist
     os.makedirs(MIGRATIONS_DIR, exist_ok=True)
     
@@ -245,7 +277,10 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO wm
     print("\nAll RLS migrations generated successfully!")
     print(f"Total batches: {len(batches)}")
     print(f"Total tables covered: {len(models_needing_rls)}")
+    return 0
 
 
 if __name__ == '__main__':
-    generate_migrations()
+    import sys
+
+    sys.exit(generate_migrations(write='--write' in sys.argv[1:]))

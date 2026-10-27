@@ -2,7 +2,7 @@
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
   "version": 1,
-  "serialNumber": "urn:uuid:5d92eb301a65",
+  "serialNumber": "urn:uuid:f5f1ffa779b9",
   "metadata": {
     "component": {
       "type": "application",
@@ -2184,6 +2184,18 @@
       "name": "@types/nodemailer",
       "version": "8.0.1",
       "purl": "pkg:npm/%40types/nodemailer@8.0.1",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-backend"
+    },
+    {
+      "type": "library",
+      "name": "@types/pdfkit",
+      "version": "0.17.7",
+      "purl": "pkg:npm/%40types/pdfkit@0.17.7",
       "licenses": [
         {
           "license": "MIT"

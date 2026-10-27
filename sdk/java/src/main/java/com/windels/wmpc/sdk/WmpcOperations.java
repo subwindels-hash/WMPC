@@ -7532,6 +7532,12 @@ public final class WmpcOperations
         return client.request("GET", "/api/v1/invoices/{id}/receipt", WmpcClient.of("id", id), Map.of(), null);
     }
 
+    /** POST /api/v1/invoices/{id}/refund · operationId: invoice_refundInvoice · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object invoice_refundInvoice(String id, String body)
+    {
+        return client.request("POST", "/api/v1/invoices/{id}/refund", WmpcClient.of("id", id), Map.of(), body);
+    }
+
     /** POST /api/v1/invoices/{id}/send · operationId: invoice_sendInvoice · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object invoice_sendInvoice(String id, String body)
     {

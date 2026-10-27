@@ -87,6 +87,19 @@ function rlsEnabledTables() {
     for (const match of sql.matchAll(/ALTER TABLE "([a-z0-9_]+)" ENABLE ROW LEVEL SECURITY/g)) {
       enabled.add(match[1]);
     }
+    // Additive verticals (vendor payout, pharmacy/healthcare, private security,
+    // vendor invoicing) install ENABLE/FORCE + tenant_isolation for a list of
+    // tables from a PL/pgSQL FOREACH loop instead of naming each table
+    // statically. Counting only the static form understated the isolated table
+    // surface by 37 (731 vs the 768 a migrated database reports) — the README
+    // sentence this derives was therefore wrong while the guard called it
+    // verified. Read both spellings, exactly like
+    // tests/tenantRlsMigrationIntegrity.test.ts does.
+    if (/ALTER TABLE %I ENABLE ROW LEVEL SECURITY/.test(sql)) {
+      for (const block of sql.matchAll(/FOREACH\s+\w+\s+IN\s+ARRAY\s+ARRAY\[([\s\S]*?)\]/g)) {
+        for (const name of block[1].matchAll(/'([a-z0-9_]+)'/g)) enabled.add(name[1]);
+      }
+    }
   }
   return enabled;
 }

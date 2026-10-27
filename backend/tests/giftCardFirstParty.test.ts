@@ -73,7 +73,10 @@ describeDb('WMPC Gift Card — first-party mint & token integrity', () => {
   itDb('mints a WMPC code with a stored sha256 hash (not code-only security)', async () => {
     const card = await mintCard(5000);
     expect(card.code).toMatch(/^WMPC-[0-9A-F]{12}$/);
-    expect(card.code_hash).toBe(hashGiftCardCode(card.code));
+    // listCards() deliberately omits code_hash/pin_hash (credential hashes never
+    // leave the server), so integrity is asserted against the persisted row.
+    const stored = await prisma.giftCard.findUnique({ where: { id: card.id } });
+    expect(stored?.code_hash).toBe(hashGiftCardCode(card.code));
   });
 
   itDb('rejects a card whose stored code hash disagrees with the presented code', async () => {
@@ -360,7 +363,8 @@ describeDb('WMPC Gift Card — purchase → issuance (WMPC sells first-party car
     const card = cards.find((c) => Number(c.amount) === 50000 && c.owner_id === 9001);
     expect(card).toBeDefined();
     expect(card?.status).toBe('ACTIVE');
-    expect(card?.code_hash).toBe(hashGiftCardCode(card!.code));
+    const stored = await prisma.giftCard.findUnique({ where: { id: card!.id } });
+    expect(stored?.code_hash).toBe(hashGiftCardCode(card!.code));
 
     // Delivered to the buyer's WMPC account
     const dist = await prisma.giftCardDistribution.findFirst({ where: { card_id: card!.id } });

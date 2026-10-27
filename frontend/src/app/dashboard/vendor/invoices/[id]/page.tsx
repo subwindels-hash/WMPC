@@ -8,7 +8,9 @@ import DashboardLayout from '@/components/layout/DashboardLayout';
 import {
   getVendorInvoice,
   issueVendorInvoice,
+  sendVendorInvoice,
   cancelVendorInvoice,
+  refundVendorInvoice,
   vendorInvoicePdfUrl,
   invoiceStatusLabels,
   invoiceStatusClass,
@@ -35,8 +37,10 @@ function InvoiceDetail({ id }: { id: number }) {
   const [error, setError] = useState('');
   const [accessToken, setAccessToken] = useState('');
   const [busy, setBusy] = useState(false);
+  // What the last (re)send actually delivered, as reported by the API.
+  const [delivery, setDelivery] = useState<{ inApp: boolean; emailed: boolean } | null>(null);
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true);
     try {
       const inv = await getVendorInvoice(id);
@@ -46,18 +50,57 @@ function InvoiceDetail({ id }: { id: number }) {
     } finally {
       setLoading(false);
     }
-  }
+  }, [id]);
 
   useEffect(() => {
-    load();
-  }, [id]);
+    void load();
+  }, [load]);
 
   async function doIssue() {
     setBusy(true);
+    setError('');
     try {
       const result = await issueVendorInvoice(id);
       setInvoice(result.invoice);
       setAccessToken(result.accessToken);
+      setDelivery((result as { delivery?: { inApp: boolean; emailed: boolean } }).delivery ?? null);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // Re-send an invoice the customer says they never received. The API rotates
+  // the secure link, so the previous link stops working.
+  async function doResend() {
+    setBusy(true);
+    setError('');
+    try {
+      const result = await sendVendorInvoice(id);
+      setInvoice(result.invoice);
+      setAccessToken(result.accessToken);
+      setDelivery(result.delivery ?? null);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // Records a refund that was already issued at the payment provider. The API
+  // flips PAID -> REFUNDED and cancels/reverses the vendor receivable, so it is
+  // never a one-click accident: the operator must type the reason.
+  async function doRefund() {
+    const reason = typeof window !== 'undefined'
+      ? window.prompt('Why was this invoice refunded at the payment provider? (recorded in the audit trail)')
+      : null;
+    if (!reason || reason.trim().length < 3) return;
+    setBusy(true);
+    setError('');
+    try {
+      const result = await refundVendorInvoice(id, { reason: reason.trim() });
+      setInvoice(result.invoice);
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -108,9 +151,19 @@ function InvoiceDetail({ id }: { id: number }) {
             <button onClick={doCancel} disabled={busy} className="rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-50">Cancel invoice</button>
           </>
         )}
+        {!isDraft && invoice.status !== 'CANCELLED' && invoice.status !== 'PAID' && (
+          <button onClick={doResend} disabled={busy} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500 disabled:opacity-50">
+            {busy ? 'Sending…' : 'Resend to customer'}
+          </button>
+        )}
         <a href={vendorInvoicePdfUrl(id)} className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">Download PDF</a>
         {invoice.status !== 'DRAFT' && (
           <button onClick={doCancel} disabled={busy || invoice.status === 'PAID' || invoice.status === 'PARTIALLY_PAID'} className="rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-50">Cancel</button>
+        )}
+        {invoice.status === 'PAID' && (
+          <button onClick={doRefund} disabled={busy} className="rounded-lg border border-amber-300 px-4 py-2 text-sm font-medium text-amber-700 hover:bg-amber-50 disabled:opacity-50">
+            {busy ? 'Recording…' : 'Record refund'}
+          </button>
         )}
       </div>
 
@@ -119,6 +172,12 @@ function InvoiceDetail({ id }: { id: number }) {
         <div className="mt-4 rounded-lg border border-gray-200 bg-gray-50 p-4">
           <p className="text-xs font-semibold uppercase text-gray-500">Secure payment link</p>
           <p className="mt-1 break-all text-sm text-indigo-600">{link}</p>
+          {delivery && (
+            <p className="mt-2 text-xs text-gray-600">
+              {delivery.emailed ? 'Emailed to the customer.' : 'Email could not be sent — share the link above.'}
+              {delivery.inApp && ' An in-app copy was also delivered.'}
+            </p>
+          )}
         </div>
       )}
 

@@ -5030,6 +5030,10 @@ public sealed class WmpcOperations
     public Task<object?> InvoiceGetInvoiceReceipt(string id) =>
         _client.Request("GET", "/api/v1/invoices/{id}/receipt", new Dictionary<string, object?> { ["id"] = id });
 
+    /// <summary>POST /api/v1/invoices/{id}/refund · operationId: invoice_refundInvoice · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> InvoiceRefundInvoice(string id, object? body) =>
+        _client.Request("POST", "/api/v1/invoices/{id}/refund", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
     /// <summary>POST /api/v1/invoices/{id}/send · operationId: invoice_sendInvoice · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> InvoiceSendInvoice(string id, object? body) =>
         _client.Request("POST", "/api/v1/invoices/{id}/send", new Dictionary<string, object?> { ["id"] = id }, body: body);

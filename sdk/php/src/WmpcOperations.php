@@ -7525,6 +7525,12 @@ final class WmpcOperations
         return $this->client->request('GET', '/api/v1/invoices/{id}/receipt', ['id' => $id]);
     }
 
+    /** POST /api/v1/invoices/{id}/refund · operationId: invoice_refundInvoice · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function invoice_refundInvoice(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/invoices/{id}/refund', ['id' => $id], body: $body);
+    }
+
     /** POST /api/v1/invoices/{id}/send · operationId: invoice_sendInvoice · requires bearer JWT (tenant scoping server-side via RLS) */
     public function invoice_sendInvoice(string $id, array $body): mixed
     {
