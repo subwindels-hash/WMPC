@@ -4,6 +4,7 @@ import { PrismaClient, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
 import { CACHE_NAMESPACE, cacheInvalidatePrefix, remember } from './cache.service.js';
+import { validateHomepagePromotionalCarousel } from './promotionalCarousel.schema.js';
 
 // Shared (Redis/memory) L2 for the expensive candidate-pool build. Same TTL
 // as the process-local shuffle cache so display prices stay approximately
@@ -516,7 +517,14 @@ export function validateHomepageConfig(input: unknown): Prisma.InputJsonValue {
   if (input === null || typeof input !== 'object' || Array.isArray(input)) {
     throw createError(400, 'INVALID_CONFIG', 'Homepage config must be a JSON object');
   }
-  return input as Prisma.InputJsonValue;
+  try {
+    // The mixed-media carousel is stored in this existing config blob.
+    // Validate its cards, destinations, dates and playback invariants on
+    // every admin write while leaving unrelated template config untouched.
+    return validateHomepagePromotionalCarousel(input as Record<string, unknown>) as Prisma.InputJsonValue;
+  } catch (error) {
+    throw createError(400, 'INVALID_CONFIG', (error as Error).message);
+  }
 }
 
 // ============================================================

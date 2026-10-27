@@ -58,6 +58,8 @@ export interface HomepageSectionConfig {
 export interface MarketplaceHomepageConfig {
   sections?: HomepageSectionConfig[];
   categoryShowcase?: CategoryShowcaseConfig;
+  /** Sanitized public cards from `homepages.config.promotionalCarousel`. */
+  promotionalCarousel?: unknown;
   hero?: {
     eyebrow?: string;
     heading?: string;

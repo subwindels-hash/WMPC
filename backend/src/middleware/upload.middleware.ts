@@ -7,6 +7,7 @@ import type { StorageEngine } from 'multer';
 import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { env } from '../config/env.js';
 import { scanBufferForMalware } from '../services/malwareScanner.service.js';
+import { parseByteRange } from '../utils/promotionalMedia.js';
 
 // Local disk is deliberately development-only. Staging/production set
 // STORAGE_PROVIDER=s3 and use the task role (AWS) or explicit endpoint
@@ -96,7 +97,10 @@ export const upload = multer({
   storage: runtimeStorage,
   limits: { fileSize: MAX_FILE_SIZE, files: 4 },
   fileFilter: (_req, file, cb) => {
-    const allowed = /^(image\/|application\/pdf|text\/plain|application\/json|audio\/|video\/)/;
+    // WebVTT is a text subtitle container, not an executable. The carousel's
+    // folder-specific validator applies the exact MIME/extension allow-list
+    // after multer has generated its safe storage filename.
+    const allowed = /^(image\/|application\/pdf|text\/(plain|vtt)|application\/json|audio\/|video\/)/;
     if (allowed.test(file.mimetype)) cb(null, true);
     else cb(new Error('File type not allowed'));
   },
@@ -132,10 +136,26 @@ export const serveUpload: RequestHandler = async (req, res, next) => {
   try {
     const filename = path.basename(req.params.filename ?? '');
     if (!filename) return res.status(404).end();
-    const object = await s3().send(new GetObjectCommand({ Bucket: env.S3_BUCKET, Key: objectKey(filename) }));
+    // Browsers seek MP4/WebM with byte-range requests. Forward the range to
+    // S3 instead of downloading the entire private object for every seek.
+    // Local development's express.static already supports ranges.
+    const rawRange = typeof req.headers.range === 'string' ? req.headers.range.trim() : '';
+    const validRange = rawRange && (
+      parseByteRange(rawRange) !== null || /^bytes=-\d+$/.test(rawRange)
+    );
+    const object = await s3().send(new GetObjectCommand({
+      Bucket: env.S3_BUCKET,
+      Key: objectKey(filename),
+      ...(validRange ? { Range: rawRange } : {}),
+    }));
     if (object.ContentType) res.type(object.ContentType);
     if (object.ContentLength !== undefined) res.setHeader('Content-Length', String(object.ContentLength));
     if (object.ETag) res.setHeader('ETag', object.ETag);
+    res.setHeader('Accept-Ranges', 'bytes');
+    if (object.ContentRange && validRange) {
+      res.status(206);
+      res.setHeader('Content-Range', object.ContentRange);
+    }
     res.setHeader('Cache-Control', object.CacheControl ?? 'public, max-age=604800, immutable');
     const body = object.Body as NodeJS.ReadableStream | undefined;
     if (!body?.pipe) return res.status(404).end();

@@ -10,6 +10,9 @@ import {
   sanitizeMediaFilename, validateVariants, variantPerformance,
   type ExperimentVariant, type FormFieldDefinition,
 } from './builder/phase2.js';
+import {
+  PROMOTIONAL_MEDIA_FOLDER, validatePromotionalMediaUpload,
+} from '../utils/promotionalMedia.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -83,7 +86,20 @@ export interface UploadedFile {
  * disk name, never from the client's filename.
  */
 export async function registerMedia(actor: BuilderActor, file: UploadedFile, input: { alt?: string; folder?: string; vendorId?: number | null }) {
-  assertMediaUpload(file);
+  const folder = normalizeMediaFolder(input.folder);
+  // The homepage carousel is a narrower surface than the general builder
+  // media library: no SVG, PDF or arbitrary audio, and no MIME/extension
+  // mismatch. This check happens server-side even though the admin form
+  // also sets an `accept` attribute.
+  if (folder === PROMOTIONAL_MEDIA_FOLDER) {
+    try {
+      validatePromotionalMediaUpload(file);
+    } catch (error) {
+      throw createError(415, 'UNSUPPORTED_PROMOTIONAL_MEDIA', (error as Error).message);
+    }
+  } else {
+    assertMediaUpload(file);
+  }
   const vendorId = resolveTargetVendor(actor, input.vendorId);
   assertCan(actor, 'edit', { vendorId });
 
@@ -96,7 +112,7 @@ export async function registerMedia(actor: BuilderActor, file: UploadedFile, inp
         mime_type: file.mimetype,
         size_bytes: Math.max(0, Math.trunc(file.size)),
         alt: input.alt?.slice(0, 300) ?? null,
-        folder: normalizeMediaFolder(input.folder),
+        folder,
         uploaded_by: actor.userId,
       }) as never,
     });

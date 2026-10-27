@@ -187,7 +187,11 @@ describe('PromoShoppingCarousel — rendering', () => {
     // under it, so no other section can drift between the two.
     expect(carouselIdx).toBeGreaterThan(moreIdx);
     expect(giftIdx).toBeGreaterThan(carouselIdx);
-    expect(home).toContain("enabled('promoCarousel')");
+    // The shopping rail has its own section key: the mixed-media `promoCarousel`
+    // rail above Discover best sellers is a separate, independently togglable
+    // section (merged from the other implementation), so one switch cannot
+    // silently control two different carousels.
+    expect(home).toContain("enabled('promoShoppingCarousel')");
   });
 
   it('is not imported by the native mobile app', () => {
