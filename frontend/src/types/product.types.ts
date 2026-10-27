@@ -1,3 +1,14 @@
+export type ProductReaction = 'LIKE' | 'UNLIKE';
+
+export interface ProductReactionSummary {
+  product_id: number;
+  like_count: number;
+  unlike_count: number;
+  user_reaction: ProductReaction | null;
+  /** Only the verified viewer's own selection is returned. */
+  viewer_id: number | null;
+}
+
 export interface ProductCategory {
   id: number;
   name: string;
@@ -28,6 +39,7 @@ export interface Product {
   average_rating: string;
   rating_count: number;
   sales_count: number;
+  reactions?: ProductReactionSummary;
   affiliate_enabled?: boolean;
   affiliate_approved?: boolean;
   affiliate_commission_rate?: string | number | null;

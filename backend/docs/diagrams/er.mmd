@@ -91,6 +91,8 @@ erDiagram
     USER ||--o{ GIFTCARDTRADEREDEMPTION : "gift_card_trade_redemptions"
     USER ||--o{ CUSTOMERBANKACCOUNT : "customer_bank_accounts"
     USER ||--o{ WALLETWITHDRAWAL : "wallet_withdrawals"
+    USER ||--o{ INVOICE : "vendor_invoices"
+    USER ||--o{ INVOICE : "customer_invoices"
     VENDORPROFILE ||--|| USER : "user"
     REFRESHTOKEN ||--|| USER : "user"
     PASSWORDRESETTOKEN ||--|| USER : "user"
@@ -235,6 +237,7 @@ erDiagram
     ANALYTICSEVENT ||--o| USER : "user"
     ANALYTICSEVENT ||--o| USER : "vendor"
     PAYMENTTRANSACTION ||--|| USER : "user"
+    PAYMENTTRANSACTION ||--o| INVOICE : "invoice"
     CONVERSATION ||--o{ CONVERSATIONPARTICIPANT : "participants"
     CONVERSATION ||--o{ CHATMESSAGE : "messages"
     CONVERSATIONPARTICIPANT ||--|| CONVERSATION : "conversation"
@@ -715,6 +718,11 @@ erDiagram
     SECURITYASSIGNMENT ||--|| USER : "vendor"
     SECURITYPROVIDERREPORT ||--|| USER : "reporter"
     SECURITYPROVIDERREPORT ||--|| USER : "vendor"
+    INVOICE ||--|| USER : "vendor"
+    INVOICE ||--o| USER : "customer"
+    INVOICE ||--o{ INVOICEITEM : "items"
+    INVOICE ||--o{ PAYMENTTRANSACTION : "payments"
+    INVOICEITEM ||--|| INVOICE : "invoice"
     ROLE {
         Int id
         RoleName name
@@ -1316,6 +1324,7 @@ erDiagram
         Int id
         Int user_id
         Int order_id
+        Int invoice_id
         GatewayName gateway
         String gateway_reference
         Decimal amount
@@ -1975,6 +1984,7 @@ erDiagram
         Int tenant_id
         Int user_id
         Int product_id
+        ProductReaction reaction
         DateTime created_at
     }
     VENDORFOLLOW {
@@ -10822,4 +10832,53 @@ erDiagram
         DateTime resolved_at
         DateTime created_at
         DateTime updated_at
+    }
+    INVOICE {
+        Int id
+        Int tenant_id
+        Int vendor_id
+        Int customer_id
+        String customer_name
+        String customer_email
+        String customer_phone
+        String customer_address
+        String invoice_number
+        DateTime issue_date
+        DateTime due_date
+        String currency
+        Decimal subtotal
+        Decimal discount_amount
+        Decimal tax_amount
+        Decimal fee_amount
+        Decimal total_amount
+        Decimal amount_paid
+        Decimal balance_amount
+        InvoiceLifecycleStatus status
+        String payment_terms
+        String notes
+        String vendor_business_name
+        String vendor_contact
+        String vendor_address
+        String access_token
+        DateTime sent_at
+        DateTime viewed_at
+        DateTime paid_at
+        DateTime overdue_notified_at
+        DateTime pdf_generated_at
+        Json metadata
+        DateTime created_at
+        DateTime updated_at
+    }
+    INVOICEITEM {
+        Int id
+        Int tenant_id
+        Int invoice_id
+        String description
+        Decimal quantity
+        Decimal unit_price
+        Decimal discount_amount
+        Decimal tax_rate
+        Decimal amount
+        Int sort_order
+        DateTime created_at
     }

@@ -35,6 +35,7 @@ const sources = new Set([
   'src/middleware/auth.middleware.ts', 'src/middleware/rateLimit.middleware.ts',
   'src/middleware/tenant.middleware.ts', 'src/middleware/errorHandler.ts',
   'src/services/auth.service.ts', 'src/services/user.service.ts', 'src/services/product.service.ts',
+  'src/services/productReaction.service.ts',
   'src/services/search.service.ts', 'src/services/storefront.service.ts', 'src/services/location.service.ts', 'src/services/order.service.ts', 'src/services/wallet.service.ts',
   'src/services/shipment.service.ts', 'src/services/paymentGateway.service.ts',
   'src/services/digitalProduct.service.ts', 'src/services/appointment.service.ts', 'src/services/event.service.ts',

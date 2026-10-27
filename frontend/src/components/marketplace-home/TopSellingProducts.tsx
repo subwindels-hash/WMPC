@@ -7,6 +7,7 @@ import api from '@/lib/api';
 import { formatNaira } from '@/lib/constants';
 import { useRealtimeRevision } from '@/hooks/useRealtimeRevision';
 import type { Product } from '@/types/product.types';
+import ProductReactionButtons from '@/components/products/ProductReactionButtons';
 
 // ---------------------------------------------------------------------------
 // Top selling products — ranked by REAL sales, not by the never-incremented
@@ -55,10 +56,11 @@ export function TopSellingProductItem({ product }: { product: TopSellingProduct 
   const unitsSold = Number(product.units_sold ?? 0);
   const label = `Top selling number ${product.rank ?? 0}: ${product.name}, ${formatNaira(effective)}${discountPercent > 0 ? `, ${discountPercent}% off` : ''}${inStock ? '' : ', out of stock'}`;
   return (
+    <article className="group min-w-0 rounded-xl border border-slate-200 bg-white transition hover:-translate-y-0.5 hover:border-primary-300 hover:shadow-lg">
     <Link
       href={`/products/${product.id}`}
       aria-label={label}
-      className="group flex min-w-0 items-center gap-3 rounded-xl border border-slate-200 bg-white p-2 transition hover:-translate-y-0.5 hover:border-primary-300 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700"
+      className="flex min-w-0 items-center gap-3 rounded-xl p-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700"
     >
       <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-gradient-to-br from-slate-50 to-slate-100 sm:h-20 sm:w-20">
         {image ? (
@@ -87,6 +89,8 @@ export function TopSellingProductItem({ product }: { product: TopSellingProduct 
         </span>
       </span>
     </Link>
+    <ProductReactionButtons product={product} className="mx-2 mb-2" />
+    </article>
   );
 }
 

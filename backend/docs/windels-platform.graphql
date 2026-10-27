@@ -381,6 +381,17 @@ enum IncidentStatus {
   CLOSED
 }
 
+enum InvoiceLifecycleStatus {
+  DRAFT
+  SENT
+  VIEWED
+  PARTIALLY_PAID
+  PAID
+  OVERDUE
+  CANCELLED
+  REFUNDED
+}
+
 enum InvoiceStatus {
   PENDING
   PAID
@@ -566,6 +577,11 @@ enum PlatformFeatureStatus {
   MAINTENANCE
   BETA
   COMING_SOON
+}
+
+enum ProductReaction {
+  LIKE
+  UNLIKE
 }
 
 enum ProductStatus {
@@ -7698,6 +7714,66 @@ type InvestigationCase {
   updated_at: DateTime!
   tenant_id: Int
 }
+"""Prisma model `Invoice` — see prisma/schema.prisma for constraints.
+Maps to table `invoices`.
+"""
+type Invoice {
+  id: Int!
+  tenant_id: Int
+  vendor_id: Int!
+  customer_id: Int
+  customer_name: String!
+  customer_email: String!
+  customer_phone: String
+  customer_address: String
+  invoice_number: String!
+  issue_date: DateTime!
+  due_date: DateTime
+  currency: String!
+  subtotal: Decimal!
+  discount_amount: Decimal!
+  tax_amount: Decimal!
+  fee_amount: Decimal!
+  total_amount: Decimal!
+  amount_paid: Decimal!
+  balance_amount: Decimal!
+  status: InvoiceLifecycleStatus!
+  payment_terms: String
+  notes: String
+  vendor_business_name: String!
+  vendor_contact: String
+  vendor_address: String
+  access_token: String
+  sent_at: DateTime
+  viewed_at: DateTime
+  paid_at: DateTime
+  overdue_notified_at: DateTime
+  pdf_generated_at: DateTime
+  metadata: JSON
+  created_at: DateTime!
+  updated_at: DateTime!
+  vendor: User!
+  customer: User
+  items: [InvoiceItem!]!
+  payments: [PaymentTransaction!]!
+}
+"""Prisma model `InvoiceItem` — see prisma/schema.prisma for constraints.
+Maps to table `invoice_items`.
+"""
+type InvoiceItem {
+  id: Int!
+  tenant_id: Int
+  invoice_id: Int!
+  description: String!
+  quantity: Decimal!
+  unit_price: Decimal!
+  discount_amount: Decimal!
+  tax_rate: Decimal!
+  amount: Decimal!
+  sort_order: Int!
+  created_at: DateTime!
+  invoice: Invoice!
+}
 """Prisma model `KillSwitch` — see prisma/schema.prisma for constraints.
 Maps to table `kill_switches`.
 """
@@ -9259,6 +9335,7 @@ type PaymentTransaction {
   id: Int!
   user_id: Int!
   order_id: Int
+  invoice_id: Int
   gateway: GatewayName!
   gateway_reference: String!
   amount: Decimal!
@@ -9268,6 +9345,7 @@ type PaymentTransaction {
   created_at: DateTime!
   updated_at: DateTime!
   user: User!
+  invoice: Invoice
   tenant_id: Int
 }
 """Prisma model `PayoutDestinationChange` — see prisma/schema.prisma for constraints.
@@ -10120,6 +10198,7 @@ type ProductLike {
   tenant_id: Int
   user_id: Int!
   product_id: Int!
+  reaction: ProductReaction!
   created_at: DateTime!
   user: User!
   product: Product!
@@ -13278,6 +13357,8 @@ type User {
   gift_card_trade_redemptions: [GiftCardTradeRedemption!]!
   customer_bank_accounts: [CustomerBankAccount!]!
   wallet_withdrawals: [WalletWithdrawal!]!
+  vendor_invoices: [Invoice!]!
+  customer_invoices: [Invoice!]!
 }
 """Prisma model `UserBadge` — see prisma/schema.prisma for constraints.
 Maps to table `user_badges`.
@@ -15584,10 +15665,14 @@ type Query {
   product_getProduct(id: String!): JSON
   """GET /api/v1/products/{id}/frequently-bought-with · operationId `productDiscovery_frequentlyPurchasedHandler` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   productDiscovery_frequentlyPurchasedHandler(id: String!): JSON
+  """GET /api/v1/products/{id}/reactions · operationId `product_getReactions` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  product_getReactions(id: String!): JSON
   """GET /api/v1/products/{id}/similar · operationId `productDiscovery_similarHandler` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   productDiscovery_similarHandler(id: String!): JSON
   """GET /api/v1/products/categories · operationId `product_listCategories` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   product_listCategories: JSON
+  """GET /api/v1/products/reactions · operationId `product_listReactions` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  product_listReactions: JSON
   """GET /api/v1/professional-services/bookings · operationId `professionalService_bookings` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   professionalService_bookings: JSON
   """GET /api/v1/professional-services/listings/{id} · operationId `professionalService_getListing` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
@@ -17731,6 +17816,8 @@ type Mutation {
   product_updateProduct(id: String!, input: JSON!): JSON
   """DELETE /api/v1/products/{id} · operationId `product_deleteProduct` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   product_deleteProduct(id: String!): JSON
+  """PUT /api/v1/products/{id}/reaction · operationId `product_setReaction` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  product_setReaction(id: String!, input: JSON!): JSON
   """POST /api/v1/products/bulk-csv · operationId `product_bulkUploadCsv` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   product_bulkUploadCsv(input: JSON!): JSON
   """POST /api/v1/products/categories · operationId `product_createCategory` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""

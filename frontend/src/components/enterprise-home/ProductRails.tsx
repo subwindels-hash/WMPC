@@ -12,6 +12,7 @@ import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 import { formatNaira } from '@/lib/constants';
 import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
 import type { Product } from '@/types/product.types';
+import ProductReactionButtons from '@/components/products/ProductReactionButtons';
 
 export function productImage(product: Product) { return (product.images as { images?: string[] } | null)?.images?.[0]; }
 export function productHref(product: Product) { return product.id > 0 ? `/products/${product.id}` : '/products'; }
@@ -110,6 +111,7 @@ export function EnterpriseProductCard({ product, rank, badge }: { product: Produ
         <p className="mt-1 text-[9px] font-semibold text-emerald-600">{!inStock ? 'Out of stock' : product.flash_sale?.stock_remaining != null ? `Only ${product.flash_sale.stock_remaining} left` : 'In stock'}</p>
         <button onClick={add} disabled={!inStock} className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-lg bg-primary-700 py-2 text-[10px] font-extrabold text-white transition hover:bg-primary-900 disabled:bg-slate-300" aria-label={`Add ${product.name} to cart`}><MarketplaceIcon name="cart" className="h-3.5 w-3.5" />Add to Cart</button>
       </div>
+      <ProductReactionButtons product={product} className="mx-3 mb-3" />
       {quickView && <QuickView product={product} onClose={() => setQuickView(false)} />}
     </div>
   );

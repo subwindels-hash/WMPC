@@ -8242,6 +8242,16 @@ export class WmpcOperations {
     return this.client.request('/api/v1/products/{id}/frequently-bought-with', { method: 'GET', pathParams: { id } });
   }
 
+  /** PUT /api/v1/products/{id}/reaction · operationId: product_setReaction · requires bearer JWT (tenant scoping server-side via RLS) */
+  async product_setReaction(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/products/{id}/reaction', { method: 'PUT', pathParams: { id }, body });
+  }
+
+  /** GET /api/v1/products/{id}/reactions · operationId: product_getReactions · public endpoint (no bearer token required) */
+  async product_getReactions(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/products/{id}/reactions', { method: 'GET', pathParams: { id } });
+  }
+
   /** GET /api/v1/products/{id}/similar · operationId: productDiscovery_similarHandler · public endpoint (no bearer token required) */
   async productDiscovery_similarHandler(id: string): Promise<unknown> {
     return this.client.request('/api/v1/products/{id}/similar', { method: 'GET', pathParams: { id } });
@@ -8265,6 +8275,11 @@ export class WmpcOperations {
   /** POST /api/v1/products/media-upload · operationId: product_uploadProductMedia · requires bearer JWT (tenant scoping server-side via RLS) */
   async product_uploadProductMedia(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/products/media-upload', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/products/reactions · operationId: product_listReactions · public endpoint (no bearer token required) */
+  async product_listReactions(): Promise<unknown> {
+    return this.client.request('/api/v1/products/reactions', { method: 'GET' });
   }
 
   /** GET /api/v1/professional-services/bookings · operationId: professionalService_bookings · requires bearer JWT (tenant scoping server-side via RLS) */

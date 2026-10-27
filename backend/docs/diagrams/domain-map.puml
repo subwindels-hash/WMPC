@@ -58,10 +58,10 @@ package "Platform Core (415 models)" {
     sample tables: vendor_profiles, login_activity, live_streams, live_stream_products, applause_counters, …
   end note
 }
-package "Recurring & Subscriptions (4 models)" {
+package "Recurring & Subscriptions (6 models)" {
   component "Recurring & Subscriptions" as C_RecurringSubscriptions
   note right of C_RecurringSubscriptions
-    sample tables: subscription_plans, subscription_invoices, subscription_boxes, subscription_usage_records
+    sample tables: subscription_plans, subscription_invoices, subscription_boxes, subscription_usage_records, invoices, …
   end note
 }
 C_AIIntelligence --> C_CatalogFulfillment : relations
@@ -74,6 +74,7 @@ C_CatalogFulfillment --> C_IdentityAccess : relations
 C_CatalogFulfillment --> C_PlatformCore : relations
 C_CommercePayments --> C_IdentityAccess : relations
 C_CommercePayments --> C_PlatformCore : relations
+C_CommercePayments --> C_RecurringSubscriptions : relations
 C_Communication --> C_IdentityAccess : relations
 C_EventsLearningCommunity --> C_IdentityAccess : relations
 C_EventsLearningCommunity --> C_PlatformCore : relations

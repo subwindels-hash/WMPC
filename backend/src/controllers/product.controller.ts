@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import * as productService from '../services/product.service.js';
+import { enrichProductReactions } from '../services/productReaction.service.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
 import { variantOptionsSchema } from '../utils/variantOptions.js';
@@ -104,7 +105,9 @@ export async function getProduct(req: Request, res: Response, next: NextFunction
         }
       : null;
     const product = await productService.getProduct(Number(req.params.id), false, customerLocation);
-    successResponse(res, product);
+    res.setHeader('Cache-Control', 'private, no-store');
+    const [withReactions] = await enrichProductReactions([product], req.user?.userId ?? null);
+    successResponse(res, withReactions);
   } catch (error) {
     next(error);
   }
@@ -117,7 +120,8 @@ export async function listProducts(req: Request, res: Response, next: NextFuncti
       ...query,
       tags: query.tags?.split(',').filter(Boolean),
     } as never);
-    successResponse(res, result.items, 200, result.meta);
+    res.setHeader('Cache-Control', 'private, no-store');
+    successResponse(res, await enrichProductReactions(result.items, req.user?.userId ?? null), 200, result.meta);
   } catch (error) {
     next(error);
   }

@@ -479,7 +479,7 @@ export default function ProductDetailPageClient() {
               <ShareProduct name={product.name} />
             </div>
             <div className="mt-3">
-              <ShowLoveButton productId={product.id} vendorId={product.vendor_id} />
+              <ShowLoveButton productId={product.id} vendorId={product.vendor_id} productName={product.name} reactions={product.reactions} />
             </div>
             <p className="mt-3 flex items-start gap-1.5 border-t border-[#E7E7E7] pt-3 text-[11px] leading-5 text-slate-600">
               <span aria-hidden="true">🔒</span>

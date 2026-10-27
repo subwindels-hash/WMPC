@@ -7,6 +7,7 @@ import { useEffect } from 'react';
 import Link from 'next/link';
 import Button from '@/components/ui/Button';
 import ProductActions from '@/components/products/ProductActions';
+import ProductReactionButtons from '@/components/products/ProductReactionButtons';
 import { formatNaira } from '@/lib/constants';
 import SmartImage from '@/components/ui/SmartImage';
 
@@ -59,6 +60,7 @@ export default function WishlistList() {
                   Remove
                 </button>
               </div>
+              <ProductReactionButtons product={product} className="mt-2" />
               <div className="mt-2">
                 <ProductActions product={product} layout="card" />
               </div>

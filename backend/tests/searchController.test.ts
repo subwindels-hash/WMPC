@@ -27,12 +27,13 @@ describe('unified search HTTP contract', () => {
   it('validates and forwards shared marketplace filters and returns the unified envelope', async () => {
     const req = { query: { q: 'plumber', entityType: 'service', city: 'Abuja', minPrice: '2500', maxPrice: '80000', minRating: '4.2', vendorType: 'SERVICE', availableOnly: 'true', tags: 'urgent,verified' }, user: { userId: 23 }, ip: '127.0.0.1' } as unknown as Request;
     const json = vi.fn();
-    const res = { status: vi.fn().mockReturnThis(), json } as unknown as Response;
+    const res = { status: vi.fn().mockReturnThis(), setHeader: vi.fn(), json } as unknown as Response;
     const next = vi.fn() as unknown as NextFunction;
 
     await unifiedSearch(req, res, next);
 
     expect(next).not.toHaveBeenCalled();
+    expect(res.setHeader).toHaveBeenCalledWith('Cache-Control', 'private, no-store');
     expect(searchUnifiedMock).toHaveBeenCalledWith(expect.objectContaining({
       q: 'plumber', entityType: 'service', city: 'Abuja', minPrice: 2500, maxPrice: 80000,
       minRating: 4.2, vendorType: 'SERVICE', availableOnly: true, tags: ['urgent', 'verified'],

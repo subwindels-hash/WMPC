@@ -345,7 +345,7 @@ describe('module 8 phase 3 — catalog/vendor/logistics specifics', () => {
 });
 
 describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
-  it('total adoption census: 1136 withTenantContext(getServiceContext) wrappers across src/services', () => {
+  it('total adoption census: 1195 withTenantContext(getServiceContext) wrappers across src/services', () => {
     // 870 as of phase 4; -2 since module 10 (2026-08-12): storefront
     // activateHomepage/updateHomepageConfig moved from the tenant-ambient
     // getServiceContext wrapper to the explicit homepagePlatformContext()
@@ -574,8 +574,12 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     //    fx_rates read uses the unscoped client exactly like
     //    listingPricing.service.ts, because exchange rates are global reference
     //    data with no tenant_id column.
-    expect(spans).toBe(1183);
-    expect(files).toBe(248);
+    // 2026-10-27: verified pristine HEAD already has 1197 wrappers / 249
+    // files (+14/+1 from invoice.service, previously unpinned). Product
+    // reactions remove 2 ambient legacy like/remove wrappers, delegating to
+    // the single record-derived user-tenant writer: 1197 -> 1195, files stay 249.
+    expect(spans).toBe(1195);
+    expect(files).toBe(249);
   });
 
   it('no writer function escapes adoption (documented exclusions only)', () => {

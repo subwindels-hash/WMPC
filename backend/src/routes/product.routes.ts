@@ -1,15 +1,19 @@
 import { Router } from 'express';
 import * as productController from '../controllers/product.controller.js';
-import { authenticate } from '../middleware/auth.middleware.js';
+import { authenticate, optionalAuthenticate } from '../middleware/auth.middleware.js';
+import * as productReactions from '../controllers/productReaction.controller.js';
 import { requirePermission } from '../middleware/rbac.middleware.js';
 import { upload } from '../middleware/upload.middleware.js';
 
 const router = Router();
 
 // Public
-router.get('/', productController.listProducts);
+router.get('/', optionalAuthenticate, productController.listProducts);
 router.get('/categories', productController.listCategories);
-router.get('/:id', productController.getProduct);
+router.get('/reactions', optionalAuthenticate, productReactions.listReactions);
+router.get('/:id/reactions', optionalAuthenticate, productReactions.getReactions);
+router.put('/:id/reaction', authenticate, productReactions.setReaction);
+router.get('/:id', optionalAuthenticate, productController.getProduct);
 
 // Vendor (product management)
 router.post('/', authenticate, requirePermission('products', 'create'), productController.createProduct);

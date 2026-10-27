@@ -11,6 +11,7 @@ import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
 import type { HomeCategory, HomeLiveStream } from '@/components/marketplace-home/types';
 import type { Product } from '@/types/product.types';
 import ChristmasProductCard, { ChristmasProductSkeletons, ChristmasRail, FestiveImage, percentSold, productImage, productPrice } from './ChristmasProductCard';
+import ProductReactionButtons from '@/components/products/ProductReactionButtons';
 import { DEMO_BUDGETS, DEMO_GIFT_GUIDE } from './demoData';
 import { FESTIVE_TRIM } from './useChristmasHome';
 
@@ -206,6 +207,7 @@ export function ChristmasFlashDeals({ products, loading }: { products: Product[]
                   >
                     Add to Cart
                   </button>
+                  <ProductReactionButtons product={product} className="mt-2" />
                 </div>
               </article>
             );
@@ -458,6 +460,7 @@ export function ChristmasAIGiftFinder({ products }: { products: Product[] }) {
                     </span>
                     <span className="shrink-0 text-[11px] font-black text-amber-300">{formatNaira(productPrice(product))}</span>
                   </Link>
+                  <ProductReactionButtons product={product} className="mt-2 px-2.5" />
                 </li>
               ))}
             </ul>

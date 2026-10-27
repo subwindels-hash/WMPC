@@ -4,6 +4,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import type { Product } from '@/types/product.types';
 import ProductActions from './ProductActions';
+import ProductReactionButtons from './ProductReactionButtons';
 import { SupplierVerificationBadge } from '@/components/marketplace/SupplierCard';
 import { formatMoney, formatMoneyDisplay } from '@/components/marketplace/formatMoney';
 import styles from '@/components/marketplace/marketplace.module.css';
@@ -39,6 +40,7 @@ export default function ProductCard({ product, onClick, catalogDetails = true, s
       </div>
     </Link>
     {product.vendor_id > 0 && <div className="mx-3 mb-3 border-t border-neutral-100 pt-2"><Link href={`/stores/${product.vendor_id}`} className="block truncate text-[11px] text-neutral-600 hover:text-orange-800">{product.vendor?.vendor_profile?.business_name || 'View supplier'}</Link><SupplierVerificationBadge verified={product.vendor?.vendor_profile?.is_verified} /></div>}
+    <ProductReactionButtons product={product} className="mx-3 mb-3" />
     <div className={styles.cardActions}>{catalogDetails ? <ProductActions product={product} layout="card" /> : <Link href={listingHref} className={`${styles.secondary} w-full`}>{serviceListing ? 'View service →' : 'View product →'}</Link>}</div>
   </article>;
 }

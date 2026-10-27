@@ -7,12 +7,17 @@ import { configureStore } from '@reduxjs/toolkit';
 import { FeaturedProducts } from '@/components/marketplace-home/FeaturedMarketplace';
 import { expectNoAxeViolations } from '../a11y/harness';
 import type { Product } from '@/types/product.types';
+import productReactions from '@/store/productReactionsSlice';
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('@/lib/api', () => ({ default: { get: vi.fn().mockResolvedValue({ data: { data: [] } }) } }));
 
 function createTestStore() {
   return configureStore({
     reducer: {
       auth: () => ({ isAuthenticated: false, user: null }),
       cart: () => ({ items: [] }),
+      productReactions,
     },
   });
 }
@@ -25,6 +30,7 @@ const makeProduct = (id: number): Product =>
   ({
     id,
     vendor_id: 1,
+    reactions: { product_id: id, like_count: 0, unlike_count: 0, user_reaction: null, viewer_id: null },
     name: `Featured Product ${id}`,
     slug: `featured-product-${id}`,
     price: '15000',

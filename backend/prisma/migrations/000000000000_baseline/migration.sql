@@ -190,6 +190,9 @@ CREATE TYPE "CartSessionStatus" AS ENUM ('ACTIVE', 'CONVERTED', 'ABANDONED');
 -- Enum: RefundStatus
 CREATE TYPE "RefundStatus" AS ENUM ('PENDING', 'APPROVED', 'PROCESSING', 'REJECTED', 'COMPLETED');
 
+-- Enum: ProductReaction
+CREATE TYPE "ProductReaction" AS ENUM ('LIKE', 'UNLIKE');
+
 -- Enum: BuilderDocumentKind
 CREATE TYPE "BuilderDocumentKind" AS ENUM ('PAGE', 'HOME', 'PRODUCT_TEMPLATE', 'CATEGORY_TEMPLATE', 'COLLECTION_TEMPLATE', 'LANDING', 'HEADER', 'FOOTER', 'POPUP', 'MENU', 'SECTION');
 
@@ -291,6 +294,9 @@ CREATE TYPE "BankAccountVerificationStatus" AS ENUM ('PENDING', 'VERIFIED', 'FAI
 
 -- Enum: WalletWithdrawalStatus
 CREATE TYPE "WalletWithdrawalStatus" AS ENUM ('PENDING', 'PROCESSING', 'COMPLETED', 'FAILED', 'REVERSED');
+
+-- Enum: InvoiceLifecycleStatus
+CREATE TYPE "InvoiceLifecycleStatus" AS ENUM ('DRAFT', 'SENT', 'VIEWED', 'PARTIALLY_PAID', 'PAID', 'OVERDUE', 'CANCELLED', 'REFUNDED');
 
 -- Table: Role
 CREATE TABLE "roles" (
@@ -1017,6 +1023,7 @@ CREATE TABLE "payment_transactions" (
   "id" SERIAL NOT NULL,
   "user_id" INTEGER NOT NULL,
   "order_id" INTEGER,
+  "invoice_id" INTEGER,
   "gateway" "GatewayName" NOT NULL,
   "gateway_reference" TEXT NOT NULL,
   "amount" DECIMAL(12, 2) NOT NULL,
@@ -1832,6 +1839,7 @@ CREATE TABLE "product_likes" (
   "tenant_id" INTEGER,
   "user_id" INTEGER NOT NULL,
   "product_id" INTEGER NOT NULL,
+  "reaction" "ProductReaction" NOT NULL DEFAULT 'LIKE',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "product_likes_pkey" PRIMARY KEY ("id")
 );
@@ -12773,6 +12781,61 @@ CREATE TABLE "healthcare_incidents" (
   CONSTRAINT "healthcare_incidents_pkey" PRIMARY KEY ("id")
 );
 
+-- Table: Invoice
+CREATE TABLE "invoices" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "vendor_id" INTEGER NOT NULL,
+  "customer_id" INTEGER,
+  "customer_name" TEXT NOT NULL,
+  "customer_email" TEXT NOT NULL,
+  "customer_phone" TEXT,
+  "customer_address" TEXT,
+  "invoice_number" TEXT NOT NULL,
+  "issue_date" TIMESTAMP(3) NOT NULL,
+  "due_date" TIMESTAMP(3),
+  "currency" CHAR(3) NOT NULL DEFAULT 'NGN',
+  "subtotal" DECIMAL(12,2) NOT NULL,
+  "discount_amount" DECIMAL(12,2) NOT NULL DEFAULT 0,
+  "tax_amount" DECIMAL(12,2) NOT NULL DEFAULT 0,
+  "fee_amount" DECIMAL(12,2) NOT NULL DEFAULT 0,
+  "total_amount" DECIMAL(12,2) NOT NULL,
+  "amount_paid" DECIMAL(12,2) NOT NULL DEFAULT 0,
+  "balance_amount" DECIMAL(12,2) NOT NULL,
+  "status" "InvoiceLifecycleStatus" NOT NULL DEFAULT 'DRAFT',
+  "payment_terms" TEXT,
+  "notes" TEXT,
+  "vendor_business_name" TEXT NOT NULL,
+  "vendor_contact" TEXT,
+  "vendor_address" TEXT,
+  "access_token" TEXT,
+  "sent_at" TIMESTAMP(3),
+  "viewed_at" TIMESTAMP(3),
+  "paid_at" TIMESTAMP(3),
+  "overdue_notified_at" TIMESTAMP(3),
+  "pdf_generated_at" TIMESTAMP(3),
+  "metadata" JSONB,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "invoices_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: InvoiceItem
+CREATE TABLE "invoice_items" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "invoice_id" INTEGER NOT NULL,
+  "description" TEXT NOT NULL,
+  "quantity" DECIMAL(12,2) NOT NULL,
+  "unit_price" DECIMAL(12,2) NOT NULL,
+  "discount_amount" DECIMAL(12,2) NOT NULL DEFAULT 0,
+  "tax_rate" DECIMAL(5,2) NOT NULL DEFAULT 0,
+  "amount" DECIMAL(12,2) NOT NULL,
+  "sort_order" INTEGER NOT NULL DEFAULT 0,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "invoice_items_pkey" PRIMARY KEY ("id")
+);
+
 CREATE UNIQUE INDEX "roles_name_key" ON "roles" ("name");
 
 CREATE UNIQUE INDEX "permissions_role_id_resource_action_key" ON "permissions" ("role_id", "resource", "action");
@@ -13112,6 +13175,8 @@ CREATE INDEX "payment_transactions_tenant_id_idx" ON "payment_transactions" ("te
 CREATE INDEX "payment_transactions_user_id_idx" ON "payment_transactions" ("user_id");
 
 CREATE INDEX "payment_transactions_order_id_idx" ON "payment_transactions" ("order_id");
+
+CREATE INDEX "payment_transactions_invoice_id_idx" ON "payment_transactions" ("invoice_id");
 
 CREATE INDEX "payment_transactions_gateway_idx" ON "payment_transactions" ("gateway");
 
@@ -17031,6 +17096,22 @@ CREATE INDEX "healthcare_incidents_provider_id_created_at_idx" ON "healthcare_in
 
 CREATE INDEX "healthcare_incidents_tenant_id_status_idx" ON "healthcare_incidents" ("tenant_id", "status");
 
+CREATE UNIQUE INDEX "invoices_access_token_key" ON "invoices" ("access_token");
+
+CREATE UNIQUE INDEX "invoices_vendor_id_invoice_number_key" ON "invoices" ("vendor_id", "invoice_number");
+
+CREATE INDEX "invoices_tenant_id_idx" ON "invoices" ("tenant_id");
+
+CREATE INDEX "invoices_vendor_id_status_idx" ON "invoices" ("vendor_id", "status");
+
+CREATE INDEX "invoices_customer_id_status_idx" ON "invoices" ("customer_id", "status");
+
+CREATE INDEX "invoices_status_idx" ON "invoices" ("status");
+
+CREATE INDEX "invoice_items_invoice_id_idx" ON "invoice_items" ("invoice_id");
+
+CREATE INDEX "invoice_items_tenant_id_idx" ON "invoice_items" ("tenant_id");
+
 ALTER TABLE "permissions" ADD CONSTRAINT "permissions_role_id_fkey" FOREIGN KEY ("role_id") REFERENCES "roles" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "users" ADD CONSTRAINT "users_role_id_fkey" FOREIGN KEY ("role_id") REFERENCES "roles" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -17134,6 +17215,8 @@ ALTER TABLE "analytics_events" ADD CONSTRAINT "analytics_events_user_id_fkey" FO
 ALTER TABLE "analytics_events" ADD CONSTRAINT "analytics_events_vendor_id_fkey" FOREIGN KEY ("vendor_id") REFERENCES "users" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 ALTER TABLE "payment_transactions" ADD CONSTRAINT "payment_transactions_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE "payment_transactions" ADD CONSTRAINT "payment_transactions_invoice_id_fkey" FOREIGN KEY ("invoice_id") REFERENCES "invoices" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 ALTER TABLE "conversation_participants" ADD CONSTRAINT "conversation_participants_conversation_id_fkey" FOREIGN KEY ("conversation_id") REFERENCES "conversations" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
@@ -17746,6 +17829,12 @@ ALTER TABLE "security_assignments" ADD CONSTRAINT "security_assignments_vendor_i
 ALTER TABLE "security_provider_reports" ADD CONSTRAINT "security_provider_reports_reporter_id_fkey" FOREIGN KEY ("reporter_id") REFERENCES "users" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "security_provider_reports" ADD CONSTRAINT "security_provider_reports_vendor_id_fkey" FOREIGN KEY ("vendor_id") REFERENCES "users" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "invoices" ADD CONSTRAINT "invoices_vendor_id_fkey" FOREIGN KEY ("vendor_id") REFERENCES "users" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE "invoices" ADD CONSTRAINT "invoices_customer_id_fkey" FOREIGN KEY ("customer_id") REFERENCES "users" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+ALTER TABLE "invoice_items" ADD CONSTRAINT "invoice_items_invoice_id_fkey" FOREIGN KEY ("invoice_id") REFERENCES "invoices" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- ------------------------------------------------------------
 -- Objects the Prisma DSL cannot express (declared in

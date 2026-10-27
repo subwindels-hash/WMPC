@@ -6606,6 +6606,14 @@ public sealed class WmpcOperations
     public Task<object?> ProductDiscoveryFrequentlyPurchasedHandler(string id) =>
         _client.Request("GET", "/api/v1/products/{id}/frequently-bought-with", new Dictionary<string, object?> { ["id"] = id });
 
+    /// <summary>PUT /api/v1/products/{id}/reaction · operationId: product_setReaction · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ProductSetReaction(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/products/{id}/reaction", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/products/{id}/reactions · operationId: product_getReactions · public endpoint (no bearer token required)</summary>
+    public Task<object?> ProductGetReactions(string id) =>
+        _client.Request("GET", "/api/v1/products/{id}/reactions", new Dictionary<string, object?> { ["id"] = id });
+
     /// <summary>GET /api/v1/products/{id}/similar · operationId: productDiscovery_similarHandler · public endpoint (no bearer token required)</summary>
     public Task<object?> ProductDiscoverySimilarHandler(string id) =>
         _client.Request("GET", "/api/v1/products/{id}/similar", new Dictionary<string, object?> { ["id"] = id });
@@ -6625,6 +6633,10 @@ public sealed class WmpcOperations
     /// <summary>POST /api/v1/products/media-upload · operationId: product_uploadProductMedia · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> ProductUploadProductMedia(object? body) =>
         _client.Request("POST", "/api/v1/products/media-upload", body: body);
+
+    /// <summary>GET /api/v1/products/reactions · operationId: product_listReactions · public endpoint (no bearer token required)</summary>
+    public Task<object?> ProductListReactions() =>
+        _client.Request("GET", "/api/v1/products/reactions");
 
     /// <summary>GET /api/v1/professional-services/bookings · operationId: professionalService_bookings · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> ProfessionalServiceBookings() =>

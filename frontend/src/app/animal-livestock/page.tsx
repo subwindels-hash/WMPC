@@ -6,6 +6,7 @@ import type { RootState } from '@/store';
 import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 import Link from 'next/link';
 import ProductActions from '@/components/products/ProductActions';
+import ProductReactionButtons from '@/components/products/ProductReactionButtons';
 import api from '@/lib/api';
 import { formatNaira } from '@/lib/constants';
 import PublicFeaturePage from '@/components/layout/PublicFeaturePage';
@@ -104,6 +105,7 @@ export default function AnimalLivestockPage() {
                       {a.documents_provided?.length ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-amber-800">Vendor documents</span> : null}
                       {a.verification_status === 'VERIFIED' ? <span className="rounded-full bg-green-100 px-2 py-0.5 text-green-800">WMPC verified</span> : null}
                     </div>
+                    <ProductReactionButtons product={p} className="mt-3" />
                     <div className="mt-4">
                       <ProductActions product={p} layout="card" />
                     </div>

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import ProductReactionButtons from '@/components/products/ProductReactionButtons';
 import Image from 'next/image';
 import type { BuilderNode, ProductCard } from '@/lib/builder/types';
 
@@ -81,6 +82,7 @@ export function ProductTile({ product, showPrice = true, showRating = true, show
           {showPrice && <p className="text-base font-semibold text-gray-900">{money(product.price, product.currency)}</p>}
         </div>
       </Link>
+      <ProductReactionButtons product={product} className="mx-3 mb-3" />
       {showAddToCart && (
         // Links into the EXISTING WMPC product/checkout flow — the builder
         // never reimplements cart or checkout (§46). The product page turns

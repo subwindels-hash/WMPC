@@ -9,6 +9,7 @@ import { useCountdown } from '@/components/enterprise-home/DealSections';
 import { dealEndsAt } from '@/components/enterprise-home/DealSections';
 import type { SimpleProduct } from './types';
 import SmartImage from '@/components/ui/SmartImage';
+import ProductReactionButtons from '@/components/products/ProductReactionButtons';
 
 export function FlashDeals({ products, loading }: { products: Product[]; loading: boolean }) {
   const deals = products.filter(product => product.flash_sale).slice(0, 10);
@@ -62,6 +63,7 @@ export function FlashDeals({ products, loading }: { products: Product[]; loading
                   <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white">
                     <div className="h-full rounded-full bg-gradient-to-r from-rose-500 to-orange-400 transition-all" style={{ width: `${Math.max(4, claimed * 100)}%` }} />
                   </div>
+                  <ProductReactionButtons product={product} className="mt-2" />
                   <Link href={product.id > 0 ? `/products/${product.id}` : '/products'} className="mt-2.5 block rounded-lg bg-primary-700 py-2 text-center text-[10px] font-extrabold text-white transition hover:bg-primary-900">Add to Cart</Link>
                 </div>
               </div>
@@ -157,7 +159,8 @@ export function CommerceTrending({ products, searches, loading }: { products: Pr
 
 function SimpleProductCard({ item, cta }: { item: SimpleProduct; cta: string }) {
   return (
-    <Link href={item.live ? `/products/${item.id}` : '/products'} className="group min-w-[168px] snap-start overflow-hidden rounded-xl border border-slate-200 bg-white transition hover:-translate-y-0.5 hover:border-primary-300 hover:shadow-lg">
+    <article className="group min-w-[168px] snap-start overflow-hidden rounded-xl border border-slate-200 bg-white transition hover:-translate-y-0.5 hover:border-primary-300 hover:shadow-lg">
+      <Link href={item.live ? `/products/${item.id}` : '/products'} className="block">
       <div className="relative aspect-square overflow-hidden bg-slate-50">
         {item.image ? <SmartImage src={item.image} alt="" className="h-full w-full object-contain p-4 transition group-hover:scale-105" loading="lazy" /> : <span className="flex h-full items-center justify-center text-4xl">🛍️</span>}
       </div>
@@ -166,7 +169,9 @@ function SimpleProductCard({ item, cta }: { item: SimpleProduct; cta: string }) 
         <p className="mt-1 text-xs font-extrabold text-primary-700">{formatNaira(Number(item.price))}</p>
         <span className="mt-2 block rounded-lg bg-primary-700 py-1.5 text-center text-[10px] font-extrabold text-white transition group-hover:bg-primary-900">{cta}</span>
       </div>
-    </Link>
+      </Link>
+      {item.live && <ProductReactionButtons product={item} className="mx-3 mb-3" />}
+    </article>
   );
 }
 
