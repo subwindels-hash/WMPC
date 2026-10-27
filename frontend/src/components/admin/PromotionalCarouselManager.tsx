@@ -10,6 +10,7 @@ import toast from 'react-hot-toast';
 import { PromotionalCarouselCard } from '@/components/marketplace-home/PromotionalCarousel';
 import {
   DEFAULT_PROMOTIONAL_CAROUSEL,
+  LEGACY_PROMOTIONAL_CAROUSEL_SUBTITLE,
   normalizePromotionalCard,
   type PromotionalCard,
   type PromotionalCardType,
@@ -189,7 +190,10 @@ export default function PromotionalCarouselManager() {
       setCards(loadedCards);
       setSelectedId(loadedCards[0]?.id ?? '');
       setSectionTitle(str(carousel.sectionTitle, DEFAULT_PROMOTIONAL_CAROUSEL.sectionTitle));
-      setSectionSubtitle(str(carousel.sectionSubtitle, DEFAULT_PROMOTIONAL_CAROUSEL.sectionSubtitle));
+      const savedSubtitle = str(carousel.sectionSubtitle, DEFAULT_PROMOTIONAL_CAROUSEL.sectionSubtitle);
+      setSectionSubtitle(savedSubtitle === LEGACY_PROMOTIONAL_CAROUSEL_SUBTITLE
+        ? DEFAULT_PROMOTIONAL_CAROUSEL.sectionSubtitle
+        : savedSubtitle);
     } catch (error) {
       const message = (error as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message
         || 'Promotional carousel settings could not be loaded.';
@@ -337,7 +341,7 @@ export default function PromotionalCarouselManager() {
         <div>
           <h2 className="text-xl font-bold text-gray-900">Mixed-media promotional carousel</h2>
           <p className="mt-1 max-w-2xl text-sm text-gray-500">
-            Manage image, video and silent-autoplay cards shown immediately above “Discover your next best seller” on the web marketplace homepage.
+            Manage image, video and silent-autoplay cards shown immediately below “Popular Categories” on the web marketplace homepage.
           </p>
         </div>
         <div className="flex gap-2">

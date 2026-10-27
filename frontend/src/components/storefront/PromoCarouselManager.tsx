@@ -234,10 +234,10 @@ export default function PromoCarouselManager() {
     <div className="mt-3 space-y-3 rounded-lg border border-gray-200 bg-white/80 p-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <strong className="block text-[11px] text-gray-800">Promotional shopping carousel (web homepage)</strong>
+          <strong className="block text-[11px] text-gray-800">Today’s promotions (web homepage)</strong>
           <p className="text-[10px] text-gray-500">
-            Cards shown directly below “More products to explore”. Reuses the promotional banner inventory; the native
-            app is unaffected.
+            Edit, schedule and order campaign cards shown below “More products to explore”. Change the section heading,
+            description and image fit in the homepage settings above; the native app is unaffected.
           </p>
         </div>
         <div className="flex items-center gap-1">

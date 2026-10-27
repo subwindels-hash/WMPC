@@ -135,6 +135,22 @@ describe('mixed-media promotional carousel — schema', () => {
     expect(result.config.promotionalCarousel).not.toHaveProperty('cards.0.isActive');
   });
 
+  it('upgrades the previous default subtitle on public homepage responses', () => {
+    const homepage = {
+      id: 5,
+      config: {
+        promotionalCarousel: {
+          sectionSubtitle: 'Image offers, live stories and silent video previews.',
+          cards: [],
+        },
+      },
+    };
+    const result = withPublicPromotionalCarousel(homepage, new Date('2026-10-27T12:00:00.000Z'));
+    expect(result.config.promotionalCarousel).toMatchObject({
+      sectionSubtitle: DEFAULT_PROMOTIONAL_CAROUSEL.sectionSubtitle,
+    });
+  });
+
   it('falls back to active starter cards if public carousel config is invalid', () => {
     const homepage = { id: 1, config: { promotionalCarousel: { cards: [{ nope: true }] } } };
     const result = withPublicPromotionalCarousel(homepage, new Date('2026-10-27T12:00:00.000Z'));

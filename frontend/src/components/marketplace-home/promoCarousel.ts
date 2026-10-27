@@ -37,6 +37,12 @@ export interface PromoCard {
 
 export const PROMO_CAROUSEL_LIMIT = 12;
 export const PROMO_CAROUSEL_DEFAULT_BACKGROUND = '#fff4e5';
+export const PROMO_SHOPPING_DEFAULT_COPY = {
+  title: "Today's promotions",
+  subtitle: 'Discover seasonal favourites, standout deals, and fresh finds from trusted WMPC sellers.',
+} as const;
+
+export type PromoImageFit = 'cover' | 'contain';
 
 function channelLuminance(channel: number): number {
   const c = channel / 255;

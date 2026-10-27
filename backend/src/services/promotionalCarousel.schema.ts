@@ -16,6 +16,8 @@ export const PROMOTIONAL_CARD_TYPES = ['image', 'video', 'muted_autoplay'] as co
 export type PromotionalCardType = (typeof PROMOTIONAL_CARD_TYPES)[number];
 
 const MAX_CARDS = 20;
+const LEGACY_DEFAULT_SECTION_SUBTITLE = 'Image offers, live stories and silent video previews.';
+const DEFAULT_SECTION_SUBTITLE = 'Fresh finds, live moments, and quick video previews to inspire your next buy.';
 const HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 const SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/;
 
@@ -82,7 +84,7 @@ const rawCardSchema = z.object({
 
 const rawCarouselSchema = z.object({
   sectionTitle: z.string().trim().max(80).optional().default('Promotions in motion'),
-  sectionSubtitle: z.string().trim().max(160).optional().default('Image offers, live stories and silent video previews.'),
+  sectionSubtitle: z.string().trim().max(160).optional().default(DEFAULT_SECTION_SUBTITLE),
   cards: z.array(rawCardSchema).min(0).max(MAX_CARDS).default([]),
   updatedAt: z.string().trim().max(40).nullable().optional(),
   updatedBy: z.number().int().positive().nullable().optional(),
@@ -156,7 +158,7 @@ export interface PublicPromotionalCarouselConfig {
  */
 export const DEFAULT_PROMOTIONAL_CAROUSEL: PromotionalCarouselConfig = {
   sectionTitle: 'Promotions in motion',
-  sectionSubtitle: 'Image offers, live stories and silent video previews.',
+  sectionSubtitle: DEFAULT_SECTION_SUBTITLE,
   cards: [
     {
       id: 'fresh-finds', type: 'image', intro: 'NEW SEASON PICKS', headline: 'Fresh finds for every day', offer: 'From ₦3,500', ctaLabel: 'Shop new arrivals', destination: '/products?sort=newest', backgroundColor: '#f8e8c8', imageUrl: '/images/marketplace-hero-purple.jpg', posterUrl: '', imageAlt: 'A curated collection of marketplace products', videoUrl: '', captionsUrl: '', captionsLabel: '', autoplay: false, loop: false, muted: false, showControls: false, isActive: true, startAt: null, endAt: null, sortOrder: 0,
@@ -278,7 +280,9 @@ export function normalizePromotionalCarouselConfig(input: unknown): PromotionalC
   }
   return {
     sectionTitle: raw.sectionTitle,
-    sectionSubtitle: raw.sectionSubtitle,
+    sectionSubtitle: raw.sectionSubtitle === LEGACY_DEFAULT_SECTION_SUBTITLE
+      ? DEFAULT_SECTION_SUBTITLE
+      : raw.sectionSubtitle,
     cards: normalizePromotionalCards(raw.cards),
     updatedAt: raw.updatedAt ?? null,
     updatedBy: raw.updatedBy ?? null,

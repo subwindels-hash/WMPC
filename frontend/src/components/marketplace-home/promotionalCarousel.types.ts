@@ -32,9 +32,11 @@ export interface PromotionalCarouselConfig {
 }
 
 /** The only locally configured fallback: used when the public API is unavailable. */
+export const LEGACY_PROMOTIONAL_CAROUSEL_SUBTITLE = 'Image offers, live stories and silent video previews.';
+
 export const DEFAULT_PROMOTIONAL_CAROUSEL: PromotionalCarouselConfig = {
   sectionTitle: 'Promotions in motion',
-  sectionSubtitle: 'Image offers, live stories and silent video previews.',
+  sectionSubtitle: 'Fresh finds, live moments, and quick video previews to inspire your next buy.',
   cards: [
     {
       id: 'fresh-finds', type: 'image', intro: 'NEW SEASON PICKS', headline: 'Fresh finds for every day', offer: 'From ₦3,500', ctaLabel: 'Shop new arrivals', destination: '/products?sort=newest', backgroundColor: '#f8e8c8', imageUrl: '/images/marketplace-hero-purple.jpg', posterUrl: '', imageAlt: 'A curated collection of marketplace products', videoUrl: '', captionsUrl: '', captionsLabel: '', autoplay: false, loop: false, muted: false, showControls: false,
@@ -129,9 +131,12 @@ export function normalizePromotionalCarousel(input: unknown): PromotionalCarouse
   const cards = Array.isArray(raw.cards)
     ? raw.cards.map(normalizePromotionalCard).filter((card): card is PromotionalCard => Boolean(card)).slice(0, 20)
     : [];
+  const savedSubtitle = text(raw.sectionSubtitle, DEFAULT_PROMOTIONAL_CAROUSEL.sectionSubtitle, 160);
   return {
     sectionTitle: text(raw.sectionTitle, DEFAULT_PROMOTIONAL_CAROUSEL.sectionTitle, 80),
-    sectionSubtitle: text(raw.sectionSubtitle, DEFAULT_PROMOTIONAL_CAROUSEL.sectionSubtitle, 160),
+    sectionSubtitle: savedSubtitle === LEGACY_PROMOTIONAL_CAROUSEL_SUBTITLE
+      ? DEFAULT_PROMOTIONAL_CAROUSEL.sectionSubtitle
+      : savedSubtitle,
     cards,
   };
 }

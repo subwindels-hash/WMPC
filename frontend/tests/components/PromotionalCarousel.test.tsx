@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import PromotionalCarousel from '@/components/marketplace-home/PromotionalCarousel';
 import {
   DEFAULT_PROMOTIONAL_CAROUSEL,
+  LEGACY_PROMOTIONAL_CAROUSEL_SUBTITLE,
+  normalizePromotionalCarousel,
   type PromotionalCard,
 } from '@/components/marketplace-home/promotionalCarousel.types';
 import { analyze } from '../a11y/harness';
@@ -97,10 +99,21 @@ afterEach(() => {
 });
 
 function config(cards: PromotionalCard[], title = 'Promotions in motion') {
-  return { sectionTitle: title, sectionSubtitle: 'Image offers, live stories and silent video previews.', cards };
+  return { sectionTitle: title, sectionSubtitle: 'Fresh finds, live moments, and quick video previews to inspire your next buy.', cards };
 }
 
 describe('PromotionalCarousel — layout and coexistence', () => {
+  it('refreshes the previous shipped subtitle while preserving administrator-written copy', () => {
+    expect(normalizePromotionalCarousel({
+      sectionSubtitle: LEGACY_PROMOTIONAL_CAROUSEL_SUBTITLE,
+      cards: [],
+    }).sectionSubtitle).toBe(DEFAULT_PROMOTIONAL_CAROUSEL.sectionSubtitle);
+    expect(normalizePromotionalCarousel({
+      sectionSubtitle: 'A custom campaign introduction.',
+      cards: [],
+    }).sectionSubtitle).toBe('A custom campaign introduction.');
+  });
+
   it('renders image and video cards together with destinations, arrows and keyboard scrolling', () => {
     mediaQuery.matches = true; // suppress autoplay in this layout-only test
     render(<PromotionalCarousel config={config([imageCard, videoCard])} />);
@@ -119,18 +132,16 @@ describe('PromotionalCarousel — layout and coexistence', () => {
     expect(scrollByMock).toHaveBeenCalled();
   });
 
-  it('is placed directly above Discover your next best seller and is not imported into the native app', () => {
+  it('is placed directly below Popular Categories and remains web-only', () => {
     const home = fs.readFileSync(path.resolve('src/components/marketplace-home/MarketplaceHome.tsx'), 'utf8');
+    const popular = home.indexOf('<PopularCategories');
     const carousel = home.indexOf('<PromotionalCarousel');
+    const topSelling = home.indexOf('<TopSellingProducts');
     const discover = home.indexOf('<DiscoverBestSellers');
-    const more = home.indexOf('<MoreProducts');
-    const gift = home.indexOf('<GiftCardBrands');
-    const history = home.indexOf('<BrowsingHistoryRecommendations');
-    expect(carousel).toBeGreaterThan(-1);
-    expect(discover).toBeGreaterThan(carousel);
-    expect(more).toBeGreaterThan(discover);
-    expect(gift).toBeGreaterThan(more);
-    expect(history).toBeGreaterThan(gift);
+    expect(popular).toBeGreaterThan(-1);
+    expect(carousel).toBeGreaterThan(popular);
+    expect(topSelling).toBeGreaterThan(carousel);
+    expect(discover).toBeGreaterThan(topSelling);
 
     const mobileHome = fs.readFileSync(path.resolve('../mobile/src/screens/home/HomeScreen.tsx'), 'utf8');
     expect(mobileHome).not.toContain('PromotionalCarousel');
