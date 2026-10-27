@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import PromotionalCarousel from '@/components/marketplace-home/PromotionalCarousel';
 import {
   DEFAULT_PROMOTIONAL_CAROUSEL,
+  LEGACY_PROMOTIONAL_CAROUSEL_SUBTITLE,
+  normalizePromotionalCarousel,
   type PromotionalCard,
 } from '@/components/marketplace-home/promotionalCarousel.types';
 import { analyze } from '../a11y/harness';
@@ -101,6 +103,17 @@ function config(cards: PromotionalCard[], title = 'Promotions in motion') {
 }
 
 describe('PromotionalCarousel — layout and coexistence', () => {
+  it('refreshes the previous shipped subtitle while preserving administrator-written copy', () => {
+    expect(normalizePromotionalCarousel({
+      sectionSubtitle: LEGACY_PROMOTIONAL_CAROUSEL_SUBTITLE,
+      cards: [],
+    }).sectionSubtitle).toBe(DEFAULT_PROMOTIONAL_CAROUSEL.sectionSubtitle);
+    expect(normalizePromotionalCarousel({
+      sectionSubtitle: 'A custom campaign introduction.',
+      cards: [],
+    }).sectionSubtitle).toBe('A custom campaign introduction.');
+  });
+
   it('renders image and video cards together with destinations, arrows and keyboard scrolling', () => {
     mediaQuery.matches = true; // suppress autoplay in this layout-only test
     render(<PromotionalCarousel config={config([imageCard, videoCard])} />);
