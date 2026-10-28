@@ -56,8 +56,8 @@ function SettingRow({ setting, onSave }: { setting: Setting; onSave: (value: Rec
 
   return (
     <div className="rounded-lg border border-gray-100 p-3">
-      <div className="flex items-center justify-between">
-        <p className="font-medium text-gray-900"><code>{setting.key}</code> <span className="text-xs text-gray-400">· {setting.category}</span></p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="min-w-0 break-all font-medium text-gray-900"><code>{setting.key}</code> <span className="text-xs text-gray-400">· {setting.category}</span></p>
         <Button size="sm" onClick={() => void handleSave()} disabled={saving}>{saving ? 'Saving…' : 'Save'}</Button>
       </div>
       <textarea

@@ -26,7 +26,15 @@ import {
   listCategories,
   listLiveStreams,
 } from "../../services/catalog.service";
-import { listFoodVendors, listUpcomingEvents } from "../../services/content.service";
+import {
+  getBanners,
+  listFoodVendors,
+  listUpcomingEvents,
+} from "../../services/content.service";
+import {
+  toSponsoredAds,
+  type SponsoredAd,
+} from "../../components/home/sections/sponsoredAds";
 import { getWallet } from "../../services/account.service";
 import { useAppSelector } from "../../store";
 import type { RootStackParamList } from "../../navigation/types";
@@ -90,6 +98,8 @@ interface HomeData {
   foodVendors: FoodVendor[];
   walletBalance: number | null;
   personalized: Product[];
+  /** Real active campaign banners; empty when none are live or the load failed. */
+  sponsoredAds: SponsoredAd[];
 }
 
 type SectionNode = {
@@ -140,6 +150,7 @@ export function HomeScreen() {
         foodVendors,
         wallet,
         personalized,
+        bannerLoad,
       ] = await Promise.all([
         getActiveHomepage().catch(() => null),
         listCategories().catch(() => [] as ProductCategory[]),
@@ -152,7 +163,11 @@ export function HomeScreen() {
         isAuthenticated
           ? getPersonalizedRecommendations(12).catch(() => [] as Product[])
           : Promise.resolve([] as Product[]),
+        getBanners("STOREFRONT_TOP"),
       ]);
+      // A failed banner load hides the ads (logged in getBanners); it must not
+      // fail the whole home screen.
+      const sponsoredAds = bannerLoad.ok ? toSponsoredAds(bannerLoad.banners) : [];
       return {
         homepage,
         categories,
@@ -163,6 +178,7 @@ export function HomeScreen() {
         foodVendors,
         walletBalance: wallet ? Number(wallet.balance ?? 0) : null,
         personalized,
+        sponsoredAds,
       };
     }, [isAuthenticated]);
   // Stale-while-revalidate window for focus-driven refetches. Every tab
@@ -392,6 +408,7 @@ export function HomeScreen() {
                 height={sliderHeight}
               />
             </View>
+            {(data?.sponsoredAds ?? []).length > 0 ? (
             <View
               style={
                 wideHero
@@ -410,10 +427,12 @@ export function HomeScreen() {
               }
             >
               <SponsoredAdBanners
+                ads={data?.sponsoredAds ?? []}
                 onOpen={open}
                 layout={wideHero ? "column" : "auto"}
               />
             </View>
+            ) : null}
           </View>
           {heroExtras}
           {/*
@@ -746,6 +765,7 @@ export function HomeScreen() {
     </View>
   );
 }
+
 
 const styles = StyleSheet.create({
   // No trailing padding: the footer is the last block and must meet the icon

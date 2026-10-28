@@ -14,6 +14,7 @@ import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
+import Alert from '@/components/ui/Alert';
 import api from '@/lib/api';
 import { formatNaira, formatDate } from '@/lib/constants';
 import toast from 'react-hot-toast';
@@ -40,6 +41,7 @@ function Reports() {
   const [audit, setAudit] = useState<AuditRow[]>([]);
   const [health, setHealth] = useState<Record<string, HealthCheck> | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadErrors, setLoadErrors] = useState<string[]>([]);
   const [scheduleName, setScheduleName] = useState('');
   const [scheduleFrequency, setScheduleFrequency] = useState('WEEKLY');
   const [scheduleRecipients, setScheduleRecipients] = useState('');
@@ -47,13 +49,26 @@ function Reports() {
 
   const load = useCallback(() => {
     setLoading(true);
+    // Each section is loaded on its own. A failed section is named in the alert below
+    // rather than shown as zeros, so an administrator never reads a failed call as "no data".
+    const section = (label: string, request: Promise<any>) =>
+      request.then(
+        (res) => ({ label, res, error: null as string | null }),
+        (err) => ({ label, res: null, error: (err?.response?.data?.error?.message ?? err?.response?.data?.message ?? err?.message ?? 'request failed') as string }),
+      );
     Promise.all([
-      api.get(`/admin/reports/revenue?days=${days}`).catch(() => null),
-      api.get('/admin/reports/payouts').catch(() => null),
-      api.get(`/admin/reports/tax?days=${days}`).catch(() => null),
-      api.get('/admin/audit-log?limit=20').catch(() => null),
-      api.get('/admin/system-health').catch(() => null),
-    ]).then(([rev, pay, t, aud, h]) => {
+      section('Revenue', api.get(`/admin/reports/revenue?days=${days}`)),
+      section('Payouts', api.get('/admin/reports/payouts')),
+      section('Tax', api.get(`/admin/reports/tax?days=${days}`)),
+      section('Audit log', api.get('/admin/audit-log?limit=20')),
+      section('System health', api.get('/admin/system-health')),
+    ]).then((results) => {
+      const byLabel = Object.fromEntries(results.map((r) => [r.label, r]));
+      const rev = byLabel['Revenue'].res;
+      const pay = byLabel['Payouts'].res;
+      const t = byLabel['Tax'].res;
+      const aud = byLabel['Audit log'].res;
+      const h = byLabel['System health'].res;
       if (rev?.data?.data) {
         setSeries(rev.data.data.series ?? []);
         setRevenueTotal(rev.data.data.total ?? 0);
@@ -62,6 +77,7 @@ function Reports() {
       if (t?.data?.data) setTax(t.data.data);
       if (aud?.data?.data) setAudit(aud.data.data);
       if (h?.data?.data) setHealth(h.data.data.checks);
+      setLoadErrors(results.filter((r) => r.error).map((r) => `${r.label}: ${r.error}`));
       setLoading(false);
     });
   }, [days]);
@@ -146,6 +162,15 @@ function Reports() {
           </Button>
         </div>
       </div>
+
+      {loadErrors.length > 0 && (
+        <Alert variant="error" title="Some report sections did not load">
+          <ul className="list-disc pl-5">
+            {loadErrors.map((e) => <li key={e}>{e}</li>)}
+          </ul>
+          <p className="mt-1">Figures for these sections are not shown. Reload the page to try again.</p>
+        </Alert>
+      )}
 
       <Card title="Schedule recurring financial report">
         <form onSubmit={scheduleReport} className="grid sm:grid-cols-2 xl:grid-cols-4 gap-2">

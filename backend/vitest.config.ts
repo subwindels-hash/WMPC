@@ -17,6 +17,10 @@ export default defineConfig({
     // `test.poolOptions`). Same intent as before — forks pool, a 3 GB worker
     // heap, because 664 generated Prisma models (~12 MB per PrismaClient) blow
     // the default ~2 GB limit before a 269-file suite finishes.
+    // Isolated BullMQ namespace: test jobs use `test-wmpc-*` queue names, so a
+    // dev/production API server sharing the same Redis never consumes them (and
+    // test cleanup never touches their queues). See src/queue/queue.ts.
+    env: { WMPC_QUEUE_NAMESPACE: 'test' },
     pool: 'forks',
     execArgv: ['--max-old-space-size=3072'],
   },

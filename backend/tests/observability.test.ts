@@ -53,7 +53,10 @@ describe('observability — Prometheus scrape endpoint (Session 7 seam)', () => 
 
   it('uses constant-time bearer-token validation when a scrape secret is configured', () => {
     const secret = 'metrics-secret-at-least-24-characters';
-    expect(metricsTokenValid(undefined, undefined)).toBe(true);
+    // Explicit empty token = no scrape secret configured. Passing `undefined` would
+    // fall back to OBSERVABILITY_METRICS_TOKEN from the environment and make the test
+    // depend on whatever .env is loaded.
+    expect(metricsTokenValid(undefined, '')).toBe(true);
     expect(metricsTokenValid(undefined, secret)).toBe(false);
     expect(metricsTokenValid('Bearer wrong', secret)).toBe(false);
     expect(metricsTokenValid(`Bearer ${secret}`, secret)).toBe(true);

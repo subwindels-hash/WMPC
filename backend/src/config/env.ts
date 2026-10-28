@@ -31,6 +31,14 @@ export const envSchema = z.object({
   DATABASE_POOL_IDLE_TIMEOUT_MS: z.coerce.number().int().min(1000).max(600_000).default(30_000),
   DATABASE_POOL_CONNECTION_TIMEOUT_MS: z.coerce.number().int().min(500).max(60_000).default(5_000),
   REDIS_URL: z.string().optional(),
+  // Queue namespace. Prefixes every BullMQ queue name so environments that share
+  // one Redis (dev API server, test runs) never consume each other's jobs.
+  // Unset = production/dev names, unchanged (renaming live queues would strand
+  // their jobs). 'test' is reserved for the DB test harness and refused in production.
+  WMPC_QUEUE_NAMESPACE: z
+    .string()
+    .regex(/^[a-z][a-z0-9]{1,15}$/, 'WMPC_QUEUE_NAMESPACE: 2-16 lowercase letters/digits, starting with a letter')
+    .optional(),
   // Application cache: 'redis' uses the existing Redis when reachable with an
   // automatic in-process LRU fallback, 'memory' forces the LRU only.
   CACHE_DRIVER: z.enum(['redis', 'memory']).default('redis'),
@@ -228,6 +236,9 @@ export const envSchema = z.object({
       path: ['TRUST_PROXY_HOPS'],
       message: 'TRUST_PROXY_HOPS must be set in production (1 behind the ALB): with 0 hops every request appears to come from the load balancer, collapsing all per-IP rate limits into one shared bucket',
     });
+  }
+  if (value.NODE_ENV === 'production' && value.WMPC_QUEUE_NAMESPACE) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['WMPC_QUEUE_NAMESPACE'], message: 'WMPC_QUEUE_NAMESPACE must not be set in production (production queues use the unprefixed names)' });
   }
   if (value.NODE_ENV === 'production' && !value.REDIS_URL) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['REDIS_URL'], message: 'REDIS_URL is required in production' });

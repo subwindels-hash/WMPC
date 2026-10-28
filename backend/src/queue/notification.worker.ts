@@ -1,6 +1,7 @@
 import { Worker, Job } from 'bullmq';
 import { Prisma, NotificationChannel } from '@prisma/client';
 import { QUEUES, getRedisConnection, NotificationJobPayload } from './queue.js';
+import { discardJob, classifyFailedJob, recordJobCompleted } from './jobOutcome.js';
 import { renderTemplate, sendEmail } from '../utils/email.js';
 import { env } from '../config/env.js';
 import { withTenantContext, getServiceContext, tenantContextStorage } from '../config/database.js';
@@ -101,6 +102,14 @@ export function startNotificationWorker(): Worker<NotificationJobPayload> {
     async (job: Job<NotificationJobPayload>) =>
       tenantContextStorage.run(undefined as unknown as RequestContext, async () => {
       const { userId, type, title, body, data, channels } = job.data;
+      // Malformed payloads can never succeed: discard, do not retry.
+      if (!Number.isInteger(userId) || userId <= 0 || typeof title !== 'string' || title.length === 0 || typeof type !== 'string') {
+        throw discardJob(QUEUES.notifications, job, 'malformed_payload', {
+          userIdType: typeof userId,
+          hasTitle: typeof title === 'string' && title.length > 0,
+          hasType: typeof type === 'string',
+        });
+      }
       const requested = channels?.length ? channels : ['IN_APP', 'EMAIL'];
       const prefs = await getChannelPrefs(userId);
 
@@ -113,7 +122,11 @@ export function startNotificationWorker(): Worker<NotificationJobPayload> {
             select: { id: true, tenant_id: true, first_name: true, last_name: true, email: true, phone: true },
           }),
       );
-      if (!user) return;
+      // Recipient missing (deleted, or a job from another environment). Retrying
+      // cannot create the user, so the job is discarded loudly, not completed.
+      if (!user) {
+        throw discardJob(QUEUES.notifications, job, 'recipient_not_found', { userId, type });
+      }
 
       const results: string[] = [];
 
@@ -271,10 +284,12 @@ export function startNotificationWorker(): Worker<NotificationJobPayload> {
   );
 
   worker.on('failed', (job, err) => {
-    console.error(`[queue] notification job ${job?.id} failed after retries:`, redactError(err));
+    classifyFailedJob(QUEUES.notifications, job, err);
+    console.error(`[queue] notification job ${job?.id} failed (attempt ${job?.attemptsMade ?? '?'}):`, redactError(err));
   });
 
   worker.on('completed', (job) => {
+    recordJobCompleted(QUEUES.notifications);
     console.log(`[queue] notification job ${job.id} delivered (${job.returnvalue})`);
   });
   return worker;

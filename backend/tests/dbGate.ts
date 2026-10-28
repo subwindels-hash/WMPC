@@ -255,8 +255,9 @@ export function uniqueHandle(prefix: string, max = 18): string {
  * send a notification.
  */
 export async function startTestNotificationWorker(): Promise<() => Promise<void>> {
-  const { getNotificationQueue } = await import('../src/queue/queue.js');
+  const { getNotificationQueue, assertTestQueueNamespace } = await import('../src/queue/queue.js');
   const { startNotificationWorker } = await import('../src/queue/notification.worker.js');
+  assertTestQueueNamespace();
   await getNotificationQueue().drain(true).catch(() => null);
   const worker = startNotificationWorker();
   await worker.waitUntilReady();

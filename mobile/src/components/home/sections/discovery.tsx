@@ -38,57 +38,10 @@ import {
 } from "./primitives";
 import {
   CATEGORY_EMOJI,
-  HERO_ADS,
   OTHER_SERVICES,
   ServiceTile,
 } from "./data";
 import { MobileFooter } from "../../footer/MobileFooter";
-
-/* ------------------------------------------------------------- hero ads */
-
-/** Two sponsored banners that sit beside the slider on web (stacked on phones). */
-export function HeroAdBanners({ onOpen }: { onOpen: (url: string) => void }) {
-  const { width } = useWindowDimensions();
-  const cardHeight = width >= 640 ? 150 : 118;
-  return (
-    <View style={styles.adRow}>
-      {HERO_ADS.map((ad) => (
-        <Pressable
-          key={ad.heading}
-          onPress={() => onOpen(ad.href)}
-          accessibilityRole="button"
-          accessibilityLabel={`${ad.eyebrow}: ${ad.heading}`}
-          style={[styles.adCard, { height: cardHeight }]}
-        >
-          <Image source={ad.image} style={StyleSheet.absoluteFill} contentFit="cover" />
-          <LinearGradient
-            colors={[...ad.gradient]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={StyleSheet.absoluteFill}
-          />
-          <View style={styles.adContent}>
-            <Text
-              style={[styles.adEyebrow, ad.dark && { color: "#ffffff" }]}
-              numberOfLines={1}
-            >
-              {ad.eyebrow.toUpperCase()}
-            </Text>
-            <Text
-              style={[styles.adHeading, ad.dark && { color: "#ffffff" }]}
-              numberOfLines={2}
-            >
-              {ad.heading}
-            </Text>
-            <View style={styles.adCta}>
-              <Text style={styles.adCtaText}>{ad.cta}</Text>
-            </View>
-          </View>
-        </Pressable>
-      ))}
-    </View>
-  );
-}
 
 /* -------------------------------------------------- other services */
 

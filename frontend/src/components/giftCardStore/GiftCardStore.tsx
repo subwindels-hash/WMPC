@@ -411,12 +411,15 @@ export default function GiftCardStore() {
   const loadQuote = useCallback(async (denominationId: number, nextDisplayCurrency: string, nextThemeKey?: string | null) => {
     if (!signedIn) { setQuote(null); return null; }
     try {
-      const params = new URLSearchParams({ denominationId: String(denominationId) });
-      if (country) params.set('country', country);
-      if (nextDisplayCurrency) params.set('displayCurrency', nextDisplayCurrency);
+      // The server validates the quote inputs from the JSON body (not the query string).
+      // Sending them as query parameters made every quote fail with 400, so no signed
+      // quote token was ever issued and the purchase went through without its price check.
+      const body: Record<string, string | number> = { denominationId };
+      if (country) body.country = country;
+      if (nextDisplayCurrency) body.displayCurrency = nextDisplayCurrency;
       // Priced for the finish on screen, so the summary cannot drift from the preview.
-      if (nextThemeKey) params.set('themeKey', nextThemeKey);
-      const data = await api<Quote>(`/quote?${params.toString()}`, { method: 'POST', body: '{}' });
+      if (nextThemeKey) body.themeKey = nextThemeKey;
+      const data = await api<Quote>('/quote', { method: 'POST', body: JSON.stringify(body) });
       setQuote(data);
       return data;
     } catch {

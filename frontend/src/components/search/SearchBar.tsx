@@ -154,8 +154,8 @@ export default function SearchBar() {
   }
 
   return (
-    <div className="relative w-full flex-1 max-w-xl" ref={boxRef}>
-      <form onSubmit={submit} className="flex items-center gap-2 bg-gray-100 rounded-full px-4 py-2">
+    <div className="relative w-full min-w-0 flex-1 max-w-xl" ref={boxRef}>
+      <form onSubmit={submit} className="flex min-w-0 items-center gap-2 bg-gray-100 rounded-full px-4 py-2">
         <label className="sr-only" htmlFor="navbar-search">Search WMPC</label>
         <span aria-hidden="true" className="text-gray-400">🔍</span>
         <input
@@ -166,7 +166,7 @@ export default function SearchBar() {
           placeholder="Search products, services, providers and businesses…"
           maxLength={200}
           autoComplete="off"
-          className="flex-1 bg-transparent text-sm focus:outline-none"
+          className="min-w-0 flex-1 bg-transparent text-sm focus:outline-none"
         />
         <button
           type="button"

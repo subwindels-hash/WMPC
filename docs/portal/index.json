@@ -3069,7 +3069,7 @@
       "name": "IaC (Docker / Terraform / Helm)",
       "path": "infra/",
       "description": "Dockerfiles, AWS Terraform root, Helm chart (infra:check).",
-      "size": 94385
+      "size": 94597
     },
     {
       "name": "CI/CD pipeline",

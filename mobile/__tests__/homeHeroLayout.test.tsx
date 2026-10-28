@@ -10,6 +10,14 @@ import {
   type DisplaySlide,
 } from "../src/components/home/sections/hero";
 
+
+// Test-only layout fixtures (not promotional content). The component renders
+// nothing without campaign rows, so layout tests supply two placeholder rows.
+const AD_FIXTURES = [
+  { id: 1, heading: "Fixture banner A", href: "https://example.test/a", imageUri: "https://example.test/a.jpg" },
+  { id: 2, heading: "Fixture banner B", href: "https://example.test/b", imageUri: "https://example.test/b.jpg" },
+];
+
 jest.mock("react-native/Libraries/Animated/NativeAnimatedHelper");
 
 const PHONES = [320, 360, 375, 390, 430];
@@ -167,7 +175,7 @@ describe("home hero — sponsored banners", () => {
       setWindowWidth(width);
       let tree!: TestRenderer.ReactTestRenderer;
       act(() => {
-        tree = TestRenderer.create(<SponsoredAdBanners onOpen={jest.fn()} />);
+        tree = TestRenderer.create(<SponsoredAdBanners ads={AD_FIXTURES} onOpen={jest.fn()} />);
       });
 
       // One shared horizontal row — never stacked, never wrapped.
@@ -201,8 +209,8 @@ describe("home hero — sponsored banners", () => {
 
       // Neither advertisement is hidden on mobile.
       const body = texts(tree);
-      expect(body).toContain("Your brand here");
-      expect(body).toContain("Reach more buyers");
+      expect(body).toContain("Fixture banner A");
+      expect(body).toContain("Fixture banner B");
       act(() => tree.unmount());
     }
   });
@@ -212,7 +220,7 @@ describe("home hero — sponsored banners", () => {
       setWindowWidth(width);
       let tree!: TestRenderer.ReactTestRenderer;
       act(() => {
-        tree = TestRenderer.create(<SponsoredAdBanners onOpen={jest.fn()} />);
+        tree = TestRenderer.create(<SponsoredAdBanners ads={AD_FIXTURES} onOpen={jest.fn()} />);
       });
       const card = cards(tree)[0];
       // The first child inside the card that carries a width-constrained style.
@@ -245,7 +253,7 @@ describe("home hero — sponsored banners", () => {
       let tree!: TestRenderer.ReactTestRenderer;
       act(() => {
         tree = TestRenderer.create(
-          <SponsoredAdBanners onOpen={jest.fn()} layout="column" />,
+          <SponsoredAdBanners ads={AD_FIXTURES} onOpen={jest.fn()} layout="column" />,
         );
       });
       // HomeScreen asks for the column from 768 up, matching desktop/tablet.
@@ -263,7 +271,7 @@ describe("home hero — sponsored banners", () => {
       let tree!: TestRenderer.ReactTestRenderer;
       act(() => {
         tree = TestRenderer.create(
-          <SponsoredAdBanners onOpen={jest.fn()} layout="column" />,
+          <SponsoredAdBanners ads={AD_FIXTURES} onOpen={jest.fn()} layout="column" />,
         );
       });
 
@@ -303,7 +311,7 @@ describe("home hero — sponsored banners", () => {
     setWindowWidth(390);
     let tree!: TestRenderer.ReactTestRenderer;
     act(() => {
-      tree = TestRenderer.create(<SponsoredAdBanners onOpen={jest.fn()} />);
+      tree = TestRenderer.create(<SponsoredAdBanners ads={AD_FIXTURES} onOpen={jest.fn()} />);
     });
     // Phones own their height (118px cards), so the row itself must not stretch
     // into a parent height — that fill only applies beside the slider.
@@ -324,7 +332,7 @@ describe("home hero — sponsored banners", () => {
     let tree!: TestRenderer.ReactTestRenderer;
     act(() => {
       tree = TestRenderer.create(
-        <SponsoredAdBanners onOpen={jest.fn()} layout="row" />,
+        <SponsoredAdBanners ads={AD_FIXTURES} onOpen={jest.fn()} layout="row" />,
       );
     });
     expect(direction(tree)).toBe("row");
