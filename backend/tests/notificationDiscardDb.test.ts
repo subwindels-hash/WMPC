@@ -18,7 +18,11 @@ async function waitForTerminal(jobId: string, timeoutMs = 15_000) {
     const job = await queue.getJob(jobId);
     if (job) {
       const state = await job.getState();
-      if (state === 'completed' || state === 'failed') return { job, state };
+      // Re-fetch once terminal: the job object read above may predate the final
+      // failedReason write (state and failedReason are not one atomic read).
+      if (state === 'completed' || state === 'failed') {
+        return { job: (await queue.getJob(jobId)) ?? job, state };
+      }
     }
     if (Date.now() > deadline) throw new Error(`job ${jobId} did not reach a terminal state`);
     await new Promise((r) => setTimeout(r, 100));

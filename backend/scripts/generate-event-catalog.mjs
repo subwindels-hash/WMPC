@@ -63,7 +63,7 @@ function parseEmitters(src) {
 /* ---------------- parse queue policy ---------------- */
 function parseQueues(src) {
   const names = {};
-  const nameBlock = src.match(/QUEUES\s*=\s*\{([\s\S]*?)\}\s*as const;/);
+  const nameBlock = src.match(/QUEUE_BASE_NAMES\s*=\s*\{([\s\S]*?)\}\s*as const;/);
   if (nameBlock) {
     for (const m of nameBlock[1].matchAll(/(\w+):\s*'([^']+)'/g)) names[m[1]] = m[2];
   }
