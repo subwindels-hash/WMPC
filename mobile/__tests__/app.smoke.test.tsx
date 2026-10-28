@@ -40,10 +40,22 @@ function textsOf(node: unknown, out: string[] = []): string[] {
  * on the retry state instead of a crash.
  */
 describe("WMPC app shell", () => {
+  // The shell settles on real network failures and the empty-state poll can take
+  // several seconds; the default 5s limit is shorter than that.
+  jest.setTimeout(30000);
+
   it("renders the customer tab shell and survives an offline backend", async () => {
     // Keep the startup screen in its supported reduced-motion state. An
     // infinite native animation loop would otherwise outlive this async act().
     jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
+    // Simulate an unreachable backend: every request fails at once with a network
+    // error. Without this, requests hang for the client's 25s timeout and the
+    // rails never reach their empty state inside the test window.
+    const api = require("../src/api/client").default;
+    api.defaults.adapter = async () => {
+      const err = Object.assign(new Error("Network Error"), { code: "ERR_NETWORK", isAxiosError: true });
+      throw err;
+    };
     const App = require("../App").default;
     let tree: TestRenderer.ReactTestRenderer | undefined;
 
@@ -85,9 +97,19 @@ describe("WMPC app shell", () => {
       // its own request, so the shell must stay up and render the honest
       // empty-state copy for API-backed rails instead of blank or fabricated
       // marketplace data.
-      expect(texts.join(" ")).toMatch(
-        /no (announcements right now|products in this selection yet|featured products yet|upcoming events right now)/i,
-      );
+      // The rails settle when their own request fails, which can take longer than
+      // a fixed sleep. Poll (bounded) for the empty-state copy instead of guessing.
+      const emptyStatePattern =
+        /no (announcements right now|products in this selection yet|featured products yet|upcoming events right now)/i;
+      const deadline = Date.now() + 20000;
+      let currentTexts = texts;
+      while (!emptyStatePattern.test(currentTexts.join(" ")) && Date.now() < deadline) {
+        await act(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 250));
+        });
+        currentTexts = textsOf(tree!.toJSON());
+      }
+      expect(currentTexts.join(" ")).toMatch(emptyStatePattern);
     } finally {
       // Always unmount: the hero slider autoplays on an interval, and a tree
       // left mounted past the end of a failing test keeps re-rendering after
