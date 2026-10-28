@@ -22,6 +22,9 @@ scrape_configs:
         labels:
           service: backend
     # Production: uncomment after mounting /run/secrets/metrics_token.
+    # REQUIRED in production: the API fails closed on /metrics unless the scrape
+    # sends the bearer token configured as OBSERVABILITY_METRICS_TOKEN. Mount the
+    # same value as a secret file and uncomment:
     # authorization:
     #   credentials_file: /run/secrets/metrics_token
 

@@ -2,7 +2,7 @@ import { expect } from 'vitest';
 import { Worker } from 'bullmq';
 import { notify, getMyNotifications } from '../src/services/notification.service.js';
 import { startNotificationWorker } from '../src/queue/notification.worker.js';
-import { getNotificationQueue } from '../src/queue/queue.js';
+import { getNotificationQueue, assertTestQueueNamespace } from '../src/queue/queue.js';
 import * as emailUtils from '../src/utils/email.js';
 import {
   afterAllDb,
@@ -128,6 +128,7 @@ describeDb('Notification queue delivery, retries, duplicate-event handling & sid
     });
 
     // Drain any jobs left in miniredis by unrelated test suites that called notify() without a worker
+    assertTestQueueNamespace();
     await getNotificationQueue().drain(true).catch(() => null);
 
     worker = startNotificationWorker();

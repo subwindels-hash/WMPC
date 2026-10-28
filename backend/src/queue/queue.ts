@@ -43,14 +43,32 @@ export function getRedisConnection(): IORedis {
 // threw — taking down the admin queue dashboard and every async dispatch to
 // those queues. Names are now hyphenated, and `queueNames()` below (plus its
 // regression test) keeps the separator out.
+// Environment namespace: `<ns>-` prefix when WMPC_QUEUE_NAMESPACE is set. Every
+// producer, consumer, scheduler and dashboard reads these names, so one prefix
+// isolates the whole queue layer. Hyphen only: BullMQ forbids ':' in names.
+const QUEUE_NS = env.WMPC_QUEUE_NAMESPACE ? `${env.WMPC_QUEUE_NAMESPACE}-` : '';
+
+export const QUEUE_NAMESPACE = env.WMPC_QUEUE_NAMESPACE ?? '';
+
 export const QUEUES = {
-  notifications: 'wmpc-notifications',
-  subscriptions: 'wmpc-subscriptions',
-  events: 'wmpc-events',
-  windelsEvents: 'wmpc-windels-events',
-  financialEvents: 'wmpc-financial-events',
-  aiWorkforce: 'wmpc-ai-workforce',
+  notifications: `${QUEUE_NS}wmpc-notifications`,
+  subscriptions: `${QUEUE_NS}wmpc-subscriptions`,
+  events: `${QUEUE_NS}wmpc-events`,
+  windelsEvents: `${QUEUE_NS}wmpc-windels-events`,
+  financialEvents: `${QUEUE_NS}wmpc-financial-events`,
+  aiWorkforce: `${QUEUE_NS}wmpc-ai-workforce`,
 } as const;
+
+/**
+ * Destructive queue operations (drain, obliterate) are only allowed inside the
+ * isolated test namespace. Throws otherwise, so a cleanup helper can never
+ * empty the development or production queues.
+ */
+export function assertTestQueueNamespace(): void {
+  if (QUEUE_NAMESPACE !== 'test') {
+    throw new Error(`refusing destructive queue operation: WMPC_QUEUE_NAMESPACE must be "test" (is "${QUEUE_NAMESPACE || 'unset'}")`);
+  }
+}
 
 export type QueueKey = keyof typeof QUEUES;
 export const QUEUE_KEYS = Object.freeze(Object.keys(QUEUES) as QueueKey[]);
