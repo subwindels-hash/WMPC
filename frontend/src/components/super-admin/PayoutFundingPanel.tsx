@@ -79,7 +79,9 @@ interface FundingAccount {
   currency: string;
   status: string;
   balances: {
-    mode: string;
+    // The funding-account balances object is serialised as `fundingMode`
+    // (marketplaceFunding.service); `mode` only exists on the overview funding block.
+    fundingMode: string;
     availableForPayouts: number;
     providerConfirmedBalance: number | null;
     providerConfirmedAt: string | null;
@@ -165,6 +167,7 @@ export default function PayoutFundingPanel({ notify }: { notify: (type: 'success
   const timezone = overview?.timezone ?? 'Africa/Lagos';
 
   const primary = accounts[0]?.balances ?? overview?.funding ?? null;
+  const primaryMode = accounts[0]?.balances?.fundingMode ?? overview?.funding?.mode ?? '—';
   const providerKnown = primary?.providerConfirmedBalance != null;
 
   const liabilityRows = useMemo(() => {
@@ -321,7 +324,7 @@ export default function PayoutFundingPanel({ notify }: { notify: (type: 'success
           <div className="mt-5 grid gap-4 md:grid-cols-3">
             <div className="rounded-lg border border-gray-200 p-4">
               <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Funding arrangement</p>
-              <p className="mt-1 text-base font-semibold text-gray-900">{primary.mode.replaceAll('_', ' ').toLowerCase()}</p>
+              <p className="mt-1 text-base font-semibold text-gray-900">{primaryMode.replaceAll('_', ' ').toLowerCase()}</p>
               <p className="mt-1 text-xs text-gray-500">
                 {overview?.funding?.provider ?? '—'} · {overview?.funding?.accountKey ?? '—'}
               </p>

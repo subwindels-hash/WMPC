@@ -405,9 +405,9 @@ function GiftCardConsole() {
           {/* ---- Cards + distributions + security ---- */}
           <div className="grid gap-4 lg:grid-cols-2">
             <Card className="p-4">
-              <div className="mb-2 flex items-center justify-between gap-2">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-semibold">Cards</h2>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <select value={cardsFilter} onChange={(e) => setCardsFilter(e.target.value)} className="rounded border border-gray-200 px-2 py-1 text-xs">
                     <option value="">All statuses</option>
                     {['UNACTIVATED', 'ACTIVE', 'REDEEMED', 'EXPIRED', 'REVOKED', 'SUSPENDED'].map((s) => <option key={s} value={s}>{s}</option>)}

@@ -4,10 +4,9 @@ import WorkflowBuilder from '@/components/workflow/WorkflowBuilder';
 
 function WorkflowsPortalContent() {
   return (
-    <div className="p-6 max-w-6xl mx-auto space-y-6">
+    <div className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6">
       <h1 className="text-2xl font-bold text-slate-900">Workflow automation</h1>
-      <p className="text-sm text-slate-600">Design, run and audit approval and event-driven workflows across vendor onboarding, orders and risk operations.</p>
-      <p className="text-xs text-gray-500">Build multi-step approvals with conditional logic, timers and human review. Every run is versioned and audited end to end.</p>
+      <p className="text-sm text-slate-600">Create event-driven workflows for vendor onboarding, orders and risk operations, and review their recent runs.</p>
       <WorkflowBuilder />
     </div>
   );

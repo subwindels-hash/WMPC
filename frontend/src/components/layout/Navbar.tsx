@@ -26,7 +26,7 @@ export default function Navbar() {
           {/* Search (center) */}
           {/* Below `sm` the search gets its own row. Sharing one row with the
               account cluster pushed the header to 570px on a 390px viewport. */}
-          <div className="order-last flex w-full justify-center sm:order-none sm:w-auto sm:flex-1 sm:px-4">
+          <div className="order-last flex w-full min-w-0 justify-center sm:order-none sm:w-auto sm:flex-1 sm:px-4">
             {isAuthenticated && <SearchBar />}
           </div>
 

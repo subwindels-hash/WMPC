@@ -113,9 +113,19 @@ export function formatDate(date: string | Date | null): string {
 
 // ---- Vendor API ----
 
+// The list endpoints answer `{ success, data: Invoice[], meta }`. Callers of this
+// module expect `{ items, meta }`, so unwrap here. Returning the raw envelope made
+// `items` undefined, and the vendor and customer invoice pages crashed on render.
+export function unwrapInvoiceList(body: { data?: Invoice[]; meta?: InvoiceListResponse['meta'] }): InvoiceListResponse {
+  return {
+    items: Array.isArray(body?.data) ? body.data : [],
+    meta: body?.meta ?? { page: 1, limit: 0, total: 0, totalPages: 0 },
+  };
+}
+
 export async function listVendorInvoices(params: { page?: number; limit?: number; status?: string } = {}): Promise<InvoiceListResponse> {
   const { data } = await api.get('/invoices', { params });
-  return data;
+  return unwrapInvoiceList(data);
 }
 
 export async function getVendorInvoice(id: number): Promise<Invoice> {
@@ -184,7 +194,7 @@ export function vendorInvoicePdfUrl(id: number): string {
 
 export async function listCustomerInvoices(params: { page?: number; limit?: number; status?: string } = {}): Promise<InvoiceListResponse> {
   const { data } = await api.get('/customer/invoices', { params });
-  return data;
+  return unwrapInvoiceList(data);
 }
 
 export async function getCustomerInvoice(id: number): Promise<Invoice> {

@@ -163,7 +163,7 @@ export default function GlobalMenu() {
             <WireframeGlobeIcon />
             <span className="truncate">{translateText('Global marketplace · Verified vendors · Secure worldwide checkout', language)}</span>
           </p>
-          <div className="flex shrink-0 items-center gap-3 text-[#DDDDDD]">
+          <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-1 text-[#DDDDDD]">
             <select
               aria-label="Language"
               value={language}

@@ -1423,8 +1423,8 @@ function stubNetwork(options: { catalogue?: unknown; failWallet?: boolean } = {}
 
     if (url.includes('/gift-cards/store/catalogue')) return json(options.catalogue ?? CATALOGUE);
     if (url.includes('/gift-cards/store/quote')) {
-      const themeKey = new URL(url, 'http://localhost').searchParams.get('themeKey');
-      return json(themeKey === 'REAL_GOLD' ? QUOTE_ALTERNATIVE : QUOTE_DEFAULT);
+      // The server reads the quote inputs from the JSON body, so the stub does too.
+      return json(body?.themeKey === 'REAL_GOLD' ? QUOTE_ALTERNATIVE : QUOTE_DEFAULT);
     }
     if (url.includes('/gift-cards/store/purchase')) return json(PURCHASE, 201);
     if (url.includes('/gift-cards/store/mine')) return json([]);
@@ -1465,8 +1465,7 @@ describe('WMPC Gift Cards — automatic preview and premium finish selection', (
     // ...and it asked for a quote for exactly that card, in that finish.
     await waitFor(() => expect(calls.some((c) => c.url.includes('/quote'))).toBe(true));
     const firstQuote = calls.find((c) => c.url.includes('/quote')) as Call;
-    expect(firstQuote.url).toContain('denominationId=1');
-    expect(firstQuote.url).toContain('themeKey=PREMIUM_BLACK');
+    expect(firstQuote.body).toMatchObject({ denominationId: 1, themeKey: 'PREMIUM_BLACK' });
     // One catalogue fetch: the preview is driven by data already on the page.
     expect(calls.filter((c) => c.url.includes('/catalogue'))).toHaveLength(1);
   });
@@ -1492,7 +1491,7 @@ describe('WMPC Gift Cards — automatic preview and premium finish selection', (
     // Instant, client-side: still exactly one catalogue fetch, and the quote was
     // re-asked for the new denomination in its own default finish.
     expect(calls.filter((c) => c.url.includes('/catalogue'))).toHaveLength(1);
-    await waitFor(() => expect(calls.some((c) => c.url.includes('/quote') && c.url.includes('denominationId=2') && c.url.includes('themeKey=REAL_SILVER'))).toBe(true));
+    await waitFor(() => expect(calls.some((c) => c.url.includes('/quote') && c.body?.denominationId === 2 && c.body?.themeKey === 'REAL_SILVER')).toBe(true));
   });
 
   it('prices, previews and labels an approved alternative finish immediately', async () => {
@@ -1513,7 +1512,7 @@ describe('WMPC Gift Cards — automatic preview and premium finish selection', (
 
     // The quote was re-fetched for that finish, and the printed artwork URL
     // renders the same finish the buyer is looking at.
-    await waitFor(() => expect(calls.some((c) => c.url.includes('/quote') && c.url.includes('themeKey=REAL_GOLD'))).toBe(true));
+    await waitFor(() => expect(calls.some((c) => c.url.includes('/quote') && c.body?.themeKey === 'REAL_GOLD')).toBe(true));
     fireEvent.click(screen.getByText('View printed artwork (PNG)'));
     // The shared full-size viewer now shows the printed artwork: front and
     // back are its two thumbnails, and the main panel keeps the original PNG.
@@ -1562,7 +1561,9 @@ describe('WMPC Gift Cards — automatic preview and premium finish selection', (
 
     // Only the default finish is ever quoted.
     await waitFor(() => expect(calls.some((c) => c.url.includes('/quote'))).toBe(true));
-    expect(calls.filter((c) => c.url.includes('/quote')).every((c) => c.url.includes('themeKey=PREMIUM_BLACK'))).toBe(true);
+    expect(calls.filter((c) => c.url.includes('/quote')).every((c) => c.body?.themeKey === 'PREMIUM_BLACK')).toBe(true);
+    // Quote inputs travel in the body, never the query string.
+    expect(calls.filter((c) => c.url.includes('/quote')).every((c) => !c.url.includes('?'))).toBe(true);
   });
 
   it('never renders a finish the server did not approve or has withdrawn', async () => {

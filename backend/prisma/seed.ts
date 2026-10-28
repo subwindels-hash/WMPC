@@ -913,9 +913,12 @@ async function main() {
       await prisma.bannerAd.update({ where: { id: existingCard.id }, data: { tenant_id: defaultTenant.id } });
       continue;
     }
+    // The card copy uses `offer`; the banner_ads column is `offer_text`.
+    const { offer, ...cardFields } = card;
     await prisma.bannerAd.create({
       data: {
-        ...card,
+        ...cardFields,
+        offer_text: offer,
         tenant_id: defaultTenant.id,
         placement: 'HOMEPAGE_CAROUSEL',
         // An open-ended campaign: the service serializes this sentinel back to
