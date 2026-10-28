@@ -43,6 +43,7 @@ interface NgOrder {
   payment_authorization_url?: string | null;
   fulfillment?: Record<string, unknown>;
   available_actions?: string[];
+  legacy_notice?: string;
   created_at: string;
 }
 interface ServiceQuote {
@@ -129,7 +130,7 @@ function Services() {
   }
 
   useEffect(() => {
-    if (!requestedType || preselectedType.current === requestedType) return;
+    if (!requestedType || requestedType === 'BULK_SMS' || preselectedType.current === requestedType) return;
     const match = catalog.find(entry => entry.service_type === requestedType);
     if (!match) return;
     preselectedType.current = requestedType;
@@ -313,10 +314,10 @@ function Services() {
               <span className="text-3xl">{ICON[entry.service_type] || '🧾'}</span>
               <div>
                 <p className="font-semibold text-gray-900">{entry.label}</p>
-                <p className="text-xs text-gray-400 capitalize">{entry.category} · {entry.provider}{Number(entry.price_markup) > 0 ? ` · +${entry.price_markup}%` : ''}</p>
+                <p className="text-xs text-gray-400 capitalize">{entry.service_type === 'BULK_SMS' ? 'Communications · WMPC SMS workspace' : <>{entry.category} · {entry.provider}{Number(entry.price_markup) > 0 ? ` · +${entry.price_markup}%` : ''}</>}</p>
               </div>
             </div>
-            <div className="mt-3"><Button size="sm" onClick={() => resetPurchase(entry)}>Get quote</Button></div>
+            <div className="mt-3">{entry.service_type === 'BULK_SMS' ? <Link href="/dashboard/sms" className="inline-block rounded-lg bg-primary-700 px-3 py-2 text-sm font-bold text-white hover:bg-primary-800">Open SMS workspace</Link> : <Button size="sm" onClick={() => resetPurchase(entry)}>Get quote</Button>}</div>
           </Card>
         ))}
       </div>
@@ -419,6 +420,7 @@ function Services() {
                 <div>
                   <p className="font-medium text-gray-900">{order.service_type.replace(/_/g, ' ')} · {order.destination} · {formatNaira(Number(order.amount))}</p>
                   <p className="text-xs text-gray-500">{formatDate(order.created_at)} · Service {order.status}{order.payment_status && order.payment_status !== 'NOT_REQUIRED' ? ` · Payment ${order.payment_status}` : ''}{order.external_ref ? ` · ${order.external_ref}` : ''}</p>
+                  {order.legacy_notice && <p className="mt-1 text-xs font-semibold text-amber-700">{order.legacy_notice}</p>}
                   {order.fulfillment && Object.keys(order.fulfillment).length > 0 && (
                     <pre className="mt-1 max-w-xl overflow-x-auto whitespace-pre-wrap rounded bg-green-50 p-2 text-xs text-green-900">{JSON.stringify(order.fulfillment, null, 2)}</pre>
                   )}
@@ -431,14 +433,15 @@ function Services() {
                       <Button size="sm" onClick={() => verifyOtp(order.id)}>Verify</Button>
                     </>
                   )}
-                  {order.payment_authorization_url && order.payment_status === 'REQUIRES_ACTION' && <a className="rounded-lg bg-primary-600 px-3 py-1.5 text-sm font-medium text-white" href={order.payment_authorization_url}>Pay now</a>}
-                  {['REQUIRES_ACTION', 'PROCESSING'].includes(order.payment_status ?? '') && <Button size="sm" variant="secondary" onClick={() => confirmGatewayPayment(order.id)}>Check payment</Button>}
-                  {order.payment_status === 'SUCCEEDED' && order.status === 'PENDING' && <Button size="sm" onClick={() => resumeGatewayService(order.id)}>Resume fulfilment</Button>}
+                  {order.service_type !== 'BULK_SMS' && order.payment_authorization_url && order.payment_status === 'REQUIRES_ACTION' && <a className="rounded-lg bg-primary-600 px-3 py-1.5 text-sm font-medium text-white" href={order.payment_authorization_url}>Pay now</a>}
+                  {order.service_type !== 'BULK_SMS' && ['REQUIRES_ACTION', 'PROCESSING'].includes(order.payment_status ?? '') && <Button size="sm" variant="secondary" onClick={() => confirmGatewayPayment(order.id)}>Check payment</Button>}
+                  {order.service_type !== 'BULK_SMS' && order.payment_status === 'SUCCEEDED' && order.status === 'PENDING' && <Button size="sm" onClick={() => resumeGatewayService(order.id)}>Resume fulfilment</Button>}
                   {order.available_actions?.includes('NUMBER_RELEASE') && <Button size="sm" variant="danger" onClick={() => releaseNumber(order.id)}>Release</Button>}
                   {order.available_actions?.includes('ESIM_USAGE') && <Button size="sm" variant="secondary" onClick={() => loadEsimDetail(order.id, 'usage')}>Usage</Button>}
                   {order.available_actions?.includes('ESIM_INSTRUCTIONS') && <Button size="sm" variant="secondary" onClick={() => loadEsimDetail(order.id, 'instructions')}>Install</Button>}
                   {order.available_actions?.includes('RESOURCE_TOP_UP') && <Button size="sm" variant="secondary" onClick={() => topUpEsim(order.id)}>Top up</Button>}
-                  {(order.status === 'PROCESSING' || order.status === 'INITIATED') && <Button size="sm" variant="secondary" onClick={() => poll(order.id)}>Refresh</Button>}
+                  {order.service_type !== 'BULK_SMS' && (order.status === 'PROCESSING' || order.status === 'INITIATED') && <Button size="sm" variant="secondary" onClick={() => poll(order.id)}>Refresh</Button>}
+                  {order.service_type === 'BULK_SMS' && ['PENDING', 'PROCESSING', 'INITIATED'].includes(order.status) && <span className="text-xs text-amber-700">Contact support to reconcile this retired order.</span>}
                 </div>
               </div>
             ))}

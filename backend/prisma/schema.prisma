@@ -18332,3 +18332,152 @@ model InvoiceItem {
   @@index([tenant_id])
   @@map("invoice_items")
 }
+
+// Bulk SMS reseller foundation. Money remains in the existing WMPC wallet;
+// these tables record pricing snapshots, reservations and provider outcomes.
+// No rows or rates are seeded: enabling a provider requires commercial review.
+model SmsProviderConfig {
+  id                  Int      @id @default(autoincrement())
+  code                String   @unique
+  api_url             String   @map("api_url")
+  secret_key_ref      String?  @map("secret_key_ref")
+  is_enabled          Boolean  @default(false) @map("is_enabled")
+  agreement_reference String?  @map("agreement_reference")
+  timeout_ms          Int      @default(15000) @map("timeout_ms")
+  created_at          DateTime @default(now()) @map("created_at")
+  updated_at          DateTime @updatedAt @map("updated_at")
+  prices              SmsPriceRule[]
+  campaigns           SmsCampaign[]
+
+  @@map("sms_provider_configs")
+}
+
+model SmsPriceRule {
+  id                    Int      @id @default(autoincrement())
+  provider_id           Int      @map("provider_id")
+  message_type          String   @map("message_type")
+  user_id               Int?     @map("user_id")
+  min_monthly_segments  Int      @default(0) @map("min_monthly_segments")
+  retail_kobo           Int      @map("retail_kobo")
+  wholesale_kobo        Int      @map("wholesale_kobo") // verified quote/estimate, not an actual delivery cost
+  cost_reference        String   @map("cost_reference") // contract/quote evidence supplied by the administrator
+  below_cost_reason     String?  @map("below_cost_reason")
+  is_active             Boolean  @default(true) @map("is_active")
+  created_by            Int      @map("created_by")
+  created_at            DateTime @default(now()) @map("created_at")
+  provider              SmsProviderConfig @relation(fields: [provider_id], references: [id], onDelete: Restrict)
+
+  @@index([provider_id, message_type, is_active])
+  @@index([user_id])
+  @@map("sms_price_rules")
+}
+
+// Explicit operator review: the legacy user.email_verified flag is not proof of
+// email ownership for password sign-ups. Review requires external evidence.
+model SmsAccount {
+  id          Int      @id @default(autoincrement())
+  tenant_id   Int?     @map("tenant_id")
+  user_id     Int      @unique @map("user_id")
+  status      String   @default("PENDING")
+  review_note String?  @map("review_note")
+  reviewed_by Int?     @map("reviewed_by")
+  reviewed_at DateTime? @map("reviewed_at")
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  @@index([tenant_id])
+  @@index([status, created_at])
+  @@map("sms_accounts")
+}
+
+model SmsSenderId {
+  id              Int      @id @default(autoincrement())
+  tenant_id       Int?     @map("tenant_id")
+  user_id         Int      @map("user_id")
+  name            String
+  status          String   @default("PENDING")
+  review_note     String?  @map("review_note")
+  reviewed_by     Int?     @map("reviewed_by")
+  created_at      DateTime @default(now()) @map("created_at")
+  updated_at      DateTime @updatedAt @map("updated_at")
+  campaigns       SmsCampaign[]
+
+  @@unique([user_id, name])
+  @@index([tenant_id])
+  @@index([status])
+  @@map("sms_sender_ids")
+}
+
+model SmsContact {
+  id              Int      @id @default(autoincrement())
+  tenant_id       Int?     @map("tenant_id")
+  user_id         Int      @map("user_id")
+  phone           String
+  display_name    String?  @map("display_name")
+  consent_source  String?  @map("consent_source")
+  consent_at      DateTime? @map("consent_at")
+  opted_out_at    DateTime? @map("opted_out_at")
+  created_at      DateTime @default(now()) @map("created_at")
+  updated_at      DateTime @updatedAt @map("updated_at")
+
+  @@unique([user_id, phone])
+  @@index([tenant_id])
+  @@map("sms_contacts")
+}
+
+model SmsCampaign {
+  id                Int      @id @default(autoincrement())
+  tenant_id         Int?     @map("tenant_id")
+  user_id           Int      @map("user_id")
+  sender_id         Int      @map("sender_id")
+  provider_id       Int      @map("provider_id")
+  idempotency_key   String   @map("idempotency_key")
+  request_hash      String   @map("request_hash")
+  encrypted_body    String   @db.Text @map("encrypted_body")
+  message_type      String   @map("message_type")
+  encoding          String
+  segments          Int
+  recipient_count   Int      @map("recipient_count")
+  billable_segments Int      @map("billable_segments")
+  retail_kobo       Int      @map("retail_kobo")
+  wholesale_kobo    Int      @map("wholesale_kobo")
+  total_kobo        Int      @map("total_kobo")
+  price_rule_id     Int      @map("price_rule_id")
+  scheduled_at      DateTime @map("scheduled_at")
+  created_at        DateTime @default(now()) @map("created_at")
+  sender            SmsSenderId @relation(fields: [sender_id], references: [id], onDelete: Restrict)
+  provider          SmsProviderConfig @relation(fields: [provider_id], references: [id], onDelete: Restrict)
+  messages          SmsMessage[]
+
+  @@unique([user_id, idempotency_key])
+  @@index([user_id, created_at])
+  @@index([tenant_id])
+  @@map("sms_campaigns")
+}
+
+model SmsMessage {
+  id                    Int      @id @default(autoincrement())
+  tenant_id             Int?     @map("tenant_id")
+  user_id               Int      @map("user_id")
+  campaign_id           Int      @map("campaign_id")
+  recipient             String
+  status                String   @default("QUEUED")
+  retail_kobo           Int      @map("retail_kobo")
+  provider_reference    String   @unique @map("provider_reference")
+  provider_request_id   String?  @map("provider_request_id")
+  provider_status       String?  @map("provider_status")
+  actual_cost_kobo      Int?     @map("actual_cost_kobo")
+  refunded_at           DateTime? @map("refunded_at")
+  claimed_at            DateTime? @map("claimed_at")
+  last_polled_at        DateTime? @map("last_polled_at")
+  created_at            DateTime @default(now()) @map("created_at")
+  updated_at            DateTime @updatedAt @map("updated_at")
+  campaign              SmsCampaign @relation(fields: [campaign_id], references: [id], onDelete: Restrict)
+
+  @@unique([campaign_id, recipient])
+  @@index([status, created_at])
+  @@index([user_id, created_at])
+  @@index([provider_request_id])
+  @@index([tenant_id])
+  @@map("sms_messages")
+}

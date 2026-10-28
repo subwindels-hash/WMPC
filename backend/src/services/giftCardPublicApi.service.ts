@@ -71,6 +71,8 @@ export const DEVELOPER_SCOPES = [
   'gift_cards:redeem',
   'gift_cards:refund',
   'developers:read',
+  'sms:read',
+  'sms:write',
 ] as const;
 
 /* ------------------------------------------------------------------ *
