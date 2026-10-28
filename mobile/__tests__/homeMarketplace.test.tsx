@@ -158,10 +158,12 @@ describe("marketplace homepage parity", () => {
     // Chrome without the mobile announcement ribbon.
     expect(text).not.toContain("Free delivery week");
     expect(text).toContain("All categories");
-    // Hero + ads + quick services + live + subscriptions
+    // Hero + quick services + live + subscriptions
     expect(text).toContain("Big Deals.");
-    expect(text).toContain("Your brand here");
-    expect(text).toContain("Reach more buyers");
+    // Sponsored placeholder banners (HERO_ADS) are hidden until a real campaign
+    // feed exists, so the placeholder copy must not render.
+    expect(text).not.toContain("Your brand here");
+    expect(text).not.toContain("Reach more buyers");
     expect(text).toContain("Other services");
     expect(text).toContain("Flights");
     expect(text).toContain("Live Now");

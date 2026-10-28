@@ -392,6 +392,7 @@ export function HomeScreen() {
                 height={sliderHeight}
               />
             </View>
+            {SPONSORED_ADS_CONNECTED ? (
             <View
               style={
                 wideHero
@@ -414,6 +415,7 @@ export function HomeScreen() {
                 layout={wideHero ? "column" : "auto"}
               />
             </View>
+            ) : null}
           </View>
           {heroExtras}
           {/*
@@ -746,6 +748,14 @@ export function HomeScreen() {
     </View>
   );
 }
+
+/**
+ * The sponsored banners in the home hero are placeholder copy (`HERO_ADS`), not
+ * a campaign feed. They stay hidden until a real sponsored-campaign source is
+ * wired up, so customers never see fake promotions. Flip to true once the feed
+ * exists.
+ */
+const SPONSORED_ADS_CONNECTED = false;
 
 const styles = StyleSheet.create({
   // No trailing padding: the footer is the last block and must meet the icon
