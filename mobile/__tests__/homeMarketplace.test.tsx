@@ -80,6 +80,8 @@ jest.mock("../src/services/catalog.service", () => ({
 }));
 
 jest.mock("../src/services/content.service", () => ({
+  // No live campaigns in this fixture: the sponsored row must not render.
+  getBanners: jest.fn(async () => ({ ok: true, banners: [] })),
   listFoodVendors: jest.fn(async () => [
     {
       id: 9,
@@ -160,10 +162,10 @@ describe("marketplace homepage parity", () => {
     expect(text).toContain("All categories");
     // Hero + quick services + live + subscriptions
     expect(text).toContain("Big Deals.");
-    // Sponsored placeholder banners (HERO_ADS) are hidden until a real campaign
-    // feed exists, so the placeholder copy must not render.
+    // No live sponsored campaigns: the banner row is absent (no placeholder copy).
     expect(text).not.toContain("Your brand here");
     expect(text).not.toContain("Reach more buyers");
+    expect(text).not.toContain("Sponsored");
     expect(text).toContain("Other services");
     expect(text).toContain("Flights");
     expect(text).toContain("Live Now");

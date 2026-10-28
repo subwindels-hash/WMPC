@@ -329,26 +329,9 @@ export const TRUST_ITEMS: TrustItem[] = [
 
 /* ----------------------------------------------------------- hero banners */
 
-export const HERO_ADS = [
-  {
-    eyebrow: "Sponsored",
-    heading: "Your brand here",
-    cta: "Advertise",
-    href: "/products",
-    image: require("../../../../assets/home/hero/commerce-hero-deals.jpg") as ImageSourcePropType,
-    gradient: ["rgba(192,192,192,0.95)", "rgba(168,176,186,0.55)", "rgba(168,176,186,0.05)"] as const,
-    dark: false,
-  },
-  {
-    eyebrow: "Sponsored",
-    heading: "Reach more buyers",
-    cta: "Learn more",
-    href: "/products",
-    image: require("../../../../assets/home/hero/commerce-hero-fashion.jpg") as ImageSourcePropType,
-    gradient: ["rgba(2,6,23,0.92)", "rgba(15,23,42,0.6)", "rgba(15,23,42,0.05)"] as const,
-    dark: true,
-  },
-];
+// Sponsored banners are NOT defined here. They come from the real campaign
+// source (GET /monetization/banners via getBanners) and render only when that
+// source returns active banners. There is no placeholder copy.
 
 /** Fallback hero artwork (web `DEFAULT_SLIDES` images). */
 export const HERO_IMAGES: ImageSourcePropType[] = [

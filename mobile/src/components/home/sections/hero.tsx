@@ -14,7 +14,13 @@ import { Ionicons } from "@expo/vector-icons";
 import { colors, radius, spacing, typography } from "../../../theme/tokens";
 import { slidesFromHomepage } from "../HeroCarousel";
 import type { Homepage } from "../../../services/catalog.service";
-import { HERO_ADS, HERO_IMAGES } from "./data";
+import { HERO_IMAGES } from "./data";
+import {
+  SPONSORED_CTA,
+  SPONSORED_EYEBROW,
+  SPONSORED_GRADIENT,
+  type SponsoredAd,
+} from "./sponsoredAds";
 
 /**
  * Phone → tablet breakpoint for the homepage hero.
@@ -365,9 +371,12 @@ export function MarketplaceHeroSlider({
  * 312px row — leaving 68px of dead space under the banners on tablets.
  */
 export function SponsoredAdBanners({
+  ads,
   onOpen,
   layout = "auto",
 }: {
+  /** Real active campaign banners. Renders nothing when empty. */
+  ads: SponsoredAd[];
   onOpen: (url: string) => void;
   /**
    * `auto` pairs them on phones and stacks them in the wide column from
@@ -385,6 +394,9 @@ export function SponsoredAdBanners({
   const tight = pair && windowWidth < 360;
   const cardHeight = pair ? (tight ? 104 : 118) : undefined;
 
+  // No campaigns (or none loaded): render nothing, so the slider keeps the space.
+  if (ads.length === 0) return null;
+
   return (
     <View
       style={[
@@ -393,12 +405,12 @@ export function SponsoredAdBanners({
         { width: "100%", minWidth: 0 },
       ]}
     >
-      {HERO_ADS.map((ad) => (
+      {ads.map((ad) => (
         <Pressable
-          key={ad.heading}
+          key={ad.id}
           onPress={() => onOpen(ad.href)}
           accessibilityRole="button"
-          accessibilityLabel={`${ad.eyebrow}: ${ad.heading}`}
+          accessibilityLabel={`${SPONSORED_EYEBROW}: ${ad.heading}`}
           style={[
             styles.adCard,
             pair
@@ -411,9 +423,9 @@ export function SponsoredAdBanners({
                 { flexBasis: 0, flexGrow: 1, flexShrink: 1, minHeight: 118 },
           ]}
         >
-          <Image source={ad.image} style={StyleSheet.absoluteFill} contentFit="cover" />
+          <Image source={{ uri: ad.imageUri }} style={StyleSheet.absoluteFill} contentFit="cover" />
           <LinearGradient
-            colors={[...ad.gradient]}
+            colors={[...SPONSORED_GRADIENT]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 0 }}
             style={StyleSheet.absoluteFill}
@@ -430,19 +442,19 @@ export function SponsoredAdBanners({
                 style={[
                   styles.adEyebrow,
                   tight ? styles.adEyebrowTight : null,
-                  { backgroundColor: ad.dark ? "rgba(255,255,255,0.16)" : "rgba(255,255,255,0.78)" },
-                  { color: ad.dark ? "#ffffff" : "#1F2937" },
+                  { backgroundColor: "rgba(255,255,255,0.16)" },
+                  { color: "#ffffff" },
                 ]}
                 numberOfLines={1}
               >
-                {ad.eyebrow.toUpperCase()}
+                {SPONSORED_EYEBROW.toUpperCase()}
               </Text>
               <Text
                 style={[
                   styles.adHeading,
                   pair ? styles.adHeadingPair : null,
                   tight ? styles.adHeadingTight : null,
-                  ad.dark && { color: "#ffffff" },
+                  { color: "#ffffff" },
                 ]}
                 numberOfLines={pair ? 2 : 1}
               >
@@ -457,7 +469,7 @@ export function SponsoredAdBanners({
               ]}
               numberOfLines={1}
             >
-              {ad.cta}
+              {SPONSORED_CTA}
             </Text>
           </View>
         </Pressable>

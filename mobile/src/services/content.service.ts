@@ -403,9 +403,37 @@ export interface HomeBanner {
   placement?: string;
 }
 
+export type BannerLoad =
+  | { ok: true; banners: RenderableBanner[] }
+  | { ok: false; error: string };
+
+export interface RenderableBanner {
+  id: number;
+  title: string;
+  image_url: string;
+  target_url: string;
+}
+
+/** Only http(s) targets and images with a title render; anything else is dropped. */
+export function isRenderableBanner(b: HomeBanner): b is RenderableBanner {
+  const http = (u?: string) => typeof u === "string" && /^https?:\/\//i.test(u);
+  return (
+    typeof b.id === "number" &&
+    typeof b.title === "string" &&
+    b.title.trim().length > 0 &&
+    http(b.image_url) &&
+    http(b.target_url)
+  );
+}
+
+/**
+ * Active sponsored banners for a placement. Never throws: a failed request is
+ * `{ ok: false }` so callers can tell "no campaigns" (ok, empty) from "could not
+ * load" (error) — the old version returned [] for both.
+ */
 export async function getBanners(
   placement = "STOREFRONT_TOP",
-): Promise<HomeBanner[]> {
+): Promise<BannerLoad> {
   try {
     const data = await getData<HomeBanner[] | { items?: HomeBanner[] }>(
       "/monetization/banners",
@@ -413,8 +441,11 @@ export async function getBanners(
         params: { placement },
       },
     );
-    return Array.isArray(data) ? data : (data?.items ?? []);
-  } catch {
-    return [];
+    const list = Array.isArray(data) ? data : (data?.items ?? []);
+    return { ok: true, banners: list.filter(isRenderableBanner) };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "unknown error";
+    console.warn("[banners] load failed:", message);
+    return { ok: false, error: message };
   }
 }
