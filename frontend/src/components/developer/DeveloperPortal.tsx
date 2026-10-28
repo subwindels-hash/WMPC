@@ -20,6 +20,8 @@ const GIFT_SCOPES = [
   { id: 'gift_cards:redeem', label: 'gift_cards:redeem — redeem value (most sensitive)' },
   { id: 'gift_cards:refund', label: 'gift_cards:refund — reverse (refund) a redemption you performed' },
   { id: 'developers:read', label: 'developers:read — read your developer profile' },
+  { id: 'sms:read', label: 'sms:read — SMS quotes, status, balance and validation' },
+  { id: 'sms:write', label: 'sms:write — submit SMS campaigns and manage contacts' },
 ];
 const HOOK_EVENTS = ['gift_card.created', 'gift_card.activated', 'gift_card.redeemed', 'gift_card.balance_changed', 'gift_card.cancelled', 'gift_card.expired', 'gift_card.refunded'];
 
@@ -159,6 +161,7 @@ export default function DeveloperPortal() {
     <header className="space-y-2">
       <h1 className="text-3xl font-bold">WMPC Developer Portal</h1>
       <p className="text-sm leading-6 text-slate-700">Integrate the WMPC Gift Card system into your own applications through the documented public API. Gift card balances and transactions are the same authoritative records the marketplace uses — there is no separate wallet or redemption engine.</p>
+      <p className="text-sm text-slate-700">Building a messaging integration? Read the <Link href="/developer/sms" className="font-semibold underline">Bulk SMS API guide</Link>. Its sandbox only validates input and never sends a message.</p>
       <nav aria-label="Portal sections" className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
         {[['getting-started', 'Getting Started'], ['gift-card-api', 'Gift Card API'], ['authentication', 'Authentication & API Keys'], ['sandbox', 'Sandbox / Test Environment'], ['examples', 'Code Examples'], ['webhooks', 'Webhooks & Events'], ['errors', 'Error Codes'], ['rate-limits', 'Rate Limits & Quotas'], ['versioning', 'Versioning'], ['production', 'Production Access']].map(([id, label]) =>
           <Link key={id} href={`#${id}`} className="underline">{label}</Link>)}

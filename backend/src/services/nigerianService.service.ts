@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { PrismaClient, Prisma, ServiceProvider, GatewayName, type NigerianServiceOrder } from '@prisma/client';
+import { PrismaClient, Prisma, ServiceProvider, GatewayName, type NigerianServiceOrder, type PaymentIntent } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
 import { withTenantId, withTenantContext, withFreshTenantContext, getServiceContext } from '../config/database.js';
@@ -340,7 +340,11 @@ async function customerOrderView(order: NigerianServiceOrder) {
     idempotency_key: _idempotencyKey,
     ...customerSafeOrder
   } = order;
-  return { ...customerSafeOrder, fulfillment, available_actions: availableNigerianServiceActions(order) };
+  return { ...customerSafeOrder,
+    // Never surface a still-payable legacy checkout link, including via history.
+    ...(order.service_type === 'BULK_SMS' ? { payment_authorization_url: null } : {}),
+    fulfillment, available_actions: availableNigerianServiceActions(order),
+    ...(order.service_type === 'BULK_SMS' && order.provider === 'SANDBOX' ? { legacy_notice: 'Legacy sandbox success is not evidence of SMS delivery.' } : {}) };
 }
 
 function purchaseFingerprint(input: ServicePurchaseInput, quote: ServiceQuote): string {
@@ -603,6 +607,7 @@ export async function getPurchaseQuote(input: {
   amount?: number;
   metadata?: Record<string, unknown>;
 }) {
+  if (input.serviceType.trim().toUpperCase() === 'BULK_SMS') throw createError(410, 'LEGACY_BULK_SMS_RETIRED', 'Use the WMPC Bulk SMS workspace; this legacy catalog entry cannot deliver messages.');
   // Module 30 — public quote page. Nested resolveCatalog reuses this tx.
   return withTenantContext(nigerianServicePlatformContext(), async () => {
     const entry = await resolveCatalog(input);
@@ -614,6 +619,41 @@ export async function getPurchaseQuote(input: {
       quote: resolved.quote,
       providerDetails: resolved.providerQuote?.details,
     };
+  });
+}
+
+// The former BULK_SMS provider simulated delivery. Never initiate/resume it,
+// but allow an exact, terminal idempotent replay to recover historical results.
+// Recompute the old fingerprint from the stored authoritative price snapshot;
+// do not contact a provider or charge a wallet during this lookup.
+type LegacyOrderView = Awaited<ReturnType<typeof customerOrderView>>;
+type LegacyGatewayReplay = { order: LegacyOrderView; payment: { intentId: number; status: PaymentIntent['status']; reference: string; authorizationUrl: string | null }; replay: true };
+async function replayRetiredSmsOrder(userId: number, input: ServicePurchaseInput): Promise<LegacyOrderView>;
+async function replayRetiredSmsOrder(userId: number, input: ServicePurchaseInput, gateway: string): Promise<LegacyGatewayReplay>;
+async function replayRetiredSmsOrder(userId: number, input: ServicePurchaseInput, gateway?: string) {
+  return withTenantContext(getServiceContext('nigerianService.service'), async (tx) => {
+    const key = normalizeIdempotencyKey(input.idempotencyKey);
+    const order = await tx.nigerianServiceOrder.findUnique({ where: { user_id_idempotency_key: { user_id: userId, idempotency_key: key } } });
+    if (!order || order.service_type !== 'BULK_SMS') throw createError(410, 'LEGACY_BULK_SMS_RETIRED', 'Use the WMPC Bulk SMS workspace; this legacy catalog entry cannot deliver messages.');
+    const quote: ServiceQuote = { serviceType: order.service_type, productCode: order.product_code,
+      faceValue: Number(order.face_value), chargeAmount: Number(order.amount), currency: order.currency, markupPercent: 0, markupAmount: 0 };
+    const metadata = order.metadata as Record<string, unknown> | null;
+    const replayInput = gateway ? { ...input, paymentMethod: gateway } : input;
+    if ((input.amount !== undefined && roundMoney(input.amount) !== quote.faceValue) ||
+        (input.productCode && input.productCode.trim().toUpperCase() !== (quote.productCode ?? '').toUpperCase()) ||
+        metadata?.requestFingerprint !== purchaseFingerprint(replayInput, quote)) {
+      throw createError(409, 'IDEMPOTENCY_CONFLICT', 'This idempotency key was already used for a different request');
+    }
+    if (gateway) {
+      const intent = order.payment_intent_id ? await tx.paymentIntent.findUnique({ where: { id: order.payment_intent_id } }) : null;
+      if (intent && intent.customer_id === userId && ['SUCCEEDED', 'FAILED', 'CANCELLED', 'REFUNDED'].includes(intent.status)) {
+        return { order: await customerOrderView(order), payment: { intentId: intent.id, status: intent.status,
+          reference: intent.intent_key, authorizationUrl: null }, replay: true };
+      }
+    } else if (['SUCCESS', 'FAILED', 'REFUNDED'].includes(order.status)) {
+      return customerOrderView(order);
+    }
+    throw createError(410, 'LEGACY_BULK_SMS_RETIRED', 'This incomplete legacy SMS order requires operator reconciliation; no new delivery or charge was attempted.');
   });
 }
 
@@ -639,6 +679,11 @@ export async function createGatewayServiceCheckout(
   userId: number,
   input: ServicePurchaseInput & { gateway: typeof NIGERIAN_SERVICE_GATEWAYS[number] },
 ) {
+  // The legacy BULK_SMS catalog is sandbox-only and cannot fulfil messages.
+  // Do not debit or initialize a payment for simulated delivery; use the SMS workspace.
+  if (input.serviceType.trim().toUpperCase() === 'BULK_SMS') {
+    return replayRetiredSmsOrder(userId, input, input.gateway);
+  }
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
   return withTenantContext(getServiceContext('nigerianService.service'), async (dbtx) => {
@@ -738,6 +783,9 @@ export async function createGatewayServiceCheckout(
   });}
 
 export async function purchaseService(userId: number, input: ServicePurchaseInput) {
+  if (input.serviceType.trim().toUpperCase() === 'BULK_SMS') {
+    return replayRetiredSmsOrder(userId, input);
+  }
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
   return withTenantContext(getServiceContext('nigerianService.service'), async (dbtx) => {
@@ -984,7 +1032,9 @@ export async function resumeGatewayServiceAfterWalletCredit(
   if (!order) throw createError(404, 'NOT_FOUND', 'Nigerian service order not found');
   if (order.user_id !== userId) throw createError(403, 'FORBIDDEN', 'Gateway transaction does not belong to this service customer');
   if (!order.payment_intent_id || order.payment_reference !== paymentReference) throw createError(409, 'PAYMENT_LINK_MISMATCH', 'Service order is not linked to this payment reference');
-  if (['SUCCESS', 'REFUNDED'].includes(order.status) || (order.status === 'PROCESSING' && order.external_ref)) return customerOrderView(order);
+  if (['SUCCESS', 'REFUNDED'].includes(order.status)) return customerOrderView(order);
+  if (order.service_type === 'BULK_SMS') throw createError(410, 'LEGACY_BULK_SMS_RETIRED', 'Legacy SMS fulfillment is retired; any verified gateway credit remains in the wallet for reconciliation.');
+  if (order.status === 'PROCESSING' && order.external_ref) return customerOrderView(order);
 
   const [intent, transaction, walletCredit] = await Promise.all([
     prisma.paymentIntent.findUnique({ where: { id: order.payment_intent_id } }),
@@ -1023,6 +1073,7 @@ export async function resumeMyGatewayService(userId: number, serviceOrderId: num
     const order = await prisma.nigerianServiceOrder.findUnique({ where: { id: serviceOrderId } });
     if (!order) throw createError(404, 'NOT_FOUND', 'Nigerian service order not found');
     if (order.user_id !== userId) throw createError(403, 'FORBIDDEN', 'Not your order');
+    if (order.service_type === 'BULK_SMS') throw createError(410, 'LEGACY_BULK_SMS_RETIRED', 'Legacy SMS fulfillment is retired; contact support for reconciliation.');
     if (!order.payment_reference) throw createError(409, 'PAYMENT_REFERENCE_MISSING', 'Order has no gateway payment reference');
     const transaction = await prisma.paymentTransaction.findFirst({ where: { gateway_reference: order.payment_reference, user_id: userId } });
     if (!transaction) throw createError(409, 'PAYMENT_TRANSACTION_MISSING', 'Verified payment transaction has not arrived yet');
@@ -1056,6 +1107,7 @@ export async function confirmGatewayServicePayment(userId: number, serviceOrderI
   const order = await prisma.nigerianServiceOrder.findUnique({ where: { id: serviceOrderId } });
   if (!order) throw createError(404, 'NOT_FOUND', 'Nigerian service order not found');
   if (order.user_id !== userId) throw createError(403, 'FORBIDDEN', 'Not your order');
+  if (order.service_type === 'BULK_SMS') throw createError(410, 'LEGACY_BULK_SMS_RETIRED', 'Legacy SMS checkout is retired; contact support for payment reconciliation.');
   if (!order.payment_intent_id) throw createError(409, 'PAYMENT_INTENT_MISSING', 'Order has no payment intent');
   const { confirmPaymentIntent } = await import('./paymentExecution.service.js');
   const confirmation = await confirmPaymentIntent(order.payment_intent_id);
@@ -1118,6 +1170,7 @@ async function applyProviderResultToOrder(order: NigerianServiceOrder, result: P
   const prisma = dbtx;
 
   if (['SUCCESS', 'REFUNDED', 'FAILED'].includes(order.status)) return customerOrderView(order);
+  if (order.service_type === 'BULK_SMS') throw createError(410, 'LEGACY_BULK_SMS_RETIRED', 'Incomplete legacy SMS orders require manual reconciliation.');
   const now = new Date();
   // No latency stamp here: this is the reconciliation path applying a status
   // fetched elsewhere, not a measured outbound call.
@@ -1181,6 +1234,9 @@ export async function pollOrderStatus(orderId: number, userId: number) {
   const order = await prisma.nigerianServiceOrder.findUnique({ where: { id: orderId } });
   if (!order) throw createError(404, 'NOT_FOUND', 'Order not found');
   if (order.user_id !== userId) throw createError(403, 'FORBIDDEN', 'Not your order');
+  if (order.service_type === 'BULK_SMS' && ['PROCESSING', 'INITIATED'].includes(order.status)) {
+    throw createError(410, 'LEGACY_BULK_SMS_RETIRED', 'Incomplete legacy SMS orders require manual reconciliation.');
+  }
   if (!order.external_ref || !['PROCESSING', 'INITIATED'].includes(order.status)) return customerOrderView(order);
 
   try {
@@ -1206,7 +1262,7 @@ export async function runServiceReconciliationSweep(input: { limit?: number; now
   const now = input.now ?? new Date(); const limit = Math.max(1, Math.min(200, input.limit ?? 50));
   const orders = await prisma.nigerianServiceOrder.findMany({
     where: {
-      status: { in: ['INITIATED', 'PROCESSING'] }, external_ref: { not: null },
+      status: { in: ['INITIATED', 'PROCESSING'] }, external_ref: { not: null }, service_type: { not: 'BULK_SMS' },
       OR: [{ next_reconciliation_at: null }, { next_reconciliation_at: { lte: now } }],
     },
     orderBy: { updated_at: 'asc' }, take: limit,
