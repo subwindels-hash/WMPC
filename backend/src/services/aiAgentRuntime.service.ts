@@ -144,6 +144,33 @@ export const WMPC_AGENT_TOOLS: AgentTool[] = [
     },
   },
   {
+    /**
+     * The caller's OWN account snapshot. Scoped by `customer_id = actor.userId`
+     * with no role widening: a VENDOR or ADMIN asking "what did I order" gets
+     * their own purchases, never another account's. Read-only — there is no
+     * balance mutation path here, and the assistant may only report it.
+     * (`aiPlatformAssistant` already referenced an `account.summary` tool, but
+     * no such tool was registered, so that branch could never run.)
+     */
+    name: 'account.summary', description: 'Read the caller’s own orders, bookings, refunds and wallet balance (read-only)', roles: ALL_ROLES, risk: 'READ', approvalRequired: false,
+    async execute(_args, actor, db) {
+      const [orders, bookings, wallet, recentOrders, refunds] = await Promise.all([
+        db.order.count({ where: { customer_id: actor.userId } }),
+        db.appointment.count({ where: { customer_id: actor.userId } }),
+        db.wallet.findUnique({ where: { user_id: actor.userId }, select: { balance: true, currency: true, is_frozen: true } }),
+        db.order.findMany({ where: { customer_id: actor.userId }, select: { id: true, order_number: true, status: true, total_amount: true, currency: true, created_at: true }, orderBy: { created_at: 'desc' }, take: 5 }),
+        db.refund.findMany({ where: { order: { customer_id: actor.userId } }, select: { id: true, order_id: true, amount: true, status: true, created_at: true }, orderBy: { created_at: 'desc' }, take: 5 }),
+      ]);
+      return {
+        orders,
+        bookings,
+        wallet: wallet ? { balance: wallet.balance.toString(), currency: wallet.currency, frozen: wallet.is_frozen } : null,
+        recentOrders: recentOrders.map((row) => ({ ...row, total_amount: Number(row.total_amount), created_at: row.created_at.toISOString() })),
+        refunds: refunds.map((row) => ({ ...row, amount: Number(row.amount), created_at: row.created_at.toISOString() })),
+      };
+    },
+  },
+  {
     name: 'knowledge.search', description: 'Retrieve authorized WMPC knowledge articles (RAG)', roles: ALL_ROLES, risk: 'READ', approvalRequired: false,
     async execute(args, _actor, db) {
       const query = String(args.query ?? '').slice(0, 120);

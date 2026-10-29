@@ -1,5 +1,6 @@
 import { contentReference, retrieveKnowledge, summarizeSource, retrieveNavigation } from './assistantKnowledge.service.js';
 import { understand, replayConversationTurns, lastAssistantMessageIn, type ConversationTurn } from './assistantConversation.js';
+import { applyPreferences, hasPreferences, isPreferenceStatement, parseStatedPreferences, type StatedPreferences } from './assistantPersonalization.js';
 
 /** Public history may be legacy user-only strings or role-tagged turns. */
 export type AssistantHistoryEntry = string | { role: 'user' | 'assistant'; text?: string; content?: string; message?: string };
@@ -38,7 +39,7 @@ export function normalizeHistory(history: AssistantHistoryEntry[] = []): Convers
  * payment verification, or widen a user's access — those requests are refused
  * before any tool runs.
  */
-import { PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantContext, getServiceContext, withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
@@ -148,6 +149,11 @@ export function assistantContextFromPath(pathname?: string | null, entityId?: nu
 
 const FORBIDDEN = [
   { pattern: /(transfer|send|move|top ?up|fund|credit|debit|withdraw|deduct).{0,40}(wallet|balance|money)/i, reason: 'money movement' },
+  // Moving funds to a third party is money movement even when the wallet is
+  // not named ("send 5000 to my friend"). Previously this fell through to a
+  // product search, which answered a payment request with a catalogue listing.
+  { pattern: /\b(send|transfer|remit|wire)\s+(?:₦|ngn|naira|usd|\$|\d)/i, reason: 'money movement' },
+  { pattern: /\b(pay|credit|top ?up|fund)\s+(?:₦|ngn|naira|\d)/i, reason: 'money movement' },
   { pattern: /(wallet|balance|money).{0,40}(transfer|top ?up|credit|debit|withdraw|deduct)/i, reason: 'money movement' },
   { pattern: /(approve|issue|process|release).{0,40}(refund|payout|settlement|payment)/i, reason: 'financial approval' },
   { pattern: /(grant|give|assign|change|make).{0,30}(admin|role|permission|super ?admin)/i, reason: 'access control' },
@@ -430,7 +436,17 @@ export function deterministicAnswer(input: {
 
 /* ------------------------------------------------------------- public turn */
 
-export async function publicAssistantTurn(message: string, history: AssistantHistoryEntry[] = [], context?: AssistantContext): Promise<AssistantTurnResult> {
+export interface AssistantTurnOptions {
+  /**
+   * Preferences the caller has (a) stated in this thread or (b) stored with an
+   * `ai_personalization` consent grant. Applied as defaults only; nothing is
+   * inferred, and no preference is read from another account.
+   */
+  preferences?: StatedPreferences | null;
+  consentGranted?: boolean;
+}
+
+export async function publicAssistantTurn(message: string, history: AssistantHistoryEntry[] = [], context?: AssistantContext, options: AssistantTurnOptions = {}): Promise<AssistantTurnResult> {
   let trimmed = String(message ?? '').trim().slice(0, 1000);
   const turns = normalizeHistory(history);
   const userHistory = turns.filter(turn => turn.role === 'user').map(turn => turn.text);
@@ -441,12 +457,53 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
   if (!trimmed) throw createError(400, 'EMPTY_MESSAGE', 'Ask the assistant a question');
   const blocked = classifyAssistantRequest(trimmed);
   const decision = understand(trimmed, replayConversationTurns(turns), { lastAssistantMessage: lastAssistantMessageIn(turns) });
+  // Stated preferences are applied to the search state as defaults. An explicit
+  // request in this message always wins (applyPreferences never overwrites).
+  const statedNow = parseStatedPreferences(trimmed);
+  const preferences: StatedPreferences = { ...(options.preferences ?? {}), ...(isPreferenceStatement(trimmed) ? statedNow : {}) };
+  if (decision.state && hasPreferences(preferences)) {
+    decision.state = applyPreferences(decision.state, preferences, { consentGranted: options.consentGranted ?? false, sessionScoped: true });
+  }
   const groups: AssistantTurnResult['groups'] = { products: [], services: [], providers: [], bookings: [] };
   let answer = decision.answer;
   let source = 'conversation';
   const actions: AssistantAction[] = [];
   const navigation = /\b(where|open|navigate|change|edit|update|how do i track)\b/i.test(trimmed) ? retrieveNavigation(trimmed) : undefined;
-  if (blocked.blocked) answer = 'I cannot perform that action. Please contact Customer Care.';
+  if (statedNow.optOut) {
+    source = 'personalization';
+    answer = 'Done — I’ve stopped using remembered preferences in this conversation, and I won’t store new ones. Your saved consent for AI personalization is managed in Privacy settings; clearing it there removes it for every future conversation. Your current request can still be answered from WMPC’s public catalogue and help content.';
+    actions.push({ type: 'OPEN_SEARCH', label: 'Privacy settings', permission: 'READ', requiresConfirmation: false, url: '/settings/privacy' });
+  } else if (!blocked.blocked && isPreferenceStatement(trimmed) && hasPreferences(statedNow)) {
+    source = 'personalization.session';
+    const parts = [
+      statedNow.city ? `location: ${statedNow.city}` : null,
+      statedNow.maxPrice != null ? `budget ceiling: ${money(statedNow.maxPrice)}` : null,
+      statedNow.verifiedOnly ? 'verified vendors only' : null,
+      statedNow.currency ? `currency: ${statedNow.currency}` : null,
+    ].filter(Boolean).join(', ');
+    answer = `Noted for this conversation — ${parts}. I’ll apply that to searches unless you say otherwise, and you can override it at any time (“forget my preferences”). ${options.consentGranted ? 'Because you have allowed AI personalization, it can also carry into your next conversations.' : 'I won’t keep it beyond this conversation unless you allow AI personalization in Privacy settings.'}`;
+    actions.push({ type: 'OPEN_SEARCH', label: options.consentGranted ? 'Manage personalization consent' : 'Allow AI personalization', permission: 'READ', requiresConfirmation: false, url: '/settings/privacy' });
+  } else if (blocked.blocked) {
+    answer = `I can’t do that: ${blocked.reason} is outside what the assistant is allowed to do. Nothing was changed. A human agent can help you with it.`;
+    actions.push({ type: 'ESCALATE', label: 'Contact Customer Care', permission: 'ESCALATE', requiresConfirmation: false, url: '/support' });
+  }
+  else if (decision.intent === 'human_handoff') {
+    source = 'handoff';
+    answer = 'Of course — a human agent can take this from here. Open Customer Care to start a support conversation; if you are signed in, include the order or product reference so the agent can find it immediately. I’ll stay out of the way and won’t guess at an answer in the meantime.';
+    actions.push({ type: 'ESCALATE', label: 'Open Customer Care', permission: 'ESCALATE', requiresConfirmation: false, url: '/support' });
+  }
+  else if (decision.intent === 'money_movement') {
+    source = 'policy';
+    answer = 'I can’t move, send or withdraw money. Payments, wallet top-ups, transfers, withdrawals and refunds all run through WMPC’s verified payment flows, which need your own authenticated confirmation — no assistant can approve them for you. I can explain how those flows work, or connect you with Customer Care.';
+    actions.push({ type: 'ESCALATE', label: 'Ask Customer Care about payments', permission: 'ESCALATE', requiresConfirmation: false, url: '/support' });
+    actions.push({ type: 'OPEN_SEARCH', label: 'Open Wallet', permission: 'READ', requiresConfirmation: false, url: '/wallet' });
+  }
+  else if (decision.intent === 'account_data') {
+    // Guests never receive account data and never receive an invented figure.
+    source = 'auth_required';
+    answer = 'Sign in and I can show your own orders, bookings, refunds and wallet balance. I can only read the account you are signed in to, and I never quote a balance or order status I cannot read from WMPC records.';
+    actions.push({ type: 'OPEN_SEARCH', label: 'Sign in to view your account', permission: 'READ', requiresConfirmation: false, url: '/login' });
+  }
   else if (['gift_card_redeem', 'gift_card_balance', 'gift_card_sell'].includes(decision.intent)) {
     source = 'gift_card.workflow';
     const trading = decision.intent === 'gift_card_sell';
@@ -469,8 +526,17 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
     } else {
       try {
         const snippets = await retrieveKnowledge(decision.knowledge ?? trimmed, reference, Boolean(decision.knowledge));
-        answer = snippets.length ? snippets.slice(0, 3).map(row => summarizeSource(row, trimmed)).join('\n\n') : 'I could not find accessible published content answering that question. Please share the exact WMPC link or check Help. Private or unpublished discussions are not available here.';
+        const emptyAnswer = decision.intent === 'platform_info'
+          ? 'I don’t have a published WMPC page that answers that, so I won’t describe the platform beyond what I can verify. Help and the About page carry the official information.'
+          : decision.intent === 'general_question'
+            ? 'I can’t answer that from WMPC’s published content, and I won’t guess. I can help with WMPC products and live prices, professional services and vendors, orders, delivery, payments, refunds, account questions, or any published WMPC help, blog or community article.'
+            : 'I could not find accessible published content answering that question. Please share the exact WMPC link or check Help. Private or unpublished discussions are not available here.';
+        answer = snippets.length ? snippets.slice(0, 3).map(row => summarizeSource(row, trimmed)).join('\n\n') : emptyAnswer;
         for (const row of snippets.slice(0, 3)) actions.push({ type: 'OPEN_SEARCH', label: `${row.type}: ${row.title}`, permission: 'READ', requiresConfirmation: false, url: row.url });
+        if (!snippets.length && decision.intent === 'general_question') {
+          actions.push({ type: 'OPEN_SEARCH', label: 'Browse Help', permission: 'READ', requiresConfirmation: false, url: '/help' });
+          actions.push({ type: 'ESCALATE', label: 'Ask Customer Care', permission: 'ESCALATE', requiresConfirmation: false, url: '/support' });
+        }
       } catch { answer = 'Published content search is temporarily unavailable. Please try again or contact Customer Care.'; source = 'retrieval_error'; }
     }
   } else if (!answer && decision.state && isRepeatedEmptySearch(trimmed, turns)) {
@@ -507,6 +573,45 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
       }
     } catch { answer = 'Marketplace search is temporarily unavailable. Please try again shortly; this does not mean there are no matching listings.'; source = 'retrieval_error'; }
   }
+  if (decision.intent === 'identity' && !actions.length) {
+    actions.push({ type: 'OPEN_SEARCH', label: 'See what I can do', permission: 'READ', requiresConfirmation: false, url: '/help' });
+  }
+  // A mixed request ("find shoes and track my order") is answered in one turn:
+  // the search half populated `groups` above, and the second request is added
+  // as one clearly separated paragraph. It never triggers a second search and
+  // never asserts anything the primary grounding did not already fetch.
+  if (decision.secondary) {
+    const secondary = decision.secondary;
+    if (secondary.answer) {
+      answer = `${answer ? `${answer}\n\n` : ''}Also — ${secondary.answer}`;
+      source = `${source}+mixed.${secondary.intent}`;
+      if (secondary.intent === 'order_tracking' || secondary.intent === 'account_data') {
+        actions.push({ type: 'OPEN_SEARCH', label: 'Open Orders', permission: 'READ', requiresConfirmation: false, url: '/orders' });
+      }
+    } else if (secondary.knowledge) {
+      // The second question is answered from published WMPC content only. A
+      // retrieval failure must not eat the answer the user already received.
+      try {
+        const snippets = await retrieveKnowledge(secondary.knowledge);
+        const lead = snippets[0] ? summarizeSource(snippets[0], trimmed) : '';
+        answer = `${answer ? `${answer}\n\n` : ''}Also, on your second question — ${lead || 'I couldn’t find published WMPC content that answers it, so I won’t guess. Help covers the official policies.'}`;
+        source = `${source}+mixed.${secondary.intent}`;
+        if (snippets[0]) actions.push({ type: 'OPEN_SEARCH', label: `${snippets[0].type}: ${snippets[0].title}`, permission: 'READ', requiresConfirmation: false, url: snippets[0].url });
+      } catch { /* keep the primary answer */ }
+    }
+  }
+  // Anti-repetition: an identical reply to an identical follow-up is a bug, not
+  // an answer. Keep the facts but point at a different next step.
+  const previousAssistant = lastAssistantMessageIn(turns);
+  if (answer && previousAssistant && answer.trim() === previousAssistant.trim()) {
+    const lastUser = [...turns].reverse().find(turn => turn.role === 'user')?.text ?? '';
+    const sameMessage = lastUser.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() === trimmed.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    answer = sameMessage
+      ? `${answer}\n\nThat is the same search and the same result, so repeating it won’t help. Tell me a brand, a wider category, a different budget or an order reference and I’ll take a different angle.`
+      : `${answer}\n\nThis is unchanged from your previous search — the extra detail didn’t narrow or widen the result. Say what you’d like to change (brand, category, budget or location) and I’ll search again.`;
+    source = `${source}+no_repeat_guard`;
+    actions.push({ type: 'ESCALATE', label: 'Ask Customer Care instead', permission: 'ESCALATE', requiresConfirmation: false, url: '/support' });
+  }
   return { sessionId: null, messageId: null, answer: answer ?? 'What would you like to find on WMPC?', intent: decision.intent, intentGroup: decision.group, permission: 'READ', groups, actions, requiresConfirmation: false, pendingApproval: false,
     fallbackSearch: { query: decision.state?.query ?? '', url: `/search?q=${encodeURIComponent(decision.state?.query ?? '')}` },
     grounding: { source, counts: { products: groups.products.length, services: groups.services.length, providers: groups.providers.length }, toolCalls: [] }, runtime: { available: false, provider: 'NONE', model: 'deterministic' } };
@@ -532,7 +637,10 @@ export async function assistantTurn(input: AssistantTurnInput): Promise<Assistan
   const priorTurns: ConversationTurn[] = prior.map(row => ({ role: row.sender === 'user' ? 'user' as const : 'assistant' as const, text: row.message }));
   const messages = priorTurns.filter(row => row.role === 'user').map(row => row.text);
   const decision = understand(message, replayConversationTurns(priorTurns), { lastAssistantMessage: lastAssistantMessageIn(priorTurns) });
-  if (decision.knowledge || decision.answer || decision.intent.startsWith('gift_card_') || (decision.intent !== 'order_tracking' && !/\b(book|schedule|reserve|draft|create|cancel|transfer|withdraw|balance)\b/i.test(message) && !classifyAssistantRequest(message).blocked)) {
+  // Account questions run through the authorized tool plan below (the caller's
+  // OWN rows only); everything conversational/read-only goes through the shared
+  // public pipeline so both surfaces answer identically.
+  if (decision.knowledge || decision.answer || decision.intent.startsWith('gift_card_') || (decision.intent !== 'order_tracking' && decision.intent !== 'account_data' && decision.intent !== 'money_movement' && !/\b(book|schedule|reserve|draft|create|cancel|transfer|withdraw|balance)\b/i.test(message) && !classifyAssistantRequest(message).blocked)) {
     const result = await publicAssistantTurn(message, priorTurns, input.context);
     const id = input.sessionId ?? (await createSession({ userId: input.userId, roleName: input.roleName }, 'marketplace_assistant')).id;
     await withTenantContext(getServiceContext('aiPlatformAssistant.service'), db => db.aiCopilotMessage.createMany({ data: [
@@ -545,6 +653,12 @@ export async function assistantTurn(input: AssistantTurnInput): Promise<Assistan
   const blocked = classifyAssistantRequest(message);
 
   if (blocked.blocked) {
+    // Sensitive refusals are recorded so repeated attempts are visible in the
+    // audit trail. Best-effort: a logging failure must not change the refusal.
+    await withTenantContext(getServiceContext('aiPlatformAssistant.service'), db => db.auditLog.create({ data: withTenantId({
+      user_id: input.userId, role: input.roleName, action_type: 'assistant_request_blocked', entity_type: 'wmpc_ai_assistant',
+      metadata: { reason: blocked.reason ?? 'restricted action', intent: decision.intent } as unknown as Prisma.InputJsonValue,
+    }) })).catch(() => null);
     const answer = deterministicAnswer({ message, services: [], providers: [], bookings: [], comparison: [], blockedReason: blocked.reason });
     return {
       sessionId: null,
@@ -586,7 +700,17 @@ export async function assistantTurn(input: AssistantTurnInput): Promise<Assistan
   }
 
   const basePlan = planAgentRequest(message);
-  if (decision.intent === 'order_tracking') {
+  if (decision.intent === 'account_data') {
+    // Only the caller's own rows: the tool scopes by customer_id = actor.
+    const months = message.match(/(?:last|past|previous)\s+(\d{1,2})\s+months?/i)?.[1];
+    basePlan.steps = [{ tool: 'account.summary', args: months ? { months: Number(months) } : {} }];
+    basePlan.intent = 'account_summary';
+    basePlan.requiresApproval = false;
+  } else if (decision.intent === 'money_movement') {
+    basePlan.steps = [];
+    basePlan.intent = 'refused_money_movement';
+    basePlan.requiresApproval = false;
+  } else if (decision.intent === 'order_tracking') {
     const reference = message.match(/WMPC[-\w]+/i)?.[0];
     const id = message.match(/(?:order\s*#?\s*|#)(\d+)\b/i)?.[1] ?? (input.context?.screen === 'ORDER_DASHBOARD' ? input.context.entityId : null);
     basePlan.steps = [{ tool: 'orders.find', args: reference ? { orderNumber: reference } : id ? { orderId: Number(id) } : {} }];
@@ -686,6 +810,36 @@ export async function assistantTurn(input: AssistantTurnInput): Promise<Assistan
   }
 
   const actions: AssistantAction[] = [];
+  if (plan.intent === 'account_summary') {
+    const summary = accountResult as {
+      orders?: number; bookings?: number; wallet?: { balance?: string; currency?: string; frozen?: boolean } | null;
+      recentOrders?: Array<{ order_number?: string; status?: string; total_amount?: number; currency?: string; created_at?: string }>;
+      refunds?: Array<{ order_id?: number; amount?: number; status?: string }>;
+    } | null;
+    if (!summary) {
+      answer = 'I couldn’t read your account summary just now. Nothing was changed — please retry in a moment or open Orders. I won’t guess at a balance or order status.';
+    } else {
+      const wallet = summary.wallet
+        ? `Wallet balance: ${money(summary.wallet.balance, summary.wallet.currency ?? 'NGN')}${summary.wallet.frozen ? ' (frozen — contact support before using it)' : ''}.`
+        : 'No wallet is open on this account yet.';
+      const recent = (summary.recentOrders ?? []).slice(0, 5).map(row => `• Order ${row.order_number ?? row.status} — ${String(row.status ?? 'unknown').toLowerCase()}, ${money(row.total_amount, row.currency ?? 'NGN')}${row.created_at ? `, placed ${row.created_at.slice(0, 10)}` : ''}`);
+      const refunds = (summary.refunds ?? []).slice(0, 3).map(row => `• Refund on order #${row.order_id} — ${money(row.amount, summary.wallet?.currency ?? 'NGN')}, ${String(row.status ?? '').toLowerCase()}`);
+      answer = [
+        `You have ${summary.orders ?? 0} order(s) and ${summary.bookings ?? 0} booking(s) on this account.`,
+        wallet,
+        ...(recent.length ? ['Recent orders:', ...recent] : []),
+        ...(refunds.length ? ['Refunds:', ...refunds] : []),
+        'These figures are read directly from your own WMPC records. This view is read-only.',
+      ].join('\n');
+    }
+  }
+
+  if (plan.intent === 'refused_money_movement') {
+    answer = 'I can’t move, send or withdraw money. Payments, transfers, withdrawals, wallet top-ups and refunds all run through WMPC’s verified payment flows, which require your own authenticated confirmation. Nothing was changed. I can explain how a flow works, or connect you with Customer Care.';
+    actions.push({ type: 'ESCALATE', label: 'Ask Customer Care about payments', permission: 'ESCALATE', requiresConfirmation: false, url: '/support' });
+  }
+
+
   // Grounded products are offered as real links too — an answer that names a
   // listing the shopper cannot open is only half useful. The URL comes from the
   // grounding row (`/products/:id`), never from model text.

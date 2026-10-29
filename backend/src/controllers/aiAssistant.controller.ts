@@ -1,6 +1,10 @@
 import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import * as assistant from '../services/aiPlatformAssistant.service.js';
+import { answerBarcodeScan, answerImageSearch, assistantModalities, transcribeForAssistant } from '../services/assistantMultimodal.service.js';
+import type { AssistantModalityResult } from '../services/assistantMultimodal.service.js';
+import { listConsents, upsertConsent } from '../services/consentPrivacy.service.js';
+import { personalizationAllowed } from '../services/assistantPersonalization.js';
 import { approveAction } from '../services/aiAgent.service.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
@@ -92,5 +96,131 @@ export async function retentionPurge(req: Request, res: Response, next: NextFunc
 export async function health(_req: Request, res: Response, next: NextFunction) {
   try {
     successResponse(res, await assistant.assistantHealth());
+  } catch (error) { next(error); }
+}
+
+/* --------------------------------------------------------------- multimodal */
+
+const attachmentSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('barcode'), code: z.string().min(1).max(4096), format: z.string().max(40).nullable().optional() }),
+  z.object({ kind: z.literal('image'), imageBase64: z.string().min(16).max(8_000_000) }),
+  z.object({ kind: z.literal('voice'), audioBase64: z.string().min(16).max(8_000_000).optional(), audioMimeType: z.string().max(120).optional(), audioFilename: z.string().max(200).optional(), language: z.string().max(20).optional(), webSpeechText: z.string().max(1000).optional() }),
+  z.object({ kind: z.literal('text'), message: z.string().min(1).max(1000) }),
+]);
+
+const multimodalSchema = z.object({
+  attachment: attachmentSchema,
+  history: z.array(z.union([z.string().max(1000), z.object({ role: z.enum(['user', 'assistant']), text: z.string().max(1000).optional(), content: z.string().max(1000).optional(), message: z.string().max(1000).optional() })])).max(24).optional(),
+  context: contextSchema.optional(),
+});
+
+/** What this deployment can actually do right now (never assumed). */
+export async function capabilities(_req: Request, res: Response, next: NextFunction) {
+  try { successResponse(res, await assistantModalities()); } catch (error) { next(error); }
+}
+
+/** Fold a modality result into the SAME response shape the text turn returns. */
+function modalityTurn(result: AssistantModalityResult, intent: string, query: string) {
+  return {
+    sessionId: null,
+    messageId: null,
+    answer: result.answer,
+    intent,
+    intentGroup: 'multimodal',
+    permission: 'READ' as const,
+    groups: { products: result.items, services: [], providers: [], bookings: [] },
+    actions: result.items.slice(0, 3).map(item => ({ type: 'VIEW_PRODUCT', label: `View ${String(item.title ?? '')}`, permission: 'READ' as const, requiresConfirmation: false, url: String(item.url ?? '/search') })),
+    requiresConfirmation: false,
+    pendingApproval: false,
+    fallbackSearch: { query, url: `/search?q=${encodeURIComponent(query)}` },
+    grounding: { source: `multimodal.${result.modality}`, counts: { products: result.items.length, services: 0, providers: 0 }, toolCalls: [] },
+    runtime: { available: false, provider: 'NONE', model: 'deterministic' },
+    ...(result.unavailable ? { unavailable: result.unavailable } : {}),
+    ...(result.safetyNote ? { safetyNote: result.safetyNote } : {}),
+  };
+}
+
+/**
+ * Multimodal turn. Codes, photos and audio are handed to the existing search
+ * services; only their real output is reported, and an unconfigured capability
+ * returns its reason instead of an empty "success".
+ */
+export async function multimodalTurn(req: Request, res: Response, next: NextFunction) {
+  try {
+    const data = multimodalSchema.parse(req.body);
+    const attachment = data.attachment;
+    if (attachment.kind === 'barcode') {
+      const result = await answerBarcodeScan(attachment.code, { format: attachment.format ?? null });
+      successResponse(res, modalityTurn(result, 'barcode_scan', String(result.items[0]?.title ?? attachment.code)));
+      return;
+    }
+    if (attachment.kind === 'image') {
+      const buffer = Buffer.from(attachment.imageBase64.replace(/^data:[^;]+;base64,/, ''), 'base64');
+      if (!buffer.length) throw createError(400, 'EMPTY_IMAGE', 'The image could not be decoded');
+      const result = await answerImageSearch(buffer);
+      successResponse(res, modalityTurn(result, 'image_search', ''));
+      return;
+    }
+    // Voice and text both end in the ordinary grounded text pipeline.
+    let message: string;
+    if (attachment.kind === 'voice') {
+      const transcription = await transcribeForAssistant(attachment);
+      if (!transcription.ok || !transcription.transcript) {
+        successResponse(res, {
+          ...modalityTurn({ modality: 'voice', ok: false, answer: 'I could not transcribe that recording, so I have not searched for anything. Use the microphone in the search bar (on-device recognition) or type the request instead.', items: [], ...(transcription.unavailable ? { unavailable: transcription.unavailable } : {}) }, 'voice_input', ''),
+        });
+        return;
+      }
+      message = transcription.transcript;
+    } else {
+      message = attachment.message;
+    }
+    const turn = await assistant.publicAssistantTurn(message, data.history, data.context);
+    successResponse(res, { ...turn, transcript: message });
+  } catch (error) { next(error); }
+}
+
+/* ----------------------------------------------------------- personalization */
+
+/**
+ * The user's OWN personalization control. Consent is read from (and written to)
+ * the existing consent privacy centre, so there is one source of truth for what
+ * the user allowed. No preference values are stored by this endpoint.
+ */
+export async function preferences(req: Request, res: Response, next: NextFunction) {
+  try {
+    const user = actor(req);
+    const records = await listConsents(user.userId);
+    const record = (records as Array<{ consent_type: string; status: string; expires_at?: Date | null; granted_at?: Date; revoked_at?: Date | null }>)
+      .find(row => row.consent_type === 'ai_personalization') ?? null;
+    successResponse(res, {
+      consent: {
+        type: 'ai_personalization',
+        granted: personalizationAllowed(record),
+        status: record?.status ?? 'MISSING',
+        grantedAt: record?.granted_at ?? null,
+        revokedAt: record?.revoked_at ?? null,
+        expiresAt: record?.expires_at ?? null,
+      },
+      scope: 'Only your own signed-in account. Withdrawing consent stops remembered preferences in future conversations; nothing from another account is ever read.',
+      persistedPreferences: [],
+      limitation: 'Cross-session preference values are not stored yet: stated preferences apply to the current conversation. Storing them needs a schema-backed preference table.',
+    });
+  } catch (error) { next(error); }
+}
+
+export async function setPreferences(req: Request, res: Response, next: NextFunction) {
+  try {
+    const user = actor(req);
+    const { granted } = z.object({ granted: z.boolean() }).parse(req.body);
+    const records = await listConsents(user.userId);
+    const existing = (records as Array<{ consent_type: string; status: string }>).find(row => row.consent_type === 'ai_personalization');
+    const status = granted ? 'GRANTED' : 'REVOKED';
+    if (existing?.status !== status) {
+      await upsertConsent(user.userId, 'ai_personalization', status, 'user');
+      successResponse(res, await Promise.resolve({ consentType: 'ai_personalization', status }));
+      return;
+    }
+    successResponse(res, { consentType: 'ai_personalization', status: existing?.status ?? 'MISSING', unchanged: true });
   } catch (error) { next(error); }
 }
