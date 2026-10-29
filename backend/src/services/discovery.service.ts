@@ -50,6 +50,8 @@ import {
 const prisma = new PrismaClient(prismaClientOptions());
 
 export interface DiscoveryQuery {
+  strictErrors?: boolean;
+  inStockOnly?: boolean;
   q?: string;
   /** Optional explicit entity restriction (mobile tabs, AI tools). */
   entityTypes?: DiscoveryEntityType[];
@@ -115,7 +117,7 @@ function num(value: unknown): number | null {
 }
 
 function firstImage(value: unknown): string | null {
-  const images = (value as { images?: unknown } | null)?.images;
+  const images = Array.isArray(value) ? value : (value as { images?: unknown } | null)?.images;
   if (Array.isArray(images) && typeof images[0] === 'string') return images[0];
   return null;
 }
@@ -203,6 +205,7 @@ function serviceCategoryName(slug: string | null | undefined): string | null {
 /* ------------------------------------------------------------------ products */
 
 interface ProductRow {
+  stock: number;
   id: number;
   name: string;
   description: string | null;
@@ -236,6 +239,7 @@ interface ProductRow {
 
 async function loadProductRows(tokens: string[], query: DiscoveryQuery): Promise<ProductRow[]> {
   const where: Record<string, unknown> = { status: 'ACTIVE' };
+  if (query.inStockOnly) where.stock = { gt: 0 };
   if (query.productType) where.product_type = query.productType.toUpperCase();
   if (query.categoryId) where.category_id = query.categoryId;
   const searchTerms = tokens.length ? tokens : query.q ? [query.q.trim()] : [];
@@ -245,6 +249,7 @@ async function loadProductRows(tokens: string[], query: DiscoveryQuery): Promise
       if (term.length < 2) continue;
       or.push(
         { name: { contains: term, mode: 'insensitive' } },
+        { category: { name: { contains: term, mode: 'insensitive' } } },
         { description: { contains: term, mode: 'insensitive' } },
         { tags: { has: term } },
         { vendor: { vendor_profile: { business_name: { contains: term, mode: 'insensitive' } } } },
@@ -289,6 +294,7 @@ function productToItem(row: ProductRow, coords: Map<string, { lat: number; lng: 
   };
   const price = num(row.price);
   return {
+    stock: isService ? undefined : row.stock,
     entityType: isService ? 'SERVICE' : 'PRODUCT',
     id: row.id,
     title: extension?.headline?.trim() || row.name,
@@ -500,10 +506,10 @@ export async function searchDiscovery(query: DiscoveryQuery): Promise<DiscoveryR
 
   const [productRows, providerRows, vendorRows] = await Promise.all([
     wanted.includes('PRODUCT') || wanted.includes('SERVICE')
-      ? loadProductRows(tokens, query).catch(() => [] as ProductRow[])
+      ? loadProductRows(tokens, query).catch(error => { if (query.strictErrors) throw error; return [] as ProductRow[]; })
       : Promise.resolve([] as ProductRow[]),
-    wanted.includes('PROVIDER') ? loadProviderRows(tokens, query).catch(() => [] as ProviderRow[]) : Promise.resolve([] as ProviderRow[]),
-    wanted.includes('PROVIDER') ? loadServiceVendors(tokens, query).catch(() => []) : Promise.resolve([]),
+    wanted.includes('PROVIDER') ? loadProviderRows(tokens, query).catch(error => { if (query.strictErrors) throw error; return [] as ProviderRow[]; }) : Promise.resolve([] as ProviderRow[]),
+    wanted.includes('PROVIDER') ? loadServiceVendors(tokens, query).catch(error => { if (query.strictErrors) throw error; return []; }) : Promise.resolve([]),
   ]);
 
   const cityNames = [

@@ -1,3 +1,5 @@
+import { contentReference, retrieveKnowledge, summarizeSource, retrieveNavigation } from './assistantKnowledge.service.js';
+import { understand, replayConversation } from './assistantConversation.js';
 /**
  * WMPC platform AI assistant — grounded, authorized, confirmation-gated.
  *
@@ -21,22 +23,18 @@
  */
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
-import { withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantContext, getServiceContext, withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { getAiInferenceProvider, AiRuntimeUnavailableError } from './aiInference.service.js';
 import {
-  authorizeTool,
-  executePlan,
   planAgentRequest,
   WMPC_AGENT_TOOLS,
-  type AgentActor,
   type AgentPlan,
   type PermissionTier,
 } from './aiAgentRuntime.service.js';
 import { createSession, listSessions, sendMessage, history as sessionHistory } from './aiAgent.service.js';
-import { searchDiscovery, relatedServiceBookings } from './discovery.service.js';
-import { searchUnified } from './search.service.js';
-import { compareServicePrices, detectDiscoveryIntent, parseDiscoveryFilters, type DiscoveryItem } from './discoveryIntent.js';
+import { searchDiscovery } from './discovery.service.js';
+import { detectDiscoveryIntent, parseDiscoveryFilters, type DiscoveryItem } from './discoveryIntent.js';
 import { getServiceAvailability } from './professionalService.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
@@ -187,6 +185,7 @@ function tierFor(toolName: string): PermissionTier {
 
 function compactService(item: DiscoveryItem): Record<string, unknown> {
   return {
+    image: item.image ?? null,
     entityType: item.entityType,
     id: item.id,
     title: item.title,
@@ -212,7 +211,7 @@ function compactService(item: DiscoveryItem): Record<string, unknown> {
 }
 
 function compactProduct(item: DiscoveryItem): Record<string, unknown> {
-  return { id: item.id, title: item.title, price: item.price, currency: item.currency, url: item.url, rating: item.rating, vendor: item.vendorName ?? null };
+  return { id: item.id, title: item.title, price: item.price, currency: item.currency, url: item.url, rating: item.rating, image: item.image ?? null, stock: item.stock, category: item.category, description: item.description, vendor: item.vendorName ?? null };
 }
 
 /** Wall-clock HH:MM of an instant in a provider's timezone. */
@@ -268,15 +267,6 @@ export function parseRequestedSlot(message: string, now: Date = new Date()): { d
 
 /* -------------------------------------------------------------- grounding */
 
-interface GroundedBooking {
-  id: number;
-  productId: number;
-  serviceTitle: string;
-  slotStart: string;
-  status: string;
-  bookingUrl: string;
-}
-
 function collectGroups(toolResults: Array<{ tool: string; status: string; data?: unknown }>) {
   const services: Array<Record<string, unknown>> = [];
   const providers: Array<Record<string, unknown>> = [];
@@ -311,6 +301,7 @@ function collectGroups(toolResults: Array<{ tool: string; status: string; data?:
     }
     if (result.tool === 'services.compare' && Array.isArray(data.rows)) comparison.push(...(data.rows as Array<Record<string, unknown>>));
     if (result.tool === 'bookings.list' && Array.isArray(result.data)) bookings.push(...(result.data as Array<Record<string, unknown>>));
+    if (result.tool === 'orders.find' && Array.isArray(result.data)) orders = result.data as Array<Record<string, unknown>>;
     if (result.tool === 'account.summary' && Array.isArray((data as { recentOrders?: unknown[] }).recentOrders)) {
       orders = (data as { recentOrders: Array<Record<string, unknown>> }).recentOrders;
     }
@@ -421,118 +412,54 @@ export function deterministicAnswer(input: {
 
 /* ------------------------------------------------------------- public turn */
 
-interface GroundedListing {
-  id: number;
-  title: string;
-  price: unknown;
-  currency: string;
-  url: string;
-  rating: number;
-  vendor: string | null;
-  entityType: 'PRODUCT' | 'SERVICE';
-}
-
-/**
- * Grounding fallback: the MAIN catalog search (`searchUnified`, the exact
- * service behind `GET /search/unified`).
- *
- * `searchDiscovery` is the richer surface — it parses price bands, cities,
- * availability and provider kinds out of free text — but it applies a relevance
- * floor (`score < 20` is dropped), so a two-word ask like "ankara dress" can
- * come back empty while the plain catalog search happily matches the same
- * listing on one of its tokens. The assistant must not answer "I couldn't find
- * a published product" when WMPC's own search can find one, so an empty
- * discovery result falls back to the catalog search and says which grounding it
- * used (`grounding.source`). Both paths return only real published listings —
- * this widens recall, it never invents anything.
- */
-async function groundFromCatalogSearch(
-  q: string,
-  filters: { minPrice?: number | null; maxPrice?: number | null; minRating?: number | null } = {},
-  limit = 6,
-): Promise<{
-  products: GroundedListing[];
-  services: GroundedListing[];
-} | null> {
-  try {
-    // Carry the price/rating band the shopper actually typed ("under 30000
-    // naira", "rated 4 and above") into the fallback, so widening recall does
-    // not silently drop the constraint they asked for.
-    const result = await searchUnified({
-      q,
-      limit,
-      ...(filters.minPrice != null ? { minPrice: filters.minPrice } : {}),
-      ...(filters.maxPrice != null ? { maxPrice: filters.maxPrice } : {}),
-      ...(filters.minRating != null ? { minRating: filters.minRating } : {}),
-    } as never) as {
-      products?: Array<Record<string, unknown>>;
-      services?: Array<Record<string, unknown>>;
-    };
-    const map = (row: Record<string, unknown>, entityType: 'PRODUCT' | 'SERVICE'): GroundedListing => {
-      const id = Number(row.id);
-      const vendorProfile = (row.vendor as { vendor_profile?: { business_name?: string } } | null)?.vendor_profile;
-      return {
-        id,
-        title: String(row.name ?? ''),
-        price: row.price ?? null,
-        currency: String(row.currency ?? 'NGN'),
-        url: entityType === 'SERVICE' ? `/services/${id}` : `/products/${id}`,
-        rating: Number(row.average_rating ?? 0),
-        vendor: vendorProfile?.business_name ?? null,
-        entityType,
-      };
-    };
-    return {
-      products: (result?.products ?? []).map((row) => map(row, 'PRODUCT')),
-      services: (result?.services ?? []).map((row) => map(row, 'SERVICE')),
-    };
-  } catch {
-    return null;
+export async function publicAssistantTurn(message: string, history: string[] = [], context?: AssistantContext): Promise<AssistantTurnResult> {
+  let trimmed = String(message ?? '').trim().slice(0, 1000);
+  if (/\b(this|that) (item|product|service|post|page|article)\b/i.test(trimmed) && !contentReference(trimmed)) {
+    const referencePath = context?.pathname ?? [...history].reverse().find(entry => contentReference(entry));
+    if (referencePath && contentReference(referencePath)) trimmed += `\n${referencePath}`;
   }
-}
-
-export async function publicAssistantTurn(message: string): Promise<AssistantTurnResult> {
-  const trimmed = String(message ?? '').trim().slice(0, 1000);
   if (!trimmed) throw createError(400, 'EMPTY_MESSAGE', 'Ask the assistant a question');
   const blocked = classifyAssistantRequest(trimmed);
-  const result = await searchDiscovery({ q: trimmed, limit: 6 }).catch(() => null);
-  const groups = {
-    products: (result?.items ?? []).filter((item) => item.entityType === 'PRODUCT').map(compactProduct),
-    services: (result?.items ?? []).filter((item) => item.entityType === 'SERVICE').map(compactService),
-    providers: (result?.items ?? []).filter((item) => item.entityType === 'PROVIDER').map(compactService),
-    bookings: [] as Array<Record<string, unknown>>,
-  };
-  let groundingSource = 'discovery.public';
-  if (!groups.products.length && !groups.services.length && !groups.providers.length) {
-    const catalog = await groundFromCatalogSearch(trimmed, {
-      minPrice: result?.appliedFilters?.minPrice ?? null,
-      maxPrice: result?.appliedFilters?.maxPrice ?? null,
-      minRating: result?.appliedFilters?.minRating ?? null,
-    });
-    if (catalog && (catalog.products.length || catalog.services.length)) {
-      groups.products = catalog.products as unknown as Array<Record<string, unknown>>;
-      groups.services = catalog.services as unknown as Array<Record<string, unknown>>;
-      groundingSource = 'catalog.public';
+  const decision = understand(trimmed, replayConversation(history));
+  const groups: AssistantTurnResult['groups'] = { products: [], services: [], providers: [], bookings: [] };
+  let answer = decision.answer;
+  let source = 'conversation';
+  const actions: AssistantAction[] = [];
+  const navigation = /\b(where|open|navigate|change|edit|update|how do i track)\b/i.test(trimmed) ? retrieveNavigation(trimmed) : undefined;
+  if (blocked.blocked) answer = 'I cannot perform that action. Please contact Customer Care.';
+  else if (navigation && decision.intent !== 'order_tracking') {
+    source = 'website_navigation';
+    answer = `${navigation.auth ? 'Sign in first. ' : ''}${navigation.description}`;
+    actions.push({ type: 'OPEN_SEARCH', label: navigation.name, permission: 'READ', requiresConfirmation: false, url: navigation.auth ? '/login' : navigation.route });
+  } else if (decision.intent === 'order_tracking') {
+    answer = 'Sign in and open Orders, then choose the order you want to track. I can only access orders belonging to your signed-in account.';
+    actions.push({ type: 'OPEN_SEARCH', label: 'Open Orders', permission: 'READ', requiresConfirmation: false, url: '/orders' });
+  } else if (decision.knowledge || contentReference(trimmed)) {
+    source = 'public_content';
+    const reference = contentReference(trimmed);
+    if (/\b(this|that) (post|page|article)\b/i.test(trimmed) && !reference) {
+      answer = 'Please share the WMPC post or page link so I can retrieve the exact content before summarizing it.';
+    } else {
+      try {
+        const snippets = await retrieveKnowledge(decision.knowledge ?? trimmed, reference, /policy|refund|returns?|payment|shipping|delivery|registration|become/i.test(trimmed));
+        answer = snippets.length ? snippets.map(row => summarizeSource(row, trimmed)).join('\n\n') : 'I could not find accessible published content answering that question. Please share the exact WMPC link or check Help. Private or unpublished discussions are not available here.';
+        for (const row of snippets) actions.push({ type: 'OPEN_SEARCH', label: `${row.type}: ${row.title}`, permission: 'READ', requiresConfirmation: false, url: row.url });
+      } catch { answer = 'Published content search is temporarily unavailable. Please try again or contact Customer Care.'; source = 'retrieval_error'; }
     }
+  } else if (!answer && decision.state) {
+    source = 'discovery.public';
+    try {
+      const state = decision.state;
+      const result = await searchDiscovery({ q: state.query, entityTypes: [state.kind], minPrice: state.minPrice, maxPrice: state.maxPrice, city: state.city, sort: state.sort, availability: state.availability, inStockOnly: state.inStockOnly, limit: 6, strictErrors: true });
+      groups.products = result.items.filter(item => item.entityType === 'PRODUCT').map(compactProduct);
+      groups.services = result.items.filter(item => item.entityType === 'SERVICE').map(compactService);
+      groups.providers = result.items.filter(item => item.entityType === 'PROVIDER').map(compactService);
+      answer = result.items.length ? deterministicAnswer({ message: trimmed, ...groups, comparison: [] }) : 'I couldn’t find an exact match on WMPC. Would you like to try another brand, a similar item or service, or broaden the location or budget?';
+    } catch { answer = 'Marketplace search is temporarily unavailable. Please try again shortly; this does not mean there are no matching listings.'; source = 'retrieval_error'; }
   }
-  const answer = deterministicAnswer({ message: trimmed, ...groups, comparison: [], blockedReason: blocked.reason });
-  return {
-    sessionId: null,
-    messageId: null,
-    answer,
-    intent: result?.intent.intent ?? 'MIXED',
-    permission: blocked.blocked ? 'ESCALATE' : 'READ',
-    groups: { ...groups, comparison: [] },
-    actions: blocked.blocked
-      ? [{ type: 'ESCALATE', label: 'Contact support', permission: 'ESCALATE', requiresConfirmation: false, url: '/support' }]
-      : [{ type: 'OPEN_SEARCH', label: `Search for “${trimmed}”`, permission: 'READ', requiresConfirmation: false, url: `/search?q=${encodeURIComponent(trimmed)}` }],
-    requiresConfirmation: false,
-    pendingApproval: false,
-    fallbackSearch: { query: trimmed, url: `/search?q=${encodeURIComponent(trimmed)}` },
-    grounding: { source: groundingSource, counts: { services: groups.services.length, providers: groups.providers.length, products: groups.products.length }, toolCalls: [] },
-    runtime: { available: false, provider: 'NONE', model: 'deterministic' },
-    ...(blocked.blocked ? { blocked: { reason: blocked.reason ?? 'restricted action', escalated: true } } : {}),
-  };
+  return { sessionId: null, messageId: null, answer: answer ?? 'What would you like to find on WMPC?', intent: decision.intent, permission: 'READ', groups, actions, requiresConfirmation: false, pendingApproval: false,
+    fallbackSearch: { query: decision.state?.query ?? '', url: `/search?q=${encodeURIComponent(decision.state?.query ?? '')}` },
+    grounding: { source, counts: { products: groups.products.length, services: groups.services.length, providers: groups.providers.length }, toolCalls: [] }, runtime: { available: false, provider: 'NONE', model: 'deterministic' } };
 }
 
 /* ---------------------------------------------------------------- turn */
@@ -548,6 +475,18 @@ export interface AssistantTurnInput {
 export async function assistantTurn(input: AssistantTurnInput): Promise<AssistantTurnResult> {
   const message = String(input.message ?? '').trim().slice(0, 1000);
   if (!message) throw createError(400, 'EMPTY_MESSAGE', 'Ask the assistant a question');
+
+  const prior = input.sessionId ? await sessionHistory(input.sessionId, input.userId) : [];
+  const messages = prior.filter(row => row.sender === 'user').map(row => row.message);
+  const decision = understand(message, replayConversation(messages));
+  if (decision.intent !== 'order_tracking' && !/\b(book|schedule|reserve|draft|create|cancel|transfer|withdraw|balance)\b/i.test(message) && !classifyAssistantRequest(message).blocked) {
+    const result = await publicAssistantTurn(message, messages, input.context);
+    const id = input.sessionId ?? (await createSession({ userId: input.userId, roleName: input.roleName }, 'marketplace_assistant')).id;
+    await withTenantContext(getServiceContext('aiPlatformAssistant.service'), db => db.aiCopilotMessage.createMany({ data: [
+      withTenantId({ session_id: id, sender: 'user', message }), withTenantId({ session_id: id, sender: 'ai', message: result.answer }),
+    ] }));
+    return { ...result, sessionId: id };
+  }
 
   const policy = assistantPermissions(input.roleName);
   const blocked = classifyAssistantRequest(message);
@@ -594,6 +533,13 @@ export async function assistantTurn(input: AssistantTurnInput): Promise<Assistan
   }
 
   const basePlan = planAgentRequest(message);
+  if (decision.intent === 'order_tracking') {
+    const reference = message.match(/WMPC[-\w]+/i)?.[0];
+    const id = message.match(/(?:order\s*#?\s*|#)(\d+)\b/i)?.[1] ?? (input.context?.screen === 'ORDER_DASHBOARD' ? input.context.entityId : null);
+    basePlan.steps = [{ tool: 'orders.find', args: reference ? { orderNumber: reference } : id ? { orderId: Number(id) } : {} }];
+    basePlan.intent = 'find_orders';
+    basePlan.requiresApproval = false;
+  }
   let plan: AgentPlan = basePlan;
   let preparedBooking: { productId: number; slotStart: string; title: string } | null = null;
 
@@ -677,6 +623,13 @@ export async function assistantTurn(input: AssistantTurnInput): Promise<Assistan
     if (turn.runtime.available && !validation.ok) {
       answer += '\n\n(Some details in the drafted reply could not be verified against WMPC records, so they were removed.)';
     }
+  }
+
+  if (plan.intent === 'find_orders') {
+    const lookup = (turn.toolResults as Array<{ tool: string; status: string }>).find(row => row.tool === 'orders.find');
+    answer = lookup?.status !== 'COMPLETED' ? 'Order lookup is temporarily unavailable. Please retry from Orders or contact Customer Care.'
+      : groups.orders?.length ? groups.orders.map(row => `Order ${row.order_number}: ${row.status}. Open Orders for recorded tracking details.`).join('\n')
+      : 'I could not find an order visible to your account with that reference. Please check the reference in Orders.';
   }
 
   const actions: AssistantAction[] = [];

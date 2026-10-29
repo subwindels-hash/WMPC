@@ -50,7 +50,9 @@
     "dev:demo": "npm run db:seed:demo && echo 'Demo accounts ready. See dashboard via /login'",
     "api-reference:generate": "node scripts/generate-public-api-reference.mjs",
     "api-reference:check": "node scripts/generate-public-api-reference.mjs --check",
-    "typecheck:sharded": "node scripts/typecheck.mjs"
+    "typecheck:sharded": "node scripts/typecheck.mjs",
+    "assistant:sources:generate": "node scripts/generate-assistant-public-sources.mjs",
+    "assistant:sources:check": "node scripts/generate-assistant-public-sources.mjs --check"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1141.0",

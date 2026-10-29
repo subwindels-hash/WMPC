@@ -40,8 +40,8 @@ export async function turn(req: Request, res: Response, next: NextFunction) {
 
 export async function publicTurn(req: Request, res: Response, next: NextFunction) {
   try {
-    const data = z.object({ message: z.string().min(1).max(1000) }).parse(req.body);
-    successResponse(res, await assistant.publicAssistantTurn(data.message));
+    const data = z.object({ message: z.string().min(1).max(1000), history: z.array(z.string().max(1000)).max(12).optional(), context: contextSchema.optional() }).parse(req.body);
+    successResponse(res, await assistant.publicAssistantTurn(data.message, data.history, data.context));
   } catch (error) { next(error); }
 }
 

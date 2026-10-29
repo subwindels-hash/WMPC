@@ -480,6 +480,7 @@ export interface DiscoveryItem {
   verified: boolean;
   vendorId?: number | null;
   vendorName?: string | null;
+  stock?: number;
   image?: string | null;
   url: string;
   location?: { country?: string | null; state?: string | null; city?: string | null };
