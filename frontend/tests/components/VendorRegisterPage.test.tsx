@@ -19,6 +19,32 @@ function fillRequiredFields() {
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'Password123!' } });
 }
 
+describe('Register Your Business page branding', () => {
+  it('shows the official WMPC logo above the registration heading', () => {
+    render(<VendorRegisterPage />);
+
+    const logo = screen.getByRole('img', { name: 'WINDELS Marketplace Community' });
+    expect(decodeURIComponent(logo.getAttribute('src') ?? '')).toContain('/brand/windels-logo.png');
+    expect(logo.closest('a')).toHaveAttribute('href', '/portal');
+    expect(screen.getByRole('heading', { level: 1, name: 'Register Your Business' })).toBeInTheDocument();
+    expect(screen.queryByText('W')).not.toBeInTheDocument();
+  });
+});
+
+describe('Register Your Business page spacing', () => {
+  it('adds responsive top clearance without changing the logo or form width', () => {
+    const { container } = render(<VendorRegisterPage />);
+    const layout = container.firstElementChild;
+    const content = layout?.firstElementChild;
+
+    expect(layout).toHaveClass('pt-12', 'sm:pt-14', 'lg:pt-16', 'px-4');
+    expect(content).toHaveClass('w-full', 'max-w-md');
+    expect(screen.getByRole('img', { name: 'WINDELS Marketplace Community' })).toHaveClass('h-10', 'sm:h-12');
+    expect(screen.getByRole('heading', { level: 1, name: 'Register Your Business' })).toHaveClass('mt-4');
+    expect(screen.getByText('Start selling on WINDELS Marketplace.')).toHaveClass('mt-2');
+  });
+});
+
 describe('Register Your Business page phone number', () => {
   it('asks for a phone number', () => {
     render(<VendorRegisterPage />);

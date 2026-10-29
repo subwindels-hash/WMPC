@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import Alert from '@/components/ui/Alert';
+import { BrandLockup } from '@/components/brand/BrandLogo';
 import Link from 'next/link';
 import { useEffect } from 'react';
 import { vendorSellingPrompt, hasSellingAnswer, composeSellingAnswer, SERVICE_CATALOG, VendorType } from '@/lib/vendorSellingPrompt';
@@ -68,13 +69,13 @@ export default function VendorRegisterPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
+    // Keep the shared announcement bar untouched; give this page's whole
+    // registration block comfortable, responsive clearance beneath it.
+    <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4 pt-12 sm:pt-14 lg:pt-16">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <Link href="/portal" className="inline-block">
-            <div className="mx-auto h-12 w-12 bg-blue-600 rounded-xl flex items-center justify-center">
-              <span className="text-white font-bold text-xl">W</span>
-            </div>
+          <Link href="/portal" className="inline-flex max-w-full items-center justify-center">
+            <BrandLockup className="h-10 sm:h-12" priority />
           </Link>
           <h1 className="mt-4 text-2xl font-bold text-gray-900">Register Your Business</h1>
           <p className="mt-2 text-sm text-gray-500">Start selling on WINDELS Marketplace.</p>
