@@ -17,6 +17,7 @@ Wishlist\tJerin buri
 Profile\tBayanan martaba
 Dashboard\tAllon sarrafawa
 Orders\tOda
+Orders & delivery\tOda da bayarwa
 Sign in\tShiga
 Create account\tƘirƙiri asusu
 Wallet\tWalat

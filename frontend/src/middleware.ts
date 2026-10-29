@@ -38,6 +38,7 @@ const PRIVATE_PREFIXES = [
   '/vendor/products',
   '/vendor/analytics',
   '/vendor/fulfillment',
+  '/vendor/delivery',
   '/vendor/kitchen',
   '/vendor/bulk-upload',
   '/vendor/coupons',

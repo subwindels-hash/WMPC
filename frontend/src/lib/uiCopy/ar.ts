@@ -17,6 +17,7 @@ Wishlist\tقائمة الرغبات
 Profile\tالملف الشخصي
 Dashboard\tلوحة التحكم
 Orders\tالطلبات
+Orders & delivery\tالطلبات والتوصيل
 Sign in\tتسجيل الدخول
 Create account\tإنشاء حساب
 Wallet\tالمحفظة

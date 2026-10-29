@@ -44,6 +44,8 @@ tags:
     description: Operations mounted at /api/v1/account-security
   - name: Admin
     description: Operations mounted at /api/v1/admin
+  - name: Admin Delivery
+    description: Operations mounted at /api/v1/admin/delivery
   - name: Adr
     description: Operations mounted at /api/v1/adrs
   - name: Affiliate
@@ -200,8 +202,12 @@ tags:
     description: Operations mounted at /api/v1/data-platform
   - name: Decision Management
     description: Operations mounted at /api/v1/decision-management
+  - name: Delivery
+    description: Operations mounted at /api/v1/delivery
   - name: Delivery Framework
     description: Operations mounted at /api/v1/delivery-framework
+  - name: Delivery Webhook
+    description: Operations mounted at /api/v1/webhooks/delivery
   - name: Developer Platform
     description: Operations mounted at /api/v1/developer
   - name: Developers
@@ -452,6 +458,8 @@ tags:
     description: Operations mounted at /api/v1/unified-products
   - name: User
     description: Operations mounted at /api/v1/users
+  - name: Vendor Delivery
+    description: Operations mounted at /api/v1/vendor/delivery
   - name: Vendor Payout
     description: Operations mounted at /api/v1/vendor-payouts
   - name: Vendor Settlement
@@ -1185,6 +1193,570 @@ paths:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/delivery/audit:
+    get:
+      operationId: adminDelivery_auditTrail
+      summary: Audit trail
+      tags: [Admin Delivery]
+      description: Handled by adminDelivery.controller.auditTrail
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/delivery/billing:
+    get:
+      operationId: adminDelivery_listBilling
+      summary: List billing
+      tags: [Admin Delivery]
+      description: Handled by adminDelivery.controller.listBilling
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/delivery/billing/invoices:
+    post:
+      operationId: adminDelivery_recordInvoice
+      summary: Record invoice
+      tags: [Admin Delivery]
+      description: Handled by adminDelivery.controller.recordInvoice
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/delivery/billing/{billingId}/reconcile:
+    parameters:
+      - name: billingId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: adminDelivery_reconcileBilling
+      summary: Reconcile billing
+      tags: [Admin Delivery]
+      description: Handled by adminDelivery.controller.reconcileBilling
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/delivery/dashboard:
+    get:
+      operationId: adminDelivery_dashboard
+      summary: Dashboard
+      tags: [Admin Delivery]
+      description: Handled by adminDelivery.controller.dashboard
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/delivery/exceptions:
+    get:
+      operationId: adminDelivery_listShipments_2
+      summary: List shipments
+      tags: [Admin Delivery]
+      description: Handled by adminDelivery.controller.listShipments
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/delivery/exceptions/{exceptionId}/resolve:
+    parameters:
+      - name: exceptionId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: adminDelivery_resolveException
+      summary: Resolve exception
+      tags: [Admin Delivery]
+      description: Handled by adminDelivery.controller.resolveException
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/delivery/pickup-locations:
+    get:
+      operationId: adminDelivery_listPickupLocations
+      summary: List pickup locations
+      tags: [Admin Delivery]
+      description: Handled by adminDelivery.controller.listPickupLocations
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: adminDelivery_createPickupLocation
+      summary: Create pickup location
+      tags: [Admin Delivery]
+      description: Handled by adminDelivery.controller.createPickupLocation
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/delivery/pickup-locations/{locationId}/suspend:
+    parameters:
+      - name: locationId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: adminDelivery_suspendPickupLocation
+      summary: Suspend pickup location
+      tags: [Admin Delivery]
+      description: Handled by adminDelivery.controller.suspendPickupLocation
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/delivery/pickup-locations/{locationId}/verify:
+    parameters:
+      - name: locationId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: adminDelivery_verifyPickupLocation
+      summary: Verify pickup location
+      tags: [Admin Delivery]
+      description: Handled by adminDelivery.controller.verifyPickupLocation
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/delivery/policy:
+    get:
+      operationId: adminDelivery_getPolicy
+      summary: Get policy
+      tags: [Admin Delivery]
+      description: Handled by adminDelivery.controller.getPolicy
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    patch:
+      operationId: adminDelivery_updatePolicy
+      summary: Update policy
+      tags: [Admin Delivery]
+      description: Handled by adminDelivery.controller.updatePolicy
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/delivery/pricing-rules:
+    get:
+      operationId: adminDelivery_listRules
+      summary: List rules
+      tags: [Admin Delivery]
+      description: Handled by adminDelivery.controller.listRules
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: adminDelivery_upsertRule
+      summary: Upsert rule
+      tags: [Admin Delivery]
+      description: Handled by adminDelivery.controller.upsertRule
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/delivery/providers:
+    get:
+      operationId: adminDelivery_listProviders
+      summary: List providers
+      tags: [Admin Delivery]
+      description: Handled by adminDelivery.controller.listProviders
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: adminDelivery_createProvider
+      summary: Create provider
+      tags: [Admin Delivery]
+      description: Handled by adminDelivery.controller.createProvider
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/delivery/providers/{providerId}:
+    parameters:
+      - name: providerId
+        in: path
+        required: true
+        schema: { type: string }
+    patch:
+      operationId: adminDelivery_updateProvider
+      summary: Update provider
+      tags: [Admin Delivery]
+      description: Handled by adminDelivery.controller.updateProvider
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/delivery/providers/{providerId}/readiness:
+    parameters:
+      - name: providerId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: adminDelivery_providerReadiness
+      summary: Provider readiness
+      tags: [Admin Delivery]
+      description: Handled by adminDelivery.controller.providerReadiness
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/delivery/returns:
+    get:
+      operationId: adminDelivery_listReturns
+      summary: List returns
+      tags: [Admin Delivery]
+      description: Handled by adminDelivery.controller.listReturns
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/delivery/shipments:
+    get:
+      operationId: adminDelivery_listShipments
+      summary: List shipments
+      tags: [Admin Delivery]
+      description: Handled by adminDelivery.controller.listShipments
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/delivery/shipments/{shipmentId}/cancel:
+    parameters:
+      - name: shipmentId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: adminDelivery_cancelShipment
+      summary: Cancel shipment
+      tags: [Admin Delivery]
+      description: Handled by adminDelivery.controller.cancelShipment
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/delivery/shipments/{shipmentId}/ready-for-pickup:
+    parameters:
+      - name: shipmentId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: adminDelivery_markReadyForPickup
+      summary: Mark ready for pickup
+      tags: [Admin Delivery]
+      description: Handled by adminDelivery.controller.markReadyForPickup
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/delivery/shipments/{shipmentId}/sync:
+    parameters:
+      - name: shipmentId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: adminDelivery_syncShipment
+      summary: Sync shipment
+      tags: [Admin Delivery]
+      description: Handled by adminDelivery.controller.syncShipment
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/delivery/sweeps/deadlines:
+    post:
+      operationId: adminDelivery_sweepDeadlines
+      summary: Sweep deadlines
+      tags: [Admin Delivery]
+      description: Handled by adminDelivery.controller.sweepDeadlines
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/delivery/sweeps/uncollected:
+    post:
+      operationId: adminDelivery_sweepUncollected
+      summary: Sweep uncollected
+      tags: [Admin Delivery]
+      description: Handled by adminDelivery.controller.sweepUncollected
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/delivery/webhooks/health:
+    get:
+      operationId: adminDelivery_webhookHealth
+      summary: Webhook health
+      tags: [Admin Delivery]
+      description: Handled by adminDelivery.controller.webhookHealth
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/delivery/zones:
+    get:
+      operationId: adminDelivery_listZones
+      summary: List zones
+      tags: [Admin Delivery]
+      description: Handled by adminDelivery.controller.listZones
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: adminDelivery_upsertZone
+      summary: Upsert zone
+      tags: [Admin Delivery]
+      description: Handled by adminDelivery.controller.upsertZone
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/admin/email-templates:
     get:
@@ -14937,6 +15509,389 @@ paths:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/delivery/addresses:
+    get:
+      operationId: delivery_listAddresses
+      summary: List addresses
+      tags: [Delivery]
+      description: Handled by delivery.controller.listAddresses
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: delivery_createAddress
+      summary: Create address
+      tags: [Delivery]
+      description: Handled by delivery.controller.createAddress
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/delivery/addresses/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    patch:
+      operationId: delivery_updateAddress
+      summary: Update address
+      tags: [Delivery]
+      description: Handled by delivery.controller.updateAddress
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    delete:
+      operationId: delivery_deleteAddress
+      summary: Delete address
+      tags: [Delivery]
+      description: Handled by delivery.controller.deleteAddress
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/delivery/options:
+    post:
+      operationId: delivery_listOptions
+      summary: List options
+      tags: [Delivery]
+      description: Handled by delivery.controller.listOptions
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/delivery/orders/{orderId}/shipments:
+    parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: delivery_orderShipments
+      summary: Order shipments
+      tags: [Delivery]
+      description: Handled by delivery.controller.orderShipments
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/delivery/orders/{orderId}/tracking:
+    parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: delivery_trackOrder
+      summary: Track order
+      tags: [Delivery]
+      description: Handled by delivery.controller.trackOrder
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/delivery/pickup-parcels:
+    get:
+      operationId: delivery_myPickupParcels
+      summary: My pickup parcels
+      tags: [Delivery]
+      description: Handled by delivery.controller.myPickupParcels
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/delivery/pickup-points:
+    get:
+      operationId: delivery_pickupPoints
+      summary: Pickup points
+      tags: [Delivery]
+      description: Handled by delivery.controller.pickupPoints
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/delivery/quotes:
+    post:
+      operationId: delivery_createQuote
+      summary: Create quote
+      tags: [Delivery]
+      description: Handled by delivery.controller.createQuote
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/delivery/quotes/{quoteRef}:
+    parameters:
+      - name: quoteRef
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: delivery_getQuote
+      summary: Get quote
+      tags: [Delivery]
+      description: Handled by delivery.controller.getQuote
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/delivery/returns:
+    post:
+      operationId: delivery_requestReturn
+      summary: Request return
+      tags: [Delivery]
+      description: Handled by delivery.controller.requestReturn
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    get:
+      operationId: delivery_listReturns
+      summary: List returns
+      tags: [Delivery]
+      description: Handled by delivery.controller.listReturns
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/delivery/returns/eligibility/{orderId}:
+    parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: delivery_returnEligibility
+      summary: Return eligibility
+      tags: [Delivery]
+      description: Handled by delivery.controller.returnEligibility
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/delivery/returns/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: delivery_getReturn
+      summary: Get return
+      tags: [Delivery]
+      description: Handled by delivery.controller.getReturn
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/delivery/shipments/{shipmentId}/confirm-delivery:
+    parameters:
+      - name: shipmentId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: delivery_confirmDelivery
+      summary: Confirm delivery
+      tags: [Delivery]
+      description: Handled by delivery.controller.confirmDelivery
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/delivery/shipments/{shipmentId}/confirm-evidence:
+    parameters:
+      - name: shipmentId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: delivery_confirmDeliveryWithEvidence
+      summary: Confirm delivery with evidence
+      tags: [Delivery]
+      description: Handled by delivery.controller.confirmDeliveryWithEvidence
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/delivery/shipments/{shipmentId}/delivery-code:
+    parameters:
+      - name: shipmentId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: delivery_requestDeliveryCode
+      summary: Request delivery code
+      tags: [Delivery]
+      description: Handled by delivery.controller.requestDeliveryCode
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/delivery/track/{trackingNumber}:
+    parameters:
+      - name: trackingNumber
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: delivery_trackShipment
+      summary: Track shipment
+      tags: [Delivery]
+      description: Handled by delivery.controller.trackShipment
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/developer/admin/apps:
@@ -42131,6 +43086,485 @@ paths:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor/delivery/exceptions/{exceptionId}/resolve:
+    parameters:
+      - name: exceptionId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: vendorDelivery_resolveException
+      summary: Resolve exception
+      tags: [Vendor Delivery]
+      description: Handled by vendorDelivery.controller.resolveException
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor/delivery/orders:
+    get:
+      operationId: vendorDelivery_listFulfilments
+      summary: List fulfilments
+      tags: [Vendor Delivery]
+      description: Handled by vendorDelivery.controller.listFulfilments
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor/delivery/orders/{groupId}/accept:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: vendorDelivery_acceptOrder
+      summary: Accept order
+      tags: [Vendor Delivery]
+      description: Handled by vendorDelivery.controller.acceptOrder
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor/delivery/orders/{groupId}/dispatch:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: vendorDelivery_dispatch
+      summary: Dispatch
+      tags: [Vendor Delivery]
+      description: Handled by vendorDelivery.controller.dispatch
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor/delivery/orders/{groupId}/prepared:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: vendorDelivery_markPrepared
+      summary: Mark prepared
+      tags: [Vendor Delivery]
+      description: Handled by vendorDelivery.controller.markPrepared
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor/delivery/orders/{groupId}/ready:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: vendorDelivery_markReady
+      summary: Mark ready
+      tags: [Vendor Delivery]
+      description: Handled by vendorDelivery.controller.markReady
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor/delivery/orders/{groupId}/reject:
+    parameters:
+      - name: groupId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: vendorDelivery_rejectOrder
+      summary: Reject order
+      tags: [Vendor Delivery]
+      description: Handled by vendorDelivery.controller.rejectOrder
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor/delivery/orders/{orderId}/tracking:
+    parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: vendorDelivery_orderTracking
+      summary: Order tracking
+      tags: [Vendor Delivery]
+      description: Handled by vendorDelivery.controller.orderTracking
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor/delivery/performance:
+    get:
+      operationId: vendorDelivery_performance
+      summary: Performance
+      tags: [Vendor Delivery]
+      description: Handled by vendorDelivery.controller.performance
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor/delivery/returns:
+    get:
+      operationId: vendorDelivery_listReturns
+      summary: List returns
+      tags: [Vendor Delivery]
+      description: Handled by vendorDelivery.controller.listReturns
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor/delivery/returns/{returnId}/arrange:
+    parameters:
+      - name: returnId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: vendorDelivery_arrangeReturn
+      summary: Arrange return
+      tags: [Vendor Delivery]
+      description: Handled by vendorDelivery.controller.arrangeReturn
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor/delivery/returns/{returnId}/inspect:
+    parameters:
+      - name: returnId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: vendorDelivery_inspectReturn
+      summary: Inspect return
+      tags: [Vendor Delivery]
+      description: Handled by vendorDelivery.controller.inspectReturn
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor/delivery/returns/{returnId}/receive:
+    parameters:
+      - name: returnId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: vendorDelivery_receiveReturn
+      summary: Receive return
+      tags: [Vendor Delivery]
+      description: Handled by vendorDelivery.controller.receiveReturn
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor/delivery/shipments/{shipmentId}:
+    parameters:
+      - name: shipmentId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: vendorDelivery_shipmentDetail
+      summary: Shipment detail
+      tags: [Vendor Delivery]
+      description: Handled by vendorDelivery.controller.shipmentDetail
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor/delivery/shipments/{shipmentId}/cancel:
+    parameters:
+      - name: shipmentId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: vendorDelivery_cancelShipment
+      summary: Cancel shipment
+      tags: [Vendor Delivery]
+      description: Handled by vendorDelivery.controller.cancelShipment
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor/delivery/shipments/{shipmentId}/exceptions:
+    parameters:
+      - name: shipmentId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: vendorDelivery_raiseException
+      summary: Raise exception
+      tags: [Vendor Delivery]
+      description: Handled by vendorDelivery.controller.raiseException
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor/delivery/shipments/{shipmentId}/label:
+    parameters:
+      - name: shipmentId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: vendorDelivery_label
+      summary: Label
+      tags: [Vendor Delivery]
+      description: Handled by vendorDelivery.controller.label
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor/delivery/shipments/{shipmentId}/waybill:
+    parameters:
+      - name: shipmentId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: vendorDelivery_recordWaybill
+      summary: Record waybill
+      tags: [Vendor Delivery]
+      description: Handled by vendorDelivery.controller.recordWaybill
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor/delivery/track/{trackingNumber}:
+    parameters:
+      - name: trackingNumber
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: vendorDelivery_trackByNumber
+      summary: Track by number
+      tags: [Vendor Delivery]
+      description: Handled by vendorDelivery.controller.trackByNumber
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/voice/calls:
     post:
       operationId: voiceCall_initiateCall
@@ -42549,6 +43983,32 @@ paths:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/webhooks/delivery/{providerCode}:
+    parameters:
+      - name: providerCode
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: deliveryWebhook_receiveWebhook
+      summary: Receive webhook
+      tags: [Delivery Webhook]
+      description: Handled by deliveryWebhook.controller.receiveWebhook
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/whatsapp/admin/analytics:

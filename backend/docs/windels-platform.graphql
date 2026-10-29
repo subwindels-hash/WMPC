@@ -253,6 +253,106 @@ enum DataRequestType {
   PORTABLE
 }
 
+enum DeliveryEventSource {
+  SYSTEM
+  VENDOR
+  COURIER
+  PROVIDER_WEBHOOK
+  PROVIDER_POLL
+  ADMIN
+  CUSTOMER
+  PICKUP_STAFF
+}
+
+enum DeliveryExceptionStatus {
+  OPEN
+  INVESTIGATING
+  RESOLVED
+  REDELIVERY_SCHEDULED
+  RETURNED_TO_VENDOR
+  CANCELLED
+}
+
+enum DeliveryExceptionType {
+  CUSTOMER_UNREACHABLE
+  ADDRESS_INVALID
+  CUSTOMER_REFUSED
+  COD_UNAVAILABLE
+  DAMAGED
+  LOST
+  WEIGHT_DISCREPANCY
+  PROVIDER_OUTAGE
+  WEATHER
+  OTHER
+}
+
+enum DeliveryMethodType {
+  HOME_DELIVERY
+  PICKUP_POINT
+  VENDOR_PICKUP
+  WAREHOUSE_FULFILMENT
+}
+
+enum DeliveryParcelSize {
+  SMALL
+  MEDIUM
+  LARGE
+  OVERSIZE
+}
+
+enum DeliveryPickupStatus {
+  UNVERIFIED
+  VERIFIED
+  SUSPENDED
+}
+
+enum DeliveryPricingBasis {
+  FLAT
+  ZONE
+  DISTANCE
+  WEIGHT_SLAB
+  DIMENSION_SLAB
+  PROVIDER_QUOTE
+}
+
+enum DeliveryProviderKind {
+  MANUAL
+  IN_HOUSE
+  AGGREGATOR
+  COURIER
+  INTERNATIONAL
+}
+
+enum DeliveryQuoteSource {
+  PROVIDER_QUOTE
+  PRICING_RULE
+}
+
+enum DeliveryQuoteStatus {
+  DRAFT
+  QUOTED
+  SELECTED
+  CONSUMED
+  EXPIRED
+  FAILED
+}
+
+enum DeliveryServiceLevel {
+  ECONOMY
+  STANDARD
+  EXPRESS
+  SAME_DAY
+}
+
+enum DeliveryWebhookStatus {
+  RECEIVED
+  PROCESSED
+  DUPLICATE
+  IGNORED
+  REJECTED
+  FAILED
+}
+
 enum DisputeStatus {
   OPEN
   UNDER_REVIEW
@@ -317,6 +417,18 @@ enum FraudAlertType {
   AUCTION_SELF_BID
   AUCTION_SHILL_BIDDING
   AUCTION_SUSPICIOUS_PATTERN
+}
+
+enum FulfilmentGroupStatus {
+  PENDING_ACCEPTANCE
+  ACCEPTED
+  PREPARING
+  READY_FOR_DISPATCH
+  AWAITING_COURIER_PICKUP
+  DISPATCHED
+  DELIVERED
+  CANCELLED
+  RETURNED
 }
 
 enum GatewayName {
@@ -624,6 +736,23 @@ enum ProfessionalServiceStatus {
   SUSPENDED
 }
 
+enum ProofOfDeliveryMethod {
+  COURIER_EVENT
+  OTP
+  SIGNATURE
+  PHOTO
+  PICKUP_CODE
+  STAFF_CONFIRMATION
+}
+
+enum ProviderBillingStatus {
+  DRAFT
+  ISSUED
+  MATCHED
+  DISPUTED
+  SETTLED
+}
+
 enum ProviderKind {
   FREELANCER
   BUSINESS
@@ -665,6 +794,18 @@ enum ReportStatus {
   UNDER_REVIEW
   RESOLVED
   DISMISSED
+}
+
+enum ReturnShipmentStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+  PICKUP_SCHEDULED
+  IN_TRANSIT
+  RECEIVED
+  INSPECTED
+  COMPLETED
+  CANCELLED
 }
 
 enum ReviewStatus {
@@ -777,6 +918,17 @@ enum ShipmentStatus {
   DELIVERED
   FAILED
   CANCELLED
+  AWAITING_VENDOR_ACCEPTANCE
+  PREPARING
+  READY_FOR_DISPATCH
+  AWAITING_COURIER_PICKUP
+  AT_SORTING_FACILITY
+  READY_FOR_PICKUP
+  COLLECTED
+  DELIVERY_ATTEMPT_FAILED
+  DELIVERY_EXCEPTION
+  RETURNING_TO_SENDER
+  RETURNED_TO_VENDOR
 }
 
 enum ShippingZoneType {
@@ -3833,6 +3985,24 @@ type CouponUsage {
   coupon: Coupon!
   user: User!
 }
+"""Prisma model `CourierAssignment` — see prisma/schema.prisma for constraints.
+Maps to table `courier_assignments`.
+"""
+type CourierAssignment {
+  id: Int!
+  tenant_id: Int
+  shipment_id: Int!
+  provider_id: Int
+  courier_user_id: Int
+  courier_name: String
+  courier_phone: String
+  vehicle_type: String
+  external_ref: String
+  assigned_by: Int!
+  assigned_at: DateTime!
+  revoked_at: DateTime
+  shipment: Shipment!
+}
 """Prisma model `CourierIntegration` — see prisma/schema.prisma for constraints.
 Maps to table `courier_integrations`.
 """
@@ -4361,6 +4531,32 @@ type DecisionTree {
   is_active: Boolean!
   created_at: DateTime!
 }
+"""Prisma model `DeliveryAddress` — see prisma/schema.prisma for constraints.
+Maps to table `delivery_addresses`.
+"""
+type DeliveryAddress {
+  id: Int!
+  tenant_id: Int
+  user_id: Int!
+  label: String
+  recipient_name: String!
+  phone: String!
+  line1: String!
+  line2: String
+  landmark: String
+  city: String!
+  state: String!
+  postcode: String
+  country: String!
+  latitude: Decimal
+  longitude: Decimal
+  delivery_notes: String
+  is_default: Boolean!
+  is_verified: Boolean!
+  archived_at: DateTime
+  created_at: DateTime!
+  updated_at: DateTime!
+}
 """Prisma model `DeliveryAnalytics` — see prisma/schema.prisma for constraints.
 Maps to table `delivery_analytics`.
 """
@@ -4374,6 +4570,217 @@ type DeliveryAnalytics {
   avg_delivery_time: Int
   rating: Decimal!
   created_at: DateTime!
+}
+"""Prisma model `DeliveryAuditLog` — see prisma/schema.prisma for constraints.
+Maps to table `delivery_audit_logs`.
+"""
+type DeliveryAuditLog {
+  id: Int!
+  tenant_id: Int
+  actor_id: Int
+  actor_role: String
+  action: String!
+  entity_type: String!
+  entity_id: Int
+  metadata: JSON
+  ip_address: String
+  created_at: DateTime!
+}
+"""Prisma model `DeliveryException` — see prisma/schema.prisma for constraints.
+Maps to table `delivery_exceptions`.
+"""
+type DeliveryException {
+  id: Int!
+  tenant_id: Int
+  shipment_id: Int!
+  type: DeliveryExceptionType!
+  status: DeliveryExceptionStatus!
+  attempt_no: Int!
+  reason: String!
+  next_action: String
+  redelivery_at: DateTime
+  evidence: JSON
+  raised_by: Int
+  resolved_by: Int
+  resolved_at: DateTime
+  resolution_note: String
+  created_at: DateTime!
+  updated_at: DateTime!
+  shipment: Shipment!
+}
+"""Prisma model `DeliveryPolicy` — see prisma/schema.prisma for constraints.
+Maps to table `delivery_policies`.
+"""
+type DeliveryPolicy {
+  id: Int!
+  tenant_id: Int
+  policy_key: String!
+  vendor_accept_deadline_hours: Int!
+  vendor_dispatch_deadline_hours: Int!
+  reminder_lead_hours: Int!
+  escalation_hours: Int!
+  auto_cancel_on_late: Boolean!
+  escrow_release_after_delivery_days: Int!
+  delivery_otp_required: Boolean!
+  cod_enabled: Boolean!
+  cod_fee_amount: Decimal!
+  pickup_points_enabled: Boolean!
+  pickup_collection_deadline_days: Int!
+  warehouse_fulfilment_enabled: Boolean!
+  warehouse_fees_enabled: Boolean!
+  min_delivery_charge: Decimal!
+  free_delivery_threshold: Decimal
+  max_quote_age_minutes: Int!
+  updated_by: Int
+  created_at: DateTime!
+  updated_at: DateTime!
+}
+"""Prisma model `DeliveryPricingRule` — see prisma/schema.prisma for constraints.
+Maps to table `delivery_pricing_rules`.
+"""
+type DeliveryPricingRule {
+  id: Int!
+  tenant_id: Int
+  name: String!
+  provider_id: Int
+  zone_id: Int
+  vendor_id: Int
+  method: DeliveryMethodType
+  service_level: DeliveryServiceLevel
+  basis: DeliveryPricingBasis!
+  parcel_size: DeliveryParcelSize
+  origin_country: String
+  origin_state: String
+  destination_country: String
+  destination_state: String
+  destination_city: String
+  min_weight_grams: Int
+  max_weight_grams: Int
+  min_distance_km: Decimal
+  max_distance_km: Decimal
+  base_amount: Decimal!
+  per_kg_amount: Decimal!
+  min_charge: Decimal!
+  cod_fee: Decimal!
+  subsidy_amount: Decimal!
+  subsidy_percent: Decimal!
+  is_estimate: Boolean!
+  eta_min_days: Int
+  eta_max_days: Int
+  priority: Int!
+  is_active: Boolean!
+  effective_from: DateTime
+  effective_to: DateTime
+  notes: String
+  created_by: Int
+  created_at: DateTime!
+  updated_at: DateTime!
+  zone: DeliveryZone
+}
+"""Prisma model `DeliveryProvider` — see prisma/schema.prisma for constraints.
+Maps to table `delivery_providers`.
+"""
+type DeliveryProvider {
+  id: Int!
+  tenant_id: Int
+  code: String!
+  name: String!
+  kind: DeliveryProviderKind!
+  adapter: String!
+  is_enabled: Boolean!
+  is_sandbox: Boolean!
+  priority: Int!
+  supports_serviceability: Boolean!
+  supports_quotation: Boolean!
+  supports_shipment_create: Boolean!
+  supports_pickup_request: Boolean!
+  supports_label: Boolean!
+  supports_tracking: Boolean!
+  supports_cancel: Boolean!
+  supports_webhook: Boolean!
+  supports_cod: Boolean!
+  credentials_encrypted: String
+  credentials_updated_at: DateTime
+  webhook_secret_encrypted: String
+  config: JSON!
+  commercial_reference: String
+  last_verified_at: DateTime
+  created_by: Int
+  updated_by: Int
+  created_at: DateTime!
+  updated_at: DateTime!
+  shipments: [Shipment!]!
+  zones: [DeliveryZone!]!
+  pickup_points: [PickupLocation!]!
+  billing: [DeliveryProviderBilling!]!
+  webhooks: [DeliveryWebhookEvent!]!
+}
+"""Prisma model `DeliveryProviderBilling` — see prisma/schema.prisma for constraints.
+Maps to table `delivery_provider_billing`.
+"""
+type DeliveryProviderBilling {
+  id: Int!
+  tenant_id: Int
+  provider_id: Int!
+  shipment_id: Int
+  invoice_ref: String!
+  period_start: DateTime
+  period_end: DateTime
+  amount: Decimal!
+  currency: String!
+  customer_charge: Decimal
+  variance: Decimal
+  status: ProviderBillingStatus!
+  dispute_note: String
+  document_url: String
+  reconciled_by: Int
+  reconciled_at: DateTime
+  created_at: DateTime!
+  updated_at: DateTime!
+  provider: DeliveryProvider!
+  shipment: Shipment
+}
+"""Prisma model `DeliveryQuote` — see prisma/schema.prisma for constraints.
+Maps to table `delivery_quotes`.
+"""
+type DeliveryQuote {
+  id: Int!
+  tenant_id: Int
+  quote_ref: String!
+  idempotency_key: String
+  customer_id: Int!
+  vendor_id: Int!
+  order_id: Int
+  provider_id: Int
+  provider_code: String
+  provider_quote_ref: String
+  pricing_rule_id: Int
+  zone_id: Int
+  source: DeliveryQuoteSource!
+  status: DeliveryQuoteStatus!
+  method: DeliveryMethodType!
+  service_level: DeliveryServiceLevel
+  parcel_size: DeliveryParcelSize
+  currency: String!
+  amount: Decimal!
+  provider_amount: Decimal
+  subsidy_amount: Decimal!
+  cod_fee: Decimal!
+  breakdown: JSON!
+  is_estimate: Boolean!
+  eta_min_days: Int
+  eta_max_days: Int
+  eta_from: DateTime
+  eta_to: DateTime
+  origin: JSON!
+  destination: JSON!
+  parcels: JSON!
+  request_hash: String!
+  expires_at: DateTime!
+  consumed_at: DateTime
+  failure_reason: String
+  created_at: DateTime!
+  updated_at: DateTime!
 }
 """Prisma model `DeliveryRepository` — see prisma/schema.prisma for constraints.
 Maps to table `delivery_repositories`.
@@ -4432,6 +4839,46 @@ type DeliveryTracking {
   status: String
   timestamp: DateTime!
   created_at: DateTime!
+}
+"""Prisma model `DeliveryWebhookEvent` — see prisma/schema.prisma for constraints.
+Maps to table `delivery_webhook_events`.
+"""
+type DeliveryWebhookEvent {
+  id: Int!
+  tenant_id: Int
+  provider_id: Int!
+  shipment_id: Int
+  dedupe_key: String!
+  event_ref: String
+  event_type: String
+  status: DeliveryWebhookStatus!
+  signature_valid: Boolean!
+  payload: JSON!
+  processing_error: String
+  processed_at: DateTime
+  received_at: DateTime!
+  provider: DeliveryProvider!
+}
+"""Prisma model `DeliveryZone` — see prisma/schema.prisma for constraints.
+Maps to table `delivery_zones`.
+"""
+type DeliveryZone {
+  id: Int!
+  tenant_id: Int
+  provider_id: Int
+  code: String!
+  name: String!
+  country: String!
+  state: String
+  city: String
+  areas: [String!]!
+  is_remote: Boolean!
+  is_active: Boolean!
+  created_by: Int
+  created_at: DateTime!
+  updated_at: DateTime!
+  provider: DeliveryProvider
+  rules: [DeliveryPricingRule!]!
 }
 """Prisma model `DeveloperAccount` — see prisma/schema.prisma for constraints.
 Maps to table `developer_accounts`.
@@ -6095,6 +6542,40 @@ type FrequentlyPurchasedWith {
   paired_product_id: Int!
   frequency: Int!
   created_at: DateTime!
+}
+"""Prisma model `FulfilmentGroup` — see prisma/schema.prisma for constraints.
+Maps to table `fulfilment_groups`.
+"""
+type FulfilmentGroup {
+  id: Int!
+  tenant_id: Int
+  group_ref: String!
+  order_id: Int!
+  vendor_id: Int!
+  warehouse_id: Int
+  method: DeliveryMethodType!
+  status: FulfilmentGroupStatus!
+  delivery_address: JSON
+  item_ids: [Int!]!
+  delivery_quote_id: Int
+  shipping_fee: Decimal!
+  accept_deadline_at: DateTime
+  dispatch_deadline_at: DateTime
+  accepted_at: DateTime
+  rejected_at: DateTime
+  rejection_reason: String
+  prepared_at: DateTime
+  ready_at: DateTime
+  dispatched_at: DateTime
+  delivered_at: DateTime
+  cancelled_at: DateTime
+  reminder_sent_at: DateTime
+  escalated_at: DateTime
+  notes: String
+  created_at: DateTime!
+  updated_at: DateTime!
+  order: Order!
+  shipments: [Shipment!]!
 }
 """Prisma model `FutureCryptography` — see prisma/schema.prisma for constraints.
 Maps to table `future_cryptographies`.
@@ -9064,7 +9545,8 @@ type Order {
   gift_card_redemptions: [GiftCardRedemption!]!
   promotion_usages: [PromotionUsage!]!
   status_history: [OrderStatusHistory!]!
-  shipment: Shipment
+  shipments: [Shipment!]!
+  fulfilment_groups: [FulfilmentGroup!]!
   commission_records: [CommissionRecord!]!
   kitchen_order: KitchenOrder
   dispute: Dispute
@@ -9466,6 +9948,39 @@ type PickList {
   created_at: DateTime!
   updated_at: DateTime!
   warehouse: Warehouse!
+}
+"""Prisma model `PickupLocation` — see prisma/schema.prisma for constraints.
+Maps to table `pickup_locations`.
+"""
+type PickupLocation {
+  id: Int!
+  tenant_id: Int
+  code: String!
+  name: String!
+  provider_id: Int
+  address: String!
+  city: String!
+  state: String!
+  country: String!
+  postcode: String
+  phone: String
+  email: String
+  latitude: Decimal
+  longitude: Decimal
+  operating_hours: JSON!
+  capacity_per_day: Int
+  collection_deadline_days: Int
+  supported_methods: [DeliveryMethodType!]!
+  status: DeliveryPickupStatus!
+  verification_note: String
+  verified_by: Int
+  verified_at: DateTime
+  is_active: Boolean!
+  created_by: Int
+  created_at: DateTime!
+  updated_at: DateTime!
+  provider: DeliveryProvider
+  shipments: [Shipment!]!
 }
 """Prisma model `PlatformCertification` — see prisma/schema.prisma for constraints.
 Maps to table `platform_certifications`.
@@ -10636,6 +11151,28 @@ type PromptVersion {
   created_at: DateTime!
   prompt: AiPrompt!
 }
+"""Prisma model `ProofOfDelivery` — see prisma/schema.prisma for constraints.
+Maps to table `proof_of_delivery`.
+"""
+type ProofOfDelivery {
+  id: Int!
+  tenant_id: Int
+  shipment_id: Int!
+  method: ProofOfDeliveryMethod!
+  recipient_name: String
+  otp_hash: String
+  otp_expires_at: DateTime
+  otp_verified_at: DateTime
+  signature_url: String
+  photo_url: String
+  pickup_code_hash: String
+  verified_by: Int
+  verified_at: DateTime
+  evidence: JSON
+  created_at: DateTime!
+  updated_at: DateTime!
+  shipment: Shipment!
+}
 """Prisma model `ProviderAccount` — see prisma/schema.prisma for constraints.
 Maps to table `provider_accounts`.
 """
@@ -11013,6 +11550,37 @@ type ReturnRequest {
   updated_at: DateTime!
   items: [ReturnItem!]!
   inspections: [ReturnInspection!]!
+}
+"""Prisma model `ReturnShipment` — see prisma/schema.prisma for constraints.
+Maps to table `return_shipments`.
+"""
+type ReturnShipment {
+  id: Int!
+  tenant_id: Int
+  return_request_id: Int
+  original_shipment_id: Int
+  order_id: Int!
+  customer_id: Int!
+  vendor_id: Int!
+  reverse_tracking_number: String
+  provider_id: Int
+  method: DeliveryMethodType!
+  status: ReturnShipmentStatus!
+  reason: String!
+  drop_off_instructions: String
+  pickup_location_id: Int
+  pickup_scheduled_at: DateTime
+  received_at: DateTime
+  inspected_at: DateTime
+  completed_at: DateTime
+  cancelled_at: DateTime
+  cost_to_customer: Decimal!
+  provider_cost: Decimal
+  refund_amount: Decimal
+  inspection_result: String
+  audit_history: JSON!
+  created_at: DateTime!
+  updated_at: DateTime!
 }
 """Prisma model `RevenueAgingSnapshot` — see prisma/schema.prisma for constraints.
 Maps to table `revenue_aging_snapshots`.
@@ -12076,6 +12644,7 @@ type Shipment {
   id: Int!
   tenant_id: Int
   order_id: Int!
+  fulfilment_group_id: Int
   delivery_user_id: Int
   status: ShipmentStatus!
   tracking_number: String!
@@ -12087,11 +12656,69 @@ type Shipment {
   delivered_at: DateTime
   delivered_by: Int
   notes: String
+  provider_id: Int
+  provider_code: String
+  provider_shipment_ref: String
+  provider_tracking_ref: String
+  tracking_url: String
+  delivery_method: DeliveryMethodType
+  service_level: DeliveryServiceLevel
+  parcel_size: DeliveryParcelSize
+  weight_grams: Int
+  length_cm: Decimal
+  width_cm: Decimal
+  height_cm: Decimal
+  declared_value: Decimal
+  cod_amount: Decimal
+  quoted_cost: Decimal
+  provider_cost: Decimal
+  customer_charge: Decimal!
+  delivery_quote_id: Int
+  quote_source: DeliveryQuoteSource
+  estimated_delivery_from: DateTime
+  estimated_delivery_to: DateTime
+  eta_is_estimate: Boolean!
+  pickup_location_id: Int
+  pickup_ready_at: DateTime
+  pickup_deadline_at: DateTime
+  collected_at: DateTime
+  attempted_deliveries: Int!
+  last_provider_status: String
+  last_provider_sync_at: DateTime
+  confirmation_method: ProofOfDeliveryMethod
+  delivery_verified_at: DateTime
+  delivery_verified_by: Int
+  cancellation_reason: String
+  cancelled_at: DateTime
+  idempotency_key: String
   created_at: DateTime!
   updated_at: DateTime!
   order: Order!
   delivery_user: User
   status_history: [ShipmentStatusHistory!]!
+  fulfilment_group: FulfilmentGroup
+  provider: DeliveryProvider
+  pickup_location: PickupLocation
+  items: [ShipmentItem!]!
+  tracking_events: [TrackingEvent!]!
+  courier_assignments: [CourierAssignment!]!
+  exceptions: [DeliveryException!]!
+  proof_of_delivery: ProofOfDelivery
+  billing_records: [DeliveryProviderBilling!]!
+}
+"""Prisma model `ShipmentItem` — see prisma/schema.prisma for constraints.
+Maps to table `shipment_items`.
+"""
+type ShipmentItem {
+  id: Int!
+  tenant_id: Int
+  shipment_id: Int!
+  order_item_id: Int
+  product_id: Int
+  product_name: String
+  quantity: Int!
+  created_at: DateTime!
+  shipment: Shipment!
 }
 """Prisma model `ShipmentStatusHistory` — see prisma/schema.prisma for constraints.
 Maps to table `shipment_status_history`.
@@ -13226,6 +13853,30 @@ type TraceEntry {
   tags: JSON
   started_at: DateTime!
 }
+"""Prisma model `TrackingEvent` — see prisma/schema.prisma for constraints.
+Maps to table `tracking_events`.
+"""
+type TrackingEvent {
+  id: Int!
+  tenant_id: Int
+  shipment_id: Int!
+  status: ShipmentStatus!
+  provider_status_code: String
+  provider_status_text: String
+  description: String
+  location: String
+  latitude: Decimal
+  longitude: Decimal
+  source: DeliveryEventSource!
+  dedupe_key: String!
+  occurred_at: DateTime!
+  received_at: DateTime!
+  actor_id: Int
+  payload: JSON
+  customer_visible: Boolean!
+  created_at: DateTime!
+  shipment: Shipment!
+}
 """Prisma model `TrainingMetadata` — see prisma/schema.prisma for constraints.
 Maps to table `training_metadata`.
 """
@@ -14077,6 +14728,23 @@ type WarehouseBin {
   current_qty: Int!
   created_at: DateTime!
 }
+"""Prisma model `WarehouseFulfilmentEnrolment` — see prisma/schema.prisma for constraints.
+Maps to table `warehouse_fulfilment_enrolments`.
+"""
+type WarehouseFulfilmentEnrolment {
+  id: Int!
+  tenant_id: Int
+  vendor_id: Int!
+  warehouse_id: Int!
+  status: String!
+  storage_fee_per_cubic_m: Decimal!
+  fulfilment_fee_per_order: Decimal!
+  agreement_reference: String
+  activated_at: DateTime
+  activated_by: Int
+  created_at: DateTime!
+  updated_at: DateTime!
+}
 """Prisma model `WarehouseItem` — see prisma/schema.prisma for constraints.
 Maps to table `warehouse_items`.
 """
@@ -14361,6 +15029,32 @@ type Query {
   admin_exportAuditLogCsv: JSON
   """GET /api/v1/admin/auto-delete · operationId `admin_getAutoDeleteSetting` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   admin_getAutoDeleteSetting: JSON
+  """GET /api/v1/admin/delivery/audit · operationId `adminDelivery_auditTrail` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminDelivery_auditTrail: JSON
+  """GET /api/v1/admin/delivery/billing · operationId `adminDelivery_listBilling` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminDelivery_listBilling: JSON
+  """GET /api/v1/admin/delivery/dashboard · operationId `adminDelivery_dashboard` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminDelivery_dashboard: JSON
+  """GET /api/v1/admin/delivery/exceptions · operationId `adminDelivery_listShipments_2` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminDelivery_listShipments_2: JSON
+  """GET /api/v1/admin/delivery/pickup-locations · operationId `adminDelivery_listPickupLocations` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminDelivery_listPickupLocations: JSON
+  """GET /api/v1/admin/delivery/policy · operationId `adminDelivery_getPolicy` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminDelivery_getPolicy: JSON
+  """GET /api/v1/admin/delivery/pricing-rules · operationId `adminDelivery_listRules` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminDelivery_listRules: JSON
+  """GET /api/v1/admin/delivery/providers · operationId `adminDelivery_listProviders` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminDelivery_listProviders: JSON
+  """GET /api/v1/admin/delivery/providers/{providerId}/readiness · operationId `adminDelivery_providerReadiness` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminDelivery_providerReadiness(providerId: String!): JSON
+  """GET /api/v1/admin/delivery/returns · operationId `adminDelivery_listReturns` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminDelivery_listReturns: JSON
+  """GET /api/v1/admin/delivery/shipments · operationId `adminDelivery_listShipments` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminDelivery_listShipments: JSON
+  """GET /api/v1/admin/delivery/webhooks/health · operationId `adminDelivery_webhookHealth` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminDelivery_webhookHealth: JSON
+  """GET /api/v1/admin/delivery/zones · operationId `adminDelivery_listZones` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminDelivery_listZones: JSON
   """GET /api/v1/admin/email-templates · operationId `admin_getEmailTemplates` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   admin_getEmailTemplates: JSON
   """GET /api/v1/admin/features · operationId `platformFeatureControl_listFeatures` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -14989,6 +15683,26 @@ type Query {
   deliveryFramework_listRefImpls: JSON
   """GET /api/v1/delivery-framework/repositories · operationId `deliveryFramework_listRepositories` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   deliveryFramework_listRepositories: JSON
+  """GET /api/v1/delivery/addresses · operationId `delivery_listAddresses` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  delivery_listAddresses: JSON
+  """GET /api/v1/delivery/orders/{orderId}/shipments · operationId `delivery_orderShipments` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  delivery_orderShipments(orderId: String!): JSON
+  """GET /api/v1/delivery/orders/{orderId}/tracking · operationId `delivery_trackOrder` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  delivery_trackOrder(orderId: String!): JSON
+  """GET /api/v1/delivery/pickup-parcels · operationId `delivery_myPickupParcels` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  delivery_myPickupParcels: JSON
+  """GET /api/v1/delivery/pickup-points · operationId `delivery_pickupPoints` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  delivery_pickupPoints: JSON
+  """GET /api/v1/delivery/quotes/{quoteRef} · operationId `delivery_getQuote` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  delivery_getQuote(quoteRef: String!): JSON
+  """GET /api/v1/delivery/returns · operationId `delivery_listReturns` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  delivery_listReturns: JSON
+  """GET /api/v1/delivery/returns/{id} · operationId `delivery_getReturn` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  delivery_getReturn(id: String!): JSON
+  """GET /api/v1/delivery/returns/eligibility/{orderId} · operationId `delivery_returnEligibility` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  delivery_returnEligibility(orderId: String!): JSON
+  """GET /api/v1/delivery/track/{trackingNumber} · operationId `delivery_trackShipment` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  delivery_trackShipment(trackingNumber: String!): JSON
   """GET /api/v1/developer/admin/apps · operationId `giftCardApiAdmin_listApps` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   giftCardApiAdmin_listApps: JSON
   """GET /api/v1/developer/admin/audit · operationId `giftCardApiAdmin_auditLog` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -16169,6 +16883,20 @@ type Query {
   vendorSuccess_healthScore: JSON
   """GET /api/v1/vendor-success/performance · operationId `vendorSuccess_performance` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   vendorSuccess_performance: JSON
+  """GET /api/v1/vendor/delivery/orders · operationId `vendorDelivery_listFulfilments` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorDelivery_listFulfilments: JSON
+  """GET /api/v1/vendor/delivery/orders/{orderId}/tracking · operationId `vendorDelivery_orderTracking` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorDelivery_orderTracking(orderId: String!): JSON
+  """GET /api/v1/vendor/delivery/performance · operationId `vendorDelivery_performance` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorDelivery_performance: JSON
+  """GET /api/v1/vendor/delivery/returns · operationId `vendorDelivery_listReturns` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorDelivery_listReturns: JSON
+  """GET /api/v1/vendor/delivery/shipments/{shipmentId} · operationId `vendorDelivery_shipmentDetail` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorDelivery_shipmentDetail(shipmentId: String!): JSON
+  """GET /api/v1/vendor/delivery/shipments/{shipmentId}/label · operationId `vendorDelivery_label` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorDelivery_label(shipmentId: String!): JSON
+  """GET /api/v1/vendor/delivery/track/{trackingNumber} · operationId `vendorDelivery_trackByNumber` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorDelivery_trackByNumber(trackingNumber: String!): JSON
   """GET /api/v1/voice/calls · operationId `voiceCall_listMyCalls` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   voiceCall_listMyCalls: JSON
   """GET /api/v1/voice/calls/{id} · operationId `voiceCall_getCall` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -16250,6 +16978,38 @@ type Mutation {
   auctionAdmin_adminRunLifecycle(input: JSON!): JSON
   """PUT /api/v1/admin/auto-delete · operationId `admin_setAutoDeleteSetting` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   admin_setAutoDeleteSetting(input: JSON!): JSON
+  """POST /api/v1/admin/delivery/billing/{billingId}/reconcile · operationId `adminDelivery_reconcileBilling` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminDelivery_reconcileBilling(billingId: String!, input: JSON!): JSON
+  """POST /api/v1/admin/delivery/billing/invoices · operationId `adminDelivery_recordInvoice` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminDelivery_recordInvoice(input: JSON!): JSON
+  """POST /api/v1/admin/delivery/exceptions/{exceptionId}/resolve · operationId `adminDelivery_resolveException` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminDelivery_resolveException(exceptionId: String!, input: JSON!): JSON
+  """POST /api/v1/admin/delivery/pickup-locations · operationId `adminDelivery_createPickupLocation` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminDelivery_createPickupLocation(input: JSON!): JSON
+  """POST /api/v1/admin/delivery/pickup-locations/{locationId}/suspend · operationId `adminDelivery_suspendPickupLocation` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminDelivery_suspendPickupLocation(locationId: String!, input: JSON!): JSON
+  """POST /api/v1/admin/delivery/pickup-locations/{locationId}/verify · operationId `adminDelivery_verifyPickupLocation` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminDelivery_verifyPickupLocation(locationId: String!, input: JSON!): JSON
+  """PATCH /api/v1/admin/delivery/policy · operationId `adminDelivery_updatePolicy` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminDelivery_updatePolicy(input: JSON!): JSON
+  """POST /api/v1/admin/delivery/pricing-rules · operationId `adminDelivery_upsertRule` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminDelivery_upsertRule(input: JSON!): JSON
+  """POST /api/v1/admin/delivery/providers · operationId `adminDelivery_createProvider` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminDelivery_createProvider(input: JSON!): JSON
+  """PATCH /api/v1/admin/delivery/providers/{providerId} · operationId `adminDelivery_updateProvider` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminDelivery_updateProvider(providerId: String!, input: JSON!): JSON
+  """POST /api/v1/admin/delivery/shipments/{shipmentId}/cancel · operationId `adminDelivery_cancelShipment` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminDelivery_cancelShipment(shipmentId: String!, input: JSON!): JSON
+  """POST /api/v1/admin/delivery/shipments/{shipmentId}/ready-for-pickup · operationId `adminDelivery_markReadyForPickup` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminDelivery_markReadyForPickup(shipmentId: String!, input: JSON!): JSON
+  """POST /api/v1/admin/delivery/shipments/{shipmentId}/sync · operationId `adminDelivery_syncShipment` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminDelivery_syncShipment(shipmentId: String!, input: JSON!): JSON
+  """POST /api/v1/admin/delivery/sweeps/deadlines · operationId `adminDelivery_sweepDeadlines` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminDelivery_sweepDeadlines(input: JSON!): JSON
+  """POST /api/v1/admin/delivery/sweeps/uncollected · operationId `adminDelivery_sweepUncollected` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminDelivery_sweepUncollected(input: JSON!): JSON
+  """POST /api/v1/admin/delivery/zones · operationId `adminDelivery_upsertZone` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminDelivery_upsertZone(input: JSON!): JSON
   """PUT /api/v1/admin/email-templates/{name} · operationId `admin_upsertEmailTemplate` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   admin_upsertEmailTemplate(name: String!, input: JSON!): JSON
   """POST /api/v1/admin/features/{key}/beta · operationId `platformFeatureControl_betaFeature` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -17020,6 +17780,24 @@ type Mutation {
   deliveryFramework_createRepository(input: JSON!): JSON
   """POST /api/v1/delivery-framework/repositories/{id}/populate · operationId `deliveryFramework_markPopulated` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   deliveryFramework_markPopulated(id: String!, input: JSON!): JSON
+  """POST /api/v1/delivery/addresses · operationId `delivery_createAddress` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  delivery_createAddress(input: JSON!): JSON
+  """PATCH /api/v1/delivery/addresses/{id} · operationId `delivery_updateAddress` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  delivery_updateAddress(id: String!, input: JSON!): JSON
+  """DELETE /api/v1/delivery/addresses/{id} · operationId `delivery_deleteAddress` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  delivery_deleteAddress(id: String!): JSON
+  """POST /api/v1/delivery/options · operationId `delivery_listOptions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  delivery_listOptions(input: JSON!): JSON
+  """POST /api/v1/delivery/quotes · operationId `delivery_createQuote` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  delivery_createQuote(input: JSON!): JSON
+  """POST /api/v1/delivery/returns · operationId `delivery_requestReturn` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  delivery_requestReturn(input: JSON!): JSON
+  """POST /api/v1/delivery/shipments/{shipmentId}/confirm-delivery · operationId `delivery_confirmDelivery` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  delivery_confirmDelivery(shipmentId: String!, input: JSON!): JSON
+  """POST /api/v1/delivery/shipments/{shipmentId}/confirm-evidence · operationId `delivery_confirmDeliveryWithEvidence` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  delivery_confirmDeliveryWithEvidence(shipmentId: String!, input: JSON!): JSON
+  """POST /api/v1/delivery/shipments/{shipmentId}/delivery-code · operationId `delivery_requestDeliveryCode` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  delivery_requestDeliveryCode(shipmentId: String!, input: JSON!): JSON
   """PATCH /api/v1/developer/admin/apps/{userId} · operationId `giftCardApiAdmin_configureApp` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   giftCardApiAdmin_configureApp(userId: String!, input: JSON!): JSON
   """POST /api/v1/developer/admin/apps/{userId}/approval · operationId `giftCardApiAdmin_approveApp` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -18538,6 +19316,30 @@ type Mutation {
   vendorSla_updateMySlaConfig(input: JSON!): JSON
   """POST /api/v1/vendor-success/performance · operationId `vendorSuccess_record` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   vendorSuccess_record(input: JSON!): JSON
+  """POST /api/v1/vendor/delivery/exceptions/{exceptionId}/resolve · operationId `vendorDelivery_resolveException` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorDelivery_resolveException(exceptionId: String!, input: JSON!): JSON
+  """POST /api/v1/vendor/delivery/orders/{groupId}/accept · operationId `vendorDelivery_acceptOrder` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorDelivery_acceptOrder(groupId: String!, input: JSON!): JSON
+  """POST /api/v1/vendor/delivery/orders/{groupId}/dispatch · operationId `vendorDelivery_dispatch` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorDelivery_dispatch(groupId: String!, input: JSON!): JSON
+  """POST /api/v1/vendor/delivery/orders/{groupId}/prepared · operationId `vendorDelivery_markPrepared` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorDelivery_markPrepared(groupId: String!, input: JSON!): JSON
+  """POST /api/v1/vendor/delivery/orders/{groupId}/ready · operationId `vendorDelivery_markReady` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorDelivery_markReady(groupId: String!, input: JSON!): JSON
+  """POST /api/v1/vendor/delivery/orders/{groupId}/reject · operationId `vendorDelivery_rejectOrder` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorDelivery_rejectOrder(groupId: String!, input: JSON!): JSON
+  """POST /api/v1/vendor/delivery/returns/{returnId}/arrange · operationId `vendorDelivery_arrangeReturn` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorDelivery_arrangeReturn(returnId: String!, input: JSON!): JSON
+  """POST /api/v1/vendor/delivery/returns/{returnId}/inspect · operationId `vendorDelivery_inspectReturn` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorDelivery_inspectReturn(returnId: String!, input: JSON!): JSON
+  """POST /api/v1/vendor/delivery/returns/{returnId}/receive · operationId `vendorDelivery_receiveReturn` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorDelivery_receiveReturn(returnId: String!, input: JSON!): JSON
+  """POST /api/v1/vendor/delivery/shipments/{shipmentId}/cancel · operationId `vendorDelivery_cancelShipment` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorDelivery_cancelShipment(shipmentId: String!, input: JSON!): JSON
+  """POST /api/v1/vendor/delivery/shipments/{shipmentId}/exceptions · operationId `vendorDelivery_raiseException` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorDelivery_raiseException(shipmentId: String!, input: JSON!): JSON
+  """POST /api/v1/vendor/delivery/shipments/{shipmentId}/waybill · operationId `vendorDelivery_recordWaybill` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorDelivery_recordWaybill(shipmentId: String!, input: JSON!): JSON
   """POST /api/v1/voice/calls · operationId `voiceCall_initiateCall` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   voiceCall_initiateCall(input: JSON!): JSON
   """POST /api/v1/voice/calls/{id}/accept · operationId `voiceCall_acceptCall` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -18562,6 +19364,8 @@ type Mutation {
   wallet_redeemGiftCard(input: JSON!): JSON
   """POST /api/v1/wallet/withdraw · operationId `wallet_withdraw` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   wallet_withdraw(input: JSON!): JSON
+  """POST /api/v1/webhooks/delivery/{providerCode} · operationId `deliveryWebhook_receiveWebhook` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  deliveryWebhook_receiveWebhook(providerCode: String!, input: JSON!): JSON
   """POST /api/v1/whatsapp/admin/config · operationId `whatsApp_updateConfig` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   whatsApp_updateConfig(input: JSON!): JSON
   """POST /api/v1/whatsapp/checkout/resume · operationId `whatsApp_resumeCheckout` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
