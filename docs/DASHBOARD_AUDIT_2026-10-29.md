@@ -5,6 +5,12 @@ a **running backend on a seeded database** and a **production Next.js build**, n
 inferred from reading source. Every number is reproducible with the commands in
 section 7.
 
+Where a check found a defect, the sequence was always the same: reproduce it
+against the running system, fix the root cause, then re-run the failing check and
+the surrounding suite. Two defects below (2.3 and 2.4) were found only because the
+audit itself was rebuilt from an empty database — the earlier green runs could not
+have caught them.
+
 ## 1. Scope
 
 | Surface | Size |
@@ -13,7 +19,7 @@ section 7.
 | Record-scoped (`[id]`) editors verified against real records | **7 checks** (5 editors + 2 missing-record probes) |
 | Pages in the app manifest | 288 |
 | Shared header (dashboard + public) | 8 components rebuilt |
-| Backend HTTP surface exercised by the workflow audit | 88 end-to-end checks |
+| Backend HTTP surface exercised by the workflow audit | 92 end-to-end checks |
 | Frontend API calls checked against mounted routes | 757 web calls / 947 sites, 199 mobile calls / 220 sites |
 
 Roles covered: `CUSTOMER`, `VENDOR`, `DELIVERY`, `ADMIN`, `SUPER_ADMIN`,
@@ -208,11 +214,11 @@ state; a `5xx` or any non-`404` client error there would still fail the check.
 | `api-contract-audit.mjs` | 757 web + 199 mobile calls — **all resolve to mounted routes** |
 | `route-links-audit.mjs` | 290 pages, 784 link files — **0 dead internal links** |
 | Backend vitest | **289 files / 3745 passed, 0 failed**, 584 skipped |
-| Frontend vitest | **150 files / 1428 tests passed** |
+| Frontend vitest | **150 files / 1428 tests passed** (one scroll-triggered test flaked under full-suite load at 8.4 s; it passes in 0.4 s in isolation and on the re-run) |
 | Frontend eslint + `tsc --noEmit` | clean |
 | `next build` | **304/304 static pages** |
 | Fresh-database provisioning | **124 migrations applied, 0 skipped** |
-| `inventory:check` | **11/11 values verified** |
+| `inventory:check` | **11/11 values verified** against source and against the saved run logs (3745 backend tests, 1428 frontend tests, 304 static pages) |
 
 Workflows covered end-to-end (create → reload → persist → reject): feature flag,
 AI model, managed document, B2B account/team with non-owner denial, localization
@@ -243,7 +249,7 @@ recorded separately as `abortedPrefetches`.
 
 1. **Backend `tsc` cannot run in this container.** `npm --prefix backend run
    build` is OOM-killed at every heap size tried (1200–3584 MiB, 1 and 8 shards,
-   2.5–3.1 GiB free, no swap). Compensation: backend vitest (3744 passing),
+   2.5–3.1 GiB free, no swap). Compensation: backend vitest (3745 passing),
    frontend typecheck, and `tsx` runtime execution of the changed services.
 2. **Record-scoped editors** are now covered by `audit-dynamic-routes.mjs` (§3b)
    rather than the literal-URL sweep. The save path is proven for the invoice
@@ -279,5 +285,6 @@ cd backend && node scripts/start-local-db.mjs && \
   node --env-file=.env.local scripts/pg-evidence/apply-migrations.mjs
 
 cd backend && npx vitest run
-node scripts/verify-inventory.mjs --backend-tests --frontend-tests
+node scripts/verify-inventory.mjs --backend-tests /tmp/backend-tests.log \
+  --frontend-tests /tmp/frontend-tests.log --build-log /tmp/next-build.log
 ```
