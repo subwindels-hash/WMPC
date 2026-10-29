@@ -17,12 +17,33 @@ import BotProtection, { useBotChallenge } from '@/components/auth/BotProtection'
 import { oauthErrorMessage } from '@/lib/authProviders';
 export { default as StandardLoginForm } from './LoginForm';
 
+type LoginPortalRole = 'CUSTOMER' | 'VENDOR' | 'ADMIN' | 'SUPER_ADMIN' | 'CONTROL_ADMIN' | 'DELIVERY';
+
 interface PortalLoginFormProps {
   portalRole: string;
   title?: string;
   description?: string;
   icon?: string;
   accentColor?: string;
+}
+
+const PORTAL_LOGIN_PATHS: Record<string, string> = {
+  Customer: '/login',
+  Vendor: '/vendor/login',
+  Admin: '/admin/login',
+  'Super Admin': '/super-admin/login',
+  'Control Admin': '/control-admin/login',
+  Delivery: '/delivery/login',
+};
+
+/** Backend wrong-portal messages name the caller's OWN correct portal
+ * ("Please use Vendor Login…"); surface that as a navigable link. */
+function correctPortalLink(message?: string | null): { label: string; path: string } | null {
+  if (!message) return null;
+  const match = message.match(/use (Super Admin|Control Admin|Customer|Vendor|Admin|Delivery) Login/);
+  if (!match) return null;
+  const path = PORTAL_LOGIN_PATHS[match[1]];
+  return path ? { label: match[1], path } : null;
 }
 
 const ROLE_ICONS: Record<string, string> = {
@@ -57,7 +78,8 @@ export default function PortalLoginForm({
   const [bootstrapSubmitting, setBootstrapSubmitting] = useState(false);
   const [challengeError, setChallengeError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const { login, isLoading, error, clearError } = useAuth();
+  const { login, logout, isLoading, error, clearError } = useAuth();
+  const [portalError, setPortalError] = useState<string | null>(null);
   const bot = useBotChallenge('login');
   const router = useRouter();
   const dispatch = useDispatch();
@@ -83,6 +105,7 @@ export default function PortalLoginForm({
     event.preventDefault();
     clearError();
     setBootstrapError(null);
+    setPortalError(null);
 
     if (isSuperAdminPortal && isBootstrapMode) {
       setBootstrapSubmitting(true);
@@ -122,7 +145,7 @@ export default function PortalLoginForm({
       }
     }
 
-    const result = await login({ email, password, ...(captchaToken ? { captchaToken } : {}) });
+    const result = await login({ email, password, portal: portalRole as LoginPortalRole, ...(captchaToken ? { captchaToken } : {}) });
 
     if (result.meta?.requestStatus !== 'fulfilled') {
       bot.reset();
@@ -140,7 +163,12 @@ export default function PortalLoginForm({
     }
 
     if (userRole && userRole !== portalRole) {
-      router.replace(DASHBOARD_ROUTES[userRole] || '/dashboard');
+      // Defence in depth: the backend already rejects wrong-portal logins,
+      // so a fulfilled response with a different role means a stale/shared
+      // session path — never silently forward the user into another role's
+      // dashboard from this portal. Drop the session and say why.
+      void logout();
+      setPortalError(`This is a ${ROLE_LABELS[userRole] || userRole} account, so it cannot be accessed through the ${roleLabel} Login page. Please use the ${ROLE_LABELS[userRole] || userRole} Login page instead.`);
       return;
     }
 
@@ -202,7 +230,7 @@ export default function PortalLoginForm({
             </Alert>
           )}
 
-          {(error || bootstrapError || challengeError) && (
+          {(error || bootstrapError || challengeError || portalError) && (
             <Alert
               variant="error"
               className="mt-4"
@@ -210,9 +238,17 @@ export default function PortalLoginForm({
                 clearError();
                 setBootstrapError(null);
                 setChallengeError(null);
+                setPortalError(null);
               }}
             >
-              {bootstrapError || challengeError || error}
+              {bootstrapError || challengeError || portalError || error}
+              {correctPortalLink(error || portalError) && (
+                <span className="mt-2 block">
+                  <Link href={correctPortalLink(error || portalError)!.path} className="font-bold text-primary-700 underline">
+                    Go to {correctPortalLink(error || portalError)!.label} Login →
+                  </Link>
+                </span>
+              )}
             </Alert>
           )}
 

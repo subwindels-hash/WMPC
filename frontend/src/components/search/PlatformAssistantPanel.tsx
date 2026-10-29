@@ -116,7 +116,9 @@ export default function PlatformAssistantPanel({ initialQuery = '', autoRun = fa
   const [confirming, setConfirming] = useState(false);
   const [confirmed, setConfirmed] = useState<string | null>(null);
   const autoRan = useRef(false);
-  const visitorHistory = useRef<string[]>([]);
+  // Role-tagged transcript (not user-only): the backend interprets short
+  // replies like "yes"/"ok" against the assistant's last question.
+  const visitorHistory = useRef<Array<{ role: 'user' | 'assistant'; text: string }>>([]);
 
   async function ask(message: string) {
     const text = message.trim();
@@ -129,7 +131,7 @@ export default function PlatformAssistantPanel({ initialQuery = '', autoRun = fa
         ? await api.post('/ai/assistant/turn', { message: text, sessionId, context })
         : await api.post('/ai/assistant/public/turn', { message: text, history: visitorHistory.current, context });
       const data = (res.data?.data ?? null) as AssistantResponse | null;
-      visitorHistory.current = [...visitorHistory.current, text].slice(-12);
+      visitorHistory.current = [...visitorHistory.current, { role: 'user' as const, text }, ...(data?.answer ? [{ role: 'assistant' as const, text: data.answer }] : [])].slice(-24);
       setResult(data);
       if (data?.sessionId) setSessionId(data.sessionId);
     } catch (err) {

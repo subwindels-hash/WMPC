@@ -1,5 +1,22 @@
 import { contentReference, retrieveKnowledge, summarizeSource, retrieveNavigation } from './assistantKnowledge.service.js';
-import { understand, replayConversation } from './assistantConversation.js';
+import { understand, replayConversationTurns, lastAssistantMessageIn, type ConversationTurn } from './assistantConversation.js';
+
+/** Public history may be legacy user-only strings or role-tagged turns. */
+export type AssistantHistoryEntry = string | { role: 'user' | 'assistant'; text?: string; content?: string; message?: string };
+/** True when the user resubmits the identical message whose search just came
+ * back empty — the setup for a verbatim fallback loop. */
+export function isRepeatedEmptySearch(message: string, turns: ConversationTurn[]): boolean {
+  const normalize = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const lastUser = [...turns].reverse().find(turn => turn.role === 'user');
+  const lastAssistant = lastAssistantMessageIn(turns) ?? '';
+  return Boolean(lastUser && normalize(lastUser.text) === normalize(message) && /couldn.t find a matching|did not find a matching/i.test(lastAssistant));
+}
+
+export function normalizeHistory(history: AssistantHistoryEntry[] = []): ConversationTurn[] {
+  return history.slice(-24).map(entry => typeof entry === 'string'
+    ? { role: 'user' as const, text: entry }
+    : { role: entry.role, text: String(entry.text ?? entry.content ?? entry.message ?? '') }).filter(turn => turn.text.trim().length > 0);
+}
 /**
  * WMPC platform AI assistant — grounded, authorized, confirmation-gated.
  *
@@ -72,6 +89,7 @@ export interface AssistantTurnResult {
   messageId: number | null;
   answer: string;
   intent: string;
+  intentGroup?: string;
   permission: PermissionTier;
   groups: {
     products: Array<Record<string, unknown>>;
@@ -412,15 +430,17 @@ export function deterministicAnswer(input: {
 
 /* ------------------------------------------------------------- public turn */
 
-export async function publicAssistantTurn(message: string, history: string[] = [], context?: AssistantContext): Promise<AssistantTurnResult> {
+export async function publicAssistantTurn(message: string, history: AssistantHistoryEntry[] = [], context?: AssistantContext): Promise<AssistantTurnResult> {
   let trimmed = String(message ?? '').trim().slice(0, 1000);
+  const turns = normalizeHistory(history);
+  const userHistory = turns.filter(turn => turn.role === 'user').map(turn => turn.text);
   if (/\b(this|that) (item|product|service|post|page|article)\b/i.test(trimmed) && !contentReference(trimmed)) {
-    const referencePath = context?.pathname ?? [...history].reverse().find(entry => contentReference(entry));
+    const referencePath = context?.pathname ?? [...userHistory].reverse().find(entry => contentReference(entry));
     if (referencePath && contentReference(referencePath)) trimmed += `\n${referencePath}`;
   }
   if (!trimmed) throw createError(400, 'EMPTY_MESSAGE', 'Ask the assistant a question');
   const blocked = classifyAssistantRequest(trimmed);
-  const decision = understand(trimmed, replayConversation(history));
+  const decision = understand(trimmed, replayConversationTurns(turns), { lastAssistantMessage: lastAssistantMessageIn(turns) });
   const groups: AssistantTurnResult['groups'] = { products: [], services: [], providers: [], bookings: [] };
   let answer = decision.answer;
   let source = 'conversation';
@@ -448,28 +468,33 @@ export async function publicAssistantTurn(message: string, history: string[] = [
       answer = 'Please share the WMPC post or page link so I can retrieve the exact content before summarizing it.';
     } else {
       try {
-        const snippets = await retrieveKnowledge(decision.knowledge ?? trimmed, reference, /policy|refund|returns?|payment|shipping|delivery|registration|become/i.test(trimmed));
-        answer = snippets.length ? snippets.map(row => summarizeSource(row, trimmed)).join('\n\n') : 'I could not find accessible published content answering that question. Please share the exact WMPC link or check Help. Private or unpublished discussions are not available here.';
-        for (const row of snippets) actions.push({ type: 'OPEN_SEARCH', label: `${row.type}: ${row.title}`, permission: 'READ', requiresConfirmation: false, url: row.url });
+        const snippets = await retrieveKnowledge(decision.knowledge ?? trimmed, reference, Boolean(decision.knowledge));
+        answer = snippets.length ? snippets.slice(0, 3).map(row => summarizeSource(row, trimmed)).join('\n\n') : 'I could not find accessible published content answering that question. Please share the exact WMPC link or check Help. Private or unpublished discussions are not available here.';
+        for (const row of snippets.slice(0, 3)) actions.push({ type: 'OPEN_SEARCH', label: `${row.type}: ${row.title}`, permission: 'READ', requiresConfirmation: false, url: row.url });
       } catch { answer = 'Published content search is temporarily unavailable. Please try again or contact Customer Care.'; source = 'retrieval_error'; }
     }
+  } else if (!answer && decision.state && isRepeatedEmptySearch(trimmed, turns)) {
+    // Loop guard: the identical search was just run and the catalogue had
+    // no match. Re-running it and serving the identical error helps no one;
+    // name what happened and offer a genuinely different next step.
+    answer = `That’s the same search I just ran for “${decision.state.query}”, and the catalogue had no match for it. Try a broader description or a category name instead of an exact name — or tell me your budget and I’ll look for the closest alternatives that actually exist.`;
+    source = 'conversation';
   } else if (!answer && decision.state) {
     source = 'discovery.public';
     try {
       const state = decision.state;
-      const result = await searchDiscovery({ q: state.query, entityTypes: [state.kind], minPrice: state.minPrice, maxPrice: state.maxPrice, city: state.city, sort: state.sort, availability: state.availability, inStockOnly: state.inStockOnly, availableOnly: state.availableOnly, productType: state.productType, currency: state.currency, denomination: state.denomination, limit: state.productType === 'GIFT_CARD' ? 100 : 6, strictErrors: true });
+      const result = await searchDiscovery({ q: state.query, entityTypes: [state.kind], minPrice: state.minPrice, maxPrice: state.maxPrice, city: state.city, sort: state.sort, availability: state.availability, inStockOnly: state.inStockOnly, availableOnly: state.availableOnly, verifiedOnly: state.verifiedOnly, productType: state.productType, currency: state.currency, denomination: state.denomination, limit: state.productType === 'GIFT_CARD' ? 100 : state.broaden ? 12 : 6, strictErrors: true });
       groups.products = result.items.filter(item => item.entityType === 'PRODUCT').map(compactProduct);
       groups.services = result.items.filter(item => item.entityType === 'SERVICE').map(compactService);
       groups.providers = result.items.filter(item => item.entityType === 'PROVIDER').map(compactService);
-      answer = result.items.length ? deterministicAnswer({ message: trimmed, ...groups, comparison: [] }) : 'I did not find a published listing matching these terms and filters in the connected catalogues. Do you mean a product to buy or a WMPC feature?';
-      if (!result.items.length && state.productType !== 'GIFT_CARD') {
-        const guidance = await retrieveKnowledge(state.query);
-        if (guidance.length) {
-          source = 'public_content';
-          answer = 'I did not find a matching product listing. I found published guidance instead:\n' + guidance.map(row => summarizeSource(row, trimmed)).join('\n\n');
-          for (const row of guidance) actions.push({ type: 'OPEN_SEARCH', label: row.title, permission: 'READ', requiresConfirmation: false, url: row.url });
-        }
-      }
+      // An empty catalogue result is answered as an empty catalogue result.
+      // Unrelated Help/blog/forum content is NEVER substituted for missing
+      // listings — only an explicit knowledge/policy intent retrieves those.
+      answer = result.items.length ? (decision.intent === 'comparison' ? 'Here is the current comparison from live WMPC listings (cheapest first where priced). Only prices, ratings and details shown on the listings are used — I can’t verify durability or quality beyond that:\n' : decision.intent === 'more_options' ? 'Here are more options — I widened the search (price and location filters removed) so nothing relevant is hidden by the earlier filters:\n' : decision.intent === 'retry_request' ? 'I ran that search again. Here is what the catalogue currently returns:\n' : '') + deterministicAnswer({ message: trimmed, ...groups, comparison: [] })
+        : state.broaden ? `I widened the search for “${state.query}” — removed the price and location filters and checked more listings — and still couldn’t find a match. Try a broader description or a category name, and I’ll search again. Nothing is being claimed to exist until it appears in the catalogue.`
+        : state.kind === 'SERVICE' ? 'I couldn’t find a matching service right now. Would you like to try another service name or explore a similar category?'
+        : state.kind === 'PROVIDER' ? 'I couldn’t find a matching vendor right now. Would you like to try another vendor name or explore a similar category?'
+        : 'I couldn’t find a matching product right now. Would you like to try another product name or explore a similar category?';
       if (state.productType === 'GIFT_CARD') {
         source = 'catalogue.gift_cards';
         const currencies = result.catalogue?.currencies ?? [];
@@ -482,7 +507,7 @@ export async function publicAssistantTurn(message: string, history: string[] = [
       }
     } catch { answer = 'Marketplace search is temporarily unavailable. Please try again shortly; this does not mean there are no matching listings.'; source = 'retrieval_error'; }
   }
-  return { sessionId: null, messageId: null, answer: answer ?? 'What would you like to find on WMPC?', intent: decision.intent, permission: 'READ', groups, actions, requiresConfirmation: false, pendingApproval: false,
+  return { sessionId: null, messageId: null, answer: answer ?? 'What would you like to find on WMPC?', intent: decision.intent, intentGroup: decision.group, permission: 'READ', groups, actions, requiresConfirmation: false, pendingApproval: false,
     fallbackSearch: { query: decision.state?.query ?? '', url: `/search?q=${encodeURIComponent(decision.state?.query ?? '')}` },
     grounding: { source, counts: { products: groups.products.length, services: groups.services.length, providers: groups.providers.length }, toolCalls: [] }, runtime: { available: false, provider: 'NONE', model: 'deterministic' } };
 }
@@ -502,10 +527,13 @@ export async function assistantTurn(input: AssistantTurnInput): Promise<Assistan
   if (!message) throw createError(400, 'EMPTY_MESSAGE', 'Ask the assistant a question');
 
   const prior = input.sessionId ? await sessionHistory(input.sessionId, input.userId) : [];
-  const messages = prior.filter(row => row.sender === 'user').map(row => row.message);
-  const decision = understand(message, replayConversation(messages));
-  if (decision.intent.startsWith('gift_card_') || (decision.intent !== 'order_tracking' && !/\b(book|schedule|reserve|draft|create|cancel|transfer|withdraw|balance)\b/i.test(message) && !classifyAssistantRequest(message).blocked)) {
-    const result = await publicAssistantTurn(message, messages, input.context);
+  // Keep BOTH sides of the stored conversation: a short reply is interpreted
+  // against the assistant's last question, not as a standalone search.
+  const priorTurns: ConversationTurn[] = prior.map(row => ({ role: row.sender === 'user' ? 'user' as const : 'assistant' as const, text: row.message }));
+  const messages = priorTurns.filter(row => row.role === 'user').map(row => row.text);
+  const decision = understand(message, replayConversationTurns(priorTurns), { lastAssistantMessage: lastAssistantMessageIn(priorTurns) });
+  if (decision.knowledge || decision.answer || decision.intent.startsWith('gift_card_') || (decision.intent !== 'order_tracking' && !/\b(book|schedule|reserve|draft|create|cancel|transfer|withdraw|balance)\b/i.test(message) && !classifyAssistantRequest(message).blocked)) {
+    const result = await publicAssistantTurn(message, priorTurns, input.context);
     const id = input.sessionId ?? (await createSession({ userId: input.userId, roleName: input.roleName }, 'marketplace_assistant')).id;
     await withTenantContext(getServiceContext('aiPlatformAssistant.service'), db => db.aiCopilotMessage.createMany({ data: [
       withTenantId({ session_id: id, sender: 'user', message }), withTenantId({ session_id: id, sender: 'ai', message: result.answer }),

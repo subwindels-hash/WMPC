@@ -96,7 +96,9 @@ export default function GlobalAiAgentChat() {
         setMessages(current => [...current, { role: 'agent', text: pages[0].description, pages }]);
         return;
       }
-      const history = messages.filter(message => message.role === 'user').slice(-12).map(message => message.text.slice(0, 1000));
+      // Send both sides of the conversation so short replies ("ok", "yes")
+      // are read as answers to the assistant's last message, not new searches.
+      const history = messages.slice(-24).map(message => ({ role: message.role === 'user' ? 'user' as const : 'assistant' as const, text: message.text.slice(0, 1000) }));
       const context = { pathname, screen: undefined };
       const response = authenticated
         ? await api.post('/ai/assistant/turn', { message: text, sessionId, context })
