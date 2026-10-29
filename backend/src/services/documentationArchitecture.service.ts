@@ -1,4 +1,5 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { resolveAdminReadContext } from './admin.service.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
@@ -76,7 +77,7 @@ export async function createVolume(volume: number, title: string, description?: 
   });}
 
 export async function listVolumes() {
-  return prisma.documentationVolume.findMany({ orderBy: { volume: 'asc' } });
+  return withTenantContext(resolveAdminReadContext(), (tx) => tx.documentationVolume.findMany({ orderBy: { volume: 'asc' } }));
 }
 
 export async function addDocPage(volumeId: number, title: string, slug: string, content: string) {
@@ -90,5 +91,5 @@ export async function addDocPage(volumeId: number, title: string, slug: string, 
   });}
 
 export async function listDocPages(volumeId: number) {
-  return prisma.documentationPage.findMany({ where: { volume_id: volumeId }, orderBy: { title: 'asc' } });
+  return withTenantContext(resolveAdminReadContext(), (tx) => tx.documentationPage.findMany({ where: { volume_id: volumeId }, orderBy: { title: 'asc' } }));
 }

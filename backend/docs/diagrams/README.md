@@ -20,7 +20,7 @@ services). Verify currency with `node scripts/generate-diagrams.mjs --check`.
 | AI & Intelligence | 42 |
 | Catalog & Fulfillment | 94 |
 | Commerce & Payments | 98 |
-| Communication | 25 |
+| Communication | 32 |
 | Events, Learning & Community | 33 |
 | Governance & Compliance | 27 |
 | Identity & Access | 27 |

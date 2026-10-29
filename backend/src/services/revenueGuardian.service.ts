@@ -1,10 +1,23 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
-import { withTenantId, withTenantContext, getServiceContext, getTenantContext } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext, getTenantContext, type RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import crypto from 'crypto';
 
 const prisma = new PrismaClient(prismaClientOptions());
+
+function revenueReadContext(explicitTenantId?: number): RequestContext {
+  const reqCtx = getTenantContext();
+  const tenantId = reqCtx?.tenantId ?? explicitTenantId ?? null;
+  return {
+    tenantId,
+    userId: reqCtx?.userId ?? null,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : (reqCtx?.platformRole ?? null),
+    tenantRole: reqCtx?.tenantRole ?? null,
+    serviceIdentity: 'revenueGuardian.read',
+    requestId: reqCtx?.requestId,
+  };
+}
 
 // ============================================================
 // Session 29 — AI Revenue Guardian Module (AR, Revenue Recovery,
@@ -166,7 +179,9 @@ export async function registerRevenueWorkforce(tenantId?: number) {
   });}
 
 export async function listRevenueWorkforce() {
-  return prisma.aiAgent.findMany({ where: { agent_type: 'revenue_guardian' }, orderBy: { name: 'asc' } });
+  return withTenantContext(revenueReadContext(), (tx) =>
+    tx.aiAgent.findMany({ where: { agent_type: 'revenue_guardian' }, orderBy: { name: 'asc' } }),
+  );
 }
 
 export async function upsertCustomerProfile(input: { customerId: number; tenantId?: number; totalOrders?: number; totalInvoices?: number; paidInvoices?: number; unpaidInvoices?: number; outstandingBalance?: number; creditLimit?: number; creditScore?: number; avgPaymentDelayDays?: number; lifetimeValue?: number; revenueAtRisk?: number; assignedAccountManagerId?: number; assignedAiEmployeeId?: number }) {
@@ -183,7 +198,9 @@ export async function upsertCustomerProfile(input: { customerId: number; tenantI
   });}
 
 export async function listCustomerProfiles(tenantId?: number, riskLevel?: string) {
-  return prisma.customerRevenueProfile.findMany({ where: { ...(tenantId ? { tenant_id: tenantId } : {}), ...(riskLevel ? { risk_level: riskLevel } : {}) }, orderBy: { outstanding_balance: 'desc' }, take: 100 });
+  return withTenantContext(revenueReadContext(tenantId), (tx) =>
+    tx.customerRevenueProfile.findMany({ where: { ...(tenantId ? { tenant_id: tenantId } : {}), ...(riskLevel ? { risk_level: riskLevel } : {}) }, orderBy: { outstanding_balance: 'desc' }, take: 100 }),
+  );
 }
 
 export async function updateCustomerRisk(customerId: number, signals: Array<{ factor: string; weight: number; score: number; detail: string }>) {
@@ -220,7 +237,9 @@ export async function createRecoveryCase(input: { customerId: number; tenantId?:
   });}
 
 export async function listCases(tenantId?: number, status?: string, riskLevel?: string) {
-  return prisma.revenueRecoveryCase.findMany({ where: { ...(tenantId ? { tenant_id: tenantId } : {}), ...(status ? { status } : {}), ...(riskLevel ? { risk_level: riskLevel } : {}) }, orderBy: { created_at: 'desc' }, take: 100 });
+  return withTenantContext(revenueReadContext(tenantId), (tx) =>
+    tx.revenueRecoveryCase.findMany({ where: { ...(tenantId ? { tenant_id: tenantId } : {}), ...(status ? { status } : {}), ...(riskLevel ? { risk_level: riskLevel } : {}) }, orderBy: { created_at: 'desc' }, take: 100 }),
+  );
 }
 
 export async function createPromise(input: { customerId: number; tenantId?: number; caseId?: number; promisedAmount: number; promisedDate: Date; customerNotes?: string; collectionNotes?: string; createdBy?: number; createdByType?: string; aiEmployeeId?: number; accountManagerId?: number; aiConfidence?: number }) {
@@ -265,7 +284,9 @@ export async function monitorPromises(now = new Date()) {
   });}
 
 export async function listPromises(customerId?: number, status?: string) {
-  return prisma.paymentPromise.findMany({ where: { ...(customerId ? { customer_id: customerId } : {}), ...(status ? { status } : {}) }, orderBy: { promised_date: 'desc' }, take: 100 });
+  return withTenantContext(revenueReadContext(), (tx) =>
+    tx.paymentPromise.findMany({ where: { ...(customerId ? { customer_id: customerId } : {}), ...(status ? { status } : {}) }, orderBy: { promised_date: 'desc' }, take: 100 }),
+  );
 }
 
 export async function recordActivity(input: { caseId?: number; tenantId?: number; actorType: string; actorId?: number; action: string; detail?: string; result?: string; workflowId?: number }) {
@@ -278,7 +299,9 @@ export async function recordActivity(input: { caseId?: number; tenantId?: number
   });}
 
 export async function listActivities(caseId?: number, tenantId?: number) {
-  return prisma.revenueGuardianActivity.findMany({ where: { ...(caseId ? { case_id: caseId } : {}), ...(tenantId ? { tenant_id: tenantId } : {}) }, orderBy: { created_at: 'desc' }, take: 100 });
+  return withTenantContext(revenueReadContext(tenantId), (tx) =>
+    tx.revenueGuardianActivity.findMany({ where: { ...(caseId ? { case_id: caseId } : {}), ...(tenantId ? { tenant_id: tenantId } : {}) }, orderBy: { created_at: 'desc' }, take: 100 }),
+  );
 }
 
 export async function updateCaseStatus(caseId: number, status: string, recoveryAmount = 0) {
@@ -307,7 +330,9 @@ export async function createLeakageAlert(input: { tenantId?: number; alertType: 
   });}
 
 export async function listLeakageAlerts(tenantId?: number, status?: string) {
-  return prisma.revenueLeakageAlert.findMany({ where: { ...(tenantId ? { tenant_id: tenantId } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 100 });
+  return withTenantContext(revenueReadContext(tenantId), (tx) =>
+    tx.revenueLeakageAlert.findMany({ where: { ...(tenantId ? { tenant_id: tenantId } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 100 }),
+  );
 }
 
 export async function resolveLeakageAlert(alertId: number) {
@@ -331,7 +356,9 @@ export async function upsertForecast(input: { tenantId?: number; period: string;
   });}
 
 export async function listForecasts(tenantId?: number, granularity?: string) {
-  return prisma.revenueCollectionForecast.findMany({ where: { ...(tenantId ? { tenant_id: tenantId } : {}), ...(granularity ? { granularity } : {}) }, orderBy: { period: 'desc' }, take: 100 });
+  return withTenantContext(revenueReadContext(tenantId), (tx) =>
+    tx.revenueCollectionForecast.findMany({ where: { ...(tenantId ? { tenant_id: tenantId } : {}), ...(granularity ? { granularity } : {}) }, orderBy: { period: 'desc' }, take: 100 }),
+  );
 }
 
 export async function recordAgingSnapshot(input: { tenantId?: number; period: string; bucket: string; amount: number; count: number }) {
@@ -346,7 +373,9 @@ export async function recordAgingSnapshot(input: { tenantId?: number; period: st
   });}
 
 export async function listAgingSnapshots(tenantId?: number, period?: string) {
-  return prisma.revenueAgingSnapshot.findMany({ where: { ...(tenantId ? { tenant_id: tenantId } : {}), ...(period ? { period } : {}) }, orderBy: [{ period: 'desc' }, { bucket: 'asc' }], take: 100 });
+  return withTenantContext(revenueReadContext(tenantId), (tx) =>
+    tx.revenueAgingSnapshot.findMany({ where: { ...(tenantId ? { tenant_id: tenantId } : {}), ...(period ? { period } : {}) }, orderBy: [{ period: 'desc' }, { bucket: 'asc' }], take: 100 }),
+  );
 }
 
 export async function upsertConfig(input: { tenantId?: number; collectionPolicies?: Record<string, unknown>; riskThresholds?: Record<string, unknown>; reminderSchedule?: Record<string, unknown>; contactFrequencyLimits?: Record<string, unknown>; escalationRules?: Record<string, unknown>; paymentPlanRules?: Record<string, unknown> }) {
@@ -363,7 +392,9 @@ export async function upsertConfig(input: { tenantId?: number; collectionPolicie
   });}
 
 export async function getConfig(tenantId?: number) {
-  return prisma.revenueGuardianConfig.findUnique({ where: { tenant_id: tenantId ?? 0 } });
+  return withTenantContext(revenueReadContext(tenantId), (tx) =>
+    tx.revenueGuardianConfig.findUnique({ where: { tenant_id: tenantId ?? 0 } }),
+  );
 }
 
 export async function createRecommendation(input: { tenantId?: number; customerId?: number; caseId?: number; title: string; detail?: string; recommendedAction?: string; expectedRecoveryMin?: number; expectedRecoveryMax?: number; confidence?: number; priority?: string }) {
@@ -376,7 +407,9 @@ export async function createRecommendation(input: { tenantId?: number; customerI
   });}
 
 export async function listRecommendations(tenantId?: number, priority?: string) {
-  return prisma.revenueRecommendation.findMany({ where: { ...(tenantId ? { tenant_id: tenantId } : {}), ...(priority ? { priority } : {}) }, orderBy: { created_at: 'desc' }, take: 100 });
+  return withTenantContext(revenueReadContext(tenantId), (tx) =>
+    tx.revenueRecommendation.findMany({ where: { ...(tenantId ? { tenant_id: tenantId } : {}), ...(priority ? { priority } : {}) }, orderBy: { created_at: 'desc' }, take: 100 }),
+  );
 }
 
 export async function createExecutiveSummary(input: { tenantId?: number; period: string; summary: Record<string, unknown>; reportRefs?: string[] }) {

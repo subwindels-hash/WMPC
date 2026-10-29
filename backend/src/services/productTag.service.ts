@@ -2,6 +2,7 @@ import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
+import { catalogPlatformContext } from './storefront.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -29,11 +30,13 @@ export async function createTag(name: string) {
   });}
 
 export async function listTags(search?: string) {
-  return prisma.productTag.findMany({
-    where: search ? { name: { contains: search, mode: 'insensitive' } } : {},
-    orderBy: { name: 'asc' },
-    take: 100,
-  });
+  return withTenantContext(catalogPlatformContext(), (tx) =>
+    tx.productTag.findMany({
+      where: search ? { name: { contains: search, mode: 'insensitive' } } : {},
+      orderBy: { name: 'asc' },
+      take: 100,
+    }),
+  );
 }
 
 export async function tagProduct(productId: number, tagId: number, vendorId: number) {
@@ -65,16 +68,18 @@ export async function untagProduct(productId: number, tagId: number, vendorId: n
 
 export async function trendingTags(limit = 20) {
   // Trending by count of product mappings in last 30 days — approximated via groupBy
-  const grouped = await prisma.productTagMap.groupBy({
-    by: ['tag_id'],
-    _count: { tag_id: true },
-    orderBy: { _count: { tag_id: 'desc' } },
-    take: limit,
+  return withTenantContext(catalogPlatformContext(), async (tx) => {
+    const grouped = await tx.productTagMap.groupBy({
+      by: ['tag_id'],
+      _count: { tag_id: true },
+      orderBy: { _count: { tag_id: 'desc' } },
+      take: limit,
+    });
+    const tagIds = grouped.map(g => g.tag_id);
+    const tags = await tx.productTag.findMany({ where: { id: { in: tagIds } } });
+    const countMap = new Map(grouped.map(g => [g.tag_id, g._count.tag_id]));
+    return tags.map(t => ({ ...t, usage_count: countMap.get(t.id) ?? 0 })).sort((a, b) => b.usage_count - a.usage_count);
   });
-  const tagIds = grouped.map(g => g.tag_id);
-  const tags = await prisma.productTag.findMany({ where: { id: { in: tagIds } } });
-  const countMap = new Map(grouped.map(g => [g.tag_id, g._count.tag_id]));
-  return tags.map(t => ({ ...t, usage_count: countMap.get(t.id) ?? 0 })).sort((a, b) => b.usage_count - a.usage_count);
 }
 
 // ---- Collections ----
@@ -92,7 +97,12 @@ export async function createCollection(input: { name: string; description?: stri
   });}
 
 export async function listCollections() {
-  return prisma.productCollection.findMany({ orderBy: { name: 'asc' }, include: { products: { include: { product: { select: { id: true, name: true } } } } } });
+  return withTenantContext(catalogPlatformContext(), (tx) =>
+    tx.productCollection.findMany({
+      orderBy: { name: 'asc' },
+      include: { products: { include: { product: { select: { id: true, name: true } } } } },
+    }),
+  );
 }
 
 export async function addToCollection(collectionId: number, productId: number, position = 0) {

@@ -1,7 +1,8 @@
-import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import * as svc from '../services/aiAgentOs.service.js';
+import { catalogPlatformContext } from '../services/storefront.service.js';
+import { withTenantContext } from '../config/database.js';
 import { successResponse } from '../utils/response.js';
 
 export async function createDepartment(req: Request, res: Response, next: NextFunction) {
@@ -69,17 +70,18 @@ export async function visualDiscovery(req: Request, res: Response, next: NextFun
 
 /** Load candidate product embeddings from the existing SearchIndex (Step 171). */
 async function loadProductEmbeddingCandidates() {
-  const { PrismaClient } = await import('@prisma/client');
-  const prisma = new PrismaClient(prismaClientOptions());
-  const rows = await prisma.searchIndex.findMany({
-    where: { entity_type: 'product' },
-    select: { entity_id: true, content: true, embedding: true },
-    take: 200,
-  });
-  const products = await prisma.product.findMany({
-    where: { id: { in: rows.map((r) => r.entity_id) }, status: 'ACTIVE' },
-    select: { id: true, name: true, price: true },
-    take: 200,
+  const { rows, products } = await withTenantContext(catalogPlatformContext(), async (tx) => {
+    const r = await tx.searchIndex.findMany({
+      where: { entity_type: 'product' },
+      select: { entity_id: true, content: true, embedding: true },
+      take: 200,
+    });
+    const p = await tx.product.findMany({
+      where: { id: { in: r.map((row) => row.entity_id) }, status: 'ACTIVE' },
+      select: { id: true, name: true, price: true },
+      take: 200,
+    });
+    return { rows: r, products: p };
   });
   return rows.map((r) => {
     const p = products.find((pr) => pr.id === r.entity_id);

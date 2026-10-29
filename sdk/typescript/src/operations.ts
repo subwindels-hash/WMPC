@@ -9437,6 +9437,236 @@ export class WmpcOperations {
     return this.client.request('/api/v1/smm/subscriptions/{id}', { method: 'PATCH', pathParams: { id }, body });
   }
 
+  /** GET /api/v1/sms-api/account · operationId: sms_account_2 · public endpoint (no bearer token required) */
+  async sms_account_2(): Promise<unknown> {
+    return this.client.request('/api/v1/sms-api/account', { method: 'GET' });
+  }
+
+  /** POST /api/v1/sms-api/account · operationId: sms_requestAccount_2 · public endpoint (no bearer token required) */
+  async sms_requestAccount_2(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/sms-api/account', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/sms-api/balance · operationId: sms_balance_2 · public endpoint (no bearer token required) */
+  async sms_balance_2(): Promise<unknown> {
+    return this.client.request('/api/v1/sms-api/balance', { method: 'GET' });
+  }
+
+  /** GET /api/v1/sms-api/campaigns · operationId: sms_campaigns_2 · public endpoint (no bearer token required) */
+  async sms_campaigns_2(): Promise<unknown> {
+    return this.client.request('/api/v1/sms-api/campaigns', { method: 'GET' });
+  }
+
+  /** GET /api/v1/sms-api/campaigns/{id} · operationId: sms_campaign_2 · public endpoint (no bearer token required) */
+  async sms_campaign_2(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/sms-api/campaigns/{id}', { method: 'GET', pathParams: { id } });
+  }
+
+  /** POST /api/v1/sms-api/campaigns/{id}/cancel · operationId: sms_cancel_2 · public endpoint (no bearer token required) */
+  async sms_cancel_2(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/sms-api/campaigns/{id}/cancel', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** GET /api/v1/sms-api/campaigns/lookup · operationId: sms_lookupCampaign_2 · public endpoint (no bearer token required) */
+  async sms_lookupCampaign_2(): Promise<unknown> {
+    return this.client.request('/api/v1/sms-api/campaigns/lookup', { method: 'GET' });
+  }
+
+  /** GET /api/v1/sms-api/contacts · operationId: sms_contacts_2 · public endpoint (no bearer token required) */
+  async sms_contacts_2(): Promise<unknown> {
+    return this.client.request('/api/v1/sms-api/contacts', { method: 'GET' });
+  }
+
+  /** POST /api/v1/sms-api/contacts · operationId: sms_saveContacts_2 · public endpoint (no bearer token required) */
+  async sms_saveContacts_2(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/sms-api/contacts', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/sms-api/contacts/opt-out · operationId: sms_optOut_2 · public endpoint (no bearer token required) */
+  async sms_optOut_2(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/sms-api/contacts/opt-out', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/sms-api/messages · operationId: sms_submit_2 · public endpoint (no bearer token required) */
+  async sms_submit_2(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/sms-api/messages', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/sms-api/messages/{id} · operationId: sms_message_2 · public endpoint (no bearer token required) */
+  async sms_message_2(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/sms-api/messages/{id}', { method: 'GET', pathParams: { id } });
+  }
+
+  /** POST /api/v1/sms-api/quote · operationId: sms_quote_2 · public endpoint (no bearer token required) */
+  async sms_quote_2(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/sms-api/quote', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/sms-api/sandbox/validate · operationId: sms_sandboxValidate · public endpoint (no bearer token required) */
+  async sms_sandboxValidate(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/sms-api/sandbox/validate', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/sms-api/sender-ids · operationId: sms_senders_2 · public endpoint (no bearer token required) */
+  async sms_senders_2(): Promise<unknown> {
+    return this.client.request('/api/v1/sms-api/sender-ids', { method: 'GET' });
+  }
+
+  /** POST /api/v1/sms-api/sender-ids · operationId: sms_requestSender_2 · public endpoint (no bearer token required) */
+  async sms_requestSender_2(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/sms-api/sender-ids', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/sms-api/transactions · operationId: sms_transactions_2 · public endpoint (no bearer token required) */
+  async sms_transactions_2(): Promise<unknown> {
+    return this.client.request('/api/v1/sms-api/transactions', { method: 'GET' });
+  }
+
+  /** GET /api/v1/sms/account · operationId: sms_account · requires bearer JWT (tenant scoping server-side via RLS) */
+  async sms_account(): Promise<unknown> {
+    return this.client.request('/api/v1/sms/account', { method: 'GET' });
+  }
+
+  /** POST /api/v1/sms/account · operationId: sms_requestAccount · requires bearer JWT (tenant scoping server-side via RLS) */
+  async sms_requestAccount(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/sms/account', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/sms/admin/accounts · operationId: sms_accountReviews · requires bearer JWT (tenant scoping server-side via RLS) */
+  async sms_accountReviews(): Promise<unknown> {
+    return this.client.request('/api/v1/sms/admin/accounts', { method: 'GET' });
+  }
+
+  /** POST /api/v1/sms/admin/accounts/{id}/review · operationId: sms_reviewAccount · requires bearer JWT (tenant scoping server-side via RLS) */
+  async sms_reviewAccount(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/sms/admin/accounts/{id}/review', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** GET /api/v1/sms/admin/finance-estimate · operationId: sms_financeEstimate · requires bearer JWT (tenant scoping server-side via RLS) */
+  async sms_financeEstimate(): Promise<unknown> {
+    return this.client.request('/api/v1/sms/admin/finance-estimate', { method: 'GET' });
+  }
+
+  /** GET /api/v1/sms/admin/issues · operationId: sms_issues · requires bearer JWT (tenant scoping server-side via RLS) */
+  async sms_issues(): Promise<unknown> {
+    return this.client.request('/api/v1/sms/admin/issues', { method: 'GET' });
+  }
+
+  /** POST /api/v1/sms/admin/messages/{id}/refund · operationId: sms_refund · requires bearer JWT (tenant scoping server-side via RLS) */
+  async sms_refund(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/sms/admin/messages/{id}/refund', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** GET /api/v1/sms/admin/operations · operationId: sms_operations · requires bearer JWT (tenant scoping server-side via RLS) */
+  async sms_operations(): Promise<unknown> {
+    return this.client.request('/api/v1/sms/admin/operations', { method: 'GET' });
+  }
+
+  /** GET /api/v1/sms/admin/prices · operationId: sms_prices · requires bearer JWT (tenant scoping server-side via RLS) */
+  async sms_prices(): Promise<unknown> {
+    return this.client.request('/api/v1/sms/admin/prices', { method: 'GET' });
+  }
+
+  /** POST /api/v1/sms/admin/prices · operationId: sms_createPrice · requires bearer JWT (tenant scoping server-side via RLS) */
+  async sms_createPrice(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/sms/admin/prices', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/sms/admin/prices/{id}/deactivate · operationId: sms_deactivatePrice · requires bearer JWT (tenant scoping server-side via RLS) */
+  async sms_deactivatePrice(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/sms/admin/prices/{id}/deactivate', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** GET /api/v1/sms/admin/provider · operationId: sms_providerConfig · requires bearer JWT (tenant scoping server-side via RLS) */
+  async sms_providerConfig(): Promise<unknown> {
+    return this.client.request('/api/v1/sms/admin/provider', { method: 'GET' });
+  }
+
+  /** PUT /api/v1/sms/admin/provider · operationId: sms_saveProvider · requires bearer JWT (tenant scoping server-side via RLS) */
+  async sms_saveProvider(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/sms/admin/provider', { method: 'PUT', body });
+  }
+
+  /** GET /api/v1/sms/admin/sender-ids · operationId: sms_approvals · requires bearer JWT (tenant scoping server-side via RLS) */
+  async sms_approvals(): Promise<unknown> {
+    return this.client.request('/api/v1/sms/admin/sender-ids', { method: 'GET' });
+  }
+
+  /** POST /api/v1/sms/admin/sender-ids/{id}/review · operationId: sms_reviewSender · requires bearer JWT (tenant scoping server-side via RLS) */
+  async sms_reviewSender(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/sms/admin/sender-ids/{id}/review', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** GET /api/v1/sms/balance · operationId: sms_balance · requires bearer JWT (tenant scoping server-side via RLS) */
+  async sms_balance(): Promise<unknown> {
+    return this.client.request('/api/v1/sms/balance', { method: 'GET' });
+  }
+
+  /** GET /api/v1/sms/campaigns · operationId: sms_campaigns · requires bearer JWT (tenant scoping server-side via RLS) */
+  async sms_campaigns(): Promise<unknown> {
+    return this.client.request('/api/v1/sms/campaigns', { method: 'GET' });
+  }
+
+  /** POST /api/v1/sms/campaigns · operationId: sms_submit · requires bearer JWT (tenant scoping server-side via RLS) */
+  async sms_submit(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/sms/campaigns', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/sms/campaigns/{id} · operationId: sms_campaign · requires bearer JWT (tenant scoping server-side via RLS) */
+  async sms_campaign(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/sms/campaigns/{id}', { method: 'GET', pathParams: { id } });
+  }
+
+  /** POST /api/v1/sms/campaigns/{id}/cancel · operationId: sms_cancel · requires bearer JWT (tenant scoping server-side via RLS) */
+  async sms_cancel(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/sms/campaigns/{id}/cancel', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** GET /api/v1/sms/campaigns/lookup · operationId: sms_lookupCampaign · requires bearer JWT (tenant scoping server-side via RLS) */
+  async sms_lookupCampaign(): Promise<unknown> {
+    return this.client.request('/api/v1/sms/campaigns/lookup', { method: 'GET' });
+  }
+
+  /** GET /api/v1/sms/contacts · operationId: sms_contacts · requires bearer JWT (tenant scoping server-side via RLS) */
+  async sms_contacts(): Promise<unknown> {
+    return this.client.request('/api/v1/sms/contacts', { method: 'GET' });
+  }
+
+  /** POST /api/v1/sms/contacts · operationId: sms_saveContacts · requires bearer JWT (tenant scoping server-side via RLS) */
+  async sms_saveContacts(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/sms/contacts', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/sms/contacts/opt-out · operationId: sms_optOut · requires bearer JWT (tenant scoping server-side via RLS) */
+  async sms_optOut(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/sms/contacts/opt-out', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/sms/messages/{id} · operationId: sms_message · requires bearer JWT (tenant scoping server-side via RLS) */
+  async sms_message(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/sms/messages/{id}', { method: 'GET', pathParams: { id } });
+  }
+
+  /** POST /api/v1/sms/quote · operationId: sms_quote · requires bearer JWT (tenant scoping server-side via RLS) */
+  async sms_quote(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/sms/quote', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/sms/sender-ids · operationId: sms_senders · requires bearer JWT (tenant scoping server-side via RLS) */
+  async sms_senders(): Promise<unknown> {
+    return this.client.request('/api/v1/sms/sender-ids', { method: 'GET' });
+  }
+
+  /** POST /api/v1/sms/sender-ids · operationId: sms_requestSender · requires bearer JWT (tenant scoping server-side via RLS) */
+  async sms_requestSender(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/sms/sender-ids', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/sms/transactions · operationId: sms_transactions · requires bearer JWT (tenant scoping server-side via RLS) */
+  async sms_transactions(): Promise<unknown> {
+    return this.client.request('/api/v1/sms/transactions', { method: 'GET' });
+  }
+
   /** GET /api/v1/store/settings · operationId: store_getStoreSettings · requires bearer JWT (tenant scoping server-side via RLS) */
   async store_getStoreSettings(): Promise<unknown> {
     return this.client.request('/api/v1/store/settings', { method: 'GET' });

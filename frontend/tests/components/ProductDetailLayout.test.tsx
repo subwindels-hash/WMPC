@@ -78,7 +78,11 @@ describe('marketplace-style product detail layout', () => {
     // Gallery: one thumbnail per photo, pressable and labelled.
     expect(screen.getByRole('button', { name: `View image 2 of ${product.name}` })).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(screen.getByRole('button', { name: `View image 2 of ${product.name}` }));
-    expect(screen.getByRole('button', { name: `View image 2 of ${product.name}` })).toHaveAttribute('aria-pressed', 'true');
+    // The pressed state is committed by a React state update, so assert through
+    // waitFor: reading it synchronously passed only when the machine happened to
+    // flush the update before the next line, which made this test flake under
+    // full-suite load.
+    await waitFor(() => expect(screen.getByRole('button', { name: `View image 2 of ${product.name}` })).toHaveAttribute('aria-pressed', 'true'));
 
     // Detail column: vendor store link, ratings, price with the list price, bullets and details.
     expect(screen.getByRole('link', { name: `Visit the Abuja Home Essentials store` })).toHaveAttribute('href', '/stores/7');

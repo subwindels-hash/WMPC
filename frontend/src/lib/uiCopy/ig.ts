@@ -231,6 +231,7 @@ Partners\tNdị mmekọ
 App store\tỤlọ ahịa ngwa
 Developer platform\tIkpo okwu ndị nrụpụta
 API Documentation\tAkwụkwọ API
+SMS API guide\tNtụziaka API SMS
 Theme studio\tỤlọ ọrụ isiokwu
 Integration marketplace\tAhịa njikọ
 AI agent marketplace\tAhịa ndị nnọchite AI

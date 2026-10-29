@@ -1,4 +1,5 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { resolveAdminReadContext } from './admin.service.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
@@ -116,7 +117,7 @@ export async function storeTranslationMemory(sourceLocale: string, targetLocale:
   });}
 
 export async function listTranslationMemories(sourceLocale?: string, targetLocale?: string) {
-  return prisma.translationMemory.findMany({ where: { ...(sourceLocale ? { source_locale: sourceLocale } : {}), ...(targetLocale ? { target_locale: targetLocale } : {}) }, orderBy: { hits: 'desc' }, take: 50 });
+  return withTenantContext(resolveAdminReadContext(), (tx) => tx.translationMemory.findMany({ where: { ...(sourceLocale ? { source_locale: sourceLocale } : {}), ...(targetLocale ? { target_locale: targetLocale } : {}) }, orderBy: { hits: 'desc' }, take: 50 }));
 }
 
 export async function createTranslationJob(entityType: string, entityIds: number[], sourceLocale: string, targetLocales: string[], method = 'AI', createdBy?: number) {
@@ -130,5 +131,5 @@ export async function createTranslationJob(entityType: string, entityIds: number
   });}
 
 export async function listTranslationJobs(status?: string) {
-  return prisma.translationJob.findMany({ where: status ? { status } : {}, orderBy: { created_at: 'desc' }, take: 50 });
+  return withTenantContext(resolveAdminReadContext(), (tx) => tx.translationJob.findMany({ where: status ? { status } : {}, orderBy: { created_at: 'desc' }, take: 50 }));
 }

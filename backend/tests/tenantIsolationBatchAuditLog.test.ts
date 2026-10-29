@@ -57,7 +57,7 @@ describe('batch auditLog stamps', () => {
     expect(doc).toContain('AuditLog migration');
   });
 
-  it('every prisma.auditLog.create call site is tenant-attributed (55/55)', () => {
+  it('every prisma.auditLog.create call site is tenant-attributed (60/60)', () => {
     const sites = censusAuditCreateSites(path.join(backendRoot, 'src'));
     // Pin the call-site count so new audit writes must consciously update
     // this contract (and carry a tenant attribution strategy).
@@ -83,7 +83,12 @@ describe('batch auditLog stamps', () => {
     // It writes best-effort inside withTenantContext(getServiceContext(...))
     // and stamps via withTenantId(); census still reports 0 unattributed
     // sites and the same 3 out-of-request writers.
-    expect(sites.length).toBe(55);
+    // Re-pinned 2026-10-28: 55 → 60 for the SMS API vertical
+    // (services/sms/sms.service.ts ×3, services/sms/smsAdmin.service.ts ×2).
+    // Every one of them stamps withTenantId(); the property this test exists to
+    // protect is unchanged — 0 unattributed sites and the same out-of-request
+    // writers — only the call-site count moved with the feature.
+    expect(sites.length).toBe(60);
     const unattributed = sites.filter(
       (s) => !s.body.includes('withTenantId') && !s.body.includes('tenant_id:')
     );

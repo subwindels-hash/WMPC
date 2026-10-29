@@ -108,11 +108,22 @@ export async function reportConversation(input: {
   });}
 
 export async function listReports(status?: string) {
-  return prisma.conversationReport.findMany({
-    where: status ? { status: status as never } : {},
-    orderBy: { created_at: 'desc' },
-    take: 100,
-  });
+  return withTenantContext(
+    {
+      tenantId: null,
+      userId: null,
+      platformRole: 'SUPER_ADMIN',
+      tenantRole: null,
+      serviceIdentity: 'securityComm.admin',
+      requestId: undefined,
+    },
+    (tx) =>
+      tx.conversationReport.findMany({
+        where: status ? { status: status as never } : {},
+        orderBy: { created_at: 'desc' },
+        take: 100,
+      }),
+  );
 }
 
 export async function resolveReport(reportId: number, adminId: number, status: string, note?: string) {

@@ -381,10 +381,12 @@ export async function requestPayout(affiliateId: number, payoutMethod: string) {
   });}
 
 export async function myPayouts(userId: number) {
-  return prisma.affiliatePayout.findMany({
-    where: { affiliate_id: userId },
-    orderBy: { created_at: 'desc' },
-  });
+  return withTenantContext(affiliateUserContext(await resolveAffiliateUserTenant(userId)), (tx) =>
+    tx.affiliatePayout.findMany({
+      where: { affiliate_id: userId },
+      orderBy: { created_at: 'desc' },
+    }),
+  );
 }
 
 // ---- Admin ----
@@ -470,23 +472,25 @@ export async function adminRejectReferral(referralId: number, reason: string, ac
 export async function adminListReferrals(query: { page?: number; limit?: number; status?: string }) {
   const { page, limit, skip } = getPagination(query);
   const where = query.status ? { status: query.status as never } : {};
-  const [items, total] = await Promise.all([
-    prisma.affiliateReferral.findMany({
-      where,
-      include: {
-        link: {
-          include: {
-            affiliate: { select: { id: true, email: true, first_name: true, last_name: true } },
-            program: { include: { vendor: { select: { id: true, vendor_profile: { select: { business_name: true } } } } } },
+  const [items, total] = await withTenantContext(affiliatePlatformContext(), (tx) =>
+    Promise.all([
+      tx.affiliateReferral.findMany({
+        where,
+        include: {
+          link: {
+            include: {
+              affiliate: { select: { id: true, email: true, first_name: true, last_name: true } },
+              program: { include: { vendor: { select: { id: true, vendor_profile: { select: { business_name: true } } } } } },
+            },
           },
         },
-      },
-      orderBy: { created_at: 'desc' },
-      skip,
-      take: limit,
-    }),
-    prisma.affiliateReferral.count({ where }),
-  ]);
+        orderBy: { created_at: 'desc' },
+        skip,
+        take: limit,
+      }),
+      tx.affiliateReferral.count({ where }),
+    ]),
+  );
   return { items, meta: paginationMeta(page, limit, total) };
 }
 

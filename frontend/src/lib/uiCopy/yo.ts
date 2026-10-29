@@ -231,6 +231,7 @@ Partners\tÀwọn alábàáṣepọ̀
 App store\tṢọ́ọ̀bù àwọn áàpù
 Developer platform\tPẹpẹ àwọn olùgbéjáde
 API Documentation\tÌwé API
+SMS API guide\tÌtọ́sọ́nà API SMS
 Theme studio\tIlé-iṣẹ́ àwòrán àkọlé
 Integration marketplace\tỌjà àwọn ìsopọ̀
 AI agent marketplace\tỌjà àwọn aṣojú AI

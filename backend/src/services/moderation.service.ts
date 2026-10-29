@@ -1,6 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { resolveAdminReadContext } from './admin.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -12,22 +13,24 @@ const prisma = new PrismaClient(prismaClientOptions());
 // ============================================================
 
 export async function moderationQueue() {
-  const [flaggedReviews, hiddenReviews, flaggedMessages, hiddenMessages] = await Promise.all([
-    prisma.review.findMany({
-      where: { status: { in: ['PENDING', 'REJECTED', 'HIDDEN'] } },
-      include: { product: { select: { id: true, name: true } }, user: { select: { id: true, first_name: true, last_name: true } } },
-      orderBy: { created_at: 'desc' },
-      take: 100,
-    }),
-    prisma.review.count({ where: { status: { in: ['PENDING', 'REJECTED', 'HIDDEN'] } } }),
-    prisma.chatMessage.findMany({
-      where: { moderation_status: { in: ['FLAGGED', 'HIDDEN'] } },
-      include: { sender: { select: { id: true, first_name: true, last_name: true } } },
-      orderBy: { created_at: 'desc' },
-      take: 100,
-    }),
-    prisma.chatMessage.count({ where: { moderation_status: { in: ['FLAGGED', 'HIDDEN'] } } }),
-  ]);
+  const [flaggedReviews, hiddenReviews, flaggedMessages, hiddenMessages] = await withTenantContext(resolveAdminReadContext(), (tx) =>
+    Promise.all([
+      tx.review.findMany({
+        where: { status: { in: ['PENDING', 'REJECTED', 'HIDDEN'] } },
+        include: { product: { select: { id: true, name: true } }, user: { select: { id: true, first_name: true, last_name: true } } },
+        orderBy: { created_at: 'desc' },
+        take: 100,
+      }),
+      tx.review.count({ where: { status: { in: ['PENDING', 'REJECTED', 'HIDDEN'] } } }),
+      tx.chatMessage.findMany({
+        where: { moderation_status: { in: ['FLAGGED', 'HIDDEN'] } },
+        include: { sender: { select: { id: true, first_name: true, last_name: true } } },
+        orderBy: { created_at: 'desc' },
+        take: 100,
+      }),
+      tx.chatMessage.count({ where: { moderation_status: { in: ['FLAGGED', 'HIDDEN'] } } }),
+    ]),
+  );
 
   return {
     summary: { flaggedReviews: hiddenReviews, flaggedMessages: hiddenMessages },

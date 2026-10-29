@@ -54,6 +54,22 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
         clickPayload = request.postDataJSON();
         return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: { recorded: true } }) });
       }
+      // The search page reads /search/unified since the discovery rewrite; the
+      // older /search stub is kept because other surfaces still use it.
+      if (pathname === '/search/unified') return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          data: {
+            products: [products[0]],
+            services: [],
+            vendors: [],
+            catalogueOffers: [],
+            meta: { products: { page: 1, limit: 48, total: 1, totalPages: 1 }, services: { page: 1, limit: 48, total: 0, totalPages: 0 } },
+          },
+          meta: { searchTrackingToken: 'v1.42.signed-test-token' },
+        }),
+      });
       if (pathname === '/search') return route.fulfill({
         status: 200, contentType: 'application/json', body: JSON.stringify({ data: [products[0]], meta: { pagination: { page: 1, limit: 48, total: 1, totalPages: 1 }, searchTrackingToken: 'v1.42.signed-test-token' } }),
       });

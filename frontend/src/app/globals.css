@@ -16,6 +16,19 @@
   }
 }
 
+/* Viewport-level horizontal guard.
+
+   `overflow-x: clip` (not `hidden`) prevents the document from being panned
+   sideways without creating a scroll container on the root, so `position:
+   sticky` chrome — the announcement strip and every sticky header — keeps
+   working. It only clips decorative off-canvas rectangles that escape their
+   own scroll rail (e.g. an `sr-only` node whose containing block resolves to
+   the initial containing block); intentional horizontal scrollers inside the
+   page are unaffected because they clip their own content. */
+html {
+  overflow-x: clip;
+}
+
 /* ---------------------------------------------------------------------------
    Moving announcement bar (AnnouncementBar.tsx)
    Charcoal text on polished silver, seamless infinite horizontal scroll.

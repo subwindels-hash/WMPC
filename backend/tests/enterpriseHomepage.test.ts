@@ -99,8 +99,16 @@ describe('WMPC enterprise marketplace homepage variant (HOMEPAGE 2)', () => {
     const providers = read('frontend/src/app/Providers.tsx');
     const assistant = read('frontend/src/components/aiAgent/GlobalAiAgentChat.tsx');
     expect(providers).toContain('GlobalAiAgentChat');
-    expect(assistant).toContain('/ai-agent/public/messages');
-    expect(assistant).toContain('/ai-agent/sessions/${activeSessionId}/messages');
+    // The website chat is served by the shared native platform assistant
+    // (/ai/assistant/*), which is the single AI entry point for web and mobile:
+    // guests get the read-only public turn, signed-in users the grounded turn,
+    // and consequential actions still go through the governed approval endpoint.
+    // The superseded /ai-agent/public/messages path no longer has a caller.
+    expect(assistant).toContain("api.post('/ai/assistant/public/turn'");
+    expect(assistant).toContain("api.post('/ai/assistant/turn'");
+    expect(assistant).toContain('/messages/${approval.messageId}/approve');
+    // Native only: the website chat must never call a third-party AI host.
+    expect(assistant).not.toMatch(/api\.openai\.com|anthropic\.com|generativelanguage\.googleapis\.com/);
     expect(assistant).toContain('Private local intelligence · inside WMPC');
     expect(assistant).toContain('role="dialog"');
   });

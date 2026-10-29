@@ -231,6 +231,7 @@ Partners\tWashirika
 App store\tDuka la programu
 Developer platform\tJukwaa la watengenezaji
 API Documentation\tNyaraka za API
+SMS API guide\tMwongozo wa API ya SMS
 Theme studio\tStudio ya mandhari
 Integration marketplace\tSoko la miunganisho
 AI agent marketplace\tSoko la mawakala wa AI

@@ -82,9 +82,19 @@ export default function VendorSettlementEngine() {
     fetch(`${API}/api/v1/vendor-settlements/batches`, { headers: h }).then(r => r.json()).then(d => setBatches(d.data ?? [])).catch(() => {});
     // Live payout policy — the same row the payout worker and Super Admin screen use.
     fetch(`${API}/api/v1/vendor-payouts/policy`, { headers: h }).then(r => r.ok ? r.json() : null).then(d => setPolicy(d?.data ?? null)).catch(() => {});
-    // Vendors get their own earnings; an operator viewing this screen may pass a vendorId.
-    fetch(`${API}/api/v1/vendor-payouts/earnings`, { headers: h }).then(r => r.ok ? r.json() : null).then(d => setEarnings(d?.data ?? null)).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    const parsedVendorId = parseInt(vendorId, 10);
+    if (!Number.isInteger(parsedVendorId) || parsedVendorId <= 0) return;
+    const h = { Authorization: `Bearer ${token()}` };
+    // Vendors get their own earnings (server ignores vendorId for VENDOR role);
+    // operators pass the selected vendorId to inspect that vendor's earnings.
+    fetch(`${API}/api/v1/vendor-payouts/earnings?vendorId=${parsedVendorId}`, { headers: h })
+      .then(r => r.ok ? r.json() : null)
+      .then(d => setEarnings(d?.data ?? null))
+      .catch(() => {});
+  }, [vendorId]);
 
   const seedRules = async () => {
     for (const c of ['FOOD', 'DIGITAL', 'PHYSICAL', 'SERVICE', 'GENERAL']) { await post('rules', { vendorCategory: c, settlementDelayDays: settlementDelayFor(c) }); }

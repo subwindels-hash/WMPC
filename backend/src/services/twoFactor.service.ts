@@ -1,12 +1,9 @@
-import { PrismaClient } from '@prisma/client';
-import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { authIdentityContext } from './authContext.js';
 import { generateSecret as otpGenerateSecret, generateURI, verifySync } from 'otplib';
 import crypto from 'crypto';
 import { createError } from '../middleware/errorHandler.js';
 import { recordAdminAudit } from './adminAudit.service.js';
-
-const prisma = new PrismaClient(prismaClientOptions());
 
 // ---- Step 24 — Two-Factor Authentication (TOTP, Google Authenticator) ----
 // Setup: generate secret + otpauth:// URL → user scans → verify one code to
@@ -110,7 +107,12 @@ export async function disableTwoFactor(userId: number, passwordVerified = false)
 // ---- Login challenge ----
 
 export async function checkTwoFactorChallenge(userId: number, token: string) {
-  const user = await prisma.user.findUnique({ where: { id: userId } });
+  const user = await withTenantContext(authIdentityContext(), (tx) =>
+    tx.user.findUnique({
+      where: { id: userId },
+      select: { id: true, two_factor_enabled: true, two_factor_secret: true },
+    }),
+  );
   if (!user) throw createError(404, 'USER_NOT_FOUND', 'User not found');
   if (!user.two_factor_enabled || !user.two_factor_secret) {
     throw createError(400, 'TWO_FACTOR_NOT_ENABLED', 'Two-factor authentication is not enabled');

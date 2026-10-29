@@ -1,11 +1,45 @@
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
-import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext, getTenantContext, type RequestContext } from '../config/database.js';
+import { authIdentityContext } from './authContext.js';
 import { hashPassword } from '../utils/hash.js';
 import { createError } from '../middleware/errorHandler.js';
 import { recordAdminAudit } from './adminAudit.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
+
+export function adminPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'admin.platform',
+    requestId: undefined,
+  };
+}
+
+export function resolveAdminReadContext(): RequestContext {
+  const reqCtx = getTenantContext();
+  return reqCtx && reqCtx.tenantId != null ? reqCtx : adminPlatformContext();
+}
+
+export async function resolveUserReadContext(userId: number): Promise<RequestContext> {
+  const reqCtx = getTenantContext();
+  if (reqCtx && reqCtx.tenantId != null) return reqCtx;
+  const u = await withTenantContext(authIdentityContext(), (tx) =>
+    tx.user.findUnique({ where: { id: userId }, select: { tenant_id: true } }),
+  );
+  const tenantId = u?.tenant_id ?? null;
+  return {
+    tenantId,
+    userId,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'user.read',
+    requestId: reqCtx?.requestId,
+  };
+}
 
 // ---- Create Admin Account ----
 
@@ -159,24 +193,26 @@ export async function bootstrapFirstSuperAdmin(input: {
 export async function listAdminAccounts(page = 1, limit = 20) {
   const skip = (page - 1) * limit;
 
-  const [admins, total] = await Promise.all([
-    prisma.user.findMany({
-      where: {
-        role: { name: { in: ['ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'] } },
-      },
-      skip,
-      take: limit,
-      orderBy: { created_at: 'desc' },
-      include: {
-        role: { select: { name: true } },
-      },
-    }),
-    prisma.user.count({
-      where: {
-        role: { name: { in: ['ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'] } },
-      },
-    }),
-  ]);
+  const [admins, total] = await withTenantContext(resolveAdminReadContext(), (tx) =>
+    Promise.all([
+      tx.user.findMany({
+        where: {
+          role: { name: { in: ['ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'] } },
+        },
+        skip,
+        take: limit,
+        orderBy: { created_at: 'desc' },
+        include: {
+          role: { select: { name: true } },
+        },
+      }),
+      tx.user.count({
+        where: {
+          role: { name: { in: ['ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'] } },
+        },
+      }),
+    ]),
+  );
 
   return {
     admins: admins.map((a: any) => ({
@@ -208,14 +244,16 @@ export async function getPlatformStats() {
     totalAdmins,
     activeUsers,
     suspendedUsers,
-  ] = await Promise.all([
-    prisma.user.count(),
-    prisma.user.count({ where: { role: { name: 'CUSTOMER' } } }),
-    prisma.user.count({ where: { role: { name: 'VENDOR' } } }),
-    prisma.user.count({ where: { role: { name: { in: ['ADMIN', 'SUPER_ADMIN'] } } } }),
-    prisma.user.count({ where: { account_status: 'ACTIVE' } }),
-    prisma.user.count({ where: { account_status: 'SUSPENDED' } }),
-  ]);
+  ] = await withTenantContext(resolveAdminReadContext(), (tx) =>
+    Promise.all([
+      tx.user.count(),
+      tx.user.count({ where: { role: { name: 'CUSTOMER' } } }),
+      tx.user.count({ where: { role: { name: 'VENDOR' } } }),
+      tx.user.count({ where: { role: { name: { in: ['ADMIN', 'SUPER_ADMIN'] } } } }),
+      tx.user.count({ where: { account_status: 'ACTIVE' } }),
+      tx.user.count({ where: { account_status: 'SUSPENDED' } }),
+    ]),
+  );
 
   return {
     totalUsers,

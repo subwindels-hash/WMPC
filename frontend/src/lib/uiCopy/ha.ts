@@ -231,6 +231,7 @@ Partners\tAbokan hulɗa
 App store\tShagon manhaja
 Developer platform\tDandalin masu haɓakawa
 API Documentation\tTakardun API
+SMS API guide\tJagorar API ta SMS
 Theme studio\tƊakin jigo
 Integration marketplace\tKasuwar haɗaɗɗiya
 AI agent marketplace\tKasuwar wakilan AI

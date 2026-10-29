@@ -11323,6 +11323,282 @@ final class WmpcOperations
         return $this->client->request('PATCH', '/api/v1/smm/subscriptions/{id}', ['id' => $id], body: $body);
     }
 
+    /** GET /api/v1/sms-api/account · operationId: sms_account_2 · public endpoint (no bearer token required) */
+    public function sms_account_2(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/sms-api/account');
+    }
+
+    /** POST /api/v1/sms-api/account · operationId: sms_requestAccount_2 · public endpoint (no bearer token required) */
+    public function sms_requestAccount_2(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/sms-api/account', body: $body);
+    }
+
+    /** GET /api/v1/sms-api/balance · operationId: sms_balance_2 · public endpoint (no bearer token required) */
+    public function sms_balance_2(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/sms-api/balance');
+    }
+
+    /** GET /api/v1/sms-api/campaigns · operationId: sms_campaigns_2 · public endpoint (no bearer token required) */
+    public function sms_campaigns_2(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/sms-api/campaigns');
+    }
+
+    /** GET /api/v1/sms-api/campaigns/{id} · operationId: sms_campaign_2 · public endpoint (no bearer token required) */
+    public function sms_campaign_2(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/sms-api/campaigns/{id}', ['id' => $id]);
+    }
+
+    /** POST /api/v1/sms-api/campaigns/{id}/cancel · operationId: sms_cancel_2 · public endpoint (no bearer token required) */
+    public function sms_cancel_2(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/sms-api/campaigns/{id}/cancel', ['id' => $id], body: $body);
+    }
+
+    /** GET /api/v1/sms-api/campaigns/lookup · operationId: sms_lookupCampaign_2 · public endpoint (no bearer token required) */
+    public function sms_lookupCampaign_2(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/sms-api/campaigns/lookup');
+    }
+
+    /** GET /api/v1/sms-api/contacts · operationId: sms_contacts_2 · public endpoint (no bearer token required) */
+    public function sms_contacts_2(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/sms-api/contacts');
+    }
+
+    /** POST /api/v1/sms-api/contacts · operationId: sms_saveContacts_2 · public endpoint (no bearer token required) */
+    public function sms_saveContacts_2(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/sms-api/contacts', body: $body);
+    }
+
+    /** POST /api/v1/sms-api/contacts/opt-out · operationId: sms_optOut_2 · public endpoint (no bearer token required) */
+    public function sms_optOut_2(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/sms-api/contacts/opt-out', body: $body);
+    }
+
+    /** POST /api/v1/sms-api/messages · operationId: sms_submit_2 · public endpoint (no bearer token required) */
+    public function sms_submit_2(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/sms-api/messages', body: $body);
+    }
+
+    /** GET /api/v1/sms-api/messages/{id} · operationId: sms_message_2 · public endpoint (no bearer token required) */
+    public function sms_message_2(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/sms-api/messages/{id}', ['id' => $id]);
+    }
+
+    /** POST /api/v1/sms-api/quote · operationId: sms_quote_2 · public endpoint (no bearer token required) */
+    public function sms_quote_2(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/sms-api/quote', body: $body);
+    }
+
+    /** POST /api/v1/sms-api/sandbox/validate · operationId: sms_sandboxValidate · public endpoint (no bearer token required) */
+    public function sms_sandboxValidate(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/sms-api/sandbox/validate', body: $body);
+    }
+
+    /** GET /api/v1/sms-api/sender-ids · operationId: sms_senders_2 · public endpoint (no bearer token required) */
+    public function sms_senders_2(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/sms-api/sender-ids');
+    }
+
+    /** POST /api/v1/sms-api/sender-ids · operationId: sms_requestSender_2 · public endpoint (no bearer token required) */
+    public function sms_requestSender_2(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/sms-api/sender-ids', body: $body);
+    }
+
+    /** GET /api/v1/sms-api/transactions · operationId: sms_transactions_2 · public endpoint (no bearer token required) */
+    public function sms_transactions_2(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/sms-api/transactions');
+    }
+
+    /** GET /api/v1/sms/account · operationId: sms_account · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function sms_account(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/sms/account');
+    }
+
+    /** POST /api/v1/sms/account · operationId: sms_requestAccount · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function sms_requestAccount(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/sms/account', body: $body);
+    }
+
+    /** GET /api/v1/sms/admin/accounts · operationId: sms_accountReviews · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function sms_accountReviews(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/sms/admin/accounts');
+    }
+
+    /** POST /api/v1/sms/admin/accounts/{id}/review · operationId: sms_reviewAccount · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function sms_reviewAccount(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/sms/admin/accounts/{id}/review', ['id' => $id], body: $body);
+    }
+
+    /** GET /api/v1/sms/admin/finance-estimate · operationId: sms_financeEstimate · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function sms_financeEstimate(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/sms/admin/finance-estimate');
+    }
+
+    /** GET /api/v1/sms/admin/issues · operationId: sms_issues · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function sms_issues(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/sms/admin/issues');
+    }
+
+    /** POST /api/v1/sms/admin/messages/{id}/refund · operationId: sms_refund · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function sms_refund(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/sms/admin/messages/{id}/refund', ['id' => $id], body: $body);
+    }
+
+    /** GET /api/v1/sms/admin/operations · operationId: sms_operations · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function sms_operations(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/sms/admin/operations');
+    }
+
+    /** GET /api/v1/sms/admin/prices · operationId: sms_prices · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function sms_prices(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/sms/admin/prices');
+    }
+
+    /** POST /api/v1/sms/admin/prices · operationId: sms_createPrice · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function sms_createPrice(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/sms/admin/prices', body: $body);
+    }
+
+    /** POST /api/v1/sms/admin/prices/{id}/deactivate · operationId: sms_deactivatePrice · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function sms_deactivatePrice(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/sms/admin/prices/{id}/deactivate', ['id' => $id], body: $body);
+    }
+
+    /** GET /api/v1/sms/admin/provider · operationId: sms_providerConfig · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function sms_providerConfig(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/sms/admin/provider');
+    }
+
+    /** PUT /api/v1/sms/admin/provider · operationId: sms_saveProvider · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function sms_saveProvider(array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/sms/admin/provider', body: $body);
+    }
+
+    /** GET /api/v1/sms/admin/sender-ids · operationId: sms_approvals · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function sms_approvals(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/sms/admin/sender-ids');
+    }
+
+    /** POST /api/v1/sms/admin/sender-ids/{id}/review · operationId: sms_reviewSender · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function sms_reviewSender(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/sms/admin/sender-ids/{id}/review', ['id' => $id], body: $body);
+    }
+
+    /** GET /api/v1/sms/balance · operationId: sms_balance · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function sms_balance(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/sms/balance');
+    }
+
+    /** GET /api/v1/sms/campaigns · operationId: sms_campaigns · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function sms_campaigns(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/sms/campaigns');
+    }
+
+    /** POST /api/v1/sms/campaigns · operationId: sms_submit · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function sms_submit(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/sms/campaigns', body: $body);
+    }
+
+    /** GET /api/v1/sms/campaigns/{id} · operationId: sms_campaign · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function sms_campaign(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/sms/campaigns/{id}', ['id' => $id]);
+    }
+
+    /** POST /api/v1/sms/campaigns/{id}/cancel · operationId: sms_cancel · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function sms_cancel(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/sms/campaigns/{id}/cancel', ['id' => $id], body: $body);
+    }
+
+    /** GET /api/v1/sms/campaigns/lookup · operationId: sms_lookupCampaign · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function sms_lookupCampaign(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/sms/campaigns/lookup');
+    }
+
+    /** GET /api/v1/sms/contacts · operationId: sms_contacts · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function sms_contacts(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/sms/contacts');
+    }
+
+    /** POST /api/v1/sms/contacts · operationId: sms_saveContacts · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function sms_saveContacts(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/sms/contacts', body: $body);
+    }
+
+    /** POST /api/v1/sms/contacts/opt-out · operationId: sms_optOut · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function sms_optOut(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/sms/contacts/opt-out', body: $body);
+    }
+
+    /** GET /api/v1/sms/messages/{id} · operationId: sms_message · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function sms_message(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/sms/messages/{id}', ['id' => $id]);
+    }
+
+    /** POST /api/v1/sms/quote · operationId: sms_quote · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function sms_quote(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/sms/quote', body: $body);
+    }
+
+    /** GET /api/v1/sms/sender-ids · operationId: sms_senders · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function sms_senders(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/sms/sender-ids');
+    }
+
+    /** POST /api/v1/sms/sender-ids · operationId: sms_requestSender · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function sms_requestSender(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/sms/sender-ids', body: $body);
+    }
+
+    /** GET /api/v1/sms/transactions · operationId: sms_transactions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function sms_transactions(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/sms/transactions');
+    }
+
     /** GET /api/v1/store/settings · operationId: store_getStoreSettings · requires bearer JWT (tenant scoping server-side via RLS) */
     public function store_getStoreSettings(): mixed
     {

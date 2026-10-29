@@ -517,7 +517,9 @@ async function resolveAddressLocation(address: { country?: string; state?: strin
 export async function resolveOrderShippingFee(vendorId: number, address: { country?: string; state?: string; city?: string }, productIds: number[] = []): Promise<number> {
   const location = await resolveAddressLocation(address);
   if (!location || productIds.length === 0) return 0;
-  const rates = await prisma.shippingZoneRate.findMany({ where: { product_id: { in: productIds } } });
+  const rates = await withTenantContext(shipmentPlatformContext(), (tx) =>
+    tx.shippingZoneRate.findMany({ where: { product_id: { in: productIds } } }),
+  );
   if (rates.length === 0) return 0;
   let max = 0;
   for (const productId of productIds) {

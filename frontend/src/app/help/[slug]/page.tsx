@@ -24,6 +24,18 @@ export function generateStaticParams(): Params[] {
   return ALL_HELP_ARTICLES.map((article) => ({ slug: article.slug }));
 }
 
+/**
+ * Unknown slugs must not be rendered on demand.
+ *
+ * The catalog is a fixed in-repo list, so anything outside it is genuinely not
+ * found. Rendering it on demand produced the right 404 *page* with an HTTP 200:
+ * the root `loading.tsx` Suspense boundary flushes a 200 shell before
+ * `notFound()` throws, and a streamed response can no longer change its status.
+ * Refusing unknown params up front fixes the status without touching the
+ * boundary or hardcoding a status somewhere.
+ */
+export const dynamicParams = false;
+
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { slug } = await params;
   const article = findHelpArticle(slug);
@@ -77,7 +89,7 @@ export default async function HelpArticlePage({ params }: { params: Promise<Para
     .slice(0, 4);
 
   return (
-    <>
+    <main>
       <JsonLd
         data={breadcrumbSchema([
           { name: 'Home', url: '/' },
@@ -201,6 +213,6 @@ export default async function HelpArticlePage({ params }: { params: Promise<Para
           </div>
         </section>
       </div>
-    </>
+    </main>
   );
 }

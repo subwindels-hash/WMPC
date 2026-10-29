@@ -21,7 +21,7 @@ import MarketplaceIcon from './MarketplaceIcon';
 
 const RESULT_LIMIT = 18;
 const RAIL_CARD_CLASS =
-  'w-[72%] min-w-0 shrink-0 snap-start sm:w-[calc((100%-1rem)/3)] md:w-[calc((100%-1.5rem)/4)] lg:w-[calc((100%-2rem)/5)] xl:w-[calc((100%-2.5rem)/6)] 2xl:w-[calc((100%-3rem)/7)]';
+  'relative w-[72%] min-w-0 shrink-0 snap-start sm:w-[calc((100%-1rem)/3)] md:w-[calc((100%-1.5rem)/4)] lg:w-[calc((100%-2rem)/5)] xl:w-[calc((100%-2.5rem)/6)] 2xl:w-[calc((100%-3rem)/7)]';
 
 type RailMeta = { source?: string; personalized?: boolean; historyCount?: number };
 

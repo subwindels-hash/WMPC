@@ -3,6 +3,7 @@ import { PrismaClient, SecurityDomain } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
 import { recordAdminAudit } from './adminAudit.service.js';
+import { resolveAdminReadContext } from './admin.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -14,11 +15,13 @@ const prisma = new PrismaClient(prismaClientOptions());
 
 /** Aggregate a user's risk score from existing signals. Pure-ish. */
 export async function computeUserRisk(userId: number): Promise<{ score: number; factors: Record<string, number> }> {
-  const [fraudAlerts, failedLogins, deviceCount] = await Promise.all([
-    prisma.fraudAlert.count({ where: { target_user_id: userId, status: { in: ['PENDING_REVIEW', 'INVESTIGATING'] } } }),
-    prisma.loginActivity.count({ where: { user_id: userId, success: false } }),
-    prisma.deviceFingerprint.count({ where: { user_id: userId } }),
-  ]);
+  const [fraudAlerts, failedLogins, deviceCount] = await withTenantContext(resolveAdminReadContext(), (tx) =>
+    Promise.all([
+      tx.fraudAlert.count({ where: { target_user_id: userId, status: { in: ['PENDING_REVIEW', 'INVESTIGATING'] } } }),
+      tx.loginActivity.count({ where: { user_id: userId, success: false } }),
+      tx.deviceFingerprint.count({ where: { user_id: userId } }),
+    ]),
+  );
 
   const factors: Record<string, number> = {
     fraudAlerts: fraudAlerts * 15,
@@ -55,14 +58,16 @@ export async function createSecurityEvent(input: {
   });}
 
 export async function listSecurityEvents(opts: { domain?: string; severity?: string; limit?: number } = {}) {
-  return prisma.securityEvent.findMany({
-    where: {
-      ...(opts.domain ? { domain: opts.domain as SecurityDomain } : {}),
-      ...(opts.severity ? { severity: opts.severity as never } : {}),
-    },
-    orderBy: { created_at: 'desc' },
-    take: opts.limit ?? 100,
-  });
+  return withTenantContext(resolveAdminReadContext(), (tx) =>
+    tx.securityEvent.findMany({
+      where: {
+        ...(opts.domain ? { domain: opts.domain as SecurityDomain } : {}),
+        ...(opts.severity ? { severity: opts.severity as never } : {}),
+      },
+      orderBy: { created_at: 'desc' },
+      take: opts.limit ?? 100,
+    }),
+  );
 }
 
 export async function createIncident(input: { title: string; severity?: string; eventIds?: number[] }) {
@@ -160,10 +165,12 @@ export async function retireAgent(agentId: number) {
   });}
 
 export async function listAgents(opts: { domain?: string; status?: string } = {}) {
-  return prisma.securityAgent.findMany({
-    where: { ...(opts.domain ? { domain: opts.domain as SecurityDomain } : {}), ...(opts.status ? { status: opts.status as never } : {}) },
-    orderBy: { spawned_at: 'desc' },
-  });
+  return withTenantContext(resolveAdminReadContext(), (tx) =>
+    tx.securityAgent.findMany({
+      where: { ...(opts.domain ? { domain: opts.domain as SecurityDomain } : {}), ...(opts.status ? { status: opts.status as never } : {}) },
+      orderBy: { spawned_at: 'desc' },
+    }),
+  );
 }
 
 // ---- Threat-intel feeds (registry; real ingestion is production wiring) ----
@@ -198,7 +205,9 @@ export async function updateThreatFeed(feedId: number, input: { summary?: Record
   });}
 
 export async function listThreatFeeds() {
-  return prisma.threatFeed.findMany({ orderBy: { name: 'asc' } });
+  return withTenantContext(resolveAdminReadContext(), (tx) =>
+    tx.threatFeed.findMany({ orderBy: { name: 'asc' } }),
+  );
 }
 
 // ---- Attack prediction (pure scoring over signals) ----
@@ -263,11 +272,13 @@ export async function createAttackPrediction(input: {
   });}
 
 export async function listAttackPredictions(opts: { status?: string; domain?: string } = {}) {
-  return prisma.attackPrediction.findMany({
-    where: { ...(opts.status ? { status: opts.status } : {}), ...(opts.domain ? { domain: opts.domain as SecurityDomain } : {}) },
-    orderBy: { created_at: 'desc' },
-    take: 100,
-  });
+  return withTenantContext(resolveAdminReadContext(), (tx) =>
+    tx.attackPrediction.findMany({
+      where: { ...(opts.status ? { status: opts.status } : {}), ...(opts.domain ? { domain: opts.domain as SecurityDomain } : {}) },
+      orderBy: { created_at: 'desc' },
+      take: 100,
+    }),
+  );
 }
 
 // ---- Automated response actions (call EXISTING services — never write directly) ----
@@ -394,25 +405,29 @@ export async function generateSecurityReport(input: { reportType: string; period
   });}
 
 export async function listSecurityReports(reportType?: string) {
-  return prisma.securityReport.findMany({
-    where: reportType ? { report_type: reportType } : {},
-    orderBy: { created_at: 'desc' },
-    take: 50,
-  });
+  return withTenantContext(resolveAdminReadContext(), (tx) =>
+    tx.securityReport.findMany({
+      where: reportType ? { report_type: reportType } : {},
+      orderBy: { created_at: 'desc' },
+      take: 50,
+    }),
+  );
 }
 
 /** AI-SOC dashboard: aggregates events + incidents + top-risk entities. */
 export async function socDashboard() {
-  const [eventsByDomain, eventsBySeverity, openIncidents, criticalEvents, recentEvents, activeAgents, feeds, openPredictions] = await Promise.all([
-    prisma.securityEvent.groupBy({ by: ['domain'], _count: true }),
-    prisma.securityEvent.groupBy({ by: ['severity'], _count: true }),
-    prisma.incidentCase.count({ where: { status: { in: ['OPEN', 'INVESTIGATING'] } } }),
-    prisma.securityEvent.count({ where: { severity: 'CRITICAL' } }),
-    prisma.securityEvent.findMany({ orderBy: { created_at: 'desc' }, take: 20 }),
-    prisma.securityAgent.count({ where: { status: { in: ['SPAWNED', 'ACTIVE'] } } }),
-    prisma.threatFeed.count({ where: { status: 'ACTIVE' } }),
-    prisma.attackPrediction.count({ where: { status: 'OPEN' } }),
-  ]);
+  const [eventsByDomain, eventsBySeverity, openIncidents, criticalEvents, recentEvents, activeAgents, feeds, openPredictions] = await withTenantContext(resolveAdminReadContext(), (tx) =>
+    Promise.all([
+      tx.securityEvent.groupBy({ by: ['domain'], _count: true }),
+      tx.securityEvent.groupBy({ by: ['severity'], _count: true }),
+      tx.incidentCase.count({ where: { status: { in: ['OPEN', 'INVESTIGATING'] } } }),
+      tx.securityEvent.count({ where: { severity: 'CRITICAL' } }),
+      tx.securityEvent.findMany({ orderBy: { created_at: 'desc' }, take: 20 }),
+      tx.securityAgent.count({ where: { status: { in: ['SPAWNED', 'ACTIVE'] } } }),
+      tx.threatFeed.count({ where: { status: 'ACTIVE' } }),
+      tx.attackPrediction.count({ where: { status: 'OPEN' } }),
+    ]),
+  );
   return { eventsByDomain, eventsBySeverity, openIncidents, criticalEvents, recentEvents, activeAgents, activeFeeds: feeds, openPredictions };
 }
 

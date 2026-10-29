@@ -50,7 +50,11 @@ async function uniqueSlug(title: string): Promise<string> {
   const base = slugify(title) || 'event';
   let slug = base;
   let i = 1;
-  while (await prisma.event.findUnique({ where: { slug } })) {
+  while (
+    await withFreshTenantContext(eventPlatformContext(), (tx) =>
+      tx.event.findUnique({ where: { slug }, select: { id: true } }),
+    )
+  ) {
     slug = `${base}-${i++}`;
   }
   return slug;

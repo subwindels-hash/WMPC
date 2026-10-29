@@ -126,7 +126,10 @@ export async function seedCapabilities() {
   });}
 
 export async function listCapabilities() {
-  return prisma.productTypeCapability.findMany({ where: { is_active: true }, orderBy: { product_type: 'asc' } });
+  const { resolveAdminReadContext } = await import('./admin.service.js');
+  return withTenantContext(resolveAdminReadContext(), (tx) =>
+    tx.productTypeCapability.findMany({ where: { is_active: true }, orderBy: { product_type: 'asc' } }),
+  );
 }
 
 export async function upsertVendorConfig(input: { vendorId: number; productType: string; isEnabled?: boolean; affiliateEnabled?: boolean; commissionPct?: number; fixedCommission?: number | null }) {
@@ -147,7 +150,11 @@ export async function upsertVendorConfig(input: { vendorId: number; productType:
   });}
 
 export async function listVendorConfigs(vendorId?: number) {
-  return prisma.vendorCommerceConfig.findMany({ where: vendorId ? { vendor_id: vendorId } : {}, orderBy: [{ vendor_id: 'asc' }, { product_type: 'asc' }], take: 200 });
+  const { resolveAdminReadContext, resolveUserReadContext } = await import('./admin.service.js');
+  const ctx = vendorId ? await resolveUserReadContext(vendorId) : resolveAdminReadContext();
+  return withTenantContext(ctx, (tx) =>
+    tx.vendorCommerceConfig.findMany({ where: vendorId ? { vendor_id: vendorId } : {}, orderBy: [{ vendor_id: 'asc' }, { product_type: 'asc' }], take: 200 }),
+  );
 }
 
 export async function recordInsight(input: { period: string; productType: string; productCount?: number; orders?: number; gmv?: number }) {
@@ -162,5 +169,8 @@ export async function recordInsight(input: { period: string; productType: string
   });}
 
 export async function listInsights(period?: string) {
-  return prisma.commerceEngineInsight.findMany({ where: period ? { period } : {}, orderBy: [{ period: 'desc' }, { product_type: 'asc' }], take: 200 });
+  const { resolveAdminReadContext } = await import('./admin.service.js');
+  return withTenantContext(resolveAdminReadContext(), (tx) =>
+    tx.commerceEngineInsight.findMany({ where: period ? { period } : {}, orderBy: [{ period: 'desc' }, { product_type: 'asc' }], take: 200 }),
+  );
 }

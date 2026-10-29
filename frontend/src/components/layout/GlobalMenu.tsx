@@ -158,12 +158,12 @@ export default function GlobalMenu() {
     <div className="relative bg-[#232F3E] text-white">
       {/* Utility strip — matches lower footer band (#131A22) */}
       <div className="border-b border-[#3a4553] bg-[#131A22]">
-        <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-3 px-3 py-1.5 text-[10px] sm:px-5 lg:px-8">
-          <p className="flex min-w-0 items-center gap-2 truncate font-semibold text-[#DDDDDD]">
+        <div className="mx-auto flex h-8 max-w-[1600px] items-center justify-between gap-3 px-3 py-1 text-[10px] sm:px-5 lg:px-8">
+          <p className="hidden min-w-0 items-center gap-2 truncate font-semibold text-[#DDDDDD] sm:flex">
             <WireframeGlobeIcon />
             <span className="truncate">{translateText('Global marketplace · Verified vendors · Secure worldwide checkout', language)}</span>
           </p>
-          <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-1 text-[#DDDDDD]">
+          <div className="ml-auto flex min-w-0 flex-nowrap items-center justify-end gap-x-2 text-[#DDDDDD] sm:gap-x-3">
             <select
               aria-label="Language"
               value={language}
@@ -200,12 +200,12 @@ export default function GlobalMenu() {
                 </option>
               ))}
             </select>
-            <span aria-hidden="true" className="text-[#848688]">|</span>
-            <Link href="/help" className="text-[#DDDDDD] hover:text-white hover:underline">{translateText('Help', language)}</Link>
-            <span aria-hidden="true" className="text-[#848688]">|</span>
-            <Link href="/track-order" className="text-[#DDDDDD] hover:text-white hover:underline">{translateText('Track order', language)}</Link>
             <span aria-hidden="true" className="hidden text-[#848688] sm:inline">|</span>
-            <Link href="/sell" className="hidden text-[#DDDDDD] hover:text-white hover:underline sm:inline">{translateText('Sell on WMPC', language)}</Link>
+            <Link href="/help" className="hidden whitespace-nowrap px-1 py-0.5 text-[#DDDDDD] hover:text-white hover:underline sm:inline">{translateText('Help', language)}</Link>
+            <span aria-hidden="true" className="hidden text-[#848688] md:inline">|</span>
+            <Link href="/track-order" className="hidden whitespace-nowrap px-1 py-0.5 text-[#DDDDDD] hover:text-white hover:underline md:inline">{translateText('Track order', language)}</Link>
+            <span aria-hidden="true" className="hidden text-[#848688] lg:inline">|</span>
+            <Link href="/sell" className="hidden whitespace-nowrap px-1 py-0.5 text-[#DDDDDD] hover:text-white hover:underline lg:inline">{translateText('Sell on WMPC', language)}</Link>
           </div>
         </div>
       </div>
@@ -318,7 +318,10 @@ export default function GlobalMenu() {
             <BrandLockup className="h-7 sm:h-8" priority />
           </Link>
 
-          <nav aria-label="Global menu" className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto py-1 pr-4 [scrollbar-width:none] [-webkit-mask-image:linear-gradient(to_right,#000_calc(100%_-_20px),transparent)] [mask-image:linear-gradient(to_right,#000_calc(100%_-_20px),transparent)] [&::-webkit-scrollbar]:hidden">
+          <nav
+            aria-label="Global menu"
+            className="ml-1 hidden min-w-0 flex-1 items-center gap-0.5 overflow-x-auto py-1 pr-12 [scrollbar-width:none] [-webkit-mask-image:linear-gradient(to_right,#000_calc(100%_-_3rem),transparent)] [mask-image:linear-gradient(to_right,#000_calc(100%_-_3rem),transparent)] [&::-webkit-scrollbar]:hidden md:flex"
+          >
             {primaryLinks.map((link) => (
               <Link
                 key={link.href}
@@ -336,7 +339,7 @@ export default function GlobalMenu() {
             ))}
           </nav>
 
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5 lg:ml-0">
             {isAuthenticated ? (
               <>
                 {/* Wallet is rendered only for signed-in users. */}

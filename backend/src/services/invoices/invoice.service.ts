@@ -432,7 +432,16 @@ export async function getCustomerInvoices(customerId: number, query: { page?: nu
   return withTenantContext(getServiceContext('invoice.service'), async (dbtx) => {
     const page = Math.max(1, Number(query.page ?? 1));
     const limit = Math.min(100, Math.max(1, Number(query.limit ?? 20)));
-    const where = { customer_id: customerId, ...(query.status ? { status: query.status as InvoiceStatus } : {}) };
+    // A DRAFT invoice is the vendor's working copy: it has not been issued, its
+    // amounts can still change, and the customer owes nothing yet. Listing it
+    // showed customers documents the vendor had not sent, and made those same
+    // drafts payable (see initiateInvoicePayment). Drafts are never visible here,
+    // even when explicitly filtered for, so no query can surface one.
+    const where = {
+      customer_id: customerId,
+      status: { not: 'DRAFT' as InvoiceStatus },
+      ...(query.status && query.status !== 'DRAFT' ? { status: query.status as InvoiceStatus } : {}),
+    };
     const [items, total] = await Promise.all([
       dbtx.invoice.findMany({ where, orderBy: { created_at: 'desc' }, skip: (page - 1) * limit, take: limit, include: { items: { orderBy: { sort_order: 'asc' } } } }),
       dbtx.invoice.count({ where }),
@@ -445,6 +454,9 @@ export async function getInvoiceForCustomer(customerId: number, invoiceId: numbe
   return withTenantContext(getServiceContext('invoice.service'), async (dbtx) => {
     const invoice = await dbtx.invoice.findUnique({ where: { id: invoiceId }, include: { items: { orderBy: { sort_order: 'asc' } }, payments: true } });
     if (!invoice) throw createError(404, 'INVOICE_NOT_FOUND', 'Invoice not found');
+    // A draft belongs to the vendor until it is issued. Answering 404 (rather
+    // than 403) keeps a customer from learning that a draft exists at all.
+    if (invoice.status === 'DRAFT') throw createError(404, 'INVOICE_NOT_FOUND', 'Invoice not found');
     // A customer may only see invoices addressed to them.
     if (invoice.customer_id !== customerId) throw createError(403, 'FORBIDDEN', 'Invoice is not addressed to you');
     return invoice;
@@ -665,6 +677,11 @@ export async function initiateInvoicePayment(
     }
     if (record.status === 'PAID') throw createError(409, 'INVOICE_ALREADY_PAID', 'Invoice is already fully paid');
     if (record.status === 'CANCELLED') throw createError(409, 'INVOICE_CANCELLED', 'Invoice has been cancelled');
+    // A draft has not been issued, so it is not yet payable. Every other guard
+    // here passes for a draft (the status is neither PAID nor CANCELLED and the
+    // balance is positive), so without this the customer could pay an invoice
+    // the vendor was still editing.
+    if (record.status === 'DRAFT') throw createError(409, 'INVOICE_NOT_ISSUED', 'This invoice has not been issued yet');
     if (Number(record.balance_amount) <= 0) throw createError(409, 'INVOICE_NO_BALANCE', 'Invoice has no outstanding balance');
     if (!gateways[gateway].isConfigured()) throw createError(503, 'GATEWAY_NOT_CONFIGURED', `${gateway} is not configured`);
     return record;

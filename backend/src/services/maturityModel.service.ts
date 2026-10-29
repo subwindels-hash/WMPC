@@ -1,4 +1,5 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { resolveAdminReadContext } from './admin.service.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
@@ -60,7 +61,7 @@ export async function upsertDimension(dimension: string, level: number, criteria
   });}
 
 export async function listDimensions() {
-  return prisma.maturityDimension.findMany({ orderBy: { dimension: 'asc' } });
+  return withTenantContext(resolveAdminReadContext(), (tx) => tx.maturityDimension.findMany({ orderBy: { dimension: 'asc' } }));
 }
 
 export async function createAssessment(period: string, levels: Record<string, number>) {
@@ -76,5 +77,5 @@ export async function createAssessment(period: string, levels: Record<string, nu
   });}
 
 export async function listAssessments() {
-  return prisma.maturityAssessment.findMany({ orderBy: { period: 'desc' }, take: 50 });
+  return withTenantContext(resolveAdminReadContext(), (tx) => tx.maturityAssessment.findMany({ orderBy: { period: 'desc' }, take: 50 }));
 }

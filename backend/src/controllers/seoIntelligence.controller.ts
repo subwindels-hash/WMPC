@@ -2,12 +2,10 @@ import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import * as seo from '../services/seoIntelligence.service.js';
 import * as seoSettings from '../services/seoSettings.service.js';
+import { catalogPlatformContext } from '../services/storefront.service.js';
+import { withTenantContext } from '../config/database.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
-import { PrismaClient } from '@prisma/client';
-import { prismaClientOptions } from '../config/prismaAdapter.js';
-
-const prisma = new PrismaClient(prismaClientOptions());
 
 export async function getProductSeo(req: Request, res: Response, next: NextFunction) {
   try { successResponse(res, await seo.getProductSeo(Number(req.params.productId))); }
@@ -48,11 +46,13 @@ export async function audit(_req: Request, res: Response, next: NextFunction) {
 export async function sitemap(req: Request, res: Response, next: NextFunction) {
   try {
     const baseUrl = (req.query.baseUrl as string | undefined) || process.env.FRONTEND_URL || 'https://wmpc.local';
-    const products = await prisma.product.findMany({
-      where: { status: 'ACTIVE' },
-      select: { id: true, slug: true },
-      take: 2000,
-    });
+    const products = await withTenantContext(catalogPlatformContext(), (tx) =>
+      tx.product.findMany({
+        where: { status: 'ACTIVE' },
+        select: { id: true, slug: true },
+        take: 2000,
+      }),
+    );
     const urls = seo.buildSitemapUrls(baseUrl, products, ['store', 'blog', 'services', 'forum', 'search']);
     successResponse(res, { count: urls.length, urls: urls.slice(0, 5000) });
   } catch (e) { next(e); }

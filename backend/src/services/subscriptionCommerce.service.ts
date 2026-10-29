@@ -54,7 +54,10 @@ export async function createBox(planId: number, input: { name: string; descripti
   });}
 
 export async function listBoxes(planId?: number) {
-  return prisma.subscriptionBox.findMany({ where: planId ? { plan_id: planId } : {}, orderBy: { created_at: 'desc' } });
+  const { catalogPlatformContext } = await import('./storefront.service.js');
+  return withTenantContext(catalogPlatformContext(), (tx) =>
+    tx.subscriptionBox.findMany({ where: planId ? { plan_id: planId } : {}, orderBy: { created_at: 'desc' } }),
+  );
 }
 
 export async function recordUsage(subscriptionId: number, metric: string, quantity: number) {
@@ -67,7 +70,10 @@ export async function recordUsage(subscriptionId: number, metric: string, quanti
   });}
 
 export async function usageSummary(subscriptionId: number) {
-  const records = await prisma.subscriptionUsageRecord.findMany({ where: { subscription_id: subscriptionId } });
+  const { resolveAdminReadContext } = await import('./admin.service.js');
+  const records = await withTenantContext(resolveAdminReadContext(), (tx) =>
+    tx.subscriptionUsageRecord.findMany({ where: { subscription_id: subscriptionId } }),
+  );
   const map = new Map<string, number>();
   for (const r of records) {
     map.set(r.metric, (map.get(r.metric) ?? 0) + r.quantity);

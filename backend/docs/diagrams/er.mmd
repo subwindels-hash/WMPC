@@ -723,6 +723,14 @@ erDiagram
     INVOICE ||--o{ INVOICEITEM : "items"
     INVOICE ||--o{ PAYMENTTRANSACTION : "payments"
     INVOICEITEM ||--|| INVOICE : "invoice"
+    SMSPROVIDERCONFIG ||--o{ SMSPRICERULE : "prices"
+    SMSPROVIDERCONFIG ||--o{ SMSCAMPAIGN : "campaigns"
+    SMSPRICERULE ||--|| SMSPROVIDERCONFIG : "provider"
+    SMSSENDERID ||--o{ SMSCAMPAIGN : "campaigns"
+    SMSCAMPAIGN ||--|| SMSSENDERID : "sender"
+    SMSCAMPAIGN ||--|| SMSPROVIDERCONFIG : "provider"
+    SMSCAMPAIGN ||--o{ SMSMESSAGE : "messages"
+    SMSMESSAGE ||--|| SMSCAMPAIGN : "campaign"
     ROLE {
         Int id
         RoleName name
@@ -10889,4 +10897,102 @@ erDiagram
         Decimal amount
         Int sort_order
         DateTime created_at
+    }
+    SMSPROVIDERCONFIG {
+        Int id
+        String code
+        String api_url
+        String secret_key_ref
+        Boolean is_enabled
+        String agreement_reference
+        Int timeout_ms
+        DateTime created_at
+        DateTime updated_at
+    }
+    SMSPRICERULE {
+        Int id
+        Int provider_id
+        String message_type
+        Int user_id
+        Int min_monthly_segments
+        Int retail_kobo
+        Int wholesale_kobo
+        String cost_reference
+        String below_cost_reason
+        Boolean is_active
+        Int created_by
+        DateTime created_at
+    }
+    SMSACCOUNT {
+        Int id
+        Int tenant_id
+        Int user_id
+        String status
+        String review_note
+        Int reviewed_by
+        DateTime reviewed_at
+        DateTime created_at
+        DateTime updated_at
+    }
+    SMSSENDERID {
+        Int id
+        Int tenant_id
+        Int user_id
+        String name
+        String status
+        String review_note
+        Int reviewed_by
+        DateTime created_at
+        DateTime updated_at
+    }
+    SMSCONTACT {
+        Int id
+        Int tenant_id
+        Int user_id
+        String phone
+        String display_name
+        String consent_source
+        DateTime consent_at
+        DateTime opted_out_at
+        DateTime created_at
+        DateTime updated_at
+    }
+    SMSCAMPAIGN {
+        Int id
+        Int tenant_id
+        Int user_id
+        Int sender_id
+        Int provider_id
+        String idempotency_key
+        String request_hash
+        String encrypted_body
+        String message_type
+        String encoding
+        Int segments
+        Int recipient_count
+        Int billable_segments
+        Int retail_kobo
+        Int wholesale_kobo
+        Int total_kobo
+        Int price_rule_id
+        DateTime scheduled_at
+        DateTime created_at
+    }
+    SMSMESSAGE {
+        Int id
+        Int tenant_id
+        Int user_id
+        Int campaign_id
+        String recipient
+        String status
+        Int retail_kobo
+        String provider_reference
+        String provider_request_id
+        String provider_status
+        Int actual_cost_kobo
+        DateTime refunded_at
+        DateTime claimed_at
+        DateTime last_polled_at
+        DateTime created_at
+        DateTime updated_at
     }

@@ -36,7 +36,7 @@ export default function Page() {
   const articleCount = HELP_CATEGORIES.reduce((total, c) => total + c.articles.length, 0);
 
   return (
-    <>
+    <main>
       <JsonLd
         data={breadcrumbSchema([
           { name: 'Home', url: '/' },
@@ -108,6 +108,6 @@ export default function Page() {
       </section>
 
       <HelpCenter />
-    </>
+    </main>
   );
 }

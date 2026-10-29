@@ -1,4 +1,5 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { resolveAdminReadContext } from './admin.service.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
@@ -85,7 +86,7 @@ export async function createMdmRecord(masterEntity: string, goldenFields: Record
   });}
 
 export async function listMdmRecords(masterEntity?: string, status?: string) {
-  return prisma.mdmRecord.findMany({ where: { ...(masterEntity ? { master_entity: masterEntity } : {}), ...(status ? { status } : {}) }, orderBy: { updated_at: 'desc' }, take: 100 });
+  return withTenantContext(resolveAdminReadContext(), (tx) => tx.mdmRecord.findMany({ where: { ...(masterEntity ? { master_entity: masterEntity } : {}), ...(status ? { status } : {}) }, orderBy: { updated_at: 'desc' }, take: 100 }));
 }
 
 export async function recordDuplicate(recordAId: number, recordBId: number, similarity: number, matchedFields: string[]) {
@@ -98,7 +99,7 @@ export async function recordDuplicate(recordAId: number, recordBId: number, simi
   });}
 
 export async function listDuplicates(status?: string) {
-  return prisma.mdmDuplicate.findMany({ where: status ? { status } : {}, orderBy: { similarity: 'desc' }, take: 50 });
+  return withTenantContext(resolveAdminReadContext(), (tx) => tx.mdmDuplicate.findMany({ where: status ? { status } : {}, orderBy: { similarity: 'desc' }, take: 50 }));
 }
 
 export async function createMergeRequest(primaryId: number, secondaryId: number, mergedFields: Record<string, unknown>, requestedBy?: number) {

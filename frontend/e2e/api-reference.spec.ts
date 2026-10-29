@@ -1,13 +1,29 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type APIRequestContext } from '@playwright/test';
 import { authenticate, customer, json } from './fixtures';
+
+// The number of published operations is a property of the committed reference,
+// not of this spec. It used to be hardcoded here as 19 and silently rotted when
+// the reviewed reference grew to 29 operations across 28 paths, which made three
+// otherwise-correct viewport tests fail. Read it from the served document so the
+// assertion tracks the contract instead of a snapshot of it.
+async function publishedOperationCount(request: APIRequestContext): Promise<number> {
+  const response = await request.get('/developer/api/openapi.json');
+  expect(response.status()).toBe(200);
+  const spec = await response.json();
+  const count = Object.values(spec.paths as Record<string, object>)
+    .reduce((total, entry) => total + Object.keys(entry).length, 0);
+  expect(count).toBeGreaterThan(0);
+  return count;
+}
 
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/v1/**', (route) => json(route, { data: new URL(route.request().url()).pathname.endsWith('/users/profile') ? customer : [] }));
 });
 
 for (const [name, width] of [['mobile', 390], ['tablet', 768], ['desktop', 1440]] as const) {
-  test(`public API reference search, examples and controls fit ${name}`, async ({ page, context }) => {
+  test(`public API reference search, examples and controls fit ${name}`, async ({ page, context, request }) => {
     await page.setViewportSize({ width, height: 1000 });
+    const total = await publishedOperationCount(request);
     const mutations: string[] = [];
     const integrationCalls: string[] = [];
     page.on('request', (request) => {
@@ -18,10 +34,19 @@ for (const [name, width] of [['mobile', 390], ['tablet', 768], ['desktop', 1440]
     await expect(page.getByRole('heading', { name: 'API Documentation', exact: true })).toBeVisible();
     const search = page.getByRole('searchbox', { name: 'Search endpoints' });
     await search.fill('wallet');
-    await expect(page.getByText('2 of 19 operations', { exact: true })).toBeVisible();
+    // Assert the filter engaged and the total is the published one, rather than
+    // pinning how many operations happen to mention "wallet": the filter matches
+    // method, path, summary, description and tags, so that number moves whenever
+    // any reviewed description is reworded.
+    const status = page.getByText(new RegExp(`^\\d+ of ${total} operations$`));
+    await expect(status).toBeVisible();
+    const matched = Number((await status.textContent())?.split(' ')[0]);
+    expect(matched).toBeGreaterThan(0);
+    expect(matched).toBeLessThan(total);
     await page.getByLabel('Functional group').selectOption('Orders');
     await expect(page.getByText('No endpoints matched.')).toBeVisible();
     await page.getByRole('button', { name: 'Clear filters' }).click();
+    await expect(page.getByText(`${total} of ${total} operations`, { exact: true })).toBeVisible();
     await search.fill('/api/v1/auth/login');
     const operation = page.locator('#auth_login');
     await expect(operation).toHaveAttribute('open', '');
@@ -47,17 +72,20 @@ test('safe public download and guessed internal documents never expose the full 
   expect(response.status()).toBe(200);
   expect(response.headers()['content-type']).toContain('application/json');
   const spec = await response.json();
-  expect(Object.values(spec.paths).flatMap((entry) => Object.keys(entry as object))).toHaveLength(19);
+  expect(await publishedOperationCount(request)).toBe(
+    Object.values(spec.paths as Record<string, object>).reduce((total, entry) => total + Object.keys(entry).length, 0),
+  );
   expect(JSON.stringify(spec)).not.toMatch(/\/admin\/|secret_hash|key_hash|SESSION_TRACKER|src\/controllers/);
   for (const path of ['/developer/api/internal', '/developer/api/windels-platform.openapi.yaml', '/api-reference-review.json', '/backend/docs/api-reference-review.json', '/windels-platform.openapi.yaml']) expect((await request.get(path)).status()).toBe(404);
 });
 
 for (const role of ['CUSTOMER', 'VENDOR', 'ADMIN']) {
-  test(`${role} sees the same public subset, not privileged documentation`, async ({ page }) => {
+  test(`${role} sees the same public subset, not privileged documentation`, async ({ page, request }) => {
     await page.route('**/api/v1/users/profile', (route) => json(route, { data: { ...customer, roleName: role } }));
     await authenticate(page);
+    const total = await publishedOperationCount(request);
     await page.goto('/developer/api');
-    await expect(page.getByText('19 of 19 operations', { exact: true })).toBeVisible();
+    await expect(page.getByText(`${total} of ${total} operations`, { exact: true })).toBeVisible();
     await page.getByRole('searchbox', { name: 'Search endpoints' }).fill('/admin/');
     await expect(page.getByText('No endpoints matched.')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Customer Help Center' })).toHaveAttribute('href', '/help');

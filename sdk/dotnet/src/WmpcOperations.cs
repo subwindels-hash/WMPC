@@ -7562,6 +7562,190 @@ public sealed class WmpcOperations
     public Task<object?> SmmPanelUpdateSubscription(string id, object? body) =>
         _client.Request("PATCH", "/api/v1/smm/subscriptions/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
 
+    /// <summary>GET /api/v1/sms-api/account · operationId: sms_account_2 · public endpoint (no bearer token required)</summary>
+    public Task<object?> SmsAccount_2() =>
+        _client.Request("GET", "/api/v1/sms-api/account");
+
+    /// <summary>POST /api/v1/sms-api/account · operationId: sms_requestAccount_2 · public endpoint (no bearer token required)</summary>
+    public Task<object?> SmsRequestAccount_2(object? body) =>
+        _client.Request("POST", "/api/v1/sms-api/account", body: body);
+
+    /// <summary>GET /api/v1/sms-api/balance · operationId: sms_balance_2 · public endpoint (no bearer token required)</summary>
+    public Task<object?> SmsBalance_2() =>
+        _client.Request("GET", "/api/v1/sms-api/balance");
+
+    /// <summary>GET /api/v1/sms-api/campaigns · operationId: sms_campaigns_2 · public endpoint (no bearer token required)</summary>
+    public Task<object?> SmsCampaigns_2() =>
+        _client.Request("GET", "/api/v1/sms-api/campaigns");
+
+    /// <summary>GET /api/v1/sms-api/campaigns/{id} · operationId: sms_campaign_2 · public endpoint (no bearer token required)</summary>
+    public Task<object?> SmsCampaign_2(string id) =>
+        _client.Request("GET", "/api/v1/sms-api/campaigns/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/sms-api/campaigns/{id}/cancel · operationId: sms_cancel_2 · public endpoint (no bearer token required)</summary>
+    public Task<object?> SmsCancel_2(string id, object? body) =>
+        _client.Request("POST", "/api/v1/sms-api/campaigns/{id}/cancel", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/sms-api/campaigns/lookup · operationId: sms_lookupCampaign_2 · public endpoint (no bearer token required)</summary>
+    public Task<object?> SmsLookupCampaign_2() =>
+        _client.Request("GET", "/api/v1/sms-api/campaigns/lookup");
+
+    /// <summary>GET /api/v1/sms-api/contacts · operationId: sms_contacts_2 · public endpoint (no bearer token required)</summary>
+    public Task<object?> SmsContacts_2() =>
+        _client.Request("GET", "/api/v1/sms-api/contacts");
+
+    /// <summary>POST /api/v1/sms-api/contacts · operationId: sms_saveContacts_2 · public endpoint (no bearer token required)</summary>
+    public Task<object?> SmsSaveContacts_2(object? body) =>
+        _client.Request("POST", "/api/v1/sms-api/contacts", body: body);
+
+    /// <summary>POST /api/v1/sms-api/contacts/opt-out · operationId: sms_optOut_2 · public endpoint (no bearer token required)</summary>
+    public Task<object?> SmsOptOut_2(object? body) =>
+        _client.Request("POST", "/api/v1/sms-api/contacts/opt-out", body: body);
+
+    /// <summary>POST /api/v1/sms-api/messages · operationId: sms_submit_2 · public endpoint (no bearer token required)</summary>
+    public Task<object?> SmsSubmit_2(object? body) =>
+        _client.Request("POST", "/api/v1/sms-api/messages", body: body);
+
+    /// <summary>GET /api/v1/sms-api/messages/{id} · operationId: sms_message_2 · public endpoint (no bearer token required)</summary>
+    public Task<object?> SmsMessage_2(string id) =>
+        _client.Request("GET", "/api/v1/sms-api/messages/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/sms-api/quote · operationId: sms_quote_2 · public endpoint (no bearer token required)</summary>
+    public Task<object?> SmsQuote_2(object? body) =>
+        _client.Request("POST", "/api/v1/sms-api/quote", body: body);
+
+    /// <summary>POST /api/v1/sms-api/sandbox/validate · operationId: sms_sandboxValidate · public endpoint (no bearer token required)</summary>
+    public Task<object?> SmsSandboxValidate(object? body) =>
+        _client.Request("POST", "/api/v1/sms-api/sandbox/validate", body: body);
+
+    /// <summary>GET /api/v1/sms-api/sender-ids · operationId: sms_senders_2 · public endpoint (no bearer token required)</summary>
+    public Task<object?> SmsSenders_2() =>
+        _client.Request("GET", "/api/v1/sms-api/sender-ids");
+
+    /// <summary>POST /api/v1/sms-api/sender-ids · operationId: sms_requestSender_2 · public endpoint (no bearer token required)</summary>
+    public Task<object?> SmsRequestSender_2(object? body) =>
+        _client.Request("POST", "/api/v1/sms-api/sender-ids", body: body);
+
+    /// <summary>GET /api/v1/sms-api/transactions · operationId: sms_transactions_2 · public endpoint (no bearer token required)</summary>
+    public Task<object?> SmsTransactions_2() =>
+        _client.Request("GET", "/api/v1/sms-api/transactions");
+
+    /// <summary>GET /api/v1/sms/account · operationId: sms_account · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmsAccount() =>
+        _client.Request("GET", "/api/v1/sms/account");
+
+    /// <summary>POST /api/v1/sms/account · operationId: sms_requestAccount · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmsRequestAccount(object? body) =>
+        _client.Request("POST", "/api/v1/sms/account", body: body);
+
+    /// <summary>GET /api/v1/sms/admin/accounts · operationId: sms_accountReviews · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmsAccountReviews() =>
+        _client.Request("GET", "/api/v1/sms/admin/accounts");
+
+    /// <summary>POST /api/v1/sms/admin/accounts/{id}/review · operationId: sms_reviewAccount · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmsReviewAccount(string id, object? body) =>
+        _client.Request("POST", "/api/v1/sms/admin/accounts/{id}/review", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/sms/admin/finance-estimate · operationId: sms_financeEstimate · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmsFinanceEstimate() =>
+        _client.Request("GET", "/api/v1/sms/admin/finance-estimate");
+
+    /// <summary>GET /api/v1/sms/admin/issues · operationId: sms_issues · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmsIssues() =>
+        _client.Request("GET", "/api/v1/sms/admin/issues");
+
+    /// <summary>POST /api/v1/sms/admin/messages/{id}/refund · operationId: sms_refund · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmsRefund(string id, object? body) =>
+        _client.Request("POST", "/api/v1/sms/admin/messages/{id}/refund", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/sms/admin/operations · operationId: sms_operations · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmsOperations() =>
+        _client.Request("GET", "/api/v1/sms/admin/operations");
+
+    /// <summary>GET /api/v1/sms/admin/prices · operationId: sms_prices · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmsPrices() =>
+        _client.Request("GET", "/api/v1/sms/admin/prices");
+
+    /// <summary>POST /api/v1/sms/admin/prices · operationId: sms_createPrice · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmsCreatePrice(object? body) =>
+        _client.Request("POST", "/api/v1/sms/admin/prices", body: body);
+
+    /// <summary>POST /api/v1/sms/admin/prices/{id}/deactivate · operationId: sms_deactivatePrice · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmsDeactivatePrice(string id, object? body) =>
+        _client.Request("POST", "/api/v1/sms/admin/prices/{id}/deactivate", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/sms/admin/provider · operationId: sms_providerConfig · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmsProviderConfig() =>
+        _client.Request("GET", "/api/v1/sms/admin/provider");
+
+    /// <summary>PUT /api/v1/sms/admin/provider · operationId: sms_saveProvider · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmsSaveProvider(object? body) =>
+        _client.Request("PUT", "/api/v1/sms/admin/provider", body: body);
+
+    /// <summary>GET /api/v1/sms/admin/sender-ids · operationId: sms_approvals · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmsApprovals() =>
+        _client.Request("GET", "/api/v1/sms/admin/sender-ids");
+
+    /// <summary>POST /api/v1/sms/admin/sender-ids/{id}/review · operationId: sms_reviewSender · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmsReviewSender(string id, object? body) =>
+        _client.Request("POST", "/api/v1/sms/admin/sender-ids/{id}/review", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/sms/balance · operationId: sms_balance · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmsBalance() =>
+        _client.Request("GET", "/api/v1/sms/balance");
+
+    /// <summary>GET /api/v1/sms/campaigns · operationId: sms_campaigns · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmsCampaigns() =>
+        _client.Request("GET", "/api/v1/sms/campaigns");
+
+    /// <summary>POST /api/v1/sms/campaigns · operationId: sms_submit · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmsSubmit(object? body) =>
+        _client.Request("POST", "/api/v1/sms/campaigns", body: body);
+
+    /// <summary>GET /api/v1/sms/campaigns/{id} · operationId: sms_campaign · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmsCampaign(string id) =>
+        _client.Request("GET", "/api/v1/sms/campaigns/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/sms/campaigns/{id}/cancel · operationId: sms_cancel · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmsCancel(string id, object? body) =>
+        _client.Request("POST", "/api/v1/sms/campaigns/{id}/cancel", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/sms/campaigns/lookup · operationId: sms_lookupCampaign · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmsLookupCampaign() =>
+        _client.Request("GET", "/api/v1/sms/campaigns/lookup");
+
+    /// <summary>GET /api/v1/sms/contacts · operationId: sms_contacts · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmsContacts() =>
+        _client.Request("GET", "/api/v1/sms/contacts");
+
+    /// <summary>POST /api/v1/sms/contacts · operationId: sms_saveContacts · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmsSaveContacts(object? body) =>
+        _client.Request("POST", "/api/v1/sms/contacts", body: body);
+
+    /// <summary>POST /api/v1/sms/contacts/opt-out · operationId: sms_optOut · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmsOptOut(object? body) =>
+        _client.Request("POST", "/api/v1/sms/contacts/opt-out", body: body);
+
+    /// <summary>GET /api/v1/sms/messages/{id} · operationId: sms_message · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmsMessage(string id) =>
+        _client.Request("GET", "/api/v1/sms/messages/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/sms/quote · operationId: sms_quote · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmsQuote(object? body) =>
+        _client.Request("POST", "/api/v1/sms/quote", body: body);
+
+    /// <summary>GET /api/v1/sms/sender-ids · operationId: sms_senders · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmsSenders() =>
+        _client.Request("GET", "/api/v1/sms/sender-ids");
+
+    /// <summary>POST /api/v1/sms/sender-ids · operationId: sms_requestSender · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmsRequestSender(object? body) =>
+        _client.Request("POST", "/api/v1/sms/sender-ids", body: body);
+
+    /// <summary>GET /api/v1/sms/transactions · operationId: sms_transactions · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SmsTransactions() =>
+        _client.Request("GET", "/api/v1/sms/transactions");
+
     /// <summary>GET /api/v1/store/settings · operationId: store_getStoreSettings · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> StoreGetStoreSettings() =>
         _client.Request("GET", "/api/v1/store/settings");

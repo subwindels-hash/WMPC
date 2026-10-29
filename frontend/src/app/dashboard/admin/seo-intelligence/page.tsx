@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import type { RootState } from '@/store';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
@@ -74,29 +74,29 @@ export default function DiscoverabilityAdminPage() {
   // Feeds that failed their last load; rendered as a persistent alert so an
   // outage is never mistaken for healthy/empty data.
   const [loadErrors, setLoadErrors] = useState<string[]>([]);
-  const markFeed = (label: string, failed: boolean) =>
+  const markFeed = useCallback((label: string, failed: boolean) =>
     setLoadErrors((current) => failed
       ? (current.includes(label) ? current : [...current, label])
-      : current.filter((entry) => entry !== label));
+      : current.filter((entry) => entry !== label)), []);
 
-  async function loadSeoConfig() {
+  const loadSeoConfig = useCallback(async () => {
     const res = await api.get('/seo-intelligence/settings').catch(() => null);
     if (res?.data?.data) { setSeoConfig(res.data.data); markFeed('SEO settings', false); }
     else markFeed('SEO settings', true);
-  }
-  async function loadSecurityConfig() {
+  }, [markFeed]);
+  const loadSecurityConfig = useCallback(async () => {
     const res = await api.get('/seo-intelligence/security-config').catch(() => null);
     if (res?.data?.data) { setConfig(res.data.data); markFeed('security headers', false); }
     else markFeed('security headers', true);
-  }
-  async function loadSitemap() {
+  }, [markFeed]);
+  const loadSitemap = useCallback(async () => {
     setSitemapLoading(true);
     const res = await api.get('/seo-intelligence/sitemap', { params: { baseUrl: window.location.origin } }).catch(() => null);
     if (res?.data?.data) { setSitemap(res.data.data); markFeed('sitemap', false); }
     else markFeed('sitemap', true);
     setSitemapLoading(false);
-  }
-  async function runAudit() {
+  }, [markFeed]);
+  const runAudit = useCallback(async () => {
     // Lightweight audit from the backend — checks that rely on the platform
     // setting store (no external third-party calls here; Search Console
     // integration is configured elsewhere via env, not via this page).
@@ -108,7 +108,7 @@ export default function DiscoverabilityAdminPage() {
       setAudit(null);
       markFeed('discoverability audit', true);
     }
-  }
+  }, [markFeed]);
   async function loadProductSeo() {
     const res = await api.get(`/seo-intelligence/products/${Number(productId)}`).catch(() => null);
     if (res?.data?.data) { setSeo(res.data.data); markFeed('product SEO', false); }
@@ -126,7 +126,7 @@ export default function DiscoverabilityAdminPage() {
     });
     // Robots preview — built client-side from the same source constants as robots.ts
     setRobotsPreview(`User-agent: *\nAllow: /\nDisallow: /dashboard/ /admin/ /checkout /cart /wallet /api/ /account/ ...\nSitemap: ${window.location.origin}/sitemap.xml\nHost: ${window.location.origin}`);
-  }, []);
+  }, [loadSeoConfig, loadSecurityConfig, loadSitemap, runAudit]);
 
   async function updateSeoSetting(settingKey: string, settingValue: unknown) {
     try {

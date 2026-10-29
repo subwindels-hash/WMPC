@@ -72,6 +72,12 @@ const GROUPS: GroupSpec[] = [
       'loyalty_transactions', 'nigerian_service_orders', 'payment_transactions',
       'promotion_usages', 'return_requests', 'smm_orders', 'smm_subscriptions', 'tax_exemptions',
       'ticket_purchases', 'user_subscriptions', 'wallet_withdrawals', 'wallets',
+      // SMS API (bulk messaging). A campaign and each of its recipient rows are
+      // the priced transaction — retail/wholesale kobo, actual provider cost and
+      // any refund — so they carry the same tax/CAMA retention duty as the rest
+      // of this group. The stored message body is encrypted and is not part of
+      // the export.
+      'sms_campaigns', 'sms_messages',
     ],
   },
   {
@@ -116,6 +122,11 @@ const GROUPS: GroupSpec[] = [
       // rows themselves are retained, because an audit trail a subject can
       // delete is not an audit trail.
       'healthcare_access_logs', 'healthcare_review_decisions',
+      // SMS API onboarding. Account approval and sender-ID registration are
+      // operator decisions with a written review note; erasing them would let a
+      // rejected applicant re-apply with the trail gone, so they are retained and
+      // exported (the subject may read why they were reviewed).
+      'sms_accounts', 'sms_sender_ids',
       'session_managements', 'temporary_elevations',
     ],
   },
@@ -131,6 +142,10 @@ const GROUPS: GroupSpec[] = [
       // the row is the evidence, so it is retained and exported with its
       // version and withdrawal time (never the clinical payload).
       'healthcare_consents',
+      // SMS opt-in/opt-out per recipient. The row IS the evidence that WMPC
+      // obtained and honoured consent, which is exactly what an erasure request
+      // must not destroy — the number itself is severed, the proof survives.
+      'sms_contacts',
     ],
   },
   {
@@ -204,6 +219,10 @@ const GROUPS: GroupSpec[] = [
       'product_favorites', 'product_likes', 'product_views', 'recommendation_feedback',
       'recommendation_sessions', 'reputation_scores', 'saved_searches', 'search_analytics',
       'search_history', 'search_queries', 'smm_favorite_services', 'smm_user_prices',
+      // A negotiated per-user SMS price tier (user_id + the admin who set it).
+      // Ordinary commercial configuration with no retention duty; campaigns keep
+      // their own priced snapshot, so erasing the rule leaves billing intact.
+      'sms_price_rules',
       'support_tickets', 'user_badges', 'vendor_follows', 'warehouse_staff', 'warehouses',
       'wishlist_items', 'wishlists', 'workspace_members',
     ],

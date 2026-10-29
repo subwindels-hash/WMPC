@@ -1,6 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { resolveAdminReadContext } from './admin.service.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
@@ -76,7 +77,7 @@ export async function createTemplate(name: string, slug: string, category: strin
   });}
 
 export async function listTemplates(category?: string) {
-  return prisma.formTemplate.findMany({ where: category ? { category, is_active: true } : { is_active: true }, orderBy: { name: 'asc' } });
+  return withTenantContext(resolveAdminReadContext(), (tx) => tx.formTemplate.findMany({ where: category ? { category, is_active: true } : { is_active: true }, orderBy: { name: 'asc' } }));
 }
 
 export async function createFormFromTemplate(templateId: number, name: string, slug: string) {
