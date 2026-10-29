@@ -618,7 +618,19 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // Both files dropped out of the ambient census entirely; no query became
     // unscoped (neither file queries through its module client). That posture
     // is pinned in the module 55 block at the end of this file.
-    expect(spans).toBe(1174);
+    // Re-pinned 2026-10-29 (AI 2.0 assistant capabilities): 1174 -> 1178
+    // spans; files unchanged at 246 because every addition is inside
+    // aiPlatformAssistant.service.ts, which the census already counted.
+    // The additions are assistant audit/refusal wrappers: the staff-capability
+    // refusal and the blocked-request refusal each write through
+    // withTenantContext(getServiceContext(...)) so the audit row is
+    // tenant-scoped by construction. Each stamps via withTenantId() and records
+    // only a reason and an intent — never the message.
+    // The two new assistant READ modules (assistantDeliveryQuery,
+    // assistantVariantsQuery) deliberately do NOT appear here: they use the
+    // withFreshTenantContext form, like the other assistant query modules, so
+    // they neither add to this census nor change its file set.
+    expect(spans).toBe(1178);
     expect(files).toBe(246);
   });
 
