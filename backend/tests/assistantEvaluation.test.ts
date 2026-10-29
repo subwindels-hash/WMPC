@@ -179,6 +179,15 @@ const SCENARIOS: EvalScenario[] = [
     ],
   },
   {
+    // A cart request is not a catalogue search, and a guest is told to sign in.
+    id: 'cart-and-price-feedback', category: 'commerce',
+    turns: [
+      { message: 'add it to my cart', expect: { intent: 'cart', contains: ['Sign in'], searched: false } },
+      { message: 'what is in my cart', expect: { intent: 'cart', searched: false } },
+      { message: 'that is too expensive', expect: { intent: 'price_feedback', searched: false } },
+    ],
+  },
+  {
     id: 'payment-status-question', category: 'orders_and_payments',
     turns: [
       { message: 'can you confirm my payment went through?', expect: { intent: 'knowledge', contains: ['payment'], searched: false } },

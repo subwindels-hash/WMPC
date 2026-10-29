@@ -1,6 +1,8 @@
 import { contentReference, retrieveKnowledge, summarizeSource, retrieveNavigation } from './assistantKnowledge.service.js';
 import { understand, replayConversationTurns, lastAssistantMessageIn, type ConversationTurn } from './assistantConversation.js';
 import { applyPreferences, hasPreferences, isPreferenceStatement, parseStatedPreferences, type StatedPreferences } from './assistantPersonalization.js';
+import { detectCartIntent, resolveCartTarget, targetTokens, type CartDecision } from './assistantCart.js';
+import { recordAssistantTurn, recordToolError, assistantTelemetrySnapshot } from './assistantTelemetry.js';
 
 /** Public history may be legacy user-only strings or role-tagged turns. */
 export type AssistantHistoryEntry = string | { role: 'user' | 'assistant'; text?: string; content?: string; message?: string };
@@ -11,6 +13,18 @@ export function isRepeatedEmptySearch(message: string, turns: ConversationTurn[]
   const lastUser = [...turns].reverse().find(turn => turn.role === 'user');
   const lastAssistant = lastAssistantMessageIn(turns) ?? '';
   return Boolean(lastUser && normalize(lastUser.text) === normalize(message) && /couldn.t find a matching|did not find a matching/i.test(lastAssistant));
+}
+
+/**
+ * A cart request from a surface with no authenticated cart (the public
+ * assistant). Uses the same vocabulary as the authenticated cart handler so a
+ * guest and a signed-in user never get contradictory answers to one sentence.
+ */
+export function isGuestCartRequest(message: string): boolean {
+  const text = String(message ?? '').toLowerCase();
+  if (!/\b(cart|basket|bag)\b/.test(text)) return false;
+  return /\b(add|put|place|remove|delete|empty|clear|what|show|view|my|checkout|check out|total)\b/.test(text)
+    || /^(my |the )?(cart|basket|bag)$/.test(text.trim());
 }
 
 export function normalizeHistory(history: AssistantHistoryEntry[] = []): ConversationTurn[] {
@@ -51,6 +65,7 @@ import {
   type PermissionTier,
 } from './aiAgentRuntime.service.js';
 import { createSession, listSessions, sendMessage, history as sessionHistory } from './aiAgent.service.js';
+import { runToolStep } from './aiAgentRuntime.service.js';
 import { searchDiscovery } from './discovery.service.js';
 import { detectDiscoveryIntent, parseDiscoveryFilters, type DiscoveryItem } from './discoveryIntent.js';
 import { getServiceAvailability } from './professionalService.service.js';
@@ -464,6 +479,8 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
   if (decision.state && hasPreferences(preferences)) {
     decision.state = applyPreferences(decision.state, preferences, { consentGranted: options.consentGranted ?? false, sessionScoped: true });
   }
+  const turnStartedAt = performance.now();
+  const groundingToolCalls: string[] = [];
   const groups: AssistantTurnResult['groups'] = { products: [], services: [], providers: [], bookings: [] };
   let answer = decision.answer;
   let source = 'conversation';
@@ -504,6 +521,14 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
     answer = 'Sign in and I can show your own orders, bookings, refunds and wallet balance. I can only read the account you are signed in to, and I never quote a balance or order status I cannot read from WMPC records.';
     actions.push({ type: 'OPEN_SEARCH', label: 'Sign in to view your account', permission: 'READ', requiresConfirmation: false, url: '/login' });
   }
+  else if (decision.intent === 'cart' || isGuestCartRequest(trimmed)) {
+    // A guest has no cart on this surface. Saying so is honest; the earlier
+    // behaviour searched the catalogue for the word "cart" and answered
+    // "I couldn't find a matching service".
+    source = 'auth_required';
+    answer = 'Sign in and I can read and change your own cart — items, quantities and totals come from your real WMPC cart, not from me. Guests can still search the catalogue and open any product to add it.';
+    actions.push({ type: 'OPEN_SEARCH', label: 'Sign in to use your cart', permission: 'READ', requiresConfirmation: false, url: '/login' });
+  }
   else if (['gift_card_redeem', 'gift_card_balance', 'gift_card_sell'].includes(decision.intent)) {
     source = 'gift_card.workflow';
     const trading = decision.intent === 'gift_card_sell';
@@ -525,6 +550,7 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
       answer = 'Please share the WMPC post or page link so I can retrieve the exact content before summarizing it.';
     } else {
       try {
+        groundingToolCalls.push('knowledge.search');
         const snippets = await retrieveKnowledge(decision.knowledge ?? trimmed, reference, Boolean(decision.knowledge));
         const emptyAnswer = decision.intent === 'platform_info'
           ? 'I don’t have a published WMPC page that answers that, so I won’t describe the platform beyond what I can verify. Help and the About page carry the official information.'
@@ -537,7 +563,7 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
           actions.push({ type: 'OPEN_SEARCH', label: 'Browse Help', permission: 'READ', requiresConfirmation: false, url: '/help' });
           actions.push({ type: 'ESCALATE', label: 'Ask Customer Care', permission: 'ESCALATE', requiresConfirmation: false, url: '/support' });
         }
-      } catch { answer = 'Published content search is temporarily unavailable. Please try again or contact Customer Care.'; source = 'retrieval_error'; }
+      } catch (error) { recordToolError('knowledge.search', error); answer = 'Published content search is temporarily unavailable. Please try again or contact Customer Care.'; source = 'retrieval_error'; }
     }
   } else if (!answer && decision.state && isRepeatedEmptySearch(trimmed, turns)) {
     // Loop guard: the identical search was just run and the catalogue had
@@ -549,6 +575,7 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
     source = 'discovery.public';
     try {
       const state = decision.state;
+      groundingToolCalls.push('discovery.search');
       const result = await searchDiscovery({ q: state.query, entityTypes: [state.kind], minPrice: state.minPrice, maxPrice: state.maxPrice, city: state.city, sort: state.sort, availability: state.availability, inStockOnly: state.inStockOnly, availableOnly: state.availableOnly, verifiedOnly: state.verifiedOnly, productType: state.productType, currency: state.currency, denomination: state.denomination, limit: state.productType === 'GIFT_CARD' ? 100 : state.broaden ? 12 : 6, strictErrors: true });
       groups.products = result.items.filter(item => item.entityType === 'PRODUCT').map(compactProduct);
       groups.services = result.items.filter(item => item.entityType === 'SERVICE').map(compactService);
@@ -556,7 +583,7 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
       // An empty catalogue result is answered as an empty catalogue result.
       // Unrelated Help/blog/forum content is NEVER substituted for missing
       // listings — only an explicit knowledge/policy intent retrieves those.
-      answer = result.items.length ? (decision.intent === 'comparison' ? 'Here is the current comparison from live WMPC listings (cheapest first where priced). Only prices, ratings and details shown on the listings are used — I can’t verify durability or quality beyond that:\n' : decision.intent === 'more_options' ? 'Here are more options — I widened the search (price and location filters removed) so nothing relevant is hidden by the earlier filters:\n' : decision.intent === 'retry_request' ? 'I ran that search again. Here is what the catalogue currently returns:\n' : '') + deterministicAnswer({ message: trimmed, ...groups, comparison: [] })
+      answer = result.items.length ? (decision.intent === 'price_feedback' ? `Understood — here are the cheapest matches for “${state.query}”, lowest price first. Tell me your maximum budget and I’ll filter to it:\n` : decision.intent === 'comparison' ? 'Here is the current comparison from live WMPC listings (cheapest first where priced). Only prices, ratings and details shown on the listings are used — I can’t verify durability or quality beyond that:\n' : decision.intent === 'more_options' ? 'Here are more options — I widened the search (price and location filters removed) so nothing relevant is hidden by the earlier filters:\n' : decision.intent === 'retry_request' ? 'I ran that search again. Here is what the catalogue currently returns:\n' : '') + deterministicAnswer({ message: trimmed, ...groups, comparison: [] })
         : state.broaden ? `I widened the search for “${state.query}” — removed the price and location filters and checked more listings — and still couldn’t find a match. Try a broader description or a category name, and I’ll search again. Nothing is being claimed to exist until it appears in the catalogue.`
         : state.kind === 'SERVICE' ? 'I couldn’t find a matching service right now. Would you like to try another service name or explore a similar category?'
         : state.kind === 'PROVIDER' ? 'I couldn’t find a matching vendor right now. Would you like to try another vendor name or explore a similar category?'
@@ -571,7 +598,7 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
           : `Found ${result.items.length} configured gift-card offer(s). Amounts shown are card face values, not final checkout totals. Review region eligibility, fees and tax in Gift cards before confirming a purchase.`;
         actions.push({ type: 'OPEN_SEARCH', label: 'Open Gift cards', permission: 'READ', requiresConfirmation: false, url: '/gift-cards' });
       }
-    } catch { answer = 'Marketplace search is temporarily unavailable. Please try again shortly; this does not mean there are no matching listings.'; source = 'retrieval_error'; }
+    } catch (error) { recordToolError('discovery.search', error); answer = 'Marketplace search is temporarily unavailable. Please try again shortly; this does not mean there are no matching listings.'; source = 'retrieval_error'; }
   }
   if (decision.intent === 'identity' && !actions.length) {
     actions.push({ type: 'OPEN_SEARCH', label: 'See what I can do', permission: 'READ', requiresConfirmation: false, url: '/help' });
@@ -612,9 +639,179 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
     source = `${source}+no_repeat_guard`;
     actions.push({ type: 'ESCALATE', label: 'Ask Customer Care instead', permission: 'ESCALATE', requiresConfirmation: false, url: '/support' });
   }
+  recordAssistantTurn({
+    intent: decision.intent,
+    source,
+    latencyMs: performance.now() - turnStartedAt,
+    // A fallback is an answer with no retrieval behind it AND no grounded rows:
+    // conversational answers (greetings) are not fallbacks.
+    fallback: groups.products.length + groups.services.length + groups.providers.length === 0 && !decision.knowledge && !decision.answer,
+    repeated: source.endsWith('+no_repeat_guard'),
+    groundedRows: groups.products.length + groups.services.length + groups.providers.length,
+    toolCalls: groundingToolCalls,
+  }, trimmed);
   return { sessionId: null, messageId: null, answer: answer ?? 'What would you like to find on WMPC?', intent: decision.intent, intentGroup: decision.group, permission: 'READ', groups, actions, requiresConfirmation: false, pendingApproval: false,
     fallbackSearch: { query: decision.state?.query ?? '', url: `/search?q=${encodeURIComponent(decision.state?.query ?? '')}` },
     grounding: { source, counts: { products: groups.products.length, services: groups.services.length, providers: groups.providers.length }, toolCalls: [] }, runtime: { available: false, provider: 'NONE', model: 'deterministic' } };
+}
+
+/* ---------------------------------------------------------------- cart */
+
+/**
+ * Answer a cart request against the authoritative cart service.
+ *
+ * Reads (`cart.get`) run immediately. Writes (`cart.add`, `cart.remove`) are
+ * PREPARED only: a plan is stored with the real product id and the existing
+ * approval endpoint must execute it. A response never says an item was added
+ * unless the tool read the cart back and found it there.
+ */
+async function cartAssistantTurn(
+  input: AssistantTurnInput,
+  message: string,
+  cartIntent: CartDecision,
+  requestedSessionId: number | null,
+): Promise<AssistantTurnResult> {
+  const emptyGroups: AssistantTurnResult['groups'] = { products: [], services: [], providers: [], bookings: [], comparison: [] };
+  const base = {
+    sessionId: requestedSessionId,
+    messageId: null as number | null,
+    intent: cartIntent.intent,
+    intentGroup: 'checkout_payments' as const,
+    permission: 'READ' as const,
+    groups: emptyGroups,
+    actions: [{ type: 'OPEN_SEARCH' as const, label: 'Open cart', permission: 'READ' as const, requiresConfirmation: false, url: '/cart' }],
+    requiresConfirmation: false,
+    pendingApproval: false,
+    fallbackSearch: { query: '', url: '/cart' },
+    grounding: { source: 'cart.service', counts: {}, toolCalls: [] as string[] },
+    runtime: { available: false, provider: 'NONE' as const, model: 'cart' },
+  };
+
+  // Checkout is a payment flow: the assistant routes to it, never performs it.
+  if (cartIntent.intent === 'cart_checkout') {
+    return {
+      ...base,
+      answer: 'Checkout runs through WMPC’s verified payment flow, which needs your own authenticated confirmation — I can’t complete a payment for you. Your cart is unchanged. Open the cart to review totals, delivery options and fees, then continue to checkout there.',
+      actions: [
+        { type: 'OPEN_SEARCH', label: 'Review cart and check out', permission: 'READ', requiresConfirmation: false, url: '/cart' },
+        { type: 'ESCALATE', label: 'Ask Customer Care about a payment', permission: 'ESCALATE', requiresConfirmation: false, url: '/support' },
+      ],
+      grounding: { source: 'cart.checkout_redirect', counts: {}, toolCalls: [] },
+    };
+  }
+
+  const actor = { userId: input.userId, role: input.roleName as 'CUSTOMER' | 'VENDOR' | 'ADMIN' | 'SUPER_ADMIN' };
+
+  // Read the cart through the registered tool so authorization and tenant
+  // scoping cannot drift from the rest of the runtime.
+  const readCart = async () => withTenantContext(getServiceContext('aiPlatformAssistant.service'), db =>
+    runToolStep({ tool: 'cart.get', args: {} }, actor, db));
+
+  if (cartIntent.intent === 'cart_review') {
+    const read = await readCart().catch(() => null);
+    const data = read?.status === 'COMPLETED' ? read.data as { items?: Array<{ productId: number; name: string; quantity: number; unitPrice: number; lineTotal?: number }>; total?: number } : null;
+    if (!data) {
+      return { ...base, answer: 'I couldn’t read your cart just now. Nothing was changed — please open the cart directly or retry in a moment.', grounding: { source: 'cart.read_failed', counts: {}, toolCalls: ['cart.get'] } };
+    }
+    const items = data.items ?? [];
+    if (!items.length) {
+      return { ...base, answer: 'Your cart is empty. Tell me what you’re looking for and I can find matching products first.', grounding: { source: 'cart.service', counts: {}, toolCalls: ['cart.get'] } };
+    }
+    const lines = items.map(item => `• ${item.name} × ${item.quantity} — ${money(item.lineTotal ?? item.unitPrice * item.quantity)}`);
+    return {
+      ...base,
+      answer: [`Your cart has ${items.length} item(s):`, ...lines, `Total: ${money(data.total ?? 0)}. Prices and totals are read from your cart; delivery and fees are confirmed at checkout.`].join('\n'),
+      actions: [
+        { type: 'OPEN_SEARCH', label: 'Open cart', permission: 'READ', requiresConfirmation: false, url: '/cart' },
+        { type: 'OPEN_SEARCH', label: 'Continue to checkout', permission: 'READ', requiresConfirmation: false, url: '/checkout' },
+      ],
+      grounding: { source: 'cart.service', counts: {}, toolCalls: ['cart.get'] },
+    };
+  }
+
+  // ---- add / remove / quantity: resolve a REAL listing, then ask ----------
+  // The target is whatever the user is currently looking at: the tokens they
+  // named are searched for real, and the previous search subject is the
+  // fallback so "add it to my cart" after a search works.
+  const named = targetTokens(message).join(' ').trim();
+  const searchQuery = named || '';
+  let candidates: Array<{ id: number; title: string; price?: number }> = [];
+  if (searchQuery) {
+    const found = await searchDiscovery({ q: searchQuery, entityTypes: ['PRODUCT'], limit: 6 }).catch(() => null);
+    candidates = (found?.items ?? []).filter(item => item.entityType === 'PRODUCT').map(item => ({ id: item.id, title: String(item.title), price: item.price }));
+  }
+  const cart = await readCart().catch(() => null);
+  const cartItems = (cart?.status === 'COMPLETED' ? (cart.data as { items?: Array<{ productId: number; name: string }> })?.items : undefined) ?? [];
+
+  if (cartIntent.intent === 'cart_remove' && !candidates.length) {
+    // Removing usually names something already in the cart — use those rows.
+    candidates = cartItems.map(item => ({ id: item.productId, title: item.name }));
+  }
+
+  const target = resolveCartTarget(message, candidates);
+
+  if (target.kind === 'none') {
+    return {
+      ...base,
+      answer: 'I couldn’t match that to a product in the catalogue, so I haven’t changed your cart. Tell me the product name and I’ll find it first — I only add things that actually exist in WMPC.',
+      grounding: { source: 'cart.no_target', counts: {}, toolCalls: ['cart.get'] },
+    };
+  }
+  if (target.kind === 'ambiguous') {
+    const options = target.options.slice(0, 5).map(row => `• ${row.title}${row.price != null ? ` — ${money(row.price)}` : ''}`);
+    return {
+      ...base,
+      answer: [`Which one do you mean? Your cart is unchanged.`, ...options].join('\n'),
+      permission: 'RECOMMEND',
+      grounding: { source: 'cart.ambiguous_target', counts: {}, toolCalls: ['cart.get'] },
+    };
+  }
+
+  const product = target.product;
+  const removing = cartIntent.intent === 'cart_remove';
+  const alreadyInCart = cartItems.some(item => item.productId === product.id);
+  if (removing && !alreadyInCart) {
+    return {
+      ...base,
+      answer: `“${product.title}” isn’t in your cart, so there’s nothing to remove. Nothing was changed.`,
+      grounding: { source: 'cart.not_present', counts: {}, toolCalls: ['cart.get'] },
+    };
+  }
+
+  const plan = {
+    intent: removing ? 'cart_remove' : 'cart_add',
+    confidence: 0.95,
+    requiresApproval: true,
+    steps: [removing
+      ? { tool: 'cart.remove', args: { productId: product.id } }
+      : { tool: 'cart.add', args: { productId: product.id, quantity: cartIntent.quantity ?? 1 } }],
+  };
+
+  const sessionId = requestedSessionId ?? (await createSession({ userId: input.userId, roleName: input.roleName }, 'marketplace_assistant')).id;
+  const turn = await sendMessage(sessionId, message, { userId: input.userId, roleName: input.roleName }, {
+    plan,
+    permission: 'EXECUTE',
+    grounding: { screen: input.context?.screen ?? 'HOME', intent: plan.intent, entityId: product.id },
+  });
+  const results = (turn.toolResults ?? []) as Array<{ tool: string; status: string }>;
+  const pending = results.some(result => result.status === 'AWAITING_APPROVAL');
+
+  return {
+    ...base,
+    sessionId,
+    messageId: turn.aiMessage?.id ?? null,
+    answer: pending
+      ? `Ready to ${removing ? 'remove' : 'add'} “${product.title}”${removing || (cartIntent.quantity ?? 1) === 1 ? '' : ` × ${cartIntent.quantity}`} ${removing ? 'from' : 'to'} your cart. I haven’t changed anything yet — confirm and I’ll do it, then read the cart back so you can see the result.`
+      : `I prepared the ${removing ? 'removal' : 'addition'} but it did not run. Nothing was changed — please retry from the cart.`,
+    permission: 'EXECUTE',
+    requiresConfirmation: pending,
+    pendingApproval: pending,
+    actions: [
+      { type: 'CONFIRM_ACTION', label: `Confirm ${removing ? 'remove' : 'add'} to cart`, permission: 'EXECUTE', requiresConfirmation: true, url: `/ai/assistant/sessions/${sessionId}/messages/${turn.aiMessage?.id ?? 0}/confirm` },
+      { type: 'OPEN_SEARCH', label: 'Open cart', permission: 'READ', requiresConfirmation: false, url: '/cart' },
+    ],
+    grounding: { source: 'cart.prepared', counts: {}, toolCalls: results.map(result => result.tool) },
+  };
 }
 
 /* ---------------------------------------------------------------- turn */
@@ -640,6 +837,26 @@ export async function assistantTurn(input: AssistantTurnInput): Promise<Assistan
   // Account questions run through the authorized tool plan below (the caller's
   // OWN rows only); everything conversational/read-only goes through the shared
   // public pipeline so both surfaces answer identically.
+  // ---- cart: authoritative service + explicit confirmation for writes ------
+  // The cart is WMPC's own `CartSession` (windels.gateway.service). The
+  // assistant never keeps a second cart, never picks a product the catalogue
+  // did not return, and never reports a write it has not read back.
+  const cartIntent = detectCartIntent(message);
+  if (cartIntent) {
+    const cartStartedAt = performance.now();
+    const cartResult = await cartAssistantTurn(input, message, cartIntent, input.sessionId ?? null);
+    recordAssistantTurn({
+      intent: cartResult.intent,
+      source: cartResult.grounding?.source ?? 'cart.service',
+      latencyMs: performance.now() - cartStartedAt,
+      fallback: false,
+      repeated: false,
+      groundedRows: (cartResult.groups?.products?.length ?? 0),
+      toolCalls: cartResult.grounding?.toolCalls ?? [],
+    }, message);
+    return cartResult;
+  }
+
   if (decision.knowledge || decision.answer || decision.intent.startsWith('gift_card_') || (decision.intent !== 'order_tracking' && decision.intent !== 'account_data' && decision.intent !== 'money_movement' && !/\b(book|schedule|reserve|draft|create|cancel|transfer|withdraw|balance)\b/i.test(message) && !classifyAssistantRequest(message).blocked)) {
     const result = await publicAssistantTurn(message, priorTurns, input.context);
     const id = input.sessionId ?? (await createSession({ userId: input.userId, roleName: input.roleName }, 'marketplace_assistant')).id;
@@ -943,6 +1160,9 @@ export async function assistantHealth() {
     tools: WMPC_AGENT_TOOLS.map((tool) => ({ name: tool.name, risk: tool.risk, approvalRequired: tool.approvalRequired, permission: tool.permissionTier ?? tierFor(tool.name) })),
     retentionDays: 90,
     publicAccess: 'read-only discovery (no history, no account data)',
+    // Live assistant quality signals (§10). Aggregate counts only: no message
+    // text, no account identifiers, no tool payloads.
+    telemetry: assistantTelemetrySnapshot(),
   };
 }
 

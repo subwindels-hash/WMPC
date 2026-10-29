@@ -170,6 +170,54 @@ export const WMPC_AGENT_TOOLS: AgentTool[] = [
       };
     },
   },
+  // ------------------------------------------------------------------ cart
+  // The cart belongs to `windels.gateway.service` — it owns the CartSession
+  // row, stock checks and totals. These tools are thin, authorized adapters:
+  // the assistant never keeps a second cart and never invents a line item.
+  // Reads are direct; writes require explicit approval, and every write reads
+  // the cart back so the answer states what ACTUALLY happened.
+  {
+    name: 'cart.get', description: 'Read the caller’s own active cart with items and total (read-only)', roles: ALL_ROLES, risk: 'READ', approvalRequired: false,
+    async execute(_args, actor) {
+      const { getCart } = await import('./windels/windels.gateway.service.js');
+      const cart = await getCart(actor.userId);
+      return { itemCount: cart.items.length, items: cart.items, total: cart.total };
+    },
+  },
+  {
+    name: 'cart.add', description: 'Add a real catalogue product to the caller’s own cart (writes)', roles: ALL_ROLES, risk: 'WRITE', approvalRequired: true,
+    async execute(args, actor) {
+      const productId = Number(args.productId);
+      const quantity = Number(args.quantity ?? 1);
+      if (!Number.isSafeInteger(productId) || productId <= 0) throw createError(400, 'INVALID_PRODUCT', 'A real product id is required');
+      if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 99) throw createError(400, 'INVALID_QUANTITY', 'Quantity must be between 1 and 99');
+      const { addCartItem, getCart } = await import('./windels/windels.gateway.service.js');
+      const written = await addCartItem(actor.userId, productId, quantity);
+      // Verify against the authoritative cart rather than trusting the write's
+      // echo: the answer may only claim what the cart now contains.
+      const cart = await getCart(actor.userId);
+      const line = cart.items.find(item => item.productId === productId) ?? null;
+      return {
+        added: Boolean(line), productId, quantity: line?.quantity ?? 0,
+        itemCount: cart.items.length, total: cart.total, verified: Boolean(line), echo: written,
+      };
+    },
+  },
+  {
+    name: 'cart.remove', description: 'Remove a product line from the caller’s own cart (writes)', roles: ALL_ROLES, risk: 'WRITE', approvalRequired: true,
+    async execute(args, actor) {
+      const productId = Number(args.productId);
+      if (!Number.isSafeInteger(productId) || productId <= 0) throw createError(400, 'INVALID_PRODUCT', 'A real product id is required');
+      const { removeCartItem, getCart } = await import('./windels/windels.gateway.service.js');
+      const before = await getCart(actor.userId);
+      const existed = before.items.some(item => item.productId === productId);
+      await removeCartItem(actor.userId, productId);
+      const after = await getCart(actor.userId);
+      const stillThere = after.items.some(item => item.productId === productId);
+      if (existed && stillThere) throw createError(409, 'CART_NOT_UPDATED', 'The item is still in the cart');
+      return { removed: existed && !stillThere, wasPresent: existed, itemCount: after.items.length, total: after.total, verified: !stillThere };
+    },
+  },
   {
     name: 'knowledge.search', description: 'Retrieve authorized WMPC knowledge articles (RAG)', roles: ALL_ROLES, risk: 'READ', approvalRequired: false,
     async execute(args, _actor, db) {

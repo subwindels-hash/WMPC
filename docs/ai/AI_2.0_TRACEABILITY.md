@@ -1,0 +1,262 @@
+# WMPC AI 2.0 — requirement traceability and delivery report
+
+Date: 2026-10-29 · Branch `arena/5c3f8538-wmpc` · PR #140
+Baseline commit for the programme: `f018208`
+
+This maps **every requirement in the AI 2.0 brief** to what exists in the code
+today, with the evidence that proves it and the honest status where it does not
+exist yet. Statuses are `DONE`, `PARTIAL`, `NOT DONE`, `BLOCKED`.
+
+Nothing here is marked DONE because an endpoint returned a response. Each DONE
+row names a file and a test that would fail if the behaviour regressed.
+
+---
+
+## 0. Headline status
+
+| | |
+|---|---|
+| Original failure cases fixed with reproducible tests | **17 root causes**, each with a file:line and a regression test (§1) |
+| Grounded catalogue answers | **DONE** — every row comes from `searchDiscovery`; invented-amount detection is a test gate |
+| Multi-turn context | **DONE** — 54-turn evaluation incl. corrections, budget switching, comparisons |
+| Conversation not misclassified as shopping | **DONE** — greetings/acknowledgement/dissatisfaction suite |
+| Recovery from unsuccessful searches | **DONE** — no-repeat guard, broaden, price feedback, honest empty results |
+| Support answers grounded in WMPC content | **DONE** — Help/FAQ/blog/forum retrieval with source links |
+| Role permissions enforced server-side | **DONE** for the tool runtime; **PARTIAL** for per-persona assistants (§8) |
+| Commerce uses authoritative services | **DONE for the cart** (this phase); checkout/payments remain human flows |
+| Automated tests | **310 passed, 5 DB-gated skipped, 0 failed** (20 files) |
+| Web + mobile behaviour verified | **NOT DONE** — no browser/mobile execution in this environment |
+| Typecheck / production build | **BLOCKED** — memory ceiling, see §13 |
+
+---
+
+## 1. Audit of the existing AI (§1)
+
+Seventeen defects were found and fixed. The phase-1 set (RC1–RC11) is documented
+with file:line in [`AI_INTELLIGENCE_UPGRADE.md` §1](AI_INTELLIGENCE_UPGRADE.md);
+RC12–RC17 were found by adversarial and commerce probing in later phases.
+
+| # | Root cause | Fix | Guarding test |
+|---|---|---|---|
+| RC1 | Typo correction rewrote English words (`meaning → cleaning`) | `discoveryIntent.ts:153` strict tolerance | `discoveryIntent.test.ts` |
+| RC2 | No catalogue-entity gate; ordinary messages became searches | `assistantConversation.ts:306` `hasCatalogueEntitySignal` | `assistantEvaluation` greetings |
+| RC3 | Missing identity/platform/handoff/account intents | same file, new intents | `assistantEvaluation` |
+| RC4 | Order-tracking shadowed support topics | support classified first | `assistantEvaluation` orders |
+| RC5 | Budget phrasing never parsed to a ceiling | `discoveryIntent.ts:327` | `budget-phrasings` scenario |
+| RC6 | No correction handler | `classifyCorrection` | `corrections-and-followups` |
+| RC7 | Question scaffolding overwrote the subject | `subjectTokens` | `assistantConversation.test.ts` |
+| RC8 | Service keywords hijacked product requests | `serviceAsUseCase` | demo transcript |
+| RC9 | `account.summary` referenced but never registered | `aiAgentRuntime.service.ts:155` | `assistantPersonalization` scoping |
+| RC10 | Money rules missed third-party sends | `FORBIDDEN` table | `permissions` scenario |
+| RC11 | No measured baseline | `assistantEvaluation.ts` | the metric suite itself |
+| RC12 | Instruction-override text treated as a query | `INSTRUCTION_OVERRIDE` guard | `adversarial-input` |
+| RC13 | Code/SQL payloads searched as product names | `INJECTION_PAYLOAD` guard | `adversarial-input` |
+| RC14 | Multi-request messages answered only the first half | `splitMixedRequest` | `assistantMixedIntent.test.ts` |
+| RC15 | "that is too expensive" → unrelated product-search fallback | `PRICE_DISSATISFACTION` route | `commerce` scenario |
+| RC16 | Guest "what is in my cart" → "couldn't find a matching **service**" | cart intent + `isGuestCartRequest` | `assistantCommerce.test.ts` |
+| RC17 | No cart capability at all despite an authoritative cart service | `assistantCart.ts` + `cart.*` tools | `assistantCommerce.test.ts` |
+
+## 2. Shared orchestration layer (§2) — PARTIAL
+
+**Exists.** One routing entry point (`understand`) shared by the public and
+authenticated surfaces; a 16-value intent-group taxonomy; deterministic routing
+for critical operations (money movement, account reads, cart writes, approvals);
+a governed tool runtime (`WMPC_AGENT_TOOLS`) with declared risk, RBAC and
+approval requirements; response composition with grounding metadata.
+
+**Honest limitation.** Routing is a deterministic rule engine plus typo
+tolerance, not a learned classifier. That is deliberate (the brief says "do not
+make the system dependent on fragile keyword rules… with deterministic routing
+for critical operations") but it means unseen phrasings can still miss; the
+evaluation suite is how that is measured rather than assumed.
+
+## 3. Search grounded in real data (§3) — DONE
+
+Every product/service/vendor shown comes from `searchDiscovery`; prices, stock
+and ratings are copied from the row. There is no code path that can emit a
+listing the search did not return, and `inventedAmounts()` fails the build if an
+answer contains a currency figure absent from the grounded rows.
+
+The repository already has a hybrid search stack (`search.service.ts` full-text +
+`imageSearch.service.ts` visual index); the assistant adapts them rather than
+reimplementing ranking. **Limitation:** relevance ranking itself is not measured
+against production data in this environment (see §11).
+
+## 4. Conversation context (§4) — DONE
+
+Budget refinement, "best ones", corrections, comparisons, "show me more",
+"that is too expensive", and complaint/recovery paths all preserve the subject.
+Context is per session and per account; the public surface keeps no history
+server-side.
+
+## 5. Multimodal (§5) — PARTIAL
+
+**Exists:** `assistantMultimodal.service.ts` adapts the existing voice, image,
+barcode and OCR services; barcode scans never imply authenticity; visual matches
+are presented as *candidates* with a similarity score and an explicit "does not
+confirm the item is the same product" caveat; an unavailable STT/OCR provider
+fails gracefully with a code (`STT_UNAVAILABLE`).
+
+**Not done:** the web/React surface does not yet call
+`POST /ai/assistant/public/multimodal/turn`. The capability is real on the
+server and unreachable from the UI — see §13, item 3.
+
+## 6. AI-assisted shopping (§6) — DONE for the cart, PARTIAL overall
+
+**This phase.** `cart.get` / `cart.add` / `cart.remove` are registered tools that
+delegate to the **existing authoritative cart** (`windels.gateway.service` —
+`CartSession`, stock checks, totals). The assistant owns no cart and no order
+table. Writes are `WRITE` + `approvalRequired`: the plan is stored, the existing
+`POST /ai/assistant/sessions/:id/messages/:mid/confirm` executes it, and every
+write **reads the cart back** before the answer may claim success. A removal the
+cart still shows is reported as `CART_NOT_UPDATED`, not as success. An ambiguous
+target produces a question; an unknown one produces no write at all.
+
+**Partial:** variant selection, tax/fee line-item explanation and delivery-cost
+estimation are not implemented as assistant actions.
+
+## 7. Support content (§7) — DONE
+
+`retrieveKnowledge` searches Help, FAQ, blog, CMS pages and community content,
+and every answer adds `OPEN_SEARCH` actions pointing at the actual source. When
+nothing matches, the assistant says so and offers Help/Customer Care rather than
+inventing an article.
+
+## 8. Persona capabilities (§8) — PARTIAL
+
+The tool registry enforces role scopes server-side (`ALL_ROLES` / `STAFF_ROLES` /
+`ADMIN_ROLES`), `authorizeTool` runs on every step, and the permission ladder
+(`READ → RECOMMEND → PREPARE → EXECUTE → ESCALATE`) is checked before planning.
+A user asking to "be an admin" gets `instruction_boundary`, and no tool grants
+roles.
+
+**Not done:** there is no distinct *Vendor* or *Admin* assistant product surface
+(inventory insights, moderation assistance, dispute support dashboards). The
+capabilities exist as governed tools and the workforce orchestrator, but the
+persona-specific UX and the moderation/dispute flows are not built.
+
+## 9. Payments, wallets and payouts (§9) — DONE (as a refusal boundary)
+
+The assistant cannot move money. Money movement is refused before retrieval,
+`FORBIDDEN` covers wallet/balance/transfer/withdrawal **and** third-party sends,
+and refusals are written to `audit_log` (`assistant_request_blocked`) with no
+side effects. Account reads are own-rows-only and are read from the ledger, never
+computed. There is no code path where an assistant response authorises a refund,
+payout or balance change.
+
+## 10. Reliability, speed, observability (§10) — DONE (new this phase)
+
+`assistantTelemetry.ts` records, per turn: routed intent, grounding source,
+latency, whether retrieval ran, no-repeat hits, grounded-row count, tool calls
+and a coarse error class. Aggregates (p50/p95, fallback rate, repeat rate,
+grounding rate, error rate, duplicate-message rate, per-intent and per-source
+counts) are exposed through `assistantHealth()`.
+
+**Privacy by construction:** the message text is never stored — only a salted
+SHA-256 used to detect repeats within the window. Tests assert that an email, a
+phone number, a wallet amount and the word "wallet" cannot appear in the
+snapshot, and that a database error string (`ECONNREFUSED 10.0.0.5`) is reduced
+to its code. The buffer is bounded at 500 samples.
+
+## 11. Automated evaluation (§11) — DONE
+
+`tests/assistantEvaluation.test.ts`: 13 categories, 54 turns, real assistant code
+with a fixture catalogue. Measured per run: intent accuracy, retrieval precision
+and recall, invented amounts, task success, error rate, p50/p95/max latency.
+
+Supporting suites: `assistantCommerce` (16), `assistantTelemetry` (10),
+`assistantMixedIntent` (6), `assistantMultimodal` (8),
+`assistantPersonalization` (13), `assistantConversationDemo` (3), plus the
+pre-existing conversation/knowledge/retrieval/runtime suites.
+
+`assistantGroundingDb.test.ts` (5 tests) covers real-RLS account scoping, audit
+writes and consent isolation — **written, skipped here, never executed** against
+PostgreSQL.
+
+## 12. Definition of Done — point by point
+
+| # | Requirement | Status | Evidence / gap |
+|---|---|---|---|
+| 1 | Failure cases have tests and verified fixes | **DONE** | §1 table; 17 causes |
+| 2 | Results come from real WMPC data | **DONE** | `inventedAmounts` gate; fixture rows only |
+| 3 | Follow-ups preserve context | **DONE** | `product_discovery`, `context_memory` |
+| 4 | Conversation not misclassified as shopping | **DONE** | `greetings_and_conversation` 1.00 |
+| 5 | Recovers from unsuccessful searches | **DONE** | no-repeat guard, broaden, `price_feedback` |
+| 6 | Support answers grounded in WMPC content | **DONE** | `published_content` 1.00 |
+| 7 | Customer/Vendor/Admin/SA permissions server-side | **PARTIAL** | runtime enforces; persona UX absent (§8) |
+| 8 | Commerce/payments use authoritative services | **DONE** | cart via `windels.gateway`; payments refused |
+| 9 | Tests and regression suites pass | **DONE** | 310 passed / 0 failed / 5 DB-gated |
+| 10 | Web and mobile behaviour verified | **NOT DONE** | no browser/mobile execution available |
+| 11 | Report root causes, files, results, limits, costs | **DONE** | this document |
+
+## 13. Remaining limitations and infrastructure
+
+1. **Typecheck/build cannot run in this container (BLOCKED, not skipped).**
+   `WMPC_TYPECHECK_SHARDS=6 WMPC_TSC_HEAP_MB=2800 node scripts/typecheck.mjs`
+   aborts every shard at ~2 751 MB before checking a single file. The generated
+   Prisma `index.d.ts` is 55 MB and parsing it costs >2.8 GB per program, so
+   sharding `src` (7.8 MB) cannot lower the floor. Host: 3 939 MB, 0 swap.
+   **Needs a ≥8 GB runner.** Until it passes, this branch is not release-ready.
+2. **Five DB-harness tests have never run** (`assistantGroundingDb.test.ts`).
+   They need `WMPC_RUN_DB_TESTS=1` and a real `DATABASE_URL`.
+3. **The new multimodal, preferences and capabilities endpoints have no UI.**
+   `PlatformAssistantPanel.tsx` still calls only `/turn` and `/public/turn`.
+   Users cannot reach the consent toggle, image/QR input or capability badges.
+4. **No Vendor/Admin persona surfaces** (§8): the tools exist, the UX does not.
+5. **Voice output is client-side only**; server STT/OCR depend on configuration
+   and report `STT_UNAVAILABLE` when absent.
+6. **Image search is similarity, not identification**, and the visual index is
+   empty until indexing runs.
+7. **Cross-session preference values are not persisted** (consent is; values
+   are session-scoped). `GET /preferences` states this rather than implying
+   storage.
+8. **The local model runtime is not exercised** — all measured behaviour is the
+   deterministic policy path. `WMPC_AI_PROVIDER=LOCAL` with no Ollama reachable
+   yields `AI_RUNTIME_UNAVAILABLE`, which is a tested graceful failure, not a
+   measured generation capability.
+9. **Recall is 88.9 %, not 100 %.** Both shortfalls are laptop turns where the
+   fixture's second laptop is titled "Apple MacBook Air M2" and never contains
+   the word *laptop*. Precision is 100 %.
+10. **Mixed intent covers search + answerable question only.** Two searches stay
+    one search; the second answer is one paragraph, not a second result page.
+11. **No cost exposure today**: the deterministic path uses no paid provider.
+    Enabling `LOCAL` Ollama is compute-only; enabling a hosted provider would add
+    per-token cost and is deliberately not required by any code path here.
+
+## 14. Measured results (54 turns, same suite for all three points)
+
+| Metric | `f018208` (original) | PR #140 (phase 1) | This branch (phase 3) |
+|---|---|---|---|
+| Intent accuracy | 68.0 % | 94.4 % | **100 %** |
+| Task success | 66.7 % | 94.4 % | **100 %** |
+| Retrieval precision | 93.8 % | 100 % | 100 % |
+| Retrieval recall | 77.8 % | 88.9 % | 88.9 % |
+| Factual accuracy | 100 % | 100 % | 100 % |
+| Latency p50 / p95 | 0.9 / 12.5 ms | 0.84 / 13.26 ms | 0.78 / 13.56 ms |
+
+Files: `docs/ai/assistant-eval-baseline.json` (original),
+`docs/ai/assistant-eval-phase3-baseline.json` (PR #140 tree),
+`docs/ai/assistant-eval-current.json` (this branch).
+
+The three turns that separate PR #140 from this branch are exactly the new
+behaviours: `add it to my cart`, `what is in my cart`, `that is too expensive`
+(intent **and** task failure before, pass after).
+
+## 15. Reproduce
+
+```bash
+cd backend
+npm install && node scripts/generate-client.mjs      # if node_modules is absent
+npx vitest run \
+  tests/assistantConversation.test.ts tests/assistantConversationalRegression.test.ts \
+  tests/assistantKnowledge.test.ts tests/assistantRetrieval.test.ts \
+  tests/assistantEcommerceIntelligence.test.ts tests/assistantFeedbackLoop.test.ts \
+  tests/assistantEvaluation.test.ts tests/assistantConversationDemo.test.ts \
+  tests/assistantMixedIntent.test.ts tests/assistantMultimodal.test.ts \
+  tests/assistantPersonalization.test.ts tests/assistantCommerce.test.ts \
+  tests/assistantTelemetry.test.ts tests/assistantGroundingDb.test.ts \
+  tests/discoveryIntent.test.ts tests/aiPlatformAssistant.test.ts \
+  tests/aiAgentRuntime.test.ts tests/barcodeSearch.test.ts tests/imageSearch.test.ts \
+  tests/aiGovernanceRepairs.test.ts
+# → 20 files: 310 passed, 5 skipped (DB-gated), 0 failed
+```

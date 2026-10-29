@@ -1,4 +1,5 @@
 import { isGiftCardQuery, giftCardSelection, normalizeCatalogueQuery } from './catalogueQuery.js';
+import { detectCartIntent } from './assistantCart.js';
 import { correctToken, detectDiscoveryIntent, meaningfulTokens, normalizeText, parseDiscoveryFilters, type AvailabilityFilter } from './discoveryIntent.js';
 
 export interface ConversationState { kind: 'PRODUCT' | 'SERVICE' | 'PROVIDER'; query: string; minPrice?: number; maxPrice?: number; city?: string; sort?: 'price_asc'; availability?: AvailabilityFilter; inStockOnly?: boolean; availableOnly?: boolean; productType?: string; currency?: string; denomination?: number; verifiedOnly?: boolean; broaden?: boolean }
@@ -12,6 +13,8 @@ export interface ConversationDecision { intent: string; answer?: string; state?:
  * Short replies ("yes", "sure", "no") are only meaningful against this text. */
 export interface ConversationContext { lastAssistantMessage?: string }
 export interface ConversationTurn { role: 'user' | 'assistant'; text: string }
+
+const PRICE_DISSATISFACTION = /\b(too expensive|too pricey|too much|can'?t afford|cannot afford|out of my budget|over (my |the )?budget|that'?s (a lot|expensive)|pricey)\b/i;
 
 const ACKNOWLEDGEMENTS = new Set(['ok', 'okay', 'alright', 'all right', 'got it', 'understood', 'cool', 'great', 'perfect', 'nice', 'fine', 'noted', 'sounds good', 'that works', 'awesome', 'lovely', 'k', 'kk']);
 const AFFIRMATIONS = new Set(['yes', 'yeah', 'yep', 'yup', 'sure', 'of course', 'go ahead', 'please do', 'yes please', 'definitely', 'absolutely', 'certainly']);
@@ -371,6 +374,22 @@ function understandSingle(message: string, previous?: ConversationState, context
   if (/\bwho sells (this|that) (item|product)\b/.test(text)) return { intent: 'product_vendor', answer: 'Please share the product link so I can identify its actual vendor.' };
   if (/\b(change|edit|update|manage)\b/.test(text) && /\b(account|profile|details)\b/.test(text)) return { intent: 'navigation', answer: 'Sign in, then open Profile & settings (/profile) to manage your personal details, addresses, security and preferences.' };
   if (/\b(track|tracking|where)\b/.test(text) && /\b(order|package)\b/.test(text) && /\b(find|buy|shop)\b/.test(text)) return { intent: 'clarify', answer: 'Would you like to find something or track an order first?' };
+  // Cart operations route to the cart capability, never to catalogue search.
+  // The authenticated turn performs them (with confirmation for writes); this
+  // classification exists so the public surface can answer honestly and so the
+  // intent metrics do not label a cart request as a product/service search.
+  if (detectCartIntent(message)) return { intent: 'cart', group: 'checkout_payments', state: previous };
+
+  // Price dissatisfaction is feedback about the CURRENT results, not a new
+  // search. Re-running the query unchanged (or searching for the phrase itself)
+  // produced "couldn't find a matching product" — the exact dead end the brief
+  // calls out. With a live subject it re-ranks cheapest-first; without one it
+  // asks for the budget.
+  if (PRICE_DISSATISFACTION.test(text)) {
+    if (previous?.query) return { intent: 'price_feedback', group: 'comparison_pricing', state: { ...previous, sort: 'price_asc' as const } };
+    return { intent: 'price_feedback', group: 'comparison_pricing', state: previous, answer: 'Understood — what is your maximum budget, and what are you looking for? I’ll search the catalogue within that limit.' };
+  }
+
   // A correction repairs the previous turn. It must be checked before the
   // generic support/product branches, which would otherwise search for the
   // correction's own wording ("meant black one").

@@ -13,6 +13,25 @@ run named in §3/§5. No feature is claimed because an endpoint returned 200.
 
 ---
 
+## Phase 3 (AI 2.0): commerce + observability
+
+The AI 2.0 brief is tracked requirement-by-requirement in
+[`AI_2.0_TRACEABILITY.md`](AI_2.0_TRACEABILITY.md), including the Definition of
+Done matrix, the blocked items and the infrastructure gaps. Phase 3 added:
+
+* **Authorized cart actions** (`src/services/assistantCart.ts` + `cart.get` /
+  `cart.add` / `cart.remove` tools) on the existing authoritative cart, with
+  approval-gated writes that read the cart back before claiming success.
+* **Privacy-safe telemetry** (`src/services/assistantTelemetry.ts`): intent,
+  latency, fallback and repeat rates, tool errors — no message text, no PII.
+* **Two more root causes fixed** (RC15 "that is too expensive" returned an
+  unrelated product search; RC16 a guest cart question answered "couldn't find a
+  matching service") and **RC17** (no cart capability at all).
+
+The §5 tables below describe phase 1 (51 turns). The current 54-turn numbers,
+measured across three points — original, PR #140, and this branch — are in the
+traceability document §14.
+
 ## 1. Root-cause findings (why the assistant misbehaved)
 
 The failures were not one bug. Six independent causes produced the reported
