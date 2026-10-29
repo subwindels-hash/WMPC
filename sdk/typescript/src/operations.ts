@@ -4322,6 +4322,11 @@ export class WmpcOperations {
     return this.client.request('/api/v1/events/check-in/scan', { method: 'POST', body });
   }
 
+  /** POST /api/v1/events/media · operationId: event_uploadEventCoverImage · requires bearer JWT (tenant scoping server-side via RLS) */
+  async event_uploadEventCoverImage(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/events/media', { method: 'POST', body });
+  }
+
   /** GET /api/v1/events/my/tickets · operationId: event_myTickets · requires bearer JWT (tenant scoping server-side via RLS) */
   async event_myTickets(): Promise<unknown> {
     return this.client.request('/api/v1/events/my/tickets', { method: 'GET' });

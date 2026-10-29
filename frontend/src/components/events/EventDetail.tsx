@@ -7,6 +7,7 @@ import api from '@/lib/api';
 import toast from 'react-hot-toast';
 import { formatNaira, formatDate } from '@/lib/constants';
 import SmartImage from '@/components/ui/SmartImage';
+import { IMAGE_FALLBACKS } from '@/lib/imageUrl';
 
 export default function EventDetail({ event, initialTickets }: { event: EventItem; initialTickets: TicketPurchase[] }) {
   const [quantities, setQuantities] = useState<Record<number, number>>({});
@@ -31,10 +32,19 @@ export default function EventDetail({ event, initialTickets }: { event: EventIte
     <div className="space-y-6">
       {/* Header */}
       <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
-        <div className="h-56 border-b border-[#9CA3AF] wmpc-metallic-silver">
-          {event.cover_image_url && (
-            <SmartImage src={event.cover_image_url} alt={event.title} className="w-full h-full object-cover" />
-          )}
+        <div className="relative h-56 overflow-hidden border-b border-[#9CA3AF] wmpc-metallic-silver">
+          {/* The page's main image: loaded eagerly at the column width, and a
+              missing/invalid/failing cover falls back to the event placeholder. */}
+          <SmartImage
+            src={event.cover_image_url ?? ''}
+            fallbackSrc={IMAGE_FALLBACKS.eventCover}
+            alt={event.title}
+            priority
+            sizes="(max-width: 895px) 100vw, 832px"
+            // A ~3.7:1 banner crops most of a photo; event subjects (stage,
+            // speaker, runway) sit in the upper third, so bias the crop upward.
+            className="h-full w-full object-cover object-[50%_30%]"
+          />
         </div>
         <div className="p-6">
           <h1 className="text-2xl font-bold text-gray-900">{event.title}</h1>

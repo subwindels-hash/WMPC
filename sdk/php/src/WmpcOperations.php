@@ -5185,6 +5185,12 @@ final class WmpcOperations
         return $this->client->request('POST', '/api/v1/events/check-in/scan', body: $body);
     }
 
+    /** POST /api/v1/events/media · operationId: event_uploadEventCoverImage · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function event_uploadEventCoverImage(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/events/media', body: $body);
+    }
+
     /** GET /api/v1/events/my/tickets · operationId: event_myTickets · requires bearer JWT (tenant scoping server-side via RLS) */
     public function event_myTickets(): mixed
     {

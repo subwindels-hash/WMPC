@@ -7,6 +7,7 @@ import { createError } from '../middleware/errorHandler.js';
 import { env } from '../config/env.js';
 import { notify } from './notification.service.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
+import { withLiveStreamThumbnail } from '../utils/liveStreamThumbnail.js';
 import { authIdentityContext } from './auth.service.js';
 import { emitToRoom, streamRoom } from '../socket/index.js';
 
@@ -397,7 +398,7 @@ export async function listStreams(query: { page?: number; limit?: number; status
     prisma.liveStream.findMany({
       where,
       include: {
-        vendor: { select: { id: true, vendor_profile: { select: { business_name: true, logo_url: true, is_verified: true } } } },
+        vendor: { select: { id: true, vendor_profile: { select: { business_name: true, logo_url: true, cover_image_url: true, is_verified: true } } } },
         products: { include: { product: { include: { category: { select: { id: true, name: true } } } } } },
       },
       orderBy: [{ is_featured: 'desc' }, { scheduled_at: 'asc' }],
@@ -406,7 +407,8 @@ export async function listStreams(query: { page?: number; limit?: number; status
     }),
     prisma.liveStream.count({ where }),
   ]);
-  return { items, meta: paginationMeta(page, limit, total) };
+  // Live cards render `thumbnail_url`; derive it from the vendor's imagery.
+  return { items: items.map(withLiveStreamThumbnail), meta: paginationMeta(page, limit, total) };
   });
 }
 
@@ -417,12 +419,12 @@ export async function getStream(streamId: number) {
   const stream = await prisma.liveStream.findFirst({
     where: { id: streamId },
     include: {
-      vendor: { select: { id: true, first_name: true, last_name: true, vendor_profile: { select: { business_name: true, logo_url: true, is_verified: true } } } },
+      vendor: { select: { id: true, first_name: true, last_name: true, vendor_profile: { select: { business_name: true, logo_url: true, cover_image_url: true, is_verified: true } } } },
       products: { include: { product: true } },
     },
   });
   if (!stream) throw createError(404, 'NOT_FOUND', 'Live stream not found');
-  return stream;
+  return withLiveStreamThumbnail(stream);
   });
 }
 

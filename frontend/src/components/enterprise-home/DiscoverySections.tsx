@@ -11,6 +11,7 @@ import { formatNaira } from '@/lib/constants';
 import type { EnterpriseStore } from './types';
 import type { Product } from '@/types/product.types';
 import SmartImage from '@/components/ui/SmartImage';
+import { IMAGE_FALLBACKS } from '@/lib/imageUrl';
 
 function viewerCount(count: number) { return count >= 1000 ? `${(count / 1000).toFixed(count >= 10000 ? 0 : 1)}K` : String(count || 0); }
 
@@ -18,7 +19,7 @@ export function LiveStreamCard({ stream }: { stream: HomeLiveStream }) {
   return (
     <Link href={stream.id > 0 ? `/stream/${stream.id}` : '/live'} className="group relative min-w-[260px] snap-start overflow-hidden rounded-2xl bg-slate-900 text-white shadow-md transition hover:-translate-y-1 hover:shadow-xl">
       <div className="relative aspect-video overflow-hidden">
-        <SmartImage src={stream.thumbnail_url || 'https://images.unsplash.com/photo-1524178232363-1fb2b075b655?w=700'} alt="" className="h-full w-full object-cover transition duration-300 group-hover:scale-105" loading="lazy" />
+        <SmartImage src={stream.thumbnail_url ?? ''} fallbackSrc={IMAGE_FALLBACKS.liveThumbnail} alt="" sizes="(max-width: 640px) 80vw, 260px" className="h-full w-full object-cover transition duration-300 group-hover:scale-105" loading="lazy" />
         <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-slate-950/30" />
         <span className="absolute left-2 top-2 flex items-center gap-1 rounded-md bg-rose-600 px-2 py-0.5 text-[9px] font-black">● LIVE</span>
         <span className="absolute right-2 top-2 rounded-md bg-black/60 px-2 py-0.5 text-[9px] font-bold backdrop-blur">👁 {viewerCount(stream.viewer_count)} watching</span>
@@ -197,7 +198,7 @@ export function VideoShopping({ streams, products, loading }: { streams: HomeLiv
           {videos.map((stream, index) => (
             <Link key={stream.id} href={stream.id > 0 ? `/stream/${stream.id}` : '/live'} className="group overflow-hidden rounded-xl border border-slate-200 transition hover:-translate-y-0.5 hover:shadow-lg">
               <div className="relative aspect-video overflow-hidden bg-slate-900">
-                <SmartImage src={stream.thumbnail_url!} alt="" className="h-full w-full object-cover opacity-90 transition group-hover:scale-105 group-hover:opacity-100" loading="lazy" />
+                <SmartImage src={stream.thumbnail_url ?? ''} fallbackSrc={IMAGE_FALLBACKS.liveThumbnail} alt="" sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw" className="h-full w-full object-cover opacity-90 transition group-hover:scale-105 group-hover:opacity-100" loading="lazy" />
                 <span className="absolute inset-0 flex items-center justify-center"><span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-slate-900 shadow-lg transition group-hover:scale-110"><MarketplaceIcon name="play" className="h-5 w-5" /></span></span>
               </div>
               <div className="p-3">
