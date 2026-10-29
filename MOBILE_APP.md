@@ -195,6 +195,36 @@ node tools/preview/server.mjs   # http://localhost:8080
 Demo sign-in (any password): `customer@wmpc.demo`, `vendor@wmpc.demo`,
 `delivery@wmpc.demo`, `admin@wmpc.demo`. Details: `tools/preview/README.md`.
 
+## Build the installable binaries (APK / AAB / IPA)
+
+The app is shipped as native binaries, which no Node command produces on its
+own: `mobile/android` and `mobile/ios` are generated from `app.json` by
+`expo prebuild`, and the compilers live outside the repository.
+
+```bash
+cd mobile
+npm ci
+npm run native:generate                                  # android + ios
+export EXPO_PUBLIC_API_URL=https://api.windels.com/api/v1
+npm run build:android -- --variant release --artifact apk
+npm run build:android -- --variant release --artifact aab   # Google Play
+npm run build:ios -- --simulator                         # macOS: unsigned .app
+npm run build:ios -- --method app-store-connect --team-id <TEAMID>   # signed .ipa
+```
+
+- **Android** (.apk / .aab) builds on Linux, macOS and Windows with JDK 17 +
+  Android SDK 34, or on the `Mobile native build` GitHub workflow, or in the
+  cloud with EAS (`mobile/eas.json`).
+- **iOS** (.ipa) requires macOS + Xcode or EAS; a Linux host can generate the
+  Xcode project but cannot compile it. The unsigned Simulator build is the only
+  iOS binary that needs no Apple Developer account.
+- Release builds are signed with `mobile/android/keystore.properties` when it
+  exists (plugin: `mobile/plugins/withAndroidReleaseSigning.js`); otherwise the
+  artifact is debug-signed and Play will reject it.
+
+Full prerequisites, signing, version bumps, one-click CI artifacts and
+troubleshooting: [`docs/mobile/build-runbook.md`](docs/mobile/build-runbook.md).
+
 ## Development sequence (mapped)
 
 | Sessions (spec) | Status in this delivery |
