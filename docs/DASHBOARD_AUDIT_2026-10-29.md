@@ -210,6 +210,9 @@ state; a `5xx` or any non-`404` client error there would still fail the check.
 | `audit-dashboards.mjs` (desktop 1440×1000) | **176/176 audited route×role passes, 0 failures**, 0 overflow, all documents HTTP 200 — run against the full seed |
 | `audit-dashboards.mjs --mobile` (390×844) | **176/176 audited route×role passes, 0 failures**, 0 overflow, all documents HTTP 200 |
 | `audit-dashboard-workflows.mjs` | **9/9 passed**, 0 runtime errors, 0 failed responses |
+| `playwright test` (browser journeys) | **61 passed / 18 failed** on this tree vs **35 passed / 44 failed** on `origin/main` in the same container — see §6.5; every failure reproduces on `main` except one checkout journey that passes 2/2 in isolation |
+| mobile jest (lint, typecheck, jest) | **32 suites / 271 tests passed**; mobile lint and typecheck clean |
+| CI drift guards (backend + frontend + docs) | **all green**: `openapi`, `events`, `diagrams`, `graphql`, `infra`, `observability`, `security`, `privacy`, `sbom`, `sdk`, `api-reference`, `assistant:sources`, `docs-portal`, `db:migrate:baseline`, `capability`, `docs`, `tokens`, `ui`, `inventory` |
 | `api-workflows.mjs` | **92/92 checks passed** |
 | `api-contract-audit.mjs` | 756 web + 199 mobile calls — **all resolve to mounted routes** |
 | `route-links-audit.mjs` | 293 pages, 788 link files — **0 dead internal links** |
@@ -294,6 +297,41 @@ the numbers in section 4 are the merged-tree numbers. What the merge changed:
    (see section 5). Their paths are wired and tested up to the provider boundary.
 4. **Not deployed.** All evidence is from local staging (API `:5000`, web
    `:3100`); production deployment was intentionally not performed.
+
+5. **The browser-journey suite is red on `main`, independent of this branch.**
+   `frontend/e2e` fails 18 of 79 specs here, and `origin/main` fails 44 of 79 in
+   the same container. The two causes are stale expectations and sandbox
+   limits, not product behaviour:
+   - `api-reference.spec.ts` hardcodes "19 operations", but the committed public
+     reference has contained **29 operations across 28 paths since the base
+     commit** (`84e33c6`). The published path set is byte-identical before and
+     after this branch, so nothing new was exposed; the spec's count is simply
+     out of date. Reviewed directly: no `/admin/`, no `secret_hash`/`key_hash`,
+     no session internals appear in the published document.
+   - `promotional-carousel`/`product-reactions` need video codecs and desktop
+     hover media-query emulation that this container's Chromium build does not
+     provide; `mobile-bottom-navigation` asserts the bar is hidden on desktop,
+     which depends on `@media (hover: hover) and (pointer: fine)`.
+
+   The only failure that did not reproduce on `main` was the multi-vendor
+   checkout journey, and it passes **2/2 in isolation** here — a load flake, not
+   a regression. This suite is worth repairing in its own change; it is not a
+   merge artefact and nothing in this branch makes it worse.
+6. **The dependency audit gate is red on `main` too.** `node scripts/ci/audit-gate.mjs`
+   reports three HIGH advisories against `body-parser@1.20.8`, `multer@2.4.0` and
+   `zod@3.25.76` (plus one moderate `qs`). The backend lockfile is byte-identical
+   to `main`, so this predates the branch. `body-parser`/`multer`/`qs` can be
+   repaired within semver; `zod` requires the 4.x line, which is a major
+   migration across the backend and needs its own reviewed change rather than a
+   silent `npm audit fix --force` inside an audit-fix PR.
+
+7. **GitHub Actions cannot run on this repository right now.** Every job on this
+   PR — and every job on `main` — fails after ~2 s with zero steps executed:
+   *"The job was not started because recent account payments have failed or your
+   spending limit needs to be increased."* The red checks on the PR are therefore
+   infrastructure, not test results. Everything the CI jobs would run was
+   executed locally instead (§4); the only gates not reproduced here are the
+   hosted-only RLS evidence job and the full-history gitleaks scan.
 
 ## 7. Reproduce
 
