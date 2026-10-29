@@ -2,7 +2,7 @@
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
   "version": 1,
-  "serialNumber": "urn:uuid:efd8f250bfd3",
+  "serialNumber": "urn:uuid:4427beb2148d",
   "metadata": {
     "component": {
       "type": "application",
@@ -7298,23 +7298,11 @@
     {
       "type": "library",
       "name": "zod",
-      "version": "3.25.76",
-      "purl": "pkg:npm/zod@3.25.76",
+      "version": "4.6.7",
+      "purl": "pkg:npm/zod@4.6.7",
       "licenses": [
         {
           "license": "MIT"
-        }
-      ],
-      "group": "wmpc-backend"
-    },
-    {
-      "type": "library",
-      "name": "zod-to-json-schema",
-      "version": "3.25.2",
-      "purl": "pkg:npm/zod-to-json-schema@3.25.2",
-      "licenses": [
-        {
-          "license": "ISC"
         }
       ],
       "group": "wmpc-backend"
