@@ -2,7 +2,7 @@
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
   "version": 1,
-  "serialNumber": "urn:uuid:f5f1ffa779b9",
+  "serialNumber": "urn:uuid:efd8f250bfd3",
   "metadata": {
     "component": {
       "type": "application",
@@ -2722,8 +2722,8 @@
     {
       "type": "library",
       "name": "body-parser",
-      "version": "1.20.8",
-      "purl": "pkg:npm/body-parser@1.20.8",
+      "version": "1.20.9",
+      "purl": "pkg:npm/body-parser@1.20.9",
       "licenses": [
         {
           "license": "MIT"
@@ -5441,8 +5441,8 @@
     {
       "type": "library",
       "name": "multer",
-      "version": "2.4.0",
-      "purl": "pkg:npm/multer@2.4.0",
+      "version": "2.5.0",
+      "purl": "pkg:npm/multer@2.5.0",
       "licenses": [
         {
           "license": "MIT"
@@ -6216,8 +6216,8 @@
     {
       "type": "library",
       "name": "qs",
-      "version": "6.16.0",
-      "purl": "pkg:npm/qs@6.16.0",
+      "version": "6.16.2",
+      "purl": "pkg:npm/qs@6.16.2",
       "licenses": [
         {
           "license": "BSD-3-Clause"
