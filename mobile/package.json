@@ -8,6 +8,10 @@
     "start": "node scripts/start-expo.cjs",
     "android": "node scripts/start-expo.cjs --android",
     "ios": "node scripts/start-expo.cjs --ios",
+    "native:generate": "node scripts/prebuild-native.cjs",
+    "build:android": "node scripts/build-android.cjs",
+    "build:ios": "node scripts/build-ios.cjs",
+    "toolchain:check": "node scripts/patch-expo-toolchain.cjs --check",
     "web": "node scripts/start-expo.cjs --web",
     "lint": "eslint src App.tsx __tests__ --ext .ts,.tsx",
     "typecheck": "tsc --noEmit",
@@ -16,7 +20,7 @@
     "check:footer-copy": "node scripts/generate-footer-copy.cjs --check",
     "test": "jest",
     "test:watch": "jest --watch",
-    "postinstall": "node scripts/ensure-single-react-native.cjs"
+    "postinstall": "node scripts/ensure-single-react-native.cjs && node scripts/patch-expo-toolchain.cjs"
   },
   "dependencies": {
     "@expo/metro-runtime": "^3.2.3",
@@ -57,6 +61,7 @@
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",
+    "@expo/config-plugins": "^8.0.11",
     "@types/jest": "^29.5.12",
     "@types/node": "^22.20.1",
     "@types/react": "~18.2.79",

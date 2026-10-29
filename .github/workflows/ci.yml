@@ -23,7 +23,10 @@
 #                      silently blocks every PR on a check that never reports.
 #   browser-e2e        Chromium journeys with deterministic API contracts;
 #                      failure traces/screenshots/videos retained for 14 days
-#   mobile-gates       install → lint → typecheck → jest suite
+#   mobile-gates       install → toolchain-patch check → lint → typecheck →
+#                      import integrity → footer copy → Bundle smoke (expo
+#                      export) → native project generation (android + ios,
+#                      proves the APK/IPA build input still generates) → jest
 #   dependency-audit   npm audit (lockfile-level, no install) against the
 #                      committed exceptions registry; fails on any
 #                      high/critical not explicitly registered
@@ -416,6 +419,27 @@ jobs:
         working-directory: mobile
         env:
           CI: 1
+
+      # The APK/AAB/IPA builds start with `expo prebuild`. Two security
+      # overrides (tar 7, @xmldom/xmldom 0.9 — see
+      # scripts/ci/audit-exceptions.json) used to make that impossible; the
+      # compat patches in mobile/scripts/patch-expo-toolchain.cjs fix it. Fail
+      # loudly if an Expo upgrade moves the upstream code those patches target.
+      - name: Toolchain compatibility patches
+        run: npm run toolchain:check
+        working-directory: mobile
+
+      # Generates mobile/android and mobile/ios (both ignored) from app.json.
+      # Catches a broken config plugin, an invalid app.json or a missing
+      # permission before a release build discovers it.
+      - name: Native project generation (android + ios)
+        run: npm run native:generate
+        working-directory: mobile
+        env:
+          CI: 1
+
+      - name: Native generation left committed files untouched
+        run: git diff --exit-code -- mobile/package.json
 
       - name: Tests
         run: npm test -- --ci

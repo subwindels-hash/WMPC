@@ -1,0 +1,234 @@
+# ============================================================
+# WMPC — Mobile native build (APK / AAB / IPA)
+#
+# Produces the installable mobile binaries. The code in this repository cannot
+# be turned into an .apk/.aab/.ipa by `npm install` or `next build` — it needs a
+# native toolchain — so this workflow is the supported "give me the file" path:
+#
+#   android-apk     Gradle on a GitHub-hosted runner (JDK 17 + Android SDK are
+#                   preinstalled) → app-release.apk, debug-signed unless the
+#                   ANDROID_KEYSTORE_BASE64 / ... secrets are configured.
+#   android-aab     Same toolchain → app-release.aab for Google Play upload.
+#   ios-simulator   macOS runner + Xcode → unsigned .app zip. No Apple Developer
+#                   account or certificates required; runs in the Simulator.
+#                   (A device .ipa needs signing credentials — use eas-cloud.)
+#   eas-cloud       Delegates to Expo Application Services, which builds on
+#                   Expo's infrastructure and holds the store credentials:
+#                   APK (preview), AAB (production) and signed IPA. Requires an
+#                   EXPO_TOKEN repository secret and credentials registered in
+#                   your Expo account.
+#
+# Every run ends with the binaries attached to the run page under "Artifacts".
+# The step-by-step operator guide is docs/mobile/build-runbook.md.
+#
+# Secrets this workflow understands (all optional except EXPO_TOKEN for eas-cloud):
+#   ANDROID_KEYSTORE_BASE64   base64 of the WMPC upload .jks
+#   ANDROID_KEYSTORE_PASSWORD store password
+#   ANDROID_KEY_ALIAS         key alias
+#   ANDROID_KEY_PASSWORD      key password
+#   EXPO_TOKEN                Expo access token (https://expo.dev/settings/access-tokens)
+# ============================================================
+
+name: Mobile native build (APK / AAB / IPA)
+
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: 'What to build'
+        type: choice
+        required: true
+        default: android-apk
+        options:
+          - android-apk
+          - android-aab
+          - ios-simulator
+          - eas-cloud
+      variant:
+        description: 'Android build variant (release uses the upload keystore when configured)'
+        type: choice
+        required: true
+        default: release
+        options:
+          - release
+          - debug
+      eas_platform:
+        description: 'eas-cloud only: platform(s) to build'
+        type: choice
+        required: true
+        default: android
+        options:
+          - android
+          - ios
+          - all
+      eas_profile:
+        description: 'eas-cloud only: build profile from mobile/eas.json'
+        type: choice
+        required: true
+        default: preview
+        options:
+          - preview
+          - production
+          - ios-simulator
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-native-${{ github.ref }}-${{ inputs.task }}
+  cancel-in-progress: false
+
+jobs:
+  android:
+    name: Android (${{ inputs.task }})
+    if: ${{ inputs.task == 'android-apk' || inputs.task == 'android-aab' }}
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Install mobile dependencies
+        run: npm ci
+        working-directory: mobile
+
+      - name: Generate native Android project
+        run: npm run native:generate -- --platform android
+        working-directory: mobile
+
+      - name: Install upload keystore
+        if: env.ANDROID_KEYSTORE_BASE64 != ''
+        working-directory: mobile
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/wmpc-upload.jks
+          cat > android/keystore.properties <<EOF
+          storeFile=wmpc-upload.jks
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          keyPassword=$ANDROID_KEY_PASSWORD
+          EOF
+          echo "Upload keystore installed ($(stat -c%s android/wmpc-upload.jks) bytes)"
+
+      - name: Note signing mode
+        if: env.ANDROID_KEYSTORE_BASE64 == ''
+        run: echo "::warning::No ANDROID_KEYSTORE_BASE64 secret — the artifact will be signed with the debug key and cannot be uploaded to Google Play."
+
+      - name: Build ${{ inputs.task }}
+        working-directory: mobile
+        env:
+          EXPO_PUBLIC_API_URL: ${{ vars.MOBILE_API_URL || 'https://api.windels.com/api/v1' }}
+          EXPO_PUBLIC_WEB_BASE_URL: ${{ vars.MOBILE_WEB_BASE_URL || 'https://www.windelslife.com' }}
+          EXPO_PUBLIC_WS_URL: ${{ vars.MOBILE_WS_URL || 'https://api.windels.com' }}
+        run: |
+          if [ "${{ inputs.task }}" = "android-aab" ]; then
+            npm run build:android -- --variant release --artifact aab
+          else
+            npm run build:android -- --variant ${{ inputs.variant }} --artifact apk
+          fi
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: wmpc-${{ inputs.task }}-${{ inputs.variant }}
+          path: mobile/dist-native/*
+          if-no-files-found: error
+          retention-days: 30
+
+  ios-simulator:
+    name: iOS simulator build (.app)
+    if: ${{ inputs.task == 'ios-simulator' }}
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Install mobile dependencies
+        run: npm ci
+        working-directory: mobile
+
+      - name: Generate native iOS project
+        working-directory: mobile
+        run: npm run native:generate -- --platform ios
+
+      - name: Build for the simulator (no signing)
+        working-directory: mobile
+        env:
+          EXPO_PUBLIC_API_URL: ${{ vars.MOBILE_API_URL || 'https://api.windels.com/api/v1' }}
+          EXPO_PUBLIC_WEB_BASE_URL: ${{ vars.MOBILE_WEB_BASE_URL || 'https://www.windelslife.com' }}
+          EXPO_PUBLIC_WS_URL: ${{ vars.MOBILE_WS_URL || 'https://api.windels.com' }}
+        run: npm run build:ios -- --simulator
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: wmpc-ios-simulator
+          path: mobile/dist-native/*.zip
+          if-no-files-found: error
+          retention-days: 30
+
+  eas-cloud:
+    name: EAS cloud build (${{ inputs.eas_platform }} / ${{ inputs.eas_profile }})
+    if: ${{ inputs.task == 'eas-cloud' }}
+    runs-on: ubuntu-latest
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Check Expo credentials
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::warning::EXPO_TOKEN is not configured — this workflow needs an Expo access token to run cloud builds. See docs/mobile/build-runbook.md."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "skip=true" >> "$GITHUB_ENV"
+          fi
+        id: credentials
+
+      - name: Install eas-cli
+        if: env.skip != 'true'
+        run: npm install --global eas-cli
+
+      # Cloud builds hand the binaries back as signed URLs; --wait keeps the job
+      # synchronous so the artifacts land on this run.
+      - name: eas build
+        if: env.skip != 'true'
+        working-directory: mobile
+        run: >
+          eas build
+          --platform ${{ inputs.eas_platform }}
+          --profile ${{ inputs.eas_profile }}
+          --non-interactive
+          --wait
+          --json > eas-build.json
+
+      - name: Download binaries
+        if: env.skip != 'true'
+        working-directory: mobile
+        run: node scripts/download-eas-artifacts.cjs eas-build.json
+
+      - name: Upload artifact
+        if: env.skip != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: wmpc-eas-${{ inputs.eas_platform }}-${{ inputs.eas_profile }}
+          path: mobile/dist-native/*
+          if-no-files-found: error
+          retention-days: 30

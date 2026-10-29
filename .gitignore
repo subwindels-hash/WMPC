@@ -18,6 +18,13 @@ mobile/dist/
 mobile/android/
 mobile/ios/
 mobile/web-build/
+# Native build outputs and the bare-template cache (regenerated on demand)
+mobile/dist-native/
+mobile/.cache/
+# Android signing material — passwords and private keys never enter Git
+mobile/android/keystore.properties
+*.jks
+*.keystore
 
 # Cache
 .cache/

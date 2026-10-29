@@ -86,6 +86,7 @@
           "color": "#e67817"
         }
       ],
+      "./plugins/withAndroidReleaseSigning",
       [
         "expo-speech-recognition",
         {
