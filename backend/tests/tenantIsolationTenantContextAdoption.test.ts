@@ -345,7 +345,7 @@ describe('module 8 phase 3 — catalog/vendor/logistics specifics', () => {
 });
 
 describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
-  it('total adoption census: 1200 withTenantContext(getServiceContext) wrappers across src/services', () => {
+  it('total adoption census: 1202 withTenantContext(getServiceContext) wrappers across src/services', () => {
     // 870 as of phase 4; -2 since module 10 (2026-08-12): storefront
     // activateHomepage/updateHomepageConfig moved from the tenant-ambient
     // getServiceContext wrapper to the explicit homepagePlatformContext()
@@ -590,8 +590,14 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // tenant-scoped. Its two PUBLIC/homepage reads deliberately use
     // monetizationPlatformContext() — the same platform-global read posture as
     // listBanners — so they are (correctly) not part of this census.
-    expect(spans).toBe(1204);
-    expect(files).toBe(250);
+    // 2026-10-29 assistant release hardening: two assistant conversation
+    // writers gained ambient wrappers; analytics INSERT and all three
+    // community writers moved to fresh, server-record-derived scopes.
+    // Net -2 ambient spans/-2 ambient files; no unscoped operation added.
+    // The membership-before-read contract is pinned in module 31 below and
+    // exercised against real FORCE RLS in assistantReleaseSecurityDb.
+    expect(spans).toBe(1202);
+    expect(files).toBe(248);
   });
 
   it('no writer function escapes adoption (documented exclusions only)', () => {
@@ -2055,9 +2061,9 @@ describe('module 30 — nigerian services read posture', () => {
 // Module 31 (2026-08-12) — Forum / Community discussions read posture.
 // Categories / topics / posts are a PUBLIC marketplace surface (any
 // tenant's discussion must show on GET /forum/*). By-id ownership
-// checks use the topic/post id as the credential. Paid-community
-// member + post listings are public by-product-id (product id is the
-// credential). communityPlatform.service has no discussion reads.
+// checks use verified authorship. Community reads now require an ACTIVE
+// FREE product or verified owner/member entitlement; product IDs do not grant
+// private access. communityPlatform.service has no discussion reads.
 // Evidence: scripts/pg-evidence/forum-read-probe.mjs +
 // docs/ops/embedded-pg-evidence-2026-08-12.md §27.
 // ------------------------------------------------------------------
@@ -2076,17 +2082,20 @@ describe('module 31 — forum/community discussions read posture', () => {
     }
   });
 
-  it('communityMember.service: listMembers + listPosts run platform-scoped (by-product-id)', () => {
+  it('communityMember.service: community authorization precedes record-scoped reads', () => {
     const svc = read('src/services/communityMember.service.ts');
-    expect((svc.match(/withTenantContext\(communityMemberPlatformContext\(\)/g) ?? []).length).toBe(2);
-    expect(svc).toContain("serviceIdentity: 'communityMember.public'");
-    expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
+    expect(svc).not.toContain('communityMemberPlatformContext');
     for (const fn of ['listMembers', 'listPosts']) {
       const start = svc.indexOf(`export async function ${fn}`);
       const next = svc.indexOf('\nexport ', start + 10);
       const body = svc.slice(start, next > 0 ? next : start + 1500);
-      expect(body, `${fn} must enter communityMemberPlatformContext`).toContain('withTenantContext(communityMemberPlatformContext()');
+      const authAt = body.indexOf('await authorizeCommunity(productId, userId');
+      expect(authAt).toBeGreaterThan(-1);
+      expect(body.indexOf('withFreshTenantContext(communityRecordContext(product.tenant_id, userId)')).toBeGreaterThan(authAt);
     }
+    expect(svc).toContain('authorizeCommunity(productId, userId, true)');
+    const access = read('src/services/communityAccess.service.ts');
+    for (const predicate of ["status: 'ACTIVE'", "member?.is_banned", "access === 'PAID'", "access === 'INVITE'", 'customer_id: userId', 'paidStatuses']) expect(access).toContain(predicate);
   });
 
   it('no RLS-bound forum/community read runs before its wrapper open', () => {
