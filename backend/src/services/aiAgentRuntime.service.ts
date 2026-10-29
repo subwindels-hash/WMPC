@@ -144,6 +144,81 @@ export const WMPC_AGENT_TOOLS: AgentTool[] = [
     },
   },
   {
+    /**
+     * The caller's OWN account snapshot. Scoped by `customer_id = actor.userId`
+     * with no role widening: a VENDOR or ADMIN asking "what did I order" gets
+     * their own purchases, never another account's. Read-only — there is no
+     * balance mutation path here, and the assistant may only report it.
+     * (`aiPlatformAssistant` already referenced an `account.summary` tool, but
+     * no such tool was registered, so that branch could never run.)
+     */
+    name: 'account.summary', description: 'Read the caller’s own orders, bookings, refunds and wallet balance (read-only)', roles: ALL_ROLES, risk: 'READ', approvalRequired: false,
+    async execute(_args, actor, db) {
+      const [orders, bookings, wallet, recentOrders, refunds] = await Promise.all([
+        db.order.count({ where: { customer_id: actor.userId } }),
+        db.appointment.count({ where: { customer_id: actor.userId } }),
+        db.wallet.findUnique({ where: { user_id: actor.userId }, select: { balance: true, currency: true, is_frozen: true } }),
+        db.order.findMany({ where: { customer_id: actor.userId }, select: { id: true, order_number: true, status: true, total_amount: true, currency: true, created_at: true }, orderBy: { created_at: 'desc' }, take: 5 }),
+        db.refund.findMany({ where: { order: { customer_id: actor.userId } }, select: { id: true, order_id: true, amount: true, status: true, created_at: true }, orderBy: { created_at: 'desc' }, take: 5 }),
+      ]);
+      return {
+        orders,
+        bookings,
+        wallet: wallet ? { balance: wallet.balance.toString(), currency: wallet.currency, frozen: wallet.is_frozen } : null,
+        recentOrders: recentOrders.map((row) => ({ ...row, total_amount: Number(row.total_amount), created_at: row.created_at.toISOString() })),
+        refunds: refunds.map((row) => ({ ...row, amount: Number(row.amount), created_at: row.created_at.toISOString() })),
+      };
+    },
+  },
+  // ------------------------------------------------------------------ cart
+  // The cart belongs to `windels.gateway.service` — it owns the CartSession
+  // row, stock checks and totals. These tools are thin, authorized adapters:
+  // the assistant never keeps a second cart and never invents a line item.
+  // Reads are direct; writes require explicit approval, and every write reads
+  // the cart back so the answer states what ACTUALLY happened.
+  {
+    name: 'cart.get', description: 'Read the caller’s own active cart with items and total (read-only)', roles: ALL_ROLES, risk: 'READ', approvalRequired: false,
+    async execute(_args, actor) {
+      const { getCart } = await import('./windels/windels.gateway.service.js');
+      const cart = await getCart(actor.userId);
+      return { itemCount: cart.items.length, items: cart.items, total: cart.total };
+    },
+  },
+  {
+    name: 'cart.add', description: 'Add a real catalogue product to the caller’s own cart (writes)', roles: ALL_ROLES, risk: 'WRITE', approvalRequired: true,
+    async execute(args, actor) {
+      const productId = Number(args.productId);
+      const quantity = Number(args.quantity ?? 1);
+      if (!Number.isSafeInteger(productId) || productId <= 0) throw createError(400, 'INVALID_PRODUCT', 'A real product id is required');
+      if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 99) throw createError(400, 'INVALID_QUANTITY', 'Quantity must be between 1 and 99');
+      const { addCartItem, getCart } = await import('./windels/windels.gateway.service.js');
+      const written = await addCartItem(actor.userId, productId, quantity);
+      // Verify against the authoritative cart rather than trusting the write's
+      // echo: the answer may only claim what the cart now contains.
+      const cart = await getCart(actor.userId);
+      const line = cart.items.find(item => item.productId === productId) ?? null;
+      return {
+        added: Boolean(line), productId, quantity: line?.quantity ?? 0,
+        itemCount: cart.items.length, total: cart.total, verified: Boolean(line), echo: written,
+      };
+    },
+  },
+  {
+    name: 'cart.remove', description: 'Remove a product line from the caller’s own cart (writes)', roles: ALL_ROLES, risk: 'WRITE', approvalRequired: true,
+    async execute(args, actor) {
+      const productId = Number(args.productId);
+      if (!Number.isSafeInteger(productId) || productId <= 0) throw createError(400, 'INVALID_PRODUCT', 'A real product id is required');
+      const { removeCartItem, getCart } = await import('./windels/windels.gateway.service.js');
+      const before = await getCart(actor.userId);
+      const existed = before.items.some(item => item.productId === productId);
+      await removeCartItem(actor.userId, productId);
+      const after = await getCart(actor.userId);
+      const stillThere = after.items.some(item => item.productId === productId);
+      if (existed && stillThere) throw createError(409, 'CART_NOT_UPDATED', 'The item is still in the cart');
+      return { removed: existed && !stillThere, wasPresent: existed, itemCount: after.items.length, total: after.total, verified: !stillThere };
+    },
+  },
+  {
     name: 'knowledge.search', description: 'Retrieve authorized WMPC knowledge articles (RAG)', roles: ALL_ROLES, risk: 'READ', approvalRequired: false,
     async execute(args, _actor, db) {
       const query = String(args.query ?? '').slice(0, 120);
@@ -268,6 +343,57 @@ export const WMPC_AGENT_TOOLS: AgentTool[] = [
       if (!sessionKey) return { sessionKey: '', status: 'UNKNOWN', aiMayReply: true };
       const session = await db.aiAgentSession.findUnique({ where: { session_key: sessionKey }, select: { status: true, context: true } });
       return { sessionKey, status: session?.status ?? 'NOT_FOUND', aiMayReply: (session?.status ?? 'OPEN') === 'OPEN' };
+    },
+  },
+  {
+    // Invoice review (§8 "invoice assistance"). Own invoices only: the scope is
+    // the caller's identity plus their role, and a staff role is NOT widened to
+    // every vendor's invoices — that would leak commercial terms across
+    // businesses.
+    name: 'invoices.list', description: 'Read the caller’s own invoices (vendor sales or customer purchases)', roles: ALL_ROLES, risk: 'READ', approvalRequired: false,
+    async execute(args, actor, db) {
+      const status = typeof args.status === 'string' ? args.status : undefined;
+      // Role-aware scope, never argument-driven: a customer sees invoices issued
+      // TO them, a vendor the ones they issued. An administrator is NOT widened
+      // to every vendor's invoices — commercial terms stay with the businesses.
+      const scope = actor.role === 'CUSTOMER' ? { customer_id: actor.userId } : { vendor_id: actor.userId };
+      const rows = await db.invoice.findMany({
+        where: { ...scope, ...(status ? { status: status as never } : {}) },
+        select: { id: true, invoice_number: true, customer_name: true, status: true, currency: true, total_amount: true, balance_amount: true, due_date: true, issue_date: true },
+        orderBy: { issue_date: 'desc' }, take: 20,
+      });
+      return rows.map(row => ({
+        ...row,
+        total_amount: Number(row.total_amount),
+        balance_amount: Number(row.balance_amount),
+      }));
+    },
+  },
+  {
+    // Admin content moderation (§8 "content moderation assistance"). READ ONLY:
+    // the queue is surfaced for a human decision; the assistant cannot publish,
+    // hide or reject anything, so no enforcement action can originate here.
+    name: 'moderation.queue', description: 'Read the content moderation queue (no enforcement action)', roles: ADMIN_ROLES, risk: 'READ', approvalRequired: false,
+    async execute(_args, _actor, db) {
+      const [reviews, messages] = await Promise.all([
+        db.review.findMany({
+          where: { status: { in: ['PENDING', 'REJECTED', 'HIDDEN'] as never } },
+          select: { id: true, product_id: true, rating: true, comment: true, status: true, created_at: true },
+          orderBy: { created_at: 'desc' }, take: 20,
+        }),
+        db.chatMessage.findMany({
+          where: { moderation_status: { in: ['FLAGGED', 'HIDDEN'] as never } },
+          select: { id: true, sender_id: true, moderation_status: true, created_at: true },
+          orderBy: { created_at: 'desc' }, take: 20,
+        }),
+      ]);
+      // Bodies are truncated: the queue is for triage, and a moderation read
+      // does not need to copy an entire message into a conversation.
+      return {
+        reviews: reviews.map(row => ({ ...row, comment: row.comment ? String(row.comment).slice(0, 200) : null })),
+        messages,
+        counts: { reviews: reviews.length, messages: messages.length },
+      };
     },
   },
   {

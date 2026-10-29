@@ -88,7 +88,14 @@ describe('batch auditLog stamps', () => {
     // Every one of them stamps withTenantId(); the property this test exists to
     // protect is unchanged — 0 unattributed sites and the same out-of-request
     // writers — only the call-site count moved with the feature.
-    expect(sites.length).toBe(60);
+    // Re-pinned 2026-10-29 (AI 2.0 assistant): 60 → 62. Two assistant refusals
+    // are now recorded — a staff-capability request the caller's persona does
+    // not have, and a request blocked by `classifyAssistantRequest` (money
+    // movement, financial approval, security bypass). Both stamp withTenantId()
+    // inside the assistant's own tenant-scoped transaction and write only a
+    // reason and an intent, never the message. The property is unchanged:
+    // 0 unattributed sites, same 3 out-of-request writers.
+    expect(sites.length).toBe(62);
     const unattributed = sites.filter(
       (s) => !s.body.includes('withTenantId') && !s.body.includes('tenant_id:')
     );

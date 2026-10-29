@@ -97,9 +97,12 @@ describe('WMPC AI Agent silver surface styling and WCAG accessibility', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Help me find products' }));
 
     expect(await screen.findByText('Ready.')).toBeInTheDocument();
+    // History is role-tagged and includes the assistant's opening line, because
+    // a short reply ("ok", "yes") must be read against the question the agent
+    // actually asked. Asserting the shape rather than an empty array.
     expect(post).toHaveBeenCalledWith('/ai/assistant/public/turn', expect.objectContaining({
       message: 'Help me find products',
-      history: [],
+      history: expect.arrayContaining([expect.objectContaining({ role: 'assistant' })]),
     }));
     expect(screen.queryByRole('link', { name: /Marketplace search/ })).not.toBeInTheDocument();
   });
@@ -120,7 +123,8 @@ describe('WMPC AI Agent silver surface styling and WCAG accessibility', () => {
 
     await waitFor(() => expect(post).toHaveBeenCalledWith('/ai/assistant/public/turn', expect.objectContaining({
       message: 'Which one is cheaper?',
-      history: ['Help me find products'],
+      // The follow-up carries the previous turn so context is preserved.
+      history: expect.arrayContaining([expect.objectContaining({ role: 'user', text: 'Help me find products' })]),
     })));
   });
 

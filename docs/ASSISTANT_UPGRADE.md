@@ -2,6 +2,10 @@
 
 Date: 2026-10-29. **Release verdict: neither staging-release-ready nor production-ready.** The local app is available for evaluation, and targeted tests pass, but the full backend compiler/build gates remain unresolved: local memory exhaustion prevented completion, and hosted execution is blocked before runner startup by account billing/spending limits. This is not complete website-wide semantic intelligence.
 
+## Intelligence-upgrade phase 1 evidence (2026-10-29)
+
+See [ai/AI_INTELLIGENCE_UPGRADE.md](ai/AI_INTELLIGENCE_UPGRADE.md) for the root-cause audit (11 causes, with file:line), the changed-file table, the 20-file / 309-passed test run, the recorded multi-turn demo transcript, the measured baseline-vs-current quality and latency table (`docs/ai/assistant-eval-baseline.json` → `assistant-eval-current.json`), the blocked-action proof table and the remaining-limitations list. The release verdict above is unchanged: prerequisite compiler/build gates are still open.
+
 ## Latest gift-card discovery follow-up
 
 See [GIFT_CARD_DISCOVERY_FIX.md](GIFT_CARD_DISCOVERY_FIX.md) for the specialized-source fix, actual pre/post-store database audit, the genuine local NGN/FX configuration gap, final 266-test regression, desktop/mobile and outage evidence, changed files and remaining compiler/release blockers. Earlier counts below are historical, not verification of the new gift-card work.

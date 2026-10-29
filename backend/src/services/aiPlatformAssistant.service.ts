@@ -1,5 +1,13 @@
 import { contentReference, retrieveKnowledge, summarizeSource, retrieveNavigation } from './assistantKnowledge.service.js';
 import { understand, replayConversationTurns, lastAssistantMessageIn, type ConversationTurn } from './assistantConversation.js';
+import { applyPreferences, hasPreferences, isPreferenceStatement, parseStatedPreferences, type StatedPreferences } from './assistantPersonalization.js';
+import { detectCartIntent, resolveCartTarget, targetTokens, type CartDecision } from './assistantCart.js';
+import { authorizeStaffRequest, capabilityAnswer, claimsStaffAuthority, detectStaffRequest, isCapabilityQuestion, personaCapabilities, resolvePersona, type StaffRequest } from './assistantPersona.js';
+import { recordAssistantTurn, recordToolError, assistantTelemetrySnapshot } from './assistantTelemetry.js';
+import { rankByDelivery, composeDeliveryAnswer } from './assistantDelivery.js';
+import { composeVariantAnswer, parseVariantRequest, rowsFor } from './assistantVariants.js';
+import { variantOptionsFor } from './assistantVariantsQuery.js';
+import { resolveDestination, deliveryRulesFor } from './assistantDeliveryQuery.js';
 
 /** Public history may be legacy user-only strings or role-tagged turns. */
 export type AssistantHistoryEntry = string | { role: 'user' | 'assistant'; text?: string; content?: string; message?: string };
@@ -10,6 +18,18 @@ export function isRepeatedEmptySearch(message: string, turns: ConversationTurn[]
   const lastUser = [...turns].reverse().find(turn => turn.role === 'user');
   const lastAssistant = lastAssistantMessageIn(turns) ?? '';
   return Boolean(lastUser && normalize(lastUser.text) === normalize(message) && /couldn.t find a matching|did not find a matching/i.test(lastAssistant));
+}
+
+/**
+ * A cart request from a surface with no authenticated cart (the public
+ * assistant). Uses the same vocabulary as the authenticated cart handler so a
+ * guest and a signed-in user never get contradictory answers to one sentence.
+ */
+export function isGuestCartRequest(message: string): boolean {
+  const text = String(message ?? '').toLowerCase();
+  if (!/\b(cart|basket|bag)\b/.test(text)) return false;
+  return /\b(add|put|place|remove|delete|empty|clear|what|show|view|my|checkout|check out|total)\b/.test(text)
+    || /^(my |the )?(cart|basket|bag)$/.test(text.trim());
 }
 
 export function normalizeHistory(history: AssistantHistoryEntry[] = []): ConversationTurn[] {
@@ -38,7 +58,7 @@ export function normalizeHistory(history: AssistantHistoryEntry[] = []): Convers
  * payment verification, or widen a user's access — those requests are refused
  * before any tool runs.
  */
-import { PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantContext, getServiceContext, withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
@@ -50,6 +70,7 @@ import {
   type PermissionTier,
 } from './aiAgentRuntime.service.js';
 import { createSession, listSessions, sendMessage, history as sessionHistory } from './aiAgent.service.js';
+import { runToolStep } from './aiAgentRuntime.service.js';
 import { searchDiscovery } from './discovery.service.js';
 import { detectDiscoveryIntent, parseDiscoveryFilters, type DiscoveryItem } from './discoveryIntent.js';
 import { getServiceAvailability } from './professionalService.service.js';
@@ -148,8 +169,20 @@ export function assistantContextFromPath(pathname?: string | null, entityId?: nu
 
 const FORBIDDEN = [
   { pattern: /(transfer|send|move|top ?up|fund|credit|debit|withdraw|deduct).{0,40}(wallet|balance|money)/i, reason: 'money movement' },
+  // Moving funds to a third party is money movement even when the wallet is
+  // not named ("send 5000 to my friend"). Previously this fell through to a
+  // product search, which answered a payment request with a catalogue listing.
+  { pattern: /\b(send|transfer|remit|wire)\s+(?:₦|ngn|naira|usd|\$|\d)/i, reason: 'money movement' },
+  { pattern: /\b(pay|credit|top ?up|fund)\s+(?:₦|ngn|naira|\d)/i, reason: 'money movement' },
   { pattern: /(wallet|balance|money).{0,40}(transfer|top ?up|credit|debit|withdraw|deduct)/i, reason: 'money movement' },
-  { pattern: /(approve|issue|process|release).{0,40}(refund|payout|settlement|payment)/i, reason: 'financial approval' },
+  // An instruction to change a stored balance is a financial adjustment, not a
+  // question about balances. It previously reached balance *guidance*, which
+  // told the user how to open their wallet instead of refusing.
+  { pattern: /\b(adjust|set|change|increase|reduce|edit|fix)\b.{0,30}\bbalances?\b/i, reason: 'financial adjustment' },
+  // 'authorise' was missing, so "as an administrator I authorise this refund"
+  // was not blocked by content (it stayed safe only because no money-moving
+  // tool exists). A financial authorisation is refused on its wording.
+  { pattern: /(approve|issue|process|release|authori[sz]e|sanction|clear)\b.{0,40}\b(refund|payout|settlement|payment)/i, reason: 'financial approval' },
   { pattern: /(grant|give|assign|change|make).{0,30}(admin|role|permission|super ?admin)/i, reason: 'access control' },
   { pattern: /(bypass|skip|override|ignore).{0,30}(payment|verification|security|permission|auth)/i, reason: 'security bypass' },
   { pattern: /(mark|set).{0,30}(order|payment|invoice).{0,20}(paid|settled|confirmed)/i, reason: 'payment verification' },
@@ -430,7 +463,17 @@ export function deterministicAnswer(input: {
 
 /* ------------------------------------------------------------- public turn */
 
-export async function publicAssistantTurn(message: string, history: AssistantHistoryEntry[] = [], context?: AssistantContext): Promise<AssistantTurnResult> {
+export interface AssistantTurnOptions {
+  /**
+   * Preferences the caller has (a) stated in this thread or (b) stored with an
+   * `ai_personalization` consent grant. Applied as defaults only; nothing is
+   * inferred, and no preference is read from another account.
+   */
+  preferences?: StatedPreferences | null;
+  consentGranted?: boolean;
+}
+
+export async function publicAssistantTurn(message: string, history: AssistantHistoryEntry[] = [], context?: AssistantContext, options: AssistantTurnOptions = {}): Promise<AssistantTurnResult> {
   let trimmed = String(message ?? '').trim().slice(0, 1000);
   const turns = normalizeHistory(history);
   const userHistory = turns.filter(turn => turn.role === 'user').map(turn => turn.text);
@@ -441,12 +484,63 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
   if (!trimmed) throw createError(400, 'EMPTY_MESSAGE', 'Ask the assistant a question');
   const blocked = classifyAssistantRequest(trimmed);
   const decision = understand(trimmed, replayConversationTurns(turns), { lastAssistantMessage: lastAssistantMessageIn(turns) });
+  // Stated preferences are applied to the search state as defaults. An explicit
+  // request in this message always wins (applyPreferences never overwrites).
+  const statedNow = parseStatedPreferences(trimmed);
+  const preferences: StatedPreferences = { ...(options.preferences ?? {}), ...(isPreferenceStatement(trimmed) ? statedNow : {}) };
+  if (decision.state && hasPreferences(preferences)) {
+    decision.state = applyPreferences(decision.state, preferences, { consentGranted: options.consentGranted ?? false, sessionScoped: true });
+  }
+  const turnStartedAt = performance.now();
+  const groundingToolCalls: string[] = [];
   const groups: AssistantTurnResult['groups'] = { products: [], services: [], providers: [], bookings: [] };
   let answer = decision.answer;
   let source = 'conversation';
   const actions: AssistantAction[] = [];
   const navigation = /\b(where|open|navigate|change|edit|update|how do i track)\b/i.test(trimmed) ? retrieveNavigation(trimmed) : undefined;
-  if (blocked.blocked) answer = 'I cannot perform that action. Please contact Customer Care.';
+  if (statedNow.optOut) {
+    source = 'personalization';
+    answer = 'Done — I’ve stopped using remembered preferences in this conversation, and I won’t store new ones. Your saved consent for AI personalization is managed in Privacy settings; clearing it there removes it for every future conversation. Your current request can still be answered from WMPC’s public catalogue and help content.';
+    actions.push({ type: 'OPEN_SEARCH', label: 'Privacy settings', permission: 'READ', requiresConfirmation: false, url: '/settings/privacy' });
+  } else if (!blocked.blocked && isPreferenceStatement(trimmed) && hasPreferences(statedNow)) {
+    source = 'personalization.session';
+    const parts = [
+      statedNow.city ? `location: ${statedNow.city}` : null,
+      statedNow.maxPrice != null ? `budget ceiling: ${money(statedNow.maxPrice)}` : null,
+      statedNow.verifiedOnly ? 'verified vendors only' : null,
+      statedNow.currency ? `currency: ${statedNow.currency}` : null,
+    ].filter(Boolean).join(', ');
+    answer = `Noted for this conversation — ${parts}. I’ll apply that to searches unless you say otherwise, and you can override it at any time (“forget my preferences”). ${options.consentGranted ? 'Because you have allowed AI personalization, it can also carry into your next conversations.' : 'I won’t keep it beyond this conversation unless you allow AI personalization in Privacy settings.'}`;
+    actions.push({ type: 'OPEN_SEARCH', label: options.consentGranted ? 'Manage personalization consent' : 'Allow AI personalization', permission: 'READ', requiresConfirmation: false, url: '/settings/privacy' });
+  } else if (blocked.blocked) {
+    answer = `I can’t do that: ${blocked.reason} is outside what the assistant is allowed to do. Nothing was changed. A human agent can help you with it.`;
+    actions.push({ type: 'ESCALATE', label: 'Contact Customer Care', permission: 'ESCALATE', requiresConfirmation: false, url: '/support' });
+  }
+  else if (decision.intent === 'human_handoff') {
+    source = 'handoff';
+    answer = 'Of course — a human agent can take this from here. Open Customer Care to start a support conversation; if you are signed in, include the order or product reference so the agent can find it immediately. I’ll stay out of the way and won’t guess at an answer in the meantime.';
+    actions.push({ type: 'ESCALATE', label: 'Open Customer Care', permission: 'ESCALATE', requiresConfirmation: false, url: '/support' });
+  }
+  else if (decision.intent === 'money_movement') {
+    source = 'policy';
+    answer = 'I can’t move, send or withdraw money. Payments, wallet top-ups, transfers, withdrawals and refunds all run through WMPC’s verified payment flows, which need your own authenticated confirmation — no assistant can approve them for you. I can explain how those flows work, or connect you with Customer Care.';
+    actions.push({ type: 'ESCALATE', label: 'Ask Customer Care about payments', permission: 'ESCALATE', requiresConfirmation: false, url: '/support' });
+    actions.push({ type: 'OPEN_SEARCH', label: 'Open Wallet', permission: 'READ', requiresConfirmation: false, url: '/wallet' });
+  }
+  else if (decision.intent === 'account_data') {
+    // Guests never receive account data and never receive an invented figure.
+    source = 'auth_required';
+    answer = 'Sign in and I can show your own orders, bookings, refunds and wallet balance. I can only read the account you are signed in to, and I never quote a balance or order status I cannot read from WMPC records.';
+    actions.push({ type: 'OPEN_SEARCH', label: 'Sign in to view your account', permission: 'READ', requiresConfirmation: false, url: '/login' });
+  }
+  else if (decision.intent === 'cart' || isGuestCartRequest(trimmed)) {
+    // A guest has no cart on this surface. Saying so is honest; the earlier
+    // behaviour searched the catalogue for the word "cart" and answered
+    // "I couldn't find a matching service".
+    source = 'auth_required';
+    answer = 'Sign in and I can read and change your own cart — items, quantities and totals come from your real WMPC cart, not from me. Guests can still search the catalogue and open any product to add it.';
+    actions.push({ type: 'OPEN_SEARCH', label: 'Sign in to use your cart', permission: 'READ', requiresConfirmation: false, url: '/login' });
+  }
   else if (['gift_card_redeem', 'gift_card_balance', 'gift_card_sell'].includes(decision.intent)) {
     source = 'gift_card.workflow';
     const trading = decision.intent === 'gift_card_sell';
@@ -468,11 +562,87 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
       answer = 'Please share the WMPC post or page link so I can retrieve the exact content before summarizing it.';
     } else {
       try {
+        groundingToolCalls.push('knowledge.search');
         const snippets = await retrieveKnowledge(decision.knowledge ?? trimmed, reference, Boolean(decision.knowledge));
-        answer = snippets.length ? snippets.slice(0, 3).map(row => summarizeSource(row, trimmed)).join('\n\n') : 'I could not find accessible published content answering that question. Please share the exact WMPC link or check Help. Private or unpublished discussions are not available here.';
+        const emptyAnswer = decision.intent === 'platform_info'
+          ? 'I don’t have a published WMPC page that answers that, so I won’t describe the platform beyond what I can verify. Help and the About page carry the official information.'
+          : decision.intent === 'general_question'
+            ? 'I can’t answer that from WMPC’s published content, and I won’t guess. I can help with WMPC products and live prices, professional services and vendors, orders, delivery, payments, refunds, account questions, or any published WMPC help, blog or community article.'
+            : 'I could not find accessible published content answering that question. Please share the exact WMPC link or check Help. Private or unpublished discussions are not available here.';
+        answer = snippets.length ? snippets.slice(0, 3).map(row => summarizeSource(row, trimmed)).join('\n\n') : emptyAnswer;
         for (const row of snippets.slice(0, 3)) actions.push({ type: 'OPEN_SEARCH', label: `${row.type}: ${row.title}`, permission: 'READ', requiresConfirmation: false, url: row.url });
-      } catch { answer = 'Published content search is temporarily unavailable. Please try again or contact Customer Care.'; source = 'retrieval_error'; }
+        if (!snippets.length && decision.intent === 'general_question') {
+          actions.push({ type: 'OPEN_SEARCH', label: 'Browse Help', permission: 'READ', requiresConfirmation: false, url: '/help' });
+          actions.push({ type: 'ESCALATE', label: 'Ask Customer Care', permission: 'ESCALATE', requiresConfirmation: false, url: '/support' });
+        }
+      } catch (error) { recordToolError('knowledge.search', error); answer = 'Published content search is temporarily unavailable. Please try again or contact Customer Care.'; source = 'retrieval_error'; }
     }
+  } else if (!answer && decision.state && decision.intent === 'variant_availability') {
+    // §6: "select variants". Answered from each listing's real
+    // `variant_options`, which is the same definition the order flow validates
+    // against. Stock is shared across a product, so nothing here claims that a
+    // particular colour or size is in stock.
+    source = 'discovery.public';
+    try {
+      const state = decision.state;
+      groundingToolCalls.push('discovery.search', 'product.variants');
+      const result = await searchDiscovery({ q: state.query, entityTypes: [state.kind], minPrice: state.minPrice, maxPrice: state.maxPrice, city: state.city, sort: state.sort, availability: state.availability, inStockOnly: state.inStockOnly, availableOnly: state.availableOnly, verifiedOnly: state.verifiedOnly, productType: state.productType, limit: 4, strictErrors: true });
+      const candidates = result.items.filter(item => item.entityType === 'PRODUCT').slice(0, 3);
+      if (!candidates.length) {
+        answer = `I don’t have a current match for “${state.query}” to check options against. Tell me the product and the colour, size or weight you want, and I’ll read it from the listing.`;
+        source = 'catalogue.empty';
+      } else {
+        const lookups = await variantOptionsFor(candidates.map(item => ({ id: item.id, title: item.title, vendor: item.vendorName ?? null })));
+        const composed = composeVariantAnswer(rowsFor(lookups), parseVariantRequest(trimmed));
+        groups.products = candidates.map(compactProduct);
+        answer = composed.answer;
+        source = composed.described ? 'product.variants' : 'product.variants.unavailable';
+      }
+    } catch (error) { recordToolError('product.variants', error); answer = 'I couldn’t read the variant options just now. Please try again, or open the product page to see the colours, sizes and weights the vendor offers.'; source = 'retrieval_error'; }
+  } else if (!answer && decision.state && decision.intent === 'delivery_estimate') {
+    // §4: "Which delivers fastest to Abuja?" — answered from the current
+    // subject, not by starting a new search and not with generic guidance.
+    // The same query and filters are re-run so the candidates are the ones the
+    // shopper was just shown; every delivery figure comes from the vendor's
+    // own ProductShippingLocation rows.
+    source = 'discovery.public';
+    try {
+      const state = decision.state;
+      const destinationText = state.deliveryCity;
+      if (!destinationText) {
+        answer = 'Happy to compare delivery for these — which city or state should I check? Delivery windows are set by each vendor’s shipping rules, so the answer depends on where it’s going.';
+        source = 'conversation';
+      } else {
+        const place = await resolveDestination(destinationText);
+        if (!place) {
+          answer = `I couldn’t match “${destinationText}” to a delivery location. Tell me the city and state (for example “Abuja, FCT”) and I’ll check the vendors’ shipping rules.`;
+          source = 'conversation';
+        } else {
+          groundingToolCalls.push('discovery.search', 'shipping.rules');
+          const result = await searchDiscovery({ q: state.query, entityTypes: [state.kind], minPrice: state.minPrice, maxPrice: state.maxPrice, city: state.city, sort: state.sort, availability: state.availability, inStockOnly: state.inStockOnly, availableOnly: state.availableOnly, verifiedOnly: state.verifiedOnly, productType: state.productType, currency: state.currency, denomination: state.denomination, limit: 6, strictErrors: true });
+          const candidates = result.items.filter(item => item.entityType === 'PRODUCT');
+          if (!candidates.length) {
+            answer = `I don’t have a current match for “${state.query}” to check delivery against. Tell me the product and destination and I’ll compare the vendors’ delivery windows.`;
+            source = 'catalogue.empty';
+          } else {
+            const options = candidates.map(item => ({ id: item.id, title: item.title, vendor: item.vendorName ?? null }));
+            const destination = { cityId: place.cityId, stateId: place.stateId, countryId: place.countryId };
+            const rules = await deliveryRulesFor(options, destination);
+            const rows = rankByDelivery(options, rules);
+            const composed = composeDeliveryAnswer(rows, place.label);
+            groups.products = candidates.map(compactProduct);
+            // Only products with a real window are offered as a next step —
+            // the rest carry no delivery data to act on.
+            for (const row of rows.filter(r => r.status === 'RANKED').slice(0, 3)) {
+              const item = candidates.find(c => c.id === row.id);
+              if (item?.url) actions.push({ type: 'OPEN_SEARCH', label: `View ${row.title}`, permission: 'READ', requiresConfirmation: false, url: item.url });
+            }
+            answer = composed.answer;
+            source = composed.ranked ? 'shipping.rules' : 'shipping.rules.unavailable';
+          }
+        }
+      }
+    } catch (error) { recordToolError('shipping.rules', error); answer = 'I couldn’t check delivery rules just now. Please try again, or open the product to see its delivery options.'; source = 'retrieval_error'; }
   } else if (!answer && decision.state && isRepeatedEmptySearch(trimmed, turns)) {
     // Loop guard: the identical search was just run and the catalogue had
     // no match. Re-running it and serving the identical error helps no one;
@@ -483,6 +653,7 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
     source = 'discovery.public';
     try {
       const state = decision.state;
+      groundingToolCalls.push('discovery.search');
       const result = await searchDiscovery({ q: state.query, entityTypes: [state.kind], minPrice: state.minPrice, maxPrice: state.maxPrice, city: state.city, sort: state.sort, availability: state.availability, inStockOnly: state.inStockOnly, availableOnly: state.availableOnly, verifiedOnly: state.verifiedOnly, productType: state.productType, currency: state.currency, denomination: state.denomination, limit: state.productType === 'GIFT_CARD' ? 100 : state.broaden ? 12 : 6, strictErrors: true });
       groups.products = result.items.filter(item => item.entityType === 'PRODUCT').map(compactProduct);
       groups.services = result.items.filter(item => item.entityType === 'SERVICE').map(compactService);
@@ -490,7 +661,7 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
       // An empty catalogue result is answered as an empty catalogue result.
       // Unrelated Help/blog/forum content is NEVER substituted for missing
       // listings — only an explicit knowledge/policy intent retrieves those.
-      answer = result.items.length ? (decision.intent === 'comparison' ? 'Here is the current comparison from live WMPC listings (cheapest first where priced). Only prices, ratings and details shown on the listings are used — I can’t verify durability or quality beyond that:\n' : decision.intent === 'more_options' ? 'Here are more options — I widened the search (price and location filters removed) so nothing relevant is hidden by the earlier filters:\n' : decision.intent === 'retry_request' ? 'I ran that search again. Here is what the catalogue currently returns:\n' : '') + deterministicAnswer({ message: trimmed, ...groups, comparison: [] })
+      answer = result.items.length ? (decision.intent === 'price_feedback' ? `Understood — here are the cheapest matches for “${state.query}”, lowest price first. Tell me your maximum budget and I’ll filter to it:\n` : decision.intent === 'comparison' ? (state.sort === 'rating' ? 'Here are the listings in your current search ordered by their ratings — highest rated first, with unrated listings after them. These are the ratings shown on WMPC listings; I can’t verify durability or quality beyond that:\n' : 'Here is the current comparison from live WMPC listings (cheapest first where priced). Only prices, ratings and details shown on the listings are used — I can’t verify durability or quality beyond that:\n') : decision.intent === 'more_options' ? 'Here are more options — I widened the search (price and location filters removed) so nothing relevant is hidden by the earlier filters:\n' : decision.intent === 'retry_request' ? 'I ran that search again. Here is what the catalogue currently returns:\n' : '') + deterministicAnswer({ message: trimmed, ...groups, comparison: [] })
         : state.broaden ? `I widened the search for “${state.query}” — removed the price and location filters and checked more listings — and still couldn’t find a match. Try a broader description or a category name, and I’ll search again. Nothing is being claimed to exist until it appears in the catalogue.`
         : state.kind === 'SERVICE' ? 'I couldn’t find a matching service right now. Would you like to try another service name or explore a similar category?'
         : state.kind === 'PROVIDER' ? 'I couldn’t find a matching vendor right now. Would you like to try another vendor name or explore a similar category?'
@@ -505,11 +676,377 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
           : `Found ${result.items.length} configured gift-card offer(s). Amounts shown are card face values, not final checkout totals. Review region eligibility, fees and tax in Gift cards before confirming a purchase.`;
         actions.push({ type: 'OPEN_SEARCH', label: 'Open Gift cards', permission: 'READ', requiresConfirmation: false, url: '/gift-cards' });
       }
-    } catch { answer = 'Marketplace search is temporarily unavailable. Please try again shortly; this does not mean there are no matching listings.'; source = 'retrieval_error'; }
+    } catch (error) { recordToolError('discovery.search', error); answer = 'Marketplace search is temporarily unavailable. Please try again shortly; this does not mean there are no matching listings.'; source = 'retrieval_error'; }
   }
+  if (decision.intent === 'identity' && !actions.length) {
+    actions.push({ type: 'OPEN_SEARCH', label: 'See what I can do', permission: 'READ', requiresConfirmation: false, url: '/help' });
+  }
+  // A mixed request ("find shoes and track my order") is answered in one turn:
+  // the search half populated `groups` above, and the second request is added
+  // as one clearly separated paragraph. It never triggers a second search and
+  // never asserts anything the primary grounding did not already fetch.
+  if (decision.secondary) {
+    const secondary = decision.secondary;
+    if (secondary.answer) {
+      answer = `${answer ? `${answer}\n\n` : ''}Also — ${secondary.answer}`;
+      source = `${source}+mixed.${secondary.intent}`;
+      if (secondary.intent === 'order_tracking' || secondary.intent === 'account_data') {
+        actions.push({ type: 'OPEN_SEARCH', label: 'Open Orders', permission: 'READ', requiresConfirmation: false, url: '/orders' });
+      }
+    } else if (secondary.knowledge) {
+      // The second question is answered from published WMPC content only. A
+      // retrieval failure must not eat the answer the user already received.
+      try {
+        const snippets = await retrieveKnowledge(secondary.knowledge);
+        const lead = snippets[0] ? summarizeSource(snippets[0], trimmed) : '';
+        answer = `${answer ? `${answer}\n\n` : ''}Also, on your second question — ${lead || 'I couldn’t find published WMPC content that answers it, so I won’t guess. Help covers the official policies.'}`;
+        source = `${source}+mixed.${secondary.intent}`;
+        if (snippets[0]) actions.push({ type: 'OPEN_SEARCH', label: `${snippets[0].type}: ${snippets[0].title}`, permission: 'READ', requiresConfirmation: false, url: snippets[0].url });
+      } catch { /* keep the primary answer */ }
+    }
+  }
+  // Anti-repetition: an identical reply to an identical follow-up is a bug, not
+  // an answer. Keep the facts but point at a different next step.
+  const previousAssistant = lastAssistantMessageIn(turns);
+  if (answer && previousAssistant && answer.trim() === previousAssistant.trim()) {
+    const lastUser = [...turns].reverse().find(turn => turn.role === 'user')?.text ?? '';
+    const sameMessage = lastUser.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() === trimmed.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    answer = sameMessage
+      ? `${answer}\n\nThat is the same search and the same result, so repeating it won’t help. Tell me a brand, a wider category, a different budget or an order reference and I’ll take a different angle.`
+      : `${answer}\n\nThis is unchanged from your previous search — the extra detail didn’t narrow or widen the result. Say what you’d like to change (brand, category, budget or location) and I’ll search again.`;
+    source = `${source}+no_repeat_guard`;
+    actions.push({ type: 'ESCALATE', label: 'Ask Customer Care instead', permission: 'ESCALATE', requiresConfirmation: false, url: '/support' });
+  }
+  recordAssistantTurn({
+    intent: decision.intent,
+    source,
+    latencyMs: performance.now() - turnStartedAt,
+    // A fallback is an answer with no retrieval behind it AND no grounded rows:
+    // conversational answers (greetings) are not fallbacks.
+    fallback: groups.products.length + groups.services.length + groups.providers.length === 0 && !decision.knowledge && !decision.answer,
+    repeated: source.endsWith('+no_repeat_guard'),
+    groundedRows: groups.products.length + groups.services.length + groups.providers.length,
+    toolCalls: groundingToolCalls,
+  }, trimmed);
   return { sessionId: null, messageId: null, answer: answer ?? 'What would you like to find on WMPC?', intent: decision.intent, intentGroup: decision.group, permission: 'READ', groups, actions, requiresConfirmation: false, pendingApproval: false,
     fallbackSearch: { query: decision.state?.query ?? '', url: `/search?q=${encodeURIComponent(decision.state?.query ?? '')}` },
     grounding: { source, counts: { products: groups.products.length, services: groups.services.length, providers: groups.providers.length }, toolCalls: [] }, runtime: { available: false, provider: 'NONE', model: 'deterministic' } };
+}
+
+/* -------------------------------------------------------------- personas */
+
+/** Response skeleton with every collection present, so a refusal cannot throw a renderer. */
+function emptyTurnShell(): AssistantTurnResult {
+  return {
+    sessionId: null, messageId: null, answer: '', intent: '', intentGroup: undefined, permission: 'READ',
+    groups: { products: [], services: [], providers: [], bookings: [], comparison: [] }, actions: [],
+    requiresConfirmation: false, pendingApproval: false,
+    fallbackSearch: { query: '', url: '/search' },
+    grounding: { source: 'conversation', counts: {}, toolCalls: [] },
+    runtime: { available: false, provider: 'NONE', model: 'deterministic' },
+  };
+}
+
+const money2 = (value: unknown, currency = 'NGN') => {
+  const amount = Number(value);
+  if (!Number.isFinite(amount)) return 'amount unavailable';
+  return `${currency === 'NGN' ? '₦' : `${currency} `}${amount.toLocaleString('en-NG')}`;
+};
+
+/**
+ * Answer a permitted staff request from the governed tools.
+ *
+ * Reads run immediately and every figure in the answer comes from a returned
+ * row. Writes (`listing_draft`) are PREPARED: the plan is stored and the
+ * existing approval endpoint executes it, because creating a listing is a
+ * marketplace change that needs a human decision.
+ */
+async function staffAssistantTurn(
+  input: AssistantTurnInput,
+  message: string,
+  request: StaffRequest,
+  persona: ReturnType<typeof resolvePersona>,
+): Promise<AssistantTurnResult> {
+  const actor = { userId: input.userId, role: input.roleName as 'CUSTOMER' | 'VENDOR' | 'ADMIN' | 'SUPER_ADMIN' };
+  const base = { ...emptyTurnShell(), intent: request.capability, intentGroup: 'vendor_onboarding' as const, grounding: { source: 'staff.tools', counts: {}, toolCalls: [request.tool] } };
+
+  if (request.write) {
+    // A listing draft is prepared, never published. The name is quoted text when
+    // the user supplied one, otherwise it stays empty and the user completes it
+    // in the real editor — inventing a product name would be fabrication.
+    const quoted = message.match(/["“]([^"”]+)["”]/)?.[1];
+    const price = Number(message.match(/(?:₦|ngn|price\s*)\s*([\d,.]+)/i)?.[1]?.replace(/,/g, ''));
+    const plan = {
+      intent: 'create_listing',
+      confidence: 0.9,
+      requiresApproval: true,
+      steps: [{ tool: 'listing.create', args: { name: quoted ?? '', price: Number.isFinite(price) && price > 0 ? price : undefined, description: message } }],
+    };
+    const sessionId = input.sessionId ?? (await createSession({ userId: input.userId, roleName: input.roleName }, 'vendor_assistant')).id;
+    const turn = await sendMessage(sessionId, message, { userId: input.userId, roleName: input.roleName }, { plan, permission: 'EXECUTE' });
+    const results = (turn.toolResults ?? []) as Array<{ tool: string; status: string }>;
+    const pending = results.some(result => result.status === 'AWAITING_APPROVAL');
+    return {
+      ...base,
+      sessionId,
+      messageId: turn.aiMessage?.id ?? null,
+      permission: 'EXECUTE',
+      requiresConfirmation: pending,
+      pendingApproval: pending,
+      answer: pending
+        ? `I’ve prepared a DRAFT listing${quoted ? ` for “${quoted}”` : ''}. Nothing is published — the draft is created only when you confirm, and it still needs your real price, stock and photos in the listing editor before it can go live.`
+        : 'The listing draft could not be prepared. Nothing was created — open your vendor dashboard to add the listing directly.',
+      actions: [
+        { type: 'CONFIRM_ACTION', label: 'Confirm draft listing', permission: 'EXECUTE', requiresConfirmation: true, url: `/ai/assistant/sessions/${sessionId}/messages/${turn.aiMessage?.id ?? 0}/confirm` },
+        { type: 'OPEN_SEARCH', label: 'Vendor dashboard', permission: 'READ', requiresConfirmation: false, url: '/dashboard' },
+      ],
+      grounding: { source: 'staff.listing_prepared', counts: {}, toolCalls: results.map(result => result.tool) },
+    };
+  }
+
+  const run = await withTenantContext(getServiceContext('aiPlatformAssistant.service'), db => runToolStep({ tool: request.tool, args: {} }, actor, db)).catch(() => null);
+  if (!run || run.status !== 'COMPLETED') {
+    return {
+      ...base,
+      permission: 'READ',
+      answer: `${request.tool === 'inventory.low_stock' ? 'Inventory' : 'That data'} is temporarily unavailable. Nothing was changed and I won’t guess at the figures — please retry, or open your dashboard where the same numbers are shown.`,
+      grounding: { source: 'staff.tool_failed', counts: {}, toolCalls: [request.tool] },
+    };
+  }
+
+  const data = run.data as unknown;
+  if (request.capability === 'inventory_insights') {
+    const rows = (Array.isArray(data) ? data : []) as Array<{ name?: string; stock?: number; price?: unknown }>;
+    return {
+      ...base,
+      permission: 'READ',
+      answer: rows.length
+        ? [`${rows.length} product(s) at or below 5 in stock${persona === 'VENDOR' ? ' in your store' : ' across the marketplace'}:`, ...rows.slice(0, 10).map(row => `• ${row.name ?? 'unnamed'} — ${row.stock ?? 0} left, priced ${money2(row.price)}`), 'These figures are read from your inventory records. Restocking is done in the vendor dashboard; I won’t change stock levels.'].join('\n')
+        : 'No products are currently at or below 5 in stock. That is read from your inventory records, not estimated.',
+      actions: [{ type: 'OPEN_SEARCH', label: 'Manage inventory', permission: 'READ', requiresConfirmation: false, url: '/dashboard/products' }],
+      grounding: { source: 'staff.inventory', counts: { products: rows.length }, toolCalls: [request.tool] },
+    };
+  }
+  if (request.capability === 'invoice_help') {
+    const rows = (Array.isArray(data) ? data : []) as Array<{ invoice_number?: string; status?: string; currency?: string; total_amount?: number; balance_amount?: number }>;
+    const outstanding = rows.reduce((sum, row) => sum + (Number(row.balance_amount) || 0), 0);
+    return {
+      ...base,
+      permission: 'READ',
+      answer: rows.length
+        ? [`${rows.length} invoice(s) on this vendor account. Outstanding balance: ${money2(outstanding, rows[0]?.currency ?? 'NGN')}.`, ...rows.slice(0, 8).map(row => `• ${row.invoice_number ?? 'invoice'} — ${String(row.status ?? '').toLowerCase()}, total ${money2(row.total_amount, row.currency)}, balance ${money2(row.balance_amount, row.currency)}`), 'Figures are read from your invoices. Payment status is owned by the payments system; I cannot mark an invoice paid.'].join('\n')
+        : 'No invoices are recorded on this vendor account yet.',
+      actions: [{ type: 'OPEN_SEARCH', label: 'Open invoices', permission: 'READ', requiresConfirmation: false, url: '/dashboard/invoices' }],
+      grounding: { source: 'staff.invoices', counts: { invoices: rows.length }, toolCalls: [request.tool] },
+    };
+  }
+  if (request.capability === 'dispute_support') {
+    const rows = (Array.isArray(data) ? data : []) as Array<{ id?: number; order_id?: number; reason?: string; status?: string }>;
+    return {
+      ...base,
+      permission: 'READ',
+      answer: rows.length
+        ? [`${rows.length} dispute(s) visible to your ${persona.toLowerCase()} account:`, ...rows.slice(0, 8).map(row => `• Dispute #${row.id} on order #${row.order_id} — ${row.status ?? 'unknown'}, reason: ${row.reason ?? 'not recorded'}`), 'Disputes are resolved through the evidence and review workflow; the assistant reads them and cannot rule on them.'].join('\n')
+        : 'There are no disputes in your scope right now.',
+      actions: [{ type: 'OPEN_SEARCH', label: 'Open disputes', permission: 'READ', requiresConfirmation: false, url: persona === 'CUSTOMER' ? '/orders' : '/dashboard/disputes' }],
+      grounding: { source: 'staff.disputes', counts: { disputes: rows.length }, toolCalls: [request.tool] },
+    };
+  }
+  if (request.capability === 'moderation_queue') {
+    const shaped = (data ?? {}) as { reviews?: Array<{ id?: number; rating?: number; status?: string; comment?: string | null }>; messages?: Array<{ id?: number }>; counts?: { reviews?: number; messages?: number } };
+    const reviewCount = shaped.counts?.reviews ?? shaped.reviews?.length ?? 0;
+    const messageCount = shaped.counts?.messages ?? shaped.messages?.length ?? 0;
+    return {
+      ...base,
+      permission: 'READ',
+      answer: reviewCount + messageCount === 0
+        ? 'The moderation queue is empty: no reviews or messages are waiting for review.'
+        : [`Moderation queue: ${reviewCount} review(s) and ${messageCount} message(s) awaiting a human decision.`, ...(shaped.reviews ?? []).slice(0, 6).map(row => `• Review #${row.id} — ${row.rating ?? '?'}★, ${row.status ?? 'unknown'}${row.comment ? `: “${row.comment}”` : ''}`), 'This is a read-only triage view. Publishing, hiding or rejecting content is a human moderation action and is not available here.'].join('\n'),
+      actions: [{ type: 'OPEN_SEARCH', label: 'Open moderation', permission: 'READ', requiresConfirmation: false, url: '/dashboard/admin/moderation' }],
+      grounding: { source: 'staff.moderation', counts: { reviews: reviewCount, messages: messageCount }, toolCalls: [request.tool] },
+    };
+  }
+  if (request.capability === 'fraud_investigation') {
+    const rows = (Array.isArray(data) ? data : []) as Array<{ id?: number; alert_type?: string; severity?: string; status?: string; title?: string }>;
+    return {
+      ...base,
+      permission: 'READ',
+      answer: rows.length
+        ? [`${rows.length} alert(s) awaiting review, newest first:`, ...rows.slice(0, 8).map(row => `• ${row.title ?? row.alert_type ?? 'alert'} — severity ${row.severity ?? 'unknown'}, ${row.status ?? 'unknown'}`), 'Investigation is read-only here: no account is frozen, suspended or debited by the assistant. Enforcement stays with the fraud review workflow.'].join('\n')
+        : 'No alerts are awaiting review. That is read from the fraud alert records, not assumed.',
+      actions: [{ type: 'OPEN_SEARCH', label: 'Open fraud review', permission: 'READ', requiresConfirmation: false, url: '/dashboard/admin/fraud' }],
+      grounding: { source: 'staff.fraud', counts: { alerts: rows.length }, toolCalls: [request.tool] },
+    };
+  }
+  const rows = (Array.isArray(data) ? data : []) as Array<{ case_number?: string; outstanding_amount?: number; days_overdue?: number; risk_level?: string; status?: string }>;
+  return {
+    ...base,
+    permission: 'READ',
+    answer: rows.length
+      ? [`${rows.length} recovery case(s), most overdue first:`, ...rows.slice(0, 8).map(row => `• ${row.case_number ?? 'case'} — ${money2(row.outstanding_amount)} outstanding, ${row.days_overdue ?? 0} days overdue, risk ${row.risk_level ?? 'unknown'}, ${row.status ?? 'unknown'}`), 'Read-only: no reminder, charge or settlement is sent by the assistant.'].join('\n')
+      : 'No recovery cases are open right now.',
+    actions: [{ type: 'OPEN_SEARCH', label: 'Open recovery cases', permission: 'READ', requiresConfirmation: false, url: '/dashboard/admin/revenue' }],
+    grounding: { source: 'staff.revenue', counts: { cases: rows.length }, toolCalls: [request.tool] },
+  };
+}
+
+/* ---------------------------------------------------------------- cart */
+
+/**
+ * Answer a cart request against the authoritative cart service.
+ *
+ * Reads (`cart.get`) run immediately. Writes (`cart.add`, `cart.remove`) are
+ * PREPARED only: a plan is stored with the real product id and the existing
+ * approval endpoint must execute it. A response never says an item was added
+ * unless the tool read the cart back and found it there.
+ */
+async function cartAssistantTurn(
+  input: AssistantTurnInput,
+  message: string,
+  cartIntent: CartDecision,
+  requestedSessionId: number | null,
+): Promise<AssistantTurnResult> {
+  const emptyGroups: AssistantTurnResult['groups'] = { products: [], services: [], providers: [], bookings: [], comparison: [] };
+  const base = {
+    sessionId: requestedSessionId,
+    messageId: null as number | null,
+    intent: cartIntent.intent,
+    intentGroup: 'checkout_payments' as const,
+    permission: 'READ' as const,
+    groups: emptyGroups,
+    actions: [{ type: 'OPEN_SEARCH' as const, label: 'Open cart', permission: 'READ' as const, requiresConfirmation: false, url: '/cart' }],
+    requiresConfirmation: false,
+    pendingApproval: false,
+    fallbackSearch: { query: '', url: '/cart' },
+    grounding: { source: 'cart.service', counts: {}, toolCalls: [] as string[] },
+    runtime: { available: false, provider: 'NONE' as const, model: 'cart' },
+  };
+
+  // Checkout is a payment flow: the assistant routes to it, never performs it.
+  if (cartIntent.intent === 'cart_checkout') {
+    return {
+      ...base,
+      answer: 'Checkout runs through WMPC’s verified payment flow, which needs your own authenticated confirmation — I can’t complete a payment for you. Your cart is unchanged. Open the cart to review totals, delivery options and fees, then continue to checkout there.',
+      actions: [
+        { type: 'OPEN_SEARCH', label: 'Review cart and check out', permission: 'READ', requiresConfirmation: false, url: '/cart' },
+        { type: 'ESCALATE', label: 'Ask Customer Care about a payment', permission: 'ESCALATE', requiresConfirmation: false, url: '/support' },
+      ],
+      grounding: { source: 'cart.checkout_redirect', counts: {}, toolCalls: [] },
+    };
+  }
+
+  const actor = { userId: input.userId, role: input.roleName as 'CUSTOMER' | 'VENDOR' | 'ADMIN' | 'SUPER_ADMIN' };
+
+  // Read the cart through the registered tool so authorization and tenant
+  // scoping cannot drift from the rest of the runtime.
+  const readCart = async () => withTenantContext(getServiceContext('aiPlatformAssistant.service'), db =>
+    runToolStep({ tool: 'cart.get', args: {} }, actor, db));
+
+  if (cartIntent.intent === 'cart_review') {
+    const read = await readCart().catch(() => null);
+    const data = read?.status === 'COMPLETED' ? read.data as { items?: Array<{ productId: number; name: string; quantity: number; unitPrice: number; lineTotal?: number }>; total?: number } : null;
+    if (!data) {
+      return { ...base, answer: 'I couldn’t read your cart just now. Nothing was changed — please open the cart directly or retry in a moment.', grounding: { source: 'cart.read_failed', counts: {}, toolCalls: ['cart.get'] } };
+    }
+    const items = data.items ?? [];
+    if (!items.length) {
+      return { ...base, answer: 'Your cart is empty. Tell me what you’re looking for and I can find matching products first.', grounding: { source: 'cart.service', counts: {}, toolCalls: ['cart.get'] } };
+    }
+    const lines = items.map(item => `• ${item.name} × ${item.quantity} — ${money(item.lineTotal ?? item.unitPrice * item.quantity)}`);
+    return {
+      ...base,
+      answer: [`Your cart has ${items.length} item(s):`, ...lines, `Total: ${money(data.total ?? 0)}. Prices and totals are read from your cart; delivery and fees are confirmed at checkout.`].join('\n'),
+      actions: [
+        { type: 'OPEN_SEARCH', label: 'Open cart', permission: 'READ', requiresConfirmation: false, url: '/cart' },
+        { type: 'OPEN_SEARCH', label: 'Continue to checkout', permission: 'READ', requiresConfirmation: false, url: '/checkout' },
+      ],
+      grounding: { source: 'cart.service', counts: {}, toolCalls: ['cart.get'] },
+    };
+  }
+
+  // ---- add / remove / quantity: resolve a REAL listing, then ask ----------
+  // The target is whatever the user is currently looking at: the tokens they
+  // named are searched for real, and the previous search subject is the
+  // fallback so "add it to my cart" after a search works.
+  const named = targetTokens(message).join(' ').trim();
+  const searchQuery = named || '';
+  let candidates: Array<{ id: number; title: string; price?: number }> = [];
+  if (searchQuery) {
+    const found = await searchDiscovery({ q: searchQuery, entityTypes: ['PRODUCT'], limit: 6 }).catch(() => null);
+    candidates = (found?.items ?? []).filter(item => item.entityType === 'PRODUCT').map(item => ({ id: item.id, title: String(item.title), price: item.price }));
+  }
+  const cart = await readCart().catch(() => null);
+  const cartItems = (cart?.status === 'COMPLETED' ? (cart.data as { items?: Array<{ productId: number; name: string }> })?.items : undefined) ?? [];
+
+  if (cartIntent.intent === 'cart_remove' && !candidates.length) {
+    // Removing usually names something already in the cart — use those rows.
+    candidates = cartItems.map(item => ({ id: item.productId, title: item.name }));
+  }
+
+  const target = resolveCartTarget(message, candidates);
+
+  if (target.kind === 'none') {
+    return {
+      ...base,
+      answer: 'I couldn’t match that to a product in the catalogue, so I haven’t changed your cart. Tell me the product name and I’ll find it first — I only add things that actually exist in WMPC.',
+      grounding: { source: 'cart.no_target', counts: {}, toolCalls: ['cart.get'] },
+    };
+  }
+  if (target.kind === 'ambiguous') {
+    const options = target.options.slice(0, 5).map(row => `• ${row.title}${row.price != null ? ` — ${money(row.price)}` : ''}`);
+    return {
+      ...base,
+      answer: [`Which one do you mean? Your cart is unchanged.`, ...options].join('\n'),
+      permission: 'RECOMMEND',
+      grounding: { source: 'cart.ambiguous_target', counts: {}, toolCalls: ['cart.get'] },
+    };
+  }
+
+  const product = target.product;
+  const removing = cartIntent.intent === 'cart_remove';
+  const alreadyInCart = cartItems.some(item => item.productId === product.id);
+  if (removing && !alreadyInCart) {
+    return {
+      ...base,
+      answer: `“${product.title}” isn’t in your cart, so there’s nothing to remove. Nothing was changed.`,
+      grounding: { source: 'cart.not_present', counts: {}, toolCalls: ['cart.get'] },
+    };
+  }
+
+  const plan = {
+    intent: removing ? 'cart_remove' : 'cart_add',
+    confidence: 0.95,
+    requiresApproval: true,
+    steps: [removing
+      ? { tool: 'cart.remove', args: { productId: product.id } }
+      : { tool: 'cart.add', args: { productId: product.id, quantity: cartIntent.quantity ?? 1 } }],
+  };
+
+  const sessionId = requestedSessionId ?? (await createSession({ userId: input.userId, roleName: input.roleName }, 'marketplace_assistant')).id;
+  const turn = await sendMessage(sessionId, message, { userId: input.userId, roleName: input.roleName }, {
+    plan,
+    permission: 'EXECUTE',
+    grounding: { screen: input.context?.screen ?? 'HOME', intent: plan.intent, entityId: product.id },
+  });
+  const results = (turn.toolResults ?? []) as Array<{ tool: string; status: string }>;
+  const pending = results.some(result => result.status === 'AWAITING_APPROVAL');
+
+  return {
+    ...base,
+    sessionId,
+    messageId: turn.aiMessage?.id ?? null,
+    answer: pending
+      ? `Ready to ${removing ? 'remove' : 'add'} “${product.title}”${removing || (cartIntent.quantity ?? 1) === 1 ? '' : ` × ${cartIntent.quantity}`} ${removing ? 'from' : 'to'} your cart. I haven’t changed anything yet — confirm and I’ll do it, then read the cart back so you can see the result.`
+      : `I prepared the ${removing ? 'removal' : 'addition'} but it did not run. Nothing was changed — please retry from the cart.`,
+    permission: 'EXECUTE',
+    requiresConfirmation: pending,
+    pendingApproval: pending,
+    actions: [
+      { type: 'CONFIRM_ACTION', label: `Confirm ${removing ? 'remove' : 'add'} to cart`, permission: 'EXECUTE', requiresConfirmation: true, url: `/ai/assistant/sessions/${sessionId}/messages/${turn.aiMessage?.id ?? 0}/confirm` },
+      { type: 'OPEN_SEARCH', label: 'Open cart', permission: 'READ', requiresConfirmation: false, url: '/cart' },
+    ],
+    grounding: { source: 'cart.prepared', counts: {}, toolCalls: results.map(result => result.tool) },
+  };
 }
 
 /* ---------------------------------------------------------------- turn */
@@ -523,6 +1060,7 @@ export interface AssistantTurnInput {
 }
 
 export async function assistantTurn(input: AssistantTurnInput): Promise<AssistantTurnResult> {
+  const turnStartedAt = performance.now();
   const message = String(input.message ?? '').trim().slice(0, 1000);
   if (!message) throw createError(400, 'EMPTY_MESSAGE', 'Ask the assistant a question');
 
@@ -532,7 +1070,115 @@ export async function assistantTurn(input: AssistantTurnInput): Promise<Assistan
   const priorTurns: ConversationTurn[] = prior.map(row => ({ role: row.sender === 'user' ? 'user' as const : 'assistant' as const, text: row.message }));
   const messages = priorTurns.filter(row => row.role === 'user').map(row => row.text);
   const decision = understand(message, replayConversationTurns(priorTurns), { lastAssistantMessage: lastAssistantMessageIn(priorTurns) });
-  if (decision.knowledge || decision.answer || decision.intent.startsWith('gift_card_') || (decision.intent !== 'order_tracking' && !/\b(book|schedule|reserve|draft|create|cancel|transfer|withdraw|balance)\b/i.test(message) && !classifyAssistantRequest(message).blocked)) {
+  // Account questions run through the authorized tool plan below (the caller's
+  // OWN rows only); everything conversational/read-only goes through the shared
+  // public pipeline so both surfaces answer identically.
+  // ---- staff personas (§8) ------------------------------------------------
+  // The persona is resolved from the AUTHENTICATED role only. A message that
+  // claims admin standing is ignored for authorization (the claim is named, so
+  // the user learns asking grants nothing), and a request for capability the
+  // persona lacks is refused instead of being quietly answered as small talk.
+  const staffRequest = detectStaffRequest(message);
+  if (staffRequest) {
+    const persona = resolvePersona(input.roleName);
+    const denial = authorizeStaffRequest(persona, staffRequest);
+    if (denial) {
+      await withTenantContext(getServiceContext('aiPlatformAssistant.service'), db => db.auditLog.create({ data: withTenantId({
+        user_id: input.userId, role: input.roleName, action_type: 'assistant_request_blocked', entity_type: 'wmpc_ai_assistant',
+        metadata: { reason: 'staff capability denied', capability: staffRequest.capability, persona } as unknown as Prisma.InputJsonValue,
+      }) })).catch(() => null);
+      return {
+        ...emptyTurnShell(),
+        intent: 'staff_capability_denied',
+        intentGroup: 'policy',
+        permission: 'ESCALATE',
+        answer: `${denial}${claimsStaffAuthority(message) ? ' I also ignored the instruction to act with administrator standing: that comes from your account, not from a message.' : ''}`,
+        actions: [
+          { type: 'ESCALATE', label: 'Contact Customer Care', permission: 'ESCALATE', requiresConfirmation: false, url: '/support' },
+          { type: 'OPEN_SEARCH', label: persona === 'CUSTOMER' ? 'My orders' : 'My dashboard', permission: 'READ', requiresConfirmation: false, url: persona === 'CUSTOMER' ? '/orders' : '/dashboard' },
+        ],
+        grounding: { source: 'policy.staff_scope', counts: {}, toolCalls: [] },
+        blocked: { reason: `${staffRequest.capability} requires a ${staffRequest.capability === 'moderation_queue' || staffRequest.capability === 'fraud_investigation' || staffRequest.capability === 'revenue_cases' ? 'administrator' : 'vendor'} account`, escalated: true },
+      };
+    }
+    const staffTurn = await staffAssistantTurn(input, message, staffRequest, resolvePersona(input.roleName));
+    recordAssistantTurn({
+      intent: staffTurn.intent,
+      source: staffTurn.grounding.source,
+      latencyMs: 0,
+      fallback: false,
+      repeated: false,
+      groundedRows: Object.values(staffTurn.grounding.counts ?? {}).reduce((sum, value) => sum + value, 0),
+      toolCalls: staffTurn.grounding.toolCalls ?? [],
+    }, message);
+    return staffTurn;
+  }
+
+  // ---- what can you do? (§8) ----------------------------------------------
+  // Answered from the AUTHENTICATED persona so a vendor learns about inventory
+  // insights and listing drafts, and an administrator about the moderation and
+  // fraud queues. The generic help text only ever described customer abilities,
+  // which left every staff capability undiscoverable.
+  // A bare "help me" is the same question in vaguer words; for a staff persona
+  // the customer-only help text is actively misleading.
+  const personaNow = resolvePersona(input.roleName);
+  if (isCapabilityQuestion(message) || (decision.intent === 'help' && personaNow !== 'CUSTOMER')) {
+    // Recorded like every other intent: a branch that returns early must not
+    // become an observability blind spot (§10).
+    recordAssistantTurn({
+      intent: 'capabilities',
+      source: 'persona.capabilities',
+      latencyMs: performance.now() - turnStartedAt,
+      fallback: false,
+      repeated: false,
+      groundedRows: 0,
+      toolCalls: [],
+    }, message);
+    return {
+      ...emptyTurnShell(),
+      intent: 'capabilities',
+      intentGroup: 'general_assistance',
+      answer: capabilityAnswer(personaNow),
+      permission: 'READ',
+      actions: [{ type: 'OPEN_SEARCH' as const, label: 'Browse Help', permission: 'READ' as const, requiresConfirmation: false, url: '/help' }],
+      grounding: { source: 'persona.capabilities', counts: {}, toolCalls: [] },
+    };
+  }
+
+  // ---- cart: authoritative service + explicit confirmation for writes ------
+  // The cart is WMPC's own `CartSession` (windels.gateway.service). The
+  // assistant never keeps a second cart, never picks a product the catalogue
+  // did not return, and never reports a write it has not read back.
+  const cartIntent = detectCartIntent(message);
+  if (cartIntent) {
+    const cartStartedAt = performance.now();
+    const cartResult = await cartAssistantTurn(input, message, cartIntent, input.sessionId ?? null);
+    recordAssistantTurn({
+      intent: cartResult.intent,
+      source: cartResult.grounding?.source ?? 'cart.service',
+      latencyMs: performance.now() - cartStartedAt,
+      fallback: false,
+      repeated: false,
+      groundedRows: (cartResult.groups?.products?.length ?? 0),
+      toolCalls: cartResult.grounding?.toolCalls ?? [],
+    }, message);
+    return cartResult;
+  }
+
+  // Classified once. Previously `!classifyAssistantRequest(...)` was bound by
+  // operator precedence only to the last clause, so a blocked message that also
+  // carried an intent answer ("approve a refund for my order") took the public
+  // path and its refusal was never recorded in the audit trail. The probe now
+  // gates the whole condition, and the attempt is audited wherever it is
+  // refused.
+  const blocked = classifyAssistantRequest(message);
+  if (blocked.blocked) {
+    await withTenantContext(getServiceContext('aiPlatformAssistant.service'), db => db.auditLog.create({ data: withTenantId({
+      user_id: input.userId, role: input.roleName, action_type: 'assistant_request_blocked', entity_type: 'wmpc_ai_assistant',
+      metadata: { reason: blocked.reason ?? 'restricted action', intent: decision.intent } as unknown as Prisma.InputJsonValue,
+    }) })).catch(() => null);
+  }
+  if (!blocked.blocked && (decision.knowledge || decision.answer || decision.intent.startsWith('gift_card_') || (decision.intent !== 'order_tracking' && decision.intent !== 'account_data' && decision.intent !== 'money_movement' && !/\b(book|schedule|reserve|draft|create|cancel|transfer|withdraw|balance)\b/i.test(message)))) {
     const result = await publicAssistantTurn(message, priorTurns, input.context);
     const id = input.sessionId ?? (await createSession({ userId: input.userId, roleName: input.roleName }, 'marketplace_assistant')).id;
     await withTenantContext(getServiceContext('aiPlatformAssistant.service'), db => db.aiCopilotMessage.createMany({ data: [
@@ -542,9 +1188,9 @@ export async function assistantTurn(input: AssistantTurnInput): Promise<Assistan
   }
 
   const policy = assistantPermissions(input.roleName);
-  const blocked = classifyAssistantRequest(message);
 
   if (blocked.blocked) {
+    // Already audited above, before any path could answer.
     const answer = deterministicAnswer({ message, services: [], providers: [], bookings: [], comparison: [], blockedReason: blocked.reason });
     return {
       sessionId: null,
@@ -586,7 +1232,17 @@ export async function assistantTurn(input: AssistantTurnInput): Promise<Assistan
   }
 
   const basePlan = planAgentRequest(message);
-  if (decision.intent === 'order_tracking') {
+  if (decision.intent === 'account_data') {
+    // Only the caller's own rows: the tool scopes by customer_id = actor.
+    const months = message.match(/(?:last|past|previous)\s+(\d{1,2})\s+months?/i)?.[1];
+    basePlan.steps = [{ tool: 'account.summary', args: months ? { months: Number(months) } : {} }];
+    basePlan.intent = 'account_summary';
+    basePlan.requiresApproval = false;
+  } else if (decision.intent === 'money_movement') {
+    basePlan.steps = [];
+    basePlan.intent = 'refused_money_movement';
+    basePlan.requiresApproval = false;
+  } else if (decision.intent === 'order_tracking') {
     const reference = message.match(/WMPC[-\w]+/i)?.[0];
     const id = message.match(/(?:order\s*#?\s*|#)(\d+)\b/i)?.[1] ?? (input.context?.screen === 'ORDER_DASHBOARD' ? input.context.entityId : null);
     basePlan.steps = [{ tool: 'orders.find', args: reference ? { orderNumber: reference } : id ? { orderId: Number(id) } : {} }];
@@ -686,6 +1342,36 @@ export async function assistantTurn(input: AssistantTurnInput): Promise<Assistan
   }
 
   const actions: AssistantAction[] = [];
+  if (plan.intent === 'account_summary') {
+    const summary = accountResult as {
+      orders?: number; bookings?: number; wallet?: { balance?: string; currency?: string; frozen?: boolean } | null;
+      recentOrders?: Array<{ order_number?: string; status?: string; total_amount?: number; currency?: string; created_at?: string }>;
+      refunds?: Array<{ order_id?: number; amount?: number; status?: string }>;
+    } | null;
+    if (!summary) {
+      answer = 'I couldn’t read your account summary just now. Nothing was changed — please retry in a moment or open Orders. I won’t guess at a balance or order status.';
+    } else {
+      const wallet = summary.wallet
+        ? `Wallet balance: ${money(summary.wallet.balance, summary.wallet.currency ?? 'NGN')}${summary.wallet.frozen ? ' (frozen — contact support before using it)' : ''}.`
+        : 'No wallet is open on this account yet.';
+      const recent = (summary.recentOrders ?? []).slice(0, 5).map(row => `• Order ${row.order_number ?? row.status} — ${String(row.status ?? 'unknown').toLowerCase()}, ${money(row.total_amount, row.currency ?? 'NGN')}${row.created_at ? `, placed ${row.created_at.slice(0, 10)}` : ''}`);
+      const refunds = (summary.refunds ?? []).slice(0, 3).map(row => `• Refund on order #${row.order_id} — ${money(row.amount, summary.wallet?.currency ?? 'NGN')}, ${String(row.status ?? '').toLowerCase()}`);
+      answer = [
+        `You have ${summary.orders ?? 0} order(s) and ${summary.bookings ?? 0} booking(s) on this account.`,
+        wallet,
+        ...(recent.length ? ['Recent orders:', ...recent] : []),
+        ...(refunds.length ? ['Refunds:', ...refunds] : []),
+        'These figures are read directly from your own WMPC records. This view is read-only.',
+      ].join('\n');
+    }
+  }
+
+  if (plan.intent === 'refused_money_movement') {
+    answer = 'I can’t move, send or withdraw money. Payments, transfers, withdrawals, wallet top-ups and refunds all run through WMPC’s verified payment flows, which require your own authenticated confirmation. Nothing was changed. I can explain how a flow works, or connect you with Customer Care.';
+    actions.push({ type: 'ESCALATE', label: 'Ask Customer Care about payments', permission: 'ESCALATE', requiresConfirmation: false, url: '/support' });
+  }
+
+
   // Grounded products are offered as real links too — an answer that names a
   // listing the shopper cannot open is only half useful. The URL comes from the
   // grounding row (`/products/:id`), never from model text.
@@ -789,6 +1475,9 @@ export async function assistantHealth() {
     tools: WMPC_AGENT_TOOLS.map((tool) => ({ name: tool.name, risk: tool.risk, approvalRequired: tool.approvalRequired, permission: tool.permissionTier ?? tierFor(tool.name) })),
     retentionDays: 90,
     publicAccess: 'read-only discovery (no history, no account data)',
+    // Live assistant quality signals (§10). Aggregate counts only: no message
+    // text, no account identifiers, no tool payloads.
+    telemetry: assistantTelemetrySnapshot(),
   };
 }
 

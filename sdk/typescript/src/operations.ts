@@ -1137,6 +1137,11 @@ export class WmpcOperations {
     return this.client.request('/api/v1/ai-workforce/tasks/{id}/summarize', { method: 'POST', pathParams: { id }, body });
   }
 
+  /** GET /api/v1/ai/assistant/capabilities · operationId: aiAssistant_capabilities · public endpoint (no bearer token required) */
+  async aiAssistant_capabilities(): Promise<unknown> {
+    return this.client.request('/api/v1/ai/assistant/capabilities', { method: 'GET' });
+  }
+
   /** GET /api/v1/ai/assistant/health · operationId: aiAssistant_health · public endpoint (no bearer token required) */
   async aiAssistant_health(): Promise<unknown> {
     return this.client.request('/api/v1/ai/assistant/health', { method: 'GET' });
@@ -1145,6 +1150,21 @@ export class WmpcOperations {
   /** DELETE /api/v1/ai/assistant/history · operationId: aiAssistant_clearHistory · requires bearer JWT (tenant scoping server-side via RLS) */
   async aiAssistant_clearHistory(): Promise<unknown> {
     return this.client.request('/api/v1/ai/assistant/history', { method: 'DELETE' });
+  }
+
+  /** GET /api/v1/ai/assistant/preferences · operationId: aiAssistant_preferences · requires bearer JWT (tenant scoping server-side via RLS) */
+  async aiAssistant_preferences(): Promise<unknown> {
+    return this.client.request('/api/v1/ai/assistant/preferences', { method: 'GET' });
+  }
+
+  /** POST /api/v1/ai/assistant/preferences · operationId: aiAssistant_setPreferences · requires bearer JWT (tenant scoping server-side via RLS) */
+  async aiAssistant_setPreferences(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/ai/assistant/preferences', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/ai/assistant/public/multimodal/turn · operationId: aiAssistant_multimodalTurn · public endpoint (no bearer token required) */
+  async aiAssistant_multimodalTurn(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/ai/assistant/public/multimodal/turn', { method: 'POST', body });
   }
 
   /** POST /api/v1/ai/assistant/public/turn · operationId: aiAssistant_publicTurn · public endpoint (no bearer token required) */

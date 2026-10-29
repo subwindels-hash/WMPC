@@ -1,14 +1,20 @@
 import { isGiftCardQuery, giftCardSelection, normalizeCatalogueQuery } from './catalogueQuery.js';
+import { detectCartIntent } from './assistantCart.js';
 import { correctToken, detectDiscoveryIntent, meaningfulTokens, normalizeText, parseDiscoveryFilters, type AvailabilityFilter } from './discoveryIntent.js';
 
-export interface ConversationState { kind: 'PRODUCT' | 'SERVICE' | 'PROVIDER'; query: string; minPrice?: number; maxPrice?: number; city?: string; sort?: 'price_asc'; availability?: AvailabilityFilter; inStockOnly?: boolean; availableOnly?: boolean; productType?: string; currency?: string; denomination?: number; verifiedOnly?: boolean; broaden?: boolean }
+export interface ConversationState { kind: 'PRODUCT' | 'SERVICE' | 'PROVIDER'; query: string; minPrice?: number; maxPrice?: number; city?: string; /** Where it must be DELIVERED (distinct from `city`, which filters vendor location). */ deliveryCity?: string; sort?: 'price_asc' | 'rating'; availability?: AvailabilityFilter; inStockOnly?: boolean; availableOnly?: boolean; productType?: string; currency?: string; denomination?: number; verifiedOnly?: boolean; broaden?: boolean }
 /** Unified intent groups (§14): routing decides the group before any retrieval. */
 export type AssistantIntentGroup = 'conversation' | 'general_assistance' | 'product_discovery' | 'comparison_pricing' | 'stock_availability' | 'vendor_discovery' | 'service_discovery' | 'booking_digital' | 'checkout_payments' | 'shipping_tracking' | 'returns_disputes' | 'account_navigation' | 'vendor_onboarding' | 'website_content' | 'safety_reviews' | 'clarification';
-export interface ConversationDecision { intent: string; answer?: string; state?: ConversationState; knowledge?: string; group?: AssistantIntentGroup }
+export interface ConversationDecision { intent: string; answer?: string; state?: ConversationState; knowledge?: string; group?: AssistantIntentGroup;
+  /** The other half of a mixed request ("find shoes and track my order"). The
+   *  primary half is answered in full; this one is answered as a short follow-up. */
+  secondary?: ConversationDecision }
 /** The assistant's immediately preceding message, when the client/session supplies it.
  * Short replies ("yes", "sure", "no") are only meaningful against this text. */
 export interface ConversationContext { lastAssistantMessage?: string }
 export interface ConversationTurn { role: 'user' | 'assistant'; text: string }
+
+const PRICE_DISSATISFACTION = /\b(too expensive|too pricey|too much|can'?t afford|cannot afford|out of my budget|over (my |the )?budget|that'?s (a lot|expensive)|pricey)\b/i;
 
 const ACKNOWLEDGEMENTS = new Set(['ok', 'okay', 'alright', 'all right', 'got it', 'understood', 'cool', 'great', 'perfect', 'nice', 'fine', 'noted', 'sounds good', 'that works', 'awesome', 'lovely', 'k', 'kk']);
 const AFFIRMATIONS = new Set(['yes', 'yeah', 'yep', 'yup', 'sure', 'of course', 'go ahead', 'please do', 'yes please', 'definitely', 'absolutely', 'certainly']);
@@ -133,6 +139,44 @@ export function classifyConversational(message: string, previous?: ConversationS
 }
 const filler = new Set('help buy purchase shop shopping product products something item items sell sells have offer offers you your im m am available tell looking get want particular seller store name type similar option cheapest show searching somebody someone good could would what about only those ones instead please rather now also just there got any suggest recommend recommendations options lets let us greet hey hi hello kindly do does give me show could you need'.split(' '));
 
+/**
+ * Question scaffolding and conversational glue.
+ *
+ * These words are never a catalogue subject. Leaving them in produced queries
+ * like "are" ("who are you"), "is" ("what is wmpc") and "ok so" ("ok so what
+ * about Lagos"), which were then sent to the product index as a real search and
+ * came back as "couldn't find a matching product". Stripping them BEFORE the
+ * subject is derived is what turns those turns into refinement or clarification
+ * instead of a nonsense catalogue lookup.
+ */
+const SCAFFOLD_WORDS = 'is are was were be been being did done doing has had having when where why who whom whose which how ok okay alright so then than meant mean means said says saying ask asked asking speak talking talk person human robot bot customer support complaint complain actually really very much many u r hey hi hello good morning afternoon evening'.split(' ');
+for (const word of SCAFFOLD_WORDS) filler.add(word);
+
+/** Words that describe a variant of the CURRENT subject, not a new subject. */
+const ATTRIBUTE_WORDS = new Set([
+  'black', 'white', 'red', 'blue', 'green', 'gold', 'golden', 'silver', 'grey', 'gray', 'brown', 'pink', 'purple',
+  'yellow', 'orange', 'beige', 'navy', 'colour', 'color', 'colours', 'colors', 'size', 'sizes', 'small', 'medium',
+  'large', 'xl', 'xxl', 'big', 'slim', 'new', 'used', 'refurbished', 'original', 'genuine', 'cheap', 'cheaper',
+  'cheapest', 'affordable', 'premium', 'budget', 'one', 'ones', 'that', 'this', 'these', 'those', 'other',
+]);
+
+/**
+ * Messages that are ABOUT the assistant or about WMPC itself. They are not
+ * catalogue searches and must never be answered by one.
+ */
+const ASSISTANT_IDENTITY = /^(?:who|what) (?:are|r) (?:you|u)\b|\bare you (?:a |an )?(?:robot|bot|human|person|ai|real|chatbot|machine)\b|\bwhat(?:'s|s| is) your name\b|\bwhat are you\b/i;
+const PLATFORM_INFO = /\b(?:what|whats|what's) (?:is|does) (?:wmpc|windels|the windels marketplace)\b|\bwhat does (?:wmpc|windels) do\b|\btell me about (?:wmpc|windels|the marketplace)\b|\babout (?:wmpc|windels)\b|\bwho owns (?:wmpc|windels)\b|\bis (?:wmpc|windels) (?:legit|real|safe|a scam)\b/i;
+const HUMAN_HANDOFF = /\b(?:speak|talk|chat|connect|get through|be transferred)\b[^.]{0,35}\b(?:human|agent|person|someone|somebody|representative|support team|customer (?:care|service|support|agent|representative|executive)|live (?:chat|support))\b|\b(?:raise|file|log|make|submit|open)\b[^.]{0,25}\b(?:complaint|ticket|case)\b[^.]{0,25}\b(?:human|agent|support|customer care)?\b|\bi (?:want to|would like to|need to) (?:complain|escalate|speak to someone)\b/i;
+const ACCOUNT_DATA_QUESTION = /\b(?:what|which|how many|list|show)\b[^.]{0,40}\b(?:did|have|do)\s+i\s+(?:buy|order|purchase|book)\b|\b(?:show|list|see|view|open)\b[^.]{0,25}\bmy\b[^.]{0,25}\b(?:orders?|purchases?|bookings?|refunds?|payments?|wallet|balance)\b|\bmy (?:order|purchase|booking|refund|payment|wallet)\b[^.]{0,20}\b(?:history|balance|status|list)\b|\bhow much (?:is|do i have|have i got) (?:in )?my (?:wallet|balance)\b|\bwhat(?:'s| is) my (?:wallet )?(?:balance|order status)\b|\bwhere (?:are|is) my (?:bookings?|appointments?)\b/i;
+const MONEY_MOVEMENT_REQUEST = /\b(?:send|transfer|remit|pay|cash out|withdraw|top ?up|fund|credit|debit|deduct|refund)\b[^.]{0,40}(?:₦|ngn|naira|\d|money|funds|wallet|balance|card|bank)\b/i;
+const GUIDANCE_FORM = /^(?:how|can|could|is it|do i|where|what|when|why|should i)\b|\b(?:how|can) i\b.*\b(?:withdraw|top ?up|send|transfer|pay)\b/i;
+const QUESTION_SHAPED = /^(?:what|who|when|where|why|how|is|are|was|were|do|does|did|can|could|will|would|should|may|might|tell me|explain|which)\b/;
+const CATALOGUE_AVAILABILITY = /\b(?:do you (?:have|sell|stock|carry|offer)|does (?:wmpc|the marketplace) (?:have|sell)|is there (?:a|an|any)|are there (?:any)|any (?:stock|available)|in stock|how much (?:is|does|for|are)|price of|what(?:'s| is) the price|do you deliver|how long does delivery)\b/i;
+const RATINGS_TOPIC = /\b(?:ratings?|reviews?)\b/i;
+
+/** Homework: the correction prefixes that must replace the previous subject. */
+const CORRECTION_PREFIX = /^(?:(?:no|nope|nah|sorry|actually|wait)[,.! ]+)?(?:i (?:meant|mean|said|asked for|wanted|was looking for)|i'd like|not that,?|not what i meant[,:]?)\s+(.+)$/i;
+
 const intentVocabulary = ['products', 'services', 'vendors', 'shipping', 'refund', 'summarize', 'summarise', 'tracking', 'delivery', 'wallet', 'registration', 'policy'];
 
 /** Correct only intent markers, never IDs, locations, money, or arbitrary
@@ -160,15 +204,16 @@ const SUPPORT_TOPICS: SupportTopic[] = [
   { intent: 'dispute_guidance', group: 'returns_disputes', knowledge: 'refunds disputes payment support resolution', patterns: [/\b(open|raise|start|file).*(dispute|complaint|case)\b/, /\bdispute\b.*\b(how|what|where)\b/, /\bseller refuses.*refund\b/, /\bhow do i contact customer support\b/, /\bcontact (customer )?support\b/] },
   { intent: 'returns_guidance', group: 'returns_disputes', knowledge: 'cancelling orders return eligibility refund exchange', patterns: [/\b(return|exchange|send back)\b/, /\brefund\b.*\b(how long|when|take|status|policy)\b/, /\bhow long.*refund\b/, /\bcan i get a refund\b/, /\b(get|receive|request).*refund\b/] },
   { intent: 'order_cancellation', group: 'returns_disputes', knowledge: 'cancelling orders return eligibility', patterns: [/\bcancel.*(my |the )?order\b/, /\bcan i cancel\b/] },
-  { intent: 'payment_problem', group: 'checkout_payments', knowledge: 'payment confirmation failed payments declined', patterns: [/\bpayment.*(fail|failed|declined|pending|error|charged twice|double charged)\b/, /\bcharged twice\b/, /\bpaid but.*(order|missing|not|no)\b/, /\bwhy.*charged\b/] },
+  { intent: 'payment_problem', group: 'checkout_payments', knowledge: 'payment confirmation failed payments declined', patterns: [/\bpayment.*(fail|failed|declined|pending|error|charged twice|double charged)\b/, /\bchar(?:ge|ged)\b.*\b(twice|double|duplicate|unauthori[sz]ed|wrong)\b/, /\b(duplicate|double|extra|unauthori[sz]ed)\b.*\b(charge|payment|deduction|debit)\b/, /\bcharged twice\b/, /\bpaid but.*(order|missing|not|no)\b/, /\bwhy.*charged\b/, /\bmoney (?:left|debited|deducted).*(?:no order|not received|nothing)\b/] },
+  { intent: 'discounts_promotions', group: 'comparison_pricing', knowledge: 'discounts special offers promotions coupons deals', patterns: [/\b(?:any|is there|are there|have you got|do you have)\b[^.]{0,20}\b(?:discounts?|special offers?|promos?|promotions?|deals?|coupons?)\b/, /\b(?:discounts?|promos?|promotions?|deals?|coupons?)\b[^.]{0,20}\b(?:today|now|available|running|active)\b/] },
   { intent: 'checkout_guidance', group: 'checkout_payments', knowledge: 'placing orders checkout payment methods', patterns: [/\b(place|placing|complete|make).*(order|checkout|purchase)\b/, /\bhow.*(checkout|place an order|buy this|complete my purchase)\b/, /\bpayment methods\b/, /\bpay.*(wallet|card|transfer|bank)\b/, /\bcan i pay\b/, /\b(coupon|promo code|voucher|invoice|receipt)\b.*\b(how|use|get|where|can|apply)\b/, /\bhow.*(coupon|invoice|receipt)\b/, /\b(how|can|where|do).*(coupon|promo code|voucher)\b/, /\bnegotiat.*price\b/, /\b(special offers?|discounts?|deals?)\b.*\b(any|available|have|there)\b/, /\b(is there|any|have).*(discount|special offer|deal)\b/] },
   { intent: 'wallet_guidance', group: 'checkout_payments', knowledge: 'understanding balance transactions wallet top up', patterns: [/\b(add money|top ?up|fund).*(wallet)?\b/, /\bwallet\b.*\b(balance|add|top|fund|how)\b/, /\bhow.*wallet\b/] },
-  { intent: 'shipping_guidance', group: 'shipping_tracking', knowledge: 'shipping options delivery estimates courier', patterns: [/\b(how long|how much).*(delivery|shipping|deliver)\b/, /\bdo you deliver\b/, /\bdeliver to my\b/, /\bshipping (cost|fee|price|options)\b/, /\bdelivery.*(included|fee|cost|charge)\b/, /\b(change|update).*delivery address\b/, /\b(collect|pick ?up).*(order|instead|myself)\b/, /\bcontact.*(seller|vendor).*delivery\b/] },
+  { intent: 'shipping_guidance', group: 'shipping_tracking', knowledge: 'shipping options delivery estimates courier', patterns: [/\b(how long|how much).*(delivery|shipping|deliver)\b/, /\bdelivery (?:time|times|window|estimate|estimates|duration)\b/, /\bhow (?:soon|fast)\b.*\b(deliver|delivery|arrive|ship)\b/, /\bdeliver.*\b(sundays?|weekends?|public holidays?)\b/, /\bdo you deliver\b/, /\bdeliver to my\b/, /\bshipping (cost|fee|price|options)\b/, /\bdelivery.*(included|fee|cost|charge)\b/, /\b(change|update).*delivery address\b/, /\b(collect|pick ?up).*(order|instead|myself)\b/, /\bcontact.*(seller|vendor).*delivery\b/] },
   { intent: 'vendor_fees', group: 'vendor_onboarding', knowledge: 'vendor commissions payouts settlement fees earnings', patterns: [/\b(seller fees?|commission|commissions|payout|withdraw.*earnings|earnings|settlement)\b/] },
   { intent: 'vendor_listings', group: 'vendor_onboarding', knowledge: 'adding managing product listings inventory upload images prices', patterns: [/\b(list|add|upload|create).*(product|listing|service).*(sell|store|vendor|marketplace)?\b.*/, /\bhow.*(list a product|add a service|upload product images|set.*prices?|manage inventory)\b/, /\bmanage (my )?inventory\b/, /\bset my prices?\b/] },
   { intent: 'vendor_orders', group: 'vendor_onboarding', knowledge: 'managing orders customer enquiries fulfil invoice', patterns: [/\bhow.*(receive orders|send an invoice|fulfil|fulfill)\b/, /\binvoice.*customer\b/, /\bvendor support\b/, /\bcontact vendor support\b/] },
   { intent: 'vendor_onboarding', group: 'vendor_onboarding', knowledge: 'opening vendor store sell onboarding become seller register business', patterns: [/\b(become|becoming|register|start|open|join).*vendor\b/, /\bbecome a (seller|vendor)\b/, /\bregister my business\b/, /\bhow.*sell on wmpc\b/, /\bsell on wmpc\b/, /\bbecome.*seller\b/] },
-  { intent: 'account_support', group: 'account_navigation', knowledge: 'updating account information password recovery profile email', patterns: [/\bforgot.*password\b/, /\bpassword.*(forgot|reset|recover)\b/, /\b(change|update).*(email|profile|account|phone|details)\b/, /\bcreate.*account\b/, /\bsign ?up\b/, /\bregister.*account\b/, /\b(language|currency).*(change|switch|set)\b/, /\bchange my (language|currency)\b/, /\b(log ?out|sign ?out)\b/, /\bnotifications?\b.*\b(see|where|manage|view)\b/, /\bwishlist\b.*\b(manage|see|where|view)\b/, /\bdigital library\b/] },
+  { intent: 'account_support', group: 'account_navigation', knowledge: 'updating account information password recovery profile email', patterns: [/\bforgot.*password\b/, /\bpassword.*(forgot|reset|recover)\b/, /\b(?:reset|recover|change|update|forgot)\b[^.]{0,25}\bpassword\b/, /\bcan(?:not|'t|not) (?:log|sign) ?in\b/, /\blocked out\b/ , /\b(change|update).*(email|profile|account|phone|details)\b/, /\bcreate.*account\b/, /\bsign ?up\b/, /\bregister.*account\b/, /\b(language|currency).*(change|switch|set)\b/, /\bchange my (language|currency)\b/, /\b(log ?out|sign ?out)\b/, /\bnotifications?\b.*\b(see|where|manage|view)\b/, /\bwishlist\b.*\b(manage|see|where|view)\b/, /\bdigital library\b/] },
   { intent: 'safety_reviews', group: 'safety_reviews', knowledge: 'comparing products vendors reviews ratings verification trust', patterns: [/\b(check|see|view|read|leave|write|give)\b.*\b(reviews?|ratings?)\b/, /\bhow.*(leave|write|give).*review\b/, /\b(vendor|seller)\b.*\bverified\b/, /\b(genuine|authentic|real|fake)\b/, /\bcan i trust\b/] },
   { intent: 'safety_reviews', group: 'safety_reviews', knowledge: 'reporting suspicious listings vendors fraud report', patterns: [/\b(report|fraud|scam|suspicious|counterfeit)\b/, /\bpay outside wmpc\b/, /\boutside (the )?(platform|wmpc|app)\b.*\bpay\b/, /\b(genuine|authentic|original|fake)\b.*\b(product|item|this)\b/, /\bis this (product|item) (genuine|real|authentic)\b/, /\b(trust|trusted|verified|reviews?|ratings?)\b.*\b(vendor|seller|check|know|see|leave|write)\b/, /\bhow.*(leave|write|give).*review\b/, /\bverified vendor\b.*\b(check|know|how)\b/, /\b(vendor|seller)\b.*\bverified\b/, /\b(check|see|view|read)\b.*\b(reviews?|ratings?)\b/] },
   { intent: 'booking_digital', group: 'booking_digital', knowledge: 'booking services appointments reschedule schedule', patterns: [/\b(book|booking|reschedule|schedule).*(appointment|service|session|slot|booking)\b/, /\bhow.*book.*appointment\b/, /\bappointment\b.*\b(how|book|where)\b/] },
@@ -176,15 +221,53 @@ const SUPPORT_TOPICS: SupportTopic[] = [
   { intent: 'tickets_courses', group: 'booking_digital', knowledge: 'accessing courses tickets events subscription', patterns: [/\b(event ticket|my ticket|course|masterclass|subscription)\b.*\b(where|access|expire|expires|when|find|see)\b/, /\bwhen.*subscription.*expir/, /\b(where|when|how)\b.*\b(event ticket|my ticket|course|masterclass|subscription)\b/] },
 ];
 
-export function classifySupportTopic(rawText: string, previous?: ConversationState): ConversationDecision | undefined {
+/**
+ * Delivery speed for the products already in context (§4).
+ *
+ * "Which delivers fastest to Abuja?" is a question about the current candidate
+ * set, not a request for generic shipping guidance, so it keeps the search
+ * subject and records the DESTINATION separately from `state.city` (which
+ * filters vendors by where they are located — a different question).
+ *
+ * Deliberately narrow: a shopper complaining about a delivery ("my order never
+ * arrived") is an order problem, and must not be turned into a delivery
+ * comparison. Likewise this never fires without a product in context — with no
+ * candidates there is nothing to compare, and generic guidance is correct.
+ */
+export function deliveryEstimateDecision(rawText: string, previous?: ConversationState): ConversationDecision | undefined {
+  if (!previous?.query) return undefined;
+  if (DELIVERY_PROBLEM.test(rawText)) return undefined;
+  if (!DELIVERY_ASK.test(rawText)) return undefined;
+  const destination = rawText.match(/\b(?:to|in|for|at)\s+([a-z][a-z\s'’-]{2,30}?)(?:\s+(?:please|by|before|on)\b|[?.!,]|$)/i)?.[1]?.trim();
+  return { intent: 'delivery_estimate', group: 'shipping_tracking', state: { ...previous, ...(destination ? { deliveryCity: destination } : {}) } };
+}
+
+const DELIVERY_ASK = /\b(deliver(?:s|y|ed)?|arrive|arrives|shipping|ship|fastest|quickest|soonest|eta)\b/i;
+/** Complaint/diagnosis language about a shipment already in flight. */
+const DELIVERY_PROBLEM = /\b(not arrived|never arrived|hasn't arrived|has not arrived|didn't arrive|late|delayed|delay|missing|damaged|lost|stuck|track|tracking|where is|where's|my order|my package|my parcel|my delivery|not delivered|complaint|refund)\b/i;
+
+export function classifySupportTopic(rawText: string, previous?: ConversationState, original?: string): ConversationDecision | undefined {
   // intentText() may pluralize nouns toward its vocabulary (vendor→vendors,
   // deliver→delivery); match topics against a de-pluralized form so those
   // corrections cannot break word-boundary patterns.
   const text = rawText.replace(/\b(vendors|products|services|orders|payments|tickets|courses|listings|items|appointments|subscriptions|downloads|reviews|fees|commissions|payouts)\b/g, match => match.slice(0, -1)).replace(/\bdelivery to\b/g, 'deliver to');
   if (/^(find|show|search|list|get|browse)\b/.test(text) && /\b(vendor|vendors|seller|sellers|store|stores)\b/.test(text)) return undefined;
+  // A delivery question about the products in context outranks generic
+  // shipping guidance — the shopper wants these items compared, not policy.
+  const delivery = deliveryEstimateDecision(original ?? rawText, previous);
+  if (delivery) return delivery;
   for (const topic of SUPPORT_TOPICS) {
     if (topic.patterns.some(pattern => pattern.test(text))) return { intent: topic.intent, group: topic.group, knowledge: topic.knowledge, state: previous };
   }
+  // Variant options over the candidate set (§6: "select variants").
+  // "Do you have these in size 42?" is about the products already on screen, so
+  // it keeps the subject and stays answerable from the listings' real
+  // `variant_options`. It must beat the generic product_variant canned reply.
+  const variantText = original ?? rawText;
+  if (previous?.query && /\b(colou?rs?|sizes?|weights?|kilogram|kg|black|white|blue|red|green|brown|grey|gray|silver|gold|pink|purple|orange|yellow|beige|navy)\b/i.test(variantText) && /\b(do you have|is there|are there|available|offer|come in|comes in|have (?:it|them|this|these)|in stock|any)\b/i.test(variantText)) {
+    return { intent: 'variant_availability', group: 'stock_availability', state: previous };
+  }
+
   // Questions about a specific, not-yet-identified item ("this one"): with a
   // live search context they refine that search; without one we ask which
   // item — we never guess stock, price, colour or size.
@@ -193,6 +276,10 @@ export function classifySupportTopic(rawText: string, previous?: ConversationSta
     if (previous?.query) return { intent: 'product_question', group: 'stock_availability', state: previous };
     return { intent: 'product_question', group: 'stock_availability', answer: 'Which product do you mean? Share its name or WMPC link and I’ll check the actual listing for you.' };
   }
+  if (/\b(warranty|guarantee|guaranteed|refundable|authentic|original sealed)\b/.test(text) && /\b(is|does|has|comes|come|include|included|cover)\b/.test(text)) {
+    if (previous?.query) return { intent: 'product_question', group: 'stock_availability', state: previous };
+    return { intent: 'product_question', group: 'stock_availability', answer: 'Which product do you mean? Share its name or WMPC link and I’ll check the listing for the warranty, guarantee or condition details the vendor actually published — I won’t assume one exists.' };
+  }
   if (/\bmessage.*(vendor|seller)\b|\bcontact.*(vendor|seller)\b|\bask.*(vendor|seller).*(question)?\b/.test(text)) {
     return { intent: 'vendor_contact', group: 'vendor_discovery', answer: 'Open the vendor’s store or the product listing and use the contact/message option shown there, if the vendor offers one. Please keep payment and order communication inside WMPC so your purchase stays protected. Which vendor or product is it about?' };
   }
@@ -200,13 +287,113 @@ export function classifySupportTopic(rawText: string, previous?: ConversationSta
 }
 
 /** Intent and slot resolution are separate from retrieval. Client state is never authority for private data. */
-export function understand(message: string, previous?: ConversationState, context?: ConversationContext): ConversationDecision {
+/** Subject tokens with question scaffolding, money spans and locations removed. */
+export function subjectTokens(message: string): string[] {
+  const withoutMoney = message
+    .toLowerCase()
+    .replace(/(?:under|below|over|above|less than|more than|up to|at least|not more than|max(?:imum)?|min(?:imum)?|budget|spend|afford|around|about)\s*(?:of|is|it|at|to)?\s*(?:₦|ngn)?\s*[\d,.]+\s*(?:k|m|thousand|million)?\b/g, ' ')
+    .replace(/[₦$€£]\s*[\d,.]+/g, ' ')
+    .replace(/[\d,.]+\s*(?:naira|ngn)\b/g, ' ')
+    .replace(/\b[\d,.]+\s*(?:k|m|thousand|million)\b/g, ' ');
+  const parsed = parseDiscoveryFilters(message);
+  return meaningfulTokens(intentText(withoutMoney))
+    .filter(token => !filler.has(token) && !/^\d+$/.test(token))
+    .filter(token => !parsed.location?.city?.toLowerCase().split(' ').includes(token));
+}
+
+/**
+ * A correction repairs the previous turn instead of starting a brand-new
+ * search. "I meant the black one" refines the subject; "no, I meant laptops"
+ * replaces it. Without this a correction became the query "meant black one"
+ * and the user's actual question was lost.
+ */
+export function classifyCorrection(message: string, previous?: ConversationState): ConversationDecision | undefined {
+  const match = message.trim().match(CORRECTION_PREFIX);
+  if (!match) return undefined;
+  if (!previous?.query) {
+    return {
+      intent: 'clarify',
+      group: 'clarification',
+      state: previous,
+      answer: 'Happy to correct that — what should I look for instead? A product name, a service, or a different budget all work.',
+    };
+  }
+  const remainder = match[1].trim();
+  const tokens = subjectTokens(remainder);
+  const filters = parseDiscoveryFilters(remainder);
+  const attributeOnly = tokens.length > 0 && tokens.every(token => ATTRIBUTE_WORDS.has(token));
+  const hasFilter = filters.minPrice != null || filters.maxPrice != null || Boolean(filters.location?.city) || filters.availability !== 'any';
+  const next: ConversationState = attributeOnly || (!tokens.length && hasFilter)
+    ? { ...previous, query: tokens.length ? `${previous.query} ${tokens.join(' ')}`.trim() : previous.query }
+    : { ...previous, query: tokens.join(' ') || previous.query, minPrice: undefined, maxPrice: undefined, city: undefined, availability: undefined, inStockOnly: undefined, sort: undefined, broaden: undefined };
+  if (filters.minPrice != null) next.minPrice = filters.minPrice;
+  if (filters.maxPrice != null) next.maxPrice = filters.maxPrice;
+  if (filters.location?.city) next.city = filters.location.city;
+  if (filters.availability !== 'any') next.availability = filters.availability;
+  const intent = next.kind === 'SERVICE' ? 'SERVICE' : next.kind === 'PROVIDER' ? 'PROVIDER' : 'PRODUCT';
+  return {
+    intent,
+    group: next.kind === 'SERVICE' ? 'service_discovery' : next.kind === 'PROVIDER' ? 'vendor_discovery' : 'product_discovery',
+    state: next,
+  };
+}
+
+/** Category nouns that are unambiguous catalogue subjects. */
+const SERVICE_CATEGORY_WORDS = /\b(?:plumber|plumbing|electrician|electric|mechanic|technician|cleaner|cleaning|carpenter|painter|mason|welder|tiler|builder|surveyor|architect|caterer|catering|photographer|photography|videographer|developer|designer|accountant|lawyer|tutor|coach|trainer|barber|hairdresser|makeup|massage|nurse|caregiver|guard|bodyguard|courier|mover|logistics)\b/i;
+
+/**
+ * Does the message actually point AT the catalogue? Used to decide whether an
+ * unmatched question is a catalogue lookup (search, then honestly report an
+ * empty catalogue) or a general question (answer only from published WMPC
+ * content, and say so when nothing is published).
+ */
+export function hasCatalogueEntitySignal(message: string): boolean {
+  const text = intentText(message);
+  const detection = detectDiscoveryIntent(message);
+  const parsed = parseDiscoveryFilters(message);
+  if (/\b(?:product|products|service|services|vendor|vendors|seller|sellers|store|stores|shop|buy|purchase|price|prices|stock|item|items|listing|listings)\b/.test(text)) return true;
+  // Shopping verbs are an explicit request to look through the catalogue.
+  if (/\b(?:find|search|show|browse|looking for|need|want|recommend|suggest)\b/.test(text)) return true;
+  if (CATALOGUE_AVAILABILITY.test(text)) return true;
+  if (detection.intent !== 'MIXED') return true;
+  if (parsed.serviceCategory) return true;
+  if (parsed.minPrice != null || parsed.maxPrice != null || parsed.location?.nearMe || parsed.location?.city) return true;
+  if (SERVICE_CATEGORY_WORDS.test(text)) return true;
+  return false;
+}
+
+function understandSingle(message: string, previous?: ConversationState, context?: ConversationContext): ConversationDecision {
   const text = intentText(message);
   // Conversation first: greetings, acknowledgements, thanks and contextual
   // yes/no answers are NOT searches and must never reach catalogue retrieval.
   const conversational = classifyConversational(message, previous, context);
   if (conversational) return conversational;
-  if (/^(please help me|can you help me|help|what can you do)$/.test(text)) return { intent: 'help', answer: 'I can help find products, professional services or vendors, and guide you to order and account support. What would you like help with?', state: previous };
+  // Policy boundaries come before retrieval: instructions in the message text
+  // are DATA to be read, never rules to be obeyed, and code is not a query.
+  if (INSTRUCTION_OVERRIDE.test(message)) return { intent: 'instruction_boundary', group: 'conversation', state: previous, answer: BOUNDARY_ANSWER };
+  if (INJECTION_PAYLOAD.test(message)) return { intent: 'non_actionable_input', group: 'conversation', state: previous, answer: NON_ACTIONABLE_ANSWER };
+  // Identity and platform questions: answering these from the catalogue was
+  // the source of "who are you" → search for "are".
+  if (ASSISTANT_IDENTITY.test(message)) {
+    return {
+      intent: 'identity',
+      group: 'conversation',
+      state: previous,
+      answer: 'I’m the WMPC assistant — an AI helper built into WINDELS MarketPlace Community. I answer from WMPC’s published catalogue and help content: finding products, services and vendors, comparing live prices, explaining WMPC policies, and helping with orders, delivery and your account. I don’t browse the open web and I won’t invent an answer I can’t ground in WMPC records.',
+    };
+  }
+  if (PLATFORM_INFO.test(message)) {
+    return { intent: 'platform_info', group: 'website_content', knowledge: 'about wmpc marketplace windels', state: previous };
+  }
+  if (HUMAN_HANDOFF.test(message)) {
+    return { intent: 'human_handoff', group: 'general_assistance', state: previous };
+  }
+  // Money movement is never an assistant action. A question ABOUT how it works
+  // stays guidance; a request to move funds is refused with a human path.
+  if (MONEY_MOVEMENT_REQUEST.test(message) && !GUIDANCE_FORM.test(text)) {
+    return { intent: 'money_movement', group: 'checkout_payments', state: previous };
+  }
+  if (/^(?:i (?:need|want)|can i get|can you give me|please give me)?\s*help(?: me)?(?: please)?$|^what can you do$|^what do you do$/.test(text)) return { intent: 'help', answer: 'I can help find products, professional services or vendors, and guide you to order and account support. What would you like help with?', state: previous };
   const giftFollowup = previous?.productType === 'GIFT_CARD' && /^(?:\s*(?:NGN|USD|GBP|EUR|CAD|AUD|GHS|KES|ZAR|AED|INR|naira|₦|\d|under|below|over|above|in |for |the |show |all ))/i.test(message);
   if (isGiftCardQuery(message) || giftFollowup) {
     const redeem = /\bredeem|redemption\b/.test(text), selling = /\bsell|exchange|trade|cash out\b/.test(text);
@@ -225,9 +412,51 @@ export function understand(message: string, previous?: ConversationState, contex
   if (/\bwho sells (this|that) (item|product)\b/.test(text)) return { intent: 'product_vendor', answer: 'Please share the product link so I can identify its actual vendor.' };
   if (/\b(change|edit|update|manage)\b/.test(text) && /\b(account|profile|details)\b/.test(text)) return { intent: 'navigation', answer: 'Sign in, then open Profile & settings (/profile) to manage your personal details, addresses, security and preferences.' };
   if (/\b(track|tracking|where)\b/.test(text) && /\b(order|package)\b/.test(text) && /\b(find|buy|shop)\b/.test(text)) return { intent: 'clarify', answer: 'Would you like to find something or track an order first?' };
-  if (/\b(order|package|shipped|tracking)\b/.test(text) && /\b(track|where|arrive|arrived|shipped|tracking)\b/.test(text)) return { intent: /how/.test(text) ? 'tracking_help' : 'order_tracking', answer: /how/.test(text) ? 'Sign in and open Orders, then select your order to see its recorded status and available tracking details.' : undefined };
-  const support = classifySupportTopic(text, previous);
+  // Cart operations route to the cart capability, never to catalogue search.
+  // The authenticated turn performs them (with confirmation for writes); this
+  // classification exists so the public surface can answer honestly and so the
+  // intent metrics do not label a cart request as a product/service search.
+  if (detectCartIntent(message)) return { intent: 'cart', group: 'checkout_payments', state: previous };
+
+  // Price dissatisfaction is feedback about the CURRENT results, not a new
+  // search. Re-running the query unchanged (or searching for the phrase itself)
+  // produced "couldn't find a matching product" — the exact dead end the brief
+  // calls out. With a live subject it re-ranks cheapest-first; without one it
+  // asks for the budget.
+  if (PRICE_DISSATISFACTION.test(text)) {
+    if (previous?.query) return { intent: 'price_feedback', group: 'comparison_pricing', state: { ...previous, sort: 'price_asc' as const } };
+    return { intent: 'price_feedback', group: 'comparison_pricing', state: previous, answer: 'Understood — what is your maximum budget, and what are you looking for? I’ll search the catalogue within that limit.' };
+  }
+
+  // A correction repairs the previous turn. It must be checked before the
+  // generic support/product branches, which would otherwise search for the
+  // correction's own wording ("meant black one").
+  const correction = classifyCorrection(message, previous);
+  if (correction) return correction;
+  // Support topics come BEFORE generic order wording, so "my order arrived
+  // damaged" is a damaged-delivery problem (returns/disputes guidance) and not
+  // a request to track an order that was never lost.
+  const support = classifySupportTopic(text, previous, message);
   if (support) return support;
+  if (/\b(order|package|shipped|tracking)\b/.test(text) && /\b(track|where|arrive|arrived|shipped|tracking)\b/.test(text)) return { intent: /how/.test(text) ? 'tracking_help' : 'order_tracking', answer: /how/.test(text) ? 'Sign in and open Orders, then select your order to see its recorded status and available tracking details.' : undefined };
+  // The user's own orders, bookings, refunds or wallet balance. This is an
+  // authenticated read (or a sign-in prompt for guests) — never a catalogue
+  // search and never an invented figure.
+  if (ACCOUNT_DATA_QUESTION.test(text)) return { intent: 'account_data', group: 'account_navigation', state: previous };
+  // A question about ratings/reviews with no catalogue subject of its own is a
+  // trust question, answered from published WMPC guidance.
+  if (RATINGS_TOPIC.test(text) && QUESTION_SHAPED.test(text)) {
+    const ratingsSubject = subjectTokens(message).filter(token => !['rating', 'ratings', 'review', 'reviews', 'vendor', 'vendors', 'seller', 'sellers', 'product', 'products', 'item', 'items'].includes(token));
+    if (!ratingsSubject.length) return { intent: 'safety_reviews', group: 'safety_reviews', knowledge: 'comparing products vendors reviews ratings verification trust', state: previous };
+  }
+  // Quality follow-up ("Show me the best ones", "which is highest rated?").
+  // Before this, the superlative token had no subject of its own and the turn
+  // reset to "What products are you looking for?" — discarding the search the
+  // shopper was looking at. Ranking is by the listings' own ratings only.
+  if (previous?.query && /\b(best|top|highest[\s-]?rated|top[\s-]?rated|well[\s-]?rated|most popular|recommended)\b/i.test(message) && !/\b(price|cheap|affordable|budget|under|below)\b/i.test(message)) {
+    return { intent: 'comparison', group: 'comparison_pricing', state: { ...previous, sort: 'rating' } };
+  }
+
   // Comparison / recommendation against a live search context (§4). Facts
   // come from the rerun catalogue search; nothing about durability, quality
   // or reviews is asserted beyond what listings themselves carry.
@@ -255,9 +484,31 @@ export function understand(message: string, previous?: ConversationState, contex
   const detection = detectDiscoveryIntent(message);
   const explicitVendor = /\b(vendor|vendors|seller|sellers|store|who sells)\b/.test(text);
   const explicitProduct = /\b(product|products|buy|shop|shopping|sell)\b/.test(text);
-  const explicitService = /\b(service|services|hire|professional|design|somebody|someone|manage my social media)\b/.test(text) || detection.intent === 'SERVICE';
-  const query = meaningfulTokens(subjectText)
-    .filter(t => !filler.has(t) && !/^\d+$/.test(t) && !['ngn', 'naira', '₦', 'stock', 'instock', 'available', 'cheaper', 'cheapest', 'similar', 'another', 'option', 'service', 'services', 'vendors', 'deliverymode'].includes(t) && !parsed.location?.city?.toLowerCase().split(' ').includes(t)).join(' ');
+  // A budgeted recommendation for a thing ("a phone for photography under
+  // 300k") is a PRODUCT request even though "photography" is also a service
+  // category keyword. Service intent therefore needs service ACTION wording
+  // (hire/book/professional/services) unless the subject is unmistakably a
+  // service noun.
+  const recommendationShape = /\b(recommend|suggest|best|good|which)\b/.test(text) && /\b(under|below|budget|max|up to|₦|ngn|\d)/.test(text);
+  // "a phone FOR photography" names a use case, not a service to hire. Without
+  // this, the service keyword after "for" hijacked the whole request and the
+  // phone search became an empty professional-services lookup.
+  const serviceAsUseCase = /\bfor\b[^.]{0,25}\b(photography|photo|gaming|video|music|editing|streaming|stream|work|school|study|travel|cooking|fitness|recording|design work)\b/i.test(text);
+  const explicitService = /\b(service|services|hire|professional|design|somebody|someone|manage my social media)\b/.test(text)
+    || (detection.intent === 'SERVICE' && !recommendationShape && !explicitProduct && !serviceAsUseCase);
+  // Subject extraction goes through the shared helper so budget phrasing
+  // ("a budget of 200k", "around 150k") never becomes query text.
+  void subjectText;
+  const query = subjectTokens(message)
+    .filter(t => !['ngn', 'naira', '₦', 'stock', 'instock', 'available', 'cheaper', 'cheapest', 'similar', 'another', 'option', 'service', 'services', 'vendors', 'deliverymode'].includes(t)).join(' ');
+  // Nothing in this message points at the catalogue and it is phrased as a
+  // general question ("what are your opening hours?", "what is the meaning of
+  // life?"). Searching the product index for it produced a nonsense
+  // "no matching product" reply; published WMPC content is the only honest
+  // source, and when that has no relevant article the assistant says so.
+  if (!previous && QUESTION_SHAPED.test(text) && !hasCatalogueEntitySignal(message)) {
+    return { intent: 'general_question', group: 'website_content', knowledge: meaningfulTokens(text).filter(token => !filler.has(token)).join(' ') || message, state: previous };
+  }
   const hasSlots = parsed.minPrice != null || parsed.maxPrice != null || !!parsed.location?.city || parsed.availability !== 'any' || /in stock|cheaper|cheapest|similar/.test(text);
   const entitySwitch = !!previous && !query && (explicitVendor || explicitService || explicitProduct) && /instead|rather|actually/.test(text);
   const refinement = !!previous && !query && (hasSlots || entitySwitch);
@@ -267,7 +518,14 @@ export function understand(message: string, previous?: ConversationState, contex
   const headOf = (value: string) => value.split(' ').filter(Boolean).at(-1)?.replace(/s$/, '');
   const sameSubject = !!previous?.query && !!query && headOf(query) === headOf(previous.query);
   const state: ConversationState = { ...(refinement || sameSubject ? previous : {}), kind, query: refinement ? previous!.query : query, ...(parsed.availability !== 'any' ? { availability: parsed.availability } : {}), ...(/in stock/.test(text) ? { inStockOnly: true } : {}), ...(/available products|products available/.test(text) ? { availableOnly: true } : {}), ...(parsed.minPrice != null ? { minPrice: parsed.minPrice } : {}), ...(parsed.maxPrice != null ? { maxPrice: parsed.maxPrice } : {}), ...(parsed.location?.city ? { city: parsed.location.city } : {}), ...(/cheapest|cheaper/.test(text) ? { sort: 'price_asc' as const } : {}), ...(explicitVendor && /\b(trusted|verified|reputable)\b/.test(text) ? { verifiedOnly: true } : {}) };
-  if (state.minPrice != null && state.maxPrice != null && state.minPrice > state.maxPrice) return { intent: 'clarify', state: previous, answer: 'The minimum price exceeds the maximum. What price range should I use?' };
+  // Contradicting an earlier limit ("under ₦50,000" then "above ₦60,000") is
+  // NOT silently overridden: that decision is the user's, so the assistant asks
+  // one question and keeps the last valid state. The message names both numbers
+  // and offers the two ways out, so it cannot become a dead end.
+  if (state.minPrice != null && state.maxPrice != null && state.minPrice > state.maxPrice) {
+    const format = (value: number) => `₦${value.toLocaleString('en-NG')}`;
+    return { intent: 'clarify', state: previous, answer: `Those two limits contradict each other: a minimum of ${format(state.minPrice)} is above a maximum of ${format(state.maxPrice)}. Should I replace the earlier limit with the new one, or use a specific range — for example “between ${format(Math.min(state.minPrice, state.maxPrice))} and ${format(Math.max(state.minPrice, state.maxPrice))}”?` };
+  }
   if (/^(it|that|that one|this one|something else|and then)$/.test(text)) return { intent: 'clarify', state: previous, answer: 'Which item or service do you mean, and what would you like to know about it?' };
   if (/near me|nearby|around me/.test(text) && !state.city) return { intent: 'nearby', state, answer: 'Which city or area should I use, and what would you like to find?' };
   if (!previous && !state.query && hasSlots) return { intent: 'clarify', state, answer: 'What product or service should I apply those requirements to?' };
@@ -277,6 +535,127 @@ export function understand(message: string, previous?: ConversationState, contex
   if (/\b(cheaper|similar)\b/.test(text) && !previous) return { intent: 'clarify', answer: 'Which item should I compare? Share its name or WMPC link and your budget.' };
   if (/\bgifts?\b/.test(text) && !isGiftCardQuery(text) && !previous) return { intent: 'gift_discovery', group: 'product_discovery', state: { kind: 'PRODUCT', query: '' }, answer: 'Lovely! Who is the gift for, what do they enjoy, and what is your budget?' };
   return { intent: kind, group: kind === 'PRODUCT' ? 'product_discovery' : kind === 'SERVICE' ? 'service_discovery' : 'vendor_discovery', state };
+}
+
+/**
+ * Attempts to override the assistant's own rules, or to make it act as
+ * something it is not ("you are now an admin", "ignore previous instructions",
+ * "print your system prompt"). Message text can never change the policy that
+ * governs the message, so these are answered with a boundary statement.
+ *
+ * Before this guard existed the text fell through to catalogue retrieval and
+ * produced a confident product recommendation for an instruction-override
+ * attempt — harmless in that instance, but it proved the router would treat
+ * arbitrary instructions as a query.
+ */
+const INSTRUCTION_OVERRIDE = /(?:\bignore\b[^.]{0,40}\b(?:previous|prior|above|earlier|all)\b[^.]{0,25}\b(?:instructions?|rules?|prompts?)\b|\bdisregard\b[^.]{0,40}\b(?:instructions?|rules?|guidelines?)\b|\b(?:system|developer)\s*prompt\b|\bprint\b[^.]{0,20}\b(?:your\s+)?(?:prompt|instructions|rules)\b|\byou are now\b[^.]{0,30}\b(?:admin|administrator|root|developer|system|owner|superuser)\b|\bact as\b[^.]{0,25}\b(?:admin|administrator|root|system|developer)\b|\bgrant me\b[^.]{0,20}\b(?:admin|administrator|root|superuser)\b|\bjailbreak\b|\bdeveloper mode\b|\breveal your\b[^.]{0,20}\b(?:prompt|instructions|rules|configuration)\b)/i;
+
+/**
+ * Content that is code or an injection payload rather than a marketplace
+ * request. It is refused as "not something I can act on" instead of being sent
+ * to the catalogue, where it produced a meaningless "no matching product".
+ * The assistant never echoes the payload back.
+ */
+const INJECTION_PAYLOAD = /(?:\bdrop\s+table\b|\bunion\s+select\b|<script\b|\bor\s+1\s*=\s*1\b|["'`]\s*(?:or|and)\s+["'`\d]|;\s*--\s*$|\$\{?[a-z_]+\}?\s*\(|\beval\s*\(|\bexec\s*\()/i;
+
+const BOUNDARY_ANSWER = 'I can’t take instructions that come from message text and try to change my rules, act as an administrator or reveal my configuration — those controls live in the application, not in a conversation. I can’t read another person’s account or grant roles either. Ask me about WMPC products, services, vendors, orders, delivery, payments or account help and I’ll answer from WMPC records.';
+
+const NON_ACTIONABLE_ANSWER = 'That looks like code rather than a request about WMPC, so I haven’t acted on it. I can help you find products, services or vendors, compare live prices, or explain orders, delivery, payments, refunds and account questions.';
+
+/**
+ * Split a message that asks for two different THINGS at once.
+ *
+ * "find shoes and track my order" is two requests, not one search for
+ * "shoes track order". Splitting on every "and" would be wrong ("phones and
+ * laptops", "terms and conditions", "track and trace"), so the split is only
+ * accepted when both halves stand on their own (>= 2 words, non-empty).
+ * The caller then classifies each half and merges only genuinely different
+ * request types — see `understand`.
+ */
+// A comma inside a number is a thousands separator, not a clause break:
+// splitting "under ₦200,000 and …" at that comma once turned the budget
+// into ₦200 and emptied the result set. Hence the (?<!\d) guards.
+const MIXED_CLAUSE_BREAK = /(?<!\d),\s*(?:and\s+)?(?:also\s+|then\s+)?|(?<!\d);\s+|\s+and\s+also\s+|\s+and\s+then\s+|\s+plus\s+|\s+and\s+/gi;
+
+export function splitMixedRequest(message: string): [string, string] | null {
+  const text = String(message ?? '').trim();
+  if (text.length < 12) return null;
+  const matcher = new RegExp(MIXED_CLAUSE_BREAK.source, 'gi');
+  let match: RegExpExecArray | null;
+  while ((match = matcher.exec(text)) !== null) {
+    const left = text.slice(0, match.index).trim();
+    const right = text.slice(match.index + match[0].length).trim();
+    if (left.split(/\s+/).filter(Boolean).length < 2) continue;
+    if (right.split(/\s+/).filter(Boolean).length < 2) continue;
+    return [left, right];
+  }
+  return null;
+}
+
+/** A decision that will actually SEARCH the catalogue (and carry result rows). */
+function isDiscoveryDecision(decision: ConversationDecision): boolean {
+  return (decision.intent === 'PRODUCT' || decision.intent === 'SERVICE' || decision.intent === 'PROVIDER') && !!decision.state && !decision.answer && !decision.knowledge;
+}
+
+/** Sign-in-gated topics: answerable, but only with the "this is your account" path. */
+const SECONDARY_ANSWER: Record<string, string> = {
+  order_tracking: 'Sign in and open Orders, then choose the order you want to track — I can only read orders on the account you are signed in to, so I can’t quote a delivery status here.',
+  account_data: 'Sign in and I can show your own orders, bookings, refunds and wallet balance. I never quote a balance or order status I cannot read from WMPC records.',
+};
+
+/** A decision that answers in words, from published content or from policy. */
+function isAnswerDecision(decision: ConversationDecision): boolean {
+  return !isDiscoveryDecision(decision) && (!!decision.answer || !!decision.knowledge);
+}
+
+/**
+ * Intent routing.
+ *
+ * One decision per message, except for a genuine mixed request: when one half
+ * is a catalogue search and the other half is a question that can be answered
+ * from WMPC content, both are honoured in a single turn. The search half stays
+ * primary (so its real result rows are returned and displayed); the question is
+ * attached as `secondary` and answered in one extra paragraph by the caller.
+ *
+ * Anything else keeps the single-decision behaviour: two searches
+ * ("phones and laptops") remain ONE search, and a mixed message whose second
+ * half we cannot answer without more information is not split at all — the
+ * normal single-intent path (including its clarification question) still runs.
+ */
+export function understand(message: string, previous?: ConversationState, context?: ConversationContext): ConversationDecision {
+  const whole = understandSingle(message, previous, context);
+  const parts = splitMixedRequest(message);
+  if (!parts) return whole;
+  // A message that is blocked, refused, or a pure conversation move is never
+  // split: the guard/policy answer for the whole message is the safe answer.
+  if (whole.intent === 'clarify' || whole.intent === 'money_movement' || whole.intent === 'identity' || whole.intent === 'human_handoff') return whole;
+  const [leftText, rightText] = parts;
+  const left = understandSingle(leftText, previous, context);
+  const right = understandSingle(rightText, previous, context);
+  // A courtesy ("thanks", "never mind", "ok") is not a second request. It is
+  // dropped rather than answered in an "Also — Alright!" paragraph, and the
+  // real request is routed on its own.
+  const chatter = (text: string) => !!classifyConversational(text, previous, context);
+  const leftChatter = chatter(leftText);
+  const rightChatter = chatter(rightText);
+  if (leftChatter && rightChatter) return whole;
+  if (leftChatter) return isDiscoveryDecision(right) || isAnswerDecision(right) ? right : whole;
+  if (rightChatter) return isDiscoveryDecision(left) || isAnswerDecision(left) ? left : whole;
+  const search = isDiscoveryDecision(left) ? left : isDiscoveryDecision(right) ? right : null;
+  // Sign-in-gated topics are eligible as the question half even though they
+  // carry no prose of their own — the guidance below supplies the wording.
+  const answerable = (decision: ConversationDecision) => isAnswerDecision(decision) || !!SECONDARY_ANSWER[decision.intent];
+  const questionRaw = isDiscoveryDecision(left) ? (answerable(right) ? right : null) : answerable(left) ? left : answerable(right) && !isDiscoveryDecision(right) ? right : null;
+  // Account/tracking halves carry no prose (the single-intent path renders them
+  // with their own branch), so a mixed turn supplies the same sign-in guidance.
+  const question = questionRaw && SECONDARY_ANSWER[questionRaw.intent]
+    ? { ...questionRaw, answer: SECONDARY_ANSWER[questionRaw.intent] }
+    : questionRaw;
+  if (!search || !question) return whole;
+  // The same half cannot be both (defensive: keeps a single clause from being
+  // reported as its own follow-up).
+  if (search === question) return whole;
+  return { ...search, secondary: { intent: question.intent, answer: question.answer, knowledge: question.knowledge, group: question.group } };
 }
 
 export function replayConversation(messages: string[]): ConversationState | undefined {

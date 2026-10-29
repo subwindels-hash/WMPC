@@ -153,12 +153,20 @@ function getVocabulary(): string[] {
 export function correctToken(token: string, dictionary: string[] = getVocabulary()): { corrected: string | null; distance: number } {
   if (token.length < 4) return { corrected: null, distance: 0 };
   let best: { corrected: string | null; distance: number } = { corrected: null, distance: Number.POSITIVE_INFINITY };
+  // Two edits are only credible on a long word that starts with the same
+  // letter ("prodcuts" → "products"). Allowing distance 2 on a seven-letter
+  // word silently rewrote ordinary English into catalogue terms:
+  // "meaning" → "cleaning", "morning" → "moving". That is how non-shopping
+  // messages became service searches.
+  const tolerance = token.length >= 8 ? 2 : 1;
   for (const term of dictionary) {
     if (term === token) return { corrected: null, distance: 0 };
+    if (term[0] !== token[0]) continue;
     const distance = levenshtein(token, term);
-    if (distance < best.distance) best = { corrected: distance <= 2 ? term : null, distance };
+    if (distance < best.distance) best = { corrected: distance <= tolerance ? term : null, distance };
+    if (best.distance === 1 && tolerance === 1) break;
   }
-  if (!best.corrected || best.distance > Math.min(2, Math.floor(token.length / 3))) return { corrected: null, distance: best.distance };
+  if (!best.corrected || best.distance > tolerance) return { corrected: null, distance: best.distance };
   return best;
 }
 
@@ -314,6 +322,21 @@ export function parseDiscoveryFilters(raw: string, now: Date = new Date()): Pars
   const maxMatch = moneyText.match(/\b(?:under|below|less than|up to|max|maximum|not more than)\s*(?:₦|ngn)?\s*([\d,.]+\s*(?:k|m|thousand|million)?)/);
   if (maxMatch) {
     const value = parseMoney(maxMatch[1]);
+    if (value != null) filters.maxPrice = value;
+  }
+  // Budget phrasing that carries no comparison word: "a budget of 200k",
+  // "I can spend ₦75,000", "200k budget", "around 120k". Without this the
+  // amount stayed inside the query text ("200k laptop") and the price limit
+  // silently disappeared from the structured search.
+  if (filters.maxPrice == null) {
+    const explicitBudget = moneyText.match(/\b(?:budget|spend|spending|afford)\b\s*(?:of|is|it|at|to|up to|max(?:imum)?)?\s*(?:₦|ngn)?\s*([\d,.]+\s*(?:k|m|thousand|million)?)(?!\s*(?:am|pm|:|o.?clock|gb|kg|mm|cm|inch|size))/);
+    // Soft estimators only count with a currency marker or a k/m unit, so
+    // "around 3 stars" or "about 5 items" cannot become a price ceiling.
+    const softBudget = moneyText.match(/\b(?:around|about|approximately|roughly)\s*(₦|ngn)\s*([\d,.]+\s*(?:k|m|thousand|million)?)/)
+      ?? moneyText.match(/\b(?:around|about|approximately|roughly)\s*([\d,.]+\s*(?:k|m|thousand|million))\b/);
+    const trailingBudget = moneyText.match(/(?:₦|ngn)?\s*\b([\d,.]+\s*(?:k|m|thousand|million)?)\b\s*(?:budget|max(?:imum)?|limit)\b/);
+    const raw = explicitBudget?.[1] ?? softBudget?.[2] ?? softBudget?.[1] ?? trailingBudget?.[1] ?? '';
+    const value = parseMoney(raw);
     if (value != null) filters.maxPrice = value;
   }
   const minMatch = moneyText.match(/\b(?:above|over|more than|from|at least|min|minimum)\s*(?:₦|ngn)?\s*([\d,.]+\s*(?:k|m|thousand|million)?)/);
