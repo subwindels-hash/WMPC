@@ -58,13 +58,15 @@ export function ChristmasLiveNow({ streams, products, loading }: { streams: Home
               className="group relative min-w-[264px] max-w-[264px] shrink-0 snap-start overflow-hidden rounded-2xl bg-black/30 ring-1 ring-white/10 transition hover:-translate-y-1 hover:ring-amber-300/50"
             >
               <div className="relative aspect-video overflow-hidden">
+                {/* fallbackSrc replaces an onError that re-assigned img.src: that never
+                    beat next/image's srcset and re-fired forever if the fallback failed. */}
                 <SmartImage
-                  src={stream.thumbnail_url || '/images/christmas-hero-tree.jpg'}
+                  src={stream.thumbnail_url ?? ''}
+                  fallbackSrc="/images/christmas-hero-tree.jpg"
                   alt=""
                   bare
                   sizes="(max-width: 640px) 80vw, 264px"
                   loading="lazy"
-                  onError={event => { (event.currentTarget as HTMLImageElement).src = '/images/christmas-hero-tree.jpg'; }}
                   className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                 />
                 <span className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/20" aria-hidden="true" />

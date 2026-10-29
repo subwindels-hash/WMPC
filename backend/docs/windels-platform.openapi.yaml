@@ -18346,6 +18346,26 @@ paths:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/events/media:
+    post:
+      operationId: event_uploadEventCoverImage
+      summary: Upload event cover image
+      tags: [Event]
+      description: Handled by event.controller.uploadEventCoverImage
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/events/my/tickets:
     get:
       operationId: event_myTickets

@@ -17956,6 +17956,8 @@ type Mutation {
   event_post_admin_ticket_cleanup_id_override(id: String!, input: JSON!): JSON
   """POST /api/v1/events/check-in/scan · operationId `event_checkIn` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   event_checkIn(input: JSON!): JSON
+  """POST /api/v1/events/media · operationId `event_uploadEventCoverImage` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  event_uploadEventCoverImage(input: JSON!): JSON
   """PUT /api/v1/events/tickets/{id} · operationId `event_updateTicketType` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   event_updateTicketType(id: String!, input: JSON!): JSON
   """POST /api/v1/experiments/experiments · operationId `experimentation_createExperiment` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""

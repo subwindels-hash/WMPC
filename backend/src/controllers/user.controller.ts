@@ -3,6 +3,7 @@ import { z } from 'zod';
 import * as userService from '../services/user.service.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
+import { optionalImageReferenceSchema } from '../utils/imageReference.js';
 
 // ---- Get Own Profile ----
 
@@ -18,20 +19,45 @@ export async function getProfile(req: Request, res: Response, next: NextFunction
 
 // ---- Update Own Profile ----
 
+// This declaration is also the published request contract for PUT
+// /users/profile (scripts/api-reference-contracts.mjs evaluates it with only
+// `z` in scope), so it stays self-contained. Profile images accept the
+// platform's own `/uploads/...` paths as well as absolute http(s) URLs; the
+// shared image-reference rules below normalise them and reject anything unsafe.
+// `z.string().url()` used to reject uploads, which left vendors only
+// third-party hotlinks for their storefront and live-vendor imagery.
 const updateProfileSchema = z.object({
   firstName: z.string().min(1).max(100).optional(),
   lastName: z.string().min(1).max(100).optional(),
   phone: z.string().optional(),
   countryCode: z.string().regex(/^[A-Za-z]{2}$/, 'Choose a valid country').optional(),
-  avatarUrl: z.string().url().optional(),
-  coverImageUrl: z.string().url().optional(),
-  logoUrl: z.string().url().optional(),
+  avatarUrl: z.string().max(2048).nullable().optional().describe('Uploaded image path (/uploads/…), platform image (/images/…) or absolute http(s) image URL. null or an empty string removes the image.'),
+  coverImageUrl: z.string().max(2048).nullable().optional().describe('Vendor storefront cover. Uploaded image path (/uploads/…), platform image (/images/…) or absolute http(s) image URL. null or an empty string removes the image.'),
+  logoUrl: z.string().max(2048).nullable().optional().describe('Vendor logo. Uploaded image path (/uploads/…), platform image (/images/…) or absolute http(s) image URL. null or an empty string removes the image.'),
 });
+
+/** Shared image-reference rules (normalise; null/"" clears; unsafe → 400). */
+const profileImageReferencesSchema = z.object({
+  avatarUrl: optionalImageReferenceSchema,
+  coverImageUrl: optionalImageReferenceSchema,
+  logoUrl: optionalImageReferenceSchema,
+});
+
+function withNormalizedProfileImages<T extends { avatarUrl?: string | null; coverImageUrl?: string | null; logoUrl?: string | null }>(data: T) {
+  const images = profileImageReferencesSchema.parse({ avatarUrl: data.avatarUrl, coverImageUrl: data.coverImageUrl, logoUrl: data.logoUrl });
+  const result: Omit<T, 'avatarUrl' | 'coverImageUrl' | 'logoUrl'> & { avatarUrl?: string | null; coverImageUrl?: string | null; logoUrl?: string | null } = { ...data };
+  // Omitted fields stay omitted (untouched); provided ones are replaced by their normalised value.
+  for (const key of ['avatarUrl', 'coverImageUrl', 'logoUrl'] as const) {
+    if (data[key] === undefined) delete result[key];
+    else result[key] = images[key] ?? null;
+  }
+  return result;
+}
 
 export async function updateProfile(req: Request, res: Response, next: NextFunction) {
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
-    const data = updateProfileSchema.parse(req.body);
+    const data = withNormalizedProfileImages(updateProfileSchema.parse(req.body));
     const profile = await userService.updateUserProfile(req.user.userId, data);
     successResponse(res, profile);
   } catch (error) {

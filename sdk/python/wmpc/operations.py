@@ -3657,6 +3657,10 @@ class WmpcOperations:
         """POST /api/v1/events/check-in/scan · operationId: event_checkIn · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/events/check-in/scan", body=body)
 
+    def event_uploadEventCoverImage(self, body: object) -> object:
+        """POST /api/v1/events/media · operationId: event_uploadEventCoverImage · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/events/media", body=body)
+
     def event_myTickets(self) -> object:
         """GET /api/v1/events/my/tickets · operationId: event_myTickets · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/events/my/tickets")

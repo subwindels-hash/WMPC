@@ -16,7 +16,7 @@ export interface HomeLiveStream {
   status: string;
   viewer_count: number;
   thumbnail_url?: string | null;
-  vendor?: { id?: number; vendor_profile?: { business_name?: string; logo_url?: string | null; is_verified?: boolean } };
+  vendor?: { id?: number; vendor_profile?: { business_name?: string; logo_url?: string | null; cover_image_url?: string | null; is_verified?: boolean } };
 }
 
 export interface HomeAnnouncement {
@@ -43,6 +43,8 @@ export interface MarketplaceHomeData {
   products: Product[];
   categories: HomeCategory[];
   streams: HomeLiveStream[];
+  /** True when the live catalogue request failed (the section says so instead of showing sample vendors). */
+  streamsUnavailable?: boolean;
   announcements: HomeAnnouncement[];
   vendors: HomeVendor[];
   homepage: Homepage | null;

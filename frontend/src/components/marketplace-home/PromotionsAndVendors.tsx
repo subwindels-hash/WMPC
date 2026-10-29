@@ -7,6 +7,7 @@ import { useSelector } from 'react-redux';
 import type { RootState } from '@/store';
 import api from '@/lib/api';
 import MarketplaceIcon from './MarketplaceIcon';
+import VendorAvatar from '@/components/ui/VendorAvatar';
 import type { HomeVendor } from './types';
 
 type Promo = {
@@ -111,7 +112,7 @@ function VendorCard({ vendor }: { vendor: HomeVendor }) {
     try { if (following) await api.delete(`/show-love/vendors/${vendor.id}/follow`); else await api.post(`/show-love/vendors/${vendor.id}/follow`); setFollowing(value => !value); }
     finally { setBusy(false); }
   }
-  return <div className="flex min-w-[235px] items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm"><Link href={vendor.id > 0 ? `/stores/${vendor.id}` : '/store'} className="flex min-w-0 flex-1 items-center gap-3"><span className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-slate-900 to-primary-800 text-[10px] font-black text-white">{vendor.logo ? <Image src={vendor.logo} alt="" fill sizes="40px" className="object-cover"/> : vendor.initials}</span><span className="min-w-0"><strong className="block truncate text-[10px] text-slate-900">{vendor.name}</strong><span className="mt-1 flex items-center gap-1 text-[9px]"><MarketplaceIcon name="star" className="h-3 w-3 fill-amber-400 text-amber-400"/><b>{vendor.rating.toFixed(1)}</b><span className="text-slate-400">({reviewLabel(vendor.reviews)})</span></span></span></Link><button onClick={follow} disabled={busy} className={`rounded-full border px-3 py-1.5 text-[9px] font-bold ${following ? 'border-primary-700 bg-primary-700 text-white' : 'border-primary-200 text-primary-700 hover:bg-[#E5E7EB]'}`}>{following ? 'Following' : 'Follow'}</button></div>;
+  return <div className="flex min-w-[235px] items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm"><Link href={vendor.id > 0 ? `/stores/${vendor.id}` : '/store'} className="flex min-w-0 flex-1 items-center gap-3"><VendorAvatar name={vendor.name} logoUrl={vendor.logo} size={40} alt="" className="h-10 w-10 bg-gradient-to-br from-slate-900 to-primary-800 text-[10px] font-black text-white"/><span className="min-w-0"><strong className="block truncate text-[10px] text-slate-900">{vendor.name}</strong><span className="mt-1 flex items-center gap-1 text-[9px]"><MarketplaceIcon name="star" className="h-3 w-3 fill-amber-400 text-amber-400"/><b>{vendor.rating.toFixed(1)}</b><span className="text-slate-400">({reviewLabel(vendor.reviews)})</span></span></span></Link><button onClick={follow} disabled={busy} className={`rounded-full border px-3 py-1.5 text-[9px] font-bold ${following ? 'border-primary-700 bg-primary-700 text-white' : 'border-primary-200 text-primary-700 hover:bg-[#E5E7EB]'}`}>{following ? 'Following' : 'Follow'}</button></div>;
 }
 
 export function TopRatedVendors({ vendors, loading }: { vendors: HomeVendor[]; loading: boolean }) {

@@ -16,10 +16,29 @@
 // Pass `bare` when the caller already provides the positioned box and wants
 // the image rendered directly (e.g. absolute inset-0 story covers), or use
 // explicit width/height for intrinsic sizing.
+//
+// Failure handling (opt-in): pass `fallbackSrc` and/or `fallback` and a
+// missing, invalid or failing image never shows the browser's broken-image
+// icon. The source is normalised first, then tried in a fixed, finite order:
+//
+//   1. the optimised image (next/image → /_next/image);
+//   2. remote URLs only — the same URL loaded directly by the browser. The
+//      optimizer fetches remote images server-side, so blocked egress, hotlink
+//      protection or an upstream error fails there even when the browser
+//      could load the image itself;
+//   3. `fallbackSrc` — a local placeholder image, skipped if it is the URL
+//      that already failed;
+//   4. `fallback` — a non-network node (initials, icon) that cannot error.
+//
+// Each step runs at most once and an error event from a stale step is
+// ignored, so a failing fallback can never re-trigger itself or loop. The
+// sequence restarts only when `src`/`fallbackSrc` change. Without either
+// prop SmartImage behaves exactly as before.
 // ============================================================
 
 import Image from 'next/image';
-import type { CSSProperties, SyntheticEvent } from 'react';
+import { useCallback, useState, type CSSProperties, type ReactNode, type SyntheticEvent } from 'react';
+import { canOptimizeImageSrc, isLocalImageUri, isRemoteImageSrc, normalizeImageSrc } from '@/lib/imageUrl';
 
 type ImageEvent = SyntheticEvent<HTMLImageElement, Event>;
 
@@ -43,13 +62,120 @@ export interface SmartImageProps {
   decoding?: 'async' | 'auto' | 'sync';
   onLoad?: (event: ImageEvent) => void;
   onError?: (event: ImageEvent) => void;
+  /** Local placeholder image used when `src` is missing, invalid or fails. */
+  fallbackSrc?: string;
+  /** Terminal non-network placeholder (initials, icon); never errors. */
+  fallback?: ReactNode;
 }
 
-function isLocalUri(src: string): boolean {
-  return src.startsWith('blob:') || src.startsWith('data:');
+export interface ImageAttempt {
+  src: string;
+  unoptimized: boolean;
 }
 
-export default function SmartImage({
+/** The finite, ordered list of sources the resilient path will try. */
+export function buildImageAttempts(src: unknown, fallbackSrc?: unknown): ImageAttempt[] {
+  const attempts: ImageAttempt[] = [];
+  const primary = normalizeImageSrc(src);
+  if (primary) {
+    if (isLocalImageUri(primary)) {
+      attempts.push({ src: primary, unoptimized: true });
+    } else if (canOptimizeImageSrc(primary)) {
+      attempts.push({ src: primary, unoptimized: false });
+      if (isRemoteImageSrc(primary)) attempts.push({ src: primary, unoptimized: true });
+    } else {
+      // Outside images.remotePatterns (e.g. plain http on a public host) or
+      // an SVG: next/image would throw or refuse to optimise — load directly.
+      attempts.push({ src: primary, unoptimized: true });
+    }
+  }
+  const backup = normalizeImageSrc(fallbackSrc);
+  if (backup && backup !== primary) attempts.push({ src: backup, unoptimized: true });
+  return attempts;
+}
+
+export default function SmartImage(props: SmartImageProps) {
+  if (props.fallbackSrc !== undefined || props.fallback !== undefined) {
+    const attempts = buildImageAttempts(props.src, props.fallbackSrc);
+    // Remount (and so restart the sequence) only when the inputs change.
+    const key = attempts.map((attempt) => `${attempt.unoptimized ? 'u' : 'o'}:${attempt.src}`).join('|') || 'none';
+    return <ResilientImage key={key} attempts={attempts} {...props} />;
+  }
+  return <LegacySmartImage {...props} />;
+}
+
+function ResilientImage({
+  attempts,
+  alt,
+  fill = true,
+  bare = false,
+  width,
+  height,
+  sizes,
+  className,
+  wrapperClassName,
+  style,
+  loading = 'lazy',
+  priority = false,
+  decoding = 'async',
+  onLoad,
+  onError,
+  fallback,
+}: SmartImageProps & { attempts: ImageAttempt[] }) {
+  const [step, setStep] = useState(0);
+  const attempt = attempts[step];
+
+  const handleError = useCallback((event: ImageEvent) => {
+    // Advance only from the step that actually failed: next/image replays a
+    // pre-hydration error once, and a late event from an earlier step must
+    // not skip a step or restart the sequence.
+    setStep((current) => (current === step ? current + 1 : current));
+    onError?.(event);
+  }, [onError, step]);
+
+  const wrap = (content: ReactNode) => (
+    bare ? content : <span className={wrapperClassName ?? 'relative block h-full w-full overflow-hidden'}>{content}</span>
+  );
+
+  if (!attempt) {
+    // Terminal: no network request, nothing left that can fail.
+    const placeholder = (
+      <span
+        className={fill ? 'absolute inset-0 flex items-center justify-center' : className}
+        style={fill ? undefined : { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width, height, ...style }}
+        {...(alt ? { role: 'img', 'aria-label': alt } : { 'aria-hidden': true })}
+        data-image-fallback="placeholder"
+      >
+        {fallback ?? null}
+      </span>
+    );
+    return fill ? wrap(placeholder) : placeholder;
+  }
+
+  const image = (
+    <Image
+      key={step}
+      src={attempt.src}
+      alt={alt}
+      fill={fill}
+      width={fill ? undefined : width}
+      height={fill ? undefined : height}
+      sizes={fill ? (sizes ?? '(max-width: 640px) 50vw, 128px') : sizes}
+      unoptimized={attempt.unoptimized}
+      className={className}
+      style={style}
+      loading={priority ? undefined : loading}
+      priority={priority}
+      decoding={decoding}
+      onLoad={onLoad}
+      onError={handleError}
+      data-image-attempt={attempt.unoptimized ? 'direct' : 'optimized'}
+    />
+  );
+  return fill ? wrap(image) : image;
+}
+
+function LegacySmartImage({
   src,
   alt,
   fill = true,
@@ -70,7 +196,7 @@ export default function SmartImage({
 
   // The image optimizer cannot fetch object/data URIs; a plain img keeps
   // upload previews and inline graphics working unchanged.
-  if (isLocalUri(src)) {
+  if (isLocalImageUri(src)) {
     // eslint-disable-next-line @next/next/no-img-element
     const localImg = (
       <img

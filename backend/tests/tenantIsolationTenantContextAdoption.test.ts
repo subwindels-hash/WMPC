@@ -345,7 +345,7 @@ describe('module 8 phase 3 — catalog/vendor/logistics specifics', () => {
 });
 
 describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
-  it('total adoption census: 1202 withTenantContext(getServiceContext) wrappers across src/services', () => {
+  it('total adoption census: 1174 withTenantContext(getServiceContext) wrappers across src/services', () => {
     // 870 as of phase 4; -2 since module 10 (2026-08-12): storefront
     // activateHomepage/updateHomepageConfig moved from the tenant-ambient
     // getServiceContext wrapper to the explicit homepagePlatformContext()
@@ -605,8 +605,21 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // they shift neither number. The merged tree therefore measures main's
     // post-hardening 1202 spans / 248 files, which is what is pinned here:
     // counted from the merged tree, not inherited from either parent.
-    expect(spans).toBe(1202);
-    expect(files).toBe(248);
+    // Re-pinned 2026-10-29 (PR #136, vendor drag-and-drop store builder,
+    // main 5e24762): 1202 -> 1174 spans, 248 -> 246 files. PR #136 moved
+    // every store-builder call site off the ambient wrapper and did not
+    // re-pin this census (main fd3a6e4 still measured 1202 / 248; 5e24762
+    // measures 1174 / 246). builderStudio.service.ts (-15) and
+    // visualBuilder.service.ts (-13) now run under explicit contexts:
+    // builderActorContext(actor, vendorId, tenantId) for writes, whose tenant
+    // comes from the edited record or the actor's own store and which are all
+    // authorized first by assertCan / resolveTargetVendor; and
+    // builderPublicContext() for public storefront reads and record lookups.
+    // Both files dropped out of the ambient census entirely; no query became
+    // unscoped (neither file queries through its module client). That posture
+    // is pinned in the module 55 block at the end of this file.
+    expect(spans).toBe(1174);
+    expect(files).toBe(246);
   });
 
   it('no writer function escapes adoption (documented exclusions only)', () => {
@@ -4125,6 +4138,89 @@ describe('module 54 — user profile read posture', () => {
       if (firstRead === -1) continue;
       expect(wrapperAt, `${f} ${fn}: missing wrapper`).toBeGreaterThan(-1);
       expect(firstRead, `${f} ${fn}: read before wrapper open`).toBeGreaterThan(wrapperAt);
+    }
+  });
+});
+
+// ------------------------------------------------------------------
+// Module 55 (PR #136) — store builder explicit context posture.
+//
+// The vendor store builder (visual page builder + builder studio: media
+// library, form designer, A/B experiments) left the ambient census: its
+// call sites run under explicit contexts instead of getServiceContext(...).
+//  • builderActorContext(actor, vendorId, tenantId) — writes. The tenant GUC
+//    comes from the edited record or the actor's own store; NULL-tenant
+//    stores and admins get the platform role, so store-level authorization
+//    (assertCan / resolveTargetVendor) is the gate and must run first.
+//  • builderPublicContext() — public storefront reads and the record lookups
+//    that precede authorization.
+//  • authIdentityContext() / inline record-derived contexts — resolving the
+//    actor, and public form submissions / experiment events stored under the
+//    owning record's tenant.
+// Because the census no longer sees these files, the properties that keep
+// them safe are pinned here instead.
+// ------------------------------------------------------------------
+
+const BUILDER_SERVICES = ['src/services/builderStudio.service.ts', 'src/services/visualBuilder.service.ts'];
+
+/** Top-level async functions of a source file with their bodies (up to the next one). */
+function asyncFunctions(src: string): { name: string; body: string }[] {
+  const starts = [...src.matchAll(/(?:export )?async function (\w+)\s*\(/g)].map((m) => ({ name: m[1], at: m.index ?? 0 }));
+  return starts.map((fn, i) => ({ name: fn.name, body: src.slice(fn.at, i + 1 < starts.length ? starts[i + 1].at : src.length) }));
+}
+
+describe('module 55 — store builder explicit context posture (PR #136)', () => {
+  it('both builder services left the ambient census (no getServiceContext wrapper)', () => {
+    for (const file of BUILDER_SERVICES) {
+      expect((read(file).match(/withTenantContext\(getServiceContext/g) ?? []).length, file).toBe(0);
+    }
+  });
+
+  it('every query runs inside a scoped transaction (no module-client access)', () => {
+    for (const file of BUILDER_SERVICES) {
+      expect(read(file).match(/(^|[^\w.$])prisma\.[\w$]/gm) ?? [], file).toEqual([]);
+    }
+  });
+
+  it('scoped calls use only the builder, identity or record-derived contexts', () => {
+    const allowed = /^(builderActorContext|builderPublicContext|authIdentityContext)\(|^\{/;
+    for (const file of BUILDER_SERVICES) {
+      const src = read(file);
+      const calls = [...src.matchAll(/with(?:Fresh)?TenantContext\(\s*/g)];
+      expect(calls.length, `${file}: scoped calls`).toBeGreaterThan(0);
+      for (const call of calls) {
+        const next = src.slice((call.index ?? 0) + call[0].length, (call.index ?? 0) + call[0].length + 48);
+        expect(allowed.test(next), `${file}: unexpected context ${next}`).toBe(true);
+      }
+    }
+  });
+
+  it('the public context is the platform read identity; actor writes keep the actor and builder identity', () => {
+    const svc = read('src/services/visualBuilder.service.ts');
+    const publicCtx = svc.slice(svc.indexOf('export function builderPublicContext'), svc.indexOf('export function builderActorContext'));
+    expect(publicCtx).toContain("serviceIdentity: 'visualBuilder.public'");
+    expect(publicCtx).toContain('userId: null');
+    const actorCtx = svc.slice(svc.indexOf('export function builderActorContext'), svc.indexOf('const MAX_VERSIONS_KEPT'));
+    expect(actorCtx).toContain('userId: actor.userId');
+    expect(actorCtx).toContain("serviceIdentity: 'visualBuilder.service'");
+  });
+
+  it('every actor-scoped write is authorized before its transaction opens', () => {
+    for (const file of BUILDER_SERVICES) {
+      const fns = asyncFunctions(read(file));
+      // Same-file helpers that authorize (e.g. ownedMedia → assertCan) count.
+      const authHelpers = fns.filter((fn) => fn.body.includes('assertCan(')).map((fn) => fn.name);
+      let writers = 0;
+      for (const fn of fns) {
+        const at = fn.body.indexOf('withTenantContext(builderActorContext');
+        if (at < 0) continue;
+        writers += 1;
+        const preamble = fn.body.slice(0, at);
+        const authorized = /assertCan\(|resolveTargetVendor\(/.test(preamble)
+          || authHelpers.some((helper) => helper !== fn.name && preamble.includes(`${helper}(`));
+        expect(authorized, `${file} ${fn.name}: writes under builderActorContext before authorizing`).toBe(true);
+      }
+      expect(writers, `${file}: actor-scoped writers`).toBeGreaterThan(0);
     }
   });
 });

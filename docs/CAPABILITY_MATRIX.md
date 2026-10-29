@@ -99,13 +99,13 @@ which is the correct reading while hosted blockers remain open.
 |---|---|---|
 | Prisma models | 818 | `backend/prisma/schema.prisma` |
 | Prisma enums | 114 | `backend/prisma/schema.prisma` |
-| Migrations | 125 | `backend/prisma/migrations/` |
+| Migrations | 126 | `backend/prisma/migrations/` |
 | Mounted API route groups | 227 | `backend/src/routes/index.ts` |
 | Route modules | 226 | `backend/src/routes/*.routes.ts` |
 | Service modules | 432 | `backend/src/services/` |
 | Queue workers | 4 | `backend/src/queue/*.worker.ts` |
-| Backend test files | 401 | `backend/tests/` |
-| Frontend test files | 154 | `frontend/tests/` |
+| Backend test files | 406 | `backend/tests/` |
+| Frontend test files | 159 | `frontend/tests/` |
 | Browser E2E specs | 8 | `frontend/e2e/` |
 | Frontend pages | 294 | `frontend/src/app/**/page.tsx` |
 | CI/CD workflows | 9 | `.github/workflows/` |

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { EventItem } from '@/types/session3.types';
 import { formatDate } from '@/lib/constants';
 import SmartImage from '@/components/ui/SmartImage';
+import { IMAGE_FALLBACKS } from '@/lib/imageUrl';
 
 export default function EventList({ events }: { events: EventItem[] }) {
   if (events.length === 0) {
@@ -15,12 +16,16 @@ export default function EventList({ events }: { events: EventItem[] }) {
         const soldOut = event.capacity != null && (event.tickets ?? []).reduce((s, t) => s + t.quantity_sold, 0) >= event.capacity;
         return (
           <Link key={event.id} href={`/events/${event.id}`} className="bg-white rounded-2xl border border-gray-200 overflow-hidden hover:shadow-lg transition-shadow">
-            <div className="relative h-40 border-b border-[#9CA3AF] wmpc-metallic-silver">
-              {event.cover_image_url ? (
-                <SmartImage src={event.cover_image_url} alt={event.title} className="w-full h-full object-cover" />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center text-5xl">🎪</div>
-              )}
+            <div className="relative h-40 overflow-hidden border-b border-[#9CA3AF] wmpc-metallic-silver">
+              {/* Missing, invalid or failing covers show the event placeholder —
+                  never the browser's broken-image icon with the title as alt text. */}
+              <SmartImage
+                src={event.cover_image_url ?? ''}
+                fallbackSrc={IMAGE_FALLBACKS.eventCover}
+                alt={event.title}
+                sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 380px"
+                className="h-full w-full object-cover"
+              />
               {event.is_featured && <span className="absolute top-2 left-2 bg-amber-400 text-amber-900 text-xs font-semibold px-2 py-0.5 rounded-full">⭐ Featured</span>}
               {event.is_virtual && <span className="absolute top-2 right-2 bg-white/90 text-gray-800 text-xs font-medium px-2 py-0.5 rounded-full">💻 Virtual</span>}
             </div>

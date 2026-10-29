@@ -5480,6 +5480,12 @@ public final class WmpcOperations
         return client.request("POST", "/api/v1/events/check-in/scan", Map.of(), Map.of(), body);
     }
 
+    /** POST /api/v1/events/media · operationId: event_uploadEventCoverImage · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object event_uploadEventCoverImage(String body)
+    {
+        return client.request("POST", "/api/v1/events/media", Map.of(), Map.of(), body);
+    }
+
     /** GET /api/v1/events/my/tickets · operationId: event_myTickets · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object event_myTickets()
     {

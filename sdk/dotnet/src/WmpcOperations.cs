@@ -3662,6 +3662,10 @@ public sealed class WmpcOperations
     public Task<object?> EventCheckIn(object? body) =>
         _client.Request("POST", "/api/v1/events/check-in/scan", body: body);
 
+    /// <summary>POST /api/v1/events/media · operationId: event_uploadEventCoverImage · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> EventUploadEventCoverImage(object? body) =>
+        _client.Request("POST", "/api/v1/events/media", body: body);
+
     /// <summary>GET /api/v1/events/my/tickets · operationId: event_myTickets · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> EventMyTickets() =>
         _client.Request("GET", "/api/v1/events/my/tickets");

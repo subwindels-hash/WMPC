@@ -3,6 +3,9 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import SmartImage from '@/components/ui/SmartImage';
+import VendorAvatar from '@/components/ui/VendorAvatar';
+import { IMAGE_FALLBACKS } from '@/lib/imageUrl';
 import MarketplaceIcon from './MarketplaceIcon';
 import HeroAdBanners from './HeroAdBanners';
 import type { HomeCategory, HomeLiveStream, HomeVendor, MarketplaceHomepageConfig } from './types';
@@ -110,16 +113,55 @@ export function HeroCarousel({ config, loading = false }: { config?: Marketplace
 }
 
 function viewerCount(count: number) { return count >= 1000 ? `${(count / 1000).toFixed(count >= 10000 ? 0 : 1)}K` : String(count || 0); }
-export function LiveNow({ streams, loading = false }: { streams: HomeLiveStream[]; loading?: boolean }) {
+function LiveVendorCard({ stream }: { stream: HomeLiveStream }) {
+  const profile = stream.vendor?.vendor_profile;
+  const vendorName = profile?.business_name?.trim() || 'WMPC Vendor';
+  const vendorId = stream.vendor?.id;
+  const watchHref = stream.id > 0 ? `/stream/${stream.id}` : '/live';
+  const storeHref = vendorId && vendorId > 0 ? `/stores/${vendorId}` : null;
+  const vendor = <>
+    <VendorAvatar name={vendorName} logoUrl={profile?.logo_url} size={16} alt="" className="h-4 w-4 bg-[#232F3E] text-[6px] font-black text-white"/>
+    <span className="truncate">By {vendorName}</span>
+  </>;
+  return <article data-live-vendor-card="" className="group relative flex min-w-[270px] items-center gap-2 lg:min-w-0">
+    <div className="relative h-[73px] w-28 shrink-0 overflow-hidden rounded-lg bg-slate-100">
+      {/* `thumbnail_url` is derived by the API from the vendor's own imagery
+          (storefront cover → featured product photo → logo). */}
+      <SmartImage src={stream.thumbnail_url ?? ''} fallbackSrc={IMAGE_FALLBACKS.liveThumbnail} alt="" bare sizes="112px" className="object-cover transition group-hover:scale-105"/>
+      <span className="absolute left-1 top-1 rounded bg-rose-600 px-1.5 py-0.5 text-[8px] font-black text-white">LIVE</span>
+      <span className="absolute right-1 top-1 rounded bg-black/65 px-1.5 py-0.5 text-[8px] font-bold text-white">● {viewerCount(stream.viewer_count)}</span>
+    </div>
+    <div className="min-w-0 flex-1">
+      {/* Stretched link: the whole card opens the stream, while the vendor
+          link below sits above it (z-10) — no nested anchors. */}
+      <h3 className="line-clamp-2 text-[11px] font-bold leading-4 text-slate-900"><Link href={watchHref} className="after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-primary-500">{stream.title}</Link></h3>
+      {storeHref
+        ? <Link href={storeHref} className="relative z-10 mt-0.5 flex w-fit max-w-full items-center gap-1 text-[9px] text-slate-500 hover:text-primary-700 hover:underline">{vendor}</Link>
+        : <p className="mt-0.5 flex max-w-full items-center gap-1 text-[9px] text-slate-500">{vendor}</p>}
+      <span className="mt-1 inline-flex items-center gap-1 text-[9px] font-bold text-primary-700">Watch Now <MarketplaceIcon name="arrowRight" className="h-3 w-3"/></span>
+    </div>
+  </article>;
+}
+
+export function LiveNow({ streams, loading = false, unavailable = false }: { streams: HomeLiveStream[]; loading?: boolean; unavailable?: boolean }) {
   const live = streams.filter(stream => stream.status === 'LIVE').slice(0, 3);
-  return <section className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm"><div className="flex items-center justify-between px-1 pb-2"><h2 className="text-sm font-extrabold text-slate-900">Live Now</h2><Link href="/live" className="text-[10px] font-bold text-primary-700">See All</Link></div>{loading ? <div className="space-y-2">{Array.from({ length: 3 }).map((_, index) => <div key={index} className="flex gap-2"><div className="h-[73px] w-28 animate-pulse rounded-lg bg-slate-100"/><div className="flex-1 space-y-2 py-2"><div className="h-2.5 animate-pulse rounded bg-slate-100"/><div className="h-2 w-2/3 animate-pulse rounded bg-slate-100"/><div className="h-2 w-1/2 animate-pulse rounded bg-slate-100"/></div></div>)}</div> : live.length ? <div className="flex gap-3 overflow-x-auto pb-1 lg:block lg:space-y-2 lg:overflow-visible">{live.map(stream => <Link key={stream.id} href={stream.id > 0 ? `/stream/${stream.id}` : '/live'} className="group flex min-w-[270px] items-center gap-2 lg:min-w-0"><div className="relative h-[73px] w-28 shrink-0 overflow-hidden rounded-lg bg-slate-100"><Image src={stream.thumbnail_url || '/images/marketplace-fallback.png'} alt="" fill sizes="112px" loading="lazy" className="object-cover transition group-hover:scale-105"/><span className="absolute left-1 top-1 rounded bg-rose-600 px-1.5 py-0.5 text-[8px] font-black text-white">LIVE</span><span className="absolute right-1 top-1 rounded bg-black/65 px-1.5 py-0.5 text-[8px] font-bold text-white">● {viewerCount(stream.viewer_count)}</span></div><div className="min-w-0 flex-1"><h3 className="line-clamp-2 text-[11px] font-bold leading-4 text-slate-900">{stream.title}</h3><p className="mt-0.5 truncate text-[9px] text-slate-500">By {stream.vendor?.vendor_profile?.business_name || 'WMPC Vendor'}</p><span className="mt-1 inline-flex items-center gap-1 text-[9px] font-bold text-primary-700">Watch Now <MarketplaceIcon name="arrowRight" className="h-3 w-3"/></span></div></Link>)}</div> : <div className="flex min-h-[240px] flex-col items-center justify-center rounded-lg bg-[#E5E7EB] px-4 text-center"><span className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-primary-700 shadow-sm"><MarketplaceIcon name="play"/></span><p className="mt-3 text-xs font-bold text-slate-800">No one is live right now</p><Link href="/live" className="mt-2 text-[10px] font-bold text-primary-700">See upcoming streams</Link></div>}</section>;
+  return <section className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+    <div className="flex items-center justify-between px-1 pb-2"><h2 className="text-sm font-extrabold text-slate-900">Live Now</h2><Link href="/live" className="text-[10px] font-bold text-primary-700">See All</Link></div>
+    {loading
+      ? <div className="space-y-2">{Array.from({ length: 3 }).map((_, index) => <div key={index} className="flex gap-2"><div className="h-[73px] w-28 animate-pulse rounded-lg bg-slate-100"/><div className="flex-1 space-y-2 py-2"><div className="h-2.5 animate-pulse rounded bg-slate-100"/><div className="h-2 w-2/3 animate-pulse rounded bg-slate-100"/><div className="h-2 w-1/2 animate-pulse rounded bg-slate-100"/></div></div>)}</div>
+      : live.length
+        ? <div className="flex gap-3 overflow-x-auto pb-1 lg:block lg:space-y-2 lg:overflow-visible">{live.map(stream => <LiveVendorCard key={stream.id} stream={stream}/>)}</div>
+        // When the live catalogue could not be loaded say so — never fill the
+        // section with sample vendors that do not exist.
+        : <div className="flex min-h-[240px] flex-col items-center justify-center rounded-lg bg-[#E5E7EB] px-4 text-center" {...(unavailable ? { role: 'status' } : {})}><span className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-primary-700 shadow-sm"><MarketplaceIcon name="play"/></span><p className="mt-3 text-xs font-bold text-slate-800">{unavailable ? 'Live sessions are temporarily unavailable' : 'No one is live right now'}</p><Link href="/live" className="mt-2 text-[10px] font-bold text-primary-700">{unavailable ? 'Open live shopping' : 'See upcoming streams'}</Link></div>}
+  </section>;
 }
 
 export function VendorSubscriptions({ vendors }: { vendors: HomeVendor[] }) {
-  return <section style={{ background: "linear-gradient(135deg,#8c6908 0%,#b8860b 14%,#d4af37 32%,#f7e084 52%,#d4af37 74%,#b8860b 88%,#7a5a06 100%)" }} className="hidden min-h-[322px] overflow-hidden rounded-xl border border-[#b8860b]/60 p-4 shadow-lg shadow-amber-900/20 xl:flex xl:flex-col"><p className="text-[10px] font-black uppercase tracking-[0.22em] text-[#3b2a05]">Top Vendor Subscriptions</p><h2 className="mt-2 text-2xl font-black leading-tight text-[#2b1f06]">Support. Save.<br/>Succeed.</h2><p className="mt-2 text-[10px] leading-4 text-[#3b2a05]">Subscribe to your favorite vendors and enjoy exclusive perks.</p><Link href="/subscriptions" className="mt-4 w-fit rounded-lg bg-[#2b1f06] px-4 py-2 text-[10px] font-bold text-[#f7e084] hover:bg-[#3b2a05]">Explore Subscriptions</Link><div className="relative mt-auto flex flex-1 items-center justify-center"><div className="absolute h-20 w-20 rotate-6 rounded-2xl bg-[#2b1f06] shadow-xl shadow-amber-900/50"><div className="absolute -left-3 -top-3 h-7 w-7 rounded-lg bg-[#b8860b]"/><div className="absolute -right-3 bottom-0 h-7 w-7 rounded-lg bg-[#b8860b]"/></div><span className="relative -mt-8 text-6xl drop-shadow-[0_2px_4px_rgba(139,105,8,0.6)]">♛</span></div><div className="flex items-center gap-2 overflow-hidden">{vendors.slice(0, 4).map(vendor => <Link key={vendor.id} href={vendor.id > 0 ? `/stores/${vendor.id}` : '/store'} className="min-w-0 flex-1 text-center"><span className="relative mx-auto flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-[#2b1f06] text-[9px] font-bold text-[#f7e084] shadow">{vendor.logo ? <Image src={vendor.logo} alt={`${vendor.name} logo`} fill sizes="32px" className="object-cover"/> : vendor.initials}</span><span className="mt-1 block truncate text-[8px] font-semibold text-[#2b1f06]">{vendor.name}</span></Link>)}</div></section>;
+  return <section style={{ background: "linear-gradient(135deg,#8c6908 0%,#b8860b 14%,#d4af37 32%,#f7e084 52%,#d4af37 74%,#b8860b 88%,#7a5a06 100%)" }} className="hidden min-h-[322px] overflow-hidden rounded-xl border border-[#b8860b]/60 p-4 shadow-lg shadow-amber-900/20 xl:flex xl:flex-col"><p className="text-[10px] font-black uppercase tracking-[0.22em] text-[#3b2a05]">Top Vendor Subscriptions</p><h2 className="mt-2 text-2xl font-black leading-tight text-[#2b1f06]">Support. Save.<br/>Succeed.</h2><p className="mt-2 text-[10px] leading-4 text-[#3b2a05]">Subscribe to your favorite vendors and enjoy exclusive perks.</p><Link href="/subscriptions" className="mt-4 w-fit rounded-lg bg-[#2b1f06] px-4 py-2 text-[10px] font-bold text-[#f7e084] hover:bg-[#3b2a05]">Explore Subscriptions</Link><div className="relative mt-auto flex flex-1 items-center justify-center"><div className="absolute h-20 w-20 rotate-6 rounded-2xl bg-[#2b1f06] shadow-xl shadow-amber-900/50"><div className="absolute -left-3 -top-3 h-7 w-7 rounded-lg bg-[#b8860b]"/><div className="absolute -right-3 bottom-0 h-7 w-7 rounded-lg bg-[#b8860b]"/></div><span className="relative -mt-8 text-6xl drop-shadow-[0_2px_4px_rgba(139,105,8,0.6)]">♛</span></div><div className="flex items-center gap-2 overflow-hidden">{vendors.slice(0, 4).map(vendor => <Link key={vendor.id} href={vendor.id > 0 ? `/stores/${vendor.id}` : '/store'} className="min-w-0 flex-1 text-center"><VendorAvatar name={vendor.name} logoUrl={vendor.logo} size={32} className="mx-auto h-8 w-8 border-2 border-white bg-[#2b1f06] text-[9px] font-bold text-[#f7e084] shadow"/><span className="mt-1 block truncate text-[8px] font-semibold text-[#2b1f06]">{vendor.name}</span></Link>)}</div></section>;
 }
 
-export default function MarketplaceHero({ categories, streams, vendors, config, loading = false, between }: { categories: HomeCategory[]; streams: HomeLiveStream[]; vendors: HomeVendor[]; config?: MarketplaceHomepageConfig['hero']; loading?: boolean; between?: ReactNode }) {
+export default function MarketplaceHero({ categories, streams, streamsUnavailable = false, vendors, config, loading = false, between }: { categories: HomeCategory[]; streams: HomeLiveStream[]; streamsUnavailable?: boolean; vendors: HomeVendor[]; config?: MarketplaceHomepageConfig['hero']; loading?: boolean; between?: ReactNode }) {
   // Row 1: categories beside the slider. `between` (full width) sits under the slider,
   // before Live Now and Vendor subscriptions in row 3.
   return <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3">
@@ -131,7 +173,7 @@ export default function MarketplaceHero({ categories, streams, vendors, config, 
         cards' intrinsic width from forcing the row wider than its container. */}
     <div className="grid w-full min-w-0 gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] md:items-stretch lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_360px]"><HeroCarousel config={config} loading={loading}/><HeroAdBanners/></div>
     {between}
-    <LiveNow streams={streams} loading={loading}/>
+    <LiveNow streams={streams} loading={loading} unavailable={streamsUnavailable}/>
     <VendorSubscriptions vendors={vendors}/>
   </div>;
 }

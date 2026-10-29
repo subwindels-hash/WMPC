@@ -38,7 +38,8 @@ export interface CreateEventInput {
   capacity?: number;
   isVirtual?: boolean;
   streamingUrl?: string;
-  coverImageUrl?: string;
+  /** Normalised image reference (see utils/imageReference); null clears it. */
+  coverImageUrl?: string | null;
   isFeatured?: boolean;
 }
 
