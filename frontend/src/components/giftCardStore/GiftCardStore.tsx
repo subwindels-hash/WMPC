@@ -312,17 +312,24 @@ export default function GiftCardStore() {
   const [wallet, setWallet] = useState<{ currency: string; balance: number } | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
-  const loadCatalogue = useCallback(async (nextCountry?: string) => {
+  const loadCatalogue = useCallback(async (nextCountry?: string, nextCurrency?: string, nextDisplayCurrency?: string) => {
     try {
+      const requested = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '');
       const params = new URLSearchParams();
+      if (requested.get('country')) params.set('country', requested.get('country')!);
+      if (requested.get('currency')) params.set('currency', requested.get('currency')!);
       if (nextCountry) params.set('country', nextCountry);
-      if (currency) params.set('currency', currency);
-      if (displayCurrency) params.set('displayCurrency', displayCurrency);
+      const chosenCurrency = nextCurrency ?? currency;
+      if (nextCurrency === '') params.delete('currency');
+      else if (chosenCurrency) params.set('currency', chosenCurrency);
+      if (nextDisplayCurrency ?? displayCurrency) params.set('displayCurrency', (nextDisplayCurrency ?? displayCurrency)!);
       const data = await api<Catalogue>(`/catalogue?${params.toString()}`);
       setCatalogue(data);
       setThemes(data.themes);
       setCountry(data.buyer.country);
-      setSelectedId((prev) => (data.denominations.some((d) => d.id === prev) ? prev : data.denominations[0]?.id ?? null));
+      setCurrency(data.buyer.selected_currency);
+      const requestedId = Number(requested.get('denominationId'));
+      setSelectedId((prev) => (data.denominations.some((d) => d.id === prev) ? prev : data.denominations.some(d => d.id === requestedId) ? requestedId : data.denominations[0]?.id ?? null));
       // A withdrawn or no-longer-approved finish is dropped, not silently kept.
       setFinishKey((prev) => {
         if (!prev) return prev;
@@ -440,17 +447,17 @@ export default function GiftCardStore() {
   const changeCountry = async (code: string) => {
     setCountry(code);
     setCurrency('');
-    await loadCatalogue(code);
+    await loadCatalogue(code, '');
   };
 
   const changeCurrency = async (code: string) => {
     setCurrency(code);
-    await loadCatalogue(country);
+    await loadCatalogue(country, code);
   };
 
   const changeDisplayCurrency = async (code: string) => {
     setDisplayCurrency(code);
-    await loadCatalogue(country);
+    await loadCatalogue(country, currency, code);
   };
 
   const purchase = async () => {
@@ -575,6 +582,7 @@ export default function GiftCardStore() {
           <label className="text-[11px] font-bold text-slate-700">
             Currency
             <select
+              aria-label="Gift card currency"
               value={currency || catalogue?.buyer.selected_currency || ''}
               onChange={(e) => void changeCurrency(e.target.value)}
               className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900"

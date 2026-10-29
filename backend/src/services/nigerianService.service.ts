@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { legacyServiceTestMode, requireLegacyServiceTestMode } from './nigeria-providers/launchGate.js';
 import { PrismaClient, Prisma, ServiceProvider, GatewayName, type NigerianServiceOrder, type PaymentIntent } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
@@ -342,9 +343,10 @@ async function customerOrderView(order: NigerianServiceOrder) {
   } = order;
   return { ...customerSafeOrder,
     // Never surface a still-payable legacy checkout link, including via history.
-    ...(order.service_type === 'BULK_SMS' ? { payment_authorization_url: null } : {}),
-    fulfillment, available_actions: availableNigerianServiceActions(order),
-    ...(order.service_type === 'BULK_SMS' && order.provider === 'SANDBOX' ? { legacy_notice: 'Legacy sandbox success is not evidence of SMS delivery.' } : {}) };
+    ...(order.service_type === 'BULK_SMS' || !legacyServiceTestMode() ? { payment_authorization_url: null } : {}),
+    fulfillment: order.provider === 'SANDBOX' && !legacyServiceTestMode() ? null : fulfillment,
+    available_actions: order.provider === 'SANDBOX' && !legacyServiceTestMode() ? [] : availableNigerianServiceActions(order),
+    ...(order.provider === 'SANDBOX' ? { legacy_notice: 'This legacy sandbox result was simulated and is not evidence of fulfilment.' } : {}) };
 }
 
 function purchaseFingerprint(input: ServicePurchaseInput, quote: ServiceQuote): string {
@@ -459,6 +461,8 @@ export function defaultCatalog() {
 // ---- Catalog ----
 
 export async function listCatalog(opts: { enabledOnly?: boolean } = {}) {
+  // Customer catalogue must not advertise unverified or sandbox products.
+  if (opts.enabledOnly && !legacyServiceTestMode()) return [];
   await ensureDefaultCatalog();
   // Module 30 — public catalog spans the mall.
   return withTenantContext(nigerianServicePlatformContext(), async (dbtx) => {
@@ -607,6 +611,7 @@ export async function getPurchaseQuote(input: {
   amount?: number;
   metadata?: Record<string, unknown>;
 }) {
+  requireLegacyServiceTestMode();
   if (input.serviceType.trim().toUpperCase() === 'BULK_SMS') throw createError(410, 'LEGACY_BULK_SMS_RETIRED', 'Use the WMPC Bulk SMS workspace; this legacy catalog entry cannot deliver messages.');
   // Module 30 — public quote page. Nested resolveCatalog reuses this tx.
   return withTenantContext(nigerianServicePlatformContext(), async () => {
@@ -679,6 +684,7 @@ export async function createGatewayServiceCheckout(
   userId: number,
   input: ServicePurchaseInput & { gateway: typeof NIGERIAN_SERVICE_GATEWAYS[number] },
 ) {
+  requireLegacyServiceTestMode();
   // The legacy BULK_SMS catalog is sandbox-only and cannot fulfil messages.
   // Do not debit or initialize a payment for simulated delivery; use the SMS workspace.
   if (input.serviceType.trim().toUpperCase() === 'BULK_SMS') {
@@ -783,6 +789,7 @@ export async function createGatewayServiceCheckout(
   });}
 
 export async function purchaseService(userId: number, input: ServicePurchaseInput) {
+  requireLegacyServiceTestMode();
   if (input.serviceType.trim().toUpperCase() === 'BULK_SMS') {
     return replayRetiredSmsOrder(userId, input);
   }
@@ -1046,6 +1053,8 @@ export async function resumeGatewayServiceAfterWalletCredit(
   if (!walletCredit || walletCredit.type !== 'CREDIT' || walletCredit.status !== 'COMPLETED') throw createError(409, 'WALLET_CREDIT_NOT_CONFIRMED', 'Verified gateway funds have not landed in the wallet ledger');
   if (!isGatewayServiceMetadata(transaction.metadata) || transaction.metadata.nigerian_service_order_id !== serviceOrderId) throw createError(409, 'PAYMENT_METADATA_MISMATCH', 'Gateway metadata does not identify this service order');
 
+  // Payment is already credited to the wallet; never start unverified fulfilment.
+  requireLegacyServiceTestMode();
   const payload = await decryptCheckoutPayload(order);
   const fulfillmentProvider = getProvider(order.provider, order.service_type);
   if (!(await fulfillmentProvider.isConfigured())) throw createError(503, 'PROVIDER_NOT_CONFIGURED', `${order.provider} is not configured; verified funds remain in the customer wallet`);
@@ -1170,6 +1179,7 @@ async function applyProviderResultToOrder(order: NigerianServiceOrder, result: P
   const prisma = dbtx;
 
   if (['SUCCESS', 'REFUNDED', 'FAILED'].includes(order.status)) return customerOrderView(order);
+  if (order.provider === 'SANDBOX' && !legacyServiceTestMode()) throw createError(409, 'SANDBOX_RECONCILIATION_REQUIRED', 'Simulated results cannot settle an order; contact support for manual reconciliation.');
   if (order.service_type === 'BULK_SMS') throw createError(410, 'LEGACY_BULK_SMS_RETIRED', 'Incomplete legacy SMS orders require manual reconciliation.');
   const now = new Date();
   // No latency stamp here: this is the reconciliation path applying a status
@@ -1318,6 +1328,7 @@ export async function verifyServiceOtp(userId: number, orderId: number, code: st
   if (!order) throw createError(404, 'NOT_FOUND', 'Service order not found');
   if (order.user_id !== userId) throw createError(403, 'FORBIDDEN', 'Not your order');
   if (order.service_type !== 'OTP') throw createError(400, 'NOT_OTP_ORDER', 'This order is not an OTP verification');
+  if (order.provider === 'SANDBOX' && !legacyServiceTestMode()) throw createError(409, 'SANDBOX_RECONCILIATION_REQUIRED', 'Sandbox OTPs cannot verify a real challenge.');
   requireProviderOperation(order.provider, 'OTP_VERIFY');
   if (order.status === 'SUCCESS') return { approved: true, order: await customerOrderView(order), replay: true };
   if (order.status !== 'PROCESSING' && order.status !== 'INITIATED') throw createError(409, 'OTP_NOT_ACTIVE', `OTP cannot be checked while order is ${order.status}`);
@@ -1348,6 +1359,7 @@ export async function verifyServiceOtp(userId: number, orderId: number, code: st
   });}
 
 export async function searchCommunicationNumbers(input: { provider: string; country: string; type?: string; contains?: string; features?: string; limit?: number }) {
+  requireLegacyServiceTestMode();
   if (input.provider === 'TWILIO') {
     const { searchTwilioNumbers } = await import('./nigeria-providers/twilio.provider.js');
     const allowed = ['Local', 'Mobile', 'TollFree'];
@@ -1372,6 +1384,7 @@ export async function searchCommunicationNumbers(input: { provider: string; coun
 }
 
 export async function listEsimPackages(input: { provider: string; country?: string; limit?: number }) {
+  requireLegacyServiceTestMode();
   if (input.provider === 'AIRALO') {
     const { listAiraloPackages } = await import('./nigeria-providers/airalo.provider.js');
     return listAiraloPackages({ country: input.country, limit: input.limit });
@@ -1560,6 +1573,8 @@ export async function assignVirtualNumber(
  * wallet through the double-entry ledger and the resource expiry extends.
  */
 export async function renewVirtualNumber(userId: number, orderId: number, months: number) {
+  // Legacy renewal adjusts a local expiry without carrier confirmation.
+  requireLegacyServiceTestMode();
   if (!Number.isInteger(months) || months < 1 || months > 24) {
     throw createError(400, 'INVALID_MONTHS', 'months must be an integer between 1 and 24');
   }

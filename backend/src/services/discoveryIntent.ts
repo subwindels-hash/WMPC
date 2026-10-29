@@ -465,6 +465,7 @@ export function availabilityRank(schedule: ServiceSchedule, now: Date = new Date
 
 export interface DiscoveryItem {
   entityType: DiscoveryEntityType;
+  source?: string; sourceKey?: string; productType?: string; denomination?: number; availabilityStatus?: string;
   id: number;
   title: string;
   subtitle?: string | null;
@@ -480,6 +481,7 @@ export interface DiscoveryItem {
   verified: boolean;
   vendorId?: number | null;
   vendorName?: string | null;
+  stock?: number;
   image?: string | null;
   url: string;
   location?: { country?: string | null; state?: string | null; city?: string | null };

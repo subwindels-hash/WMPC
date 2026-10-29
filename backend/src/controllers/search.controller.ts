@@ -12,6 +12,8 @@ import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const searchSchema = z.object({
+  currency: z.string().regex(/^[A-Za-z]{3}$/).optional(),
+  denomination: z.coerce.number().positive().optional(),
   q: z.string().max(200).optional(),
   categoryId: z.coerce.number().int().optional(),
   minPrice: z.coerce.number().optional(),

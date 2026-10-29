@@ -113,9 +113,11 @@ const navItemsByRole: Record<string, NavItem[]> = {
     { label: 'Support', href: '/support', icon: '🎧' },
   ],
   CUSTOMER: [
+    { label: 'Gift cards', href: '/gift-cards', icon: '🎁' },
     { label: 'Dashboard', href: '/dashboard', icon: '📊' },
     { label: 'Storefront', href: '/store', icon: '🏬' },
     { label: 'Services', href: '/services', icon: '📲' },
+    { label: 'Digital Services', href: '/dashboard/digital-services', icon: '🌐' },
     { label: 'Bulk SMS', href: '/dashboard/sms', icon: '💬' },
     { label: 'Private Security Hire', href: '/services/private-security', icon: '🛡️' },
     { label: 'My Security Hires', href: '/services/private-security/my', icon: '🧾' },

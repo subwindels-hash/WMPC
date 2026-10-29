@@ -153,7 +153,7 @@ function NgServices() {
   async function testReloadly() {
     try {
       const res = await api.post('/ng/admin/providers/reloadly/test');
-      toast.success(`Reloadly test: ${res.data?.data?.result?.status ?? 'ok'} (${res.data?.data?.result?.externalRef ?? ''})`);
+      toast(res.data?.data?.message || 'Configuration check only; no provider connection was tested.');
     } catch (err: any) {
       toast.error(err?.response?.data?.error?.message || 'Reloadly test failed');
     }
@@ -511,7 +511,7 @@ function NgServices() {
           <input placeholder="Client ID" value={reloadlyForm.clientId} onChange={(e) => setReloadlyForm({ ...reloadlyForm, clientId: e.target.value })} className="rounded border border-gray-200 px-2 py-1.5 text-sm" />
           <input placeholder="Client secret" type="password" value={reloadlyForm.clientSecret} onChange={(e) => setReloadlyForm({ ...reloadlyForm, clientSecret: e.target.value })} className="rounded border border-gray-200 px-2 py-1.5 text-sm" />
           <button onClick={saveReloadly} className="rounded bg-black px-3 py-1.5 text-xs text-white">Save</button>
-          <button onClick={testReloadly} className="rounded border border-gray-200 px-3 py-1.5 text-xs">Test top-up</button>
+          <button onClick={testReloadly} className="rounded border border-gray-200 px-3 py-1.5 text-xs">Check configuration</button>
         </div>
       </Card>
 

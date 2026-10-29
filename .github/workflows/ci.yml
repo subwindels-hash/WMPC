@@ -93,6 +93,10 @@ jobs:
         run: npm run db:generate:offline
         working-directory: backend
 
+      - name: Assistant public knowledge snapshot drift
+        run: npm run assistant:sources:check
+        working-directory: backend
+
       - name: Baseline schema drift check
         run: npm run db:migrate:baseline:check
         working-directory: backend

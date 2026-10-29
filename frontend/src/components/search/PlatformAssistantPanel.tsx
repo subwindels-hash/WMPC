@@ -30,6 +30,11 @@ interface AssistantAction {
 }
 
 interface AssistantItem {
+  sourceKey?: string;
+  stock?: number;
+  image?: string | null;
+  vendor?: string | null;
+  provider?: string | null;
   id?: number;
   title?: string;
   subtitle?: string | null;
@@ -84,13 +89,16 @@ function ItemRow({ item, label }: { item: AssistantItem; label: string }) {
   return (
     <li>
       <Link href={href} className="flex items-start justify-between gap-3 rounded-lg border border-neutral-200 bg-neutral-50/70 p-2.5 text-xs transition hover:border-primary-300 hover:bg-white">
+        {item.image && <img src={item.image} alt="" className="h-14 w-14 rounded object-cover" />}
         <span className="min-w-0">
           <span className="block truncate font-bold text-slate-900">{item.title || `#${item.id}`}</span>
+          {(item.vendor || item.provider) && <span className="block text-neutral-600">{item.vendor || item.provider}</span>}
           {item.subtitle && <span className="mt-0.5 block line-clamp-2 text-[11px] text-neutral-600">{item.subtitle}</span>}
           <span className="mt-0.5 block text-[11px] text-neutral-600">
             {money(item)}
             {item.location?.city ? ` · ${item.location.city}` : ''}
             {item.rating ? ` · ★ ${Number(item.rating).toFixed(1)}` : ''}
+            {item.stock != null ? ` · ${item.stock > 0 ? 'In stock' : 'Out of stock'}` : ''}
           </span>
         </span>
         {item.verified && <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">✓ Verified</span>}
@@ -108,6 +116,7 @@ export default function PlatformAssistantPanel({ initialQuery = '', autoRun = fa
   const [confirming, setConfirming] = useState(false);
   const [confirmed, setConfirmed] = useState<string | null>(null);
   const autoRan = useRef(false);
+  const visitorHistory = useRef<string[]>([]);
 
   async function ask(message: string) {
     const text = message.trim();
@@ -118,8 +127,9 @@ export default function PlatformAssistantPanel({ initialQuery = '', autoRun = fa
       const context = { screen: 'SEARCH' as const, query: text, pathname: typeof window !== 'undefined' ? window.location.pathname : '/search' };
       const res = authenticated
         ? await api.post('/ai/assistant/turn', { message: text, sessionId, context })
-        : await api.post('/ai/assistant/public/turn', { message: text });
+        : await api.post('/ai/assistant/public/turn', { message: text, history: visitorHistory.current, context });
       const data = (res.data?.data ?? null) as AssistantResponse | null;
+      visitorHistory.current = [...visitorHistory.current, text].slice(-12);
       setResult(data);
       if (data?.sessionId) setSessionId(data.sessionId);
     } catch (err) {
@@ -177,8 +187,8 @@ export default function PlatformAssistantPanel({ initialQuery = '', autoRun = fa
         <span className="rounded-full bg-[#E5E7EB] px-2 py-0.5 text-[10px] uppercase tracking-wide text-slate-700 ring-1 ring-slate-300">products · services · vendors</span>
         {result && <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${PERMISSION_STYLES[result.permission] ?? PERMISSION_STYLES.READ}`}>{result.permission}</span>}
         {result?.runtime && !result.runtime.available && (
-          <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-semibold text-neutral-600" title="The answer is built deterministically from live listings.">
-            grounded on live data
+          <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-semibold text-neutral-600" title="Answers use conversation routing or retrieved WMPC sources; no model-generated facts are added.">
+            {result.grounding.source === 'conversation' ? 'conversation' : result.grounding.source === 'retrieval_error' ? 'search unavailable' : 'source-grounded'}
           </span>
         )}
       </div>
@@ -233,7 +243,7 @@ export default function PlatformAssistantPanel({ initialQuery = '', autoRun = fa
               {products.length > 0 && (
                 <div>
                   <h3 className="mb-1 text-[11px] font-extrabold uppercase tracking-wider text-slate-700">Products ({products.length})</h3>
-                  <ul className="space-y-1.5">{products.map((item, index) => <ItemRow key={`product-${item.id ?? index}`} item={item} label="product" />)}</ul>
+                  <ul className="space-y-1.5">{products.map((item, index) => <ItemRow key={item.sourceKey || `product-${item.id ?? index}`} item={item} label="product" />)}</ul>
                 </div>
               )}
               {bookings.length > 0 && (
@@ -266,7 +276,7 @@ export default function PlatformAssistantPanel({ initialQuery = '', autoRun = fa
           {confirmed && <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">{confirmed}</p>}
 
           <p className="text-[11px] text-neutral-500">
-            Grounded in {Object.entries(result.grounding?.counts ?? {}).filter(([, count]) => count > 0).map(([key, count]) => `${count} ${key}`).join(', ') || 'live platform data'} · tools: {(result.grounding?.toolCalls ?? []).join(', ') || 'none'} ·{' '}
+            Grounded in {Object.entries(result.grounding?.counts ?? {}).filter(([, count]) => count > 0).map(([key, count]) => `${count} ${key}`).join(', ') || result.grounding?.source || 'conversation guidance'} · tools: {(result.grounding?.toolCalls ?? []).join(', ') || 'none'} ·{' '}
             <Link href={result.fallbackSearch?.url ?? `/search?q=${encodeURIComponent(query)}`} className="font-semibold text-primary-700 hover:underline">Search normally instead</Link>
           </p>
         </div>

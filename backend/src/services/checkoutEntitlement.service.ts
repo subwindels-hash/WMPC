@@ -279,7 +279,7 @@ async function dispatchItem(
           granted.push(`course:${inner.id}`);
         } else if (inner.product_type === 'COMMUNITY') {
           const { joinCommunity } = await import('./communityMember.service.js');
-          await joinCommunity(inner.id, order.customer_id);
+          await joinCommunity(inner.id, order.customer_id, prisma);
           granted.push(`community:${inner.id}`);
         } else if (inner.product_type === 'SUBSCRIPTION' && inner.subscription_plan_id) {
           const { subscribe } = await import('./subscription.service.js');
@@ -312,7 +312,7 @@ async function dispatchItem(
 
     case 'COMMUNITY': {
       const { joinCommunity } = await import('./communityMember.service.js');
-      await joinCommunity(product.id, order.customer_id);
+      await joinCommunity(product.id, order.customer_id, prisma);
       await notifyBuyer(order.customer_id, 'Community access granted 👥', `You are now a member of “${product.name}”.`, { orderId: order.id, productId: product.id });
       return { productId: product.id, productType: 'COMMUNITY', outcome: 'GRANTED', detail: 'community membership granted' };
     }

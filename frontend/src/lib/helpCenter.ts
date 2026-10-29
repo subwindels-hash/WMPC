@@ -704,12 +704,13 @@ export const HELP_CATEGORIES: HelpCategory[] = [
         "blocks": [
           {
             "kind": "p",
-            "text": "Use the Gift cards area to review the programmes currently available. External gift cards have a separate marketplace and account area."
+            "text": "Use Gift cards (/gift-cards) to review the live WMPC catalogue, issuing currencies, denominations, region restrictions and terms. Sign in to request a purchase quote. The card face value is not a final checkout total: review fees and tax before confirming. Digital cards can be personalised and delivered to a recipient email address. External gift cards have a separate marketplace and account area."
           },
           {
             "kind": "ol",
             "items": [
               "Check the specific card’s currency, restrictions and terms before purchase or redemption.",
+              "To redeem an owned WMPC card or check its balance, sign in, open Gift cards and choose the secure card view. The redemption workflow validates ownership, card status and any required code or PIN. Never paste redemption secrets into chat.",
               "At checkout, enter and validate the gift card where offered.",
               "Review the validation result and amount before placing the order.",
               "For external cards already linked to your account, use My gift cards."

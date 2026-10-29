@@ -15,7 +15,8 @@ import type { Product, ProductCategory } from '@/types/product.types';
 
 type EntityType = 'all' | 'product' | 'service' | 'vendor';
 type Vendor = { id: number; name: string; what_are_you_selling?: string; description?: string | null; logo_url?: string | null; is_verified?: boolean; vendor_type?: string; product_count?: number; store_url?: string };
-type DiscoveryResponse = { products: Product[]; services: Product[]; vendors: Vendor[]; meta: { products: { page: number; total: number; totalPages: number }; services: { page: number; total: number; totalPages: number }; total: number } };
+type CatalogueOffer = { sourceKey: string; title: string; currency: string; denomination: number; image: string; url: string };
+type DiscoveryResponse = { catalogueOffers?: CatalogueOffer[]; products: Product[]; services: Product[]; vendors: Vendor[]; meta: { catalogueOffers?: { page: number; total: number; totalPages: number }; products: { page: number; total: number; totalPages: number }; services: { page: number; total: number; totalPages: number }; total: number } };
 const ENTITY_TYPES: Array<{ id: EntityType; label: string }> = [
   { id: 'all', label: 'Everything' }, { id: 'product', label: 'Products' }, { id: 'service', label: 'Services' }, { id: 'vendor', label: 'Vendors' },
 ];
@@ -42,6 +43,7 @@ export default function UnifiedSearchResults() {
   const [sort, setSort] = useState(params.get('sort') || 'relevance');
   const [categories, setCategories] = useState<ProductCategory[]>([]);
   const [data, setData] = useState<DiscoveryResponse | null>(null);
+  const [catalogueOffers, setCatalogueOffers] = useState<CatalogueOffer[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [services, setServices] = useState<Product[]>([]);
   const [vendors, setVendors] = useState<Vendor[]>([]);
@@ -104,10 +106,12 @@ export default function UnifiedSearchResults() {
       });
       setData(result);
       if (currentPage === 1) {
+        setCatalogueOffers(result.catalogueOffers ?? []);
         setProducts(result.products);
         setServices(result.services);
         setVendors(result.vendors ?? []);
       } else {
+        setCatalogueOffers(prior => [...prior, ...(result.catalogueOffers ?? []).filter(item => !prior.some(old => old.sourceKey === item.sourceKey))]);
         setProducts((prior) => [...prior, ...result.products.filter((item) => !prior.some((old) => old.id === item.id))]);
         setServices((prior) => [...prior, ...result.services.filter((item) => !prior.some((old) => old.id === item.id))]);
         setVendors(result.vendors ?? []);
@@ -123,7 +127,10 @@ export default function UnifiedSearchResults() {
     const values: Record<string, string> = {
       q: String(form.get('q') ?? '').trim(),
       entityType,
-      categoryId: String(form.get('categoryId') ?? ''),
+      categoryId: form.get('categoryId') === 'gift-cards' ? '' : String(form.get('categoryId') ?? ''),
+      productType: form.get('categoryId') === 'gift-cards' ? 'GIFT_CARD' : '',
+      currency: String(form.get('currency') ?? '').trim().toUpperCase(),
+      denomination: String(form.get('denomination') ?? ''),
       minPrice: String(form.get('minPrice') ?? ''),
       maxPrice: String(form.get('maxPrice') ?? ''),
       minRating: String(form.get('minRating') ?? ''),
@@ -149,7 +156,7 @@ export default function UnifiedSearchResults() {
     void api.post('/search/click', payload).catch(() => undefined);
   }
 
-  const canLoadMore = Boolean(data && ((data.meta.products.page < data.meta.products.totalPages) || (data.meta.services.page < data.meta.services.totalPages)) && entityType !== 'vendor');
+  const canLoadMore = Boolean(data && ((data.meta.products.page < data.meta.products.totalPages) || (data.meta.services.page < data.meta.services.totalPages) || ((data.meta.catalogueOffers?.page ?? 1) < (data.meta.catalogueOffers?.totalPages ?? 1))) && entityType !== 'vendor');
   function loadMore() {
     const next = new URLSearchParams(queryString);
     next.set('page', String(page + 1));
@@ -202,8 +209,10 @@ export default function UnifiedSearchResults() {
         <div role="group" aria-label="Search result type" className="flex flex-wrap gap-2">{ENTITY_TYPES.map((item) => <button key={item.id} type="button" aria-pressed={entityType === item.id} onClick={() => setEntityType(item.id)} className={`rounded-full border px-3 py-1.5 text-xs font-bold ${entityType === item.id ? 'border-primary-700 bg-primary-700 text-white' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'}`}>{item.label}</button>)}</div>
         <details className="rounded-lg border border-slate-200 bg-slate-50 p-3"><summary className="cursor-pointer text-xs font-bold text-slate-800">Filters: category, location, price, rating and availability</summary>
           <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <label className="text-xs font-semibold text-slate-700">Category<select name="categoryId" defaultValue={params.get('categoryId') ?? ''} className="mt-1 min-h-10 w-full rounded-md border border-slate-300 bg-white px-2"><option value="">All categories</option>{categoryOptions.map((category) => <option key={category.id} value={category.id}>{category.label}</option>)}</select></label>
+            <label className="text-xs font-semibold text-slate-700">Category<select name="categoryId" defaultValue={params.get('productType') === 'GIFT_CARD' ? 'gift-cards' : params.get('categoryId') ?? ''} className="mt-1 min-h-10 w-full rounded-md border border-slate-300 bg-white px-2"><option value="">All categories</option><option value="gift-cards">Gift cards</option>{categoryOptions.map((category) => <option key={category.id} value={category.id}>{category.label}</option>)}</select></label>
             <label className="text-xs font-semibold text-slate-700">Vendor type<select name="vendorType" defaultValue={params.get('vendorType') ?? ''} className="mt-1 min-h-10 w-full rounded-md border border-slate-300 bg-white px-2"><option value="">Any provider</option><option value="SERVICE">Service provider</option><option value="GENERAL">General business</option><option value="FOOD">Food vendor</option><option value="DIGITAL">Digital vendor</option></select></label>
+            <label className="text-xs font-semibold text-slate-700">Currency<input name="currency" maxLength={3} pattern="[A-Za-z]{3}" defaultValue={params.get('currency') ?? ''} placeholder="ISO code, e.g. USD" className="mt-1 min-h-10 w-full rounded-md border border-slate-300 px-2"/></label>
+            <label className="text-xs font-semibold text-slate-700">Gift card denomination<input name="denomination" type="number" min="0.01" step="0.01" defaultValue={params.get('denomination') ?? ''} className="mt-1 min-h-10 w-full rounded-md border border-slate-300 px-2"/></label>
             <label className="text-xs font-semibold text-slate-700">Minimum price<input name="minPrice" type="number" min="0" step="0.01" defaultValue={params.get('minPrice') ?? ''} className="mt-1 min-h-10 w-full rounded-md border border-slate-300 bg-white px-2"/></label>
             <label className="text-xs font-semibold text-slate-700">Maximum price<input name="maxPrice" type="number" min="0" step="0.01" defaultValue={params.get('maxPrice') ?? ''} className="mt-1 min-h-10 w-full rounded-md border border-slate-300 bg-white px-2"/></label>
             <label className="text-xs font-semibold text-slate-700">Minimum rating<input name="minRating" type="number" min="0" max="5" step="0.1" defaultValue={params.get('minRating') ?? ''} className="mt-1 min-h-10 w-full rounded-md border border-slate-300 bg-white px-2"/></label>
@@ -221,6 +230,7 @@ export default function UnifiedSearchResults() {
       {error && <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{error} <button type="button" onClick={() => router.refresh()} className="font-bold underline">Retry</button></p>}
       {loading && <div className="flex justify-center rounded-lg bg-slate-50 p-6"><Loading text="Loading published products, services and vendors…" /></div>}
       {!loading && !error && vendors.length > 0 && (entityType === 'all' || entityType === 'vendor') && <section aria-label="Matching vendors and service providers"><h2 className="mb-3 text-sm font-extrabold text-slate-900">Vendors and service providers</h2><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{vendors.map((vendor) => <Link key={vendor.id} href={vendor.store_url || `/stores/${vendor.id}`} className="rounded-xl border border-slate-200 bg-white p-4 hover:border-primary-300 hover:shadow-sm"><div className="flex items-center gap-3">{vendor.logo_url ? <Image src={vendor.logo_url} alt="" width={44} height={44} className="h-11 w-11 rounded-full object-cover" loading="lazy"/> : <span className="flex h-11 w-11 items-center justify-center rounded-full bg-slate-100" aria-hidden="true">🏪</span>}<div className="min-w-0"><h3 className="truncate text-sm font-bold text-slate-900">{vendor.name}</h3><p className="text-[11px] text-slate-500">{vendor.vendor_type || 'GENERAL'}{vendor.is_verified ? ' · ✓ Verified' : ''}</p></div></div><p className="mt-2 line-clamp-2 text-xs text-slate-600">{vendor.what_are_you_selling || vendor.description || `${vendor.product_count ?? 0} published listings`}</p><span className="mt-3 inline-flex text-xs font-bold text-primary-700">View business profile →</span></Link>)}</div></section>}
+      {!loading && !error && !!catalogueOffers.length && <section aria-label="Specialized catalogue results"><h2 className="mb-3 text-sm font-extrabold">Gift card catalogue</h2><p className="mb-3 text-xs">Face values shown; eligibility, fees and tax are confirmed in the purchase workflow.</p><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{catalogueOffers.map(offer => <Link key={offer.sourceKey} href={offer.url} className="rounded-xl border bg-white p-4"><img src={offer.image} alt="" className="mb-2 h-24 w-full object-contain"/><h3 className="text-sm font-bold">{offer.title}</h3><p className="text-xs">{offer.currency} {offer.denomination.toLocaleString()} face value</p><span className="text-xs underline">Review gift card →</span></Link>)}</div></section>}
       {!loading && !error && products.length > 0 && (entityType === 'all' || entityType === 'product') && <section aria-label="Product results"><h2 className="mb-3 text-sm font-extrabold text-slate-900">Products</h2><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{products.map((product, index) => <SearchResultCard key={`product-${product.id}`} product={product} position={index + 1} onProductClick={track} />)}</div></section>}
       {!loading && !error && services.length > 0 && (entityType === 'all' || entityType === 'service') && <section aria-label="Professional service results"><h2 className="mb-3 text-sm font-extrabold text-slate-900">Professional services and bookings</h2><p className="mb-3 text-xs text-slate-500">Prices and provider details come from active marketplace listings. Booking availability is confirmed before checkout.</p><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{services.map((service, index) => <SearchResultCard key={`service-${service.id}`} product={service} service position={products.length + index + 1} onProductClick={track} />)}</div></section>}
       {!loading && !error && data?.meta.total === 0 && <p role="status" className="rounded-xl bg-slate-50 p-8 text-center text-sm text-slate-600">No published results match these terms. Try another phrase or broaden the filters.</p>}

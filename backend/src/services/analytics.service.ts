@@ -1,6 +1,6 @@
 import { PrismaClient, AnalyticsEventType } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
-import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantId, withTenantContext, withFreshTenantContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { authIdentityContext } from './auth.service.js';
 import { catalogPlatformContext } from './storefront.service.js';
@@ -59,15 +59,37 @@ export async function trackEvent(input: {
   metadata?: Record<string, unknown>;
   ipAddress?: string;
 }) {
-  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('analytics.service'), async (dbtx) => {
-  const prisma = dbtx;
-
-  return prisma.analyticsEvent.create({
+  // Attribution is derived from server records, never an arbitrary tenant
+  // header or JSON metadata. Public entity views belong to the entity owner;
+  // account events belong to that account; entity-less guest events are
+  // platform telemetry. The elevated scope below performs this ONE INSERT,
+  // not a client-directed query. Existing tenant RLS policies stay unchanged.
+  const attribution = await withFreshTenantContext(analyticsPlatformContext(), async db => {
+    if (input.entityType === 'product' && input.entityId) {
+      const entity = await db.product.findFirst({ where: { id: input.entityId, status: 'ACTIVE' }, select: { tenant_id: true, vendor_id: true } });
+      if (!entity) throw createError(404, 'NOT_FOUND', 'Public analytics entity not found');
+      return { tenantId: entity.tenant_id, vendorId: entity.vendor_id };
+    }
+    if (input.entityType === 'event' && input.entityId) {
+      const entity = await db.event.findFirst({ where: { id: input.entityId, status: { in: ['PUBLISHED', 'LIVE', 'COMPLETED'] } }, select: { tenant_id: true, vendor_id: true } });
+      if (!entity) throw createError(404, 'NOT_FOUND', 'Public analytics entity not found');
+      return { tenantId: entity.tenant_id, vendorId: entity.vendor_id };
+    }
+    const ownerId = input.vendorId ?? input.userId;
+    const owner = ownerId ? await db.user.findUnique({ where: { id: ownerId }, select: { tenant_id: true } }) : null;
+    if (ownerId && !owner) throw createError(404, 'NOT_FOUND', 'Analytics account not found');
+    return { tenantId: owner?.tenant_id ?? null, vendorId: input.vendorId ?? null };
+  });
+  const context: RequestContext = {
+    tenantId: attribution.tenantId, userId: input.userId ?? null,
+    platformRole: attribution.tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null, serviceIdentity: 'analytics.track.insert', requestId: undefined,
+  };
+  return withFreshTenantContext(context, db => db.analyticsEvent.create({
     data: withTenantId({
+      tenant_id: attribution.tenantId,
       user_id: input.userId ?? undefined,
-      vendor_id: input.vendorId ?? undefined,
+      vendor_id: attribution.vendorId ?? undefined,
       event_type: input.eventType,
       entity_type: input.entityType,
       entity_id: input.entityId,
@@ -75,8 +97,8 @@ export async function trackEvent(input: {
       metadata: input.metadata ? JSON.parse(JSON.stringify(input.metadata)) : undefined,
       ip_address: input.ipAddress,
     }),
-  });
-  });}
+  }));
+}
 
 // Resolve the vendor owning a product/event for server-side attribution
 export async function resolveVendorForEntity(entityType: string, entityId: number): Promise<number | null> {

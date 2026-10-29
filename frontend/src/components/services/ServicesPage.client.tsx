@@ -304,9 +304,10 @@ function Services() {
         <Link href="/services/flights" className="rounded-lg bg-primary-700 px-3 py-1.5 font-bold text-white hover:bg-primary-700">✈️ Flight booking</Link>
         <Link href="/services/voice" className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-bold text-slate-700 hover:bg-slate-50">📞 WMPC voice</Link>
       </div>
-        <p className="mt-1 text-sm text-slate-600">Airtime, data, eSIM, utilities, education, identity, travel and communication services through one secure WMPC checkout.</p>
+        <p className="mt-1 text-sm text-slate-600">Digital service purchases are unavailable until their providers and workflows have been verified.</p>
       </div>
 
+      {catalog.length === 0 && <p className="rounded-xl bg-slate-100 p-4 text-sm text-slate-700">No digital services are currently available for purchase. <Link href="/dashboard/digital-services" className="font-semibold underline">Explore the planned services</Link>.</p>}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {catalog.map((entry) => (
           <Card key={entry.id}>

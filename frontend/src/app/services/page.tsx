@@ -14,9 +14,9 @@ export const metadata: Metadata = buildMetadata({
 });
 
 const SERVICES_FAQS = [
-  { question: 'What services are available on WMPC?', answer: 'Available services include flights and travel booking, bill payments, airtime top-up, voice calling, social-media services and a growing catalogue of digital services added by verified providers.' },
-  { question: 'Are service payments secure?', answer: 'Service transactions are processed through licensed payment providers, and every transaction is recorded against your WMPC account when signed in.' },
-  { question: 'Can I book flights for international destinations?', answer: 'Flight availability depends on the routes served by connected airline partners. Search flights from the Services hub to see current routes and prices.' },
+  { question: 'What services are available on WMPC?', answer: 'Availability depends on the service and provider. Digital services will be offered only after provider and workflow verification.' },
+  { question: 'Are service payments secure?', answer: 'Available payment methods and records depend on the service. Review the payment and fulfilment details before ordering.' },
+  { question: 'Can I book flights for international destinations?', answer: 'Flight booking is unavailable until an approved supplier and end-to-end booking workflow have been verified.' },
 ];
 
 export default function ServicesPage() {
