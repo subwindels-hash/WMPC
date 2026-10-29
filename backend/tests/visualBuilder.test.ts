@@ -374,4 +374,48 @@ describe('visual builder: design system + SEO', () => {
   it('slugifies titles predictably', () => {
     expect(slugify('  Summer Sale 2026! ')).toBe('summer-sale-2026');
   });
+
+  it('registers store_header, service_list and featured_collections with query support', () => {
+    expect(WIDGET_REGISTRY.store_header).toMatchObject({ group: 'store', dynamic: true });
+    expect(WIDGET_REGISTRY.service_list).toMatchObject({ group: 'commerce', dynamic: true, queryable: true });
+    expect(WIDGET_REGISTRY.featured_collections).toMatchObject({ group: 'commerce', dynamic: true, queryable: true });
+
+    const serviceQuery = defaultQueryForWidget('service_list');
+    expect(serviceQuery.source).toBe('services');
+    const servicePlan = planProductQuery({ source: 'services', productIds: [12, 34] }, { vendorUserId: 99 });
+    expect(servicePlan.where).toMatchObject({
+      status: 'PUBLISHED',
+      vendor_id: 99,
+      product_type: 'SERVICE',
+      id: { in: [12, 34] },
+    });
+  });
+
+  it('hardens URLs, rich text and inline styles against injection vectors', () => {
+    expect(isSafeUrl('https://windels.test/banner.jpg')).toBe(true);
+    expect(isSafeUrl('/products/laptop')).toBe(true);
+    expect(isSafeUrl('mailto:support@windels.test')).toBe(true);
+    expect(isSafeUrl('tel:+2348012345678')).toBe(true);
+    expect(isSafeUrl('//evil.example/payload')).toBe(false);
+    expect(isSafeUrl('javascript:alert(1)')).toBe(false);
+    expect(isSafeUrl('data:text/html,<script>alert(1)</script>')).toBe(false);
+    expect(isSafeUrl('https://windels.test/a" onclick="alert(1)')).toBe(false);
+    expect(isSafeUrl('https://windels.test/a\u0007b')).toBe(false);
+
+    const rich = sanitizeRichText(
+      '<p onclick="evil()">Welcome <a href="https://windels.test/shop" target="_blank">Shop</a> <a href="javascript:alert(1)">Bad</a></p><script>alert(1)</script>'
+    );
+    expect(rich).not.toContain('onclick');
+    expect(rich).not.toContain('<script');
+    expect(rich).not.toContain('javascript:');
+    expect(rich).toContain('rel="nofollow noopener"');
+
+    const styles = sanitizeStyleObject({
+      padding: '24px',
+      backgroundImage: 'url(javascript:alert(1))',
+      color: 'expression(alert(1))',
+      borderRadius: '12px',
+    });
+    expect(styles).toEqual({ padding: '24px', borderRadius: '12px' });
+  });
 });

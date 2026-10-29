@@ -2869,6 +2869,12 @@ final class WmpcOperations
         return $this->client->request('PUT', '/api/v1/blog/posts/{slug}', ['slug' => $slug], body: $body);
     }
 
+    /** GET /api/v1/builder/catalog · operationId: visualBuilder_vendorCatalog · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visualBuilder_vendorCatalog(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/builder/catalog');
+    }
+
     /** GET /api/v1/builder/chrome · operationId: visualBuilder_renderChrome · requires bearer JWT (tenant scoping server-side via RLS) */
     public function visualBuilder_renderChrome(): mixed
     {
@@ -2885,6 +2891,12 @@ final class WmpcOperations
     public function visualBuilder_saveComponent(array $body): mixed
     {
         return $this->client->request('PUT', '/api/v1/builder/components', body: $body);
+    }
+
+    /** DELETE /api/v1/builder/components/{id} · operationId: visualBuilder_deleteComponent · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visualBuilder_deleteComponent(string $id): mixed
+    {
+        return $this->client->request('DELETE', '/api/v1/builder/components/{id}', ['id' => $id]);
     }
 
     /** GET /api/v1/builder/documents · operationId: visualBuilder_listDocuments · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -3007,6 +3019,12 @@ final class WmpcOperations
         return $this->client->request('GET', '/api/v1/builder/forms/{id}/submissions', ['id' => $id]);
     }
 
+    /** POST /api/v1/builder/forms/{id}/submit · operationId: visualBuilder_submitPublicForm · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visualBuilder_submitPublicForm(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/builder/forms/{id}/submit', ['id' => $id], body: $body);
+    }
+
     /** GET /api/v1/builder/media · operationId: visualBuilder_listMedia · requires bearer JWT (tenant scoping server-side via RLS) */
     public function visualBuilder_listMedia(): mixed
     {
@@ -3035,6 +3053,12 @@ final class WmpcOperations
     public function visualBuilder_listMediaFolders(): mixed
     {
         return $this->client->request('GET', '/api/v1/builder/media/folders');
+    }
+
+    /** POST /api/v1/builder/newsletter/subscribe · operationId: visualBuilder_subscribeNewsletter · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visualBuilder_subscribeNewsletter(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/builder/newsletter/subscribe', body: $body);
     }
 
     /** GET /api/v1/builder/popups · operationId: visualBuilder_listPopups · requires bearer JWT (tenant scoping server-side via RLS) */

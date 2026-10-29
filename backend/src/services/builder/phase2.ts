@@ -301,7 +301,7 @@ export function visibleFormFields(fields: FormFieldDefinition[], answers: Record
 
 // ---- Loop datasets (§23) --------------------------------------------------
 
-export const LOOP_SOURCES = ['products', 'categories', 'stores', 'reviews', 'blog', 'collections'] as const;
+export const LOOP_SOURCES = ['products', 'services', 'categories', 'stores', 'reviews', 'blog', 'collections'] as const;
 export type LoopSource = (typeof LOOP_SOURCES)[number];
 
 export function isLoopSource(raw: unknown): raw is LoopSource {
@@ -320,6 +320,7 @@ export function loopBindingSource(source: LoopSource): 'product' | 'category' | 
     case 'reviews': return 'review';
     case 'blog': return 'page';
     case 'collections': return 'collection';
+    case 'services':
     case 'products':
     default: return 'product';
   }

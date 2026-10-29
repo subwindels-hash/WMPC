@@ -21,6 +21,7 @@ export const VENDOR_TYPE_LAYOUTS: Record<VendorKind, VendorTypeLayout> = {
     tagline: 'Shop physical products from this store.',
     tools: [
       { label: 'Products', href: '/vendor/products', hint: 'Add and edit what you sell' },
+      { label: 'Store Builder', href: '/dashboard/store-builder', hint: 'Design custom storefront pages' },
       { label: 'Bulk upload', href: '/vendor/bulk-upload', hint: 'Upload many products at once' },
       { label: 'Fulfilment', href: '/vendor/fulfillment', hint: 'Orders and shipping' },
       { label: 'Promotions', href: '/vendor/promotions', hint: 'Discounts and coupons' },
@@ -34,6 +35,7 @@ export const VENDOR_TYPE_LAYOUTS: Record<VendorKind, VendorTypeLayout> = {
     tools: [
       { label: 'Kitchen', href: '/vendor/kitchen', hint: 'Menus, dishes and prep times' },
       { label: 'Products', href: '/vendor/products', hint: 'Dishes and prices' },
+      { label: 'Store Builder', href: '/dashboard/store-builder', hint: 'Design your food storefront' },
       { label: 'Fulfilment', href: '/vendor/fulfillment', hint: 'Incoming food orders' },
       { label: 'Flash sales', href: '/vendor/flash-sales', hint: 'Time-limited meal deals' },
     ],
@@ -45,6 +47,7 @@ export const VENDOR_TYPE_LAYOUTS: Record<VendorKind, VendorTypeLayout> = {
     tagline: 'Digital products, courses and licences delivered after purchase.',
     tools: [
       { label: 'Products', href: '/vendor/products', hint: 'Digital files, courses and licences' },
+      { label: 'Store Builder', href: '/dashboard/store-builder', hint: 'Design custom landing pages' },
       { label: 'Subscriptions', href: '/vendor/subscription-commerce', hint: 'Memberships and recurring access' },
       { label: 'Bulk upload', href: '/vendor/bulk-upload', hint: 'Upload many digital items' },
       { label: 'Analytics', href: '/vendor/analytics', hint: 'Sales and downloads' },
@@ -57,6 +60,7 @@ export const VENDOR_TYPE_LAYOUTS: Record<VendorKind, VendorTypeLayout> = {
     tagline: 'Book this professional or ask for a quote for your job.',
     tools: [
       { label: 'Services', href: '/vendor/products', hint: 'List each service with its price or rate' },
+      { label: 'Store Builder', href: '/dashboard/store-builder', hint: 'Build your services storefront' },
       { label: 'Messages', href: '/messages', hint: 'Answer quote and booking requests' },
       { label: 'Promotions', href: '/vendor/promotions', hint: 'Offer discounts on services' },
       { label: 'Analytics', href: '/vendor/analytics', hint: 'Enquiries and bookings' },

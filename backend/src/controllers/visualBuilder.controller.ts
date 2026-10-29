@@ -33,6 +33,7 @@ const createSchema = z.object({
   vendorId: z.coerce.number().int().positive().nullable().optional(),
   templateId: z.coerce.number().int().positive().optional(),
   isTemplate: z.boolean().optional(),
+  initialTree: z.unknown().optional(),
 });
 
 const saveSchema = z.object({
@@ -42,6 +43,7 @@ const saveSchema = z.object({
   settings: z.record(z.unknown()).optional(),
   conditions: z.array(z.record(z.unknown())).max(10).optional(),
   customCss: z.string().max(40_000).optional(),
+  expectedRevision: z.coerce.number().int().min(0).optional(),
 });
 
 const componentSchema = z.object({
@@ -67,10 +69,12 @@ const renderSchema = z.object({
   kind: kindEnum.default('PAGE'),
   slug: z.string().max(160).optional(),
   vendorId: z.coerce.number().int().positive().nullable().optional(),
+  store: z.string().max(160).optional(),
   productId: z.coerce.number().int().positive().optional(),
   categoryId: z.coerce.number().int().positive().optional(),
   device: z.enum(['desktop', 'tablet', 'mobile']).optional(),
   country: z.string().max(4).optional(),
+  visitorId: z.string().max(120).optional(),
 });
 
 // ---- Editor metadata (public to authenticated builder users) ----
@@ -82,6 +86,13 @@ export async function widgetCatalog(_req: Request, res: Response, next: NextFunc
       widgets: Object.values(WIDGET_REGISTRY),
       kinds: BUILDER_DOCUMENT_KINDS,
     });
+  } catch (error) { next(error); }
+}
+
+export async function vendorCatalog(req: Request, res: Response, next: NextFunction) {
+  try {
+    const vendorId = req.query.vendorId ? Number(req.query.vendorId) : undefined;
+    successResponse(res, await builder.getBuilderCatalog(await actor(req), Number.isInteger(vendorId) && vendorId! > 0 ? vendorId : undefined));
   } catch (error) { next(error); }
 }
 
@@ -156,15 +167,19 @@ export async function restoreVersion(req: Request, res: Response, next: NextFunc
 export async function previewDocument(req: Request, res: Response, next: NextFunction) {
   try {
     const id = idParam.parse(req.params.id);
-    const document = await builder.getDocument(await actor(req), id);
+    const resolvedActor = await actor(req);
+    const document = await builder.getDocument(resolvedActor, id);
+    const device = req.query.device === 'mobile' || req.query.device === 'tablet' ? req.query.device : 'desktop';
     successResponse(res, await builder.renderDocument({
+      id: document.id,
       kind: document.kind as never,
       slug: document.slug,
       vendorId: document.vendorId,
       preview: true,
       context: {
         authenticated: true,
-        device: typeof req.query.device === 'string' ? req.query.device as 'desktop' : 'desktop',
+        role: resolvedActor.role,
+        device,
       },
     }));
   } catch (error) { next(error); }
@@ -178,6 +193,10 @@ export async function listComponents(req: Request, res: Response, next: NextFunc
 
 export async function saveComponent(req: Request, res: Response, next: NextFunction) {
   try { successResponse(res, await builder.saveComponent(await actor(req), componentSchema.parse(req.body) as Parameters<typeof builder.saveComponent>[1])); } catch (error) { next(error); }
+}
+
+export async function deleteComponent(req: Request, res: Response, next: NextFunction) {
+  try { successResponse(res, await builder.deleteComponent(await actor(req), idParam.parse(req.params.id))); } catch (error) { next(error); }
 }
 
 export async function getTheme(req: Request, res: Response, next: NextFunction) {
@@ -209,10 +228,12 @@ export async function importDocument(req: Request, res: Response, next: NextFunc
 export async function renderPublished(req: Request, res: Response, next: NextFunction) {
   try {
     const input = renderSchema.parse({ ...req.query, ...req.params });
-    successResponse(res, await builder.renderDocument({
+    const storeNumeric = input.store && /^\d+$/.test(input.store) ? Number(input.store) : undefined;
+    const base = await builder.renderDocument({
       kind: input.kind,
       slug: input.slug,
-      vendorId: input.vendorId ?? null,
+      vendorId: input.vendorId ?? storeNumeric ?? null,
+      storeSlug: !storeNumeric ? input.store : undefined,
       productId: input.productId,
       categoryId: input.categoryId,
       context: {
@@ -221,7 +242,31 @@ export async function renderPublished(req: Request, res: Response, next: NextFun
         device: input.device ?? 'desktop',
         country: input.country ?? null,
       },
-    }));
+    });
+    const visitor = input.visitorId || String(req.headers['x-visitor-id'] ?? req.ip ?? 'anon');
+    const assignment = await studio.resolveExperimentDocument(base.id, visitor);
+    if (assignment.documentId !== base.id) {
+      const swapped = await builder.renderDocument({
+        id: assignment.documentId,
+        kind: base.kind as never,
+        slug: base.slug,
+        vendorId: base.vendorId ?? null,
+        preview: false,
+        productId: input.productId,
+        categoryId: input.categoryId,
+        context: {
+          authenticated: !!req.user,
+          role: req.user?.roleName ?? null,
+          device: input.device ?? 'desktop',
+          country: input.country ?? null,
+        },
+      }).catch(() => null);
+      if (swapped) {
+        successResponse(res, { ...swapped, experiment: { id: assignment.experimentId, variant: assignment.variantKey } });
+        return;
+      }
+    }
+    successResponse(res, assignment.experimentId ? { ...base, experiment: { id: assignment.experimentId, variant: assignment.variantKey } } : base);
   } catch (error) { next(error); }
 }
 
@@ -295,6 +340,30 @@ export async function formSubmissions(req: Request, res: Response, next: NextFun
   try { successResponse(res, await studio.formSubmissions(await actor(req), idParam.parse(req.params.id))); } catch (error) { next(error); }
 }
 
+export async function submitPublicForm(req: Request, res: Response, next: NextFunction) {
+  try {
+    const formId = idParam.parse(req.params.id);
+    const raw = req.body && typeof req.body === 'object' && !Array.isArray(req.body)
+      ? (req.body as Record<string, unknown>)
+      : {};
+    const payload = raw.data && typeof raw.data === 'object' && !Array.isArray(raw.data)
+      ? (raw.data as Record<string, unknown>)
+      : raw;
+    successResponse(res, await studio.submitPublicForm(formId, payload, req.user?.userId ?? null), 201);
+  } catch (error) { next(error); }
+}
+
+const newsletterSchema = z.object({
+  email: z.string().trim().min(3).max(254),
+  vendorId: z.coerce.number().int().positive().nullable().optional(),
+});
+
+export async function subscribeNewsletter(req: Request, res: Response, next: NextFunction) {
+  try {
+    successResponse(res, await studio.subscribePublicNewsletter(newsletterSchema.parse(req.body)), 201);
+  } catch (error) { next(error); }
+}
+
 export async function listExperiments(req: Request, res: Response, next: NextFunction) {
   try {
     successResponse(res, await studio.listExperiments(await actor(req), req.query.documentId ? Number(req.query.documentId) : undefined));
@@ -327,20 +396,32 @@ export async function recordConversion(req: Request, res: Response, next: NextFu
 /** Public: active popups for a storefront, conditions already applied. */
 export async function listPopups(req: Request, res: Response, next: NextFunction) {
   try {
-    const vendorId = req.query.vendorId ? Number(req.query.vendorId) : null;
-    successResponse(res, await builder.listActivePopups(vendorId, {
-      authenticated: !!req.user,
-      role: req.user?.roleName ?? null,
-      device: typeof req.query.device === 'string' ? req.query.device as 'desktop' : 'desktop',
-      country: typeof req.query.country === 'string' ? req.query.country : null,
-    }));
+    const rawStore = typeof req.query.store === 'string' ? req.query.store : undefined;
+    const storeNumeric = rawStore && /^\d+$/.test(rawStore) ? Number(rawStore) : undefined;
+    const vendorId = req.query.vendorId ? Number(req.query.vendorId) : (storeNumeric ?? null);
+    successResponse(res, await builder.listActivePopups(
+      vendorId,
+      {
+        authenticated: !!req.user,
+        role: req.user?.roleName ?? null,
+        device: typeof req.query.device === 'string' ? req.query.device as 'desktop' : 'desktop',
+        country: typeof req.query.country === 'string' ? req.query.country : null,
+      },
+      !storeNumeric ? rawStore : undefined,
+    ));
   } catch (error) { next(error); }
 }
 
 /** Public: header + footer for a storefront. */
 export async function renderChrome(req: Request, res: Response, next: NextFunction) {
   try {
-    const vendorId = req.query.vendorId ? Number(req.query.vendorId) : null;
-    successResponse(res, await builder.renderChrome(vendorId, { authenticated: !!req.user }));
+    const rawStore = typeof req.query.store === 'string' ? req.query.store : undefined;
+    const storeNumeric = rawStore && /^\d+$/.test(rawStore) ? Number(rawStore) : undefined;
+    const vendorId = req.query.vendorId ? Number(req.query.vendorId) : (storeNumeric ?? null);
+    successResponse(res, await builder.renderChrome(
+      vendorId,
+      { authenticated: !!req.user },
+      !storeNumeric ? rawStore : undefined,
+    ));
   } catch (error) { next(error); }
 }

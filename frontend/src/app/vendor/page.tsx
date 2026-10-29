@@ -112,6 +112,17 @@ function VendorDashboard() {
         </div>
       </Card>
 
+      <Card title="Visual Store & Page Builder" subtitle="Drag-and-drop storefront designer connected to your live WMPC catalogue.">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="max-w-2xl text-sm text-gray-600">
+            Create responsive store homepages, landing pages, headers, footers and service showcases using live products, categories and customer reviews.
+          </p>
+          <Link href="/dashboard/store-builder" className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
+            Open Store Builder →
+          </Link>
+        </div>
+      </Card>
+
       <Card title="Affiliate Program" subtitle="Control product eligibility, default commissions, overrides and affiliate terms.">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="max-w-2xl text-sm text-gray-600">Enable your vendor program, choose eligible products, configure per-product commission overrides and review affiliate-attributed earnings.</p>

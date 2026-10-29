@@ -9786,6 +9786,21 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/builder/catalog:
+    get:
+      operationId: visualBuilder_vendorCatalog
+      summary: Vendor catalog
+      tags: [Visual Builder]
+      description: Handled by visualBuilder.controller.vendorCatalog
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/builder/chrome:
     get:
       operationId: visualBuilder_renderChrome
@@ -9834,6 +9849,27 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/builder/components/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    delete:
+      operationId: visualBuilder_deleteComponent
+      summary: Delete component
+      tags: [Visual Builder]
+      description: Handled by visualBuilder.controller.deleteComponent
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/builder/documents:
     get:
@@ -10257,6 +10293,32 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/builder/forms/{id}/submit:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: visualBuilder_submitPublicForm
+      summary: Submit public form
+      tags: [Visual Builder]
+      description: Handled by visualBuilder.controller.submitPublicForm
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/builder/media:
     get:
       operationId: visualBuilder_listMedia
@@ -10346,6 +10408,26 @@ paths:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/builder/newsletter/subscribe:
+    post:
+      operationId: visualBuilder_subscribeNewsletter
+      summary: Subscribe newsletter
+      tags: [Visual Builder]
+      description: Handled by visualBuilder.controller.subscribeNewsletter
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/builder/popups:
     get:
@@ -36966,6 +37048,7 @@ paths:
       tags: [Shipment]
       description: Handled by shipment.controller.deliveryJobs
       x-schema-derived: false
+      x-required-roles: [DELIVERY]
       responses:
         '200':
           description: Successful response
@@ -36973,6 +37056,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/shipments/order/{orderId}:
     parameters:

@@ -70,21 +70,23 @@ export const WIDGET_REGISTRY: Record<string, WidgetDefinition> = Object.fromEntr
   widget('heading', 'Heading', 'basic', 'H', ['text', 'level'], { required: ['text'] }),
   widget('text', 'Text', 'basic', '¶', ['text'], { required: ['text'] }),
   widget('richtext', 'Rich text', 'basic', '📝', ['html']),
-  widget('image', 'Image', 'basic', '🖼️', ['src', 'alt', 'width', 'height', 'href', 'loading'], { required: ['src'] }),
-  widget('video', 'Video', 'basic', '🎬', ['src', 'poster', 'autoplay', 'loop', 'muted', 'controls']),
-  widget('button', 'Button', 'basic', '🔘', ['label', 'href', 'action', 'variant', 'size'], { required: ['label'] }),
+  widget('image', 'Image', 'basic', '🖼️', ['src', 'alt', 'width', 'height', 'href', 'loading', 'objectFit', 'borderRadius'], { required: ['src'] }),
+  widget('video', 'Video', 'basic', '🎬', ['src', 'poster', 'autoplay', 'loop', 'muted', 'controls', 'captions', 'captionsLang', 'captionsLabel']),
+  widget('button', 'Button', 'basic', '🔘', ['label', 'href', 'action', 'variant', 'size', 'fullWidth'], { required: ['label'] }),
   widget('icon', 'Icon', 'basic', '★', ['name', 'size', 'color']),
   widget('link', 'Link', 'basic', '🔗', ['label', 'href'], { required: ['label'] }),
-  widget('social_links', 'Social links', 'basic', '🌐', ['links', 'size']),
+  widget('social_links', 'Social links', 'basic', '🌐', ['links', 'size', 'align']),
   widget('embed', 'Embed', 'basic', '⧉', ['provider', 'url']),
 
   // ---- Commerce (§3, §4) ----
   widget('product', 'Product', 'commerce', '📦', ['productId', 'layout'], { dynamic: true }),
   widget('product_grid', 'Product grid', 'commerce', '▦', ['columns', 'showPrice', 'showRating', 'showAddToCart', 'cardTemplate'], { dynamic: true, queryable: true }),
   widget('product_carousel', 'Product carousel', 'commerce', '🎠', ['slidesPerView', 'autoplay', 'showArrows'], { dynamic: true, queryable: true }),
-  widget('product_list', 'Product list', 'commerce', '☰', ['showPrice', 'showRating'], { dynamic: true, queryable: true }),
-  widget('product_categories', 'Product categories', 'commerce', '🗂️', ['columns', 'showCount'], { dynamic: true, queryable: true }),
-  widget('collection', 'Collection', 'commerce', '🧺', ['collectionId', 'columns'], { dynamic: true, queryable: true }),
+  widget('product_list', 'Product list', 'commerce', '☰', ['showPrice', 'showRating', 'showAddToCart'], { dynamic: true, queryable: true }),
+  widget('product_categories', 'Product categories', 'commerce', '🗂️', ['columns', 'limit', 'showCount'], { dynamic: true, queryable: true }),
+  widget('collection', 'Collection', 'commerce', '🧺', ['collectionId', 'columns', 'showPrice', 'showRating', 'showAddToCart'], { dynamic: true, queryable: true }),
+  widget('featured_collections', 'Featured collections', 'commerce', '🗂️', ['columns', 'limit', 'showDescription', 'showCount'], { dynamic: true, queryable: true }),
+  widget('service_list', 'Service listings', 'commerce', '🧰', ['columns', 'limit', 'showPrice', 'showDuration', 'showDeliveryMode', 'buttonLabel'], { dynamic: true, queryable: true }),
   widget('product_search', 'Product search', 'commerce', '🔍', ['placeholder', 'scope']),
   widget('product_filters', 'Product filters', 'commerce', '⚙️', ['facets', 'collapsible']),
   widget('product_sort', 'Product sort', 'commerce', '↕️', ['options']),
@@ -119,16 +121,17 @@ export const WIDGET_REGISTRY: Record<string, WidgetDefinition> = Object.fromEntr
   widget('shipping_info', 'Shipping information', 'commerce', '🚚', ['text']),
 
   // ---- Store (§4) ----
+  widget('store_header', 'Store header', 'store', '🏬', ['showBanner', 'showLogo', 'showDescription', 'showRating', 'showVerified', 'showContact'], { dynamic: true }),
   widget('store_logo', 'Store logo', 'store', '🏪', ['height', 'href'], { dynamic: true }),
   widget('store_name', 'Store name', 'store', '🏷️', ['level'], { dynamic: true }),
   widget('store_description', 'Store description', 'store', '📄', ['truncate'], { dynamic: true }),
   widget('store_rating', 'Store rating', 'store', '⭐', ['showCount'], { dynamic: true }),
   widget('store_products', 'Store products', 'store', '📦', ['limit', 'columns'], { dynamic: true, queryable: true }),
-  widget('store_categories', 'Store categories', 'store', '🗂️', ['limit'], { dynamic: true }),
-  widget('store_contact', 'Store contact', 'store', '☎️', ['showEmail', 'showPhone'], { dynamic: true }),
+  widget('store_categories', 'Store categories', 'store', '🗂️', ['limit', 'columns', 'showCount'], { dynamic: true }),
+  widget('store_contact', 'Store contact', 'store', '☎️', ['heading', 'showEmail', 'showPhone', 'showChat', 'showLocation', 'socials'], { dynamic: true }),
   widget('store_policies', 'Store policies', 'store', '📜', ['sections'], { dynamic: true }),
   widget('store_reviews', 'Store reviews', 'store', '💬', ['limit'], { dynamic: true }),
-  widget('seller_card', 'Seller card', 'store', '🪪', ['showRating', 'showFollow'], { dynamic: true }),
+  widget('seller_card', 'Seller card', 'store', '🪪', ['showRating', 'showFollow', 'showDescription', 'showProductsLink'], { dynamic: true }),
 
   // ---- Content (§4) ----
   widget('gallery', 'Gallery', 'content', '🖼️', ['images', 'columns', 'gap']),
@@ -140,12 +143,12 @@ export const WIDGET_REGISTRY: Record<string, WidgetDefinition> = Object.fromEntr
   widget('tabs', 'Tabs', 'content', '🗂️', ['items']),
   widget('pricing_table', 'Pricing table', 'content', '💳', ['plans', 'highlight']),
   widget('cta', 'Call to action', 'content', '📣', ['heading', 'body', 'buttonLabel', 'buttonHref', 'align']),
-  widget('hero', 'Hero', 'content', '🌄', ['heading', 'subheading', 'buttonLabel', 'buttonHref', 'image', 'overlay', 'align']),
-  widget('newsletter', 'Newsletter', 'content', '📧', ['heading', 'body', 'buttonLabel', 'formId']),
+  widget('hero', 'Hero', 'content', '🌄', ['heading', 'subheading', 'buttonLabel', 'buttonHref', 'secondaryButtonLabel', 'secondaryButtonHref', 'image', 'overlay', 'align', 'minHeight']),
+  widget('newsletter', 'Newsletter', 'content', '📧', ['heading', 'body', 'buttonLabel', 'placeholder', 'formId']),
   widget('map', 'Map', 'content', '🗺️', ['address', 'zoom', 'height']),
   widget('blog_posts', 'Blog posts', 'content', '📰', ['limit', 'columns'], { dynamic: true, queryable: true }),
   widget('social_share', 'Social share', 'content', '📤', ['networks']),
-  widget('banner', 'Banner', 'content', '🏳️', ['image', 'href', 'heading', 'body']),
+  widget('banner', 'Banner', 'content', '🏳️', ['image', 'href', 'heading', 'body', 'buttonLabel', 'align']),
 
   // ---- Forms (§12) ----
   widget('form', 'Form', 'form', '🧾', ['formId', 'submitLabel', 'successMessage', 'redirectUrl'], { required: ['formId'] }),
@@ -213,7 +216,7 @@ export function sanitizeStyleValue(prop: string, raw: unknown): string | number 
   // url() is allowed ONLY for background images and only over https / same-origin media.
   if (/url\(/i.test(value)) {
     if (prop !== 'backgroundImage') return undefined;
-    const match = value.match(/^url\((['"]?)([^'")]+)\1\)$/i);
+    const match = value.match(/^url\((['"]?)([^'")()]+)\1\)$/i);
     const url = match?.[2];
     if (!url || !isSafeUrl(url)) return undefined;
     return `url(${url})`;
@@ -234,10 +237,21 @@ export function sanitizeStyleObject(input: unknown): Record<string, string | num
   return out;
 }
 
+function hasAsciiControl(str: string): boolean {
+  for (let i = 0; i < str.length; i++) {
+    const code = str.charCodeAt(i);
+    if (code <= 0x1F || code === 0x7F) return true;
+  }
+  return false;
+}
+
 /** Only https, root-relative and safe mailto/tel links may be stored. */
 export function isSafeUrl(raw: unknown): boolean {
   const url = String(raw ?? '').trim();
   if (!url || url.length > 2048) return false;
+  // Reject control characters, whitespace, quotes, angle brackets and backslashes
+  // so a stored URL can never break out of an HTML attribute or CSS url(...) context.
+  if (hasAsciiControl(url) || /[\s"'`<>\\]/.test(url)) return false;
   if (/^(javascript|data|vbscript|file):/i.test(url)) return false;
   if (url.startsWith('/') && !url.startsWith('//')) return true;
   if (url.startsWith('#')) return true;
@@ -252,6 +266,7 @@ const ALLOWED_HTML_TAGS = new Set([
   'p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'ul', 'ol', 'li',
   'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote', 'span', 'a', 'small', 'code', 'hr',
 ]);
+const VOID_HTML_TAGS = new Set(['br', 'hr']);
 
 /**
  * Rich text is stored as a restricted HTML subset — no script/style/iframe/
@@ -264,15 +279,27 @@ export function sanitizeRichText(raw: unknown): string {
   if (html.length > 20_000) html = html.slice(0, 20_000);
   html = html
     .replace(/<\s*(script|style|iframe|object|embed|form|link|meta|base)\b[\s\S]*?(<\/\s*\1\s*>|$)/gi, '')
-    .replace(/<!--[\s\S]*?-->/g, '');
-  return html.replace(/<\s*\/?\s*([a-zA-Z0-9]+)((?:[^>"']|"[^"]*"|'[^']*')*)>/g, (match, tagName: string, attrs: string) => {
-    const tag = tagName.toLowerCase();
+    .replace(/<!--[\s\S]*?(-->|$)/g, '');
+  // Match EVERY `<...>` or truncated `<...` token — including malformed tags
+  // with unclosed quotes (`<img alt="unclosed onload=alert(1)>`) or `/`-joined
+  // attributes (`<svg/onload=alert(1)>`) so nothing slips past into innerHTML.
+  return html.replace(/<[^>]*>?/g, (token) => {
+    const parsed = /^<\s*(\/?)\s*([a-zA-Z0-9]+)([\s\S]*?)>?$/.exec(token);
+    if (!parsed) {
+      return token.startsWith('<') && !/^<\s*[!?a-zA-Z/]/.test(token)
+        ? token.replace(/</g, '&lt;')
+        : '';
+    }
+    const [, slash, rawTag, rest] = parsed;
+    if (rest && !/^[\s/]/.test(rest)) return '';
+    const tag = rawTag.toLowerCase();
     if (!ALLOWED_HTML_TAGS.has(tag)) return '';
-    if (match.startsWith('</')) return `</${tag}>`;
+    if (slash) return VOID_HTML_TAGS.has(tag) ? '' : `</${tag}>`;
+    if (VOID_HTML_TAGS.has(tag)) return `<${tag}>`;
     if (tag !== 'a') return `<${tag}>`;
-    const href = /href\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(attrs);
-    const url = sanitizeUrl(href?.[1] ?? href?.[2]);
-    return url ? `<a href="${url}" rel="nofollow noopener">` : '<a>';
+    const hrefMatch = /\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>"']+))/i.exec(rest);
+    const url = sanitizeUrl(hrefMatch?.[1] ?? hrefMatch?.[2] ?? hrefMatch?.[3]);
+    return url ? `<a href="${url.replace(/&/g, '&amp;')}" rel="nofollow noopener">` : '<a>';
   });
 }
 
@@ -305,11 +332,12 @@ export const responsiveStyleSchema = z.object({
 }).partial();
 
 export const querySchema = z.object({
-  source: z.enum(['products', 'categories', 'collections', 'stores', 'reviews', 'blog']).default('products'),
+  source: z.enum(['products', 'services', 'categories', 'collections', 'stores', 'reviews', 'blog']).default('products'),
   categoryId: z.number().int().positive().optional(),
   categorySlug: z.string().max(120).optional(),
   vendorId: z.number().int().positive().optional(),
   collectionId: z.number().int().positive().optional(),
+  productIds: z.array(z.number().int().positive()).max(48).optional(),
   brand: z.string().max(120).optional(),
   tags: z.array(z.string().max(60)).max(20).optional(),
   search: z.string().max(200).optional(),
@@ -423,7 +451,7 @@ export function treeDepth(node: BuilderNode): number {
 }
 
 const HTML_PROPS = new Set(['html']);
-const URL_PROPS = new Set(['src', 'href', 'buttonHref', 'poster', 'image', 'redirectUrl', 'url', 'logo']);
+const URL_PROPS = new Set(['src', 'href', 'buttonHref', 'secondaryButtonHref', 'poster', 'image', 'redirectUrl', 'url', 'logo', 'captions']);
 
 /**
  * Strip everything the widget does not declare, sanitize every value by kind,

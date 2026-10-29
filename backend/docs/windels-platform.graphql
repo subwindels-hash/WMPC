@@ -14763,6 +14763,8 @@ type Query {
   blog_listPosts: JSON
   """GET /api/v1/blog/posts/{slug} · operationId `blog_getPost` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   blog_getPost(slug: String!): JSON
+  """GET /api/v1/builder/catalog · operationId `visualBuilder_vendorCatalog` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  visualBuilder_vendorCatalog: JSON
   """GET /api/v1/builder/chrome · operationId `visualBuilder_renderChrome` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   visualBuilder_renderChrome: JSON
   """GET /api/v1/builder/components · operationId `visualBuilder_listComponents` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -16726,6 +16728,8 @@ type Mutation {
   blog_updatePost(slug: String!, input: JSON!): JSON
   """PUT /api/v1/builder/components · operationId `visualBuilder_saveComponent` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   visualBuilder_saveComponent(input: JSON!): JSON
+  """DELETE /api/v1/builder/components/{id} · operationId `visualBuilder_deleteComponent` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  visualBuilder_deleteComponent(id: String!): JSON
   """POST /api/v1/builder/documents · operationId `visualBuilder_createDocument` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   visualBuilder_createDocument(input: JSON!): JSON
   """PUT /api/v1/builder/documents/{id} · operationId `visualBuilder_saveDraft` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -16750,12 +16754,16 @@ type Mutation {
   visualBuilder_recordConversion(id: String!, input: JSON!): JSON
   """PUT /api/v1/builder/forms · operationId `visualBuilder_saveForm` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   visualBuilder_saveForm(input: JSON!): JSON
+  """POST /api/v1/builder/forms/{id}/submit · operationId `visualBuilder_submitPublicForm` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  visualBuilder_submitPublicForm(id: String!, input: JSON!): JSON
   """POST /api/v1/builder/media · operationId `visualBuilder_uploadMedia` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   visualBuilder_uploadMedia(input: JSON!): JSON
   """PATCH /api/v1/builder/media/{id} · operationId `visualBuilder_updateMedia` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   visualBuilder_updateMedia(id: String!, input: JSON!): JSON
   """DELETE /api/v1/builder/media/{id} · operationId `visualBuilder_deleteMedia` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   visualBuilder_deleteMedia(id: String!): JSON
+  """POST /api/v1/builder/newsletter/subscribe · operationId `visualBuilder_subscribeNewsletter` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  visualBuilder_subscribeNewsletter(input: JSON!): JSON
   """PUT /api/v1/builder/theme · operationId `visualBuilder_saveTheme` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   visualBuilder_saveTheme(input: JSON!): JSON
   """POST /api/v1/bundles · operationId `bundle_createBundle` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""

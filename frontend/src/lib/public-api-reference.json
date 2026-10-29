@@ -100,6 +100,17 @@
                   "password": {
                     "type": "string",
                     "minLength": 1
+                  },
+                  "portal": {
+                    "type": "string",
+                    "enum": [
+                      "CUSTOMER",
+                      "VENDOR",
+                      "ADMIN",
+                      "SUPER_ADMIN",
+                      "CONTROL_ADMIN",
+                      "DELIVERY"
+                    ]
                   }
                 },
                 "required": [
@@ -598,6 +609,17 @@
                     "type": "string",
                     "minLength": 6,
                     "maxLength": 8
+                  },
+                  "portal": {
+                    "type": "string",
+                    "enum": [
+                      "CUSTOMER",
+                      "VENDOR",
+                      "ADMIN",
+                      "SUPER_ADMIN",
+                      "CONTROL_ADMIN",
+                      "DELIVERY"
+                    ]
                   }
                 },
                 "required": [

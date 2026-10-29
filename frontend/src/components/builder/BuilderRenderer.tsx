@@ -1,4 +1,4 @@
-import type { BuilderNode, RenderedDocument } from '@/lib/builder/types';
+import type { Breakpoint, BuilderNode, RenderedDocument } from '@/lib/builder/types';
 import { buildStylesheet } from '@/lib/builder/styles';
 import { WIDGET_RENDERERS } from './widgets';
 
@@ -82,10 +82,18 @@ function RenderNode({ node, data }: { node: BuilderNode; data: Record<string, un
   );
 }
 
-export default function BuilderRenderer({ document, scopeId = 'wb-doc' }: { document: RenderedDocument; scopeId?: string }) {
+export default function BuilderRenderer({
+  document,
+  scopeId = 'wb-doc',
+  viewport,
+}: {
+  document: RenderedDocument;
+  scopeId?: string;
+  viewport?: Breakpoint;
+}) {
   const css = buildStylesheet(document.tree.root, scopeId, document.theme);
   return (
-    <div id={scopeId} className="wb-scope">
+    <div id={scopeId} className="wb-scope" data-wb-viewport={viewport}>
       {css && <style dangerouslySetInnerHTML={{ __html: css }} />}
       <RenderNode node={document.tree.root} data={document.data ?? {}} />
     </div>

@@ -160,10 +160,15 @@ through the existing catalog tables.
 
 ## API (`/api/v1/builder`)
 
-`GET /render` (public, published only) · `GET /widgets` · CRUD on
-`/documents` · `/documents/:id/validate|publish|unpublish|preview` ·
+`GET /render` (public, published only) · `GET /chrome` · `GET /popups` ·
+`POST /forms/:id/submit` (public) · `POST /newsletter/subscribe` (public) ·
+`GET /widgets` · `GET /catalog` (live vendor store/products/services/categories/collections/menus) ·
+CRUD on `/documents` (with `expectedRevision` optimistic concurrency returning `409 REVISION_CONFLICT`) ·
+`/documents/:id/validate|publish|unpublish|preview` ·
 `/documents/:id/versions` + `/versions/:versionId/restore` ·
-`/documents/:id/export` · `/documents/import` · `/components` · `/theme`.
+`/documents/:id/export` · `/documents/import` ·
+`GET|PUT /components` + `DELETE /components/:id` · `GET|PUT /forms` + `GET /forms/:id/submissions` ·
+`GET|POST|PATCH /experiments` · `GET|PUT /theme`.
 
 ## Verification performed
 
@@ -221,14 +226,24 @@ simulated visitors, media type/size/filename safety, form-field sanitisation
 including the conditional-reference check, and loop source→binding mapping.
 Suite: **189 files · 2,296 tests · 0 failures.**
 
-### DB verification (2026-08-19)
+### DB & End-to-End Storefront Verification (2026-10-29)
 
-`tests/visualBuilderDb.test.ts` — 14 integration tests against **real
-PostgreSQL 17**: a draft edit provably does not change the published tree,
-publish snapshots a version, restore lands in the draft, a validation blocker
-refuses to publish, one merchant cannot touch another's document, the render
-returns real catalog rows while the tree stays data-free, and a failing
-condition removes the node from the payload entirely.
+`tests/visualBuilderDb.test.ts` — **19 integration tests** against **real
+PostgreSQL 17 with `FORCE ROW LEVEL SECURITY`**, bringing the visual-builder
+backend suite to **96 / 96 passing** (`visualBuilder.test.ts` 44,
+`visualBuilderDb.test.ts` 19, `visualBuilderPhase2.test.ts` 19,
+`visualBuilderRenderer.test.ts` 14) alongside **`frontend/tests/components/BuilderEditor.test.tsx`**
+(`8 / 8` passing):
+
+* Positional drag-and-drop (`before` / `after` / `inside`), cross-section
+  moves, height resizing, 60-step Undo/Redo, and accidental-deletion recovery.
+* Real vendor catalogue data binding (`store_header`, `service_list`,
+  `featured_collections`, `product_grid`, `featured_products`, `reviews`) and
+  interactive SSR-compatible storefront forms (`StorefrontInteractiveForms.tsx`).
+* `expectedRevision` optimistic concurrency (`409` on stale saves),
+  slug auto-deduplication (`-2`..`-50`), `component_ref` subtree expansion,
+  cross-vendor IDOR `403` enforcement across documents/previews/components/forms,
+  and header-less `NULL`-tenant self-registered vendor support under `FORCE RLS`.
 
 **Two real defects surfaced on the first run against a database** and are
 fixed: product queries were scoped with a VendorProfile id against

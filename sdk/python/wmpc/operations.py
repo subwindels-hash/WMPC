@@ -1921,6 +1921,10 @@ class WmpcOperations:
         """PUT /api/v1/blog/posts/{slug} · operationId: blog_updatePost · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("PUT", "/api/v1/blog/posts/{slug}", path_params={"slug": slug}, body=body)
 
+    def visualBuilder_vendorCatalog(self) -> object:
+        """GET /api/v1/builder/catalog · operationId: visualBuilder_vendorCatalog · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/builder/catalog")
+
     def visualBuilder_renderChrome(self) -> object:
         """GET /api/v1/builder/chrome · operationId: visualBuilder_renderChrome · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/builder/chrome")
@@ -1932,6 +1936,10 @@ class WmpcOperations:
     def visualBuilder_saveComponent(self, body: object) -> object:
         """PUT /api/v1/builder/components · operationId: visualBuilder_saveComponent · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("PUT", "/api/v1/builder/components", body=body)
+
+    def visualBuilder_deleteComponent(self, id: str) -> object:
+        """DELETE /api/v1/builder/components/{id} · operationId: visualBuilder_deleteComponent · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("DELETE", "/api/v1/builder/components/{id}", path_params={"id": id})
 
     def visualBuilder_listDocuments(self) -> object:
         """GET /api/v1/builder/documents · operationId: visualBuilder_listDocuments · requires bearer JWT (tenant scoping server-side via RLS)"""
@@ -2013,6 +2021,10 @@ class WmpcOperations:
         """GET /api/v1/builder/forms/{id}/submissions · operationId: visualBuilder_formSubmissions · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/builder/forms/{id}/submissions", path_params={"id": id})
 
+    def visualBuilder_submitPublicForm(self, id: str, body: object) -> object:
+        """POST /api/v1/builder/forms/{id}/submit · operationId: visualBuilder_submitPublicForm · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/builder/forms/{id}/submit", path_params={"id": id}, body=body)
+
     def visualBuilder_listMedia(self) -> object:
         """GET /api/v1/builder/media · operationId: visualBuilder_listMedia · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/builder/media")
@@ -2032,6 +2044,10 @@ class WmpcOperations:
     def visualBuilder_listMediaFolders(self) -> object:
         """GET /api/v1/builder/media/folders · operationId: visualBuilder_listMediaFolders · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/builder/media/folders")
+
+    def visualBuilder_subscribeNewsletter(self, body: object) -> object:
+        """POST /api/v1/builder/newsletter/subscribe · operationId: visualBuilder_subscribeNewsletter · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/builder/newsletter/subscribe", body=body)
 
     def visualBuilder_listPopups(self) -> object:
         """GET /api/v1/builder/popups · operationId: visualBuilder_listPopups · requires bearer JWT (tenant scoping server-side via RLS)"""
