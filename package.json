@@ -21,6 +21,10 @@
     "capability:matrix": "node scripts/generate-capability-matrix.mjs",
     "capability:check": "node scripts/generate-capability-matrix.mjs --check",
     "docs:check": "node scripts/docs-reference-check.mjs",
-    "gate": "node scripts/release-gate.mjs"
+    "gate": "node scripts/release-gate.mjs",
+    "mobile:native": "npm --prefix mobile run native:generate",
+    "mobile:apk": "npm --prefix mobile run build:android -- --variant release --artifact apk",
+    "mobile:aab": "npm --prefix mobile run build:android -- --variant release --artifact aab",
+    "mobile:ipa": "npm --prefix mobile run build:ios"
   }
 }
