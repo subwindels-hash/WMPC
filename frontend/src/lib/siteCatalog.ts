@@ -120,6 +120,7 @@ export const SITE_PAGES: SitePage[] = [
   { href: '/app-store', label: 'App store', group: 'Sell & Grow', description: 'Discover apps, extensions and integrations that extend the WMPC marketplace.', menu: true },
   { href: '/developer', label: 'Developer platform', group: 'Sell & Grow', description: 'Reviewed REST v1 API documentation and account-owned key management.', menu: true },
   { href: '/developer/api', label: 'API Documentation', group: 'Sell & Grow', description: 'Reviewed REST v1 endpoints, authentication, schemas and integration examples.' },
+  { href: '/developer/sms', label: 'SMS API guide', group: 'Sell & Grow', description: 'Quote, send and track transactional or promotional SMS campaigns through the reviewed WMPC SMS API.' },
   { href: '/theme-studio', label: 'Theme studio', group: 'Sell & Grow', description: 'Customise storefront themes, sections and brand experiences for your store.', menu: true },
   { href: '/integration-marketplace', label: 'Integration marketplace', group: 'Sell & Grow', description: 'Connect WMPC with the business tools your team already uses.', menu: true },
   { href: '/agent-marketplace', label: 'AI agent marketplace', group: 'Sell & Grow', description: 'Install verified AI agents and extensions for commerce, support and operations.', menu: true },

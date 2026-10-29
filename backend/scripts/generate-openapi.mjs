@@ -68,9 +68,33 @@ function parseMounts(src) {
  * ------------------------------------------------------------------ */
 const VERBS = ['get', 'post', 'put', 'patch', 'delete'];
 
-function parseRouteFile(file) {
+function parseRouteFile(file, entryName) {
   const src = readFileSync(file, 'utf8');
   const verbAlt = VERBS.join('|');
+
+  /**
+   * Which local Router is actually mounted under this file?
+   *
+   * Most route files export `router`. Some declare several routers and re-export
+   * them with aliases (`export { customer as smsRoutes, developer as
+   * smsDeveloperRoutes }`). Reading only `router.*` made those mounts look empty,
+   * so the whole /sms-api surface was absent from the contract while the server
+   * served it — the OpenAPI "covers every mounted router" check then failed with
+   * a mount that had no documented path.
+   */
+  function localRouterFor(exportedName) {
+    if (!exportedName) return 'router';
+    for (const block of src.matchAll(/export\s*\{([^}]*)\}/g)) {
+      for (const part of block[1].split(',')) {
+        const [local, exported] = part.trim().split(/\s+as\s+/).map((v) => v?.trim());
+        if (!exported && local === exportedName) return local;
+        if (exported === exportedName && local) return local;
+      }
+    }
+    return 'router';
+  }
+
+  const rootVar = localRouterFor(entryName);
   const parseRouter = (source, variable, inherited = {}) => {
     const ops = [];
     const re = new RegExp(`${variable}\\.(${verbAlt})\\s*\\(`, 'g');
@@ -134,7 +158,8 @@ function parseRouteFile(file) {
   let fileLevelAuth = false;
   let fileLevelRoles = null;
   const pathScoped = [];
-  for (const useMatch of src.matchAll(/router\.use\(([^;]*?)\);/g)) {
+  const rootUseRe = new RegExp(`${rootVar}\\.use\\(([^;]*?)\\);`, 'g');
+  for (const useMatch of src.matchAll(rootUseRe)) {
     const args = useMatch[1];
     const pathMatch = args.match(/^\s*'([^']*)'\s*,/);
     const auth = /\bauthenticate\b/.test(args);
@@ -146,10 +171,11 @@ function parseRouteFile(file) {
       if (roles && !fileLevelRoles) fileLevelRoles = roles;
     }
   }
-  const ops = parseRouter(src, 'router', {
+  const ops = parseRouter(src, rootVar, {
     auth: fileLevelAuth, roles: fileLevelRoles, pathScoped,
   });
-  const nestedMounts = [...src.matchAll(/router\.use\(\s*'([^']+)'\s*,\s*(\w+)\s*\)/g)];
+  const nestedMountRe = new RegExp(`${rootVar}\\.use\\(\\s*'([^']+)'\\s*,\\s*(\\w+)\\s*\\)`, 'g');
+  const nestedMounts = [...src.matchAll(nestedMountRe)];
   for (const [, mountPrefix, variable] of nestedMounts) {
     if (!new RegExp(`const\\s+${variable}\\s*=\\s*Router\\s*\\(`).test(src)) continue;
     const middlewareMatch = src.match(new RegExp(`${variable}\\.use\\(([^;]+)\\)`));
@@ -383,7 +409,9 @@ function main() {
       tags.set(tag, `Operations mounted at ${BASE_PATH}${prefix}`);
     }
 
-    for (const op of parseRouteFile(file)) {
+    const fileOps = parseRouteFile(file, varName);
+    if (fileOps.length === 0) skipped.push(`${prefix} (${fileBase}.ts exports no router.${'{'}get,post,...${'}'} operations for ${varName})`);
+    for (const op of fileOps) {
       const full = toOpenApiPath(joinPath(`${prefix}${op.mountPrefix ?? ''}`, op.routePath));
       paths[full] ??= {};
       if (paths[full][op.verb]) continue; // first definition wins

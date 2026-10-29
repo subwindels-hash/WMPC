@@ -184,7 +184,10 @@ export async function configureWindelsWebhook(input: {
 
 /** Replay undelivered WINDELS events (admin). */
 export async function replayPendingWindelsEvents(limit = 50) {
-  const pending = await prisma.webhookInboundEvent.findMany({ where: { provider: WINDELS_EVENT_PROVIDER, status: 'PENDING' }, orderBy: { created_at: 'asc' }, take: limit });
+  const { resolveAdminReadContext } = await import('../admin.service.js');
+  const pending = await withTenantContext(resolveAdminReadContext(), (tx) =>
+    tx.webhookInboundEvent.findMany({ where: { provider: WINDELS_EVENT_PROVIDER, status: 'PENDING' }, orderBy: { created_at: 'asc' }, take: limit }),
+  );
   const out: Array<{ deliveryId: number; status: string }> = [];
   for (const row of pending) {
     try {
@@ -199,11 +202,14 @@ export async function replayPendingWindelsEvents(limit = 50) {
 
 /** Health snapshot of the WINDELS event pipeline (gateway status endpoint). */
 export async function windelsEventHealth() {
-  const rows = await prisma.webhookInboundEvent.groupBy({
-    by: ['status'],
-    where: { provider: WINDELS_EVENT_PROVIDER },
-    _count: { _all: true },
-  });
+  const { resolveAdminReadContext } = await import('../admin.service.js');
+  const rows = await withTenantContext(resolveAdminReadContext(), (tx) =>
+    tx.webhookInboundEvent.groupBy({
+      by: ['status'],
+      where: { provider: WINDELS_EVENT_PROVIDER },
+      _count: { _all: true },
+    }),
+  );
   const counts: Record<string, number> = {};
   for (const row of rows) counts[row.status] = row._count._all;
   return {

@@ -1,7 +1,8 @@
-import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import * as svc from '../services/erpIntegration.service.js';
+import { resolveAdminReadContext } from '../services/admin.service.js';
+import { withTenantContext } from '../config/database.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -19,7 +20,12 @@ export async function listIntegrations(req: Request, res: Response, next: NextFu
 }
 
 export async function listSyncLogs(req: Request, res: Response, next: NextFunction) {
-  try { const { PrismaClient } = await import('@prisma/client'); const prisma = new PrismaClient(prismaClientOptions()); successResponse(res, await prisma.erpSyncLog.findMany({ where: { integration_id: Number(req.params.id) }, orderBy: { created_at: 'desc' }, take: 50 })); } catch (e) { next(e); }
+  try {
+    const rows = await withTenantContext(resolveAdminReadContext(), (tx) =>
+      tx.erpSyncLog.findMany({ where: { integration_id: Number(req.params.id) }, orderBy: { created_at: 'desc' }, take: 50 }),
+    );
+    successResponse(res, rows);
+  } catch (e) { next(e); }
 }
 
 const mappingSchema = z.object({ sourceField: z.string(), targetField: z.string(), transformation: z.record(z.unknown()).optional(), validation: z.record(z.unknown()).optional() });
@@ -28,7 +34,12 @@ export async function createMapping(req: Request, res: Response, next: NextFunct
 }
 
 export async function listConflicts(req: Request, res: Response, next: NextFunction) {
-  try { const { PrismaClient } = await import('@prisma/client'); const prisma = new PrismaClient(prismaClientOptions()); successResponse(res, await prisma.erpConflict.findMany({ where: { integration_id: Number(req.params.id) }, orderBy: { created_at: 'desc' } })); } catch (e) { next(e); }
+  try {
+    const rows = await withTenantContext(resolveAdminReadContext(), (tx) =>
+      tx.erpConflict.findMany({ where: { integration_id: Number(req.params.id) }, orderBy: { created_at: 'desc' } }),
+    );
+    successResponse(res, rows);
+  } catch (e) { next(e); }
 }
 
 const resolveSchema = z.object({ strategy: z.string(), resolvedData: z.record(z.unknown()).optional() });

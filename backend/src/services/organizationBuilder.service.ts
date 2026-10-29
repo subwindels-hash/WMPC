@@ -1,4 +1,5 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { resolveAdminReadContext } from './admin.service.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
@@ -49,7 +50,7 @@ export async function createOrganization(name: string, orgType = 'COMPANY', pare
   });}
 
 export async function listOrganizations(orgType?: string) {
-  return prisma.organization.findMany({ where: orgType ? { org_type: orgType, status: 'ACTIVE' } : { status: 'ACTIVE' }, orderBy: { name: 'asc' } });
+  return withTenantContext(resolveAdminReadContext(), (tx) => tx.organization.findMany({ where: orgType ? { org_type: orgType, status: 'ACTIVE' } : { status: 'ACTIVE' }, orderBy: { name: 'asc' } }));
 }
 
 export async function addUnit(orgId: number, name: string, unitType = 'department', parentId?: number, managerId?: number) {
@@ -72,5 +73,5 @@ export async function addMember(orgId: number, userId: number, role = 'MEMBER', 
   });}
 
 export async function listMembers(orgId: number) {
-  return prisma.organizationMember.findMany({ where: { org_id: orgId }, take: 100 });
+  return withTenantContext(resolveAdminReadContext(), (tx) => tx.organizationMember.findMany({ where: { org_id: orgId }, take: 100 }));
 }

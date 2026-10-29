@@ -1,5 +1,12 @@
-import { expect, test, type Page } from '@playwright/test';
+import { devices, expect, test, type Page } from '@playwright/test';
 import { authenticate, installCustomerApi, products } from './fixtures';
+
+// These tests are about the phone bar, so the browser has to look like a phone:
+// the bar is hidden by `[@media(hover:hover)_and_(pointer:fine)]:hidden` and a
+// viewport width alone does not change the pointer capabilities. Without this the
+// navigation was correctly hidden and every assertion below failed. Each test
+// still sets its own viewport width; only the input capabilities are inherited.
+test.use({ ...devices['Pixel 7'] });
 
 const ITEM_KEYS = ['home', 'categories', 'search', 'assistant', 'cart', 'account', 'menu'];
 

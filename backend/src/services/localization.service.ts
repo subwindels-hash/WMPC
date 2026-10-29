@@ -1,6 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { resolveAdminReadContext } from './admin.service.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
@@ -50,7 +51,7 @@ export function isCountryBlocked(countryCode: string, restrictions: Array<{ coun
 }
 
 export async function listLanguages(activeOnly = true) {
-  return prisma.language.findMany({ where: activeOnly ? { is_active: true } : {}, orderBy: { name: 'asc' } });
+  return withTenantContext(resolveAdminReadContext(), (tx) => tx.language.findMany({ where: activeOnly ? { is_active: true } : {}, orderBy: { name: 'asc' } }));
 }
 
 export async function createLanguage(input: { code: string; name: string; nativeName?: string; isRtl?: boolean }) {
@@ -102,10 +103,10 @@ export async function convertWithFx(amount: number, from: string, to: string): P
 }
 
 export async function listHolidays(countryCode?: string) {
-  return prisma.localHoliday.findMany({ where: countryCode ? { country_code: countryCode.toUpperCase() as any } : {}, orderBy: { date: 'asc' }, take: 100 });
+  return withTenantContext(resolveAdminReadContext(), (tx) => tx.localHoliday.findMany({ where: countryCode ? { country_code: countryCode.toUpperCase() as any } : {}, orderBy: { date: 'asc' }, take: 100 }));
 }
 
 export async function checkRestriction(countryCode: string, type: string) {
-  const r = await prisma.countryRestriction.findUnique({ where: { country_code_restriction_type: { country_code: countryCode.toUpperCase() as any, restriction_type: type } } });
+  const r = await withTenantContext(resolveAdminReadContext(), (tx) => tx.countryRestriction.findUnique({ where: { country_code_restriction_type: { country_code: countryCode.toUpperCase() as any, restriction_type: type } } }));
   return r?.is_blocked ? { blocked: true, reason: r.reason } : { blocked: false };
 }

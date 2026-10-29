@@ -473,11 +473,13 @@ export async function listCategories() {
   // catalog/search screen (web and mobile). Cached for 5 minutes; category
   // writes invalidate explicitly via invalidateCatalogCaches().
   return remember(cacheKeys.categories(), CATEGORIES_TTL_SECONDS, () =>
-    prisma.productCategory.findMany({
-      where: { is_active: true },
-      orderBy: { name: 'asc' },
-      include: { children: { where: { is_active: true } } },
-    }),
+    withTenantContext(catalogPlatformContext(), (tx) =>
+      tx.productCategory.findMany({
+        where: { is_active: true },
+        orderBy: { name: 'asc' },
+        include: { children: { where: { is_active: true } } },
+      }),
+    ),
   );
 }
 

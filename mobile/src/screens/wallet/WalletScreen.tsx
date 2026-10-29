@@ -22,9 +22,11 @@ import { usePagedList } from "../../hooks/usePagedList";
 import { useToast } from "../../components/feedback/Toast";
 import { apiErrorMessage } from "../../api/client";
 import {
+  addPayoutBankAccount,
   getWallet,
   getWalletTransactions,
   initializeTopUp,
+  listPayoutBankAccounts,
   verifyPayment,
   withdrawFromWallet,
 } from "../../services/account.service";
@@ -66,11 +68,16 @@ export function WalletScreen({ navigation }: Props) {
     "PAYSTACK",
   );
   const [withdrawAmount, setWithdrawAmount] = useState("");
-  const [destination, setDestination] = useState("");
+  const [selectedBankAccountId, setSelectedBankAccountId] = useState("");
+  const [bankCode, setBankCode] = useState("");
+  const [accountNumber, setAccountNumber] = useState("");
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const wallet = useAsync(getWallet, [isAuthenticated], {
+    skip: !isAuthenticated,
+  });
+  const payoutAccounts = useAsync(listPayoutBankAccounts, [isAuthenticated], {
     skip: !isAuthenticated,
   });
   const transactions = usePagedList<WalletTransaction>(
@@ -139,26 +146,63 @@ export function WalletScreen({ navigation }: Props) {
     }
   }
 
+  async function verifyBankBeneficiary() {
+    if (!bankCode.trim() || accountNumber.trim().length < 10) {
+      setActionError("Enter a bank code and 10-digit account number");
+      return;
+    }
+    setBusy(true);
+    setActionError(null);
+    try {
+      const created = await addPayoutBankAccount({
+        gateway,
+        bankCode: bankCode.trim(),
+        accountNumber: accountNumber.trim(),
+        makeDefault: (payoutAccounts.data?.length ?? 0) === 0,
+      });
+      setAccountNumber("");
+      setSelectedBankAccountId(String(created.id));
+      toast.success("Bank beneficiary verified");
+      payoutAccounts.reload();
+    } catch (err) {
+      setActionError(
+        apiErrorMessage(err, "Could not verify the bank beneficiary"),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function withdraw() {
     const value = Number(withdrawAmount);
     if (!Number.isFinite(value) || value <= 0) {
       setActionError("Enter the amount you want to withdraw");
       return;
     }
-    if (destination.trim().length < 10) {
-      setActionError("Enter the bank name, account number and account name");
+    const accounts = payoutAccounts.data ?? [];
+    const defaultAccount =
+      accounts.find((a) => a.is_default) ?? accounts[0] ?? null;
+    const bankAccountId = Number(
+      selectedBankAccountId || defaultAccount?.id || 0,
+    );
+    if (!Number.isInteger(bankAccountId) || bankAccountId <= 0) {
+      setActionError("Verify and select a payout bank account first");
       return;
     }
     setBusy(true);
     setActionError(null);
     try {
-      await withdrawFromWallet(value, destination.trim());
+      const created = await withdrawFromWallet({
+        bankAccountId,
+        amountNgn: value,
+        gateway,
+      });
       toast.success(
-        "Withdrawal requested — WMPC operations will process the payout",
+        created?.statusDetail?.message ??
+          "Withdrawal request recorded — funds remain reserved until provider confirmation",
       );
       setWithdrawOpen(false);
       setWithdrawAmount("");
-      setDestination("");
       wallet.reload();
       transactions.reload();
     } catch (err) {
@@ -414,14 +458,67 @@ export function WalletScreen({ navigation }: Props) {
             icon="cash-outline"
             hint={`Available: ${formatMoney(balance, currency)}`}
           />
-          <Input
-            label="Destination account"
-            value={destination}
-            onChangeText={setDestination}
-            placeholder="Bank · account number · account name"
-            multiline
-            hint="WMPC operations processes payouts to this account."
+          <OptionChips
+            label="Payout gateway"
+            value={gateway}
+            onChange={(value) => setGateway(value)}
+            options={GATEWAYS.map((item) => ({
+              value: item.value,
+              label: item.label,
+            }))}
           />
+          {(payoutAccounts.data?.length ?? 0) > 0 ? (
+            <OptionChips
+              label="Verified bank beneficiary"
+              value={
+                selectedBankAccountId ||
+                String(
+                  (
+                    payoutAccounts.data?.find((a) => a.is_default) ??
+                    payoutAccounts.data?.[0]
+                  )?.id ?? "",
+                )
+              }
+              onChange={setSelectedBankAccountId}
+              options={(payoutAccounts.data ?? []).map((acct) => ({
+                value: String(acct.id),
+                label: `${acct.bank_name} · ${acct.masked_account_number}`,
+              }))}
+            />
+          ) : (
+            <View style={{ gap: spacing.sm }}>
+              <Text style={styles.note}>
+                Add a verified bank beneficiary first. Payouts are sent only to
+                provider-verified bank accounts.
+              </Text>
+              <Input
+                label="Bank code (e.g. 058)"
+                value={bankCode}
+                onChangeText={(value) =>
+                  setBankCode(value.replace(/[^0-9A-Za-z]/g, ""))
+                }
+                placeholder="058"
+                icon="business-outline"
+              />
+              <Input
+                label="10-digit account number"
+                value={accountNumber}
+                onChangeText={(value) =>
+                  setAccountNumber(value.replace(/[^0-9]/g, ""))
+                }
+                keyboardType="number-pad"
+                placeholder="0123456789"
+                icon="card-outline"
+              />
+              <Button
+                title="Verify & save bank account"
+                variant="secondary"
+                onPress={verifyBankBeneficiary}
+                loading={busy}
+                fullWidth
+              />
+            </View>
+          )}
           {actionError ? (
             <Text style={styles.errorText}>{actionError}</Text>
           ) : null}

@@ -1,4 +1,5 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { resolveAdminReadContext } from './admin.service.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
@@ -54,7 +55,7 @@ export async function createScenario(name: string, domain: string, parameters?: 
   });}
 
 export async function listScenarios(domain?: string, status?: string) {
-  return prisma.simulationScenario.findMany({ where: { ...(domain ? { domain } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 50 });
+  return withTenantContext(resolveAdminReadContext(), (tx) => tx.simulationScenario.findMany({ where: { ...(domain ? { domain } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 50 }));
 }
 
 export async function runScenario(scenarioId: number, runNumber: number, outcome?: Record<string, unknown>) {
@@ -67,5 +68,5 @@ export async function runScenario(scenarioId: number, runNumber: number, outcome
   });}
 
 export async function listRuns(scenarioId: number) {
-  return prisma.simulationRun.findMany({ where: { scenario_id: scenarioId }, orderBy: { run_number: 'desc' }, take: 20 });
+  return withTenantContext(resolveAdminReadContext(), (tx) => tx.simulationRun.findMany({ where: { scenario_id: scenarioId }, orderBy: { run_number: 'desc' }, take: 20 }));
 }

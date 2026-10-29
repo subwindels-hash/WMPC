@@ -113,21 +113,78 @@ export async function getWalletTransactions(
   };
 }
 
+export interface PayoutBankAccount {
+  id: number;
+  bank_name: string;
+  masked_account_number: string;
+  account_name: string;
+  verification_status: string;
+  is_default: boolean;
+}
+
+export interface WalletWithdrawalResult {
+  withdrawalId: string;
+  reference: string;
+  amountNgn: string;
+  feeNgn: string;
+  totalDebitNgn: string;
+  status: string;
+  providerStatus: string | null;
+  statusDetail?: {
+    stage: string;
+    message: string;
+    delayed: boolean;
+    awaitingReview: boolean;
+  };
+}
+
+export async function listPayoutBankAccounts(): Promise<PayoutBankAccount[]> {
+  try {
+    const rows = await getData<PayoutBankAccount[]>(
+      "/gift-card-trading/payouts/bank-accounts",
+    );
+    return Array.isArray(rows) ? rows : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function addPayoutBankAccount(input: {
+  gateway: "PAYSTACK" | "FLUTTERWAVE";
+  bankCode: string;
+  bankName?: string;
+  accountNumber: string;
+  makeDefault?: boolean;
+}): Promise<PayoutBankAccount> {
+  return postData<PayoutBankAccount>(
+    "/gift-card-trading/payouts/bank-accounts",
+    input,
+  );
+}
+
 /**
- * Requests a wallet withdrawal. The backend takes a free-form `destination`
- * string plus an optional idempotency `reference`; payouts are executed by
- * WMPC operations, never by the client.
+ * Requests a verified instant wallet withdrawal (`POST /gift-card-trading/payouts/withdrawals`),
+ * replacing the retired legacy `/wallet/withdraw` endpoint. Funds are reserved in the
+ * ledger until the payout provider confirms settlement.
  */
-export async function withdrawFromWallet(
-  amount: number,
-  destination: string,
-  reference?: string,
-): Promise<{ wallet?: Wallet; transaction?: WalletTransaction }> {
-  return postData("/wallet/withdraw", {
-    amount,
-    destination,
-    ...(reference ? { reference } : {}),
-  });
+export async function withdrawFromWallet(input: {
+  bankAccountId: number;
+  amountNgn: number | string;
+  gateway?: "PAYSTACK" | "FLUTTERWAVE";
+  idempotencyKey?: string;
+}): Promise<WalletWithdrawalResult> {
+  const key =
+    input.idempotencyKey ??
+    `wmpc-mobile-withdraw-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  return postData<WalletWithdrawalResult>(
+    "/gift-card-trading/payouts/withdrawals",
+    {
+      bankAccountId: input.bankAccountId,
+      amountNgn: String(input.amountNgn),
+      gateway: input.gateway ?? "PAYSTACK",
+    },
+    { headers: { "Idempotency-Key": key } },
+  );
 }
 
 /** Starts a gateway top-up. The wallet is credited only after verification. */

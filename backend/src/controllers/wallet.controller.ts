@@ -1,13 +1,11 @@
 import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import crypto from 'crypto';
-import { PrismaClient } from '@prisma/client';
-import { prismaClientOptions } from '../config/prismaAdapter.js';
 import * as walletService from '../services/wallet.service.js';
+import { paymentUserContext, resolvePaymentUserTenant } from '../services/paymentGateway.service.js';
+import { withTenantContext } from '../config/database.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
-
-const prisma = new PrismaClient(prismaClientOptions());
 
 // ---- Get Own Wallet ----
 
@@ -96,14 +94,18 @@ export async function fundMyWallet(req: Request, res: Response, next: NextFuncti
 
     // Proof of payment: the caller must own a SUCCESSFUL order-less
     // transaction under this reference (top-up), verified with the gateway.
-    const proof = await prisma.paymentTransaction.findFirst({
-      where: {
-        gateway_reference: data.reference,
-        user_id: req.user.userId,
-        order_id: null,
-        status: 'SUCCESS',
-      },
-    });
+    const userId = req.user.userId;
+    const tenantId = await resolvePaymentUserTenant(userId);
+    const proof = await withTenantContext(paymentUserContext(tenantId), (tx) =>
+      tx.paymentTransaction.findFirst({
+        where: {
+          gateway_reference: data.reference,
+          user_id: userId,
+          order_id: null,
+          status: 'SUCCESS',
+        },
+      }),
+    );
     if (!proof) {
       throw createError(
         400,

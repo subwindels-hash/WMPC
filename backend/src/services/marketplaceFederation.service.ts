@@ -1,6 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { resolveAdminReadContext } from './admin.service.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
@@ -42,7 +43,7 @@ export async function createMarketplace(input: { name:string; slug:string; type?
   });}
 
 export async function listMarketplaces(type?:string) {
-  return prisma.marketplace.findMany({ where: type?{ type, is_active:true }:{ is_active:true }, orderBy:{ name:'asc' } });
+  return withTenantContext(resolveAdminReadContext(), (tx) => tx.marketplace.findMany({ where: type?{ type, is_active:true }:{ is_active:true }, orderBy:{ name:'asc' } }));
 }
 
 export async function addRegion(marketplaceId:number, regionCode:string, countryCode?:string, config?:Record<string,unknown>) {

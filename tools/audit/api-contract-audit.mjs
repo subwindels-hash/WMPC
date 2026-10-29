@@ -86,13 +86,52 @@ const backend = new Set(dumpRoutes().map((line) => {
   return `${method} ${normalise(rest.join(' '))}`;
 }));
 
+/**
+ * Some call sites interpolate a *literal* verb into a trailing segment, e.g.
+ * ``/ai-workforce/tasks/${taskId}/${action}`` — the auditor only sees
+ * `/ai-workforce/tasks/:p/:p` while the router declares `.../:id/approve`,
+ * `.../:id/reject`, … . Comparing those strings verbatim reported seven
+ * endpoints as missing that do exist.
+ *
+ * A call therefore matches a route when both have the same number of segments
+ * and every segment agrees, where an interpolated call segment (`:p`) may stand
+ * for a route parameter (`:p`) or for one of the route's literal options. Every
+ * non-interpolated call segment must match exactly, so a genuinely undeclared
+ * endpoint is still reported.
+ */
+function routeSegments(key) {
+  return key.split(' ')[1]?.split('/').filter(Boolean) ?? [];
+}
+
+const backendByMethod = new Map();
+for (const key of backend) {
+  const method = key.split(' ')[0];
+  if (!backendByMethod.has(method)) backendByMethod.set(method, []);
+  backendByMethod.get(method).push(routeSegments(key));
+}
+
+function matchesRoute(call) {
+  const callSegments = call.path.split('/').filter(Boolean);
+  const candidates = backendByMethod.get(call.method) ?? [];
+  return candidates.some((routeSegmentsList) => {
+    if (routeSegmentsList.length !== callSegments.length) return false;
+    return callSegments.every((segment, index) => {
+      const routeSegment = routeSegmentsList[index];
+      if (segment === ':p') return true;
+      return segment === routeSegment;
+    });
+  });
+}
+
 function report(name, calls) {
   const unique = new Map();
   for (const call of calls) {
     const key = `${call.method} ${call.path}`;
     if (!unique.has(key)) unique.set(key, call);
   }
-  const unmatched = [...unique.values()].filter((call) => !backend.has(`${call.method} ${call.path}`));
+  const unmatched = [...unique.values()].filter(
+    (call) => !backend.has(`${call.method} ${call.path}`) && !matchesRoute(call),
+  );
   console.log(`\n=== ${name}: ${unique.size} unique calls, ${calls.length} call sites ===`);
   if (!unmatched.length) {
     console.log('all calls resolve to a mounted backend route');

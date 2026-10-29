@@ -19,16 +19,20 @@ const databaseState: { queryImpl: () => Promise<unknown> } = {
   queryImpl: () => Promise.resolve([{ '?column?': 1 }]),
 };
 
-// This is a controller unit test, not a live-database gate. Without this
-// probe double, a healthy Redis response was reported as degraded whenever
-// the developer running the suite had no local PostgreSQL instance.
-vi.mock('@prisma/client', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@prisma/client')>();
+// This is a controller unit test, not a live-database gate. The tenant-scoped
+// helper owns the transaction envelope, so mocking `@prisma/client` alone left
+// the real `withTenantContext` running against a live PostgreSQL: the probe
+// then reported `degraded` in a local-database environment (and could not run
+// at all without one). Double the helper itself and keep the probe honest —
+// the test asserts health aggregation and the Redis deadline, not SQL.
+vi.mock('../src/config/database.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../src/config/database.js')>();
   return {
     ...actual,
-    PrismaClient: class {
-      $queryRaw = () => databaseState.queryImpl();
-    },
+    withTenantContext: async <T>(
+      _ctx: unknown,
+      callback: (tx: { $queryRaw: () => Promise<unknown> }) => Promise<T>,
+    ) => callback({ $queryRaw: () => databaseState.queryImpl() }),
   };
 });
 

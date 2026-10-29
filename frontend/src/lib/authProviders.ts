@@ -36,6 +36,35 @@ const EMPTY: PublicAuthProviders = {
   botProtection: { forms: { login: null, register: null, password_reset: null } },
 };
 
+/**
+ * Trust nothing about the payload's shape.
+ *
+ * The endpoint decides which providers are enabled, but a missing, empty or
+ * unexpected body must degrade to "no social buttons, no widget" rather than
+ * crash the page. It used to be passed straight through, so a response of `[]`
+ * (or any object without `socialLogin`) made `config.socialLogin[id]` throw
+ * inside `Array.prototype.filter` and took the whole sign-in page down with
+ * "a client-side exception has occurred". The email/password form must keep
+ * working regardless; the backend still enforces its own configuration.
+ */
+function normaliseProviders(raw: unknown): PublicAuthProviders {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return EMPTY;
+  const value = raw as Partial<PublicAuthProviders>;
+  const social = (value.socialLogin && typeof value.socialLogin === 'object' && !Array.isArray(value.socialLogin))
+    ? value.socialLogin as Partial<PublicAuthProviders['socialLogin']>
+    : {};
+  const forms = (value.botProtection && typeof value.botProtection === 'object' && value.botProtection.forms && typeof value.botProtection.forms === 'object')
+    ? value.botProtection.forms
+    : {};
+  return {
+    socialLogin: {
+      google: { ...EMPTY.socialLogin.google, ...(social.google ?? {}) },
+      apple: { ...EMPTY.socialLogin.apple, ...(social.apple ?? {}) },
+    },
+    botProtection: { forms: { ...EMPTY.botProtection.forms, ...forms } },
+  };
+}
+
 let cache: Promise<PublicAuthProviders> | null = null;
 
 /**
@@ -48,7 +77,7 @@ export function getPublicAuthProviders(options: { refresh?: boolean } = {}): Pro
   if (!cache) {
     cache = api
       .get('/auth/providers')
-      .then((response) => (response.data?.data as PublicAuthProviders) ?? EMPTY)
+      .then((response) => normaliseProviders(response.data?.data))
       .catch(() => EMPTY);
   }
   return cache;

@@ -1,6 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { resolveAdminReadContext } from './admin.service.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
@@ -71,7 +72,7 @@ export async function createExperiment(name: string, description: string | undef
   });}
 
 export async function listExperiments(status?: string) {
-  return prisma.experiment.findMany({ where: status ? { status } : {}, orderBy: { created_at: 'desc' }, take: 50 });
+  return withTenantContext(resolveAdminReadContext(), (tx) => tx.experiment.findMany({ where: status ? { status } : {}, orderBy: { created_at: 'desc' }, take: 50 }));
 }
 
 export async function addVariant(experimentId: number, name: string, config?: Record<string, unknown>, weight = 50) {

@@ -1,4 +1,5 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { resolveAdminReadContext } from './admin.service.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
@@ -83,7 +84,7 @@ export async function seedReservedStandards() {
   });}
 
 export async function listStandards(domain?: string, status?: string) {
-  return prisma.futureReadyStandard.findMany({ where: { ...(domain ? { domain } : {}), ...(status ? { status } : {}) }, orderBy: { step: 'asc' } });
+  return withTenantContext(resolveAdminReadContext(), (tx) => tx.futureReadyStandard.findMany({ where: { ...(domain ? { domain } : {}), ...(status ? { status } : {}) }, orderBy: { step: 'asc' } }));
 }
 
 export async function updateStandardStatus(standardId: number, status: string, owner?: string, gatesMet = true) {

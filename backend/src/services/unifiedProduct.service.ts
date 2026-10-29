@@ -3,6 +3,7 @@ import { PrismaClient, ProductType, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
 import { recordListingPrice } from './listingPricing.service.js';
+import { catalogPlatformContext } from './storefront.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -93,20 +94,22 @@ export async function setProductType(vendorId: number, productId: number, type: 
   });}
 
 export async function getWithType(productId: number) {
-  return prisma.product.findUnique({
-    where: { id: productId },
-    include: {
-      variations: { where: { is_active: true }, orderBy: { name: 'asc' } },
-      attributes: true,
-      service_extension: true,
-      course_extension: true,
-      booking_extension: true,
-      membership_extension: true,
-      stream_extension: true,
-      community_extension: true,
-      animal_extension: true,
-    },
-  });
+  return withTenantContext(catalogPlatformContext(), (tx) =>
+    tx.product.findUnique({
+      where: { id: productId },
+      include: {
+        variations: { where: { is_active: true }, orderBy: { name: 'asc' } },
+        attributes: true,
+        service_extension: true,
+        course_extension: true,
+        booking_extension: true,
+        membership_extension: true,
+        stream_extension: true,
+        community_extension: true,
+        animal_extension: true,
+      },
+    }),
+  );
 }
 
 // ---- Variations ----
@@ -146,7 +149,9 @@ export async function createVariation(vendorId: number, productId: number, input
   });}
 
 export async function listVariations(productId: number) {
-  return prisma.productVariation.findMany({ where: { product_id: productId }, orderBy: { name: 'asc' } });
+  return withTenantContext(catalogPlatformContext(), (tx) =>
+    tx.productVariation.findMany({ where: { product_id: productId }, orderBy: { name: 'asc' } }),
+  );
 }
 
 // ---- Attributes ----
@@ -163,10 +168,12 @@ export async function createAttribute(vendorId: number, productId: number, input
   });}
 
 export async function listFilterableAttributes(productId?: number) {
-  return prisma.productAttribute.findMany({
-    where: { is_filterable: true, ...(productId ? { product_id: productId } : {}) },
-    orderBy: { name: 'asc' },
-  });
+  return withTenantContext(catalogPlatformContext(), (tx) =>
+    tx.productAttribute.findMany({
+      where: { is_filterable: true, ...(productId ? { product_id: productId } : {}) },
+      orderBy: { name: 'asc' },
+    }),
+  );
 }
 
 // ---- Type-specific extension creation ----
@@ -244,7 +251,9 @@ export async function createAnimalExtension(vendorId: number, productId: number,
 }
 
 async function assertOwnsAndType(vendorId: number, productId: number, expectedType: ProductType) {
-  const product = await prisma.product.findUnique({ where: { id: productId } });
+  const product = await withTenantContext(catalogPlatformContext(), (tx) =>
+    tx.product.findUnique({ where: { id: productId } }),
+  );
   if (!product || product.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your product');
   if (product.product_type !== expectedType) throw createError(400, 'TYPE_MISMATCH', `Product must be type ${expectedType} (got ${product.product_type})`);
 }

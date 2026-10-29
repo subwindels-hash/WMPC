@@ -12,7 +12,6 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import ts from 'typescript';
 import { z } from 'zod';
-import { zodToJsonSchema } from 'zod-to-json-schema';
 import SwaggerParser from '@apidevtools/swagger-parser';
 import Ajv from 'ajv';
 import { parse } from 'yaml';
@@ -112,16 +111,40 @@ function controllerSchema(controller, symbol) {
   if (!expression) throw new Error(`Cannot derive schema: ${controller}.${symbol}`);
   // Repository source is trusted; no request/user text is evaluated here.
   const schema = vm.runInNewContext(`(${expression.getText(ast)})`, { z }, { timeout: 1000 });
-  const json = zodToJsonSchema(schema, { target: 'jsonSchema7', $refStrategy: 'none' });
+  // Zod 4 converts its own schemas; the third-party converter only understands
+  // the v3 internals and silently returns an empty schema. draft-7 is kept
+  // because the generated document and the Ajv validator below are draft-7.
+  const json = z.toJSONSchema(schema, { target: 'draft-7', io: 'input' });
   delete json.$schema;
-  // Zod object defaults strip unknown fields rather than rejecting a request.
-  // Do not incorrectly advertise additionalProperties:false as rejection.
-  const loosen = (node) => {
+  // Normalise the converter's output to the published contract.
+  //
+  // Zod object schemas strip unknown fields rather than rejecting a request, so
+  // never advertise additionalProperties:false as if it were a rejection.
+  //
+  // Zod 4's own converter also adds two things the reviewed document has never
+  // published: safe-integer bounds on every `z.number()` (implementation detail,
+  // number 2^53-1 is not a business limit) and a regex alongside `format: email`.
+  // They are dropped so the public contract stays byte-identical across the
+  // converter change and consumers do not see a spurious contract diff.
+  const normalise = (node) => {
     if (!node || typeof node !== 'object') return;
+    if (Array.isArray(node)) { node.forEach(normalise); return; }
     if (node.additionalProperties === false) node.additionalProperties = true;
-    for (const value of Object.values(node)) loosen(value);
+    if (node.type === 'object' && node.additionalProperties === undefined) node.additionalProperties = true;
+    if (node.minimum === -Number.MAX_SAFE_INTEGER) delete node.minimum;
+    if (node.maximum === Number.MAX_SAFE_INTEGER) delete node.maximum;
+    if (node.format === 'email' && typeof node.pattern === 'string') delete node.pattern;
+    // Zod 4 emits `default` ahead of the type keywords; the reviewed document
+    // has always listed it last. Re-insert it in that position so the published
+    // bytes do not churn on every consumer diff.
+    if (Object.hasOwn(node, 'default')) {
+      const value = node.default;
+      delete node.default;
+      node.default = value;
+    }
+    for (const value of Object.values(node)) normalise(value);
   };
-  loosen(json);
+  normalise(json);
   return json;
 }
 

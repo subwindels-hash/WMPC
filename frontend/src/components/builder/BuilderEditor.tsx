@@ -154,9 +154,9 @@ export default function BuilderEditor({ initialTree, widgets, onChange, canWrite
   const styleValue = (prop: string) => String(selected.styles?.[device]?.[prop] ?? '');
 
   return (
-    <div className="flex h-[calc(100vh-8rem)] gap-3">
+    <div className="flex flex-col gap-3 lg:h-[calc(100vh-8rem)] lg:flex-row">
       {/* ---------------- Left: widget library + layer tree ---------------- */}
-      <aside className="flex w-64 shrink-0 flex-col overflow-hidden rounded-xl border border-gray-200 bg-white">
+      <aside className="flex max-h-96 w-full flex-col overflow-hidden rounded-xl border border-gray-200 bg-white lg:max-h-none lg:w-64 lg:shrink-0">
         <div className="border-b border-gray-200 p-3">
           <input
             className="w-full rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
@@ -195,9 +195,9 @@ export default function BuilderEditor({ initialTree, widgets, onChange, canWrite
       </aside>
 
       {/* ---------------- Center: canvas ---------------- */}
-      <section className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-gray-200 bg-gray-50">
-        <div className="flex items-center justify-between border-b border-gray-200 bg-white px-3 py-2">
-          <div className="flex gap-1">
+      <section className="flex min-h-[420px] min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-gray-200 bg-gray-50">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 bg-white px-3 py-2">
+          <div className="flex flex-wrap gap-1">
             {(['desktop', 'tablet', 'mobile'] as Breakpoint[]).map((option) => (
               <button
                 key={option}
@@ -209,7 +209,7 @@ export default function BuilderEditor({ initialTree, widgets, onChange, canWrite
               </button>
             ))}
           </div>
-          <div className="flex gap-1">
+          <div className="flex flex-wrap gap-1">
             <button type="button" onClick={undo} disabled={history.past.length === 0} className="rounded px-2 py-1 text-xs text-gray-600 disabled:opacity-40 hover:bg-gray-100">↶ Undo</button>
             <button type="button" onClick={redo} disabled={history.future.length === 0} className="rounded px-2 py-1 text-xs text-gray-600 disabled:opacity-40 hover:bg-gray-100">↷ Redo</button>
             <button type="button" onClick={duplicateSelected} className="rounded px-2 py-1 text-xs text-gray-600 hover:bg-gray-100">⧉ Duplicate</button>
@@ -235,7 +235,7 @@ export default function BuilderEditor({ initialTree, widgets, onChange, canWrite
       </section>
 
       {/* ---------------- Right: inspector ---------------- */}
-      <aside className="flex w-80 shrink-0 flex-col overflow-hidden rounded-xl border border-gray-200 bg-white">
+      <aside className="flex w-full flex-col overflow-hidden rounded-xl border border-gray-200 bg-white lg:w-80 lg:shrink-0">
         <div className="border-b border-gray-200 px-3 py-2">
           <p className="text-sm font-semibold text-gray-900">{definition?.label ?? selected.type}</p>
           <p className="text-xs text-gray-500">#{selected.id} · editing {device}</p>

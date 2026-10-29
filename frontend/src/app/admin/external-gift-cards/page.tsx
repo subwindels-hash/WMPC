@@ -96,7 +96,7 @@ export default function AdminExternalGiftCardsPage() {
             <p className="text-sm text-gray-500 mt-1">Separate marketplace integration with third-party providers — independent of the WMPC Gift Card platform.</p>
           </div>
 
-          <div className="flex gap-2 border-b border-gray-200 pb-2">
+          <div className="flex flex-wrap gap-2 border-b border-gray-200 pb-2">
             {(['providers', 'pricing', 'orders', 'monitoring'] as Tab[]).map((t) => (
               <button key={t} onClick={() => setTab(t)} className={`text-sm px-3 py-1.5 rounded-lg capitalize ${tab === t ? 'bg-primary-600 text-white' : 'text-gray-600 hover:bg-gray-100'}`}>{t}</button>
             ))}

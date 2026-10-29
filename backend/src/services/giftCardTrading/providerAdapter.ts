@@ -28,11 +28,8 @@ import {
   storeSecret,
   setActiveSecret,
 } from '../secretsKeyManagement.service.js';
-import { PrismaClient } from '@prisma/client';
-import { prismaClientOptions } from '../../config/prismaAdapter.js';
 import { withTenantContext } from '../../config/database.js';
 
-const vaultPrisma = new PrismaClient(prismaClientOptions());
 const vaultContext = {
   tenantId: null,
   userId: null,

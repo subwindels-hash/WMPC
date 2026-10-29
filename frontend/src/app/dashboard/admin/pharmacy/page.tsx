@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { useSelector } from 'react-redux';
+import type { RootState } from '@/store';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import api from '@/lib/api';
@@ -111,6 +113,9 @@ const TABS: { id: Tab; label: string }[] = [
 ];
 
 function HealthcareAdmin() {
+  const roleName = useSelector((state: RootState) => state.auth.user?.roleName);
+  const canManage = roleName === 'ADMIN' || roleName === 'SUPER_ADMIN';
+  const visibleTabs = canManage ? TABS : TABS.filter((item) => item.id !== 'incidents');
   const [tab, setTab] = useState<Tab>('providers');
   const [stats, setStats] = useState<Stats | null>(null);
   const [providers, setProviders] = useState<ProviderRow[]>([]);
@@ -127,6 +132,7 @@ function HealthcareAdmin() {
   const [regionForm, setRegionForm] = useState({ countryCode: 'NG', status: 'LEGAL_REVIEW', regulatorName: '', lawReference: '', pharmacyRule: '', prescriptionRule: '', registrationRule: '', dataProtectionRule: '' });
 
   const load = useCallback(async () => {
+    if (!roleName) return;
     setLoading(true);
     setError(null);
     try {
@@ -137,7 +143,7 @@ function HealthcareAdmin() {
         api.get('/pharmacy/admin/medicines', { params: { limit: 50 } }),
         api.get('/pharmacy/admin/services', { params: { limit: 50 } }),
         api.get('/pharmacy/admin/regions'),
-        api.get('/pharmacy/admin/incidents', { params: { limit: 50 } }),
+        canManage ? api.get('/pharmacy/admin/incidents', { params: { limit: 50 } }) : Promise.resolve({ data: { data: [] } }),
       ]);
       if (statsResult.status === 'fulfilled') setStats(statsResult.value.data?.data ?? null);
       if (providersResult.status === 'fulfilled') setProviders(providersResult.value.data?.data ?? []);
@@ -155,7 +161,7 @@ function HealthcareAdmin() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [canManage, roleName]);
 
   const loadAudit = useCallback(async () => {
     const [decisionsResult, chainResult] = await Promise.allSettled([
@@ -317,7 +323,7 @@ function HealthcareAdmin() {
         )}
 
         <nav className="flex flex-wrap gap-1" aria-label="Healthcare review sections">
-          {TABS.map((item) => (
+          {visibleTabs.map((item) => (
             <button
               key={item.id}
               type="button"
@@ -329,11 +335,17 @@ function HealthcareAdmin() {
           ))}
         </nav>
 
-        <label className="block rounded-xl border border-slate-200 bg-white p-3 text-[11px] font-bold text-slate-700">
-          Decision reason (required for reject / suspend / recall / incident closure)
-          <textarea className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" rows={2} value={reason} onChange={(event) => setReason(event.target.value)} />
-          <span className="mt-1 block text-[10px] font-normal text-slate-500">The reason is stored with your user id, role and a hash of the full evidence payload. It cannot be edited afterwards.</span>
-        </label>
+        {canManage ? (
+          <label className="block rounded-xl border border-slate-200 bg-white p-3 text-[11px] font-bold text-slate-700">
+            Decision reason (required for reject / suspend / recall / incident closure)
+            <textarea className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" rows={2} value={reason} onChange={(event) => setReason(event.target.value)} />
+            <span className="mt-1 block text-[10px] font-normal text-slate-500">The reason is stored with your user id, role and a hash of the full evidence payload. It cannot be edited afterwards.</span>
+          </label>
+        ) : (
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
+            Read-only operational view — verification, licensing, region policy, and safety incident decisions require an Administrator or Super Administrator role.
+          </div>
+        )}
 
         {loading ? (
           <div className="h-32 animate-pulse rounded-2xl bg-slate-100" />

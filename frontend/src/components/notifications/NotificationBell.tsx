@@ -7,6 +7,7 @@ import { useExclusiveMenu } from '@/lib/useExclusiveMenu';
 import { fetchNotifications, markNotificationRead } from '@/store/session3Slices';
 import { formatDate } from '@/lib/constants';
 import MenuHeader from '@/components/layout/MenuHeader';
+import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
 
 export default function NotificationBell() {
   const dispatch = useDispatch();
@@ -38,15 +39,17 @@ export default function NotificationBell() {
   useExclusiveMenu('notifications', open, () => setOpen(false));
 
   return (
-    <div className="relative" ref={ref}>
+    <div className="relative inline-flex shrink-0 items-center" ref={ref}>
       <button
+        type="button"
         onClick={() => setOpen(!open)}
-        className="relative p-2 rounded-lg hover:bg-gray-100 transition-colors"
+        className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900"
         aria-label="Notifications"
+        aria-expanded={open}
       >
-        🔔
+        <MarketplaceIcon name="bell" className="h-[18px] w-[18px] shrink-0" />
         {unread > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 bg-rose-500 text-white text-[10px] font-bold rounded-full min-w-[1.1rem] h-[1.1rem] flex items-center justify-center px-1">
+          <span className="absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold leading-none text-white">
             {unread > 99 ? '99+' : unread}
           </span>
         )}
@@ -56,7 +59,7 @@ export default function NotificationBell() {
         <div
           role="menu"
           aria-label="Notifications"
-          className="absolute right-0 mt-2 z-50 w-80 max-h-96 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xl"
+          className="absolute right-0 top-full z-50 mt-2 max-h-96 w-[min(20rem,calc(100vw-1.5rem))] overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xl"
         >
           {/* The shared menu header: lockup centred, close control in the right
               track — the same treatment as every other WMPC menu. */}

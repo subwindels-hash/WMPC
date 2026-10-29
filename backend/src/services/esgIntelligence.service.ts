@@ -1,4 +1,5 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { resolveAdminReadContext } from './admin.service.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
@@ -59,7 +60,7 @@ export async function recordCarbonFootprint(scope: string, source: string, co2eK
   });}
 
 export async function listCarbonFootprints(period?: string) {
-  return prisma.carbonFootprint.findMany({ where: period ? { period } : {}, orderBy: { created_at: 'desc' }, take: 100 });
+  return withTenantContext(resolveAdminReadContext(), (tx) => tx.carbonFootprint.findMany({ where: period ? { period } : {}, orderBy: { created_at: 'desc' }, take: 100 }));
 }
 
 export async function createCarbonGoal(year: number, targetTons: number, baselineTons: number) {
@@ -84,5 +85,5 @@ export async function upsertEsgReport(period: string, environmental: number, soc
   });}
 
 export async function listEsgReports() {
-  return prisma.esgReport.findMany({ orderBy: { period: 'desc' }, take: 50 });
+  return withTenantContext(resolveAdminReadContext(), (tx) => tx.esgReport.findMany({ orderBy: { period: 'desc' }, take: 50 }));
 }

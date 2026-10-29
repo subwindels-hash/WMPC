@@ -1,6 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { resolveAdminReadContext } from './admin.service.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
@@ -75,7 +76,7 @@ export async function recordCost(category: string, service: string, amount: numb
   });}
 
 export async function listCosts(period?: string, category?: string) {
-  return prisma.costItem.findMany({ where: { ...(period ? { period } : {}), ...(category ? { category } : {}) }, orderBy: { created_at: 'desc' }, take: 100 });
+  return withTenantContext(resolveAdminReadContext(), (tx) => tx.costItem.findMany({ where: { ...(period ? { period } : {}), ...(category ? { category } : {}) }, orderBy: { created_at: 'desc' }, take: 100 }));
 }
 
 export async function upsertForecast(category: string, period: string, predictedCost: number, confidence = 75) {

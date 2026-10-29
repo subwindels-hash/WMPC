@@ -1,12 +1,10 @@
 import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import * as paymentService from '../services/paymentGateway.service.js';
+import { authIdentityContext } from '../services/authContext.js';
+import { withTenantContext } from '../config/database.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
-import { PrismaClient } from '@prisma/client';
-import { prismaClientOptions } from '../config/prismaAdapter.js';
-
-const prisma = new PrismaClient(prismaClientOptions());
 
 const initializeSchema = z.object({
   gateway: z.enum(['PAYSTACK', 'FLUTTERWAVE', 'STRIPE', 'PAYPAL', 'BLOCKONOMICS']),
@@ -20,9 +18,13 @@ export async function initializePayment(req: Request, res: Response, next: NextF
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
     const data = initializeSchema.parse(req.body);
-    const user = await prisma.user.findUniqueOrThrow({ where: { id: req.user.userId } });
+    const userId = req.user.userId;
+    const user = await withTenantContext(authIdentityContext(), (tx) =>
+      tx.user.findUnique({ where: { id: userId }, select: { email: true } }),
+    );
+    if (!user) throw createError(404, 'USER_NOT_FOUND', 'User not found');
     const result = await paymentService.initializePayment({
-      userId: req.user.userId,
+      userId,
       gateway: data.gateway,
       amount: data.amount,
       currency: data.currency,

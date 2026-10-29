@@ -111,7 +111,9 @@ export async function deleteAiCommunityAssistant(id: number) {
  * route-stable no-op delete so the API surface stays predictable.
  */
 export async function toggleAiCommunityAssistant(id: number, _isActive: boolean) {
-  return prisma.aiCommunityAssistant.findUnique({ where: { id } });
+  return withTenantContext(aiCommunityAssistantPlatformContext(), (tx) =>
+    tx.aiCommunityAssistant.findUnique({ where: { id } }),
+  );
 }
 
 /**

@@ -52,7 +52,13 @@ describe('Nigerian-service provider capability routing', () => {
     // server-rendered metadata and FAQ schema; the action gate lives there.
     const customer = read('frontend/src/components/services/ServicesPage.client.tsx');
     expect(service).not.toContain('createError(501');
-    expect(service).toContain('available_actions: availableNigerianServiceActions(order)');
+    // Actions stay server-derived from provider capability + order lifecycle.
+    // The launch gate additionally blanks them for SANDBOX providers unless the
+    // explicit legacy test mode is on, so a sandbox order can never advertise a
+    // real money-moving action to the customer UI.
+    expect(service).toContain('available_actions:');
+    expect(service).toContain('availableNigerianServiceActions(order)');
+    expect(service).toContain('legacyServiceTestMode()');
     expect(customer).toContain("available_actions?.includes('RESOURCE_TOP_UP')");
     expect(customer).toContain("available_actions?.includes('NUMBER_RELEASE')");
   });

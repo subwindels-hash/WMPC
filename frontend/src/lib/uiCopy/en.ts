@@ -259,6 +259,7 @@ export const EN_UI_COPY: readonly string[] = [
   'App store',
   'Developer platform',
   'API Documentation',
+  'SMS API guide',
   'Theme studio',
   'Integration marketplace',
   'AI agent marketplace',

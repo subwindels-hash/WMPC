@@ -2,6 +2,7 @@ import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
+import { resolveAdminReadContext, resolveUserReadContext } from './admin.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -70,7 +71,9 @@ export async function markRead(userId: number, notificationId: number) {
   });}
 
 export async function listInbox(userId: number, unreadOnly = false) {
-  return prisma.notificationInbox.findMany({ where: { user_id: userId, ...(unreadOnly ? { is_read: false } : {}) }, orderBy: { created_at: 'desc' }, take: 50 });
+  return withTenantContext(await resolveUserReadContext(userId), (tx) =>
+    tx.notificationInbox.findMany({ where: { user_id: userId, ...(unreadOnly ? { is_read: false } : {}) }, orderBy: { created_at: 'desc' }, take: 50 }),
+  );
 }
 
 export async function recordDelivery(notificationId: number, channel: string, status = 'PENDING') {
@@ -101,7 +104,9 @@ export async function createTemplate(name: string, channel: string, subject: str
   });}
 
 export async function listTemplates(channel?: string) {
-  return prisma.notificationTemplate.findMany({ where: channel ? { channel, is_active: true } : { is_active: true }, orderBy: { name: 'asc' } });
+  return withTenantContext(resolveAdminReadContext(), (tx) =>
+    tx.notificationTemplate.findMany({ where: channel ? { channel, is_active: true } : { is_active: true }, orderBy: { name: 'asc' } }),
+  );
 }
 
 export async function upsertPreference(userId: number, channel: string, enabled: boolean, quietHours?: { start: string; end: string }, priorityThreshold = 'LOW') {
@@ -127,7 +132,9 @@ export async function scheduleNotification(notificationId: number, scheduledAt: 
   });}
 
 export async function getCommunicationTimeline(entityType: string, entityId: number) {
-  const existing = await prisma.communicationTimeline.findUnique({ where: { entity_type_entity_id: { entity_type: entityType, entity_id: entityId } } });
+  const existing = await withTenantContext(resolveAdminReadContext(), (tx) =>
+    tx.communicationTimeline.findUnique({ where: { entity_type_entity_id: { entity_type: entityType, entity_id: entityId } } }),
+  );
   return existing?.timeline ?? [];
 }
 

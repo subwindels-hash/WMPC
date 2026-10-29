@@ -3,6 +3,8 @@
 import { useSelector, useDispatch } from 'react-redux';
 import { RootState } from '@/store';
 import { setCartOpen, selectCartCount } from '@/store/cartSlice';
+import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
+
 /** Navbar cart affordance with a live item count; opens the shared cart drawer. */
 export default function CartButton() {
   const dispatch = useDispatch();
@@ -11,15 +13,16 @@ export default function CartButton() {
 
   return (
     <button
+      type="button"
       onClick={() => dispatch(setCartOpen(true))}
       aria-label="Open cart"
-      className="relative inline-flex items-center gap-1 text-gray-700 hover:text-gray-900 transition-colors"
+      className="relative inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2.5 text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900"
     >
-      <span className="text-xl">🛒</span>
-      <span className="hidden sm:inline text-sm font-medium">Cart</span>
+      <MarketplaceIcon name="cart" className="h-[18px] w-[18px] shrink-0" />
+      <span className="hidden text-xs font-semibold xl:inline">Cart</span>
       {count > 0 && (
-        <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-primary-600 text-white text-[10px] font-bold flex items-center justify-center">
-          {count}
+        <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary-600 px-1 text-[10px] font-bold leading-none text-white">
+          {count > 99 ? '99+' : count}
         </span>
       )}
     </button>

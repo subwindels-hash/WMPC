@@ -79,7 +79,10 @@ export async function createResource(name: string, resourceType = 'ROOM', capaci
   });}
 
 export async function listResources(resourceType?: string) {
-  return prisma.calendarResource.findMany({ where: resourceType ? { resource_type: resourceType } : {}, orderBy: { name: 'asc' } });
+  const { resolveAdminReadContext } = await import('./admin.service.js');
+  return withTenantContext(resolveAdminReadContext(), (tx) =>
+    tx.calendarResource.findMany({ where: resourceType ? { resource_type: resourceType } : {}, orderBy: { name: 'asc' } }),
+  );
 }
 
 export async function upsertAvailability(resourceId: number | undefined, ownerId: number | undefined, dayOfWeek: number, startTime: string, endTime: string, timezone = 'Africa/Lagos') {
@@ -94,7 +97,10 @@ export async function upsertAvailability(resourceId: number | undefined, ownerId
   });}
 
 export async function listAvailability(resourceId?: number) {
-  return prisma.calendarAvailability.findMany({ where: resourceId ? { resource_id: resourceId } : {}, orderBy: { day_of_week: 'asc' } });
+  const { resolveAdminReadContext } = await import('./admin.service.js');
+  return withTenantContext(resolveAdminReadContext(), (tx) =>
+    tx.calendarAvailability.findMany({ where: resourceId ? { resource_id: resourceId } : {}, orderBy: { day_of_week: 'asc' } }),
+  );
 }
 
 export async function addRecurringRule(eventId: number, frequency: string, interval = 1, count?: number, until?: Date) {
@@ -116,5 +122,8 @@ export async function createCalendarSync(userId: number, provider: string) {
   });}
 
 export async function listCalendarSyncs(userId: number) {
-  return prisma.calendarSync.findMany({ where: { user_id: userId } });
+  const { resolveUserReadContext } = await import('./admin.service.js');
+  return withTenantContext(await resolveUserReadContext(userId), (tx) =>
+    tx.calendarSync.findMany({ where: { user_id: userId } }),
+  );
 }

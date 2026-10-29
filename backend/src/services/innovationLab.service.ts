@@ -1,4 +1,5 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { resolveAdminReadContext } from './admin.service.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
@@ -57,7 +58,7 @@ export async function createProject(name: string, description: string | undefine
   });}
 
 export async function listProjects(stage?: string, status?: string) {
-  return prisma.innovationProject.findMany({ where: { ...(stage ? { stage } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 50 });
+  return withTenantContext(resolveAdminReadContext(), (tx) => tx.innovationProject.findMany({ where: { ...(stage ? { stage } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 50 }));
 }
 
 export async function advanceStage(projectId: number, nextStage: string) {

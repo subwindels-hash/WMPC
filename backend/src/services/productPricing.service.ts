@@ -2,6 +2,7 @@ import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
+import { catalogPlatformContext } from './storefront.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -83,7 +84,9 @@ export async function createPricingRule(vendorId: number, productId: number, inp
   });}
 
 export async function listPricingRules(productId: number) {
-  return prisma.productPricingRule.findMany({ where: { product_id: productId }, orderBy: { min_qty: 'asc' } });
+  return withTenantContext(catalogPlatformContext(), (tx) =>
+    tx.productPricingRule.findMany({ where: { product_id: productId }, orderBy: { min_qty: 'asc' } }),
+  );
 }
 
 export async function recordPriceChange(productId: number, vendorId: number, oldPrice: number, newPrice: number, reason?: string, changedBy?: number) {
@@ -126,9 +129,12 @@ export async function createDiscountRule(vendorId: number, productId: number, in
   });}
 
 export async function computeFinalPrice(productId: number, quantity: number, userTier?: string, countryCode?: string) {
-  const product = await prisma.product.findUnique({ where: { id: productId } });
-  if (!product) throw createError(404, 'NOT_FOUND', 'Product not found');
-  const rules = await prisma.productPricingRule.findMany({ where: { product_id: productId, is_active: true } });
+  const { product, rules } = await withTenantContext(catalogPlatformContext(), async (tx) => {
+    const p = await tx.product.findUnique({ where: { id: productId } });
+    if (!p) throw createError(404, 'NOT_FOUND', 'Product not found');
+    const r = await tx.productPricingRule.findMany({ where: { product_id: productId, is_active: true } });
+    return { product: p, rules: r };
+  });
   const base = Number(product.price);
   return effectivePrice({
     basePrice: base,

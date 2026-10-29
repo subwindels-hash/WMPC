@@ -26,7 +26,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
-import { getTenantPrisma } from '../config/database.js';
+import { withTenantContext } from '../config/database.js';
 import {
   getPricingConfig,
   updatePricingConfig,
@@ -37,6 +37,7 @@ import {
   getListingPriceHistory,
   defaultCurrencyChangeImpact,
   migrateListingPricesToDefault,
+  listingPricePlatformContext,
   LISTING_PRICE_ENTITY_TYPES,
   type ListingPriceEntityType,
 } from '../services/listingPricing.service.js';
@@ -88,46 +89,47 @@ async function assertVendorOwnsEntity(
   const userId = actorId(req);
   if (userId == null) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
   if (isSuperAdmin(req)) return;
-  const prisma = getTenantPrisma();
-  switch (entityType) {
-    case 'PRODUCT': {
-      const row = await prisma.product.findUnique({ where: { id: entityId }, select: { vendor_id: true } });
-      if (!row || row.vendor_id !== userId) {
-        throw createError(403, 'FORBIDDEN', 'You do not own this listing');
+  await withTenantContext(listingPricePlatformContext(), async (tx) => {
+    switch (entityType) {
+      case 'PRODUCT': {
+        const row = await tx.product.findUnique({ where: { id: entityId }, select: { vendor_id: true } });
+        if (!row || row.vendor_id !== userId) {
+          throw createError(403, 'FORBIDDEN', 'You do not own this listing');
+        }
+        return;
       }
-      return;
-    }
-    case 'VARIATION': {
-      const row = await prisma.productVariation.findUnique({
-        where: { id: entityId },
-        select: { product: { select: { vendor_id: true } } },
-      });
-      if (!row || row.product.vendor_id !== userId) {
-        throw createError(403, 'FORBIDDEN', 'You do not own this listing');
+      case 'VARIATION': {
+        const row = await tx.productVariation.findUnique({
+          where: { id: entityId },
+          select: { product: { select: { vendor_id: true } } },
+        });
+        if (!row || row.product.vendor_id !== userId) {
+          throw createError(403, 'FORBIDDEN', 'You do not own this listing');
+        }
+        return;
       }
-      return;
-    }
-    case 'EVENT_TICKET': {
-      const row = await prisma.eventTicket.findUnique({
-        where: { id: entityId },
-        select: { event: { select: { vendor_id: true } } },
-      });
-      if (!row || row.event.vendor_id !== userId) {
-        throw createError(403, 'FORBIDDEN', 'You do not own this listing');
+      case 'EVENT_TICKET': {
+        const row = await tx.eventTicket.findUnique({
+          where: { id: entityId },
+          select: { event: { select: { vendor_id: true } } },
+        });
+        if (!row || row.event.vendor_id !== userId) {
+          throw createError(403, 'FORBIDDEN', 'You do not own this listing');
+        }
+        return;
       }
-      return;
-    }
-    case 'BUNDLE': {
-      const row = await prisma.productBundle.findUnique({ where: { id: entityId }, select: { vendor_id: true } });
-      if (!row || row.vendor_id !== userId) {
-        throw createError(403, 'FORBIDDEN', 'You do not own this listing');
+      case 'BUNDLE': {
+        const row = await tx.productBundle.findUnique({ where: { id: entityId }, select: { vendor_id: true } });
+        if (!row || row.vendor_id !== userId) {
+          throw createError(403, 'FORBIDDEN', 'You do not own this listing');
+        }
+        return;
       }
-      return;
+      case 'SUBSCRIPTION_PLAN':
+      default:
+        throw createError(403, 'FORBIDDEN', 'Listing price for this entity type is admin-only');
     }
-    case 'SUBSCRIPTION_PLAN':
-    default:
-      throw createError(403, 'FORBIDDEN', 'Listing price for this entity type is admin-only');
-  }
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -137,11 +139,12 @@ async function assertVendorOwnsEntity(
 export async function listingCurrencies(_req: Request, res: Response, next: NextFunction) {
   try {
     const config = await getPricingConfig();
-    const prisma = getTenantPrisma();
-    const rows = await prisma.currency.findMany({
-      where: { code: { in: config.listingCurrencies }, is_active: true },
-      select: { code: true, name: true, symbol: true, precision_digits: true },
-    });
+    const rows = await withTenantContext(listingPricePlatformContext(), (tx) =>
+      tx.currency.findMany({
+        where: { code: { in: config.listingCurrencies }, is_active: true },
+        select: { code: true, name: true, symbol: true, precision_digits: true },
+      }),
+    );
     const byCode = new Map(rows.map((r) => [r.code, r]));
     successResponse(res, {
       defaultCurrency: config.defaultCurrency,
@@ -322,12 +325,13 @@ export async function triggerSync(req: Request, res: Response, next: NextFunctio
 
 export async function auditLog(req: Request, res: Response, next: NextFunction) {
   try {
-    const prisma = getTenantPrisma();
     const limit = Math.min(Math.max(Number(req.query.limit ?? 50) || 50, 1), 200);
-    const syncs = await prisma.fxRateSync.findMany({
-      orderBy: { started_at: 'desc' },
-      take: limit,
-    });
+    const syncs = await withTenantContext(listingPricePlatformContext(), (tx) =>
+      tx.fxRateSync.findMany({
+        orderBy: { started_at: 'desc' },
+        take: limit,
+      }),
+    );
     let listing: unknown[] = [];
     if (req.query.entityType && req.query.entityId) {
       const entityType = parseEntityType(req.query.entityType);

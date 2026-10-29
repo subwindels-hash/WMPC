@@ -1,8 +1,20 @@
-import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext, type RequestContext } from '../config/database.js';
+import { authIdentityContext } from './authContext.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
 const prisma = new PrismaClient(prismaClientOptions());
+
+function operationsPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'operations.platform',
+    requestId: undefined,
+  };
+}
 
 // Session 18 — Tax Intelligence (161), Financial Crime/AML (162),
 // Procurement (165), Learning & Certification (167).
@@ -62,7 +74,9 @@ export async function createSupplier(input: { name: string; email?: string; phon
 }
 export async function listSuppliers() {
   // Read-only over the canonical supplier table (no divergent writes).
-  return prisma.supplier.findMany({ orderBy: { rating: 'desc' } });
+  return withTenantContext(operationsPlatformContext(), (tx) =>
+    tx.supplier.findMany({ orderBy: { rating: 'desc' } }),
+  );
 }
 
 export async function createProcurementRequest(creatorId: number, input: { requestType?: string; title: string; description?: string; supplierId?: number; items?: Array<Record<string, unknown>>; budget?: number; deadline?: Date }) {
@@ -72,11 +86,13 @@ export async function createProcurementRequest(creatorId: number, input: { reque
 }
 export async function listProcurementRequests(status?: string) {
   // Read-only over the canonical tender table.
-  return prisma.tender.findMany({
-    where: status ? { status } : {},
-    orderBy: { created_at: 'desc' },
-    take: 50,
-  });
+  return withTenantContext(operationsPlatformContext(), (tx) =>
+    tx.tender.findMany({
+      where: status ? { status } : {},
+      orderBy: { created_at: 'desc' },
+      take: 50,
+    }),
+  );
 }
 
 // ---- Learning & Certification (167) — delegates to learningPlatform.service ----
@@ -95,7 +111,12 @@ export async function createProgram(input: { name: string; description?: string;
   });
   });}
 export async function listPrograms() {
-  return prisma.certificationProgram.findMany({ orderBy: { name: 'asc' }, include: { _count: { select: { certificates: true, assessments: true } } } });
+  return withTenantContext(operationsPlatformContext(), (tx) =>
+    tx.certificationProgram.findMany({
+      orderBy: { name: 'asc' },
+      include: { _count: { select: { certificates: true, assessments: true } } },
+    }),
+  );
 }
 export async function issueCertificate(programId: number, userId: number, score: number) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
@@ -107,7 +128,26 @@ export async function issueCertificate(programId: number, userId: number, score:
   return prisma.certificate.create({ data: withTenantId({ program_id: programId, user_id: userId, certificate_code: code, score }) });
   });}
 export async function listMyCertificates(userId: number) {
-  return prisma.certificate.findMany({ where: { user_id: userId }, orderBy: { issued_at: 'desc' }, include: { program: { select: { name: true } } } });
+  const u = await withTenantContext(authIdentityContext(), (tx) =>
+    tx.user.findUnique({ where: { id: userId }, select: { tenant_id: true } }),
+  );
+  const tenantId = u?.tenant_id ?? null;
+  return withTenantContext(
+    {
+      tenantId,
+      userId,
+      platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+      tenantRole: null,
+      serviceIdentity: 'operations.user',
+      requestId: undefined,
+    },
+    (tx) =>
+      tx.certificate.findMany({
+        where: { user_id: userId },
+        orderBy: { issued_at: 'desc' },
+        include: { program: { select: { name: true } } },
+      }),
+  );
 }
 
 /** Certification pass/fail decision. Pure (unit-tested). */

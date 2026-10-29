@@ -1,6 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { resolveAdminReadContext } from './admin.service.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
@@ -117,7 +118,7 @@ export async function createBackupRecord(input: { type: string; entityType: stri
   });}
 
 export async function listBackups(entityType?: string) {
-  return prisma.backupRecord.findMany({ where: entityType ? { entity_type: entityType } : {}, orderBy: { created_at: 'desc' }, take: 50 });
+  return withTenantContext(resolveAdminReadContext(), (tx) => tx.backupRecord.findMany({ where: entityType ? { entity_type: entityType } : {}, orderBy: { created_at: 'desc' }, take: 50 }));
 }
 
 export async function testRestore(backupId: number) {
@@ -222,7 +223,7 @@ export async function completeFailover(failoverId: number, success: boolean) {
   });}
 
 export async function listHaStatus() {
-  return prisma.haStatus.findMany({ orderBy: { service_name: 'asc' } });
+  return withTenantContext(resolveAdminReadContext(), (tx) => tx.haStatus.findMany({ orderBy: { service_name: 'asc' } }));
 }
 
 export async function createDrDrill(type: string, createdBy?: number) {

@@ -304,26 +304,28 @@ function EditorScreen() {
                         )}
                       </span>
                     </div>
-                    <table className="mt-2 w-full text-xs">
-                      <thead className="text-left text-gray-500">
-                        <tr><th>Variant</th><th>Document</th><th>Split</th><th>Impressions</th><th>Conversions</th><th>Rate</th></tr>
-                      </thead>
-                      <tbody>
-                        {experiment.variants.map((variant) => (
-                          <tr key={variant.id}>
-                            <td className="font-medium">{variant.key}</td>
-                            <td>#{variant.documentId}</td>
-                            <td>{variant.weight}%</td>
-                            <td>{variant.impressions}</td>
-                            <td>{variant.conversions}</td>
-                            <td>
-                              {variant.rate}%
-                              {!variant.confident && <span className="ml-1 text-amber-700" title="Fewer than 100 impressions — treat as noise">•</span>}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                    <div className="mt-2 overflow-x-auto">
+                      <table className="w-full text-xs">
+                        <thead className="text-left text-gray-500">
+                          <tr><th>Variant</th><th>Document</th><th>Split</th><th>Impressions</th><th>Conversions</th><th>Rate</th></tr>
+                        </thead>
+                        <tbody>
+                          {experiment.variants.map((variant) => (
+                            <tr key={variant.id}>
+                              <td className="font-medium">{variant.key}</td>
+                              <td>#{variant.documentId}</td>
+                              <td>{variant.weight}%</td>
+                              <td>{variant.impressions}</td>
+                              <td>{variant.conversions}</td>
+                              <td>
+                                {variant.rate}%
+                                {!variant.confident && <span className="ml-1 text-amber-700" title="Fewer than 100 impressions — treat as noise">•</span>}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                     <p className="mt-1 text-[11px] text-gray-500">A dot marks a rate with fewer than 100 impressions — not yet a signal.</p>
                   </div>
                 ))}

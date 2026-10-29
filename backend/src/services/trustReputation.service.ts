@@ -1,6 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { resolveAdminReadContext } from './admin.service.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
@@ -69,7 +70,7 @@ export async function upsertTrustScore(entityType: string, entityId: number, sco
   });}
 
 export async function listTrustScores(entityType?: string) {
-  return prisma.trustScore.findMany({ where: entityType ? { entity_type: entityType } : {}, orderBy: { score: 'desc' }, take: 100 });
+  return withTenantContext(resolveAdminReadContext(), (tx) => tx.trustScore.findMany({ where: entityType ? { entity_type: entityType } : {}, orderBy: { score: 'desc' }, take: 100 }));
 }
 
 export async function addTrustFactor(trustScoreId: number, factor: string, weight: number, value: number, score: number) {

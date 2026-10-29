@@ -3,6 +3,7 @@ import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import crypto from 'crypto';
 import { createError } from '../middleware/errorHandler.js';
+import { resolveAdminReadContext, resolveUserReadContext } from './admin.service.js';
 const prisma = new PrismaClient(prismaClientOptions());
 
 // Session 15 — Step 141: Headless Commerce & Developer Platform.
@@ -140,11 +141,15 @@ export async function createOAuthApp(userId: number, input: { name: string; redi
   });}
 
 export async function listOAuthApps(userId: number) {
-  return prisma.oAuthApp.findMany({ where: { user_id: userId }, select: { id: true, name: true, client_id: true, redirect_uris: true, scopes: true, is_active: true, created_at: true }, orderBy: { created_at: 'desc' } });
+  return withTenantContext(await resolveUserReadContext(userId), (tx) =>
+    tx.oAuthApp.findMany({ where: { user_id: userId }, select: { id: true, name: true, client_id: true, redirect_uris: true, scopes: true, is_active: true, created_at: true }, orderBy: { created_at: 'desc' } }),
+  );
 }
 
 export async function listSdks() {
-  return prisma.developerSdk.findMany({ where: { is_active: true }, orderBy: { language: 'asc' } });
+  return withTenantContext(resolveAdminReadContext(), (tx) =>
+    tx.developerSdk.findMany({ where: { is_active: true }, orderBy: { language: 'asc' } }),
+  );
 }
 
 export async function createSdk(input: { language: string; version: string; downloadUrl?: string; docsUrl?: string }) {
@@ -157,7 +162,9 @@ export async function createSdk(input: { language: string; version: string; down
   });}
 
 export async function listPlugins(type?: string) {
-  return prisma.plugin.findMany({ where: { is_active: true, ...(type ? { type } : {}) }, orderBy: { name: 'asc' } });
+  return withTenantContext(resolveAdminReadContext(), (tx) =>
+    tx.plugin.findMany({ where: { is_active: true, ...(type ? { type } : {}) }, orderBy: { name: 'asc' } }),
+  );
 }
 
 export async function createPlugin(input: { name: string; slug: string; type: string; config?: Record<string, unknown>; version?: string }) {
@@ -170,7 +177,9 @@ export async function createPlugin(input: { name: string; slug: string; type: st
   });}
 
 export async function listExtensionMarketplace(type?: string) {
-  return prisma.extensionMarketplaceItem.findMany({ where: { is_active: true, ...(type ? { type } : {}) }, orderBy: { install_count: 'desc' }, take: 50 });
+  return withTenantContext(resolveAdminReadContext(), (tx) =>
+    tx.extensionMarketplaceItem.findMany({ where: { is_active: true, ...(type ? { type } : {}) }, orderBy: { install_count: 'desc' }, take: 50 }),
+  );
 }
 
 export function sdkLanguageValid(lang: string): boolean {

@@ -232,6 +232,7 @@ Partners\tPartners
 App store\tApp store
 Developer platform\tDeveloper platform
 API Documentation\tAPI guide dem
+SMS API guide\tSMS API guide
 Theme studio\tTheme studio
 Integration marketplace\tIntegration market
 AI agent marketplace\tAI agent market

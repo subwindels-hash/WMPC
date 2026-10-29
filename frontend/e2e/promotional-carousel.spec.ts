@@ -1,26 +1,32 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('Mixed-media promotional carousel', () => {
-  test('sits directly above Discover your next best seller and mixes image/video campaigns', async ({ page }) => {
+  test('sits directly below Popular Categories, above discovery, and mixes image/video campaigns', async ({ page }) => {
     await page.goto('/');
 
     const discover = page.getByRole('heading', { name: 'Discover your next best seller' });
     const more = page.getByRole('heading', { name: 'More products to explore' });
     const promo = page.getByTestId('promotional-carousel');
     const gift = page.getByRole('heading', { name: 'Gift cards' });
+    const categoriesSection = page.getByRole('heading', { name: 'Popular Categories' }).locator('xpath=ancestor::section[1]');
     await expect(promo).toBeVisible();
     await expect(promo.getByRole('heading', { name: 'Promotions in motion' })).toBeVisible();
 
     const discoverSection = discover.locator('xpath=ancestor::section[1]');
     const moreSection = more.locator('xpath=ancestor::section[1]');
     const giftSection = gift.locator('xpath=ancestor::section[1]');
-    const [promoBox, discoverBox, moreBox, giftBox] = await Promise.all([
-      promo.boundingBox(), discoverSection.boundingBox(), moreSection.boundingBox(), giftSection.boundingBox(),
+    const [promoBox, discoverBox, moreBox, giftBox, categoriesBox] = await Promise.all([
+      promo.boundingBox(), discoverSection.boundingBox(), moreSection.boundingBox(), giftSection.boundingBox(), categoriesSection.boundingBox(),
     ]);
-    expect(promoBox && discoverBox && moreBox && giftBox).toBeTruthy();
+    expect(promoBox && discoverBox && moreBox && giftBox && categoriesBox).toBeTruthy();
+    // The rail shares Popular Categories' ordering slot, so it is the next thing
+    // after it. It cannot be asserted flush against "Discover your next best
+    // seller": product sections (Top selling products among them) render between
+    // the two as soon as the API has data, so that distance measures the amount
+    // of product data loaded rather than the layout.
+    expect(categoriesBox!.y).toBeLessThan(promoBox!.y);
+    expect(promoBox!.y - (categoriesBox!.y + categoriesBox!.height)).toBeLessThan(24);
     expect(promoBox!.y).toBeLessThan(discoverBox!.y);
-    expect(promoBox!.y + promoBox!.height).toBeLessThanOrEqual(discoverBox!.y + 4);
-    expect(discoverBox!.y - (promoBox!.y + promoBox!.height)).toBeLessThan(24);
     expect(moreBox!.y).toBeGreaterThan(discoverBox!.y);
     expect(giftBox!.y).toBeGreaterThan(moreBox!.y);
 

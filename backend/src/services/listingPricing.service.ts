@@ -27,10 +27,21 @@
 
 import { Prisma, PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
-import { withTenantContext, withTenantId, getServiceContext } from '../config/database.js';
+import { withTenantContext, withTenantId, getServiceContext, type RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
+
+export function listingPricePlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'listingPricing.platform',
+    requestId: undefined,
+  };
+}
 
 const Decimal = Prisma.Decimal;
 type DecimalValue = Prisma.Decimal;
@@ -554,10 +565,12 @@ function toRecord(row: {
 }
 
 export async function getListingPrice(entityType: ListingPriceEntityType, entityId: number): Promise<ListingPriceRecord | null> {
-  const row = await prisma.listingPrice.findFirst({
-    where: { entity_type: entityType, entity_id: entityId, is_current: true },
-    orderBy: { version: 'desc' },
-  });
+  const row = await withTenantContext(listingPricePlatformContext(), (tx) =>
+    tx.listingPrice.findFirst({
+      where: { entity_type: entityType, entity_id: entityId, is_current: true },
+      orderBy: { version: 'desc' },
+    }),
+  );
   return row ? toRecord(row) : null;
 }
 
@@ -568,10 +581,12 @@ export async function getListingPrices(
 ): Promise<Map<number, ListingPriceRecord>> {
   const out = new Map<number, ListingPriceRecord>();
   if (!entityIds.length) return out;
-  const rows = await prisma.listingPrice.findMany({
-    where: { entity_type: entityType, entity_id: { in: entityIds }, is_current: true },
-    orderBy: [{ entity_id: 'asc' }, { version: 'desc' }],
-  });
+  const rows = await withTenantContext(listingPricePlatformContext(), (tx) =>
+    tx.listingPrice.findMany({
+      where: { entity_type: entityType, entity_id: { in: entityIds }, is_current: true },
+      orderBy: [{ entity_id: 'asc' }, { version: 'desc' }],
+    }),
+  );
   for (const row of rows) {
     if (!out.has(row.entity_id)) out.set(row.entity_id, toRecord(row));
   }
@@ -579,10 +594,12 @@ export async function getListingPrices(
 }
 
 export async function getListingPriceHistory(entityType: ListingPriceEntityType, entityId: number): Promise<ListingPriceRecord[]> {
-  const rows = await prisma.listingPrice.findMany({
-    where: { entity_type: entityType, entity_id: entityId },
-    orderBy: { version: 'desc' },
-  });
+  const rows = await withTenantContext(listingPricePlatformContext(), (tx) =>
+    tx.listingPrice.findMany({
+      where: { entity_type: entityType, entity_id: entityId },
+      orderBy: { version: 'desc' },
+    }),
+  );
   return rows.map(toRecord);
 }
 
@@ -604,10 +621,12 @@ export interface DefaultCurrencyChangeImpact {
 export async function defaultCurrencyChangeImpact(requestedCurrency: unknown): Promise<DefaultCurrencyChangeImpact> {
   const requested = normalizeCurrency(requestedCurrency);
   const config = await getPricingConfig();
-  const [count, sampleRows] = await Promise.all([
-    prisma.listingPrice.count({ where: { is_current: true } }),
-    prisma.listingPrice.findMany({ where: { is_current: true }, take: 5, orderBy: { id: 'asc' } }),
-  ]);
+  const [count, sampleRows] = await withTenantContext(listingPricePlatformContext(), (tx) =>
+    Promise.all([
+      tx.listingPrice.count({ where: { is_current: true } }),
+      tx.listingPrice.findMany({ where: { is_current: true }, take: 5, orderBy: { id: 'asc' } }),
+    ]),
+  );
   return {
     currentDefault: config.defaultCurrency,
     requestedDefault: requested,
@@ -669,6 +688,7 @@ export async function migrateListingPricesToDefault(
       await tx.listingPrice.update({ where: { id: row.id }, data: { is_current: false } });
       await tx.listingPrice.create({
         data: withTenantId({
+          tenant_id: row.tenant_id,
           entity_type: row.entity_type,
           entity_id: row.entity_id,
           original_amount: row.original_amount,

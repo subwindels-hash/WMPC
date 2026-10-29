@@ -12388,6 +12388,133 @@ type SmmUserPrice {
   user: User!
   service: SmmService!
 }
+"""Prisma model `SmsAccount` — see prisma/schema.prisma for constraints.
+Maps to table `sms_accounts`.
+"""
+type SmsAccount {
+  id: Int!
+  tenant_id: Int
+  user_id: Int!
+  status: String!
+  review_note: String
+  reviewed_by: Int
+  reviewed_at: DateTime
+  created_at: DateTime!
+  updated_at: DateTime!
+}
+"""Prisma model `SmsCampaign` — see prisma/schema.prisma for constraints.
+Maps to table `sms_campaigns`.
+"""
+type SmsCampaign {
+  id: Int!
+  tenant_id: Int
+  user_id: Int!
+  sender_id: Int!
+  provider_id: Int!
+  idempotency_key: String!
+  request_hash: String!
+  encrypted_body: String!
+  message_type: String!
+  encoding: String!
+  segments: Int!
+  recipient_count: Int!
+  billable_segments: Int!
+  retail_kobo: Int!
+  wholesale_kobo: Int!
+  total_kobo: Int!
+  price_rule_id: Int!
+  scheduled_at: DateTime!
+  created_at: DateTime!
+  sender: SmsSenderId!
+  provider: SmsProviderConfig!
+  messages: [SmsMessage!]!
+}
+"""Prisma model `SmsContact` — see prisma/schema.prisma for constraints.
+Maps to table `sms_contacts`.
+"""
+type SmsContact {
+  id: Int!
+  tenant_id: Int
+  user_id: Int!
+  phone: String!
+  display_name: String
+  consent_source: String
+  consent_at: DateTime
+  opted_out_at: DateTime
+  created_at: DateTime!
+  updated_at: DateTime!
+}
+"""Prisma model `SmsMessage` — see prisma/schema.prisma for constraints.
+Maps to table `sms_messages`.
+"""
+type SmsMessage {
+  id: Int!
+  tenant_id: Int
+  user_id: Int!
+  campaign_id: Int!
+  recipient: String!
+  status: String!
+  retail_kobo: Int!
+  provider_reference: String!
+  provider_request_id: String
+  provider_status: String
+  actual_cost_kobo: Int
+  refunded_at: DateTime
+  claimed_at: DateTime
+  last_polled_at: DateTime
+  created_at: DateTime!
+  updated_at: DateTime!
+  campaign: SmsCampaign!
+}
+"""Prisma model `SmsPriceRule` — see prisma/schema.prisma for constraints.
+Maps to table `sms_price_rules`.
+"""
+type SmsPriceRule {
+  id: Int!
+  provider_id: Int!
+  message_type: String!
+  user_id: Int
+  min_monthly_segments: Int!
+  retail_kobo: Int!
+  wholesale_kobo: Int!
+  cost_reference: String!
+  below_cost_reason: String
+  is_active: Boolean!
+  created_by: Int!
+  created_at: DateTime!
+  provider: SmsProviderConfig!
+}
+"""Prisma model `SmsProviderConfig` — see prisma/schema.prisma for constraints.
+Maps to table `sms_provider_configs`.
+"""
+type SmsProviderConfig {
+  id: Int!
+  code: String!
+  api_url: String!
+  secret_key_ref: String
+  is_enabled: Boolean!
+  agreement_reference: String
+  timeout_ms: Int!
+  created_at: DateTime!
+  updated_at: DateTime!
+  prices: [SmsPriceRule!]!
+  campaigns: [SmsCampaign!]!
+}
+"""Prisma model `SmsSenderId` — see prisma/schema.prisma for constraints.
+Maps to table `sms_sender_ids`.
+"""
+type SmsSenderId {
+  id: Int!
+  tenant_id: Int
+  user_id: Int!
+  name: String!
+  status: String!
+  review_note: String
+  reviewed_by: Int
+  created_at: DateTime!
+  updated_at: DateTime!
+  campaigns: [SmsCampaign!]!
+}
 """Prisma model `Sop` — see prisma/schema.prisma for constraints.
 Maps to table `sops`.
 """
@@ -15870,6 +15997,56 @@ type Query {
   smmPanel_listServices: JSON
   """GET /api/v1/smm/subscriptions · operationId `smmPanel_listSubscriptions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   smmPanel_listSubscriptions: JSON
+  """GET /api/v1/sms-api/account · operationId `sms_account_2` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  sms_account_2: JSON
+  """GET /api/v1/sms-api/balance · operationId `sms_balance_2` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  sms_balance_2: JSON
+  """GET /api/v1/sms-api/campaigns · operationId `sms_campaigns_2` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  sms_campaigns_2: JSON
+  """GET /api/v1/sms-api/campaigns/{id} · operationId `sms_campaign_2` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  sms_campaign_2(id: String!): JSON
+  """GET /api/v1/sms-api/campaigns/lookup · operationId `sms_lookupCampaign_2` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  sms_lookupCampaign_2: JSON
+  """GET /api/v1/sms-api/contacts · operationId `sms_contacts_2` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  sms_contacts_2: JSON
+  """GET /api/v1/sms-api/messages/{id} · operationId `sms_message_2` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  sms_message_2(id: String!): JSON
+  """GET /api/v1/sms-api/sender-ids · operationId `sms_senders_2` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  sms_senders_2: JSON
+  """GET /api/v1/sms-api/transactions · operationId `sms_transactions_2` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  sms_transactions_2: JSON
+  """GET /api/v1/sms/account · operationId `sms_account` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  sms_account: JSON
+  """GET /api/v1/sms/admin/accounts · operationId `sms_accountReviews` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  sms_accountReviews: JSON
+  """GET /api/v1/sms/admin/finance-estimate · operationId `sms_financeEstimate` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  sms_financeEstimate: JSON
+  """GET /api/v1/sms/admin/issues · operationId `sms_issues` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  sms_issues: JSON
+  """GET /api/v1/sms/admin/operations · operationId `sms_operations` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  sms_operations: JSON
+  """GET /api/v1/sms/admin/prices · operationId `sms_prices` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  sms_prices: JSON
+  """GET /api/v1/sms/admin/provider · operationId `sms_providerConfig` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  sms_providerConfig: JSON
+  """GET /api/v1/sms/admin/sender-ids · operationId `sms_approvals` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  sms_approvals: JSON
+  """GET /api/v1/sms/balance · operationId `sms_balance` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  sms_balance: JSON
+  """GET /api/v1/sms/campaigns · operationId `sms_campaigns` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  sms_campaigns: JSON
+  """GET /api/v1/sms/campaigns/{id} · operationId `sms_campaign` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  sms_campaign(id: String!): JSON
+  """GET /api/v1/sms/campaigns/lookup · operationId `sms_lookupCampaign` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  sms_lookupCampaign: JSON
+  """GET /api/v1/sms/contacts · operationId `sms_contacts` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  sms_contacts: JSON
+  """GET /api/v1/sms/messages/{id} · operationId `sms_message` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  sms_message(id: String!): JSON
+  """GET /api/v1/sms/sender-ids · operationId `sms_senders` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  sms_senders: JSON
+  """GET /api/v1/sms/transactions · operationId `sms_transactions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  sms_transactions: JSON
   """GET /api/v1/store/settings · operationId `store_getStoreSettings` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   store_getStoreSettings: JSON
   """GET /api/v1/store/settings/{category} · operationId `store_getStoreSettingsCategory` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -18123,6 +18300,48 @@ type Mutation {
   smmPanel_createSubscription(input: JSON!): JSON
   """PATCH /api/v1/smm/subscriptions/{id} · operationId `smmPanel_updateSubscription` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   smmPanel_updateSubscription(id: String!, input: JSON!): JSON
+  """POST /api/v1/sms-api/account · operationId `sms_requestAccount_2` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  sms_requestAccount_2(input: JSON!): JSON
+  """POST /api/v1/sms-api/campaigns/{id}/cancel · operationId `sms_cancel_2` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  sms_cancel_2(id: String!, input: JSON!): JSON
+  """POST /api/v1/sms-api/contacts · operationId `sms_saveContacts_2` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  sms_saveContacts_2(input: JSON!): JSON
+  """POST /api/v1/sms-api/contacts/opt-out · operationId `sms_optOut_2` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  sms_optOut_2(input: JSON!): JSON
+  """POST /api/v1/sms-api/messages · operationId `sms_submit_2` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  sms_submit_2(input: JSON!): JSON
+  """POST /api/v1/sms-api/quote · operationId `sms_quote_2` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  sms_quote_2(input: JSON!): JSON
+  """POST /api/v1/sms-api/sandbox/validate · operationId `sms_sandboxValidate` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  sms_sandboxValidate(input: JSON!): JSON
+  """POST /api/v1/sms-api/sender-ids · operationId `sms_requestSender_2` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  sms_requestSender_2(input: JSON!): JSON
+  """POST /api/v1/sms/account · operationId `sms_requestAccount` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  sms_requestAccount(input: JSON!): JSON
+  """POST /api/v1/sms/admin/accounts/{id}/review · operationId `sms_reviewAccount` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  sms_reviewAccount(id: String!, input: JSON!): JSON
+  """POST /api/v1/sms/admin/messages/{id}/refund · operationId `sms_refund` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  sms_refund(id: String!, input: JSON!): JSON
+  """POST /api/v1/sms/admin/prices · operationId `sms_createPrice` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  sms_createPrice(input: JSON!): JSON
+  """POST /api/v1/sms/admin/prices/{id}/deactivate · operationId `sms_deactivatePrice` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  sms_deactivatePrice(id: String!, input: JSON!): JSON
+  """PUT /api/v1/sms/admin/provider · operationId `sms_saveProvider` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  sms_saveProvider(input: JSON!): JSON
+  """POST /api/v1/sms/admin/sender-ids/{id}/review · operationId `sms_reviewSender` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  sms_reviewSender(id: String!, input: JSON!): JSON
+  """POST /api/v1/sms/campaigns · operationId `sms_submit` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  sms_submit(input: JSON!): JSON
+  """POST /api/v1/sms/campaigns/{id}/cancel · operationId `sms_cancel` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  sms_cancel(id: String!, input: JSON!): JSON
+  """POST /api/v1/sms/contacts · operationId `sms_saveContacts` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  sms_saveContacts(input: JSON!): JSON
+  """POST /api/v1/sms/contacts/opt-out · operationId `sms_optOut` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  sms_optOut(input: JSON!): JSON
+  """POST /api/v1/sms/quote · operationId `sms_quote` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  sms_quote(input: JSON!): JSON
+  """POST /api/v1/sms/sender-ids · operationId `sms_requestSender` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  sms_requestSender(input: JSON!): JSON
   """PUT /api/v1/store/settings · operationId `store_updateStoreSettings` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   store_updateStoreSettings(input: JSON!): JSON
   """PUT /api/v1/store/settings/{category} · operationId `store_updateStoreSettingsCategory` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
