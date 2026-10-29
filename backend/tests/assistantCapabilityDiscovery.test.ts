@@ -30,6 +30,7 @@ vi.mock('../src/config/database.js', () => ({
 }));
 
 import { assistantTurn } from '../src/services/aiPlatformAssistant.service.js';
+import { assistantTelemetrySnapshot, resetAssistantTelemetry } from '../src/services/assistantTelemetry.js';
 import { capabilityAnswer, isCapabilityQuestion, resolvePersona } from '../src/services/assistantPersona.js';
 
 const ask = (role: string, message = 'what can you do?') => assistantTurn({ userId: 7, roleName: role, message, sessionId: null });
@@ -122,4 +123,23 @@ describe('capability questions are recognised, ordinary messages are not', () =>
     'leaves alone: %s',
     message => expect(isCapabilityQuestion(message)).toBe(false),
   );
+});
+
+describe('the new intent is not an observability blind spot (§10)', () => {
+  it('records every capability answer in telemetry with its own source', async () => {
+    resetAssistantTelemetry();
+    await ask('CUSTOMER');
+    await ask('VENDOR');
+    await ask('ADMIN');
+    const snapshot = assistantTelemetrySnapshot();
+    expect(snapshot.turns).toBe(3);
+    expect(snapshot.bySource['persona.capabilities']).toBe(3);
+    expect(snapshot.byIntent.capabilities).toBe(3);
+  });
+
+  it('records a staff "help me" too', async () => {
+    resetAssistantTelemetry();
+    await ask('VENDOR', 'help me');
+    expect(assistantTelemetrySnapshot().turns).toBe(1);
+  });
 });

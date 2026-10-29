@@ -211,7 +211,7 @@ much as what is: the vendor answer names drafting (never publishing) and the
 administrator answer calls the queues reads, with enforcement described as
 human-approved.
 
-`tests/assistantCapabilityDiscovery.test.ts` (20) holds both sides — each role's
+`tests/assistantCapabilityDiscovery.test.ts` (22) holds both sides — each role's
 answer names its own capabilities and no others, and describing a capability
 plans no tool, performs no search and writes nothing. Removing the persona
 branch fails 4 tests; disabling the routing fails 5. No dedicated staff console
@@ -525,6 +525,23 @@ and the weight surcharge comes from the listing's own `priceAdjustment`.
 the answer branch fails 8 of the 10 turn tests; deleting the "not offered"
 branch fails 3.
 
+## 14g. Phase 10 — the branch that was invisible to telemetry
+
+Adding `capabilityAnswer` introduced a new intent that returned **before**
+`recordAssistantTurn`, so every capability answer would have been missing from
+the §10 telemetry — and the fix for that exposed a real crash:
+
+`turnStartedAt` exists only in `publicAssistantTurn`, but the branch lives in
+`assistantTurn`. Referencing it would have thrown `ReferenceError` on every
+"what can you do?" for a signed-in user. **ESLint did not catch it and the
+typecheck cannot run**, so the only thing that caught it was the runtime suite —
+which is the argument for the runtime suites existing at all, made concretely
+rather than asserted.
+
+Both are fixed: the branch records its own sample (`persona.capabilities`), and
+`assistantTurn` keeps its own start time. Two tests now fail if the telemetry is
+removed, so the blind spot cannot come back silently.
+
 ## 15. Reproduce
 
 ```bash
@@ -546,7 +563,7 @@ npx vitest run \
   tests/discoveryIntent.test.ts tests/aiPlatformAssistant.test.ts \
   tests/aiAgentRuntime.test.ts tests/barcodeSearch.test.ts tests/imageSearch.test.ts \
   tests/aiGovernanceRepairs.test.ts
-# → 29 files: 485 passed, 5 skipped (DB-gated), 0 failed
+# → 29 files: 487 passed, 5 skipped (DB-gated), 0 failed
 
 cd ../frontend
 npm install

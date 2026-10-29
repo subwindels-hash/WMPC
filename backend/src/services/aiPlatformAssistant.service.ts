@@ -1060,6 +1060,7 @@ export interface AssistantTurnInput {
 }
 
 export async function assistantTurn(input: AssistantTurnInput): Promise<AssistantTurnResult> {
+  const turnStartedAt = performance.now();
   const message = String(input.message ?? '').trim().slice(0, 1000);
   if (!message) throw createError(400, 'EMPTY_MESSAGE', 'Ask the assistant a question');
 
@@ -1122,6 +1123,17 @@ export async function assistantTurn(input: AssistantTurnInput): Promise<Assistan
   // the customer-only help text is actively misleading.
   const personaNow = resolvePersona(input.roleName);
   if (isCapabilityQuestion(message) || (decision.intent === 'help' && personaNow !== 'CUSTOMER')) {
+    // Recorded like every other intent: a branch that returns early must not
+    // become an observability blind spot (§10).
+    recordAssistantTurn({
+      intent: 'capabilities',
+      source: 'persona.capabilities',
+      latencyMs: performance.now() - turnStartedAt,
+      fallback: false,
+      repeated: false,
+      groundedRows: 0,
+      toolCalls: [],
+    }, message);
     return {
       ...emptyTurnShell(),
       intent: 'capabilities',
