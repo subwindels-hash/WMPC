@@ -20,8 +20,8 @@
     "openApiOperations": 2196,
     "graphQlQueries": 970,
     "graphQlMutations": 1226,
-    "backendTestsPassed": 4912,
-    "frontendTestsPassed": 1453,
+    "backendTestsPassed": 5152,
+    "frontendTestsPassed": 1484,
     "frontendStaticPages": 308
   },
   "certifiedCapabilities": [],
