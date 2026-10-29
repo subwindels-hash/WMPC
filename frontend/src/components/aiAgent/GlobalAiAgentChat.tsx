@@ -47,6 +47,29 @@ function isMarketplaceSearchRequest(message: string): boolean {
 }
 
 const STARTERS = ['Find professional services', 'Help me find products', 'Find a vendor near me', 'How do I track my order?'];
+const ASSISTANT_RETRY_DELAYS_MS = [400, 1200] as const;
+
+/** Retry only transport/server failures, never a rejected or invalid request. */
+function isTransientAssistantFailure(error: unknown): boolean {
+  const status = (error as { response?: { status?: number } })?.response?.status;
+  return status == null || status === 0 || status >= 500;
+}
+
+/**
+ * Public assistant turns are read-only and stateless, so a brief proxy/backend
+ * restart can be retried safely. Authenticated turns may persist history, so
+ * they are left to the explicit Retry control instead of being replayed blind.
+ */
+async function postAssistantTurn(endpoint: string, payload: Record<string, unknown>, allowAutomaticRetry: boolean) {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await api.post(endpoint, payload);
+    } catch (error) {
+      if (!allowAutomaticRetry || attempt >= ASSISTANT_RETRY_DELAYS_MS.length || !isTransientAssistantFailure(error)) throw error;
+      await new Promise(resolve => setTimeout(resolve, ASSISTANT_RETRY_DELAYS_MS[attempt]));
+    }
+  }
+}
 
 /** Website-wide entry point to WMPC's private local Agent runtime. */
 export default function GlobalAiAgentChat() {
@@ -60,6 +83,7 @@ export default function GlobalAiAgentChat() {
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [runtimeOffline, setRuntimeOffline] = useState(false);
+  const [failedMessage, setFailedMessage] = useState<string | null>(null);
   // The cart drawer owns the full viewport while open. On cart/checkout pages
   // the assistant remains available and sits above the shared mobile bar.
   const suppressAssistant = cartOpen;
@@ -74,6 +98,7 @@ export default function GlobalAiAgentChat() {
     setSessionId(undefined);
     setDraft('');
     setRuntimeOffline(false);
+    setFailedMessage(null);
     setMessages([{ role: 'agent', text: 'Hello! I’m the native WMPC AI Agent. Ask me to find products, services, vendor stores, or help with WMPC.' }]);
     if (authenticated) {
       void api.get('/ai-agent/sessions', { params: { limit: 10 } }).then(async (response) => {
@@ -104,10 +129,11 @@ export default function GlobalAiAgentChat() {
     return () => window.removeEventListener(AI_ASSISTANT_EVENT, onAiAssist);
   }, []);
 
-  async function send(preset?: string) {
+  async function send(preset?: string, retry = false) {
     const text = (preset ?? draft).trim();
     if (!text || busy) return;
-    setDraft(''); setBusy(true); setMessages(current => [...current, { role: 'user', text }]);
+    setDraft(''); setBusy(true); setFailedMessage(null);
+    if (!retry) setMessages(current => [...current, { role: 'user', text }]);
     try {
       // Navigation descriptions come from the actual shared site catalogue,
       // not model guesses. Content/policy questions always go to retrieval.
@@ -124,6 +150,8 @@ export default function GlobalAiAgentChat() {
         const prefix = !authenticated && /order|wallet|account|return|delivery|track/i.test(text)
           ? 'Sign in first to access your private account information. After signing in, '
           : '';
+        setRuntimeOffline(false);
+        setFailedMessage(null);
         setMessages(current => [...current, {
           role: 'agent',
           text: `${prefix}${first.description}${pageMatches.length > 1 ? ' Other relevant pages are also listed below.' : ''}`,
@@ -136,12 +164,14 @@ export default function GlobalAiAgentChat() {
       const history = messages.slice(-24).map(message => ({ role: message.role === 'user' ? 'user' as const : 'assistant' as const, text: message.text.slice(0, 1000) }));
       const context = { pathname, screen: undefined };
       const response = authenticated
-        ? await api.post('/ai/assistant/turn', { message: text, sessionId, context })
-        : await api.post('/ai/assistant/public/turn', { message: text, history, context });
+        ? await postAssistantTurn('/ai/assistant/turn', { message: text, sessionId, context }, false)
+        : await postAssistantTurn('/ai/assistant/public/turn', { message: text, history, context }, true);
       const data = response.data?.data;
       if (!data?.answer) throw new Error('Missing assistant response');
       if (data.sessionId) setSessionId(data.sessionId);
-      setRuntimeOffline(data.grounding?.source === 'retrieval_error');
+      const retrievalFailed = data.grounding?.source === 'retrieval_error';
+      setRuntimeOffline(retrievalFailed);
+      setFailedMessage(retrievalFailed ? text : null);
       const rows = data.groups ?? {};
       const products = (rows.products ?? []).map((row: any) => ({ product_id: row.id, name: row.title, price: row.price, currency: row.currency, url: row.url, sourceKey: row.sourceKey, priceUnit: row.priceUnit, image: row.image, vendor_name: row.vendor, stock: row.stock }));
       const services = (rows.services ?? []).map((row: any) => ({ product_id: row.id, name: row.title, price: row.price, vendor_id: 0, vendor_name: row.provider ?? '', url: row.url }));
@@ -151,6 +181,7 @@ export default function GlobalAiAgentChat() {
       setMessages(current => [...current, { role: 'agent', text: data.answer, vendors, products, services, pages: links, pendingApproval }]);
     } catch {
       setRuntimeOffline(true);
+      setFailedMessage(text);
       setMessages(current => [...current, { role: 'agent', text: 'WMPC search or support is temporarily unavailable. Please retry or use Customer Care. No action was performed.' }]);
     } finally { setBusy(false); }
   }
@@ -175,7 +206,10 @@ export default function GlobalAiAgentChat() {
         <div className="flex items-center gap-3"><Image src="/brand/wmpc-ai-agent.png" alt="WMPC AI Agent" width={44} height={44} className="rounded-full border-2 border-white shadow-sm"/><div><strong className="block text-sm font-bold text-[#131A22]">WMPC AI Agent</strong><span className="text-[10px] font-medium text-[#232F3E]">Private local intelligence · inside WMPC</span></div></div>
         <button onClick={() => setOpen(false)} aria-label="Close AI Agent" className="rounded-full p-2 text-[#131A22] transition-colors hover:bg-black/10">✕</button>
       </header>
-      {runtimeOffline && <p className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-[10px] text-amber-900">Search or support is temporarily unavailable. Please retry; no unverified results are shown.</p>}
+      {runtimeOffline && <div className="flex items-center justify-between gap-3 border-b border-amber-200 bg-amber-50 px-4 py-2 text-[10px] text-amber-900">
+        <p role="status">Search or support is temporarily unavailable. Please retry; no unverified results are shown.</p>
+        {failedMessage && <button type="button" onClick={() => void send(failedMessage, true)} disabled={busy} aria-label="Retry last message" className="shrink-0 rounded-md border border-amber-300 bg-white px-2.5 py-1 font-bold text-amber-900 transition hover:bg-amber-100 disabled:opacity-50">{busy ? 'Retrying…' : 'Retry'}</button>}
+      </div>}
       <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50 p-4">
         {messages.map((message, index) => (
           <div key={index} className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}>

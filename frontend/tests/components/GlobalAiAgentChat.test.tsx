@@ -181,6 +181,74 @@ describe('WMPC AI Agent silver surface styling and WCAG accessibility', () => {
     expect(post).not.toHaveBeenCalled();
   });
 
+  it('retries a transient public assistant failure and clears the warning after recovery', async () => {
+    const post = vi.mocked(api.post);
+    post.mockClear();
+    post.mockRejectedValueOnce(Object.assign(new Error('Network Error'), { code: 'ERR_NETWORK' }))
+      .mockResolvedValueOnce({ data: { data: { answer: 'Recovered with live results.', grounding: { source: 'discovery.public' } } } } as any);
+    renderWithStore(<GlobalAiAgentChat />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open WMPC AI Agent' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Message WMPC AI Agent' }), { target: { value: 'Find a blue backpack' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+
+    expect(await screen.findByText('Recovered with live results.')).toBeInTheDocument();
+    expect(post).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText(/Search or support is temporarily unavailable/)).not.toBeInTheDocument();
+    expect(screen.getAllByText('Find a blue backpack')).toHaveLength(1);
+  });
+
+  it('offers an explicit retry after repeated failures without duplicating the user message', async () => {
+    const post = vi.mocked(api.post);
+    post.mockClear();
+    const failure = Object.assign(new Error('Network Error'), { code: 'ERR_NETWORK' });
+    post.mockRejectedValueOnce(failure).mockRejectedValueOnce(failure).mockRejectedValueOnce(failure)
+      .mockResolvedValueOnce({ data: { data: { answer: 'Recovered after retry.', grounding: { source: 'discovery.public' } } } } as any);
+    renderWithStore(<GlobalAiAgentChat />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open WMPC AI Agent' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Message WMPC AI Agent' }), { target: { value: 'Find a blue backpack' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+
+    const retry = await screen.findByRole('button', { name: 'Retry last message' }, { timeout: 5000 });
+    expect(post).toHaveBeenCalledTimes(3);
+    fireEvent.click(retry);
+
+    expect(await screen.findByText('Recovered after retry.')).toBeInTheDocument();
+    expect(post).toHaveBeenCalledTimes(4);
+    expect(screen.queryByText(/Search or support is temporarily unavailable/)).not.toBeInTheDocument();
+    expect(screen.getAllByText('Find a blue backpack')).toHaveLength(1);
+  });
+
+  it('does not automatically replay a rejected assistant request', async () => {
+    const post = vi.mocked(api.post);
+    post.mockClear();
+    post.mockRejectedValueOnce({ response: { status: 400 } });
+    renderWithStore(<GlobalAiAgentChat />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open WMPC AI Agent' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Help me find products' }));
+
+    expect(await screen.findByRole('button', { name: 'Retry last message' })).toBeInTheDocument();
+    expect(post).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets a grounded retrieval error be retried and removes the stale warning on success', async () => {
+    const post = vi.mocked(api.post);
+    post.mockClear();
+    post.mockResolvedValueOnce({ data: { data: { answer: 'Marketplace search is temporarily unavailable.', grounding: { source: 'retrieval_error' } } } } as any);
+    renderWithStore(<GlobalAiAgentChat />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open WMPC AI Agent' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Help me find products' }));
+
+    const retry = await screen.findByRole('button', { name: 'Retry last message' });
+    fireEvent.click(retry);
+
+    expect(await screen.findByText('Ready.')).toBeInTheDocument();
+    expect(screen.queryByText(/Search or support is temporarily unavailable/)).not.toBeInTheDocument();
+  });
+
   it('renders the /ai-agent workspace header in silver with zero WCAG 2.1 A/AA violations', async () => {
     const { container } = renderWithStore(<WmpcAiAgent />);
     const heading = screen.getByRole('heading', { name: 'WMPC AI Agent' });
