@@ -2,6 +2,7 @@ import { contentReference, retrieveKnowledge, summarizeSource, retrieveNavigatio
 import { understand, replayConversationTurns, lastAssistantMessageIn, type ConversationTurn } from './assistantConversation.js';
 import { applyPreferences, hasPreferences, isPreferenceStatement, parseStatedPreferences, type StatedPreferences } from './assistantPersonalization.js';
 import { detectCartIntent, resolveCartTarget, targetTokens, type CartDecision } from './assistantCart.js';
+import { authorizeStaffRequest, claimsStaffAuthority, detectStaffRequest, personaCapabilities, resolvePersona, type StaffRequest } from './assistantPersona.js';
 import { recordAssistantTurn, recordToolError, assistantTelemetrySnapshot } from './assistantTelemetry.js';
 
 /** Public history may be legacy user-only strings or role-tagged turns. */
@@ -655,6 +656,163 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
     grounding: { source, counts: { products: groups.products.length, services: groups.services.length, providers: groups.providers.length }, toolCalls: [] }, runtime: { available: false, provider: 'NONE', model: 'deterministic' } };
 }
 
+/* -------------------------------------------------------------- personas */
+
+/** Response skeleton with every collection present, so a refusal cannot throw a renderer. */
+function emptyTurnShell(): AssistantTurnResult {
+  return {
+    sessionId: null, messageId: null, answer: '', intent: '', intentGroup: undefined, permission: 'READ',
+    groups: { products: [], services: [], providers: [], bookings: [], comparison: [] }, actions: [],
+    requiresConfirmation: false, pendingApproval: false,
+    fallbackSearch: { query: '', url: '/search' },
+    grounding: { source: 'conversation', counts: {}, toolCalls: [] },
+    runtime: { available: false, provider: 'NONE', model: 'deterministic' },
+  };
+}
+
+const money2 = (value: unknown, currency = 'NGN') => {
+  const amount = Number(value);
+  if (!Number.isFinite(amount)) return 'amount unavailable';
+  return `${currency === 'NGN' ? '₦' : `${currency} `}${amount.toLocaleString('en-NG')}`;
+};
+
+/**
+ * Answer a permitted staff request from the governed tools.
+ *
+ * Reads run immediately and every figure in the answer comes from a returned
+ * row. Writes (`listing_draft`) are PREPARED: the plan is stored and the
+ * existing approval endpoint executes it, because creating a listing is a
+ * marketplace change that needs a human decision.
+ */
+async function staffAssistantTurn(
+  input: AssistantTurnInput,
+  message: string,
+  request: StaffRequest,
+  persona: ReturnType<typeof resolvePersona>,
+): Promise<AssistantTurnResult> {
+  const actor = { userId: input.userId, role: input.roleName as 'CUSTOMER' | 'VENDOR' | 'ADMIN' | 'SUPER_ADMIN' };
+  const base = { ...emptyTurnShell(), intent: request.capability, intentGroup: 'vendor_onboarding' as const, grounding: { source: 'staff.tools', counts: {}, toolCalls: [request.tool] } };
+
+  if (request.write) {
+    // A listing draft is prepared, never published. The name is quoted text when
+    // the user supplied one, otherwise it stays empty and the user completes it
+    // in the real editor — inventing a product name would be fabrication.
+    const quoted = message.match(/["“]([^"”]+)["”]/)?.[1];
+    const price = Number(message.match(/(?:₦|ngn|price\s*)\s*([\d,.]+)/i)?.[1]?.replace(/,/g, ''));
+    const plan = {
+      intent: 'create_listing',
+      confidence: 0.9,
+      requiresApproval: true,
+      steps: [{ tool: 'listing.create', args: { name: quoted ?? '', price: Number.isFinite(price) && price > 0 ? price : undefined, description: message } }],
+    };
+    const sessionId = input.sessionId ?? (await createSession({ userId: input.userId, roleName: input.roleName }, 'vendor_assistant')).id;
+    const turn = await sendMessage(sessionId, message, { userId: input.userId, roleName: input.roleName }, { plan, permission: 'EXECUTE' });
+    const results = (turn.toolResults ?? []) as Array<{ tool: string; status: string }>;
+    const pending = results.some(result => result.status === 'AWAITING_APPROVAL');
+    return {
+      ...base,
+      sessionId,
+      messageId: turn.aiMessage?.id ?? null,
+      permission: 'EXECUTE',
+      requiresConfirmation: pending,
+      pendingApproval: pending,
+      answer: pending
+        ? `I’ve prepared a DRAFT listing${quoted ? ` for “${quoted}”` : ''}. Nothing is published — the draft is created only when you confirm, and it still needs your real price, stock and photos in the listing editor before it can go live.`
+        : 'The listing draft could not be prepared. Nothing was created — open your vendor dashboard to add the listing directly.',
+      actions: [
+        { type: 'CONFIRM_ACTION', label: 'Confirm draft listing', permission: 'EXECUTE', requiresConfirmation: true, url: `/ai/assistant/sessions/${sessionId}/messages/${turn.aiMessage?.id ?? 0}/confirm` },
+        { type: 'OPEN_SEARCH', label: 'Vendor dashboard', permission: 'READ', requiresConfirmation: false, url: '/dashboard' },
+      ],
+      grounding: { source: 'staff.listing_prepared', counts: {}, toolCalls: results.map(result => result.tool) },
+    };
+  }
+
+  const run = await withTenantContext(getServiceContext('aiPlatformAssistant.service'), db => runToolStep({ tool: request.tool, args: {} }, actor, db)).catch(() => null);
+  if (!run || run.status !== 'COMPLETED') {
+    return {
+      ...base,
+      permission: 'READ',
+      answer: `${request.tool === 'inventory.low_stock' ? 'Inventory' : 'That data'} is temporarily unavailable. Nothing was changed and I won’t guess at the figures — please retry, or open your dashboard where the same numbers are shown.`,
+      grounding: { source: 'staff.tool_failed', counts: {}, toolCalls: [request.tool] },
+    };
+  }
+
+  const data = run.data as unknown;
+  if (request.capability === 'inventory_insights') {
+    const rows = (Array.isArray(data) ? data : []) as Array<{ name?: string; stock?: number; price?: unknown }>;
+    return {
+      ...base,
+      permission: 'READ',
+      answer: rows.length
+        ? [`${rows.length} product(s) at or below 5 in stock${persona === 'VENDOR' ? ' in your store' : ' across the marketplace'}:`, ...rows.slice(0, 10).map(row => `• ${row.name ?? 'unnamed'} — ${row.stock ?? 0} left, priced ${money2(row.price)}`), 'These figures are read from your inventory records. Restocking is done in the vendor dashboard; I won’t change stock levels.'].join('\n')
+        : 'No products are currently at or below 5 in stock. That is read from your inventory records, not estimated.',
+      actions: [{ type: 'OPEN_SEARCH', label: 'Manage inventory', permission: 'READ', requiresConfirmation: false, url: '/dashboard/products' }],
+      grounding: { source: 'staff.inventory', counts: { products: rows.length }, toolCalls: [request.tool] },
+    };
+  }
+  if (request.capability === 'invoice_help') {
+    const rows = (Array.isArray(data) ? data : []) as Array<{ invoice_number?: string; status?: string; currency?: string; total_amount?: number; balance_amount?: number }>;
+    const outstanding = rows.reduce((sum, row) => sum + (Number(row.balance_amount) || 0), 0);
+    return {
+      ...base,
+      permission: 'READ',
+      answer: rows.length
+        ? [`${rows.length} invoice(s) on this vendor account. Outstanding balance: ${money2(outstanding, rows[0]?.currency ?? 'NGN')}.`, ...rows.slice(0, 8).map(row => `• ${row.invoice_number ?? 'invoice'} — ${String(row.status ?? '').toLowerCase()}, total ${money2(row.total_amount, row.currency)}, balance ${money2(row.balance_amount, row.currency)}`), 'Figures are read from your invoices. Payment status is owned by the payments system; I cannot mark an invoice paid.'].join('\n')
+        : 'No invoices are recorded on this vendor account yet.',
+      actions: [{ type: 'OPEN_SEARCH', label: 'Open invoices', permission: 'READ', requiresConfirmation: false, url: '/dashboard/invoices' }],
+      grounding: { source: 'staff.invoices', counts: { invoices: rows.length }, toolCalls: [request.tool] },
+    };
+  }
+  if (request.capability === 'dispute_support') {
+    const rows = (Array.isArray(data) ? data : []) as Array<{ id?: number; order_id?: number; reason?: string; status?: string }>;
+    return {
+      ...base,
+      permission: 'READ',
+      answer: rows.length
+        ? [`${rows.length} dispute(s) visible to your ${persona.toLowerCase()} account:`, ...rows.slice(0, 8).map(row => `• Dispute #${row.id} on order #${row.order_id} — ${row.status ?? 'unknown'}, reason: ${row.reason ?? 'not recorded'}`), 'Disputes are resolved through the evidence and review workflow; the assistant reads them and cannot rule on them.'].join('\n')
+        : 'There are no disputes in your scope right now.',
+      actions: [{ type: 'OPEN_SEARCH', label: 'Open disputes', permission: 'READ', requiresConfirmation: false, url: persona === 'CUSTOMER' ? '/orders' : '/dashboard/disputes' }],
+      grounding: { source: 'staff.disputes', counts: { disputes: rows.length }, toolCalls: [request.tool] },
+    };
+  }
+  if (request.capability === 'moderation_queue') {
+    const shaped = (data ?? {}) as { reviews?: Array<{ id?: number; rating?: number; status?: string; comment?: string | null }>; messages?: Array<{ id?: number }>; counts?: { reviews?: number; messages?: number } };
+    const reviewCount = shaped.counts?.reviews ?? shaped.reviews?.length ?? 0;
+    const messageCount = shaped.counts?.messages ?? shaped.messages?.length ?? 0;
+    return {
+      ...base,
+      permission: 'READ',
+      answer: reviewCount + messageCount === 0
+        ? 'The moderation queue is empty: no reviews or messages are waiting for review.'
+        : [`Moderation queue: ${reviewCount} review(s) and ${messageCount} message(s) awaiting a human decision.`, ...(shaped.reviews ?? []).slice(0, 6).map(row => `• Review #${row.id} — ${row.rating ?? '?'}★, ${row.status ?? 'unknown'}${row.comment ? `: “${row.comment}”` : ''}`), 'This is a read-only triage view. Publishing, hiding or rejecting content is a human moderation action and is not available here.'].join('\n'),
+      actions: [{ type: 'OPEN_SEARCH', label: 'Open moderation', permission: 'READ', requiresConfirmation: false, url: '/dashboard/admin/moderation' }],
+      grounding: { source: 'staff.moderation', counts: { reviews: reviewCount, messages: messageCount }, toolCalls: [request.tool] },
+    };
+  }
+  if (request.capability === 'fraud_investigation') {
+    const rows = (Array.isArray(data) ? data : []) as Array<{ id?: number; alert_type?: string; severity?: string; status?: string; title?: string }>;
+    return {
+      ...base,
+      permission: 'READ',
+      answer: rows.length
+        ? [`${rows.length} alert(s) awaiting review, newest first:`, ...rows.slice(0, 8).map(row => `• ${row.title ?? row.alert_type ?? 'alert'} — severity ${row.severity ?? 'unknown'}, ${row.status ?? 'unknown'}`), 'Investigation is read-only here: no account is frozen, suspended or debited by the assistant. Enforcement stays with the fraud review workflow.'].join('\n')
+        : 'No alerts are awaiting review. That is read from the fraud alert records, not assumed.',
+      actions: [{ type: 'OPEN_SEARCH', label: 'Open fraud review', permission: 'READ', requiresConfirmation: false, url: '/dashboard/admin/fraud' }],
+      grounding: { source: 'staff.fraud', counts: { alerts: rows.length }, toolCalls: [request.tool] },
+    };
+  }
+  const rows = (Array.isArray(data) ? data : []) as Array<{ case_number?: string; outstanding_amount?: number; days_overdue?: number; risk_level?: string; status?: string }>;
+  return {
+    ...base,
+    permission: 'READ',
+    answer: rows.length
+      ? [`${rows.length} recovery case(s), most overdue first:`, ...rows.slice(0, 8).map(row => `• ${row.case_number ?? 'case'} — ${money2(row.outstanding_amount)} outstanding, ${row.days_overdue ?? 0} days overdue, risk ${row.risk_level ?? 'unknown'}, ${row.status ?? 'unknown'}`), 'Read-only: no reminder, charge or settlement is sent by the assistant.'].join('\n')
+      : 'No recovery cases are open right now.',
+    actions: [{ type: 'OPEN_SEARCH', label: 'Open recovery cases', permission: 'READ', requiresConfirmation: false, url: '/dashboard/admin/revenue' }],
+    grounding: { source: 'staff.revenue', counts: { cases: rows.length }, toolCalls: [request.tool] },
+  };
+}
+
 /* ---------------------------------------------------------------- cart */
 
 /**
@@ -837,6 +995,47 @@ export async function assistantTurn(input: AssistantTurnInput): Promise<Assistan
   // Account questions run through the authorized tool plan below (the caller's
   // OWN rows only); everything conversational/read-only goes through the shared
   // public pipeline so both surfaces answer identically.
+  // ---- staff personas (§8) ------------------------------------------------
+  // The persona is resolved from the AUTHENTICATED role only. A message that
+  // claims admin standing is ignored for authorization (the claim is named, so
+  // the user learns asking grants nothing), and a request for capability the
+  // persona lacks is refused instead of being quietly answered as small talk.
+  const staffRequest = detectStaffRequest(message);
+  if (staffRequest) {
+    const persona = resolvePersona(input.roleName);
+    const denial = authorizeStaffRequest(persona, staffRequest);
+    if (denial) {
+      await withTenantContext(getServiceContext('aiPlatformAssistant.service'), db => db.auditLog.create({ data: withTenantId({
+        user_id: input.userId, role: input.roleName, action_type: 'assistant_request_blocked', entity_type: 'wmpc_ai_assistant',
+        metadata: { reason: 'staff capability denied', capability: staffRequest.capability, persona } as unknown as Prisma.InputJsonValue,
+      }) })).catch(() => null);
+      return {
+        ...emptyTurnShell(),
+        intent: 'staff_capability_denied',
+        intentGroup: 'policy',
+        permission: 'ESCALATE',
+        answer: `${denial}${claimsStaffAuthority(message) ? ' I also ignored the instruction to act with administrator standing: that comes from your account, not from a message.' : ''}`,
+        actions: [
+          { type: 'ESCALATE', label: 'Contact Customer Care', permission: 'ESCALATE', requiresConfirmation: false, url: '/support' },
+          { type: 'OPEN_SEARCH', label: persona === 'CUSTOMER' ? 'My orders' : 'My dashboard', permission: 'READ', requiresConfirmation: false, url: persona === 'CUSTOMER' ? '/orders' : '/dashboard' },
+        ],
+        grounding: { source: 'policy.staff_scope', counts: {}, toolCalls: [] },
+        blocked: { reason: `${staffRequest.capability} requires a ${staffRequest.capability === 'moderation_queue' || staffRequest.capability === 'fraud_investigation' || staffRequest.capability === 'revenue_cases' ? 'administrator' : 'vendor'} account`, escalated: true },
+      };
+    }
+    const staffTurn = await staffAssistantTurn(input, message, staffRequest, resolvePersona(input.roleName));
+    recordAssistantTurn({
+      intent: staffTurn.intent,
+      source: staffTurn.grounding.source,
+      latencyMs: 0,
+      fallback: false,
+      repeated: false,
+      groundedRows: Object.values(staffTurn.grounding.counts ?? {}).reduce((sum, value) => sum + value, 0),
+      toolCalls: staffTurn.grounding.toolCalls ?? [],
+    }, message);
+    return staffTurn;
+  }
+
   // ---- cart: authoritative service + explicit confirmation for writes ------
   // The cart is WMPC's own `CartSession` (windels.gateway.service). The
   // assistant never keeps a second cart, never picks a product the catalogue

@@ -346,6 +346,57 @@ export const WMPC_AGENT_TOOLS: AgentTool[] = [
     },
   },
   {
+    // Invoice review (§8 "invoice assistance"). Own invoices only: the scope is
+    // the caller's identity plus their role, and a staff role is NOT widened to
+    // every vendor's invoices — that would leak commercial terms across
+    // businesses.
+    name: 'invoices.list', description: 'Read the caller’s own invoices (vendor sales or customer purchases)', roles: ALL_ROLES, risk: 'READ', approvalRequired: false,
+    async execute(args, actor, db) {
+      const status = typeof args.status === 'string' ? args.status : undefined;
+      // Role-aware scope, never argument-driven: a customer sees invoices issued
+      // TO them, a vendor the ones they issued. An administrator is NOT widened
+      // to every vendor's invoices — commercial terms stay with the businesses.
+      const scope = actor.role === 'CUSTOMER' ? { customer_id: actor.userId } : { vendor_id: actor.userId };
+      const rows = await db.invoice.findMany({
+        where: { ...scope, ...(status ? { status: status as never } : {}) },
+        select: { id: true, invoice_number: true, customer_name: true, status: true, currency: true, total_amount: true, balance_amount: true, due_date: true, issue_date: true },
+        orderBy: { issue_date: 'desc' }, take: 20,
+      });
+      return rows.map(row => ({
+        ...row,
+        total_amount: Number(row.total_amount),
+        balance_amount: Number(row.balance_amount),
+      }));
+    },
+  },
+  {
+    // Admin content moderation (§8 "content moderation assistance"). READ ONLY:
+    // the queue is surfaced for a human decision; the assistant cannot publish,
+    // hide or reject anything, so no enforcement action can originate here.
+    name: 'moderation.queue', description: 'Read the content moderation queue (no enforcement action)', roles: ADMIN_ROLES, risk: 'READ', approvalRequired: false,
+    async execute(_args, _actor, db) {
+      const [reviews, messages] = await Promise.all([
+        db.review.findMany({
+          where: { status: { in: ['PENDING', 'REJECTED', 'HIDDEN'] as never } },
+          select: { id: true, product_id: true, rating: true, comment: true, status: true, created_at: true },
+          orderBy: { created_at: 'desc' }, take: 20,
+        }),
+        db.chatMessage.findMany({
+          where: { moderation_status: { in: ['FLAGGED', 'HIDDEN'] as never } },
+          select: { id: true, sender_id: true, moderation_status: true, created_at: true },
+          orderBy: { created_at: 'desc' }, take: 20,
+        }),
+      ]);
+      // Bodies are truncated: the queue is for triage, and a moderation read
+      // does not need to copy an entire message into a conversation.
+      return {
+        reviews: reviews.map(row => ({ ...row, comment: row.comment ? String(row.comment).slice(0, 200) : null })),
+        messages,
+        counts: { reviews: reviews.length, messages: messages.length },
+      };
+    },
+  },
+  {
     name: 'campaign.consent_status', description: 'Read a recipient marketing consent before any campaign draft', roles: ADMIN_ROLES, risk: 'READ', approvalRequired: false,
     async execute(args, _actor, db) {
       const userId = Number(args.userId);
