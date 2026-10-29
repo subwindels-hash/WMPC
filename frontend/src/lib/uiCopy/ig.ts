@@ -17,6 +17,7 @@ Wishlist\tNdepụta ọchịchọ
 Profile\tProfaịlụ
 Dashboard\tBọọdụ njikwa
 Orders\tIwu
+Orders & delivery\tIwu na nnyefe
 Sign in\tBanye
 Create account\tMepụta akaụntụ
 Wallet\tAkpa ego

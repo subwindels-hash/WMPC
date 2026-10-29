@@ -68,6 +68,12 @@ const MD_DIRS = [
   // Added phase 9: compliance documentation lived outside the portal's scan
   // list, so a runbook could be written and never appear in the index.
   { dir: path.join(REPO, 'docs', 'legal'), glob: (d) => d.filter((f) => f.endsWith('.md')), base: 'docs/legal' },
+  // Delivery Service (2026-10-29): the audit, the provider decision record,
+  // the operations runbook and the verification report live in their own
+  // folder. Without this entry the delivery documentation would exist and be
+  // invisible in the portal — the exact failure the auctions/legal entries
+  // above were added for.
+  { dir: path.join(REPO, 'docs', 'delivery'), glob: (d) => d.filter((f) => f.endsWith('.md')), base: 'docs/delivery' },
   { dir: path.join(BACKEND, 'docs'), glob: (d) => d.filter((f) => f.endsWith('.md')), base: 'backend/docs' },
   { dir: path.join(BACKEND, 'docs', 'graphql'), glob: (d) => d.filter((f) => f.endsWith('.md')), base: 'backend/docs/graphql' },
 ];

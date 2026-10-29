@@ -242,6 +242,180 @@ public final class WmpcOperations
         return client.request("PUT", "/api/v1/admin/auto-delete", Map.of(), Map.of(), body);
     }
 
+    /** GET /api/v1/admin/delivery/audit · operationId: adminDelivery_auditTrail · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminDelivery_auditTrail()
+    {
+        return client.request("GET", "/api/v1/admin/delivery/audit", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/admin/delivery/billing · operationId: adminDelivery_listBilling · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminDelivery_listBilling()
+    {
+        return client.request("GET", "/api/v1/admin/delivery/billing", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/admin/delivery/billing/{billingId}/reconcile · operationId: adminDelivery_reconcileBilling · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminDelivery_reconcileBilling(String billingId, String body)
+    {
+        return client.request("POST", "/api/v1/admin/delivery/billing/{billingId}/reconcile", WmpcClient.of("billingId", billingId), Map.of(), body);
+    }
+
+    /** POST /api/v1/admin/delivery/billing/invoices · operationId: adminDelivery_recordInvoice · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminDelivery_recordInvoice(String body)
+    {
+        return client.request("POST", "/api/v1/admin/delivery/billing/invoices", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/admin/delivery/dashboard · operationId: adminDelivery_dashboard · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminDelivery_dashboard()
+    {
+        return client.request("GET", "/api/v1/admin/delivery/dashboard", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/admin/delivery/exceptions · operationId: adminDelivery_listShipments_2 · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminDelivery_listShipments_2()
+    {
+        return client.request("GET", "/api/v1/admin/delivery/exceptions", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/admin/delivery/exceptions/{exceptionId}/resolve · operationId: adminDelivery_resolveException · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminDelivery_resolveException(String exceptionId, String body)
+    {
+        return client.request("POST", "/api/v1/admin/delivery/exceptions/{exceptionId}/resolve", WmpcClient.of("exceptionId", exceptionId), Map.of(), body);
+    }
+
+    /** GET /api/v1/admin/delivery/pickup-locations · operationId: adminDelivery_listPickupLocations · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminDelivery_listPickupLocations()
+    {
+        return client.request("GET", "/api/v1/admin/delivery/pickup-locations", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/admin/delivery/pickup-locations · operationId: adminDelivery_createPickupLocation · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminDelivery_createPickupLocation(String body)
+    {
+        return client.request("POST", "/api/v1/admin/delivery/pickup-locations", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/admin/delivery/pickup-locations/{locationId}/suspend · operationId: adminDelivery_suspendPickupLocation · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminDelivery_suspendPickupLocation(String locationId, String body)
+    {
+        return client.request("POST", "/api/v1/admin/delivery/pickup-locations/{locationId}/suspend", WmpcClient.of("locationId", locationId), Map.of(), body);
+    }
+
+    /** POST /api/v1/admin/delivery/pickup-locations/{locationId}/verify · operationId: adminDelivery_verifyPickupLocation · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminDelivery_verifyPickupLocation(String locationId, String body)
+    {
+        return client.request("POST", "/api/v1/admin/delivery/pickup-locations/{locationId}/verify", WmpcClient.of("locationId", locationId), Map.of(), body);
+    }
+
+    /** GET /api/v1/admin/delivery/policy · operationId: adminDelivery_getPolicy · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminDelivery_getPolicy()
+    {
+        return client.request("GET", "/api/v1/admin/delivery/policy", Map.of(), Map.of(), null);
+    }
+
+    /** PATCH /api/v1/admin/delivery/policy · operationId: adminDelivery_updatePolicy · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminDelivery_updatePolicy(String body)
+    {
+        return client.request("PATCH", "/api/v1/admin/delivery/policy", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/admin/delivery/pricing-rules · operationId: adminDelivery_listRules · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminDelivery_listRules()
+    {
+        return client.request("GET", "/api/v1/admin/delivery/pricing-rules", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/admin/delivery/pricing-rules · operationId: adminDelivery_upsertRule · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminDelivery_upsertRule(String body)
+    {
+        return client.request("POST", "/api/v1/admin/delivery/pricing-rules", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/admin/delivery/providers · operationId: adminDelivery_listProviders · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminDelivery_listProviders()
+    {
+        return client.request("GET", "/api/v1/admin/delivery/providers", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/admin/delivery/providers · operationId: adminDelivery_createProvider · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminDelivery_createProvider(String body)
+    {
+        return client.request("POST", "/api/v1/admin/delivery/providers", Map.of(), Map.of(), body);
+    }
+
+    /** PATCH /api/v1/admin/delivery/providers/{providerId} · operationId: adminDelivery_updateProvider · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminDelivery_updateProvider(String providerId, String body)
+    {
+        return client.request("PATCH", "/api/v1/admin/delivery/providers/{providerId}", WmpcClient.of("providerId", providerId), Map.of(), body);
+    }
+
+    /** GET /api/v1/admin/delivery/providers/{providerId}/readiness · operationId: adminDelivery_providerReadiness · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminDelivery_providerReadiness(String providerId)
+    {
+        return client.request("GET", "/api/v1/admin/delivery/providers/{providerId}/readiness", WmpcClient.of("providerId", providerId), Map.of(), null);
+    }
+
+    /** GET /api/v1/admin/delivery/returns · operationId: adminDelivery_listReturns · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminDelivery_listReturns()
+    {
+        return client.request("GET", "/api/v1/admin/delivery/returns", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/admin/delivery/shipments · operationId: adminDelivery_listShipments · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminDelivery_listShipments()
+    {
+        return client.request("GET", "/api/v1/admin/delivery/shipments", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/admin/delivery/shipments/{shipmentId}/cancel · operationId: adminDelivery_cancelShipment · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminDelivery_cancelShipment(String shipmentId, String body)
+    {
+        return client.request("POST", "/api/v1/admin/delivery/shipments/{shipmentId}/cancel", WmpcClient.of("shipmentId", shipmentId), Map.of(), body);
+    }
+
+    /** POST /api/v1/admin/delivery/shipments/{shipmentId}/ready-for-pickup · operationId: adminDelivery_markReadyForPickup · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminDelivery_markReadyForPickup(String shipmentId, String body)
+    {
+        return client.request("POST", "/api/v1/admin/delivery/shipments/{shipmentId}/ready-for-pickup", WmpcClient.of("shipmentId", shipmentId), Map.of(), body);
+    }
+
+    /** POST /api/v1/admin/delivery/shipments/{shipmentId}/sync · operationId: adminDelivery_syncShipment · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminDelivery_syncShipment(String shipmentId, String body)
+    {
+        return client.request("POST", "/api/v1/admin/delivery/shipments/{shipmentId}/sync", WmpcClient.of("shipmentId", shipmentId), Map.of(), body);
+    }
+
+    /** POST /api/v1/admin/delivery/sweeps/deadlines · operationId: adminDelivery_sweepDeadlines · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminDelivery_sweepDeadlines(String body)
+    {
+        return client.request("POST", "/api/v1/admin/delivery/sweeps/deadlines", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/admin/delivery/sweeps/uncollected · operationId: adminDelivery_sweepUncollected · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminDelivery_sweepUncollected(String body)
+    {
+        return client.request("POST", "/api/v1/admin/delivery/sweeps/uncollected", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/admin/delivery/webhooks/health · operationId: adminDelivery_webhookHealth · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminDelivery_webhookHealth()
+    {
+        return client.request("GET", "/api/v1/admin/delivery/webhooks/health", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/admin/delivery/zones · operationId: adminDelivery_listZones · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminDelivery_listZones()
+    {
+        return client.request("GET", "/api/v1/admin/delivery/zones", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/admin/delivery/zones · operationId: adminDelivery_upsertZone · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminDelivery_upsertZone(String body)
+    {
+        return client.request("POST", "/api/v1/admin/delivery/zones", Map.of(), Map.of(), body);
+    }
+
     /** GET /api/v1/admin/email-templates · operationId: admin_getEmailTemplates · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object admin_getEmailTemplates()
     {
@@ -4460,6 +4634,120 @@ public final class WmpcOperations
         return client.request("POST", "/api/v1/delivery-framework/repositories/{id}/populate", WmpcClient.of("id", id), Map.of(), body);
     }
 
+    /** GET /api/v1/delivery/addresses · operationId: delivery_listAddresses · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object delivery_listAddresses()
+    {
+        return client.request("GET", "/api/v1/delivery/addresses", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/delivery/addresses · operationId: delivery_createAddress · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object delivery_createAddress(String body)
+    {
+        return client.request("POST", "/api/v1/delivery/addresses", Map.of(), Map.of(), body);
+    }
+
+    /** PATCH /api/v1/delivery/addresses/{id} · operationId: delivery_updateAddress · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object delivery_updateAddress(String id, String body)
+    {
+        return client.request("PATCH", "/api/v1/delivery/addresses/{id}", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** DELETE /api/v1/delivery/addresses/{id} · operationId: delivery_deleteAddress · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object delivery_deleteAddress(String id)
+    {
+        return client.request("DELETE", "/api/v1/delivery/addresses/{id}", WmpcClient.of("id", id), Map.of(), null);
+    }
+
+    /** POST /api/v1/delivery/options · operationId: delivery_listOptions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object delivery_listOptions(String body)
+    {
+        return client.request("POST", "/api/v1/delivery/options", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/delivery/orders/{orderId}/shipments · operationId: delivery_orderShipments · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object delivery_orderShipments(String orderId)
+    {
+        return client.request("GET", "/api/v1/delivery/orders/{orderId}/shipments", WmpcClient.of("orderId", orderId), Map.of(), null);
+    }
+
+    /** GET /api/v1/delivery/orders/{orderId}/tracking · operationId: delivery_trackOrder · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object delivery_trackOrder(String orderId)
+    {
+        return client.request("GET", "/api/v1/delivery/orders/{orderId}/tracking", WmpcClient.of("orderId", orderId), Map.of(), null);
+    }
+
+    /** GET /api/v1/delivery/pickup-parcels · operationId: delivery_myPickupParcels · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object delivery_myPickupParcels()
+    {
+        return client.request("GET", "/api/v1/delivery/pickup-parcels", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/delivery/pickup-points · operationId: delivery_pickupPoints · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object delivery_pickupPoints()
+    {
+        return client.request("GET", "/api/v1/delivery/pickup-points", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/delivery/quotes · operationId: delivery_createQuote · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object delivery_createQuote(String body)
+    {
+        return client.request("POST", "/api/v1/delivery/quotes", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/delivery/quotes/{quoteRef} · operationId: delivery_getQuote · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object delivery_getQuote(String quoteRef)
+    {
+        return client.request("GET", "/api/v1/delivery/quotes/{quoteRef}", WmpcClient.of("quoteRef", quoteRef), Map.of(), null);
+    }
+
+    /** GET /api/v1/delivery/returns · operationId: delivery_listReturns · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object delivery_listReturns()
+    {
+        return client.request("GET", "/api/v1/delivery/returns", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/delivery/returns · operationId: delivery_requestReturn · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object delivery_requestReturn(String body)
+    {
+        return client.request("POST", "/api/v1/delivery/returns", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/delivery/returns/{id} · operationId: delivery_getReturn · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object delivery_getReturn(String id)
+    {
+        return client.request("GET", "/api/v1/delivery/returns/{id}", WmpcClient.of("id", id), Map.of(), null);
+    }
+
+    /** GET /api/v1/delivery/returns/eligibility/{orderId} · operationId: delivery_returnEligibility · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object delivery_returnEligibility(String orderId)
+    {
+        return client.request("GET", "/api/v1/delivery/returns/eligibility/{orderId}", WmpcClient.of("orderId", orderId), Map.of(), null);
+    }
+
+    /** POST /api/v1/delivery/shipments/{shipmentId}/confirm-delivery · operationId: delivery_confirmDelivery · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object delivery_confirmDelivery(String shipmentId, String body)
+    {
+        return client.request("POST", "/api/v1/delivery/shipments/{shipmentId}/confirm-delivery", WmpcClient.of("shipmentId", shipmentId), Map.of(), body);
+    }
+
+    /** POST /api/v1/delivery/shipments/{shipmentId}/confirm-evidence · operationId: delivery_confirmDeliveryWithEvidence · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object delivery_confirmDeliveryWithEvidence(String shipmentId, String body)
+    {
+        return client.request("POST", "/api/v1/delivery/shipments/{shipmentId}/confirm-evidence", WmpcClient.of("shipmentId", shipmentId), Map.of(), body);
+    }
+
+    /** POST /api/v1/delivery/shipments/{shipmentId}/delivery-code · operationId: delivery_requestDeliveryCode · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object delivery_requestDeliveryCode(String shipmentId, String body)
+    {
+        return client.request("POST", "/api/v1/delivery/shipments/{shipmentId}/delivery-code", WmpcClient.of("shipmentId", shipmentId), Map.of(), body);
+    }
+
+    /** GET /api/v1/delivery/track/{trackingNumber} · operationId: delivery_trackShipment · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object delivery_trackShipment(String trackingNumber)
+    {
+        return client.request("GET", "/api/v1/delivery/track/{trackingNumber}", WmpcClient.of("trackingNumber", trackingNumber), Map.of(), null);
+    }
+
     /** GET /api/v1/developer/admin/apps · operationId: giftCardApiAdmin_listApps · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object giftCardApiAdmin_listApps()
     {
@@ -5214,6 +5502,12 @@ public final class WmpcOperations
     public Object event_checkIn(String body)
     {
         return client.request("POST", "/api/v1/events/check-in/scan", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/events/media · operationId: event_uploadEventCoverImage · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object event_uploadEventCoverImage(String body)
+    {
+        return client.request("POST", "/api/v1/events/media", Map.of(), Map.of(), body);
     }
 
     /** GET /api/v1/events/my/tickets · operationId: event_myTickets · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -12554,6 +12848,120 @@ public final class WmpcOperations
         return client.request("POST", "/api/v1/vendor-success/performance", Map.of(), Map.of(), body);
     }
 
+    /** POST /api/v1/vendor/delivery/exceptions/{exceptionId}/resolve · operationId: vendorDelivery_resolveException · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object vendorDelivery_resolveException(String exceptionId, String body)
+    {
+        return client.request("POST", "/api/v1/vendor/delivery/exceptions/{exceptionId}/resolve", WmpcClient.of("exceptionId", exceptionId), Map.of(), body);
+    }
+
+    /** GET /api/v1/vendor/delivery/orders · operationId: vendorDelivery_listFulfilments · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object vendorDelivery_listFulfilments()
+    {
+        return client.request("GET", "/api/v1/vendor/delivery/orders", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/vendor/delivery/orders/{groupId}/accept · operationId: vendorDelivery_acceptOrder · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object vendorDelivery_acceptOrder(String groupId, String body)
+    {
+        return client.request("POST", "/api/v1/vendor/delivery/orders/{groupId}/accept", WmpcClient.of("groupId", groupId), Map.of(), body);
+    }
+
+    /** POST /api/v1/vendor/delivery/orders/{groupId}/dispatch · operationId: vendorDelivery_dispatch · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object vendorDelivery_dispatch(String groupId, String body)
+    {
+        return client.request("POST", "/api/v1/vendor/delivery/orders/{groupId}/dispatch", WmpcClient.of("groupId", groupId), Map.of(), body);
+    }
+
+    /** POST /api/v1/vendor/delivery/orders/{groupId}/prepared · operationId: vendorDelivery_markPrepared · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object vendorDelivery_markPrepared(String groupId, String body)
+    {
+        return client.request("POST", "/api/v1/vendor/delivery/orders/{groupId}/prepared", WmpcClient.of("groupId", groupId), Map.of(), body);
+    }
+
+    /** POST /api/v1/vendor/delivery/orders/{groupId}/ready · operationId: vendorDelivery_markReady · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object vendorDelivery_markReady(String groupId, String body)
+    {
+        return client.request("POST", "/api/v1/vendor/delivery/orders/{groupId}/ready", WmpcClient.of("groupId", groupId), Map.of(), body);
+    }
+
+    /** POST /api/v1/vendor/delivery/orders/{groupId}/reject · operationId: vendorDelivery_rejectOrder · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object vendorDelivery_rejectOrder(String groupId, String body)
+    {
+        return client.request("POST", "/api/v1/vendor/delivery/orders/{groupId}/reject", WmpcClient.of("groupId", groupId), Map.of(), body);
+    }
+
+    /** GET /api/v1/vendor/delivery/orders/{orderId}/tracking · operationId: vendorDelivery_orderTracking · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object vendorDelivery_orderTracking(String orderId)
+    {
+        return client.request("GET", "/api/v1/vendor/delivery/orders/{orderId}/tracking", WmpcClient.of("orderId", orderId), Map.of(), null);
+    }
+
+    /** GET /api/v1/vendor/delivery/performance · operationId: vendorDelivery_performance · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object vendorDelivery_performance()
+    {
+        return client.request("GET", "/api/v1/vendor/delivery/performance", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/vendor/delivery/returns · operationId: vendorDelivery_listReturns · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object vendorDelivery_listReturns()
+    {
+        return client.request("GET", "/api/v1/vendor/delivery/returns", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/vendor/delivery/returns/{returnId}/arrange · operationId: vendorDelivery_arrangeReturn · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object vendorDelivery_arrangeReturn(String returnId, String body)
+    {
+        return client.request("POST", "/api/v1/vendor/delivery/returns/{returnId}/arrange", WmpcClient.of("returnId", returnId), Map.of(), body);
+    }
+
+    /** POST /api/v1/vendor/delivery/returns/{returnId}/inspect · operationId: vendorDelivery_inspectReturn · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object vendorDelivery_inspectReturn(String returnId, String body)
+    {
+        return client.request("POST", "/api/v1/vendor/delivery/returns/{returnId}/inspect", WmpcClient.of("returnId", returnId), Map.of(), body);
+    }
+
+    /** POST /api/v1/vendor/delivery/returns/{returnId}/receive · operationId: vendorDelivery_receiveReturn · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object vendorDelivery_receiveReturn(String returnId, String body)
+    {
+        return client.request("POST", "/api/v1/vendor/delivery/returns/{returnId}/receive", WmpcClient.of("returnId", returnId), Map.of(), body);
+    }
+
+    /** GET /api/v1/vendor/delivery/shipments/{shipmentId} · operationId: vendorDelivery_shipmentDetail · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object vendorDelivery_shipmentDetail(String shipmentId)
+    {
+        return client.request("GET", "/api/v1/vendor/delivery/shipments/{shipmentId}", WmpcClient.of("shipmentId", shipmentId), Map.of(), null);
+    }
+
+    /** POST /api/v1/vendor/delivery/shipments/{shipmentId}/cancel · operationId: vendorDelivery_cancelShipment · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object vendorDelivery_cancelShipment(String shipmentId, String body)
+    {
+        return client.request("POST", "/api/v1/vendor/delivery/shipments/{shipmentId}/cancel", WmpcClient.of("shipmentId", shipmentId), Map.of(), body);
+    }
+
+    /** POST /api/v1/vendor/delivery/shipments/{shipmentId}/exceptions · operationId: vendorDelivery_raiseException · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object vendorDelivery_raiseException(String shipmentId, String body)
+    {
+        return client.request("POST", "/api/v1/vendor/delivery/shipments/{shipmentId}/exceptions", WmpcClient.of("shipmentId", shipmentId), Map.of(), body);
+    }
+
+    /** GET /api/v1/vendor/delivery/shipments/{shipmentId}/label · operationId: vendorDelivery_label · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object vendorDelivery_label(String shipmentId)
+    {
+        return client.request("GET", "/api/v1/vendor/delivery/shipments/{shipmentId}/label", WmpcClient.of("shipmentId", shipmentId), Map.of(), null);
+    }
+
+    /** POST /api/v1/vendor/delivery/shipments/{shipmentId}/waybill · operationId: vendorDelivery_recordWaybill · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object vendorDelivery_recordWaybill(String shipmentId, String body)
+    {
+        return client.request("POST", "/api/v1/vendor/delivery/shipments/{shipmentId}/waybill", WmpcClient.of("shipmentId", shipmentId), Map.of(), body);
+    }
+
+    /** GET /api/v1/vendor/delivery/track/{trackingNumber} · operationId: vendorDelivery_trackByNumber · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object vendorDelivery_trackByNumber(String trackingNumber)
+    {
+        return client.request("GET", "/api/v1/vendor/delivery/track/{trackingNumber}", WmpcClient.of("trackingNumber", trackingNumber), Map.of(), null);
+    }
+
     /** GET /api/v1/voice/calls · operationId: voiceCall_listMyCalls · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object voiceCall_listMyCalls()
     {
@@ -12666,6 +13074,12 @@ public final class WmpcOperations
     public Object wallet_withdraw(String body)
     {
         return client.request("POST", "/api/v1/wallet/withdraw", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/webhooks/delivery/{providerCode} · operationId: deliveryWebhook_receiveWebhook · public endpoint (no bearer token required) */
+    public Object deliveryWebhook_receiveWebhook(String providerCode, String body)
+    {
+        return client.request("POST", "/api/v1/webhooks/delivery/{providerCode}", WmpcClient.of("providerCode", providerCode), Map.of(), body);
     }
 
     /** GET /api/v1/whatsapp/admin/analytics · operationId: whatsApp_analytics · requires bearer JWT (tenant scoping server-side via RLS) */

@@ -3,6 +3,7 @@ import * as eventController from '../controllers/event.controller.js';
 import * as cleanupController from '../controllers/eventTicketCleanup.controller.js';
 import { authenticate } from '../middleware/auth.middleware.js';
 import { requirePermission, requireRoles } from '../middleware/rbac.middleware.js';
+import { verifiedImageUpload } from '../middleware/upload.middleware.js';
 
 const router = Router();
 
@@ -35,6 +36,9 @@ router.delete('/:id/waitlist', authenticate, eventController.leaveWaitlist);
 router.get('/my/tickets', authenticate, eventController.myTickets);
 
 // Vendor
+// Cover image upload (verified JPEG/PNG/WebP/AVIF, 5 MB) → { url: '/uploads/<file>' },
+// which create/update accept as `coverImageUrl`.
+router.post('/media', authenticate, requirePermission('events', 'create'), verifiedImageUpload('file'), eventController.uploadEventCoverImage);
 router.post('/', authenticate, requirePermission('events', 'create'), eventController.createEvent);
 router.put('/:id', authenticate, requirePermission('events', 'update'), eventController.updateEvent);
 router.post('/:id/publish', authenticate, requirePermission('events', 'update'), eventController.publishEvent);

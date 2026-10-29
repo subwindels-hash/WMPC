@@ -2,12 +2,16 @@ import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
 import crypto from 'crypto';
+import { Readable } from 'stream';
+import sharp from 'sharp';
 import type { RequestHandler } from 'express';
 import type { StorageEngine } from 'multer';
 import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { env } from '../config/env.js';
 import { scanBufferForMalware } from '../services/malwareScanner.service.js';
 import { parseByteRange } from '../utils/promotionalMedia.js';
+import { detectImageType } from '../utils/searchUploads.js';
+import { createError } from './errorHandler.js';
 
 // Local disk is deliberately development-only. Staging/production set
 // STORAGE_PROVIDER=s3 and use the task role (AWS) or explicit endpoint
@@ -125,6 +129,129 @@ export const imageUpload = multer({
     else cb(new Error('Promotional artwork must be a JPEG, PNG, WebP or AVIF image'));
   },
 });
+
+// ------------------------------------------------------------------
+// Verified public artwork (event covers).
+//
+// Narrower than `imageUpload`, which trusts the browser-declared MIME type:
+// here the declared type must agree with the filename extension, with the
+// magic bytes actually received, and the bytes must decode as an image of
+// sane dimensions. Only then is the file handed to the normal local-disk /
+// S3 (+ malware scan) storage, so nothing unverified is ever written and the
+// `/uploads/<file>` URL returned to the client always renders.
+// ------------------------------------------------------------------
+
+export const VERIFIED_IMAGE_RULES = {
+  'image/jpeg': { type: 'jpeg', extensions: ['.jpg', '.jpeg'] },
+  'image/png': { type: 'png', extensions: ['.png'] },
+  'image/webp': { type: 'webp', extensions: ['.webp'] },
+  'image/avif': { type: 'avif', extensions: ['.avif'] },
+} as const;
+export type VerifiedImageMime = keyof typeof VERIFIED_IMAGE_RULES;
+export const MAX_VERIFIED_IMAGE_BYTES = 5 * 1024 * 1024;
+/** Longest accepted edge; rejects decompression-bomb style dimensions. */
+export const MAX_VERIFIED_IMAGE_EDGE = 12_000;
+
+const VERIFIED_IMAGE_TYPES_LABEL = 'JPEG, PNG, WebP or AVIF';
+
+function verifiedImageRule(mime: string | undefined) {
+  return Object.prototype.hasOwnProperty.call(VERIFIED_IMAGE_RULES, mime ?? '')
+    ? VERIFIED_IMAGE_RULES[mime as VerifiedImageMime]
+    : undefined;
+}
+
+/** Declared MIME type + filename extension agreement (cheap pre-filter). */
+export function isAcceptedImageDeclaration(mime: string | undefined, originalname: string | undefined): boolean {
+  const rule = verifiedImageRule(mime);
+  const extension = path.extname(originalname ?? '').toLowerCase();
+  return Boolean(rule && (rule.extensions as readonly string[]).includes(extension));
+}
+
+/** Authoritative content check: magic bytes, decodability and dimensions. */
+export async function verifyImageBuffer(body: Buffer, declaredMime: string | undefined): Promise<void> {
+  const rule = verifiedImageRule(declaredMime);
+  if (!rule) {
+    throw createError(415, 'UNSUPPORTED_MEDIA', `Upload a ${VERIFIED_IMAGE_TYPES_LABEL} image.`);
+  }
+  if (detectImageType(body) !== rule.type) {
+    throw createError(415, 'IMAGE_CONTENT_MISMATCH', `The file content is not a valid ${VERIFIED_IMAGE_TYPES_LABEL} image.`);
+  }
+  let metadata: sharp.Metadata;
+  try {
+    metadata = await sharp(body).metadata();
+  } catch {
+    throw createError(422, 'IMAGE_UNREADABLE', 'The image could not be read. Re-export it and try again.');
+  }
+  if (!metadata.width || !metadata.height) {
+    throw createError(422, 'IMAGE_UNREADABLE', 'The image could not be read. Re-export it and try again.');
+  }
+  if (metadata.width > MAX_VERIFIED_IMAGE_EDGE || metadata.height > MAX_VERIFIED_IMAGE_EDGE) {
+    throw createError(422, 'IMAGE_DIMENSIONS_TOO_LARGE', `Images must be at most ${MAX_VERIFIED_IMAGE_EDGE}px on each side.`);
+  }
+}
+
+// Parameter types come from multer's StorageEngine (Express' full Request),
+// because the verified bytes are handed on to `runtimeStorage` unchanged.
+type StorageRequest = Parameters<StorageEngine['_handleFile']>[0];
+
+class VerifiedImageStorage implements StorageEngine {
+  _handleFile(req: StorageRequest, file: Express.Multer.File, cb: (error?: Error | null, info?: Partial<Express.Multer.File>) => void): void {
+    const chunks: Buffer[] = [];
+    let settled = false;
+    const finish = (error?: Error | null, info?: Partial<Express.Multer.File>) => {
+      if (settled) return;
+      settled = true;
+      cb(error, info);
+    };
+    file.stream.on('data', (chunk: Buffer) => chunks.push(chunk));
+    file.stream.once('error', (error: Error) => finish(error));
+    file.stream.once('end', () => {
+      // Over the size limit busboy truncates the stream and multer reports
+      // LIMIT_FILE_SIZE; never persist the partial bytes.
+      if ((file.stream as Readable & { truncated?: boolean }).truncated) {
+        finish(createError(413, 'UPLOAD_TOO_LARGE', `Images must be ${MAX_VERIFIED_IMAGE_BYTES / (1024 * 1024)} MB or smaller.`));
+        return;
+      }
+      const body = Buffer.concat(chunks);
+      verifyImageBuffer(body, file.mimetype)
+        .then(() => runtimeStorage._handleFile(req, { ...file, stream: Readable.from([body]) }, finish))
+        .catch((error: Error) => finish(error));
+    });
+  }
+
+  _removeFile(req: StorageRequest, file: Express.Multer.File, cb: (error: Error | null) => void): void {
+    runtimeStorage._removeFile(req, file, cb);
+  }
+}
+
+const verifiedImageMulter = multer({
+  storage: new VerifiedImageStorage(),
+  limits: { fileSize: MAX_VERIFIED_IMAGE_BYTES, files: 1, fields: 8 },
+  fileFilter: (_req, file, cb) => {
+    if (isAcceptedImageDeclaration(file.mimetype, file.originalname)) cb(null, true);
+    else cb(createError(415, 'UNSUPPORTED_MEDIA', `Upload a ${VERIFIED_IMAGE_TYPES_LABEL} image whose file extension matches its type.`));
+  },
+});
+
+/**
+ * Single verified image upload on `field`, with multer's own failures
+ * translated into the standard WMPC error envelope (413/400) instead of 500.
+ */
+export function verifiedImageUpload(field = 'file'): RequestHandler {
+  const single = verifiedImageMulter.single(field);
+  return (req, res, next) => {
+    single(req, res, (error: unknown) => {
+      if (!error) return next();
+      if (error instanceof multer.MulterError) {
+        if (error.code === 'LIMIT_FILE_SIZE') {
+          return next(createError(413, 'UPLOAD_TOO_LARGE', `Images must be ${MAX_VERIFIED_IMAGE_BYTES / (1024 * 1024)} MB or smaller.`));
+        }
+        return next(createError(400, 'UPLOAD_FAILED', error.message));
+      }
+      return next(error);
+    });
+  };
+}
 
 // Maintains the existing /uploads/:filename contract while the S3 bucket stays
 // private. CloudFront can replace this API proxy later without changing stored

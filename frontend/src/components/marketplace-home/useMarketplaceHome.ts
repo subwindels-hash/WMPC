@@ -8,7 +8,7 @@ import { useRealtimeRevision } from '@/hooks/useRealtimeRevision';
 import { shuffleProducts } from '@/lib/shuffleProducts';
 import type { Product } from '@/types/product.types';
 import type { HomeAnnouncement, HomeCategory, HomeLiveStream, MarketplaceHomeData } from './types';
-import { DEMO_ANNOUNCEMENTS, DEMO_CATEGORIES, DEMO_PRODUCTS, DEMO_STREAMS } from './demoData';
+import { DEMO_ANNOUNCEMENTS, DEMO_CATEGORIES, DEMO_PRODUCTS } from './demoData';
 import { vendorsFromProducts } from './vendorDerivation';
 
 const CATEGORY_ICONS: Record<string, string> = {
@@ -58,15 +58,20 @@ export function useMarketplaceHome() {
             return [...real, ...DEMO_CATEGORIES.filter(category => !names.has(category.name.toLowerCase()))].slice(0, 12);
           })()
         : DEMO_CATEGORIES;
-      const streams = Array.isArray(streamResponse) ? streamResponse as HomeLiveStream[] : DEMO_STREAMS;
+      // Live vendors are never substituted: a failed request used to fill the
+      // section with sample vendors (hotlinked stock thumbnails that broke
+      // whenever the optimizer could not reach the host, linking to no real
+      // storefront). Report the section as unavailable instead.
+      const streamsUnavailable = !Array.isArray(streamResponse);
+      const streams = streamsUnavailable ? [] : streamResponse as HomeLiveStream[];
       const announcements = Array.isArray(announcementResponse) ? announcementResponse as HomeAnnouncement[] : DEMO_ANNOUNCEMENTS;
-      setData({ products, categories, streams, announcements, vendors: vendorsFromProducts(products), homepage: responseData(4) ?? null, walletBalance: null });
+      setData({ products, categories, streams, streamsUnavailable, announcements, vendors: vendorsFromProducts(products), homepage: responseData(4) ?? null, walletBalance: null });
       setLoading(false);
     }
     load().catch(() => {
       if (!cancelled) {
         const fallbackProducts = shuffleProducts(DEMO_PRODUCTS);
-        setData({ ...initial, products: fallbackProducts, categories: DEMO_CATEGORIES, streams: DEMO_STREAMS, announcements: DEMO_ANNOUNCEMENTS, vendors: vendorsFromProducts(fallbackProducts) });
+        setData({ ...initial, products: fallbackProducts, categories: DEMO_CATEGORIES, streams: [], streamsUnavailable: true, announcements: DEMO_ANNOUNCEMENTS, vendors: vendorsFromProducts(fallbackProducts) });
         setLoading(false);
       }
     });

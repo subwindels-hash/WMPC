@@ -50,10 +50,13 @@ export const DEMO_PRODUCTS: Product[] = [
   created_at: new Date().toISOString(),
 }));
 
+// Offline/demo fallback still used by the enterprise, commerce and sourcing
+// templates. Artwork ships in /public: hotlinked stock thumbnails broke whenever
+// the image optimizer could not reach the third-party host.
 export const DEMO_STREAMS: HomeLiveStream[] = [
-  { id: -1, title: 'New Arrivals in Fashion', status: 'LIVE', viewer_count: 1200, thumbnail_url: 'https://images.unsplash.com/photo-1483985988355-763728e1935b?w=700', vendor: { vendor_profile: { business_name: 'StyleHub Lagos' } } },
-  { id: -2, title: 'Tech Reviews & Unboxing', status: 'LIVE', viewer_count: 850, thumbnail_url: 'https://images.unsplash.com/photo-1531297484001-80022131f5a1?w=700', vendor: { vendor_profile: { business_name: 'Gadget World' } } },
-  { id: -3, title: 'Skincare Tips & Products', status: 'LIVE', viewer_count: 620, thumbnail_url: 'https://images.unsplash.com/photo-1598440947619-2c35fc9aa908?w=700', vendor: { vendor_profile: { business_name: 'Glow Beauty' } } },
+  { id: -1, title: 'New Arrivals in Fashion', status: 'LIVE', viewer_count: 1200, thumbnail_url: '/images/sourcing-hero-live.jpg', vendor: { vendor_profile: { business_name: 'StyleHub Lagos' } } },
+  { id: -2, title: 'Tech Reviews & Unboxing', status: 'LIVE', viewer_count: 850, thumbnail_url: '/images/marketplace-hero-live.jpg', vendor: { vendor_profile: { business_name: 'Gadget World' } } },
+  { id: -3, title: 'Skincare Tips & Products', status: 'LIVE', viewer_count: 620, thumbnail_url: '/images/b2b-hero-live.jpg', vendor: { vendor_profile: { business_name: 'Glow Beauty' } } },
 ];
 
 export const DEMO_ANNOUNCEMENTS: HomeAnnouncement[] = [

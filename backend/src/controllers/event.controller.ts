@@ -3,6 +3,7 @@ import { z } from 'zod';
 import * as eventService from '../services/event.service.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
+import { optionalImageReferenceSchema } from '../utils/imageReference.js';
 
 const createEventSchema = z.object({
   title: z.string().min(2).max(200),
@@ -16,9 +17,29 @@ const createEventSchema = z.object({
   capacity: z.number().int().positive().optional(),
   isVirtual: z.boolean().optional(),
   streamingUrl: z.string().url().optional(),
-  coverImageUrl: z.string().url().optional(),
+  // Accepts the platform's own `/uploads/...` (POST /events/media) and
+  // `/images/...` paths as well as absolute http(s) URLs; normalised, and
+  // `null`/"" clears the cover. `z.string().url()` used to reject uploads,
+  // so covers could only ever be third-party hotlinks.
+  coverImageUrl: optionalImageReferenceSchema,
   isFeatured: z.boolean().optional(),
 });
+
+/**
+ * Event cover image upload. The verified image middleware has already
+ * checked type, extension, magic bytes, dimensions and size before storing
+ * the file; this returns the URL to save as `coverImageUrl`.
+ */
+export async function uploadEventCoverImage(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const file = (req as { file?: { filename?: string } }).file;
+    if (!file?.filename) throw createError(400, 'NO_FILE', 'Choose an image file to upload');
+    successResponse(res, { url: `/uploads/${file.filename}`, kind: 'image' }, 201);
+  } catch (error) {
+    next(error);
+  }
+}
 
 export async function createEvent(req: Request, res: Response, next: NextFunction) {
   try {

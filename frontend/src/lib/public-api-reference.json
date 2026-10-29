@@ -2193,16 +2193,40 @@
                     "pattern": "^[A-Za-z]{2}$"
                   },
                   "avatarUrl": {
-                    "type": "string",
-                    "format": "uri"
+                    "description": "Uploaded image path (/uploads/…), platform image (/images/…) or absolute http(s) image URL. null or an empty string removes the image.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 2048
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "coverImageUrl": {
-                    "type": "string",
-                    "format": "uri"
+                    "description": "Vendor storefront cover. Uploaded image path (/uploads/…), platform image (/images/…) or absolute http(s) image URL. null or an empty string removes the image.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 2048
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "logoUrl": {
-                    "type": "string",
-                    "format": "uri"
+                    "description": "Vendor logo. Uploaded image path (/uploads/…), platform image (/images/…) or absolute http(s) image URL. null or an empty string removes the image.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 2048
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "additionalProperties": true

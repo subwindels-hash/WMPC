@@ -99,9 +99,10 @@ interface UpdateProfileInput {
   lastName?: string;
   phone?: string;
   countryCode?: string;
-  avatarUrl?: string;
-  coverImageUrl?: string;
-  logoUrl?: string;
+  /** Normalised image references (utils/imageReference); null removes the image. */
+  avatarUrl?: string | null;
+  coverImageUrl?: string | null;
+  logoUrl?: string | null;
 }
 
 export async function updateUserProfile(userId: number, input: UpdateProfileInput) {

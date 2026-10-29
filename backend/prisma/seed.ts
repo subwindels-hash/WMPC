@@ -538,7 +538,10 @@ async function main() {
         status: 'PUBLISHED',
         is_virtual: true,
         is_featured: true,
-        cover_image_url: 'https://images.unsplash.com/photo-1509631179647-0177331693ae?w=800',
+        // Event artwork shipped with the web app (frontend/public/images/demo-events),
+        // like every other demo record. A hotlinked third-party stock photo broke
+        // the card whenever that host was unreachable from the image optimizer.
+        cover_image_url: '/images/demo-events/lagos-fashion-week-live.jpg',
         tickets: {
           create: [
             { tenant_id: defaultTenant.id, name: 'General Admission', price: 5000, quantity_total: 300, description: 'Stream access + chat' },

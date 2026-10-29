@@ -59,6 +59,11 @@ const prisma = new PrismaClient(prismaClientOptions());
 // and a delivery wallet (double-entry ledger category DELIVERY_EARNING)
 // credited when a job is completed.
 
+// Delivery Service (2026-10-29): the normalized fulfilment statuses were added
+// to ShipmentStatus. The canonical transition graph (including the richer
+// fulfilment path and provider-driven exception states) lives in
+// `delivery/status.ts`; this map remains the legacy driver-facing subset so
+// existing DELIVERY-role flows keep working unchanged.
 const VALID_TRANSITIONS: Record<ShipmentStatus, ShipmentStatus[]> = {
   PENDING: ['ASSIGNED', 'CANCELLED'],
   ASSIGNED: ['PICKED_UP', 'CANCELLED'],
@@ -68,6 +73,17 @@ const VALID_TRANSITIONS: Record<ShipmentStatus, ShipmentStatus[]> = {
   DELIVERED: [],
   FAILED: ['ASSIGNED', 'CANCELLED'],
   CANCELLED: [],
+  AWAITING_VENDOR_ACCEPTANCE: ['PREPARING', 'CANCELLED'],
+  PREPARING: ['READY_FOR_DISPATCH', 'CANCELLED'],
+  READY_FOR_DISPATCH: ['AWAITING_COURIER_PICKUP', 'PICKED_UP', 'CANCELLED'],
+  AWAITING_COURIER_PICKUP: ['PICKED_UP', 'CANCELLED'],
+  AT_SORTING_FACILITY: ['IN_TRANSIT', 'OUT_FOR_DELIVERY', 'DELIVERY_EXCEPTION'],
+  READY_FOR_PICKUP: ['COLLECTED', 'RETURNING_TO_SENDER'],
+  COLLECTED: [],
+  DELIVERY_ATTEMPT_FAILED: ['OUT_FOR_DELIVERY', 'READY_FOR_PICKUP', 'RETURNING_TO_SENDER', 'DELIVERY_EXCEPTION'],
+  DELIVERY_EXCEPTION: ['OUT_FOR_DELIVERY', 'READY_FOR_PICKUP', 'RETURNING_TO_SENDER', 'DELIVERY_ATTEMPT_FAILED', 'CANCELLED'],
+  RETURNING_TO_SENDER: ['RETURNED_TO_VENDOR'],
+  RETURNED_TO_VENDOR: [],
 };
 
 function trackingNumber(): string {
@@ -81,6 +97,8 @@ export async function createShipment(input: {
   pickupAddress?: string;
   route?: unknown;
   notes?: string;
+  /** Delivery Service: create a second shipment for a split dispatch. */
+  allowAdditional?: boolean;
 }) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
@@ -90,8 +108,13 @@ export async function createShipment(input: {
   const order = await prisma.order.findUnique({ where: { id: input.orderId } });
   if (!order) throw createError(404, 'ORDER_NOT_FOUND', 'Order not found');
 
-  const existing = await prisma.shipment.findUnique({ where: { order_id: input.orderId } });
-  if (existing) throw createError(409, 'SHIPMENT_EXISTS', 'A shipment already exists for this order');
+  // Delivery Service (2026-10-29): an order may legitimately have several
+  // shipments (one per fulfilment group / split dispatch). The duplicate guard
+  // is now the per-group shipment, not "any shipment for this order".
+  const existing = await prisma.shipment.findFirst({ where: { order_id: input.orderId } });
+  if (existing && !input.allowAdditional) {
+    throw createError(409, 'SHIPMENT_EXISTS', 'A shipment already exists for this order — use the fulfilment group to add another');
+  }
 
   return prisma.shipment.create({
     data: withTenantId({
@@ -354,7 +377,15 @@ export async function getShipmentByOrder(orderId: number, userId: number) {
     }
     return withTenantContext(shipmentUserContext(orderTenant), async (stx) => {
       const prisma = stx;
-      return prisma.shipment.findUnique({ where: { order_id: orderId } });
+      // Delivery Service (2026-10-29): the legacy single-shipment accessor
+      // returns the order's FIRST shipment. Callers that need every shipment
+      // use `listOrderShipments()` / GET /delivery/orders/:id/shipments.
+      const shipments = await prisma.shipment.findMany({
+        where: { order_id: orderId },
+        orderBy: { id: 'asc' },
+        include: { status_history: { orderBy: { created_at: 'asc' } }, tracking_events: { orderBy: { occurred_at: 'asc' } } },
+      });
+      return shipments[0] ?? null;
     });
   });
 }

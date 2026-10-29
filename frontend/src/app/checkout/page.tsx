@@ -19,6 +19,20 @@ import styles from '@/components/marketplace/marketplace.module.css';
 import PurchaseProgress from '@/components/marketplace/PurchaseProgress';
 import { checkoutSignature, groupOrderKey, resolveCheckoutKey, clearCheckoutKey } from '@/lib/checkout';
 import {
+  createAddress,
+  createQuote,
+  errorMessage,
+  formatEta,
+  listDeliveryOptions,
+  methodLabel,
+  serviceLevelLabel,
+  type DeliveryOption,
+  type DeliveryQuote,
+  type DeliveryAddress,
+  type DeliveryMethod,
+  listAddresses,
+} from '@/lib/delivery';
+import {
   cartRequiresPrescription,
   checkoutPrescriptionProblem,
   getCheckoutPrescription,
@@ -54,6 +68,18 @@ function Checkout() {
     phone: '',
   });
   const [placing, setPlacing] = useState(false);
+  // ---- Delivery (2026-10-29) -------------------------------------------
+  // Every fee and delivery window shown here is the SERVER's: we only render
+  // what /delivery/options returns, and the amount charged at checkout is the
+  // amount stored on the quote reference we hand back to the order service.
+  const [addresses, setAddresses] = useState<DeliveryAddress[]>([]);
+  const [selectedAddressId, setSelectedAddressId] = useState<number | null>(null);
+  const [saveAddress, setSaveAddress] = useState(false);
+  const [instructions, setInstructions] = useState('');
+  const [quotes, setQuotes] = useState<Record<number, DeliveryQuote>>({});
+  const [optionState, setOptionState] = useState<
+    Record<number, { loading: boolean; quoting: boolean; error: string | null; options: DeliveryOption[]; notes: string[] }>
+  >({});
   // Pharmacy gate (client mirror of the server rule). The server re-checks
   // every prescription line inside the order transaction; this only prevents a
   // pointless request and tells the customer why.
@@ -62,7 +88,12 @@ function Checkout() {
   const [rxRef, setRxRef] = useState<string | null>(null);
 
   const walletBalance = Number(wallet?.balance ?? 0);
-  const grandTotal = Math.max(0, total - discount);
+  // Delivery fees are summed from the STORED quotes only. A vendor group with
+  // no quote contributes nothing — and checkout refuses to place the order
+  // until every group has one, so a fee can never be silently skipped.
+  const deliveryTotal = groups.reduce((sum, group) => sum + Number(quotes[group.vendorId]?.amount ?? 0), 0);
+  const groupsMissingDelivery = groups.filter((group) => !quotes[group.vendorId]);
+  const grandTotal = Math.max(0, total - discount) + deliveryTotal;
   const insufficientWallet = paymentMethod === 'WALLET' && walletBalance < grandTotal;
 
   const rxRequired = cartRequiresPrescription(rxFlags);
@@ -100,6 +131,132 @@ function Checkout() {
       .catch(() => { if (!cancelled) setRxPrescriptions([]); });
     return () => { cancelled = true; };
   }, [rxRequired]);
+
+  // ---- Address book -----------------------------------------------------
+  useEffect(() => {
+    let cancelled = false;
+    listAddresses()
+      .then((rows) => { if (!cancelled) setAddresses(rows); })
+      .catch(() => { if (!cancelled) setAddresses([]); });
+    return () => { cancelled = true; };
+  }, []);
+
+  const deliverySignature = JSON.stringify({
+    city: shipping.city.trim(),
+    state: shipping.state.trim(),
+    country: shipping.country.trim(),
+    address: shipping.address.trim(),
+    addressId: selectedAddressId,
+    carts: groups.map((group) => ({
+      vendorId: group.vendorId,
+      items: group.items.map((item) => `${item.productId}x${item.quantity}`),
+    })),
+  });
+
+  // Ask the server what each vendor can actually do for this destination.
+  // An empty option list is an ANSWER ("not serviceable / not configured"),
+  // never a cue to invent a fee or a delivery date.
+  useEffect(() => {
+    const city = shipping.city.trim();
+    const state = shipping.state.trim();
+    if (!city || !state || groups.length === 0) {
+      setOptionState({});
+      setQuotes({});
+      return;
+    }
+    let cancelled = false;
+    setQuotes({});
+    setOptionState(
+      Object.fromEntries(
+        groups.map((group) => [group.vendorId, { loading: true, quoting: false, error: null, options: [], notes: [] }]),
+      ),
+    );
+    void (async () => {
+      for (const group of groups) {
+        try {
+          const result = await listDeliveryOptions({
+            vendorId: group.vendorId,
+            ...(selectedAddressId ? { addressId: selectedAddressId } : {}),
+            address: { ...shipping, city, state },
+            items: group.items.map((item) => ({ productId: item.productId, quantity: item.quantity })),
+            orderSubtotal: group.subtotal,
+          });
+          if (cancelled) return;
+          setOptionState((prev) => ({
+            ...prev,
+            [group.vendorId]: {
+              loading: false,
+              quoting: false,
+              error: null,
+              options: result.options ?? [],
+              notes: result.notes ?? [],
+            },
+          }));
+        } catch (err) {
+          if (cancelled) return;
+          setOptionState((prev) => ({
+            ...prev,
+            [group.vendorId]: {
+              loading: false,
+              quoting: false,
+              error: errorMessage(err, 'Delivery options are unavailable right now'),
+              options: [],
+              notes: [],
+            },
+          }));
+        }
+      }
+    })();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deliverySignature]);
+
+  async function chooseDeliveryOption(group: { vendorId: number; subtotal: number }, option: DeliveryOption) {
+    setOptionState((prev) => ({
+      ...prev,
+      [group.vendorId]: { ...(prev[group.vendorId] ?? { loading: false, error: null, options: [], notes: [] }), quoting: true, error: null },
+    }));
+    try {
+      const cart = groups.find((entry) => entry.vendorId === group.vendorId);
+      const quote = await createQuote({
+        vendorId: group.vendorId,
+        ...(selectedAddressId ? { addressId: selectedAddressId } : {}),
+        address: { ...shipping },
+        items: (cart?.items ?? []).map((item) => ({ productId: item.productId, quantity: item.quantity })),
+        method: option.method as DeliveryMethod,
+        serviceLevel: option.serviceLevel,
+        providerCode: option.providerCode,
+        orderSubtotal: group.subtotal,
+      });
+      setQuotes((prev) => ({ ...prev, [group.vendorId]: quote }));
+      setOptionState((prev) => ({
+        ...prev,
+        [group.vendorId]: { ...(prev[group.vendorId] ?? { loading: false, options: [], notes: [] }), quoting: false, error: null },
+      }));
+    } catch (error) {
+      setOptionState((prev) => ({
+        ...prev,
+        [group.vendorId]: {
+          ...(prev[group.vendorId] ?? { loading: false, options: [], notes: [] }),
+          quoting: false,
+          error: errorMessage(error, 'That delivery option could not be quoted'),
+        },
+      }));
+    }
+  }
+
+  function applySavedAddress(address: DeliveryAddress) {
+    setSelectedAddressId(address.id);
+    setShipping({
+      fullName: address.recipient_name,
+      address: address.line1,
+      city: address.city,
+      state: address.state,
+      country: address.country || 'NG',
+      phone: address.phone,
+    });
+    setInstructions(address.delivery_notes ?? '');
+  }
 
   async function applyCoupon() {
     if (!couponCode.trim()) return;
@@ -141,6 +298,10 @@ function Checkout() {
     }
     if (insufficientWallet) {
       toast.error('Insufficient wallet balance — top up or choose another method');
+      return;
+    }
+    if (groupsMissingDelivery.length > 0) {
+      toast.error('Choose a delivery option for every vendor before paying');
       return;
     }
     const rxProblem = checkoutPrescriptionProblem(rxFlags, rxRef);
@@ -186,10 +347,30 @@ function Checkout() {
           // Only the opaque reference travels; the pharmacy reviews and
           // dispenses against the encrypted record server-side.
           prescriptionRef: rxRef ?? undefined,
+          // Delivery: the opaque quote reference is authoritative. The amount
+          // is sent alongside solely so the server can detect a tampered
+          // client total; it never becomes the charged fee.
+          deliveryQuoteRef: quotes[group.vendorId]?.quoteRef,
+          deliveryShippingFee: quotes[group.vendorId]?.amount,
+          deliveryMethod: quotes[group.vendorId]?.method,
+          deliveryProviderCode: quotes[group.vendorId]?.providerCode ?? undefined,
+          deliveryInstructions: instructions.trim() || undefined,
         });
         results.push(res.data?.data?.order_number ?? `vendor-${group.vendorId}`);
       }
 
+      // A failed address save must never invalidate a paid order.
+      if (saveAddress && !selectedAddressId) {
+        void createAddress({
+          recipientName: shipping.fullName || 'Recipient',
+          phone: shipping.phone,
+          line1: shipping.address,
+          city: shipping.city,
+          state: shipping.state,
+          country: shipping.country || 'NG',
+          deliveryNotes: instructions.trim() || null,
+        }).catch(() => undefined);
+      }
       clearCheckoutKey();
       dispatch(clearCart());
       toast.success(`${results.length} order(s) placed 🎉`);
@@ -243,16 +424,121 @@ function Checkout() {
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Left: shipping + payment */}
         <div className="space-y-6">
-          <Card title="Shipping address" subtitle="Validated against vendor shipping zones at checkout">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Input id="shipping-full-name" label="Full name" value={shipping.fullName} onChange={(e: any) => setShipping({ ...shipping, fullName: e.target.value })} />
-              <Input id="shipping-phone" label="Phone" value={shipping.phone} onChange={(e: any) => setShipping({ ...shipping, phone: e.target.value })} />
-              <div className="sm:col-span-2">
-                <Input id="shipping-address" label="Address" value={shipping.address} onChange={(e: any) => setShipping({ ...shipping, address: e.target.value })} />
+          <Card title="Delivery address" subtitle="Saved addresses are validated again against every vendor's delivery coverage">
+            {addresses.length > 0 && (
+              <div className="mb-4">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Saved addresses</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {addresses.map((address) => (
+                    <button
+                      key={address.id}
+                      type="button"
+                      onClick={() => applySavedAddress(address)}
+                      aria-pressed={selectedAddressId === address.id}
+                      className={`rounded-xl border px-3 py-2 text-left text-[11px] leading-4 transition ${
+                        selectedAddressId === address.id
+                          ? 'border-slate-500 bg-[#E5E7EB] ring-1 ring-slate-400'
+                          : 'border-slate-200 hover:border-slate-400'
+                      }`}
+                    >
+                      <span className="block font-bold text-slate-900">{address.label || address.recipient_name}</span>
+                      <span className="block text-slate-600">{address.line1}, {address.city}, {address.state}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
-              <Input id="shipping-city" label="City" value={shipping.city} onChange={(e: any) => setShipping({ ...shipping, city: e.target.value })} />
-              <Input id="shipping-state" label="State / Region" value={shipping.state} onChange={(e: any) => setShipping({ ...shipping, state: e.target.value })} />
+            )}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Input id="shipping-full-name" label="Full name" value={shipping.fullName} onChange={(e: any) => { setSelectedAddressId(null); setShipping({ ...shipping, fullName: e.target.value }); }} />
+              <Input id="shipping-phone" label="Phone" value={shipping.phone} onChange={(e: any) => { setSelectedAddressId(null); setShipping({ ...shipping, phone: e.target.value }); }} />
+              <div className="sm:col-span-2">
+                <Input id="shipping-address" label="Street address" value={shipping.address} onChange={(e: any) => { setSelectedAddressId(null); setShipping({ ...shipping, address: e.target.value }); }} />
+              </div>
+              <Input id="shipping-city" label="City" value={shipping.city} onChange={(e: any) => { setSelectedAddressId(null); setShipping({ ...shipping, city: e.target.value }); }} />
+              <Input id="shipping-state" label="State / Region" value={shipping.state} onChange={(e: any) => { setSelectedAddressId(null); setShipping({ ...shipping, state: e.target.value }); }} />
               <Input id="shipping-country" label="Country" value={shipping.country} onChange={(e: any) => setShipping({ ...shipping, country: e.target.value })} />
+            </div>
+            <label htmlFor="delivery-instructions" className="mt-4 block text-sm font-medium text-gray-700">
+              Delivery instructions (optional)
+            </label>
+            <textarea
+              id="delivery-instructions"
+              value={instructions}
+              onChange={(event) => setInstructions(event.target.value.slice(0, 500))}
+              rows={2}
+              placeholder="e.g. Call on arrival, gate code 1234, deliver to reception"
+              className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+            />
+            <label className="mt-3 flex items-center gap-2 text-xs text-slate-600">
+              <input type="checkbox" checked={saveAddress} onChange={(event) => setSaveAddress(event.target.checked)} />
+              Save this address to my address book
+            </label>
+          </Card>
+
+          <Card title="Delivery method" subtitle="Priced by WMPC from the destination, parcel size and the carrier actually serving this route">
+            {groups.length === 0 && <p className="text-sm text-slate-600">Add items to see delivery options.</p>}
+            <div className="space-y-4">
+              {groups.map((group) => {
+                const state = optionState[group.vendorId];
+                const selected = quotes[group.vendorId];
+                const bestKey = selected ? `${selected.method}:${selected.serviceLevel ?? ''}:${selected.providerCode ?? ''}` : null;
+                return (
+                  <div key={group.vendorId} className="rounded-xl border border-gray-200 p-3">
+                    <p className="text-sm font-bold text-slate-900">🏪 {group.vendorName}</p>
+                    {!state || state.loading ? (
+                      <p className="mt-1 text-[11px] text-slate-500">Checking delivery options for this address…</p>
+                    ) : state.error ? (
+                      <p className="mt-1 text-[11px] text-rose-600">Delivery is unavailable for this vendor right now: {state.error}</p>
+                    ) : state.options.length === 0 ? (
+                      <div className="mt-1 rounded-lg bg-amber-50 p-2 text-[11px] leading-5 text-amber-900 ring-1 ring-amber-200">
+                        <strong>We cannot deliver to this address yet.</strong> No carrier or pickup arrangement covers it.
+                        Change the destination or contact support — we will not charge a delivery fee we cannot honour.
+                        {state.notes.length > 0 && <span className="mt-1 block">{state.notes.join(' · ')}</span>}
+                      </div>
+                    ) : (
+                      <div className="mt-2 space-y-2">
+                        {state.options.map((option) => {
+                          const key = `${option.method}:${option.serviceLevel ?? ''}:${option.providerCode ?? ''}`;
+                          const active = bestKey === key;
+                          return (
+                            <button
+                              key={key}
+                              type="button"
+                              onClick={() => void chooseDeliveryOption(group, option)}
+                              aria-pressed={active}
+                              className={`flex w-full items-start justify-between gap-3 rounded-lg border p-2.5 text-left transition ${
+                                active ? 'border-slate-500 bg-[#E5E7EB] ring-1 ring-slate-400' : 'border-slate-200 hover:border-primary-300'
+                              }`}
+                            >
+                              <span>
+                                <span className="block text-xs font-bold text-slate-900">
+                                  {methodLabel(option.method)}
+                                  {option.serviceLevel ? ` · ${serviceLevelLabel(option.serviceLevel)}` : ''}
+                                </span>
+                                <span className="block text-[11px] text-slate-600">
+                                  {formatEta(option)}
+                                  {option.providerName ? ` · ${option.providerName}` : ''}
+                                  {option.isEstimate ? ' · estimate' : ''}
+                                </span>
+                              </span>
+                              <span className="whitespace-nowrap text-right">
+                                <span className="block text-sm font-bold text-slate-900">{formatNaira(option.amount)}</span>
+                                {option.isEstimate && <span className="block text-[10px] font-bold uppercase tracking-wide text-amber-700">Estimated</span>}
+                              </span>
+                            </button>
+                          );
+                        })}
+                        {state.quoting && <p className="text-[11px] text-slate-500">Locking in this price…</p>}
+                        {selected && (
+                          <p className="text-[10px] leading-4 text-slate-500">
+                            Price locked until {new Date(selected.expiresAt).toLocaleTimeString()} — the order charges exactly {formatNaira(Number(selected.amount))}.
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </Card>
 
@@ -330,6 +616,26 @@ function Checkout() {
             <span className="font-semibold text-gray-900">Subtotal</span>
             <span className="font-bold text-primary-700">{formatNaira(total)}</span>
           </div>
+          {groups.map((group) => {
+            const quote = quotes[group.vendorId];
+            return (
+              <div key={`fee-${group.vendorId}`} className="mt-2 flex justify-between text-sm text-gray-600">
+                <span>
+                  Delivery · {group.vendorName}
+                  {quote ? ` (${methodLabel(quote.method)})` : ' — not selected'}
+                </span>
+                <span className={quote ? 'font-semibold text-gray-900' : 'text-amber-700'}>
+                  {quote ? formatNaira(Number(quote.amount)) : '—'}
+                </span>
+              </div>
+            );
+          })}
+          {deliveryTotal > 0 && (
+            <div className="mt-1 flex justify-between text-xs text-gray-500">
+              <span>Delivery total</span>
+              <span>{formatNaira(deliveryTotal)}</span>
+            </div>
+          )}
           {discount > 0 && (
             <div className="flex justify-between text-sm text-emerald-600">
               <span>Coupon discount</span>
@@ -343,7 +649,10 @@ function Checkout() {
             </div>
           )}
 
-          <p className="mt-3 text-[11px] leading-5 text-neutral-500">Displayed amounts are product estimates. The order service determines shipping and applicable adjustments. Payment and order rules are unchanged.</p>
+          <p className="mt-3 text-[11px] leading-5 text-neutral-500">
+            Product prices are confirmed server-side. Delivery fees come from the network quote shown above; the order service
+            re-validates that quote and rejects any mismatched total.
+          </p>
           {/* Coupon (Session 6) */}
           <div className="mt-4 pt-4 border-t border-gray-100">
             <label htmlFor="coupon-code" className="block text-sm font-medium text-gray-700 mb-1">Coupon code</label>
@@ -402,7 +711,12 @@ function Checkout() {
             </div>
           )}
 
-          <Button className="w-full mt-5" size="lg" isLoading={placing} onClick={placeOrder}>
+          {groupsMissingDelivery.length > 0 && (
+            <p className="mt-4 rounded-lg bg-amber-50 p-2 text-[11px] leading-5 text-amber-900 ring-1 ring-amber-200">
+              Select a delivery option for every vendor to continue. We only charge delivery we can actually fulfil.
+            </p>
+          )}
+          <Button className="w-full mt-5" size="lg" isLoading={placing} disabled={groupsMissingDelivery.length > 0} onClick={placeOrder}>
             {paymentMethod === 'WALLET' ? `Pay ${formatNaira(grandTotal)} from wallet` : `Place ${groups.length} order(s)`}
           </Button>
         </Card>

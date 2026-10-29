@@ -18,6 +18,7 @@ Wishlist\tWishlist
 Profile\tProfile
 Dashboard\tDashboard
 Orders\tOrders
+Orders & delivery\tOda an delivery
 Sign in\tSign in
 Create account\tOpen account
 Wallet\tWallet
