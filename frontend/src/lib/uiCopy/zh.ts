@@ -18,6 +18,7 @@ Wishlist\t心愿单
 Profile\t个人资料
 Dashboard\t控制台
 Orders\t订单
+Orders & delivery\t订单与配送
 Sign in\t登录
 Create account\t创建账户
 Wallet\t钱包

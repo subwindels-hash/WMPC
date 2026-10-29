@@ -61,7 +61,7 @@ import {
   type PayoutCategory,
   type VendorPayoutPolicy,
 } from './payoutPolicy.service.js';
-import { resolveVerifiedPayoutTrigger, type TriggerEvaluation } from './vendorPayoutTriggers.js';
+import { resolveVerifiedPayoutTrigger, aggregateShipmentEvidence, type TriggerEvaluation } from './vendorPayoutTriggers.js';
 import { getPayoutProvider, routePayout } from './payouts/index.js';
 import { notify } from './notification.service.js';
 import {
@@ -549,7 +549,11 @@ async function collectTriggerFacts(
   const order = await client.order.findUnique({
     where: { id: settlement.order_id },
     include: {
-      shipment: { select: { status: true, delivered_at: true } },
+      // Delivery Service (2026-10-29): an order has one shipment per
+      // fulfilment group. Payout evidence is only DELIVERED when EVERY
+      // shipment is delivered — a partly delivered order is not a completed
+      // delivery and must not start the settlement clock.
+      shipments: { select: { status: true, delivered_at: true } },
       kitchen_order: { select: { status: true, delivered_at: true } },
     },
   });
@@ -606,7 +610,7 @@ async function collectTriggerFacts(
     paymentFallbackAt,
     orderDeliveredAt: order.delivered_at,
     history: historyRows.map((h) => ({ status: h.status, changedBy: h.changed_by, changedByRole: h.changed_by === 0 ? 'SYSTEM' : roleById.get(h.changed_by) ?? null, createdAt: h.created_at })),
-    shipment: order.shipment ? { status: order.shipment.status, deliveredAt: order.shipment.delivered_at } : null,
+    shipment: aggregateShipmentEvidence(order.shipments),
     kitchenOrder: order.kitchen_order ? { status: order.kitchen_order.status, deliveredAt: order.kitchen_order.delivered_at } : null,
     confirmations: confirmations.map((c) => ({ kind: c.kind, role: c.confirmed_by_role, createdAt: c.created_at })),
   });

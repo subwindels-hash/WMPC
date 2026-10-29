@@ -17,6 +17,7 @@ Wishlist\tListe d'envies
 Profile\tProfil
 Dashboard\tTableau de bord
 Orders\tCommandes
+Orders & delivery\tCommandes et livraison
 Sign in\tSe connecter
 Create account\tCréer un compte
 Wallet\tPortefeuille

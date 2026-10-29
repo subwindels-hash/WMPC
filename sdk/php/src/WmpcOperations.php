@@ -235,6 +235,180 @@ final class WmpcOperations
         return $this->client->request('PUT', '/api/v1/admin/auto-delete', body: $body);
     }
 
+    /** GET /api/v1/admin/delivery/audit · operationId: adminDelivery_auditTrail · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminDelivery_auditTrail(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/delivery/audit');
+    }
+
+    /** GET /api/v1/admin/delivery/billing · operationId: adminDelivery_listBilling · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminDelivery_listBilling(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/delivery/billing');
+    }
+
+    /** POST /api/v1/admin/delivery/billing/{billingId}/reconcile · operationId: adminDelivery_reconcileBilling · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminDelivery_reconcileBilling(string $billingId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/admin/delivery/billing/{billingId}/reconcile', ['billingId' => $billingId], body: $body);
+    }
+
+    /** POST /api/v1/admin/delivery/billing/invoices · operationId: adminDelivery_recordInvoice · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminDelivery_recordInvoice(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/admin/delivery/billing/invoices', body: $body);
+    }
+
+    /** GET /api/v1/admin/delivery/dashboard · operationId: adminDelivery_dashboard · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminDelivery_dashboard(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/delivery/dashboard');
+    }
+
+    /** GET /api/v1/admin/delivery/exceptions · operationId: adminDelivery_listShipments_2 · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminDelivery_listShipments_2(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/delivery/exceptions');
+    }
+
+    /** POST /api/v1/admin/delivery/exceptions/{exceptionId}/resolve · operationId: adminDelivery_resolveException · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminDelivery_resolveException(string $exceptionId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/admin/delivery/exceptions/{exceptionId}/resolve', ['exceptionId' => $exceptionId], body: $body);
+    }
+
+    /** GET /api/v1/admin/delivery/pickup-locations · operationId: adminDelivery_listPickupLocations · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminDelivery_listPickupLocations(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/delivery/pickup-locations');
+    }
+
+    /** POST /api/v1/admin/delivery/pickup-locations · operationId: adminDelivery_createPickupLocation · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminDelivery_createPickupLocation(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/admin/delivery/pickup-locations', body: $body);
+    }
+
+    /** POST /api/v1/admin/delivery/pickup-locations/{locationId}/suspend · operationId: adminDelivery_suspendPickupLocation · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminDelivery_suspendPickupLocation(string $locationId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/admin/delivery/pickup-locations/{locationId}/suspend', ['locationId' => $locationId], body: $body);
+    }
+
+    /** POST /api/v1/admin/delivery/pickup-locations/{locationId}/verify · operationId: adminDelivery_verifyPickupLocation · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminDelivery_verifyPickupLocation(string $locationId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/admin/delivery/pickup-locations/{locationId}/verify', ['locationId' => $locationId], body: $body);
+    }
+
+    /** GET /api/v1/admin/delivery/policy · operationId: adminDelivery_getPolicy · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminDelivery_getPolicy(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/delivery/policy');
+    }
+
+    /** PATCH /api/v1/admin/delivery/policy · operationId: adminDelivery_updatePolicy · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminDelivery_updatePolicy(array $body): mixed
+    {
+        return $this->client->request('PATCH', '/api/v1/admin/delivery/policy', body: $body);
+    }
+
+    /** GET /api/v1/admin/delivery/pricing-rules · operationId: adminDelivery_listRules · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminDelivery_listRules(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/delivery/pricing-rules');
+    }
+
+    /** POST /api/v1/admin/delivery/pricing-rules · operationId: adminDelivery_upsertRule · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminDelivery_upsertRule(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/admin/delivery/pricing-rules', body: $body);
+    }
+
+    /** GET /api/v1/admin/delivery/providers · operationId: adminDelivery_listProviders · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminDelivery_listProviders(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/delivery/providers');
+    }
+
+    /** POST /api/v1/admin/delivery/providers · operationId: adminDelivery_createProvider · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminDelivery_createProvider(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/admin/delivery/providers', body: $body);
+    }
+
+    /** PATCH /api/v1/admin/delivery/providers/{providerId} · operationId: adminDelivery_updateProvider · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminDelivery_updateProvider(string $providerId, array $body): mixed
+    {
+        return $this->client->request('PATCH', '/api/v1/admin/delivery/providers/{providerId}', ['providerId' => $providerId], body: $body);
+    }
+
+    /** GET /api/v1/admin/delivery/providers/{providerId}/readiness · operationId: adminDelivery_providerReadiness · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminDelivery_providerReadiness(string $providerId): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/delivery/providers/{providerId}/readiness', ['providerId' => $providerId]);
+    }
+
+    /** GET /api/v1/admin/delivery/returns · operationId: adminDelivery_listReturns · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminDelivery_listReturns(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/delivery/returns');
+    }
+
+    /** GET /api/v1/admin/delivery/shipments · operationId: adminDelivery_listShipments · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminDelivery_listShipments(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/delivery/shipments');
+    }
+
+    /** POST /api/v1/admin/delivery/shipments/{shipmentId}/cancel · operationId: adminDelivery_cancelShipment · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminDelivery_cancelShipment(string $shipmentId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/admin/delivery/shipments/{shipmentId}/cancel', ['shipmentId' => $shipmentId], body: $body);
+    }
+
+    /** POST /api/v1/admin/delivery/shipments/{shipmentId}/ready-for-pickup · operationId: adminDelivery_markReadyForPickup · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminDelivery_markReadyForPickup(string $shipmentId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/admin/delivery/shipments/{shipmentId}/ready-for-pickup', ['shipmentId' => $shipmentId], body: $body);
+    }
+
+    /** POST /api/v1/admin/delivery/shipments/{shipmentId}/sync · operationId: adminDelivery_syncShipment · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminDelivery_syncShipment(string $shipmentId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/admin/delivery/shipments/{shipmentId}/sync', ['shipmentId' => $shipmentId], body: $body);
+    }
+
+    /** POST /api/v1/admin/delivery/sweeps/deadlines · operationId: adminDelivery_sweepDeadlines · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminDelivery_sweepDeadlines(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/admin/delivery/sweeps/deadlines', body: $body);
+    }
+
+    /** POST /api/v1/admin/delivery/sweeps/uncollected · operationId: adminDelivery_sweepUncollected · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminDelivery_sweepUncollected(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/admin/delivery/sweeps/uncollected', body: $body);
+    }
+
+    /** GET /api/v1/admin/delivery/webhooks/health · operationId: adminDelivery_webhookHealth · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminDelivery_webhookHealth(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/delivery/webhooks/health');
+    }
+
+    /** GET /api/v1/admin/delivery/zones · operationId: adminDelivery_listZones · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminDelivery_listZones(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/delivery/zones');
+    }
+
+    /** POST /api/v1/admin/delivery/zones · operationId: adminDelivery_upsertZone · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminDelivery_upsertZone(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/admin/delivery/zones', body: $body);
+    }
+
     /** GET /api/v1/admin/email-templates · operationId: admin_getEmailTemplates · requires bearer JWT (tenant scoping server-side via RLS) */
     public function admin_getEmailTemplates(): mixed
     {
@@ -4427,6 +4601,120 @@ final class WmpcOperations
     public function deliveryFramework_markPopulated(string $id, array $body): mixed
     {
         return $this->client->request('POST', '/api/v1/delivery-framework/repositories/{id}/populate', ['id' => $id], body: $body);
+    }
+
+    /** GET /api/v1/delivery/addresses · operationId: delivery_listAddresses · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function delivery_listAddresses(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/delivery/addresses');
+    }
+
+    /** POST /api/v1/delivery/addresses · operationId: delivery_createAddress · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function delivery_createAddress(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/delivery/addresses', body: $body);
+    }
+
+    /** PATCH /api/v1/delivery/addresses/{id} · operationId: delivery_updateAddress · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function delivery_updateAddress(string $id, array $body): mixed
+    {
+        return $this->client->request('PATCH', '/api/v1/delivery/addresses/{id}', ['id' => $id], body: $body);
+    }
+
+    /** DELETE /api/v1/delivery/addresses/{id} · operationId: delivery_deleteAddress · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function delivery_deleteAddress(string $id): mixed
+    {
+        return $this->client->request('DELETE', '/api/v1/delivery/addresses/{id}', ['id' => $id]);
+    }
+
+    /** POST /api/v1/delivery/options · operationId: delivery_listOptions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function delivery_listOptions(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/delivery/options', body: $body);
+    }
+
+    /** GET /api/v1/delivery/orders/{orderId}/shipments · operationId: delivery_orderShipments · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function delivery_orderShipments(string $orderId): mixed
+    {
+        return $this->client->request('GET', '/api/v1/delivery/orders/{orderId}/shipments', ['orderId' => $orderId]);
+    }
+
+    /** GET /api/v1/delivery/orders/{orderId}/tracking · operationId: delivery_trackOrder · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function delivery_trackOrder(string $orderId): mixed
+    {
+        return $this->client->request('GET', '/api/v1/delivery/orders/{orderId}/tracking', ['orderId' => $orderId]);
+    }
+
+    /** GET /api/v1/delivery/pickup-parcels · operationId: delivery_myPickupParcels · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function delivery_myPickupParcels(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/delivery/pickup-parcels');
+    }
+
+    /** GET /api/v1/delivery/pickup-points · operationId: delivery_pickupPoints · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function delivery_pickupPoints(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/delivery/pickup-points');
+    }
+
+    /** POST /api/v1/delivery/quotes · operationId: delivery_createQuote · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function delivery_createQuote(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/delivery/quotes', body: $body);
+    }
+
+    /** GET /api/v1/delivery/quotes/{quoteRef} · operationId: delivery_getQuote · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function delivery_getQuote(string $quoteRef): mixed
+    {
+        return $this->client->request('GET', '/api/v1/delivery/quotes/{quoteRef}', ['quoteRef' => $quoteRef]);
+    }
+
+    /** GET /api/v1/delivery/returns · operationId: delivery_listReturns · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function delivery_listReturns(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/delivery/returns');
+    }
+
+    /** POST /api/v1/delivery/returns · operationId: delivery_requestReturn · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function delivery_requestReturn(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/delivery/returns', body: $body);
+    }
+
+    /** GET /api/v1/delivery/returns/{id} · operationId: delivery_getReturn · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function delivery_getReturn(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/delivery/returns/{id}', ['id' => $id]);
+    }
+
+    /** GET /api/v1/delivery/returns/eligibility/{orderId} · operationId: delivery_returnEligibility · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function delivery_returnEligibility(string $orderId): mixed
+    {
+        return $this->client->request('GET', '/api/v1/delivery/returns/eligibility/{orderId}', ['orderId' => $orderId]);
+    }
+
+    /** POST /api/v1/delivery/shipments/{shipmentId}/confirm-delivery · operationId: delivery_confirmDelivery · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function delivery_confirmDelivery(string $shipmentId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/delivery/shipments/{shipmentId}/confirm-delivery', ['shipmentId' => $shipmentId], body: $body);
+    }
+
+    /** POST /api/v1/delivery/shipments/{shipmentId}/confirm-evidence · operationId: delivery_confirmDeliveryWithEvidence · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function delivery_confirmDeliveryWithEvidence(string $shipmentId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/delivery/shipments/{shipmentId}/confirm-evidence', ['shipmentId' => $shipmentId], body: $body);
+    }
+
+    /** POST /api/v1/delivery/shipments/{shipmentId}/delivery-code · operationId: delivery_requestDeliveryCode · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function delivery_requestDeliveryCode(string $shipmentId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/delivery/shipments/{shipmentId}/delivery-code', ['shipmentId' => $shipmentId], body: $body);
+    }
+
+    /** GET /api/v1/delivery/track/{trackingNumber} · operationId: delivery_trackShipment · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function delivery_trackShipment(string $trackingNumber): mixed
+    {
+        return $this->client->request('GET', '/api/v1/delivery/track/{trackingNumber}', ['trackingNumber' => $trackingNumber]);
     }
 
     /** GET /api/v1/developer/admin/apps · operationId: giftCardApiAdmin_listApps · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -12529,6 +12817,120 @@ final class WmpcOperations
         return $this->client->request('POST', '/api/v1/vendor-success/performance', body: $body);
     }
 
+    /** POST /api/v1/vendor/delivery/exceptions/{exceptionId}/resolve · operationId: vendorDelivery_resolveException · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function vendorDelivery_resolveException(string $exceptionId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/vendor/delivery/exceptions/{exceptionId}/resolve', ['exceptionId' => $exceptionId], body: $body);
+    }
+
+    /** GET /api/v1/vendor/delivery/orders · operationId: vendorDelivery_listFulfilments · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function vendorDelivery_listFulfilments(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/vendor/delivery/orders');
+    }
+
+    /** POST /api/v1/vendor/delivery/orders/{groupId}/accept · operationId: vendorDelivery_acceptOrder · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function vendorDelivery_acceptOrder(string $groupId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/vendor/delivery/orders/{groupId}/accept', ['groupId' => $groupId], body: $body);
+    }
+
+    /** POST /api/v1/vendor/delivery/orders/{groupId}/dispatch · operationId: vendorDelivery_dispatch · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function vendorDelivery_dispatch(string $groupId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/vendor/delivery/orders/{groupId}/dispatch', ['groupId' => $groupId], body: $body);
+    }
+
+    /** POST /api/v1/vendor/delivery/orders/{groupId}/prepared · operationId: vendorDelivery_markPrepared · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function vendorDelivery_markPrepared(string $groupId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/vendor/delivery/orders/{groupId}/prepared', ['groupId' => $groupId], body: $body);
+    }
+
+    /** POST /api/v1/vendor/delivery/orders/{groupId}/ready · operationId: vendorDelivery_markReady · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function vendorDelivery_markReady(string $groupId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/vendor/delivery/orders/{groupId}/ready', ['groupId' => $groupId], body: $body);
+    }
+
+    /** POST /api/v1/vendor/delivery/orders/{groupId}/reject · operationId: vendorDelivery_rejectOrder · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function vendorDelivery_rejectOrder(string $groupId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/vendor/delivery/orders/{groupId}/reject', ['groupId' => $groupId], body: $body);
+    }
+
+    /** GET /api/v1/vendor/delivery/orders/{orderId}/tracking · operationId: vendorDelivery_orderTracking · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function vendorDelivery_orderTracking(string $orderId): mixed
+    {
+        return $this->client->request('GET', '/api/v1/vendor/delivery/orders/{orderId}/tracking', ['orderId' => $orderId]);
+    }
+
+    /** GET /api/v1/vendor/delivery/performance · operationId: vendorDelivery_performance · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function vendorDelivery_performance(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/vendor/delivery/performance');
+    }
+
+    /** GET /api/v1/vendor/delivery/returns · operationId: vendorDelivery_listReturns · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function vendorDelivery_listReturns(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/vendor/delivery/returns');
+    }
+
+    /** POST /api/v1/vendor/delivery/returns/{returnId}/arrange · operationId: vendorDelivery_arrangeReturn · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function vendorDelivery_arrangeReturn(string $returnId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/vendor/delivery/returns/{returnId}/arrange', ['returnId' => $returnId], body: $body);
+    }
+
+    /** POST /api/v1/vendor/delivery/returns/{returnId}/inspect · operationId: vendorDelivery_inspectReturn · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function vendorDelivery_inspectReturn(string $returnId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/vendor/delivery/returns/{returnId}/inspect', ['returnId' => $returnId], body: $body);
+    }
+
+    /** POST /api/v1/vendor/delivery/returns/{returnId}/receive · operationId: vendorDelivery_receiveReturn · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function vendorDelivery_receiveReturn(string $returnId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/vendor/delivery/returns/{returnId}/receive', ['returnId' => $returnId], body: $body);
+    }
+
+    /** GET /api/v1/vendor/delivery/shipments/{shipmentId} · operationId: vendorDelivery_shipmentDetail · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function vendorDelivery_shipmentDetail(string $shipmentId): mixed
+    {
+        return $this->client->request('GET', '/api/v1/vendor/delivery/shipments/{shipmentId}', ['shipmentId' => $shipmentId]);
+    }
+
+    /** POST /api/v1/vendor/delivery/shipments/{shipmentId}/cancel · operationId: vendorDelivery_cancelShipment · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function vendorDelivery_cancelShipment(string $shipmentId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/vendor/delivery/shipments/{shipmentId}/cancel', ['shipmentId' => $shipmentId], body: $body);
+    }
+
+    /** POST /api/v1/vendor/delivery/shipments/{shipmentId}/exceptions · operationId: vendorDelivery_raiseException · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function vendorDelivery_raiseException(string $shipmentId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/vendor/delivery/shipments/{shipmentId}/exceptions', ['shipmentId' => $shipmentId], body: $body);
+    }
+
+    /** GET /api/v1/vendor/delivery/shipments/{shipmentId}/label · operationId: vendorDelivery_label · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function vendorDelivery_label(string $shipmentId): mixed
+    {
+        return $this->client->request('GET', '/api/v1/vendor/delivery/shipments/{shipmentId}/label', ['shipmentId' => $shipmentId]);
+    }
+
+    /** POST /api/v1/vendor/delivery/shipments/{shipmentId}/waybill · operationId: vendorDelivery_recordWaybill · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function vendorDelivery_recordWaybill(string $shipmentId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/vendor/delivery/shipments/{shipmentId}/waybill', ['shipmentId' => $shipmentId], body: $body);
+    }
+
+    /** GET /api/v1/vendor/delivery/track/{trackingNumber} · operationId: vendorDelivery_trackByNumber · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function vendorDelivery_trackByNumber(string $trackingNumber): mixed
+    {
+        return $this->client->request('GET', '/api/v1/vendor/delivery/track/{trackingNumber}', ['trackingNumber' => $trackingNumber]);
+    }
+
     /** GET /api/v1/voice/calls · operationId: voiceCall_listMyCalls · requires bearer JWT (tenant scoping server-side via RLS) */
     public function voiceCall_listMyCalls(): mixed
     {
@@ -12641,6 +13043,12 @@ final class WmpcOperations
     public function wallet_withdraw(array $body): mixed
     {
         return $this->client->request('POST', '/api/v1/wallet/withdraw', body: $body);
+    }
+
+    /** POST /api/v1/webhooks/delivery/{providerCode} · operationId: deliveryWebhook_receiveWebhook · public endpoint (no bearer token required) */
+    public function deliveryWebhook_receiveWebhook(string $providerCode, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/webhooks/delivery/{providerCode}', ['providerCode' => $providerCode], body: $body);
     }
 
     /** GET /api/v1/whatsapp/admin/analytics · operationId: whatsApp_analytics · requires bearer JWT (tenant scoping server-side via RLS) */

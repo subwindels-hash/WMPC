@@ -17,6 +17,7 @@ Wishlist\tLista de deseos
 Profile\tPerfil
 Dashboard\tPanel
 Orders\tPedidos
+Orders & delivery\tPedidos y entrega
 Sign in\tIniciar sesión
 Create account\tCrear cuenta
 Wallet\tCartera

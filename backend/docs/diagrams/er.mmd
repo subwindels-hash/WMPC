@@ -106,7 +106,8 @@ erDiagram
     ORDER ||--o{ GIFTCARDREDEMPTION : "gift_card_redemptions"
     ORDER ||--o{ PROMOTIONUSAGE : "promotion_usages"
     ORDER ||--o{ ORDERSTATUSHISTORY : "status_history"
-    ORDER ||--o| SHIPMENT : "shipment"
+    ORDER ||--o{ SHIPMENT : "shipments"
+    ORDER ||--o{ FULFILMENTGROUP : "fulfilment_groups"
     ORDER ||--o{ COMMISSIONRECORD : "commission_records"
     ORDER ||--o| KITCHENORDER : "kitchen_order"
     ORDER ||--o| DISPUTE : "dispute"
@@ -251,6 +252,15 @@ erDiagram
     SHIPMENT ||--|| ORDER : "order"
     SHIPMENT ||--o| USER : "delivery_user"
     SHIPMENT ||--o{ SHIPMENTSTATUSHISTORY : "status_history"
+    SHIPMENT ||--o| FULFILMENTGROUP : "fulfilment_group"
+    SHIPMENT ||--o| DELIVERYPROVIDER : "provider"
+    SHIPMENT ||--o| PICKUPLOCATION : "pickup_location"
+    SHIPMENT ||--o{ SHIPMENTITEM : "items"
+    SHIPMENT ||--o{ TRACKINGEVENT : "tracking_events"
+    SHIPMENT ||--o{ COURIERASSIGNMENT : "courier_assignments"
+    SHIPMENT ||--o{ DELIVERYEXCEPTION : "exceptions"
+    SHIPMENT ||--o| PROOFOFDELIVERY : "proof_of_delivery"
+    SHIPMENT ||--o{ DELIVERYPROVIDERBILLING : "billing_records"
     SHIPMENTSTATUSHISTORY ||--|| SHIPMENT : "shipment"
     COMMISSIONRECORD ||--|| ORDER : "order"
     COMMISSIONRECORD ||--|| USER : "vendor"
@@ -731,6 +741,26 @@ erDiagram
     SMSCAMPAIGN ||--|| SMSPROVIDERCONFIG : "provider"
     SMSCAMPAIGN ||--o{ SMSMESSAGE : "messages"
     SMSMESSAGE ||--|| SMSCAMPAIGN : "campaign"
+    DELIVERYPROVIDER ||--o{ SHIPMENT : "shipments"
+    DELIVERYPROVIDER ||--o{ DELIVERYZONE : "zones"
+    DELIVERYPROVIDER ||--o{ PICKUPLOCATION : "pickup_points"
+    DELIVERYPROVIDER ||--o{ DELIVERYPROVIDERBILLING : "billing"
+    DELIVERYPROVIDER ||--o{ DELIVERYWEBHOOKEVENT : "webhooks"
+    DELIVERYZONE ||--o| DELIVERYPROVIDER : "provider"
+    DELIVERYZONE ||--o{ DELIVERYPRICINGRULE : "rules"
+    DELIVERYPRICINGRULE ||--o| DELIVERYZONE : "zone"
+    FULFILMENTGROUP ||--|| ORDER : "order"
+    FULFILMENTGROUP ||--o{ SHIPMENT : "shipments"
+    SHIPMENTITEM ||--|| SHIPMENT : "shipment"
+    COURIERASSIGNMENT ||--|| SHIPMENT : "shipment"
+    TRACKINGEVENT ||--|| SHIPMENT : "shipment"
+    DELIVERYEXCEPTION ||--|| SHIPMENT : "shipment"
+    PROOFOFDELIVERY ||--|| SHIPMENT : "shipment"
+    PICKUPLOCATION ||--o| DELIVERYPROVIDER : "provider"
+    PICKUPLOCATION ||--o{ SHIPMENT : "shipments"
+    DELIVERYPROVIDERBILLING ||--|| DELIVERYPROVIDER : "provider"
+    DELIVERYPROVIDERBILLING ||--o| SHIPMENT : "shipment"
+    DELIVERYWEBHOOKEVENT ||--|| DELIVERYPROVIDER : "provider"
     ROLE {
         Int id
         RoleName name
@@ -1441,6 +1471,7 @@ erDiagram
         Int id
         Int tenant_id
         Int order_id
+        Int fulfilment_group_id
         Int delivery_user_id
         ShipmentStatus status
         String tracking_number
@@ -1452,6 +1483,41 @@ erDiagram
         DateTime delivered_at
         Int delivered_by
         String notes
+        Int provider_id
+        String provider_code
+        String provider_shipment_ref
+        String provider_tracking_ref
+        String tracking_url
+        DeliveryMethodType delivery_method
+        DeliveryServiceLevel service_level
+        DeliveryParcelSize parcel_size
+        Int weight_grams
+        Decimal length_cm
+        Decimal width_cm
+        Decimal height_cm
+        Decimal declared_value
+        Decimal cod_amount
+        Decimal quoted_cost
+        Decimal provider_cost
+        Decimal customer_charge
+        Int delivery_quote_id
+        DeliveryQuoteSource quote_source
+        DateTime estimated_delivery_from
+        DateTime estimated_delivery_to
+        Boolean eta_is_estimate
+        Int pickup_location_id
+        DateTime pickup_ready_at
+        DateTime pickup_deadline_at
+        DateTime collected_at
+        Int attempted_deliveries
+        String last_provider_status
+        DateTime last_provider_sync_at
+        ProofOfDeliveryMethod confirmation_method
+        DateTime delivery_verified_at
+        Int delivery_verified_by
+        String cancellation_reason
+        DateTime cancelled_at
+        String idempotency_key
         DateTime created_at
         DateTime updated_at
     }
@@ -10993,6 +11059,402 @@ erDiagram
         DateTime refunded_at
         DateTime claimed_at
         DateTime last_polled_at
+        DateTime created_at
+        DateTime updated_at
+    }
+    DELIVERYPROVIDER {
+        Int id
+        Int tenant_id
+        String code
+        String name
+        DeliveryProviderKind kind
+        String adapter
+        Boolean is_enabled
+        Boolean is_sandbox
+        Int priority
+        Boolean supports_serviceability
+        Boolean supports_quotation
+        Boolean supports_shipment_create
+        Boolean supports_pickup_request
+        Boolean supports_label
+        Boolean supports_tracking
+        Boolean supports_cancel
+        Boolean supports_webhook
+        Boolean supports_cod
+        String credentials_encrypted
+        DateTime credentials_updated_at
+        String webhook_secret_encrypted
+        Json config
+        String commercial_reference
+        DateTime last_verified_at
+        Int created_by
+        Int updated_by
+        DateTime created_at
+        DateTime updated_at
+    }
+    DELIVERYZONE {
+        Int id
+        Int tenant_id
+        Int provider_id
+        String code
+        String name
+        String country
+        String state
+        String city
+        String areas[]
+        Boolean is_remote
+        Boolean is_active
+        Int created_by
+        DateTime created_at
+        DateTime updated_at
+    }
+    DELIVERYPRICINGRULE {
+        Int id
+        Int tenant_id
+        String name
+        Int provider_id
+        Int zone_id
+        Int vendor_id
+        DeliveryMethodType method
+        DeliveryServiceLevel service_level
+        DeliveryPricingBasis basis
+        DeliveryParcelSize parcel_size
+        String origin_country
+        String origin_state
+        String destination_country
+        String destination_state
+        String destination_city
+        Int min_weight_grams
+        Int max_weight_grams
+        Decimal min_distance_km
+        Decimal max_distance_km
+        Decimal base_amount
+        Decimal per_kg_amount
+        Decimal min_charge
+        Decimal cod_fee
+        Decimal subsidy_amount
+        Decimal subsidy_percent
+        Boolean is_estimate
+        Int eta_min_days
+        Int eta_max_days
+        Int priority
+        Boolean is_active
+        DateTime effective_from
+        DateTime effective_to
+        String notes
+        Int created_by
+        DateTime created_at
+        DateTime updated_at
+    }
+    DELIVERYPOLICY {
+        Int id
+        Int tenant_id
+        String policy_key
+        Int vendor_accept_deadline_hours
+        Int vendor_dispatch_deadline_hours
+        Int reminder_lead_hours
+        Int escalation_hours
+        Boolean auto_cancel_on_late
+        Int escrow_release_after_delivery_days
+        Boolean delivery_otp_required
+        Boolean cod_enabled
+        Decimal cod_fee_amount
+        Boolean pickup_points_enabled
+        Int pickup_collection_deadline_days
+        Boolean warehouse_fulfilment_enabled
+        Boolean warehouse_fees_enabled
+        Decimal min_delivery_charge
+        Decimal free_delivery_threshold
+        Int max_quote_age_minutes
+        Int updated_by
+        DateTime created_at
+        DateTime updated_at
+    }
+    DELIVERYADDRESS {
+        Int id
+        Int tenant_id
+        Int user_id
+        String label
+        String recipient_name
+        String phone
+        String line1
+        String line2
+        String landmark
+        String city
+        String state
+        String postcode
+        String country
+        Decimal latitude
+        Decimal longitude
+        String delivery_notes
+        Boolean is_default
+        Boolean is_verified
+        DateTime archived_at
+        DateTime created_at
+        DateTime updated_at
+    }
+    DELIVERYQUOTE {
+        Int id
+        Int tenant_id
+        String quote_ref
+        String idempotency_key
+        Int customer_id
+        Int vendor_id
+        Int order_id
+        Int provider_id
+        String provider_code
+        String provider_quote_ref
+        Int pricing_rule_id
+        Int zone_id
+        DeliveryQuoteSource source
+        DeliveryQuoteStatus status
+        DeliveryMethodType method
+        DeliveryServiceLevel service_level
+        DeliveryParcelSize parcel_size
+        String currency
+        Decimal amount
+        Decimal provider_amount
+        Decimal subsidy_amount
+        Decimal cod_fee
+        Json breakdown
+        Boolean is_estimate
+        Int eta_min_days
+        Int eta_max_days
+        DateTime eta_from
+        DateTime eta_to
+        Json origin
+        Json destination
+        Json parcels
+        String request_hash
+        DateTime expires_at
+        DateTime consumed_at
+        String failure_reason
+        DateTime created_at
+        DateTime updated_at
+    }
+    FULFILMENTGROUP {
+        Int id
+        Int tenant_id
+        String group_ref
+        Int order_id
+        Int vendor_id
+        Int warehouse_id
+        DeliveryMethodType method
+        FulfilmentGroupStatus status
+        Json delivery_address
+        Int item_ids[]
+        Int delivery_quote_id
+        Decimal shipping_fee
+        DateTime accept_deadline_at
+        DateTime dispatch_deadline_at
+        DateTime accepted_at
+        DateTime rejected_at
+        String rejection_reason
+        DateTime prepared_at
+        DateTime ready_at
+        DateTime dispatched_at
+        DateTime delivered_at
+        DateTime cancelled_at
+        DateTime reminder_sent_at
+        DateTime escalated_at
+        String notes
+        DateTime created_at
+        DateTime updated_at
+    }
+    SHIPMENTITEM {
+        Int id
+        Int tenant_id
+        Int shipment_id
+        Int order_item_id
+        Int product_id
+        String product_name
+        Int quantity
+        DateTime created_at
+    }
+    COURIERASSIGNMENT {
+        Int id
+        Int tenant_id
+        Int shipment_id
+        Int provider_id
+        Int courier_user_id
+        String courier_name
+        String courier_phone
+        String vehicle_type
+        String external_ref
+        Int assigned_by
+        DateTime assigned_at
+        DateTime revoked_at
+    }
+    TRACKINGEVENT {
+        Int id
+        Int tenant_id
+        Int shipment_id
+        ShipmentStatus status
+        String provider_status_code
+        String provider_status_text
+        String description
+        String location
+        Decimal latitude
+        Decimal longitude
+        DeliveryEventSource source
+        String dedupe_key
+        DateTime occurred_at
+        DateTime received_at
+        Int actor_id
+        Json payload
+        Boolean customer_visible
+        DateTime created_at
+    }
+    DELIVERYEXCEPTION {
+        Int id
+        Int tenant_id
+        Int shipment_id
+        DeliveryExceptionType type
+        DeliveryExceptionStatus status
+        Int attempt_no
+        String reason
+        String next_action
+        DateTime redelivery_at
+        Json evidence
+        Int raised_by
+        Int resolved_by
+        DateTime resolved_at
+        String resolution_note
+        DateTime created_at
+        DateTime updated_at
+    }
+    PROOFOFDELIVERY {
+        Int id
+        Int tenant_id
+        Int shipment_id
+        ProofOfDeliveryMethod method
+        String recipient_name
+        String otp_hash
+        DateTime otp_expires_at
+        DateTime otp_verified_at
+        String signature_url
+        String photo_url
+        String pickup_code_hash
+        Int verified_by
+        DateTime verified_at
+        Json evidence
+        DateTime created_at
+        DateTime updated_at
+    }
+    PICKUPLOCATION {
+        Int id
+        Int tenant_id
+        String code
+        String name
+        Int provider_id
+        String address
+        String city
+        String state
+        String country
+        String postcode
+        String phone
+        String email
+        Decimal latitude
+        Decimal longitude
+        Json operating_hours
+        Int capacity_per_day
+        Int collection_deadline_days
+        DeliveryMethodType supported_methods[]
+        DeliveryPickupStatus status
+        String verification_note
+        Int verified_by
+        DateTime verified_at
+        Boolean is_active
+        Int created_by
+        DateTime created_at
+        DateTime updated_at
+    }
+    RETURNSHIPMENT {
+        Int id
+        Int tenant_id
+        Int return_request_id
+        Int original_shipment_id
+        Int order_id
+        Int customer_id
+        Int vendor_id
+        String reverse_tracking_number
+        Int provider_id
+        DeliveryMethodType method
+        ReturnShipmentStatus status
+        String reason
+        String drop_off_instructions
+        Int pickup_location_id
+        DateTime pickup_scheduled_at
+        DateTime received_at
+        DateTime inspected_at
+        DateTime completed_at
+        DateTime cancelled_at
+        Decimal cost_to_customer
+        Decimal provider_cost
+        Decimal refund_amount
+        String inspection_result
+        Json audit_history
+        DateTime created_at
+        DateTime updated_at
+    }
+    DELIVERYPROVIDERBILLING {
+        Int id
+        Int tenant_id
+        Int provider_id
+        Int shipment_id
+        String invoice_ref
+        DateTime period_start
+        DateTime period_end
+        Decimal amount
+        String currency
+        Decimal customer_charge
+        Decimal variance
+        ProviderBillingStatus status
+        String dispute_note
+        String document_url
+        Int reconciled_by
+        DateTime reconciled_at
+        DateTime created_at
+        DateTime updated_at
+    }
+    DELIVERYWEBHOOKEVENT {
+        Int id
+        Int tenant_id
+        Int provider_id
+        Int shipment_id
+        String dedupe_key
+        String event_ref
+        String event_type
+        DeliveryWebhookStatus status
+        Boolean signature_valid
+        Json payload
+        String processing_error
+        DateTime processed_at
+        DateTime received_at
+    }
+    DELIVERYAUDITLOG {
+        Int id
+        Int tenant_id
+        Int actor_id
+        String actor_role
+        String action
+        String entity_type
+        Int entity_id
+        Json metadata
+        String ip_address
+        DateTime created_at
+    }
+    WAREHOUSEFULFILMENTENROLMENT {
+        Int id
+        Int tenant_id
+        Int vendor_id
+        Int warehouse_id
+        String status
+        Decimal storage_fee_per_cubic_m
+        Decimal fulfilment_fee_per_order
+        String agreement_reference
+        DateTime activated_at
+        Int activated_by
         DateTime created_at
         DateTime updated_at
     }

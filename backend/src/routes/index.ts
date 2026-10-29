@@ -197,6 +197,12 @@ import { giftCardAdminRoutes } from './giftCardAdmin.routes.js';
 import { giftCardMerchantPaymentsRoutes } from './giftCardMerchantPayments.routes.js';
 import { giftCardMerchantNetworkAdminRoutes } from './giftCardMerchantNetworkAdmin.routes.js';
 import { deliveryFrameworkRoutes } from './deliveryFramework.routes.js';
+// Delivery Service (2026-10-29) — customer checkout/tracking, vendor
+// fulfilment, admin controls, provider webhooks.
+import { deliveryRoutes } from './delivery.routes.js';
+import { vendorDeliveryRoutes } from './vendorDelivery.routes.js';
+import { adminDeliveryRoutes } from './adminDelivery.routes.js';
+import { deliveryWebhookRoutes } from './deliveryWebhook.routes.js';
 import { futureReadyStandardsRoutes } from './futureReadyStandards.routes.js';
 import { globalReadinessRoutes } from './globalReadiness.routes.js';
 import { externalGiftCardPaymentRoutes } from './externalGiftCardPayment.routes.js';
@@ -518,3 +524,10 @@ router.use('/operations', operationsRoutes);
 router.use('/intelligence', intelligenceRoutes);
 // Session 20 — Commerce OS & Enterprise Intelligence
 router.use('/commerce-os', commerceOSRoutes);
+// Delivery Service (2026-10-29)
+router.use('/delivery', deliveryRoutes);
+router.use('/vendor/delivery', vendorDeliveryRoutes);
+router.use('/admin/delivery', adminDeliveryRoutes);
+// Provider callbacks are mounted outside the authenticated namespace but
+// inside /api/v1; the handler verifies the provider HMAC signature itself.
+router.use('/webhooks/delivery', deliveryWebhookRoutes);

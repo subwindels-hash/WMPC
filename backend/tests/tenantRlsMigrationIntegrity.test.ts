@@ -160,6 +160,15 @@ describe('tenant RLS migration integrity', () => {
     // 773 tables carrying tenant_id, and 773 distinct tables carry a
     // `tenant_isolation` policy (pg_policies), so the number moved because the
     // system grew, not to silence the guard.
-    expect(tenantBoundTables.size).toBe(773);
+    // 773 -> 791 for the Delivery Service engine (addresses, zones, pricing
+    // rules, providers, quotes, fulfilment groups, shipments, shipment items,
+    // courier assignments, status history, tracking events, exceptions, proof
+    // of delivery, return shipments, provider billing, webhook events,
+    // delivery policy, pickup locations, audit log). Re-counted against the
+    // Prisma schema and a live database: each of the 18 new tables carries
+    // tenant_id and a tenant_isolation policy in
+    // backend/prisma/migrations/20261029120000_delivery_service_engine,
+    // so the number moved because the system grew.
+    expect(tenantBoundTables.size).toBe(791);
   });
 });

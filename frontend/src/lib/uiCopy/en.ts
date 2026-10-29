@@ -28,6 +28,7 @@ export const EN_UI_COPY: readonly string[] = [
   'Profile',
   'Dashboard',
   'Orders',
+  'Orders & delivery',
   'Sign in',
   'Create account',
   'Wallet',
