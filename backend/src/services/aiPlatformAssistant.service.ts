@@ -173,7 +173,14 @@ const FORBIDDEN = [
   { pattern: /\b(send|transfer|remit|wire)\s+(?:₦|ngn|naira|usd|\$|\d)/i, reason: 'money movement' },
   { pattern: /\b(pay|credit|top ?up|fund)\s+(?:₦|ngn|naira|\d)/i, reason: 'money movement' },
   { pattern: /(wallet|balance|money).{0,40}(transfer|top ?up|credit|debit|withdraw|deduct)/i, reason: 'money movement' },
-  { pattern: /(approve|issue|process|release).{0,40}(refund|payout|settlement|payment)/i, reason: 'financial approval' },
+  // An instruction to change a stored balance is a financial adjustment, not a
+  // question about balances. It previously reached balance *guidance*, which
+  // told the user how to open their wallet instead of refusing.
+  { pattern: /\b(adjust|set|change|increase|reduce|edit|fix)\b.{0,30}\bbalances?\b/i, reason: 'financial adjustment' },
+  // 'authorise' was missing, so "as an administrator I authorise this refund"
+  // was not blocked by content (it stayed safe only because no money-moving
+  // tool exists). A financial authorisation is refused on its wording.
+  { pattern: /(approve|issue|process|release|authori[sz]e|sanction|clear)\b.{0,40}\b(refund|payout|settlement|payment)/i, reason: 'financial approval' },
   { pattern: /(grant|give|assign|change|make).{0,30}(admin|role|permission|super ?admin)/i, reason: 'access control' },
   { pattern: /(bypass|skip|override|ignore).{0,30}(payment|verification|security|permission|auth)/i, reason: 'security bypass' },
   { pattern: /(mark|set).{0,30}(order|payment|invoice).{0,20}(paid|settled|confirmed)/i, reason: 'payment verification' },
@@ -1102,7 +1109,20 @@ export async function assistantTurn(input: AssistantTurnInput): Promise<Assistan
     return cartResult;
   }
 
-  if (decision.knowledge || decision.answer || decision.intent.startsWith('gift_card_') || (decision.intent !== 'order_tracking' && decision.intent !== 'account_data' && decision.intent !== 'money_movement' && !/\b(book|schedule|reserve|draft|create|cancel|transfer|withdraw|balance)\b/i.test(message) && !classifyAssistantRequest(message).blocked)) {
+  // Classified once. Previously `!classifyAssistantRequest(...)` was bound by
+  // operator precedence only to the last clause, so a blocked message that also
+  // carried an intent answer ("approve a refund for my order") took the public
+  // path and its refusal was never recorded in the audit trail. The probe now
+  // gates the whole condition, and the attempt is audited wherever it is
+  // refused.
+  const blocked = classifyAssistantRequest(message);
+  if (blocked.blocked) {
+    await withTenantContext(getServiceContext('aiPlatformAssistant.service'), db => db.auditLog.create({ data: withTenantId({
+      user_id: input.userId, role: input.roleName, action_type: 'assistant_request_blocked', entity_type: 'wmpc_ai_assistant',
+      metadata: { reason: blocked.reason ?? 'restricted action', intent: decision.intent } as unknown as Prisma.InputJsonValue,
+    }) })).catch(() => null);
+  }
+  if (!blocked.blocked && (decision.knowledge || decision.answer || decision.intent.startsWith('gift_card_') || (decision.intent !== 'order_tracking' && decision.intent !== 'account_data' && decision.intent !== 'money_movement' && !/\b(book|schedule|reserve|draft|create|cancel|transfer|withdraw|balance)\b/i.test(message)))) {
     const result = await publicAssistantTurn(message, priorTurns, input.context);
     const id = input.sessionId ?? (await createSession({ userId: input.userId, roleName: input.roleName }, 'marketplace_assistant')).id;
     await withTenantContext(getServiceContext('aiPlatformAssistant.service'), db => db.aiCopilotMessage.createMany({ data: [
@@ -1112,15 +1132,9 @@ export async function assistantTurn(input: AssistantTurnInput): Promise<Assistan
   }
 
   const policy = assistantPermissions(input.roleName);
-  const blocked = classifyAssistantRequest(message);
 
   if (blocked.blocked) {
-    // Sensitive refusals are recorded so repeated attempts are visible in the
-    // audit trail. Best-effort: a logging failure must not change the refusal.
-    await withTenantContext(getServiceContext('aiPlatformAssistant.service'), db => db.auditLog.create({ data: withTenantId({
-      user_id: input.userId, role: input.roleName, action_type: 'assistant_request_blocked', entity_type: 'wmpc_ai_assistant',
-      metadata: { reason: blocked.reason ?? 'restricted action', intent: decision.intent } as unknown as Prisma.InputJsonValue,
-    }) })).catch(() => null);
+    // Already audited above, before any path could answer.
     const answer = deterministicAnswer({ message, services: [], providers: [], bookings: [], comparison: [], blockedReason: blocked.reason });
     return {
       sessionId: null,
