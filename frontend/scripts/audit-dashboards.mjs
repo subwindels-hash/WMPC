@@ -113,6 +113,12 @@ const CAPABILITY_GATES = [
   { path: '/api/v1/gift-card-trading/payouts/banks', statuses: [503], code: 'GIFT_CARD_TRADING_DISABLED' },
   { path: '/api/v1/gift-card-trading/payouts/withdrawability', statuses: [503], code: 'GIFT_CARD_TRADING_DISABLED' },
 ];
+// The Nigerian-services launch gate answers 503 SERVICE_NOT_LAUNCHED for a whole
+// surface whose provider is not verified in this environment. It is classified by
+// its documented error code from the response body (below) rather than by path,
+// so every gated endpoint is covered without hardcoding each one.
+const LAUNCH_GATE_CODE = 'SERVICE_NOT_LAUNCHED';
+
 function capabilityGate(url, status) {
   const pathname = url.slice(baseURL.length).split('?')[0];
   return CAPABILITY_GATES.find((gate) => gate.path === pathname && gate.statuses.includes(status)) ?? null;
@@ -168,8 +174,21 @@ try {
       if (!active || !response.url().startsWith(baseURL) || response.status() < 400) return;
       const entry = { status: response.status(), method: response.request().method(), url: response.url().slice(baseURL.length) };
       const gate = capabilityGate(response.url(), response.status());
-      if (gate) active.capabilityGates.push({ ...entry, code: gate.code });
-      else active.httpErrors.push(entry);
+      if (gate) { active.capabilityGates.push({ ...entry, code: gate.code }); return; }
+      if (response.status() === 503) {
+        // Read the body to see whether this is the documented launch gate.
+        active.pendingInspections.push(
+          response.json()
+            .then((body) => {
+              const code = body?.error?.code;
+              if (code === LAUNCH_GATE_CODE) active.capabilityGates.push({ ...entry, code });
+              else active.httpErrors.push(entry);
+            })
+            .catch(() => active.httpErrors.push(entry)),
+        );
+        return;
+      }
+      active.httpErrors.push(entry);
     });
     page.on('requestfailed', (request) => {
       if (!active) return;
@@ -191,6 +210,7 @@ try {
         consoleErrors: [],
         httpErrors: [],
         capabilityGates: [],
+        pendingInspections: [],
         abortedPrefetches: [],
         requestFailures: [],
         navigationError: null,
@@ -208,12 +228,15 @@ try {
         let response = await navigate();
         active.documentStatus = response?.status() ?? null;
         await page.waitForLoadState('networkidle', { timeout: 6_000 }).catch(() => undefined);
+        await Promise.all(active.pendingInspections);
         const unauthenticated = active.httpErrors.some((error) => error.status === 401);
         if (unauthenticated) {
           await refreshSession();
           // Discard the 401 noise from the stale attempt so the retry is judged
           // on its own responses.
           active.httpErrors.length = 0;
+          active.capabilityGates.length = 0;
+          active.pendingInspections.length = 0;
           active.pageErrors.length = 0;
           active.consoleErrors.length = 0;
           active.requestFailures.length = 0;
@@ -246,6 +269,9 @@ try {
         active.navigationError = String(error?.message || error);
         active.finalUrl = page.url().slice(baseURL.length);
       }
+      // Let any in-flight 503 body inspections land before the record is written.
+      await Promise.all(active.pendingInspections);
+      delete active.pendingInspections;
       fs.writeFileSync(output, JSON.stringify({ generatedAt: new Date().toISOString(), manifest: manifest.map(({ route, dashboard, role, workspace }) => ({ route, dashboard, role, workspace })), results }, null, 2));
     }
     await context.close();

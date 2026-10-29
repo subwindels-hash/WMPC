@@ -25,6 +25,27 @@ type ChatMessage = {
   pendingApproval?: { sessionId: number; messageId: number };
 };
 
+// A navigation question ("where is…", "how do I change…") is answered from the
+// shared site catalogue instead of paying for a model round-trip, and a request
+// for products/vendors/services is sent to retrieval rather than redirected to a
+// generic search page. Both distinctions were lost when this component was
+// rebuilt around the platform assistant, so the helpers are restored here and
+// applied before the assistant call below.
+function isExplicitPageNavigationRequest(message: string): boolean {
+  const text = message.trim().toLowerCase();
+  const mentionsPage = /\b(?:page|screen|section|dashboard|workspace|portal|menu|tab)\b/.test(text);
+  const navigationVerb = /\b(?:where|which|what|open|go to|navigate to|visit|access|find|looking for|show me|take me to)\b/.test(text);
+  const directNavigation = /^(?:open|go to|navigate to|visit|take me to)\b/.test(text);
+  const knownDestination = /\b(?:home|marketplace|categories|search|products?|deals|cart|checkout|orders?|returns?|wallet|account|profile|settings|login|register|help|support|faq|bookings?|courses|services?|vendors?|store|delivery)\b/.test(text);
+  return (mentionsPage && navigationVerb) || (directNavigation && knownDestination);
+}
+
+function isMarketplaceSearchRequest(message: string): boolean {
+  const text = message.trim().toLowerCase();
+  const asksHowTo = /^how\s+(?:do|can)\s+i\b/.test(text) && /\b(?:find|search|use|navigate|open|access|go to)\b/.test(text);
+  return !asksHowTo && /\b(?:find|search|looking for|recommend|suggest|compare|buy|shop for)\b/i.test(text);
+}
+
 const STARTERS = ['Find professional services', 'Help me find products', 'Find a vendor near me', 'How do I track my order?'];
 
 /** Website-wide entry point to WMPC's private local Agent runtime. */
@@ -90,10 +111,24 @@ export default function GlobalAiAgentChat() {
     try {
       // Navigation descriptions come from the actual shared site catalogue,
       // not model guesses. Content/policy questions always go to retrieval.
-      const navigation = /\b(open|navigate|take me|where.*(?:change|edit|update|wallet)|how.*(?:change|edit|update).*details)\b/i.test(text);
-      const pages = navigation ? discoverPages(text, authenticated) : [];
-      if (pages.length) {
-        setMessages(current => [...current, { role: 'agent', text: pages[0].description, pages }]);
+      const pageMatches = discoverPages(text, authenticated);
+      const discoveryIntent = /where|find|open|go|page|how do i|how can i|does wmpc have|manage|want to|looking for|track|sell|password/i.test(text);
+      const explicitPageNavigation = isExplicitPageNavigationRequest(text);
+      const marketplaceSearchIntent = isMarketplaceSearchRequest(text);
+      // A product/vendor/service search is a request for results, not for a
+      // generic search page; only an explicit page/navigation question may take
+      // the catalogue shortcut in that case.
+      const answerWithPage = discoveryIntent && (!marketplaceSearchIntent || explicitPageNavigation);
+      if (answerWithPage && pageMatches.length) {
+        const first = pageMatches[0];
+        const prefix = !authenticated && /order|wallet|account|return|delivery|track/i.test(text)
+          ? 'Sign in first to access your private account information. After signing in, '
+          : '';
+        setMessages(current => [...current, {
+          role: 'agent',
+          text: `${prefix}${first.description}${pageMatches.length > 1 ? ' Other relevant pages are also listed below.' : ''}`,
+          pages: pageMatches,
+        }]);
         return;
       }
       const history = messages.filter(message => message.role === 'user').slice(-12).map(message => message.text.slice(0, 1000));

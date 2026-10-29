@@ -3731,6 +3731,26 @@
             }
           },
           {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z]{3}$"
+            },
+            "description": "See schema constraints for currency."
+          },
+          {
+            "name": "denomination",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "description": "See schema constraints for denomination."
+          },
+          {
             "name": "q",
             "in": "query",
             "required": false,

@@ -13,7 +13,7 @@ import { analyze } from '../a11y/harness';
 vi.mock('@/lib/api', () => ({
   default: {
     get: vi.fn().mockResolvedValue({ data: { data: { available: true, provider: 'LOCAL', model: 'qwen2.5:7b-instruct' } } }),
-    post: vi.fn().mockResolvedValue({ data: { data: { message: 'Ready.' } } }),
+    post: vi.fn().mockResolvedValue({ data: { data: { answer: 'Ready.' } } }),
   },
 }));
 
@@ -97,10 +97,10 @@ describe('WMPC AI Agent silver surface styling and WCAG accessibility', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Help me find products' }));
 
     expect(await screen.findByText('Ready.')).toBeInTheDocument();
-    expect(post).toHaveBeenCalledWith('/ai-agent/public/messages', {
+    expect(post).toHaveBeenCalledWith('/ai/assistant/public/turn', expect.objectContaining({
       message: 'Help me find products',
       history: [],
-    });
+    }));
     expect(screen.queryByRole('link', { name: /Marketplace search/ })).not.toBeInTheDocument();
   });
 
@@ -118,31 +118,33 @@ describe('WMPC AI Agent silver surface styling and WCAG accessibility', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
 
-    await waitFor(() => expect(post).toHaveBeenCalledWith('/ai-agent/public/messages', {
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/ai/assistant/public/turn', expect.objectContaining({
       message: 'Which one is cheaper?',
-      history: [
-        { role: 'user', content: 'Help me find products' },
-        { role: 'assistant', content: 'Ready.' },
-      ],
-    }));
+      history: ['Help me find products'],
+    })));
   });
 
   it('answers marketplace searches from real WMPC results instead of a generic model reply', async () => {
     const post = vi.mocked(api.post);
     post.mockClear();
+    // The grounded platform assistant returns the answer plus the real catalogue
+    // groups it retrieved, so the chat shows WMPC listings rather than a generic
+    // "go and search" reply.
     post.mockResolvedValueOnce({
-      data: { data: { matches: [{ product_id: 42, name: 'Blue Backpack', price: '20000', currency: 'NGN' }], services: [], vendors: [], total: 1 } },
-    } as any);
-    post.mockResolvedValueOnce({
-      data: { data: { message: 'Browse the marketplace to see available items.', runtime: { available: true, provider: 'LOCAL', model: 'test' } } },
+      data: { data: {
+        answer: 'Here is a matching WMPC listing.',
+        groups: { products: [{ id: 42, title: 'Blue Backpack', price: '20000', currency: 'NGN', url: '/products/42' }] },
+      } },
     } as any);
     renderWithStore(<GlobalAiAgentChat />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Open WMPC AI Agent' }));
     fireEvent.click(screen.getByRole('button', { name: 'Help me find products' }));
 
-    expect(await screen.findByText(/I found 1 product matching “Help me find products”/)).toBeInTheDocument();
+    expect(await screen.findByText('Here is a matching WMPC listing.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Blue Backpack/ })).toBeInTheDocument();
+    // The retrieved listing is linked to the real product route, not a search page.
+    expect(screen.getByRole('link', { name: /Blue Backpack/ })).toHaveAttribute('href', '/products/42');
   });
 
   it('answers a how-to navigation question with the relevant page instead of returning zero listings', () => {

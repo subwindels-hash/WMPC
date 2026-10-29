@@ -15,12 +15,12 @@ have caught them.
 
 | Surface | Size |
 | --- | --- |
-| Dashboard pages built (`page.tsx`, all roles) | **174 static dashboard routes** verified live × 2 viewports |
+| Dashboard pages built (`page.tsx`, all roles) | **176 dashboard route×role passes** (70 `page.tsx` files) verified live × 2 viewports |
 | Record-scoped (`[id]`) editors verified against real records | **7 checks** (5 editors + 2 missing-record probes) |
-| Pages in the app manifest | 288 |
+| Pages in the app manifest | 293 |
 | Shared header (dashboard + public) | 8 components rebuilt |
 | Backend HTTP surface exercised by the workflow audit | 92 end-to-end checks |
-| Frontend API calls checked against mounted routes | 757 web calls / 947 sites, 199 mobile calls / 220 sites |
+| Frontend API calls checked against mounted routes | 756 web calls / 946 sites, 199 mobile calls / 220 sites |
 
 Roles covered: `CUSTOMER`, `VENDOR`, `DELIVERY`, `ADMIN`, `SUPER_ADMIN`,
 `CONTROL_ADMIN`, plus anonymous public pages.
@@ -207,18 +207,18 @@ state; a `5xx` or any non-`404` client error there would still fail the check.
 | Gate | Result |
 | --- | --- |
 | `audit-dynamic-routes.mjs` | **7/7** record-scoped editors and missing-record probes |
-| `audit-dashboards.mjs` (desktop 1440×1000) | **174/174 routes, 0 failures**, 0 overflow, all documents HTTP 200 — run twice: against a reference-only database and against the full seed |
-| `audit-dashboards.mjs --mobile` (390×844) | **174/174 routes, 0 failures**, 0 overflow, all documents HTTP 200 |
+| `audit-dashboards.mjs` (desktop 1440×1000) | **176/176 audited route×role passes, 0 failures**, 0 overflow, all documents HTTP 200 — run against the full seed |
+| `audit-dashboards.mjs --mobile` (390×844) | **176/176 audited route×role passes, 0 failures**, 0 overflow, all documents HTTP 200 |
 | `audit-dashboard-workflows.mjs` | **9/9 passed**, 0 runtime errors, 0 failed responses |
 | `api-workflows.mjs` | **92/92 checks passed** |
-| `api-contract-audit.mjs` | 757 web + 199 mobile calls — **all resolve to mounted routes** |
-| `route-links-audit.mjs` | 290 pages, 784 link files — **0 dead internal links** |
-| Backend vitest | **289 files / 3745 passed, 0 failed**, 584 skipped |
-| Frontend vitest | **150 files / 1428 tests passed** (one scroll-triggered test flaked under full-suite load at 8.4 s; it passes in 0.4 s in isolation and on the re-run) |
+| `api-contract-audit.mjs` | 756 web + 199 mobile calls — **all resolve to mounted routes** |
+| `route-links-audit.mjs` | 293 pages, 788 link files — **0 dead internal links** |
+| Backend vitest | **3803 passed, 0 failed**, 626 skipped |
+| Frontend vitest | **1430 tests passed, 0 failed** (a `ProductDetailLayout` gallery test asserted `aria-pressed` synchronously after `fireEvent.click` and flaked under full-suite load; the assertion now goes through `waitFor`) |
 | Frontend eslint + `tsc --noEmit` | clean |
-| `next build` | **304/304 static pages** |
+| `next build` | **306/306 static pages** |
 | Fresh-database provisioning | **124 migrations applied, 0 skipped** |
-| `inventory:check` | **11/11 values verified** against source and against the saved run logs (3745 backend tests, 1428 frontend tests, 304 static pages) |
+| `inventory:check` | **11/11 values verified** against source and against the saved run logs (3803 backend tests, 1430 frontend tests, 306 static pages) |
 
 Workflows covered end-to-end (create → reload → persist → reject): feature flag,
 AI model, managed document, B2B account/team with non-owner denial, localization
@@ -227,29 +227,64 @@ isolation, and vendor boost with a numeric vendor id.
 
 ## 5. Capability gates (not failures)
 
-Three routes intentionally receive HTTP 503 from a documented gate because the
-environment has no Paystack credentials and no local model weights:
+Four routes intentionally receive HTTP 503 from a documented gate: no Paystack
+credentials, no local model weights, and a Nigerian-services provider that is not
+verified in this environment.
 
 | Route | Endpoint | Code |
 | --- | --- | --- |
 | `/dashboard/gift-card-trading` | `GET /gift-card-trading/payouts/banks` | `GIFT_CARD_TRADING_DISABLED` |
 | `/ai-agent` | `GET /ai-agent/runtime/health` | `AI_RUNTIME_UNAVAILABLE` |
 | `/ai-agents` | `GET /ai-agent/runtime/health` | `AI_RUNTIME_UNAVAILABLE` |
+| `/dashboard/admin/ng-services` | `GET /ng/flights/airlines` | `SERVICE_NOT_LAUNCHED` |
 
-Both pages degrade explicitly instead of breaking: gift-card trading shows a
-`role="status"` amber notice beside the bank form, and the AI agent shows
+Each page degrades explicitly instead of breaking: gift-card trading shows a
+`role="status"` amber notice beside the bank form, the AI agent shows
 "Local model unavailable" plus a banner stating that tools still work but
-generated language responses are degraded. `audit-dashboards.mjs` now records
-these under `capabilityGatedRoutes` (with the code) instead of mixing them into
-`failures`; an unknown 4xx/5xx on any path — including a 500 on these same
-paths — still counts as a failure. Cancelled same-origin RSC prefetches are
+generated language responses are degraded, and the Nigerian-services console
+keeps its other nine panels and lists the airline feed as failed in its own
+per-feed error state (a failure there cannot block the sibling panels).
+`audit-dashboards.mjs` records these under `capabilityGatedRoutes` (with the
+code) instead of mixing them into `failures`. Gates are classified by declared
+error code — path-based for gift cards and AI, body-based for the 503
+`error.code` — so every gated endpoint is covered without hardcoding each one;
+an unknown 4xx/5xx on any path, including a 500 on these same paths, still
+counts as a failure. Cancelled same-origin RSC prefetches are
 recorded separately as `abortedPrefetches`.
+
+## 5b. Post-merge re-verification
+
+`main` advanced three commits (Nigerian digital-services dashboards, an AI
+assistant upgrade, a service-capability launch gate) after this audit started, so
+the branch was merged and **every gate above was re-measured on the merged tree**;
+the numbers in section 4 are the merged-tree numbers. What the merge changed:
+
+1. **Census conflict.** `tenantIsolationTenantContextAdoption.test.ts` pins the
+   number of `withTenantContext(getServiceContext…)` call sites. Both sides had
+   legitimately different numbers, so the value was recomputed over
+   `backend/src/services/**/*.ts` on the merged tree rather than inherited from
+   either parent: **1202 spans across 248 files**.
+2. **Two backend tests were red on `main` before the merge** (`enterpriseHomepage`,
+   `nigerianServiceCapabilityRouting`). They asserted the pre-upgrade chat
+   transport and the pre-gate capability list; both were updated to the current
+   contract, with a negative assertion added so the website chat can never
+   silently start calling an OpenAI/Anthropic/Gemini host.
+3. **A real behavioural regression in `main`** surfaced as five failing
+   `GlobalAiAgentChat` tests: the page-navigation and marketplace-search
+   classifiers had been dropped in favour of a narrow inline regex, so questions
+   like "How do I find products?" and "Where is the marketplace search page?"
+   stopped linking the site pages and were answered by the model instead. The
+   classifiers and their `answerWithPage` gating were restored on top of `main`'s
+   new transport — the transport was kept, only the intent routing came back.
+4. **Three new dashboard routes** (`/dashboard/digital-services`, `/[service]`,
+   `/usage`) and the launch gate are covered by the sweeps above, which is why the
+   audited route count grew from 174 to 176 and static pages from 304 to 306.
 
 ## 6. Remaining issues / limitations
 
 1. **Backend `tsc` cannot run in this container.** `npm --prefix backend run
    build` is OOM-killed at every heap size tried (1200–3584 MiB, 1 and 8 shards,
-   2.5–3.1 GiB free, no swap). Compensation: backend vitest (3745 passing),
+   2.5–3.1 GiB free, no swap). Compensation: backend vitest (3803 passing),
    frontend typecheck, and `tsx` runtime execution of the changed services.
 2. **Record-scoped editors** are now covered by `audit-dynamic-routes.mjs` (§3b)
    rather than the literal-URL sweep. The save path is proven for the invoice
