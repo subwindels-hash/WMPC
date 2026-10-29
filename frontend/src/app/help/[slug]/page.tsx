@@ -89,7 +89,7 @@ export default async function HelpArticlePage({ params }: { params: Promise<Para
     .slice(0, 4);
 
   return (
-    <>
+    <main>
       <JsonLd
         data={breadcrumbSchema([
           { name: 'Home', url: '/' },
@@ -213,6 +213,6 @@ export default async function HelpArticlePage({ params }: { params: Promise<Para
           </div>
         </section>
       </div>
-    </>
+    </main>
   );
 }

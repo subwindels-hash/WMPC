@@ -50,6 +50,19 @@ export async function installCustomerApi(page: Page, createdOrders: any[] = []) 
     if (path === '/users/profile') return json(route, { data: customer });
     if (path === '/products/categories') return json(route, { data: [{ id: 1, name: 'Home', slug: 'home' }] });
     if (path === '/products' && request.method() === 'GET') return json(route, { data: products });
+    // The discovery rewrite made the search page read /search/unified instead of
+    // /search. Without this stub the page fell back to "no results" and any
+    // journey that lands on /search after an interaction could not find a card.
+    if (path === '/search/unified' && request.method() === 'GET') return json(route, {
+      data: {
+        products,
+        services: [],
+        vendors: [],
+        catalogueOffers: [],
+        meta: { products: { page: 1, limit: 48, total: products.length, totalPages: 1 }, services: { page: 1, limit: 48, total: 0, totalPages: 0 } },
+      },
+      meta: { searchTrackingToken: 'v1.42.signed-test-token' },
+    });
     if (path === '/search' && request.method() === 'GET') return json(route, {
       data: products,
       meta: { pagination: { page: 1, limit: 24, total: products.length, totalPages: 1 } },

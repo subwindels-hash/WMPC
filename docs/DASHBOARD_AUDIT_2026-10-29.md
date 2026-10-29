@@ -152,6 +152,74 @@ fixed there rather than per page. No branding, colours, logo or behaviour change
   sticky chrome; the `sr-only` orphans that escaped to the initial containing
   block are contained again.
 
+### 2.7 The promotion carousel's Play button could not be clicked
+
+Found by the browser journey that plays a campaign video: the click never
+reached the button, and the test timed out on every run.
+
+The card is one big destination link (`absolute inset-0 z-10`). The media
+wrapper above it was `z-0`, which creates a stacking context, so the Play
+button's own `z-20` was trapped inside it and painted *under* the invisible
+link. Clicking Play navigated to the campaign instead of playing it — on the
+homepage rail, for every video card.
+
+The wrapper is now `z-20` with `pointer-events-none`, and the Play button and
+the mute/captions bar opt back in with `pointer-events-auto`. A click on the
+media still reaches the destination link; a click on a control now reaches the
+control.
+
+### 2.8 The sign-in pages crashed if the providers endpoint answered unexpectedly
+
+`getPublicAuthProviders` passed the response body straight through. Any body
+that was not `{ socialLogin: {...} }` — an empty array, an object without the
+key, a string — reached `config.socialLogin[id]` in
+`SocialLoginButtons`, which threw
+`Cannot read properties of undefined (reading 'google')` inside
+`Array.prototype.filter`. React unmounted the page: the visitor got
+"Application error: a client-side exception has occurred" on **/vendor/login**
+with no form at all (verified directly: `pageerror` fired and the body text was
+127 characters of error copy).
+
+The payload is now normalised against the documented shape, defaulting every
+missing field. A malformed body degrades to "no social buttons, no bot widget",
+and email/password sign-in keeps working, which is what the surrounding comment
+always claimed. Covered by `frontend/tests/lib/authProviders.test.ts` (9 cases,
+including arrays, null and partial objects).
+
+### 2.9 Unknown help articles answered HTTP 200, and the help surface had no `<main>`
+
+Two separate defects on the same surface:
+
+- `/help/not-a-help-article` rendered the 404 *page* with status **200**.
+  `notFound()` was called correctly, but the root `loading.tsx` Suspense
+  boundary flushes a 200 shell before it throws, and a streamed response cannot
+  change its status afterwards. The catalog is a fixed in-repo list, so the route
+  now sets `dynamicParams = false` and refuses unknown slugs up front: an
+  unknown slug is a real 404, and every catalog article still renders 200.
+- `/help` and **every help article** were the only pages in the product with no
+  `<main>` landmark, so screen-reader users lost "jump to main content" and the
+  journey that asserts every guest page has one failed. Both help routes now
+  render inside `<main>`.
+
+### 2.10 Four dependency advisories, one of them needing a major upgrade
+
+`node scripts/ci/audit-gate.mjs` failed on `main` with three HIGH advisories
+and one moderate, on a lockfile identical to `main`:
+
+| Package | Was | Now | Advisory |
+| --- | --- | --- | --- |
+| `body-parser` | 1.20.8 | 1.20.9 | GHSA-27r3-jxmh-p828 (DoS via trailing bytes) |
+| `multer` | 2.4.0 | 2.5.0 | GHSA-q7qp-rjg7-q26m (DoS on request teardown) |
+| `qs` | 6.16.0 | 6.16.2 | GHSA-6pq8-jhm2-2vcw (moderate, DoS) |
+| `zod` | 3.25.76 | **4.6.7** | GHSA-mrhx-c7xc-m3w5 (memory exhaustion) |
+
+The first three are semver-compatible. `zod` had no 3.x fix, so the backend moved
+to the 4.x line; the only breaking point was the JSON-Schema converter, which read
+v3 internals and returned an empty schema under v4. It now uses zod's own
+`z.toJSONSchema` (draft-7, matching the Ajv validator in the same script), and a
+normalisation pass keeps the published public API reference **byte-identical**
+across the upgrade. The gate now reports **0 vulnerabilities**.
+
 ## 3. Header verification
 
 Measured with Playwright at 17 widths — 1440, 1366, 1280, 1200, 1100, 1024, 820,
@@ -210,18 +278,19 @@ state; a `5xx` or any non-`404` client error there would still fail the check.
 | `audit-dashboards.mjs` (desktop 1440×1000) | **176/176 audited route×role passes, 0 failures**, 0 overflow, all documents HTTP 200 — run against the full seed |
 | `audit-dashboards.mjs --mobile` (390×844) | **176/176 audited route×role passes, 0 failures**, 0 overflow, all documents HTTP 200 |
 | `audit-dashboard-workflows.mjs` | **9/9 passed**, 0 runtime errors, 0 failed responses |
-| `playwright test` (browser journeys) | **61 passed / 18 failed** on this tree vs **35 passed / 44 failed** on `origin/main` in the same container — see §6.5; every failure reproduces on `main` except one checkout journey that passes 2/2 in isolation |
+| `playwright test` (browser journeys) | **79/79 passed, 0 failed** (was 61/18 on this tree and 35/44 on `origin/main` before §2.7–2.9; see those for the three real defects the suite was hiding) |
 | mobile jest (lint, typecheck, jest) | **32 suites / 271 tests passed**; mobile lint and typecheck clean |
 | CI drift guards (backend + frontend + docs) | **all green**: `openapi`, `events`, `diagrams`, `graphql`, `infra`, `observability`, `security`, `privacy`, `sbom`, `sdk`, `api-reference`, `assistant:sources`, `docs-portal`, `db:migrate:baseline`, `capability`, `docs`, `tokens`, `ui`, `inventory` |
 | `api-workflows.mjs` | **92/92 checks passed** |
 | `api-contract-audit.mjs` | 756 web + 199 mobile calls — **all resolve to mounted routes** |
 | `route-links-audit.mjs` | 293 pages, 788 link files — **0 dead internal links** |
 | Backend vitest | **3803 passed, 0 failed**, 626 skipped |
-| Frontend vitest | **1430 tests passed, 0 failed** (a `ProductDetailLayout` gallery test asserted `aria-pressed` synchronously after `fireEvent.click` and flaked under full-suite load; the assertion now goes through `waitFor`) |
+| Frontend vitest | **1439 tests passed, 0 failed** across 152 files (a `ProductDetailLayout` gallery test asserted `aria-pressed` synchronously after `fireEvent.click` and flaked under full-suite load; the assertion now goes through `waitFor`) |
 | Frontend eslint + `tsc --noEmit` | clean |
 | `next build` | **306/306 static pages** |
 | Fresh-database provisioning | **124 migrations applied, 0 skipped** |
-| `inventory:check` | **11/11 values verified** against source and against the saved run logs (3803 backend tests, 1430 frontend tests, 306 static pages) |
+| `inventory:check` | **11/11 values verified** against source and against the saved run logs (3803 backend tests, 1439 frontend tests, 306 static pages) |
+| `audit-gate.mjs` (dependency advisories) | **0 vulnerabilities** — was 3 HIGH + 1 moderate on `main`; see §2.10 |
 
 Workflows covered end-to-end (create → reload → persist → reject): feature flag,
 AI model, managed document, B2B account/team with non-owner denial, localization
@@ -298,37 +367,33 @@ the numbers in section 4 are the merged-tree numbers. What the merge changed:
 4. **Not deployed.** All evidence is from local staging (API `:5000`, web
    `:3100`); production deployment was intentionally not performed.
 
-5. **The browser-journey suite is red on `main`, independent of this branch.**
-   `frontend/e2e` fails 18 of 79 specs here, and `origin/main` fails 44 of 79 in
-   the same container. The two causes are stale expectations and sandbox
-   limits, not product behaviour:
-   - `api-reference.spec.ts` hardcodes "19 operations", but the committed public
-     reference has contained **29 operations across 28 paths since the base
-     commit** (`84e33c6`). The published path set is byte-identical before and
-     after this branch, so nothing new was exposed; the spec's count is simply
-     out of date. Reviewed directly: no `/admin/`, no `secret_hash`/`key_hash`,
-     no session internals appear in the published document.
-   - `promotional-carousel`/`product-reactions` need video codecs and desktop
-     hover media-query emulation that this container's Chromium build does not
-     provide; `mobile-bottom-navigation` asserts the bar is hidden on desktop,
-     which depends on `@media (hover: hover) and (pointer: fine)`.
+5. **The browser-journey suite was red on `main`; it is green now.** It
+   failed 18 of 79 specs on this tree and 44 of 79 on `origin/main` in the same
+   container. Three of those failures were real product defects (§2.7–2.9: an
+   unclickable Play button, sign-in pages that crashed on an unexpected
+   providers payload, and unknown help slugs answering 200 on a surface with no
+   `<main>`). The rest were stale expectations: `api-reference.spec` pinned
+   "19 operations" while the committed reference has held 29 across 28 paths
+   since the base commit `84e33c6` (the published path set is byte-identical
+   before and after this branch, and contains no `/admin/`, no
+   `secret_hash`/`key_hash`), the carousel spec measured the distance to the
+   next section (which grows with however much product data the API returns)
+   rather than the layout rule, and the search journeys stubbed `/search` while
+   the discovery rewrite made the page read `/search/unified`. The mobile-bar
+   spec also set a phone-sized viewport without declaring touch input, so the
+   bar was correctly hidden by its own `(hover: hover) and (pointer: fine)`
+   guard. After the fixes: **79/79 pass**.
 
-   The only failure that did not reproduce on `main` was the multi-vendor
-   checkout journey, and it passes **2/2 in isolation** here — a load flake, not
-   a regression. This suite is worth repairing in its own change; it is not a
-   merge artefact and nothing in this branch makes it worse.
-6. **The dependency audit gate is red on `main` too.** `node scripts/ci/audit-gate.mjs`
-   reports three HIGH advisories against `body-parser@1.20.8`, `multer@2.4.0` and
-   `zod@3.25.76` (plus one moderate `qs`). The backend lockfile is byte-identical
-   to `main`, so this predates the branch. `body-parser`/`multer`/`qs` can be
-   repaired within semver; `zod` requires the 4.x line, which is a major
-   migration across the backend and needs its own reviewed change rather than a
-   silent `npm audit fix --force` inside an audit-fix PR.
-
-7. **GitHub Actions cannot run on this repository right now.** Every job on this
+   Note that `next dev` crashed repeatedly under this suite in a 3 GiB
+   container (the bar spec alone walks 27 routes); the suite is meant to run
+   against a built server, which is what CI does.
+6. **The dependency advisories are closed.** See §2.10 — `audit-gate.mjs`
+   reports 0 vulnerabilities after the `body-parser`/`multer`/`qs` bumps and
+   the zod 4 migration.
+7. **GitHub Actions still cannot run on this repository.** Every job on this
    PR — and every job on `main` — fails after ~2 s with zero steps executed:
    *"The job was not started because recent account payments have failed or your
-   spending limit needs to be increased."* The red checks on the PR are therefore
+   spending limit needs to be increased."* The red checks on the PR are
    infrastructure, not test results. Everything the CI jobs would run was
    executed locally instead (§4); the only gates not reproduced here are the
    hosted-only RLS evidence job and the full-history gitleaks scan.
