@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { test, expect } from '@playwright/test';
 
 test('real marketplace assistant conversation, retrieval and responsive results', async ({ page }) => {
@@ -71,4 +73,52 @@ test('real database outage is shown as unavailable, not an empty catalogue', asy
   } else expect(response.status()).toBeGreaterThanOrEqual(500);
   await expect(panel).toContainText('unavailable');
   await expect(panel).not.toContainText('exact match');
+});
+
+// Synthetic credentials are generated only by the guarded local seeder and
+// stored in ignored .cache, never committed or printed in test evidence.
+function localAccountFixture() {
+  const origin = new URL(process.env.E2E_BASE_URL || 'http://127.0.0.1:3000');
+  if (!['127.0.0.1', 'localhost'].includes(origin.hostname)) throw new Error('Synthetic account journeys require the isolated local app');
+  return JSON.parse(fs.readFileSync(path.resolve(process.cwd(), '../backend/.cache/assistant-browser-fixtures.json'), 'utf8')) as { customerEmail: string; vendorEmail: string; password: string; products: number[]; vendor: number };
+}
+
+test('real customer login, owned wallet and cart-to-checkout navigation', async ({ page }) => {
+  const fixture = localAccountFixture();
+  await page.goto('/login');
+  await page.getByLabel('Email address').fill(fixture.customerEmail);
+  await page.getByLabel('Password', { exact: true }).fill(fixture.password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard(?:[/?]|$)/);
+  const walletResponse = page.waitForResponse(response => /\/api\/v1\/wallet\/?$/.test(response.url()) && response.request().method() === 'GET');
+  await page.goto('/wallet');
+  expect((await walletResponse).status()).toBe(200);
+  await expect(page.getByRole('heading', { name: 'Wallet', exact: true }).first()).toBeVisible();
+  await expect(page.getByText('Available Balance', { exact: true })).toBeVisible();
+  await expect(page.getByText('No transactions yet', { exact: true })).toBeVisible();
+  await page.goto(`/products/${fixture.products[0]}`);
+  await page.getByRole('button', { name: /^Add to cart/ }).first().click();
+  await page.goto('/cart');
+  await expect(page.getByRole('heading', { name: 'Your cart', exact: true })).toBeVisible();
+  await expect(page.getByText('Evidence shoes 1', { exact: true }).first()).toBeVisible();
+  await page.goto('/checkout');
+  await expect(page.getByRole('heading', { name: 'Secure checkout', exact: true })).toBeVisible();
+  await expect(page.getByLabel('Address', { exact: true })).toBeVisible();
+  // No live payment is submitted by browser smoke tests. Payment/wallet ledger
+  // mutation is separately verified by the real DB + signed sandbox suites.
+});
+
+test('real vendor login and owned catalogue workflows', async ({ page }) => {
+  const fixture = localAccountFixture();
+  await page.goto('/vendor/login');
+  await page.getByLabel('Email address').fill(fixture.vendorEmail);
+  await page.getByLabel('Password', { exact: true }).fill(fixture.password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page).toHaveURL(/\/vendor(?:\?.*)?$/);
+  const catalogue = page.waitForResponse(response => response.url().includes('/api/v1/products?') && response.url().includes(`vendorId=${fixture.vendor}`));
+  await page.goto('/vendor/products');
+  expect((await catalogue).status()).toBe(200);
+  await expect(page.getByRole('heading', { name: 'Product catalog', exact: true })).toBeVisible();
+  await expect(page.getByText('Evidence shoes 1', { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('link', { name: '+ New product', exact: true })).toBeVisible();
 });

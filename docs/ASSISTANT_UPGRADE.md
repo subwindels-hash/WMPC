@@ -1,6 +1,132 @@
 # WMPC assistant — implementation and acceptance evidence
 
-Date: 2026-10-29. **Release verdict: neither staging-release-ready nor production-ready.** The local app is available for evaluation, and targeted tests pass, but the full backend compiler/build gates remain blocked by memory exhaustion. This is not complete website-wide semantic intelligence.
+Date: 2026-10-29. **Release verdict: neither staging-release-ready nor production-ready.** The local app is available for evaluation, and targeted tests pass, but the full backend compiler/build gates remain unresolved: local memory exhaustion prevented completion, and hosted execution is blocked before runner startup by account billing/spending limits. This is not complete website-wide semantic intelligence.
+
+## Release-blocker follow-up (2026-10-29)
+
+**Verdict remains NOT staging-release-ready / NOT production-ready.** Working retrieval fixes were preserved in commit `3f5efc4` before this follow-up. This section supersedes the earlier 153-test baseline below.
+
+### Compiler runner: external account blocker, not a compiler result
+
+Added `.github/workflows/assistant-release-verification.yml` and pushed the session branch. It uses Ubuntu/Node 22, a 6 GiB compiler heap and an explicit 8 GiB swap provision on runners below 12 GiB RAM. It runs the unchanged full backend typecheck and build independently, captures `/usr/bin/time -v`, exact command exit codes and runner facts, and uploads evidence even on failure. No `noCheck`, excluded source files, weakened TypeScript options or substituted compiler gate.
+
+Hosted run: https://github.com/subwindels-hash/WMPC/actions/runs/40792059419 — job `123179418768` failed **before any step started**, with `steps: []`. GitHub's check annotation:
+
+> The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings
+
+| Intended command | Actual execution | Command exit code |
+| --- | --- | --- |
+| `WMPC_TSC_HEAP_MB=6144 npm --prefix backend run typecheck` | Not started; account billing/spending block | **None** |
+| `WMPC_TSC_HEAP_MB=6144 npm --prefix backend run build` | Not started; account billing/spending block | **None** |
+
+The workflow's `failure` conclusion is **not** a compiler failure or pass. Memory provisioning itself never ran. The account owner must restore Actions billing/spending or supply an appropriate runner, then rerun on the final commit and resolve all diagnostics. Authentication/push succeeded; no credential workaround or account-billing change was attempted.
+
+### Analytics and community fixes
+
+- Anonymous telemetry now uses server-derived attribution: published entity owner/tenant, verified account tenant, or platform-null telemetry. A fresh scope performs the bounded lookup and one INSERT, not a caller-directed database query. Request tenant headers and JSON user/vendor/tenant fields do not establish attribution. Draft/missing product probes return 404. Existing admin-read permissions remain required.
+- **No migrations, RLS policies, FORCE settings or runtime-role privileges were relaxed.** The real DB negative test still rejects a direct guest `analytics_events` INSERT; the public HTTP endpoint returns 201 for legitimate telemetry.
+- Community feeds require an ACTIVE, explicitly FREE product for public access. PAID/INVITE feeds require the actual vendor owner or verified unbanned membership; PAID also requires a qualifying order for that exact community or an included paid bundle. Pending, refunded and another customer's orders do not qualify. Rosters require authentication and membership, and expose only member ID/role/join time.
+- Removed the placeholder paid-join bypass. Checkout passes its verified transaction through to membership creation so payment/entitlement transaction visibility is preserved. Membership upsert/count is idempotent and serialized per community to avoid stale counts from concurrent distinct joins. Public join requests also require ACTIVE publication; only verified checkout fulfillment can grant a previously purchased unpublished community, without making its feed readable. Existing INVITE membership admits an unbanned member; this change does not introduce an invitation-issuing endpoint.
+- Post authors come from the verified request identity. Bans and refunded paid entitlements block posting/moderation. Moderators cannot promote at/above their role or grant OWNER; the product vendor remains the actual owner.
+- Updated the old module-31 source contract that incorrectly required public paid-community reads. Re-measured ambient-wrapper census: 1,202 spans/248 files; fresh, authorized scopes replace four old ambient writers while two assistant writers were tenant-wrapped. Explicit authorization-order assertions and real DB/HTTP negatives replace the permissive contract. The historical SQL probe is labelled as SQL visibility, not HTTP authorization proof.
+
+### NLU and source contracts
+
+The shared resolver now separates bounded intent-marker correction, subject extraction and structured slot refinement. It handles adjacent-transposition intent typos, greeting-plus-request phrasing, service-vs-policy routing, unit-bearing money spans before punctuation normalization, location/stock/availability follow-ups, explicit entity switches and contradictory ranges. Empty or ambiguous subjects prompt clarification rather than unbounded catalogue search. It still uses the existing SQL discovery infrastructure and does not assert universal semantic understanding.
+
+Assistant access to paid/invite-only content remains **unsupported and excluded**, even when signed in; the secured community API does not silently expand assistant knowledge access. DMs, collaboration records, internal knowledge bases, LandingPage/low-code builders and arbitrary private account data remain excluded. CMS/blog publication/scheduling and FREE-community predicates are rerun against real DB fixtures. The main CI backend job now enforces `assistant:sources:check`, in addition to the dedicated release workflow and drift unit test.
+
+### Final-change verification
+
+The broad run and browser checks below were rerun after the service/concurrency fixes. A final publication-boundary tightening (unpublished joins allowed only inside verified checkout fulfillment, not public join requests) was then verified by the targeted post-change run listed below. Real HTTP security tests use the actual analytics/community routers, auth/RBAC, tenant middleware, database-context wrapper and PostgreSQL RLS; the assistant HTTP tests additionally use the running API.
+
+| Gate | Result / exit code |
+| --- | --- |
+| Selected backend regression suite, **35 files** | **579 passed, 0 failed, 0 skipped; exit 0** (116.54 s) |
+| Targeted final publication-gate rerun (security, checkout, adoption contracts, knowledge DB, conversation) | **315 passed, 0 failed, 0 skipped; exit 0** (5 files, 8.81 s); overlaps the broad run, not 315 additional distinct tests |
+| New analytics/private-community real DB + HTTP security suite | **12 passed**, included above |
+| Conversation slot/NLU regression suite | **42 passed**, included above |
+| Full tenant-context adoption contracts | **228 passed**, included above |
+| Real Chromium desktop + Pixel 7 emulation: assistant, customer login/wallet/cart→checkout, vendor login/owned catalogue | **8 passed, 0 failed; exit 0** (1.8 min) |
+| Deliberately stopped real PostgreSQL: desktop/mobile outage UI | **2 passed, 0 failed; exit 0** (9.1 s); DB restored afterward |
+| Full backend ESLint | **exit 0** |
+| Full frontend TypeScript | **exit 0** |
+| Changed frontend chat components + browser spec/config ESLint | **exit 0** |
+| Public Help/navigation snapshot check | **exit 0**; 35 Help articles / 21 navigation entries |
+| Full backend canonical compiler/build on adequate hosted runner | **Blocked before execution**; no command exit codes |
+| Frontend production build / complete repository CI / live-provider payment certification | **Not completed; release gates remain open** |
+
+Browser accounts/credentials are randomly generated by the guarded **local-only** fixture seeder, stored only in ignored `.cache`, and never printed or committed. No browser API mocks/interception were used. Checkout smoke stops at the real address/payment UI: **no live charge is submitted**, and a visible checkout screen is not claimed as proof of a settled external payment. Real PostgreSQL payment/ledger/payout mutation is covered separately by the signed sandbox/verification suites; physical-device, WebKit, live-provider and load certification are still outstanding. This environment's outbound access does not include payment-provider hosts, so provider-backed sandbox/live settlement needs an approved environment; no live charges were attempted.
+
+Initial broader run: 328 passed/19 skipped, exit 1, because the payout engine's setup timed out without Redis. Provisioned local loopback Redis 6.2.14 using an external-to-Git runtime; the full final selection reran without skips. Initial mobile vendor browser test had a harness race: its destination regex also matched `/vendor/login`, allowing navigation to abort the login POST. Tightened the destination assertion; final complete eight-journey rerun passed. No app auth checks were bypassed.
+
+Exact regression command (from `backend`, with local PostgreSQL/Redis and API running):
+
+```bash
+NODE_ENV=test WMPC_RUN_DB_TESTS=1 WMPC_RUN_HTTP_TESTS=1 \
+node --env-file=.env.local node_modules/vitest/vitest.mjs run \
+  tests/checkoutEntitlement.test.ts \
+  tests/giftCardCheckout.test.ts \
+  tests/paymentVerification.test.ts \
+  tests/paymentAdapterVerification.test.ts \
+  tests/paymentAndSettlementHttpApiRlsDb.test.ts \
+  tests/paymentGatewayVerificationRlsDb.test.ts \
+  tests/paymentGatewayWebhookRlsDb.test.ts \
+  tests/paymentIntentAttemptRlsDb.test.ts \
+  tests/paymentIntentCreationRlsDb.test.ts \
+  tests/paymentWebhookRlsDb.test.ts \
+  tests/vendorPayoutAcceptanceDb.test.ts \
+  tests/vendorPayoutEngineDb.test.ts \
+  tests/vendorPayoutFundingDb.test.ts \
+  tests/vendorPayoutHttpApiRlsDb.test.ts \
+  tests/vendorStore.test.ts \
+  tests/vendorSuccess.test.ts \
+  tests/productVendorWrite.test.ts \
+  tests/productVendorContext.test.ts \
+  tests/windelsPaymentStatusOwnershipRlsDb.test.ts \
+  tests/walletRealtimeInvalidation.test.ts \
+  tests/assistantReleaseSecurityDb.test.ts \
+  tests/tenantIsolationEventsCommunity.test.ts \
+  tests/tenantIsolationCoreCommerce.test.ts \
+  tests/tenantIsolationAnalyticsBi.test.ts \
+  tests/assistantConversation.test.ts \
+  tests/assistantKnowledge.test.ts \
+  tests/assistantKnowledgeDb.test.ts \
+  tests/assistantRetrieval.test.ts \
+  tests/aiPlatformAssistant.test.ts \
+  tests/aiAgentRuntime.test.ts \
+  tests/orderIdempotencyScoping.test.ts \
+  tests/orderReadScoping.test.ts \
+  tests/professionalServicesDiscoveryDb.test.ts \
+  tests/discoveryIntent.test.ts \
+  tests/tenantIsolationTenantContextAdoption.test.ts \
+  --maxWorkers=1
+```
+
+Browser commands (from `frontend`):
+
+```bash
+LD_LIBRARY_PATH=/home/user/browser-runtime/libraries/lib \
+PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/tmp/chromium \
+npx playwright test --config playwright.assistant.config.ts --grep-invert 'real database outage'
+
+# Only while the isolated local test PostgreSQL instance is deliberately stopped:
+WMPC_TEST_DB_OUTAGE=1 LD_LIBRARY_PATH=/home/user/browser-runtime/libraries/lib \
+PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/tmp/chromium \
+npx playwright test --config playwright.assistant.config.ts --grep 'real database outage'
+```
+
+Final publication-gate rerun (from `backend`):
+
+```bash
+NODE_ENV=test WMPC_RUN_DB_TESTS=1 WMPC_RUN_HTTP_TESTS=1 \
+node --env-file=.env.local node_modules/vitest/vitest.mjs run \
+  tests/assistantReleaseSecurityDb.test.ts tests/checkoutEntitlement.test.ts \
+  tests/tenantIsolationTenantContextAdoption.test.ts tests/assistantKnowledgeDb.test.ts \
+  tests/assistantConversation.test.ts --maxWorkers=1
+```
+
+Local execution logs (outside Git): `/home/user/release-final-publication.log`, `/home/user/release-final-regressions.log`, `/home/user/release-final-auth-browser.log`, `/home/user/release-final-outage.log`, `/home/user/release-final-lint.log`, `/home/user/release-final-frontend-typecheck.log`, `/home/user/release-final-frontend-lint.log`, `/home/user/release-final-sources.log`. Hosted artifacts do not exist because no job step ran.
 
 ## Completed changes
 
@@ -124,20 +250,20 @@ Compiler investigation: host has approximately **3,939 MiB RAM and no swap**. Ge
 - Existing real service-booking suite verifies confirmation gating; runtime tests verify permission/money-movement restrictions.
 - Public content never gets model authority: extractive summaries do not execute instructions inside a post. Unknown URL hosts are rejected as content references and never fetched.
 
-## Remaining limitations and blockers
+## Remaining limitations and blockers (updated after follow-up)
 
 1. **Full backend typecheck and build have not passed**. A larger-memory CI/staging verification environment is required; production readiness cannot be certified.
-2. Assistant intentionally excludes paid/invite-only community discussions, DMs, group collaboration records, internal knowledge-base records without a public publication contract, and arbitrary account data. Authorized membership retrieval is not implemented. Existing legacy community feed access semantics warrant a separate security audit; this assistant does not copy their permissive paid-post behavior.
+2. Assistant intentionally excludes paid/invite-only community discussions, DMs, group collaboration records, internal knowledge-base records without a public publication contract, and arbitrary account data. Authorized membership retrieval is not implemented. The legacy feed/roster/join bypasses found during this task are fixed and covered by the new 12-test DB/HTTP suite; assistant retrieval still intentionally excludes paid/invite content.
 3. CMS search is lexical over titles/slugs and selected visible JSON text fields, not a full-text/semantic index over every nested block. Exact published pages extract supported visible fields. LandingPage/low-code/documentation builders are separate sources and are not integrated. No internal engineering documents are exposed.
 4. Summaries are bounded extractive excerpts, not complete abstractive summaries. References must identify a supported exact source. Result ranking is lexical and bounded. Policies can only be quoted from available published records/Help content; no guarantee that all site-specific policy pages exist or are populated.
 5. Language understanding is improved deterministic routing plus existing discovery synonyms/typo tolerance. The local inference model was unavailable in this environment; a model-backed general semantic intent resolver was not added or validated. Uncommon phrasing, multi-intent turns, arbitrary geolocation/radius requests and rich multi-product comparisons remain incomplete.
 6. “Cheaper” sorts the current constrained result set by real price; it does not infer a hidden reference item's price or guarantee that a cheaper offer exists. Guest replay is bounded and lost on reload. Authenticated history persists, but the search panel still shows the latest response rather than a full transcript.
-7. Published Help/navigation snapshots require the checked generation step when frontend content changes; this task adds a drift test/check command but does not change deployment CI to enforce it everywhere.
+7. Published Help/navigation snapshots require regeneration when frontend content changes. Drift checking is now enforced in the main CI backend job and dedicated release workflow; execution of hosted CI remains account-blocked.
 8. Some legacy assistant endpoints remain for compatibility; the two tested web chat surfaces now use the shared orchestrator. Mobile-native and third-party-channel clients were not migrated/tested.
-9. Browser testing observed unrelated anonymous analytics writes rejected by RLS in the local fixture environment. No RLS policy was weakened to hide this. It should be triaged alongside broader platform regression gates.
-10. No physical-device/WebKit test, complete auth/login UI journey, external payment/checkout, wallet-money movement, vendor onboarding/operations E2E, load test, production-model test or full repository test run. Selected regression checks are green, not proof of every existing feature.
+9. Anonymous analytics RLS failures are fixed with server-derived attribution and bounded fresh INSERT scope; the new actual HTTP and direct-RLS negative tests pass. Public telemetry remains untrusted event data, never authority to settle payments or mutate order/wallet state.
+10. Real desktop/mobile-emulated customer/vendor login, wallet reads, cart-to-checkout navigation and owned vendor catalogue journeys now pass. There is still no physical-device/WebKit, live-provider payment, full vendor onboarding/operations, load, production-model or full repository CI certification. Database payment/wallet/payout tests use trusted sandbox fixtures, not actual live-provider settlement. Selected regression checks are green, not proof of every existing feature.
 
-**Next release gates:** run full backend compiler/build on adequate memory; resolve diagnostics; run complete CI and authenticated wallet/checkout/vendor browser journeys; audit remaining community access contracts and analytics failures; validate the local model if enabling semantic generation. Only then reassess staging/production release readiness.
+**Next release gates:** restore hosted Actions billing/spending or provide an adequate runner; run full backend compiler/build on the final commit and resolve diagnostics; complete repository CI/frontend production build, real-provider sandbox checkout/settlement and remaining device/operations gates; validate the local model if enabling semantic generation. Only then reassess staging/production release readiness.
 
 ## Files changed
 
@@ -161,3 +287,18 @@ Compiler investigation: host has approximately **3,939 MiB RAM and no swap**. Ge
 - frontend/e2e/assistant-real.spec.ts
 - frontend/playwright.assistant.config.ts
 - docs/ASSISTANT_UPGRADE.md
+
+### Additional follow-up files
+
+- .github/workflows/assistant-release-verification.yml
+- .github/workflows/ci.yml
+- backend/scripts/pg-evidence/forum-read-probe.mjs
+- backend/src/controllers/analytics.controller.ts
+- backend/src/controllers/community.controller.ts
+- backend/src/routes/community.routes.ts
+- backend/src/services/analytics.service.ts
+- backend/src/services/communityAccess.service.ts
+- backend/src/services/communityMember.service.ts
+- backend/src/services/checkoutEntitlement.service.ts
+- backend/tests/assistantReleaseSecurityDb.test.ts
+- backend/tests/tenantIsolationTenantContextAdoption.test.ts

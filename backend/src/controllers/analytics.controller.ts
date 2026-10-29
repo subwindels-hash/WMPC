@@ -42,16 +42,14 @@ export async function trackEvent(req: Request, res: Response, next: NextFunction
   try {
     const data = z.object({
       eventType: z.enum(['VIEW', 'CLICK', 'ADD_TO_CART', 'PURCHASE', 'SEARCH', 'WISHLIST_ADD', 'STREAM_VIEW']),
-      entityType: z.string().optional(),
-      entityId: z.number().int().optional(),
-      sessionId: z.string().optional(),
+      entityType: z.string().max(200).optional(),
+      entityId: z.number().int().positive().optional(),
+      sessionId: z.string().max(200).optional(),
       metadata: z.record(z.unknown()).optional(),
     }).parse(req.body);
 
-    const vendorId = data.entityType ? await analyticsService.resolveVendorForEntity(data.entityType, data.entityId ?? 0) : undefined;
     const event = await analyticsService.trackEvent({
       userId: req.user?.userId ?? null,
-      vendorId,
       eventType: data.eventType,
       entityType: data.entityType,
       entityId: data.entityId,

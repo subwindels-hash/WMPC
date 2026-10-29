@@ -44,3 +44,41 @@ describe('natural phrasing acceptance', () => {
 it('resets the entity on a new search even when it includes a budget', () => {
   expect(understand('Find phones under ₦200,000', replayConversation(['Find shoes'])).state).toMatchObject({ query: 'phones', maxPrice: 200000 });
 });
+
+describe('slot-oriented language regression', () => {
+  it.each([
+    ['Hello, could you find shoes?', { kind: 'PRODUCT', query: 'shoes' }],
+    ['Please recommend some shoes', { kind: 'PRODUCT', query: 'shoes' }],
+    ['Find prodcuts shoes', { kind: 'PRODUCT', query: 'shoes' }],
+    ['I need a plumer', { kind: 'SERVICE', query: 'plumer' }],
+    ['Find shoes under NGN 50k', { query: 'shoes', maxPrice: 50000 }],
+    ['Show shoes up to ₦50,000', { query: 'shoes', maxPrice: 50000 }],
+    ['Find delivery services', { kind: 'SERVICE' }],
+  ])('resolves intent and slots for %s', (message, state) => expect(understand(message).state).toMatchObject(state));
+  it.each(['Only those in stock', 'What about in Lagos?', 'Tomorrow please', 'Show me cheaper options', 'Under 50k'])('refines the existing subject: %s', message => {
+    const state = understand(message, replayConversation(['Find website developer services'])).state;
+    expect(state).toMatchObject({ kind: 'SERVICE', query: 'website developer' });
+  });
+  it('accumulates compatible filters across intervening social turns', () => {
+    expect(replayConversation(['Find shoes', 'under ₦50,000', 'Thank you', 'What about in Lagos?', 'Only those in stock'])).toMatchObject({ kind: 'PRODUCT', query: 'shoes', maxPrice: 50000, city: 'Lagos', inStockOnly: true });
+  });
+  it('asks for the missing subject rather than returning a broad catalogue', () => {
+    for (const text of ['Under 50k', 'Only those in stock', 'Tomorrow please']) expect(understand(text).intent).toBe('clarify');
+  });
+  it('does not infer location or an ambiguous referent', () => {
+    expect(understand('Find shoes around me').answer).toContain('city');
+    expect(understand('that one').intent).toBe('clarify');
+    expect(understand('Find shoes and track my order').intent).toBe('clarify');
+  });
+  it('clarifies a contradictory range and preserves the previous valid state', () => {
+    const previous = replayConversation(['Find shoes under ₦50,000']);
+    const result = understand('above ₦60,000', previous);
+    expect(result.intent).toBe('clarify'); expect(result.state).toEqual(previous);
+  });
+  it('changes entity type without losing the current subject when explicitly requested', () => {
+    expect(understand('vendors instead', replayConversation(['Find shoes'])) .state).toMatchObject({ kind: 'PROVIDER', query: 'shoes' });
+  });
+  it('does not carry an old budget or location into an explicitly new subject', () => {
+    expect(understand('Find phones', replayConversation(['Find shoes under ₦50,000 in Lagos'])).state).toEqual({ kind: 'PRODUCT', query: 'phones' });
+  });
+});
