@@ -12388,6 +12388,133 @@ type SmmUserPrice {
   user: User!
   service: SmmService!
 }
+"""Prisma model `SmsAccount` — see prisma/schema.prisma for constraints.
+Maps to table `sms_accounts`.
+"""
+type SmsAccount {
+  id: Int!
+  tenant_id: Int
+  user_id: Int!
+  status: String!
+  review_note: String
+  reviewed_by: Int
+  reviewed_at: DateTime
+  created_at: DateTime!
+  updated_at: DateTime!
+}
+"""Prisma model `SmsCampaign` — see prisma/schema.prisma for constraints.
+Maps to table `sms_campaigns`.
+"""
+type SmsCampaign {
+  id: Int!
+  tenant_id: Int
+  user_id: Int!
+  sender_id: Int!
+  provider_id: Int!
+  idempotency_key: String!
+  request_hash: String!
+  encrypted_body: String!
+  message_type: String!
+  encoding: String!
+  segments: Int!
+  recipient_count: Int!
+  billable_segments: Int!
+  retail_kobo: Int!
+  wholesale_kobo: Int!
+  total_kobo: Int!
+  price_rule_id: Int!
+  scheduled_at: DateTime!
+  created_at: DateTime!
+  sender: SmsSenderId!
+  provider: SmsProviderConfig!
+  messages: [SmsMessage!]!
+}
+"""Prisma model `SmsContact` — see prisma/schema.prisma for constraints.
+Maps to table `sms_contacts`.
+"""
+type SmsContact {
+  id: Int!
+  tenant_id: Int
+  user_id: Int!
+  phone: String!
+  display_name: String
+  consent_source: String
+  consent_at: DateTime
+  opted_out_at: DateTime
+  created_at: DateTime!
+  updated_at: DateTime!
+}
+"""Prisma model `SmsMessage` — see prisma/schema.prisma for constraints.
+Maps to table `sms_messages`.
+"""
+type SmsMessage {
+  id: Int!
+  tenant_id: Int
+  user_id: Int!
+  campaign_id: Int!
+  recipient: String!
+  status: String!
+  retail_kobo: Int!
+  provider_reference: String!
+  provider_request_id: String
+  provider_status: String
+  actual_cost_kobo: Int
+  refunded_at: DateTime
+  claimed_at: DateTime
+  last_polled_at: DateTime
+  created_at: DateTime!
+  updated_at: DateTime!
+  campaign: SmsCampaign!
+}
+"""Prisma model `SmsPriceRule` — see prisma/schema.prisma for constraints.
+Maps to table `sms_price_rules`.
+"""
+type SmsPriceRule {
+  id: Int!
+  provider_id: Int!
+  message_type: String!
+  user_id: Int
+  min_monthly_segments: Int!
+  retail_kobo: Int!
+  wholesale_kobo: Int!
+  cost_reference: String!
+  below_cost_reason: String
+  is_active: Boolean!
+  created_by: Int!
+  created_at: DateTime!
+  provider: SmsProviderConfig!
+}
+"""Prisma model `SmsProviderConfig` — see prisma/schema.prisma for constraints.
+Maps to table `sms_provider_configs`.
+"""
+type SmsProviderConfig {
+  id: Int!
+  code: String!
+  api_url: String!
+  secret_key_ref: String
+  is_enabled: Boolean!
+  agreement_reference: String
+  timeout_ms: Int!
+  created_at: DateTime!
+  updated_at: DateTime!
+  prices: [SmsPriceRule!]!
+  campaigns: [SmsCampaign!]!
+}
+"""Prisma model `SmsSenderId` — see prisma/schema.prisma for constraints.
+Maps to table `sms_sender_ids`.
+"""
+type SmsSenderId {
+  id: Int!
+  tenant_id: Int
+  user_id: Int!
+  name: String!
+  status: String!
+  review_note: String
+  reviewed_by: Int
+  created_at: DateTime!
+  updated_at: DateTime!
+  campaigns: [SmsCampaign!]!
+}
 """Prisma model `Sop` — see prisma/schema.prisma for constraints.
 Maps to table `sops`.
 """
@@ -14636,6 +14763,8 @@ type Query {
   blog_listPosts: JSON
   """GET /api/v1/blog/posts/{slug} · operationId `blog_getPost` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   blog_getPost(slug: String!): JSON
+  """GET /api/v1/builder/catalog · operationId `visualBuilder_vendorCatalog` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  visualBuilder_vendorCatalog: JSON
   """GET /api/v1/builder/chrome · operationId `visualBuilder_renderChrome` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   visualBuilder_renderChrome: JSON
   """GET /api/v1/builder/components · operationId `visualBuilder_listComponents` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -16549,6 +16678,8 @@ type Mutation {
   blog_updatePost(slug: String!, input: JSON!): JSON
   """PUT /api/v1/builder/components · operationId `visualBuilder_saveComponent` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   visualBuilder_saveComponent(input: JSON!): JSON
+  """DELETE /api/v1/builder/components/{id} · operationId `visualBuilder_deleteComponent` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  visualBuilder_deleteComponent(id: String!): JSON
   """POST /api/v1/builder/documents · operationId `visualBuilder_createDocument` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   visualBuilder_createDocument(input: JSON!): JSON
   """PUT /api/v1/builder/documents/{id} · operationId `visualBuilder_saveDraft` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -16573,12 +16704,16 @@ type Mutation {
   visualBuilder_recordConversion(id: String!, input: JSON!): JSON
   """PUT /api/v1/builder/forms · operationId `visualBuilder_saveForm` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   visualBuilder_saveForm(input: JSON!): JSON
+  """POST /api/v1/builder/forms/{id}/submit · operationId `visualBuilder_submitPublicForm` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  visualBuilder_submitPublicForm(id: String!, input: JSON!): JSON
   """POST /api/v1/builder/media · operationId `visualBuilder_uploadMedia` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   visualBuilder_uploadMedia(input: JSON!): JSON
   """PATCH /api/v1/builder/media/{id} · operationId `visualBuilder_updateMedia` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   visualBuilder_updateMedia(id: String!, input: JSON!): JSON
   """DELETE /api/v1/builder/media/{id} · operationId `visualBuilder_deleteMedia` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   visualBuilder_deleteMedia(id: String!): JSON
+  """POST /api/v1/builder/newsletter/subscribe · operationId `visualBuilder_subscribeNewsletter` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  visualBuilder_subscribeNewsletter(input: JSON!): JSON
   """PUT /api/v1/builder/theme · operationId `visualBuilder_saveTheme` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   visualBuilder_saveTheme(input: JSON!): JSON
   """POST /api/v1/bundles · operationId `bundle_createBundle` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""

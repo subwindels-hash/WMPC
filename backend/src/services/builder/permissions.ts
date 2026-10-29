@@ -19,6 +19,10 @@ export interface BuilderActor {
   role: string;
   /** Storefronts this actor may edit (vendor profile ids). */
   vendorIds: number[];
+  /** Primary tenant id of the authenticated user, if any. */
+  tenantId?: number | null;
+  /** Per-storefront tenant attribution (VendorProfile.id -> tenant_id). */
+  vendorTenants?: Record<number, number | null>;
 }
 
 export type BuilderAction =

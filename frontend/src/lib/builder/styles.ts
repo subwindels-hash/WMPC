@@ -47,29 +47,90 @@ const HOVER_CSS: Record<string, string> = {
   glow: 'box-shadow:0 8px 30px rgba(0,0,0,.18)',
 };
 
+function parseGridColumnCount(value: string | number | undefined): number {
+  if (typeof value !== 'string') return 1;
+  const trimmed = value.trim();
+  const repeatMatch = /^repeat\(\s*(\d+)\s*,/i.exec(trimmed);
+  if (repeatMatch) return Number(repeatMatch[1]) || 1;
+  const parts = trimmed.split(/\s+/).filter(Boolean);
+  return parts.length;
+}
+
+function withResponsiveFallbacks(
+  styles: Partial<Record<Breakpoint, Record<string, string | number>>> | undefined,
+): {
+  desktop: Record<string, string | number>;
+  tablet: Record<string, string | number>;
+  mobile: Record<string, string | number>;
+} {
+  const desktop = { ...(styles?.desktop ?? {}) };
+  const tablet = { ...(styles?.tablet ?? {}) };
+  const mobile = { ...(styles?.mobile ?? {}) };
+
+  const gridCols = parseGridColumnCount(desktop.gridTemplateColumns);
+  if (gridCols > 2 && tablet.gridTemplateColumns === undefined) {
+    tablet.gridTemplateColumns = 'repeat(2, minmax(0, 1fr))';
+  }
+  if (gridCols > 1 && mobile.gridTemplateColumns === undefined) {
+    mobile.gridTemplateColumns = 'minmax(0, 1fr)';
+  }
+
+  if (
+    desktop.display === 'flex' &&
+    desktop.flexDirection !== 'column' &&
+    desktop.flexDirection !== 'column-reverse' &&
+    mobile.flexDirection === undefined &&
+    desktop.flexWrap !== 'wrap'
+  ) {
+    mobile.flexDirection = 'column';
+  }
+
+  return { desktop, tablet, mobile };
+}
+
 /**
  * Build the stylesheet for a whole tree. Desktop rules first, then tablet and
- * mobile in max-width media queries (§17), then animations — which are wrapped
- * in `prefers-reduced-motion: no-preference` so motion is opt-out by the OS
- * rather than forced on every visitor (§18).
+ * mobile in max-width media queries (§17) AND `data-wb-viewport` container
+ * selectors so in-editor / standalone device previews match real devices 1:1.
+ * Animations are wrapped in `prefers-reduced-motion: no-preference` (§18).
  */
 export function buildStylesheet(root: BuilderNode, scopeId: string, theme?: BuilderTheme | null): string {
   const breakpoints = { ...DEFAULT_BREAKPOINTS, ...(theme?.breakpoints ?? {}) };
   const desktop: string[] = [];
-  const tablet: string[] = [];
-  const mobile: string[] = [];
+  const tabletMedia: string[] = [];
+  const tabletViewport: string[] = [];
+  const mobileMedia: string[] = [];
+  const mobileViewport: string[] = [];
   const animations: string[] = [];
   const hovers: string[] = [];
   const custom: string[] = [];
 
+  const baseGridCss = [
+    `#${scopeId}{box-sizing:border-box;max-width:100%;overflow-x:clip}`,
+    `#${scopeId} *, #${scopeId} *::before, #${scopeId} *::after{box-sizing:border-box}`,
+    `#${scopeId} img, #${scopeId} video, #${scopeId} iframe{max-width:100%}`,
+    `#${scopeId} .wb-auto-grid{display:grid;gap:1rem;grid-template-columns:repeat(var(--wb-cols, 3), minmax(0, 1fr))}`,
+    `@media (max-width:${breakpoints.tablet}px){#${scopeId} .wb-auto-grid{grid-template-columns:repeat(var(--wb-tablet-cols, 2), minmax(0, 1fr))}}`,
+    `#${scopeId}[data-wb-viewport="tablet"] .wb-auto-grid{grid-template-columns:repeat(var(--wb-tablet-cols, 2), minmax(0, 1fr))}`,
+    `@media (max-width:${breakpoints.mobile}px){#${scopeId} .wb-auto-grid{grid-template-columns:repeat(var(--wb-mobile-cols, 1), minmax(0, 1fr))}}`,
+    `#${scopeId}[data-wb-viewport="mobile"] .wb-auto-grid{grid-template-columns:repeat(var(--wb-mobile-cols, 1), minmax(0, 1fr))}`,
+  ].join('');
+
   const visit = (node: BuilderNode) => {
     const selector = `#${scopeId} ${nodeSelector(node.id)}`;
-    const desktopCss = declarations(node.styles?.desktop);
+    const resolved = withResponsiveFallbacks(node.styles);
+    const desktopCss = declarations(resolved.desktop);
     if (desktopCss) desktop.push(`${selector}{${desktopCss}}`);
-    const tabletCss = declarations(node.styles?.tablet);
-    if (tabletCss) tablet.push(`${selector}{${tabletCss}}`);
-    const mobileCss = declarations(node.styles?.mobile);
-    if (mobileCss) mobile.push(`${selector}{${mobileCss}}`);
+    const tabletCss = declarations(resolved.tablet);
+    if (tabletCss) {
+      tabletMedia.push(`${selector}{${tabletCss}}`);
+      tabletViewport.push(`#${scopeId}[data-wb-viewport="tablet"] ${nodeSelector(node.id)},#${scopeId}[data-wb-viewport="mobile"] ${nodeSelector(node.id)}{${tabletCss}}`);
+    }
+    const mobileCss = declarations(resolved.mobile);
+    if (mobileCss) {
+      mobileMedia.push(`${selector}{${mobileCss}}`);
+      mobileViewport.push(`#${scopeId}[data-wb-viewport="mobile"] ${nodeSelector(node.id)}{${mobileCss}}`);
+    }
 
     const animation = node.animation;
     if (animation?.effect && animation.effect !== 'none') {
@@ -104,11 +165,14 @@ export function buildStylesheet(root: BuilderNode, scopeId: string, theme?: Buil
     : '';
 
   return [
+    baseGridCss,
     themeVars,
     typographyCss,
     desktop.join(''),
-    tablet.length ? `@media (max-width:${breakpoints.tablet}px){${tablet.join('')}}` : '',
-    mobile.length ? `@media (max-width:${breakpoints.mobile}px){${mobile.join('')}}` : '',
+    tabletMedia.length ? `@media (max-width:${breakpoints.tablet}px){${tabletMedia.join('')}}` : '',
+    tabletViewport.join(''),
+    mobileMedia.length ? `@media (max-width:${breakpoints.mobile}px){${mobileMedia.join('')}}` : '',
+    mobileViewport.join(''),
     hovers.join(''),
     animations.length ? `@media (prefers-reduced-motion: no-preference){${ANIMATION_KEYFRAMES}${animations.join('')}}` : '',
     theme?.customCss ? theme.customCss.replace(/\.wb-scope/g, `#${scopeId}`) : '',
@@ -118,10 +182,11 @@ export function buildStylesheet(root: BuilderNode, scopeId: string, theme?: Buil
 
 /** Inline styles used by the EDITOR canvas, where one breakpoint is previewed at a time. */
 export function inlineStylesFor(node: BuilderNode, device: Breakpoint): Record<string, string | number> {
+  const resolved = withResponsiveFallbacks(node.styles);
   const merged = {
-    ...(node.styles?.desktop ?? {}),
-    ...(device !== 'desktop' ? node.styles?.tablet ?? {} : {}),
-    ...(device === 'mobile' ? node.styles?.mobile ?? {} : {}),
+    ...resolved.desktop,
+    ...(device !== 'desktop' ? resolved.tablet : {}),
+    ...(device === 'mobile' ? resolved.mobile : {}),
   };
   return Object.fromEntries(
     Object.entries(merged).map(([prop, value]) => [prop, typeof value === 'number' && !UNITLESS.has(prop) ? `${value}px` : value])

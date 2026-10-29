@@ -100,6 +100,17 @@
                   "password": {
                     "type": "string",
                     "minLength": 1
+                  },
+                  "portal": {
+                    "type": "string",
+                    "enum": [
+                      "CUSTOMER",
+                      "VENDOR",
+                      "ADMIN",
+                      "SUPER_ADMIN",
+                      "CONTROL_ADMIN",
+                      "DELIVERY"
+                    ]
                   }
                 },
                 "required": [
@@ -598,6 +609,17 @@
                     "type": "string",
                     "minLength": 6,
                     "maxLength": 8
+                  },
+                  "portal": {
+                    "type": "string",
+                    "enum": [
+                      "CUSTOMER",
+                      "VENDOR",
+                      "ADMIN",
+                      "SUPER_ADMIN",
+                      "CONTROL_ADMIN",
+                      "DELIVERY"
+                    ]
                   }
                 },
                 "required": [
@@ -3729,6 +3751,26 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z]{3}$"
+            },
+            "description": "See schema constraints for currency."
+          },
+          {
+            "name": "denomination",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "description": "See schema constraints for denomination."
           },
           {
             "name": "q",

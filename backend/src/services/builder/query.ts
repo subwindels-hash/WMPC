@@ -56,8 +56,10 @@ export function planProductQuery(query: BuilderQuery, scope: QueryScope = {}): P
   if (scope.vendorUserId) where.vendor_id = scope.vendorUserId;
   else if (!scope.vendorId && query.vendorId) where.vendor_id = query.vendorId;
 
+  if (query.source === 'services') where.product_type = 'SERVICE';
   if (query.categoryId) where.category_id = query.categoryId;
   else if (query.categorySlug) where.category = { slug: query.categorySlug };
+  if (query.collectionId) where.collections = { some: { collection_id: query.collectionId } };
   if (query.tags?.length) where.tags = { hasSome: query.tags };
   if (query.search) where.name = { contains: query.search, mode: 'insensitive' };
   if (query.inStockOnly) where.stock = { gt: 0 };
@@ -69,7 +71,12 @@ export function planProductQuery(query: BuilderQuery, scope: QueryScope = {}): P
     };
   }
   if (query.featuredOnly) where.featured_placement = { isNot: null };
-  if (scope.productId) where.id = { not: scope.productId }; // related/recommended never repeat the current product
+  if (query.productIds?.length) {
+    const allowedIds = scope.productId ? query.productIds.filter((id) => id !== scope.productId) : query.productIds;
+    where.id = { in: allowedIds };
+  } else if (scope.productId) {
+    where.id = { not: scope.productId }; // related/recommended never repeat the current product
+  }
 
   return {
     where,
@@ -103,6 +110,24 @@ export const PRODUCT_CARD_SELECT = {
   stock: true, average_rating: true, rating_count: true, sales_count: true,
   category: { select: { id: true, name: true, slug: true } },
   vendor: { select: { id: true, first_name: true, last_name: true } },
+} as const;
+
+export const SERVICE_CARD_SELECT = {
+  ...PRODUCT_CARD_SELECT,
+  description: true,
+  product_type: true,
+  service_extension: {
+    select: {
+      headline: true,
+      pricing_unit: true,
+      delivery_mode: true,
+      duration_minutes: true,
+      city_name: true,
+      state_name: true,
+      skills: true,
+      contact_action: true,
+    },
+  },
 } as const;
 
 // ---- Conditional visibility (§25) ----------------------------------------

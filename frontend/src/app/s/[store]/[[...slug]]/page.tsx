@@ -34,8 +34,10 @@ async function getJson<T>(path: string): Promise<T | null> {
   }
 }
 
-function vendorParam(store: string): string {
-  return /^\d+$/.test(store) ? store : '';
+function storeSearchParams(store: string): Record<string, string> {
+  if (!store || store === 'marketplace') return {};
+  if (/^\d+$/.test(store)) return { vendorId: store };
+  return { store };
 }
 
 async function fetchDocument(store: string, slugParts: string[] | undefined): Promise<RenderedDocument | null> {
@@ -43,7 +45,7 @@ async function fetchDocument(store: string, slugParts: string[] | undefined): Pr
   const params = new URLSearchParams({
     kind: slug === 'home' ? 'HOME' : 'PAGE',
     slug,
-    ...(vendorParam(store) ? { vendorId: vendorParam(store) } : {}),
+    ...storeSearchParams(store),
   });
   return getJson<RenderedDocument>(`/builder/render?${params.toString()}`);
 }
@@ -59,7 +61,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function StorefrontPage({ params }: PageProps) {
   const { store, slug } = await params;
-  const vendorQuery = vendorParam(store) ? `?vendorId=${vendorParam(store)}` : '';
+  const sp = new URLSearchParams(storeSearchParams(store)).toString();
+  const vendorQuery = sp ? `?${sp}` : '';
 
   // Page, chrome and popups are fetched in parallel — the chrome must not
   // serialise behind the page body.

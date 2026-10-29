@@ -19,13 +19,16 @@ const router = Router();
 router.get('/render', optionalAuthenticate, controller.renderPublished);
 router.get('/chrome', optionalAuthenticate, controller.renderChrome);
 router.get('/popups', optionalAuthenticate, controller.listPopups);
-// A visitor reporting a goal completion is unauthenticated by nature.
+// A visitor reporting a goal completion or submitting a storefront form is unauthenticated by nature.
 router.post('/experiments/:id/convert', optionalAuthenticate, controller.recordConversion);
+router.post('/forms/:id/submit', optionalAuthenticate, controller.submitPublicForm);
+router.post('/newsletter/subscribe', controller.subscribeNewsletter);
 
 router.use(authenticate);
 
-// Editor metadata
+// Editor metadata & vendor catalogue
 router.get('/widgets', controller.widgetCatalog);
+router.get('/catalog', controller.vendorCatalog);
 
 // Documents
 router.get('/documents', controller.listDocuments);
@@ -62,6 +65,7 @@ router.patch('/experiments/:id', controller.setExperimentStatus);
 // Reusable components + global design system
 router.get('/components', controller.listComponents);
 router.put('/components', controller.saveComponent);
+router.delete('/components/:id', controller.deleteComponent);
 router.get('/theme', controller.getTheme);
 router.put('/theme', controller.saveTheme);
 

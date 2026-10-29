@@ -2876,6 +2876,12 @@ public final class WmpcOperations
         return client.request("PUT", "/api/v1/blog/posts/{slug}", WmpcClient.of("slug", slug), Map.of(), body);
     }
 
+    /** GET /api/v1/builder/catalog · operationId: visualBuilder_vendorCatalog · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object visualBuilder_vendorCatalog()
+    {
+        return client.request("GET", "/api/v1/builder/catalog", Map.of(), Map.of(), null);
+    }
+
     /** GET /api/v1/builder/chrome · operationId: visualBuilder_renderChrome · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object visualBuilder_renderChrome()
     {
@@ -2892,6 +2898,12 @@ public final class WmpcOperations
     public Object visualBuilder_saveComponent(String body)
     {
         return client.request("PUT", "/api/v1/builder/components", Map.of(), Map.of(), body);
+    }
+
+    /** DELETE /api/v1/builder/components/{id} · operationId: visualBuilder_deleteComponent · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object visualBuilder_deleteComponent(String id)
+    {
+        return client.request("DELETE", "/api/v1/builder/components/{id}", WmpcClient.of("id", id), Map.of(), null);
     }
 
     /** GET /api/v1/builder/documents · operationId: visualBuilder_listDocuments · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -3014,6 +3026,12 @@ public final class WmpcOperations
         return client.request("GET", "/api/v1/builder/forms/{id}/submissions", WmpcClient.of("id", id), Map.of(), null);
     }
 
+    /** POST /api/v1/builder/forms/{id}/submit · operationId: visualBuilder_submitPublicForm · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object visualBuilder_submitPublicForm(String id, String body)
+    {
+        return client.request("POST", "/api/v1/builder/forms/{id}/submit", WmpcClient.of("id", id), Map.of(), body);
+    }
+
     /** GET /api/v1/builder/media · operationId: visualBuilder_listMedia · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object visualBuilder_listMedia()
     {
@@ -3042,6 +3060,12 @@ public final class WmpcOperations
     public Object visualBuilder_listMediaFolders()
     {
         return client.request("GET", "/api/v1/builder/media/folders", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/builder/newsletter/subscribe · operationId: visualBuilder_subscribeNewsletter · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object visualBuilder_subscribeNewsletter(String body)
+    {
+        return client.request("POST", "/api/v1/builder/newsletter/subscribe", Map.of(), Map.of(), body);
     }
 
     /** GET /api/v1/builder/popups · operationId: visualBuilder_listPopups · requires bearer JWT (tenant scoping server-side via RLS) */

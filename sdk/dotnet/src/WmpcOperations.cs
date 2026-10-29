@@ -1926,6 +1926,10 @@ public sealed class WmpcOperations
     public Task<object?> BlogUpdatePost(string slug, object? body) =>
         _client.Request("PUT", "/api/v1/blog/posts/{slug}", new Dictionary<string, object?> { ["slug"] = slug }, body: body);
 
+    /// <summary>GET /api/v1/builder/catalog · operationId: visualBuilder_vendorCatalog · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VisualBuilderVendorCatalog() =>
+        _client.Request("GET", "/api/v1/builder/catalog");
+
     /// <summary>GET /api/v1/builder/chrome · operationId: visualBuilder_renderChrome · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> VisualBuilderRenderChrome() =>
         _client.Request("GET", "/api/v1/builder/chrome");
@@ -1937,6 +1941,10 @@ public sealed class WmpcOperations
     /// <summary>PUT /api/v1/builder/components · operationId: visualBuilder_saveComponent · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> VisualBuilderSaveComponent(object? body) =>
         _client.Request("PUT", "/api/v1/builder/components", body: body);
+
+    /// <summary>DELETE /api/v1/builder/components/{id} · operationId: visualBuilder_deleteComponent · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VisualBuilderDeleteComponent(string id) =>
+        _client.Request("DELETE", "/api/v1/builder/components/{id}", new Dictionary<string, object?> { ["id"] = id });
 
     /// <summary>GET /api/v1/builder/documents · operationId: visualBuilder_listDocuments · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> VisualBuilderListDocuments() =>
@@ -2018,6 +2026,10 @@ public sealed class WmpcOperations
     public Task<object?> VisualBuilderFormSubmissions(string id) =>
         _client.Request("GET", "/api/v1/builder/forms/{id}/submissions", new Dictionary<string, object?> { ["id"] = id });
 
+    /// <summary>POST /api/v1/builder/forms/{id}/submit · operationId: visualBuilder_submitPublicForm · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VisualBuilderSubmitPublicForm(string id, object? body) =>
+        _client.Request("POST", "/api/v1/builder/forms/{id}/submit", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
     /// <summary>GET /api/v1/builder/media · operationId: visualBuilder_listMedia · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> VisualBuilderListMedia() =>
         _client.Request("GET", "/api/v1/builder/media");
@@ -2037,6 +2049,10 @@ public sealed class WmpcOperations
     /// <summary>GET /api/v1/builder/media/folders · operationId: visualBuilder_listMediaFolders · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> VisualBuilderListMediaFolders() =>
         _client.Request("GET", "/api/v1/builder/media/folders");
+
+    /// <summary>POST /api/v1/builder/newsletter/subscribe · operationId: visualBuilder_subscribeNewsletter · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VisualBuilderSubscribeNewsletter(object? body) =>
+        _client.Request("POST", "/api/v1/builder/newsletter/subscribe", body: body);
 
     /// <summary>GET /api/v1/builder/popups · operationId: visualBuilder_listPopups · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> VisualBuilderListPopups() =>

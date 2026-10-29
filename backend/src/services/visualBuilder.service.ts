@@ -1,16 +1,18 @@
 import { PrismaClient, Prisma, type BuilderDocument } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
-import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantId, withTenantContext, withFreshTenantContext, getTenantContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
+import { authIdentityContext } from './auth.service.js';
 import { createAuditLog } from './auditLog.service.js';
+import { buildStoreSettings } from './vendorStore.service.js';
 import {
   emptyTree, headingOutline, querySchema, sanitizeCustomCss, sanitizeSeo, sanitizeTree, slugify,
   validateDocumentTree, walkTree, WIDGET_REGISTRY,
   type BuilderDocumentKindName, type BuilderNode, type BuilderTree, type TreeValidationIssue,
 } from './builder/schema.js';
 import {
-  isVisible, planProductQuery, PRODUCT_CARD_SELECT, resolveBinding,
+  isVisible, planProductQuery, PRODUCT_CARD_SELECT, SERVICE_CARD_SELECT, resolveBinding,
   type QueryScope, type VisibilityContext,
 } from './builder/query.js';
 import type { VisibilityCondition } from './builder/schema.js';
@@ -53,21 +55,56 @@ export function builderPublicContext(): RequestContext {
   };
 }
 
+export function builderActorContext(
+  actor: BuilderActor,
+  targetVendorId?: number | null,
+  explicitTenantId?: number | null,
+): RequestContext {
+  const ambientTenant = getTenantContext()?.tenantId;
+  const resolvedTenant =
+    explicitTenantId !== undefined
+      ? explicitTenantId
+      : targetVendorId != null && actor.vendorTenants && targetVendorId in actor.vendorTenants
+        ? actor.vendorTenants[targetVendorId]
+        : actor.tenantId !== undefined
+          ? actor.tenantId
+          : ambientTenant ?? null;
+  const isAdmin = ['ADMIN', 'SUPER_ADMIN', 'DEVELOPER'].includes(String(actor.role ?? '').toUpperCase());
+  return {
+    tenantId: resolvedTenant,
+    userId: actor.userId,
+    // Platform-level (NULL-tenant) self-registered vendors and marketplace admins
+    // require platformRole='SUPER_ADMIN' for PostgreSQL RLS WITH CHECK (`NULL::TEXT = NULL`
+    // evaluates to NULL in SQL). Store-level authorization is ALWAYS enforced above
+    // this by `assertCan(actor, ...)` in builder/permissions.ts.
+    platformRole: resolvedTenant === null || isAdmin ? 'SUPER_ADMIN' : actor.role,
+    tenantRole: actor.role,
+    serviceIdentity: 'visualBuilder.service',
+    requestId: undefined,
+  };
+}
+
 const MAX_VERSIONS_KEPT = 50;
 
 // ---- Actor resolution -----------------------------------------------------
 
 /**
- * Build the authorization actor from the authenticated user: their role and
- * the storefronts they may edit. A vendor's storefront id is their
- * VendorProfile id; store managers are attached through the same profile.
+ * Build the authorization actor from the authenticated user: their role,
+ * tenant attribution and the storefronts they may edit. Uses a fresh identity
+ * context so FORCE RLS never hides a header-less vendor's own profile row.
  */
 export async function resolveActor(userId: number, role: string): Promise<BuilderActor> {
-  const vendorIds = await withTenantContext(getServiceContext('visualBuilder.service'), async (dbtx) => {
-    const profile = await dbtx.vendorProfile.findUnique({ where: { user_id: userId }, select: { id: true } });
-    return profile ? [profile.id] : [];
+  const { vendorIds, tenantId, vendorTenants } = await withFreshTenantContext(authIdentityContext(), async (dbtx) => {
+    const user = await dbtx.user.findUnique({ where: { id: userId }, select: { tenant_id: true } });
+    const profile = await dbtx.vendorProfile.findUnique({ where: { user_id: userId }, select: { id: true, tenant_id: true } });
+    const effectiveTenant = profile?.tenant_id ?? user?.tenant_id ?? null;
+    return {
+      vendorIds: profile ? [profile.id] : [],
+      tenantId: effectiveTenant,
+      vendorTenants: profile ? { [profile.id]: effectiveTenant } : {},
+    };
   });
-  return { userId, role: String(role ?? '').toUpperCase(), vendorIds };
+  return { userId, role: String(role ?? '').toUpperCase(), vendorIds, tenantId, vendorTenants };
 }
 
 // ---- Documents ------------------------------------------------------------
@@ -75,7 +112,7 @@ export async function resolveActor(userId: number, role: string): Promise<Builde
 export interface DocumentView {
   id: number; vendorId: number | null; kind: string; status: string; slug: string; title: string;
   seo: Record<string, unknown>; settings: Record<string, unknown>; conditions: unknown[];
-  isTemplate: boolean; isShared: boolean; draftRevision: number;
+  isTemplate: boolean; isShared: boolean; draftRevision: number; revision: number;
   publishedAt: Date | null; updatedAt: Date; hasUnpublishedChanges: boolean;
 }
 
@@ -93,22 +130,33 @@ function documentView(row: BuilderDocument): DocumentView {
     isTemplate: row.is_template,
     isShared: row.is_shared,
     draftRevision: row.draft_revision,
+    revision: row.draft_revision,
     publishedAt: row.published_at,
     updatedAt: row.updated_at,
     hasUnpublishedChanges: JSON.stringify(row.draft_tree) !== JSON.stringify(row.published_tree ?? null),
   };
 }
 
-export async function listDocuments(actor: BuilderActor, opts: { kind?: string; vendorId?: number } = {}) {
-  return withTenantContext(getServiceContext('visualBuilder.service'), async (dbtx) => {
+export async function listDocuments(actor: BuilderActor, opts: { kind?: string; status?: string; vendorId?: number; includeArchived?: boolean } = {}) {
+  assertCan(actor, 'view', null);
+  return withFreshTenantContext(builderPublicContext(), async (dbtx) => {
     const role = actor.role;
     const scope: Prisma.BuilderDocumentWhereInput =
       role === 'ADMIN' || role === 'SUPER_ADMIN' || role === 'DEVELOPER'
         ? (opts.vendorId ? { vendor_id: opts.vendorId } : {})
         // A merchant sees their own documents plus shared marketplace templates.
         : { OR: [{ vendor_id: { in: actor.vendorIds } }, { is_shared: true }] };
+    const statusFilter: Prisma.BuilderDocumentWhereInput = opts.status
+      ? { status: opts.status as never }
+      : opts.includeArchived
+        ? {}
+        : { status: { not: 'ARCHIVED' } };
     const rows = await dbtx.builderDocument.findMany({
-      where: { ...scope, ...(opts.kind ? { kind: opts.kind as never } : {}) },
+      where: {
+        ...scope,
+        ...statusFilter,
+        ...(opts.kind ? { kind: opts.kind as never } : {}),
+      },
       orderBy: { updated_at: 'desc' },
       take: 200,
     });
@@ -123,7 +171,7 @@ export async function getDocument(actor: BuilderActor, id: number) {
 }
 
 async function loadDocument(id: number): Promise<BuilderDocument> {
-  const row = await withTenantContext(getServiceContext('visualBuilder.service'), async (dbtx) =>
+  const row = await withFreshTenantContext(builderPublicContext(), async (dbtx) =>
     dbtx.builderDocument.findUnique({ where: { id } })
   );
   if (!row) throw createError(404, 'DOCUMENT_NOT_FOUND', 'Storefront document not found');
@@ -137,6 +185,7 @@ export interface CreateDocumentInput {
   vendorId?: number | null;
   templateId?: number;
   isTemplate?: boolean;
+  initialTree?: unknown;
 }
 
 export async function createDocument(actor: BuilderActor, input: CreateDocumentInput) {
@@ -155,12 +204,28 @@ export async function createDocument(actor: BuilderActor, input: CreateDocumentI
       throw createError(403, 'BUILDER_FORBIDDEN', 'That template is not available to your store');
     }
     tree = sanitizeTree(template.published_tree ?? template.draft_tree);
+  } else if (input.initialTree !== undefined) {
+    try {
+      tree = sanitizeTree(input.initialTree);
+    } catch (error) {
+      throw createError(400, 'INVALID_TREE', (error as Error).message || 'The document tree is invalid');
+    }
+    if (!canWriteCode(actor)) stripCustomCss(tree.root);
   }
 
-  const slug = slugify(input.slug || input.title) || `page-${Date.now().toString(36)}`;
-  return withTenantContext(getServiceContext('visualBuilder.service'), async (dbtx) => {
-    const existing = await dbtx.builderDocument.findFirst({ where: { vendor_id: vendorId, kind: input.kind as never, slug } });
-    if (existing) throw createError(409, 'SLUG_TAKEN', `A ${input.kind.toLowerCase()} with the slug "${slug}" already exists for this store`);
+  const baseSlug = input.kind === 'HOME' && !input.slug
+    ? 'home'
+    : (slugify(input.slug || input.title) || `page-${Date.now().toString(36)}`);
+  return withTenantContext(builderActorContext(actor, vendorId), async (dbtx) => {
+    let slug = baseSlug;
+    for (let suffix = 2; suffix <= 50; suffix += 1) {
+      const existing = await dbtx.builderDocument.findFirst({ where: { vendor_id: vendorId, kind: input.kind as never, slug } });
+      if (!existing) break;
+      slug = `${baseSlug}-${suffix}`;
+      if (suffix === 50) {
+        slug = `${baseSlug}-${Date.now().toString(36)}`;
+      }
+    }
     const created = await dbtx.builderDocument.create({
       data: withTenantId({
         vendor_id: vendorId,
@@ -185,6 +250,8 @@ export interface SaveDraftInput {
   settings?: Record<string, unknown>;
   conditions?: unknown[];
   customCss?: string;
+  /** Optimistic concurrency guard: refuses to overwrite newer edits when stale. */
+  expectedRevision?: number;
 }
 
 /**
@@ -195,7 +262,22 @@ export async function saveDraft(actor: BuilderActor, id: number, input: SaveDraf
   const row = await loadDocument(id);
   assertCan(actor, 'edit', { vendorId: row.vendor_id, isShared: row.is_shared });
 
+  if (input.expectedRevision !== undefined && row.draft_revision !== input.expectedRevision) {
+    throw Object.assign(
+      createError(409, 'REVISION_CONFLICT', 'Newer edits were saved for this page in another tab or session. Reload the latest version before saving, or choose to overwrite.'),
+      {
+        details: [{
+          nodeId: 'root',
+          code: 'REVISION_CONFLICT',
+          message: `Your editor has revision ${input.expectedRevision}, while revision ${row.draft_revision} is already saved.`,
+        }],
+        currentRevision: row.draft_revision,
+      }
+    );
+  }
+
   const data: Prisma.BuilderDocumentUpdateInput = {};
+  let bumpsRevision = false;
   if (input.tree !== undefined) {
     let tree: BuilderTree;
     try {
@@ -208,19 +290,23 @@ export async function saveDraft(actor: BuilderActor, id: number, input: SaveDraf
     // a merchant's save rather than rejecting the whole document.
     if (!canWriteCode(actor)) stripCustomCss(tree.root);
     data.draft_tree = tree as unknown as Prisma.InputJsonValue;
-    data.draft_revision = { increment: 1 };
+    bumpsRevision = true;
   }
-  if (input.title !== undefined) data.title = input.title.trim().slice(0, 200);
-  if (input.seo !== undefined) data.seo = sanitizeSeo(input.seo) as Prisma.InputJsonValue;
-  if (input.settings !== undefined) data.settings = sanitizeSettings(input.settings) as Prisma.InputJsonValue;
-  if (input.conditions !== undefined) data.conditions = (Array.isArray(input.conditions) ? input.conditions.slice(0, 10) : []) as Prisma.InputJsonValue;
+  if (input.title !== undefined) { data.title = input.title.trim().slice(0, 200); bumpsRevision = true; }
+  if (input.seo !== undefined) { data.seo = sanitizeSeo(input.seo) as Prisma.InputJsonValue; bumpsRevision = true; }
+  if (input.settings !== undefined) { data.settings = sanitizeSettings(input.settings) as Prisma.InputJsonValue; bumpsRevision = true; }
+  if (input.conditions !== undefined) { data.conditions = (Array.isArray(input.conditions) ? input.conditions.slice(0, 10) : []) as Prisma.InputJsonValue; bumpsRevision = true; }
   if (input.customCss !== undefined) {
     assertCan(actor, 'write_custom_css', { vendorId: row.vendor_id });
     const settings = { ...(row.settings as Record<string, unknown> ?? {}), customCss: sanitizeCustomCss(input.customCss) };
     data.settings = settings as Prisma.InputJsonValue;
+    bumpsRevision = true;
+  }
+  if (bumpsRevision) {
+    data.draft_revision = { increment: 1 };
   }
 
-  return withTenantContext(getServiceContext('visualBuilder.service'), async (dbtx) => {
+  return withTenantContext(builderActorContext(actor, row.vendor_id, row.tenant_id), async (dbtx) => {
     const saved = await dbtx.builderDocument.update({ where: { id }, data });
     await audit(actor, 'builder_draft_saved', id, { revision: saved.draft_revision });
     return documentView(saved);
@@ -297,7 +383,7 @@ export async function publishDocument(actor: BuilderActor, id: number, opts: { l
     );
   }
 
-  return withTenantContext(getServiceContext('visualBuilder.service'), async (dbtx) => {
+  return withTenantContext(builderActorContext(actor, row.vendor_id, row.tenant_id), async (dbtx) => {
     const nextVersion = await nextVersionNumber(dbtx, id);
     await dbtx.builderDocumentVersion.create({
       data: withTenantId({
@@ -329,7 +415,7 @@ export async function publishDocument(actor: BuilderActor, id: number, opts: { l
 export async function unpublishDocument(actor: BuilderActor, id: number) {
   const row = await loadDocument(id);
   assertCan(actor, 'unpublish', { vendorId: row.vendor_id, isShared: row.is_shared });
-  return withTenantContext(getServiceContext('visualBuilder.service'), async (dbtx) => {
+  return withTenantContext(builderActorContext(actor, row.vendor_id, row.tenant_id), async (dbtx) => {
     const saved = await dbtx.builderDocument.update({
       where: { id },
       // The published tree is KEPT so re-publishing or restoring is possible.
@@ -343,7 +429,7 @@ export async function unpublishDocument(actor: BuilderActor, id: number) {
 export async function listVersions(actor: BuilderActor, id: number) {
   const row = await loadDocument(id);
   assertCan(actor, 'view', { vendorId: row.vendor_id, isShared: row.is_shared });
-  return withTenantContext(getServiceContext('visualBuilder.service'), async (dbtx) => {
+  return withFreshTenantContext(builderPublicContext(), async (dbtx) => {
     const versions = await dbtx.builderDocumentVersion.findMany({
       where: { document_id: id },
       orderBy: { version: 'desc' },
@@ -362,7 +448,7 @@ export async function listVersions(actor: BuilderActor, id: number) {
 export async function restoreVersion(actor: BuilderActor, id: number, versionId: number) {
   const row = await loadDocument(id);
   assertCan(actor, 'restore', { vendorId: row.vendor_id, isShared: row.is_shared });
-  return withTenantContext(getServiceContext('visualBuilder.service'), async (dbtx) => {
+  return withTenantContext(builderActorContext(actor, row.vendor_id, row.tenant_id), async (dbtx) => {
     const version = await dbtx.builderDocumentVersion.findFirst({ where: { id: versionId, document_id: id } });
     if (!version) throw createError(404, 'VERSION_NOT_FOUND', 'That version does not belong to this document');
     const nextVersion = await nextVersionNumber(dbtx, id);
@@ -384,14 +470,14 @@ export async function restoreVersion(actor: BuilderActor, id: number, versionId:
       },
     });
     await audit(actor, 'builder_version_restored', id, { restoredFrom: version.version });
-    return documentView(saved);
+    return { ...documentView(saved), draftTree: saved.draft_tree, publishedTree: saved.published_tree };
   });
 }
 
 export async function deleteDocument(actor: BuilderActor, id: number) {
   const row = await loadDocument(id);
   assertCan(actor, 'delete', { vendorId: row.vendor_id, isShared: row.is_shared });
-  return withTenantContext(getServiceContext('visualBuilder.service'), async (dbtx) => {
+  return withTenantContext(builderActorContext(actor, row.vendor_id, row.tenant_id), async (dbtx) => {
     // Archive rather than hard-delete: published history stays auditable.
     const saved = await dbtx.builderDocument.update({ where: { id }, data: { status: 'ARCHIVED' } });
     await audit(actor, 'builder_document_archived', id, { slug: row.slug, kind: row.kind });
@@ -430,7 +516,8 @@ async function audit(actor: BuilderActor, actionType: string, entityId: number, 
 // ---- Reusable components (§15) -------------------------------------------
 
 export async function listComponents(actor: BuilderActor) {
-  return withTenantContext(getServiceContext('visualBuilder.service'), async (dbtx) => {
+  assertCan(actor, 'view', null);
+  return withFreshTenantContext(builderPublicContext(), async (dbtx) => {
     const rows = await dbtx.builderComponent.findMany({
       where: ['ADMIN', 'SUPER_ADMIN', 'DEVELOPER'].includes(actor.role)
         ? {}
@@ -443,27 +530,121 @@ export async function listComponents(actor: BuilderActor) {
 }
 
 export async function saveComponent(actor: BuilderActor, input: { id?: number; name: string; slug?: string; tree: unknown; category?: string; vendorId?: number | null; isShared?: boolean }) {
-  const vendorId = resolveTargetVendor(actor, input.vendorId);
-  assertCan(actor, 'edit', { vendorId });
-  if (input.isShared) assertCan(actor, 'manage_shared_templates', { vendorId });
-  const tree = sanitizeTree(input.tree);
-  const slug = slugify(input.slug || input.name) || `component-${Date.now().toString(36)}`;
+  const existing = input.id
+    ? await withFreshTenantContext(builderPublicContext(), (dbtx) => dbtx.builderComponent.findUnique({ where: { id: input.id } }))
+    : null;
+  if (input.id && !existing) {
+    throw createError(404, 'COMPONENT_NOT_FOUND', 'Saved component not found');
+  }
+  const vendorId = existing ? existing.vendor_id : resolveTargetVendor(actor, input.vendorId);
+  assertCan(actor, 'edit', { vendorId, isShared: existing?.is_shared ?? false });
+  if (input.isShared || existing?.is_shared) assertCan(actor, 'manage_shared_templates', { vendorId });
 
-  return withTenantContext(getServiceContext('visualBuilder.service'), async (dbtx) => {
+  let tree: BuilderTree;
+  try {
+    tree = sanitizeTree(input.tree);
+  } catch (error) {
+    throw createError(400, 'INVALID_TREE', (error as Error).message || 'The component tree is invalid');
+  }
+  if (!canWriteCode(actor)) stripCustomCss(tree.root);
+  const slug = slugify(input.slug || existing?.slug || input.name) || `component-${Date.now().toString(36)}`;
+
+  return withTenantContext(builderActorContext(actor, vendorId, existing ? existing.tenant_id : undefined), async (dbtx) => {
     const data = {
       name: input.name.trim().slice(0, 160),
       slug,
       tree: tree as unknown as Prisma.InputJsonValue,
-      category: (input.category ?? 'section').slice(0, 60),
-      is_shared: input.isShared === true,
+      category: (input.category ?? existing?.category ?? 'section').slice(0, 60),
+      is_shared: input.isShared !== undefined ? input.isShared === true : (existing?.is_shared ?? false),
       vendor_id: vendorId,
-      created_by: actor.userId,
+      created_by: existing?.created_by ?? actor.userId,
     };
-    const saved = input.id
-      ? await dbtx.builderComponent.update({ where: { id: input.id }, data })
+    const saved = existing
+      ? await dbtx.builderComponent.update({ where: { id: existing.id }, data })
       : await dbtx.builderComponent.create({ data: withTenantId(data) as never });
-    await audit(actor, input.id ? 'builder_component_updated' : 'builder_component_created', saved.id, { slug });
+    await audit(actor, existing ? 'builder_component_updated' : 'builder_component_created', saved.id, { slug });
     return saved;
+  });
+}
+
+export async function deleteComponent(actor: BuilderActor, id: number) {
+  const existing = await withFreshTenantContext(builderPublicContext(), (dbtx) =>
+    dbtx.builderComponent.findUnique({ where: { id } })
+  );
+  if (!existing) throw createError(404, 'COMPONENT_NOT_FOUND', 'Saved component not found');
+  assertCan(actor, 'delete', { vendorId: existing.vendor_id, isShared: existing.is_shared });
+  if (existing.is_shared) assertCan(actor, 'manage_shared_templates', { vendorId: existing.vendor_id });
+  return withTenantContext(builderActorContext(actor, existing.vendor_id, existing.tenant_id), async (dbtx) => {
+    await dbtx.builderComponent.delete({ where: { id } });
+    await audit(actor, 'builder_component_deleted', id, { slug: existing.slug });
+    return { deleted: true, id };
+  });
+}
+
+// ---- Vendor catalogue lookup for editor inspector ------------------------
+
+export async function getBuilderCatalog(actor: BuilderActor, vendorIdOverride?: number) {
+  const vendorId = resolveTargetVendor(actor, vendorIdOverride);
+  assertCan(actor, 'view', { vendorId });
+  const vendorUserId = await storeOwnerUserId(vendorId);
+
+  return withFreshTenantContext(builderPublicContext(), async (dbtx) => {
+    const store = vendorId
+      ? await dbtx.vendorProfile.findUnique({
+        where: { id: vendorId },
+        select: { id: true, business_name: true, business_description: true, logo_url: true, cover_image_url: true, vendor_type: true, is_verified: true },
+      })
+      : null;
+    const products = vendorUserId
+      ? await dbtx.product.findMany({
+        where: { vendor_id: vendorUserId, status: 'PUBLISHED' },
+        orderBy: { created_at: 'desc' },
+        take: 100,
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          price: true,
+          currency: true,
+          stock: true,
+          product_type: true,
+          images: true,
+          category_id: true,
+        },
+      })
+      : [];
+    const categories = await dbtx.productCategory.findMany({
+      where: { is_active: true },
+      orderBy: { name: 'asc' },
+      take: 100,
+      select: { id: true, name: true, slug: true, parent_id: true },
+    });
+    const collections = await dbtx.productCollection.findMany({
+      orderBy: { created_at: 'desc' },
+      take: 60,
+      select: { id: true, name: true, slug: true, description: true, is_featured: true },
+    });
+    const menus = await dbtx.builderDocument.findMany({
+      where: {
+        kind: 'MENU',
+        status: { not: 'ARCHIVED' },
+        ...(vendorId ? { OR: [{ vendor_id: vendorId }, { vendor_id: null, is_shared: true }] } : { vendor_id: null }),
+      },
+      orderBy: { updated_at: 'desc' },
+      take: 40,
+      select: { id: true, title: true, slug: true, status: true },
+    });
+
+    const services = products.filter((item) => item.product_type === 'SERVICE');
+    return {
+      vendorId,
+      store,
+      products,
+      services,
+      categories,
+      collections,
+      menus,
+    };
   });
 }
 
@@ -502,7 +683,7 @@ export function sanitizeThemeTypography(raw: unknown): Record<string, Record<str
 }
 
 export async function getTheme(vendorId: number | null) {
-  return withTenantContext(builderPublicContext(), async (dbtx) =>
+  return withFreshTenantContext(builderPublicContext(), async (dbtx) =>
     dbtx.builderTheme.findFirst({ where: { vendor_id: vendorId } })
   );
 }
@@ -519,8 +700,10 @@ export async function saveTheme(actor: BuilderActor, input: { vendorId?: number 
     customCss = sanitizeCustomCss(input.customCss);
   }
 
-  return withTenantContext(getServiceContext('visualBuilder.service'), async (dbtx) => {
-    const existing = await dbtx.builderTheme.findFirst({ where: { vendor_id: vendorId } });
+  const existing = await withFreshTenantContext(builderPublicContext(), (dbtx) =>
+    dbtx.builderTheme.findFirst({ where: { vendor_id: vendorId } })
+  );
+  return withTenantContext(builderActorContext(actor, vendorId, existing ? existing.tenant_id : undefined), async (dbtx) => {
     const data = {
       vendor_id: vendorId,
       name: (input.name ?? existing?.name ?? 'Default').slice(0, 80),
@@ -550,9 +733,13 @@ export function sanitizeBreakpoints(raw: unknown): { tablet: number; mobile: num
 // ---- Storefront rendering (§36) ------------------------------------------
 
 export interface RenderRequest {
+  /** Explicit document id (used by author draft preview). */
+  id?: number;
   kind: BuilderDocumentKindName;
   slug?: string;
   vendorId?: number | null;
+  storeSlug?: string;
+  store?: string;
   /** Preview the draft instead of the published tree (author-only). */
   preview?: boolean;
   productId?: number;
@@ -562,6 +749,8 @@ export interface RenderRequest {
 
 export interface RenderedDocument {
   id: number;
+  vendorId?: number | null;
+  status?: string;
   kind: string;
   slug: string;
   title: string;
@@ -573,26 +762,99 @@ export interface RenderedDocument {
   theme: { colors: Record<string, unknown>; typography: Record<string, unknown>; breakpoints: Record<string, unknown>; customCss?: string | null } | null;
 }
 
+async function resolveStoreVendorProfileId(
+  dbtx: Prisma.TransactionClient,
+  vendorId?: number | null,
+  storeSlug?: string,
+): Promise<number | null | 'NOT_FOUND'> {
+  if (typeof vendorId === 'number' && Number.isInteger(vendorId) && vendorId > 0) {
+    const byProfile = await dbtx.vendorProfile.findUnique({ where: { id: vendorId }, select: { id: true } });
+    if (byProfile) return byProfile.id;
+    const byUser = await dbtx.vendorProfile.findUnique({ where: { user_id: vendorId }, select: { id: true } });
+    if (byUser) return byUser.id;
+    return 'NOT_FOUND';
+  }
+  if (storeSlug && storeSlug.trim()) {
+    const rawTrimmed = storeSlug.trim();
+    if (/^\d+$/.test(rawTrimmed)) {
+      return resolveStoreVendorProfileId(dbtx, Number(rawTrimmed));
+    }
+    const targetSlug = slugify(rawTrimmed);
+    const profiles = await dbtx.vendorProfile.findMany({
+      take: 5000,
+      orderBy: { id: 'asc' },
+      select: { id: true, business_name: true },
+    });
+    const matched = profiles.find((item) => slugify(item.business_name) === targetSlug);
+    return matched ? matched.id : 'NOT_FOUND';
+  }
+  return null;
+}
+
 /**
  * Resolve a published document for the storefront: pick the tree, drop nodes
  * whose server-side conditions fail, then execute each node's query against
  * the real marketplace tables.
  */
 export async function renderDocument(request: RenderRequest): Promise<RenderedDocument> {
-  const row = await withTenantContext(builderPublicContext(), async (dbtx) =>
-    dbtx.builderDocument.findFirst({
+  const row = await withFreshTenantContext(builderPublicContext(), async (dbtx) => {
+    if (request.id) {
+      const byId = await dbtx.builderDocument.findUnique({ where: { id: request.id } });
+      if (!byId || byId.status === 'ARCHIVED') return null;
+      if (!request.preview && byId.status !== 'PUBLISHED') return null;
+      return byId;
+    }
+
+    const effectiveVendorId = await resolveStoreVendorProfileId(
+      dbtx,
+      request.vendorId,
+      request.storeSlug ?? request.store,
+    );
+    if (effectiveVendorId === 'NOT_FOUND') return null;
+    const statusFilter = request.preview ? { status: { not: 'ARCHIVED' as const } } : { status: 'PUBLISHED' as const };
+
+    if (request.kind === 'HOME' && (!request.slug || request.slug === 'home')) {
+      const exactHome = await dbtx.builderDocument.findFirst({
+        where: { kind: 'HOME', slug: 'home', vendor_id: effectiveVendorId, ...statusFilter },
+        orderBy: { updated_at: 'desc' },
+      });
+      if (exactHome) return exactHome;
+      return dbtx.builderDocument.findFirst({
+        where: { kind: 'HOME', vendor_id: effectiveVendorId, ...statusFilter },
+        orderBy: { updated_at: 'desc' },
+      });
+    }
+
+    if (request.kind === 'PAGE' && request.slug) {
+      const exactPage = await dbtx.builderDocument.findFirst({
+        where: { kind: 'PAGE', slug: request.slug, vendor_id: effectiveVendorId, ...statusFilter },
+        orderBy: { updated_at: 'desc' },
+      });
+      if (exactPage) return exactPage;
+      return dbtx.builderDocument.findFirst({
+        where: {
+          kind: { in: ['LANDING', 'HOME'] },
+          slug: request.slug,
+          vendor_id: effectiveVendorId,
+          ...statusFilter,
+        },
+        orderBy: { updated_at: 'desc' },
+      });
+    }
+
+    return dbtx.builderDocument.findFirst({
       where: {
         kind: request.kind as never,
         ...(request.slug ? { slug: request.slug } : {}),
-        vendor_id: request.vendorId ?? null,
-        ...(request.preview ? {} : { status: 'PUBLISHED' }),
+        vendor_id: effectiveVendorId,
+        ...statusFilter,
       },
       orderBy: { updated_at: 'desc' },
-    })
-  );
+    });
+  });
   if (!row) throw createError(404, 'DOCUMENT_NOT_FOUND', 'No published storefront document matches this address');
 
-  const rawTree = (request.preview ? row.draft_tree : row.published_tree) ?? row.draft_tree;
+  const rawTree = (request.preview ? row.draft_tree : (row.published_tree ?? null)) ?? (request.preview ? row.published_tree : null);
   const parsed = validateDocumentTree(rawTree);
   if (!parsed.tree) throw createError(500, 'DOCUMENT_CORRUPT', 'The published document could not be read');
 
@@ -604,7 +866,8 @@ export async function renderDocument(request: RenderRequest): Promise<RenderedDo
     categoryId: request.categoryId ?? null,
     ...request.context,
   };
-  const tree: BuilderTree = { version: 1, root: pruneHidden(parsed.tree.root, context) ?? parsed.tree.root };
+  const expandedRoot = await expandComponentRefs(parsed.tree.root, row.vendor_id);
+  const tree: BuilderTree = { version: 1, root: pruneHidden(expandedRoot, context) ?? expandedRoot };
   const data = await resolveTreeData(tree.root, {
     vendorId: row.vendor_id,
     vendorUserId: await storeOwnerUserId(row.vendor_id),
@@ -615,6 +878,8 @@ export async function renderDocument(request: RenderRequest): Promise<RenderedDo
 
   return {
     id: row.id,
+    vendorId: row.vendor_id,
+    status: row.status,
     kind: row.kind,
     slug: row.slug,
     title: row.title,
@@ -633,6 +898,63 @@ export async function renderDocument(request: RenderRequest): Promise<RenderedDo
   };
 }
 
+function prefixExpandedIds(node: BuilderNode, prefix: string): BuilderNode {
+  return {
+    ...node,
+    id: `${prefix}__${node.id}`.slice(0, 64),
+    children: node.children?.map((child) => prefixExpandedIds(child, prefix)),
+  };
+}
+
+async function expandComponentRefs(root: BuilderNode, vendorId: number | null, depth = 0): Promise<BuilderNode> {
+  if (depth > 2) return root;
+  const refIds = new Set<number>();
+  walkTree(root, (node) => {
+    if (node.type === 'component_ref') {
+      const cid = Number(node.props?.componentId);
+      if (Number.isInteger(cid) && cid > 0) refIds.add(cid);
+    }
+  });
+  if (refIds.size === 0) return root;
+
+  const rows = await withFreshTenantContext(builderPublicContext(), (dbtx) =>
+    dbtx.builderComponent.findMany({
+      where: {
+        id: { in: Array.from(refIds) },
+        ...(vendorId ? { OR: [{ vendor_id: vendorId }, { is_shared: true }] } : { is_shared: true }),
+      },
+      select: { id: true, tree: true },
+    })
+  );
+  const byId = new Map<number, BuilderNode>();
+  for (const item of rows) {
+    const check = validateDocumentTree(item.tree);
+    if (check.tree) byId.set(item.id, check.tree.root);
+  }
+  if (byId.size === 0) return root;
+
+  const replace = (current: BuilderNode): BuilderNode => {
+    if (current.type === 'component_ref') {
+      const cid = Number(current.props?.componentId);
+      const target = byId.get(cid);
+      if (target) {
+        const cloned = prefixExpandedIds(target, current.id.slice(0, 24));
+        return {
+          id: current.id,
+          type: 'container',
+          styles: current.styles,
+          conditions: current.conditions,
+          children: cloned.type === 'container' && cloned.children?.length ? cloned.children : [cloned],
+        };
+      }
+    }
+    if (!current.children?.length) return current;
+    return { ...current, children: current.children.map(replace) };
+  };
+
+  return expandComponentRefs(replace(root), vendorId, depth + 1);
+}
+
 /**
  * VendorProfile id → owning User id. Product rows reference the USER, so every
  * product query needs this translation; store/profile reads use the profile id
@@ -640,7 +962,7 @@ export async function renderDocument(request: RenderRequest): Promise<RenderedDo
  */
 export async function storeOwnerUserId(vendorProfileId: number | null): Promise<number | null> {
   if (!vendorProfileId) return null;
-  const profile = await withTenantContext(builderPublicContext(), async (dbtx) =>
+  const profile = await withFreshTenantContext(builderPublicContext(), async (dbtx) =>
     dbtx.vendorProfile.findUnique({ where: { id: vendorProfileId }, select: { user_id: true } })
   );
   return profile?.user_id ?? null;
@@ -668,8 +990,8 @@ export async function resolveTreeData(root: BuilderNode, scope: QueryScope): Pro
   });
 
   const data: Record<string, unknown> = {};
-  await withTenantContext(builderPublicContext(), async (dbtx) => {
-    for (const node of nodes.slice(0, 40)) {
+  await withFreshTenantContext(builderPublicContext(), async (dbtx) => {
+    for (const node of nodes.slice(0, 48)) {
       try {
         data[node.id] = await resolveNodeData(dbtx, node, scope);
       } catch {
@@ -681,8 +1003,87 @@ export async function resolveTreeData(root: BuilderNode, scope: QueryScope): Pro
   return data;
 }
 
+const STORE_IDENTITY_WIDGETS = new Set([
+  'store_header',
+  'store_name',
+  'store_logo',
+  'store_description',
+  'store_rating',
+  'seller_card',
+  'store_contact',
+]);
+
+async function resolveStoreIdentityData(dbtx: Prisma.TransactionClient, scope: QueryScope) {
+  if (!scope.vendorId) return null;
+  const profile = await dbtx.vendorProfile.findUnique({
+    where: { id: scope.vendorId },
+    select: {
+      id: true,
+      user_id: true,
+      business_name: true,
+      business_description: true,
+      logo_url: true,
+      cover_image_url: true,
+      is_verified: true,
+      vendor_type: true,
+      what_are_you_selling: true,
+    },
+  });
+  if (!profile) return null;
+
+  const ownerUserId = scope.vendorUserId ?? profile.user_id;
+  const productAgg = ownerUserId
+    ? await dbtx.product.aggregate({
+      where: { vendor_id: ownerUserId, status: 'PUBLISHED' },
+      _count: { _all: true },
+      _avg: { average_rating: true },
+    })
+    : { _count: { _all: 0 }, _avg: { average_rating: null } };
+  const reviewCount = ownerUserId
+    ? await dbtx.review.count({ where: { status: 'PUBLISHED', product: { vendor_id: ownerUserId } } })
+    : 0;
+  const settingRow = ownerUserId
+    ? await dbtx.vendorStoreSetting.findUnique({
+      where: { vendor_id: ownerUserId },
+      select: { settings: true },
+    })
+    : null;
+
+  const settings = buildStoreSettings((settingRow?.settings ?? null) as Record<string, unknown> | null);
+  const generalPayload = (settings.GENERAL ?? {}) as Record<string, unknown>;
+  const profilePayload = (settings.PROFILE ?? {}) as Record<string, unknown>;
+  const supportPayload = (settings.SUPPORT_CHANNELS ?? {}) as Record<string, unknown>;
+  const designPayload = (settings.STORE_DESIGN ?? {}) as Record<string, unknown>;
+
+  return {
+    id: profile.id,
+    user_id: profile.user_id,
+    business_name: String(generalPayload.store_name || profilePayload.displayName || profile.business_name || ''),
+    business_description: String(profilePayload.description || profilePayload.bio || profile.business_description || ''),
+    tagline: String(generalPayload.tagline || profilePayload.tagline || ''),
+    logo_url: String(profilePayload.logo_url || designPayload.logoUrl || profile.logo_url || '') || null,
+    cover_image_url: String(designPayload.banner_url || designPayload.bannerUrl || profile.cover_image_url || '') || null,
+    is_verified: profile.is_verified,
+    vendor_type: profile.vendor_type,
+    what_are_you_selling: String(generalPayload.what_are_you_selling || profile.what_are_you_selling || '') || null,
+    location: [profilePayload.city, profilePayload.country].filter(Boolean).join(', ') || null,
+    support_email: String(supportPayload.email || profilePayload.contact_email || supportPayload.supportEmail || '') || null,
+    support_phone: String(supportPayload.phone || supportPayload.supportPhone || '') || null,
+    whatsapp_number: String(supportPayload.whatsappNumber || '') || null,
+    live_chat_enabled: Boolean(supportPayload.chat_enabled ?? supportPayload.liveChatEnabled),
+    response_sla_hours: Number(supportPayload.responseSlaHours ?? 0) || null,
+    product_count: productAgg._count._all ?? 0,
+    average_rating: productAgg._avg.average_rating != null ? Number(productAgg._avg.average_rating) : null,
+    review_count: reviewCount,
+  };
+}
+
 async function resolveNodeData(dbtx: Prisma.TransactionClient, node: BuilderNode, scope: QueryScope): Promise<unknown> {
   const query = node.query;
+
+  if (STORE_IDENTITY_WIDGETS.has(node.type)) {
+    return resolveStoreIdentityData(dbtx, scope);
+  }
 
   if (node.type === 'product' && node.props?.productId) {
     return dbtx.product.findFirst({
@@ -692,26 +1093,156 @@ async function resolveNodeData(dbtx: Prisma.TransactionClient, node: BuilderNode
   }
 
   if (query?.source === 'categories' || node.type === 'product_categories' || node.type === 'store_categories') {
-    return dbtx.productCategory.findMany({
+    const take = Math.min(Number(node.props?.limit ?? query?.limit ?? 12), 48);
+    if (scope.vendorUserId) {
+      const vendorCategories = await dbtx.productCategory.findMany({
+        where: {
+          is_active: true,
+          products: { some: { vendor_id: scope.vendorUserId, status: 'PUBLISHED' } },
+        },
+        orderBy: { name: 'asc' },
+        take,
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          parent_id: true,
+          _count: { select: { products: { where: { vendor_id: scope.vendorUserId, status: 'PUBLISHED' } } } },
+        },
+      });
+      if (vendorCategories.length > 0 || node.type === 'store_categories') {
+        return vendorCategories.map((cat) => ({
+          id: cat.id,
+          name: cat.name,
+          slug: cat.slug,
+          parent_id: cat.parent_id,
+          product_count: cat._count.products,
+        }));
+      }
+    }
+    const categories = await dbtx.productCategory.findMany({
       where: { is_active: true },
       orderBy: { name: 'asc' },
-      take: Math.min(query?.limit ?? 12, 48),
-      select: { id: true, name: true, slug: true, parent_id: true },
+      take,
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        parent_id: true,
+        _count: { select: { products: { where: { status: 'PUBLISHED' } } } },
+      },
     });
+    return categories.map((cat) => ({
+      id: cat.id,
+      name: cat.name,
+      slug: cat.slug,
+      parent_id: cat.parent_id,
+      product_count: cat._count.products,
+    }));
   }
 
   if (query?.source === 'reviews' || node.type === 'product_reviews' || node.type === 'store_reviews') {
+    const reviewWhere: Prisma.ReviewWhereInput = { status: 'PUBLISHED' };
+    if (scope.productId) {
+      reviewWhere.product_id = scope.productId;
+    } else if (scope.vendorUserId) {
+      reviewWhere.product = { vendor_id: scope.vendorUserId };
+    }
     return dbtx.review.findMany({
-      where: { status: 'PUBLISHED', ...(scope.productId ? { product_id: scope.productId } : {}) },
+      where: reviewWhere,
       orderBy: { created_at: 'desc' },
       take: Math.min(Number(node.props?.limit ?? query?.limit ?? 6), 24),
-      select: { id: true, rating: true, title: true, body: true, created_at: true, is_verified_purchase: true },
+      select: {
+        id: true,
+        rating: true,
+        title: true,
+        body: true,
+        created_at: true,
+        is_verified_purchase: true,
+        product: { select: { id: true, name: true } },
+      },
     });
+  }
+
+  if (node.type === 'featured_collections' || (query?.source === 'collections' && node.type !== 'collection')) {
+    const take = Math.min(Number(node.props?.limit ?? query?.limit ?? 6), 24);
+    const collectionIds = Array.isArray(node.props?.collectionIds)
+      ? (node.props.collectionIds as unknown[]).map((v) => Number(v)).filter((n) => Number.isInteger(n) && n > 0)
+      : [];
+    const baseWhere: Prisma.ProductCollectionWhereInput = {
+      ...(collectionIds.length ? { id: { in: collectionIds } } : {}),
+    };
+    const scopedRows = scope.vendorUserId && !collectionIds.length
+      ? await dbtx.productCollection.findMany({
+        where: {
+          ...baseWhere,
+          products: { some: { product: { vendor_id: scope.vendorUserId, status: 'PUBLISHED' } } },
+        },
+        orderBy: [{ is_featured: 'desc' }, { created_at: 'desc' }],
+        take,
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          description: true,
+          is_featured: true,
+          products: {
+            where: { product: { vendor_id: scope.vendorUserId, status: 'PUBLISHED' } },
+            take: 1,
+            select: { product: { select: { images: true } } },
+          },
+          _count: {
+            select: { products: { where: { product: { vendor_id: scope.vendorUserId, status: 'PUBLISHED' } } } },
+          },
+        },
+      })
+      : [];
+    if (scopedRows.length > 0) {
+      return scopedRows.map((col) => ({
+        id: col.id,
+        name: col.name,
+        slug: col.slug,
+        description: col.description,
+        is_featured: col.is_featured,
+        cover_image: Array.isArray(col.products[0]?.product?.images) ? col.products[0]?.product?.images[0] ?? null : null,
+        product_count: col._count.products,
+      }));
+    }
+    if (scope.vendorUserId && !collectionIds.length) {
+      return [];
+    }
+    const globalCols = await dbtx.productCollection.findMany({
+      where: collectionIds.length ? baseWhere : { is_featured: true },
+      orderBy: [{ is_featured: 'desc' }, { created_at: 'desc' }],
+      take,
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        description: true,
+        is_featured: true,
+        products: {
+          where: { product: { status: 'PUBLISHED' } },
+          take: 1,
+          select: { product: { select: { images: true } } },
+        },
+        _count: { select: { products: { where: { product: { status: 'PUBLISHED' } } } } },
+      },
+    });
+    return globalCols.map((col) => ({
+      id: col.id,
+      name: col.name,
+      slug: col.slug,
+      description: col.description,
+      is_featured: col.is_featured,
+      cover_image: Array.isArray(col.products[0]?.product?.images) ? col.products[0]?.product?.images[0] ?? null : null,
+      product_count: col._count.products,
+    }));
   }
 
   // Loop datasets (§23): a loop resolves ITS OWN source and hands each row to
   // its children through the binding context, so one designed card can repeat
-  // over products, stores, reviews, categories, collections or blog posts.
+  // over products, services, stores, reviews, categories, collections or blog posts.
   const loopSource = node.type === 'loop' ? String(node.props?.source ?? query?.source ?? 'products') : null;
   if (loopSource && isLoopSource(loopSource)) {
     return resolveLoopRows(dbtx, loopSource, node, scope);
@@ -736,11 +1267,21 @@ async function resolveNodeData(dbtx: Prisma.TransactionClient, node: BuilderNode
   }
 
   if (node.type === 'form' && node.props?.formId) {
-    // The form widget renders REAL fields from the forms service.
+    // The form widget renders REAL fields from the forms service, scoped so a
+    // vendor store cannot bind another vendor's private `store-<id>-*` form.
+    const rawFormId = node.props.formId;
     const form = await dbtx.dynamicForm.findFirst({
-      where: { OR: [{ id: Number(node.props.formId) || 0 }, { slug: String(node.props.formId) }], is_active: true },
+      where: {
+        OR: [{ id: Number(rawFormId) || 0 }, { slug: String(rawFormId) }],
+        is_active: true,
+      },
       select: { id: true, name: true, slug: true, fields: true },
     });
+    if (!form) return null;
+    const vendorPrefixMatch = /^store-(\d+)-/.exec(form.slug);
+    if (vendorPrefixMatch && scope.vendorId && Number(vendorPrefixMatch[1]) !== scope.vendorId) {
+      return null;
+    }
     return form;
   }
 
@@ -749,36 +1290,84 @@ async function resolveNodeData(dbtx: Prisma.TransactionClient, node: BuilderNode
     const menuId = Number(node.props?.menuId);
     if (!Number.isInteger(menuId) || menuId <= 0) return null;
     const menu = await dbtx.builderDocument.findFirst({
-      where: { id: menuId, kind: 'MENU', status: 'PUBLISHED' },
+      where: {
+        id: menuId,
+        kind: 'MENU',
+        status: 'PUBLISHED',
+        ...(scope.vendorId ? { OR: [{ vendor_id: scope.vendorId }, { vendor_id: null, is_shared: true }] } : {}),
+      },
       select: { id: true, title: true, published_tree: true },
     });
     return menu ? { id: menu.id, title: menu.title, tree: menu.published_tree } : null;
   }
 
-  if (node.type === 'store_name' || node.type === 'store_logo' || node.type === 'store_description' || node.type === 'seller_card' || node.type === 'store_contact') {
-    if (!scope.vendorId) return null;
-    return dbtx.vendorProfile.findUnique({
-      where: { id: scope.vendorId },
-      select: { id: true, business_name: true, business_description: true, logo_url: true, is_verified: true, vendor_type: true },
+  if (node.type === 'service_list' || query?.source === 'services') {
+    const effective = querySchema.parse({
+      ...(query ?? { source: 'services', sort: 'newest', limit: 12, offset: 0 }),
+      source: 'services',
+    });
+    const plan = planProductQuery(effective, {
+      vendorId: scope.vendorId,
+      vendorUserId: scope.vendorUserId,
+      categoryId: scope.categoryId,
+    });
+    const deliveryFilter = typeof node.props?.deliveryMode === 'string' && node.props.deliveryMode.trim()
+      ? node.props.deliveryMode.trim().toUpperCase()
+      : null;
+    const where: Prisma.ProductWhereInput = deliveryFilter && ['REMOTE', 'ON_SITE', 'HYBRID'].includes(deliveryFilter)
+      ? { ...plan.where, service_extension: { delivery_mode: deliveryFilter as never } }
+      : plan.where;
+    return dbtx.product.findMany({
+      where,
+      orderBy: plan.orderBy,
+      take: Math.min(Number(node.props?.limit ?? plan.take), 48),
+      skip: plan.skip,
+      select: SERVICE_CARD_SELECT,
     });
   }
 
   // Everything else is a product query. Widget-level defaults (best sellers →
   // sales, new arrivals → newest) are applied when no explicit query exists.
-  const effective = querySchema.parse(query ?? defaultQueryForWidget(node));
+  const propCollectionId = node.type === 'collection' && Number(node.props?.collectionId) > 0
+    ? Number(node.props?.collectionId)
+    : undefined;
+  const effective = querySchema.parse({
+    ...(query ?? defaultQueryForWidget(node)),
+    ...(propCollectionId ? { collectionId: propCollectionId } : {}),
+  });
   const plan = planProductQuery(effective, {
     vendorId: scope.vendorId,
     vendorUserId: scope.vendorUserId,
     productId: node.type === 'related_products' || node.type === 'recommended_products' ? scope.productId : null,
     categoryId: scope.categoryId,
   });
-  return dbtx.product.findMany({
+  const take = Math.min(Number(node.props?.limit ?? plan.take), 48);
+  const products = await dbtx.product.findMany({
     where: plan.where,
     orderBy: plan.orderBy,
-    take: Math.min(Number(node.props?.limit ?? plan.take), 48),
+    take,
     skip: plan.skip,
     select: PRODUCT_CARD_SELECT,
   });
+
+  // When a vendor drops `featured_products` without an explicit `featuredOnly`
+  // query override and has no paid admin FeaturedPlacement rows yet, fall back
+  // to their own real published products ordered by popularity so the section
+  // shows their genuine catalog (or honest empty state if they have 0 products).
+  if (node.type === 'featured_products' && !query && products.length === 0) {
+    const fallbackPlan = planProductQuery(
+      { source: 'products', sort: 'popularity', limit: take, offset: 0 },
+      { vendorId: scope.vendorId, vendorUserId: scope.vendorUserId, categoryId: scope.categoryId }
+    );
+    return dbtx.product.findMany({
+      where: fallbackPlan.where,
+      orderBy: fallbackPlan.orderBy,
+      take,
+      select: PRODUCT_CARD_SELECT,
+    });
+  }
+
+  return products;
 }
 
 /**
@@ -805,7 +1394,14 @@ async function resolveLoopRows(dbtx: Prisma.TransactionClient, source: LoopSourc
       break;
     case 'reviews':
       rows = await dbtx.review.findMany({
-        where: { status: 'PUBLISHED', ...(scope.productId ? { product_id: scope.productId } : {}) },
+        where: {
+          status: 'PUBLISHED',
+          ...(scope.productId
+            ? { product_id: scope.productId }
+            : scope.vendorUserId
+              ? { product: { vendor_id: scope.vendorUserId } }
+              : {}),
+        },
         orderBy: { created_at: 'desc' }, take: limit,
         select: { id: true, rating: true, title: true, body: true, created_at: true, is_verified_purchase: true },
       });
@@ -817,6 +1413,23 @@ async function resolveLoopRows(dbtx: Prisma.TransactionClient, source: LoopSourc
       });
       break;
     case 'collections':
+      rows = await dbtx.productCollection.findMany({
+        where: scope.vendorUserId
+          ? { products: { some: { product: { vendor_id: scope.vendorUserId, status: 'PUBLISHED' } } } }
+          : { is_featured: true },
+        orderBy: [{ is_featured: 'desc' }, { created_at: 'desc' }],
+        take: limit,
+        select: { id: true, name: true, slug: true, description: true, is_featured: true },
+      });
+      break;
+    case 'services': {
+      const plan = planProductQuery(
+        querySchema.parse({ ...(node.query ?? { source: 'services', sort: 'newest', limit, offset: 0 }), source: 'services' }),
+        { vendorId: scope.vendorId, vendorUserId: scope.vendorUserId, categoryId: scope.categoryId }
+      );
+      rows = await dbtx.product.findMany({ where: plan.where, orderBy: plan.orderBy, take: limit, skip: plan.skip, select: SERVICE_CARD_SELECT });
+      break;
+    }
     case 'products':
     default: {
       const plan = planProductQuery(querySchema.parse(node.query ?? defaultQueryForWidget(node)), {
@@ -829,18 +1442,20 @@ async function resolveLoopRows(dbtx: Prisma.TransactionClient, source: LoopSourc
 }
 
 /** Widget-implied query defaults (§24) when the merchant did not configure one. */
-export function defaultQueryForWidget(node: BuilderNode): BuilderQueryInput {
-  switch (node.type) {
+export function defaultQueryForWidget(nodeOrType: BuilderNode | string): BuilderQueryInput {
+  const type = typeof nodeOrType === 'string' ? nodeOrType : nodeOrType.type;
+  switch (type) {
     case 'best_sellers': return baseQuery('sales');
     case 'new_arrivals': return baseQuery('newest');
     case 'featured_products': return { ...baseQuery('popularity'), featuredOnly: true };
     case 'flash_sale': return baseQuery('popularity');
+    case 'service_list': return { source: 'services', sort: 'newest', limit: 6, offset: 0 };
     default: return baseQuery('newest');
   }
 }
 
 type BuilderQueryInput = {
-  source: 'products'; sort: 'newest' | 'sales' | 'popularity'; limit: number; offset: number; featuredOnly?: boolean;
+  source: 'products' | 'services'; sort: 'newest' | 'sales' | 'popularity'; limit: number; offset: number; featuredOnly?: boolean;
 };
 
 function baseQuery(sort: 'newest' | 'sales' | 'popularity'): BuilderQueryInput {
@@ -901,12 +1516,22 @@ export { WIDGET_REGISTRY, validateDocumentTree, sanitizeTree, emptyTree, resolve
  * documents (vendor_id NULL) when a store has not designed its own, so a new
  * store still gets consistent chrome instead of a bare page.
  */
-export async function renderChrome(vendorId: number | null, context: Partial<VisibilityContext> = {}): Promise<{
+export async function renderChrome(
+  vendorId: number | null,
+  context: Partial<VisibilityContext> = {},
+  storeSlug?: string,
+): Promise<{
   header: RenderedDocument | null; footer: RenderedDocument | null;
 }> {
+  const effectiveVendorId = await withFreshTenantContext(builderPublicContext(), (dbtx) =>
+    resolveStoreVendorProfileId(dbtx, vendorId, storeSlug)
+  );
+  if (effectiveVendorId === 'NOT_FOUND') {
+    return { header: null, footer: null };
+  }
   const load = async (kind: 'HEADER' | 'FOOTER') => {
-    for (const owner of [vendorId, null]) {
-      if (owner === null && vendorId === null) continue;
+    for (const owner of [effectiveVendorId, null]) {
+      if (owner === null && effectiveVendorId === null) continue;
       try {
         return await renderDocument({ kind, vendorId: owner, context });
       } catch {
@@ -919,7 +1544,8 @@ export async function renderChrome(vendorId: number | null, context: Partial<Vis
       return null;
     }
   };
-  const [header, footer] = await Promise.all([load('HEADER'), load('FOOTER')]);
+  const header = await load('HEADER');
+  const footer = await load('FOOTER');
   return { header, footer };
 }
 
@@ -936,16 +1562,24 @@ export interface ActivePopup {
  * server-side conditions already applied — a popup a visitor is not eligible
  * for is never sent to the browser at all.
  */
-export async function listActivePopups(vendorId: number | null, context: Partial<VisibilityContext> = {}): Promise<ActivePopup[]> {
-  const rows = await withTenantContext(builderPublicContext(), async (dbtx) =>
+export async function listActivePopups(
+  vendorId: number | null,
+  context: Partial<VisibilityContext> = {},
+  storeSlug?: string,
+): Promise<ActivePopup[]> {
+  const effectiveVendorId = await withFreshTenantContext(builderPublicContext(), (dbtx) =>
+    resolveStoreVendorProfileId(dbtx, vendorId, storeSlug)
+  );
+  if (effectiveVendorId === 'NOT_FOUND') return [];
+  const rows = await withFreshTenantContext(builderPublicContext(), async (dbtx) =>
     dbtx.builderDocument.findMany({
-      where: { kind: 'POPUP', status: 'PUBLISHED', vendor_id: vendorId },
+      where: { kind: 'POPUP', status: 'PUBLISHED', vendor_id: effectiveVendorId },
       orderBy: { updated_at: 'desc' },
       take: 10,
     })
   );
 
-  const visibility: VisibilityContext = { authenticated: false, device: 'desktop', vendorId, ...context };
+  const visibility: VisibilityContext = { authenticated: false, device: 'desktop', vendorId: effectiveVendorId, ...context };
   const popups: ActivePopup[] = [];
   for (const row of rows) {
     const conditions = (row.conditions ?? []) as VisibilityCondition[];
@@ -959,7 +1593,7 @@ export async function listActivePopups(vendorId: number | null, context: Partial
       title: row.title,
       settings: normalizePopupSettings(row.settings as Record<string, unknown>),
       tree: { version: 1, root: pruned },
-      data: await resolveTreeData(pruned, { vendorId, vendorUserId: await storeOwnerUserId(vendorId) }),
+      data: await resolveTreeData(pruned, { vendorId: effectiveVendorId, vendorUserId: await storeOwnerUserId(effectiveVendorId) }),
     });
   }
   return popups;

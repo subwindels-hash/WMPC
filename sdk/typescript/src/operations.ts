@@ -2392,6 +2392,11 @@ export class WmpcOperations {
     return this.client.request('/api/v1/blog/posts/{slug}', { method: 'PUT', pathParams: { slug }, body });
   }
 
+  /** GET /api/v1/builder/catalog · operationId: visualBuilder_vendorCatalog · requires bearer JWT (tenant scoping server-side via RLS) */
+  async visualBuilder_vendorCatalog(): Promise<unknown> {
+    return this.client.request('/api/v1/builder/catalog', { method: 'GET' });
+  }
+
   /** GET /api/v1/builder/chrome · operationId: visualBuilder_renderChrome · requires bearer JWT (tenant scoping server-side via RLS) */
   async visualBuilder_renderChrome(): Promise<unknown> {
     return this.client.request('/api/v1/builder/chrome', { method: 'GET' });
@@ -2405,6 +2410,11 @@ export class WmpcOperations {
   /** PUT /api/v1/builder/components · operationId: visualBuilder_saveComponent · requires bearer JWT (tenant scoping server-side via RLS) */
   async visualBuilder_saveComponent(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/builder/components', { method: 'PUT', body });
+  }
+
+  /** DELETE /api/v1/builder/components/{id} · operationId: visualBuilder_deleteComponent · requires bearer JWT (tenant scoping server-side via RLS) */
+  async visualBuilder_deleteComponent(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/builder/components/{id}', { method: 'DELETE', pathParams: { id } });
   }
 
   /** GET /api/v1/builder/documents · operationId: visualBuilder_listDocuments · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -2507,6 +2517,11 @@ export class WmpcOperations {
     return this.client.request('/api/v1/builder/forms/{id}/submissions', { method: 'GET', pathParams: { id } });
   }
 
+  /** POST /api/v1/builder/forms/{id}/submit · operationId: visualBuilder_submitPublicForm · requires bearer JWT (tenant scoping server-side via RLS) */
+  async visualBuilder_submitPublicForm(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/builder/forms/{id}/submit', { method: 'POST', pathParams: { id }, body });
+  }
+
   /** GET /api/v1/builder/media · operationId: visualBuilder_listMedia · requires bearer JWT (tenant scoping server-side via RLS) */
   async visualBuilder_listMedia(): Promise<unknown> {
     return this.client.request('/api/v1/builder/media', { method: 'GET' });
@@ -2530,6 +2545,11 @@ export class WmpcOperations {
   /** GET /api/v1/builder/media/folders · operationId: visualBuilder_listMediaFolders · requires bearer JWT (tenant scoping server-side via RLS) */
   async visualBuilder_listMediaFolders(): Promise<unknown> {
     return this.client.request('/api/v1/builder/media/folders', { method: 'GET' });
+  }
+
+  /** POST /api/v1/builder/newsletter/subscribe · operationId: visualBuilder_subscribeNewsletter · requires bearer JWT (tenant scoping server-side via RLS) */
+  async visualBuilder_subscribeNewsletter(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/builder/newsletter/subscribe', { method: 'POST', body });
   }
 
   /** GET /api/v1/builder/popups · operationId: visualBuilder_listPopups · requires bearer JWT (tenant scoping server-side via RLS) */
