@@ -470,6 +470,21 @@ defeated by ANSI colour codes, and one multi-line anchor silently failed to
 apply. Every mutation in this phase was therefore re-run individually, reading
 the raw output. That is the only mutation result recorded here.
 
+### Type-checking under the memory ceiling
+
+The full backend `tsc` cannot complete in this environment (3.9 GB RAM, no swap,
+against a 55 MB Prisma declaration file) and that has never been worked around
+by claiming it passed. What *can* be checked is committed as
+`backend/.tsconfig.pure.json` — it type-checks the Prisma-free modules that hold
+most of the assistant's decision logic:
+
+```bash
+cd backend && npx tsc -p .tsconfig.pure.json     # → exit 0
+```
+
+`assistantDelivery`, `assistantPersona` and `assistantCart` are covered. Every
+file that imports the Prisma client is still only covered by its runtime tests.
+
 ## 15. Reproduce
 
 ```bash
