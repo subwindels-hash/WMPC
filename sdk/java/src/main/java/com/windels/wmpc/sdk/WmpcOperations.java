@@ -1196,6 +1196,12 @@ public final class WmpcOperations
         return client.request("POST", "/api/v1/ai-workforce/tasks/{id}/summarize", WmpcClient.of("id", id), Map.of(), body);
     }
 
+    /** GET /api/v1/ai/assistant/capabilities · operationId: aiAssistant_capabilities · public endpoint (no bearer token required) */
+    public Object aiAssistant_capabilities()
+    {
+        return client.request("GET", "/api/v1/ai/assistant/capabilities", Map.of(), Map.of(), null);
+    }
+
     /** GET /api/v1/ai/assistant/health · operationId: aiAssistant_health · public endpoint (no bearer token required) */
     public Object aiAssistant_health()
     {
@@ -1206,6 +1212,24 @@ public final class WmpcOperations
     public Object aiAssistant_clearHistory()
     {
         return client.request("DELETE", "/api/v1/ai/assistant/history", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/ai/assistant/preferences · operationId: aiAssistant_preferences · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object aiAssistant_preferences()
+    {
+        return client.request("GET", "/api/v1/ai/assistant/preferences", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/ai/assistant/preferences · operationId: aiAssistant_setPreferences · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object aiAssistant_setPreferences(String body)
+    {
+        return client.request("POST", "/api/v1/ai/assistant/preferences", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/ai/assistant/public/multimodal/turn · operationId: aiAssistant_multimodalTurn · public endpoint (no bearer token required) */
+    public Object aiAssistant_multimodalTurn(String body)
+    {
+        return client.request("POST", "/api/v1/ai/assistant/public/multimodal/turn", Map.of(), Map.of(), body);
     }
 
     /** POST /api/v1/ai/assistant/public/turn · operationId: aiAssistant_publicTurn · public endpoint (no bearer token required) */

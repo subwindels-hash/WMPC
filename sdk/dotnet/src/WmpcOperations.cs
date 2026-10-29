@@ -806,6 +806,10 @@ public sealed class WmpcOperations
     public Task<object?> AiWorkforceSummarizeTask(string id, object? body) =>
         _client.Request("POST", "/api/v1/ai-workforce/tasks/{id}/summarize", new Dictionary<string, object?> { ["id"] = id }, body: body);
 
+    /// <summary>GET /api/v1/ai/assistant/capabilities · operationId: aiAssistant_capabilities · public endpoint (no bearer token required)</summary>
+    public Task<object?> AiAssistantCapabilities() =>
+        _client.Request("GET", "/api/v1/ai/assistant/capabilities");
+
     /// <summary>GET /api/v1/ai/assistant/health · operationId: aiAssistant_health · public endpoint (no bearer token required)</summary>
     public Task<object?> AiAssistantHealth() =>
         _client.Request("GET", "/api/v1/ai/assistant/health");
@@ -813,6 +817,18 @@ public sealed class WmpcOperations
     /// <summary>DELETE /api/v1/ai/assistant/history · operationId: aiAssistant_clearHistory · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> AiAssistantClearHistory() =>
         _client.Request("DELETE", "/api/v1/ai/assistant/history");
+
+    /// <summary>GET /api/v1/ai/assistant/preferences · operationId: aiAssistant_preferences · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiAssistantPreferences() =>
+        _client.Request("GET", "/api/v1/ai/assistant/preferences");
+
+    /// <summary>POST /api/v1/ai/assistant/preferences · operationId: aiAssistant_setPreferences · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiAssistantSetPreferences(object? body) =>
+        _client.Request("POST", "/api/v1/ai/assistant/preferences", body: body);
+
+    /// <summary>POST /api/v1/ai/assistant/public/multimodal/turn · operationId: aiAssistant_multimodalTurn · public endpoint (no bearer token required)</summary>
+    public Task<object?> AiAssistantMultimodalTurn(object? body) =>
+        _client.Request("POST", "/api/v1/ai/assistant/public/multimodal/turn", body: body);
 
     /// <summary>POST /api/v1/ai/assistant/public/turn · operationId: aiAssistant_publicTurn · public endpoint (no bearer token required)</summary>
     public Task<object?> AiAssistantPublicTurn(object? body) =>

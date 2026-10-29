@@ -801,6 +801,10 @@ class WmpcOperations:
         """POST /api/v1/ai-workforce/tasks/{id}/summarize · operationId: aiWorkforce_summarizeTask · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/ai-workforce/tasks/{id}/summarize", path_params={"id": id}, body=body)
 
+    def aiAssistant_capabilities(self) -> object:
+        """GET /api/v1/ai/assistant/capabilities · operationId: aiAssistant_capabilities · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/ai/assistant/capabilities")
+
     def aiAssistant_health(self) -> object:
         """GET /api/v1/ai/assistant/health · operationId: aiAssistant_health · public endpoint (no bearer token required)"""
         return self._client.request("GET", "/api/v1/ai/assistant/health")
@@ -808,6 +812,18 @@ class WmpcOperations:
     def aiAssistant_clearHistory(self) -> object:
         """DELETE /api/v1/ai/assistant/history · operationId: aiAssistant_clearHistory · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("DELETE", "/api/v1/ai/assistant/history")
+
+    def aiAssistant_preferences(self) -> object:
+        """GET /api/v1/ai/assistant/preferences · operationId: aiAssistant_preferences · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/ai/assistant/preferences")
+
+    def aiAssistant_setPreferences(self, body: object) -> object:
+        """POST /api/v1/ai/assistant/preferences · operationId: aiAssistant_setPreferences · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/ai/assistant/preferences", body=body)
+
+    def aiAssistant_multimodalTurn(self, body: object) -> object:
+        """POST /api/v1/ai/assistant/public/multimodal/turn · operationId: aiAssistant_multimodalTurn · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/ai/assistant/public/multimodal/turn", body=body)
 
     def aiAssistant_publicTurn(self, body: object) -> object:
         """POST /api/v1/ai/assistant/public/turn · operationId: aiAssistant_publicTurn · public endpoint (no bearer token required)"""

@@ -495,6 +495,27 @@ defeated by ANSI colour codes, and one multi-line anchor silently failed to
 apply. Every mutation in this phase was therefore re-run individually, reading
 the raw output. That is the only mutation result recorded here.
 
+### Derived artefacts (order matters)
+
+Phase 4 added three assistant endpoints (`/ai/assistant/capabilities`,
+`/preferences`, and the multimodal turn route). Those are inputs to a chain of
+generated artefacts, and every link must be regenerated **in this order** or the
+next check fails:
+
+```bash
+cd backend
+node scripts/generate-openapi.mjs        # routes  → backend/docs/*.openapi.yaml
+node scripts/generate-graphql.mjs        # OpenAPI → backend/docs/*.graphql
+node scripts/generate-sdk.mjs            # OpenAPI → sdk/{typescript,python,php,java,dotnet}
+node scripts/generate-docs-portal.mjs    # md + artefacts → docs/portal/
+node scripts/verify-inventory.mjs        # confirms docs/ops/production-status.json
+```
+
+`docs/ops/production-status.json` is a **measured** inventory, not a copy: 1696
+paths, 2131 operations, 942 GraphQL queries, 1189 mutations. Its own script
+refuses to re-pin a number without checking which side is wrong, which is the
+behaviour to keep.
+
 ### Type-checking under the memory ceiling
 
 The full backend `tsc` cannot complete in this environment (3.9 GB RAM, no swap,

@@ -4412,6 +4412,21 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai/assistant/capabilities:
+    get:
+      operationId: aiAssistant_capabilities
+      summary: Capabilities
+      tags: [Ai Assistant]
+      description: Handled by aiAssistant.controller.capabilities
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai/assistant/health:
     get:
       operationId: aiAssistant_health
@@ -4441,6 +4456,60 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai/assistant/preferences:
+    get:
+      operationId: aiAssistant_preferences
+      summary: Preferences
+      tags: [Ai Assistant]
+      description: Handled by aiAssistant.controller.preferences
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: aiAssistant_setPreferences
+      summary: Set preferences
+      tags: [Ai Assistant]
+      description: Handled by aiAssistant.controller.setPreferences
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai/assistant/public/multimodal/turn:
+    post:
+      operationId: aiAssistant_multimodalTurn
+      summary: Multimodal turn
+      tags: [Ai Assistant]
+      description: Handled by aiAssistant.controller.multimodalTurn
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai/assistant/public/turn:
     post:

@@ -1189,6 +1189,12 @@ final class WmpcOperations
         return $this->client->request('POST', '/api/v1/ai-workforce/tasks/{id}/summarize', ['id' => $id], body: $body);
     }
 
+    /** GET /api/v1/ai/assistant/capabilities · operationId: aiAssistant_capabilities · public endpoint (no bearer token required) */
+    public function aiAssistant_capabilities(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/ai/assistant/capabilities');
+    }
+
     /** GET /api/v1/ai/assistant/health · operationId: aiAssistant_health · public endpoint (no bearer token required) */
     public function aiAssistant_health(): mixed
     {
@@ -1199,6 +1205,24 @@ final class WmpcOperations
     public function aiAssistant_clearHistory(): mixed
     {
         return $this->client->request('DELETE', '/api/v1/ai/assistant/history');
+    }
+
+    /** GET /api/v1/ai/assistant/preferences · operationId: aiAssistant_preferences · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function aiAssistant_preferences(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/ai/assistant/preferences');
+    }
+
+    /** POST /api/v1/ai/assistant/preferences · operationId: aiAssistant_setPreferences · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function aiAssistant_setPreferences(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/ai/assistant/preferences', body: $body);
+    }
+
+    /** POST /api/v1/ai/assistant/public/multimodal/turn · operationId: aiAssistant_multimodalTurn · public endpoint (no bearer token required) */
+    public function aiAssistant_multimodalTurn(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/ai/assistant/public/multimodal/turn', body: $body);
     }
 
     /** POST /api/v1/ai/assistant/public/turn · operationId: aiAssistant_publicTurn · public endpoint (no bearer token required) */
