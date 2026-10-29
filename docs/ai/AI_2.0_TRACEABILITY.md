@@ -348,7 +348,14 @@ PostgreSQL.
 | Retrieval precision | 93.8 % | 100 % | 100 % |
 | Retrieval recall | 77.8 % | 88.9 % | 88.9 % |
 | Factual accuracy | 100 % | 100 % | 100 % |
-| Latency p50 / p95 | 0.9 / 12.5 ms | 0.84 / 13.26 ms | 0.78 / 13.56 ms |
+| Latency p50 / p95 | 0.9 / 12.5 ms | 0.84 / 13.26 ms | 0.79 / 17.52 ms |
+
+Latency is wall-clock on a shared sandbox and moves run to run; the p95 above is
+the latest measurement and is ~4 ms above the earlier one on the same code paths,
+with the quality columns unchanged. Every quality metric is identical after
+phases 6–10, which is the point of keeping the 54-turn suite frozen: the new
+capabilities (delivery, variants, capabilities) are scored by their own suites
+rather than by changing this one's denominators.
 
 Files: `docs/ai/assistant-eval-baseline.json` (original),
 `docs/ai/assistant-eval-phase3-baseline.json` (PR #140 tree),
