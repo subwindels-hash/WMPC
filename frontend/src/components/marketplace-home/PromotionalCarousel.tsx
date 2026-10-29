@@ -339,9 +339,15 @@ export function PromotionalCarouselCard({
         </div>
       </div>
 
+      {/* The full-card destination link paints at z-10, so anything interactive
+          inside this wrapper has to live in a stacking context above it: a z-0
+          wrapper trapped the play button and the mute/captions bar underneath the
+          invisible link, and clicking "Play" navigated to the campaign instead.
+          The wrapper itself stays pointer-events-none so a click on the media
+          still reaches the link; only the controls opt back in. */}
       <div
         ref={mediaRef}
-        className="absolute inset-x-0 bottom-0 z-0 h-[58%] overflow-hidden bg-black/5"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[58%] overflow-hidden bg-black/5"
         style={{ backgroundImage: `linear-gradient(to bottom, ${card.backgroundColor} 0%, transparent 20%)` }}
       >
         {(card.type === 'image' || preview) ? (
@@ -416,7 +422,7 @@ export function PromotionalCarouselCard({
               <button
                 type="button"
                 onClick={requestPlay}
-                className="absolute left-1/2 top-1/2 z-20 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white/92 text-slate-900 shadow-xl ring-1 ring-black/10 transition hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+                className="pointer-events-auto absolute left-1/2 top-1/2 z-20 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white/92 text-slate-900 shadow-xl ring-1 ring-black/10 transition hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
                 aria-label={`Play ${card.headline} promotional video`}
               >
                 <ControlIcon name="play" className="ml-0.5 h-6 w-6" />
@@ -424,7 +430,7 @@ export function PromotionalCarouselCard({
             )}
 
             {card.showControls && (
-              <div className="absolute inset-x-2 bottom-2 z-20 flex items-center gap-1 rounded-xl bg-slate-950/78 p-1 text-white shadow-lg backdrop-blur-sm">
+              <div className="pointer-events-auto absolute inset-x-2 bottom-2 z-20 flex items-center gap-1 rounded-xl bg-slate-950/78 p-1 text-white shadow-lg backdrop-blur-sm">
                 <button
                   type="button"
                   onClick={isPlaying ? pause : requestPlay}
