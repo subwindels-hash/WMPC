@@ -2,7 +2,7 @@ import { contentReference, retrieveKnowledge, summarizeSource, retrieveNavigatio
 import { understand, replayConversationTurns, lastAssistantMessageIn, type ConversationTurn } from './assistantConversation.js';
 import { applyPreferences, hasPreferences, isPreferenceStatement, parseStatedPreferences, type StatedPreferences } from './assistantPersonalization.js';
 import { detectCartIntent, resolveCartTarget, targetTokens, type CartDecision } from './assistantCart.js';
-import { authorizeStaffRequest, claimsStaffAuthority, detectStaffRequest, personaCapabilities, resolvePersona, type StaffRequest } from './assistantPersona.js';
+import { authorizeStaffRequest, capabilityAnswer, claimsStaffAuthority, detectStaffRequest, isCapabilityQuestion, personaCapabilities, resolvePersona, type StaffRequest } from './assistantPersona.js';
 import { recordAssistantTurn, recordToolError, assistantTelemetrySnapshot } from './assistantTelemetry.js';
 import { rankByDelivery, composeDeliveryAnswer } from './assistantDelivery.js';
 import { resolveDestination, deliveryRulesFor } from './assistantDeliveryQuery.js';
@@ -1087,6 +1087,26 @@ export async function assistantTurn(input: AssistantTurnInput): Promise<Assistan
       toolCalls: staffTurn.grounding.toolCalls ?? [],
     }, message);
     return staffTurn;
+  }
+
+  // ---- what can you do? (§8) ----------------------------------------------
+  // Answered from the AUTHENTICATED persona so a vendor learns about inventory
+  // insights and listing drafts, and an administrator about the moderation and
+  // fraud queues. The generic help text only ever described customer abilities,
+  // which left every staff capability undiscoverable.
+  // A bare "help me" is the same question in vaguer words; for a staff persona
+  // the customer-only help text is actively misleading.
+  const personaNow = resolvePersona(input.roleName);
+  if (isCapabilityQuestion(message) || (decision.intent === 'help' && personaNow !== 'CUSTOMER')) {
+    return {
+      ...emptyTurnShell(),
+      intent: 'capabilities',
+      intentGroup: 'general_assistance',
+      answer: capabilityAnswer(personaNow),
+      permission: 'READ',
+      actions: [{ type: 'OPEN_SEARCH' as const, label: 'Browse Help', permission: 'READ' as const, requiresConfirmation: false, url: '/help' }],
+      grounding: { source: 'persona.capabilities', counts: {}, toolCalls: [] },
+    };
   }
 
   // ---- cart: authoritative service + explicit confirmation for writes ------

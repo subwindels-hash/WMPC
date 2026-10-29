@@ -134,7 +134,7 @@ and every answer adds `OPEN_SEARCH` actions pointing at the actual source. When
 nothing matches, the assistant says so and offers Help/Customer Care rather than
 inventing an article.
 
-## 8. Persona capabilities (§8) — DONE for capability scoping, PARTIAL for UX
+## 8. Persona capabilities (§8) — DONE for capability scoping, DONE for discovery
 
 The persona is resolved from the **authenticated role only** — never from the
 message — and every staff request is authorized against that persona before any
@@ -182,6 +182,23 @@ requirement is met; its product-surface ambition is not.
 prove the suite has teeth: forcing `resolvePersona` to return `'ADMIN'` and
 forcing `authorizeStaffRequest` to always allow — each broke 5 tests, and both
 were reverted and re-run green.
+
+**UX gap closed (phase 8).** The capabilities were enforced but never announced:
+"what can you do?" returned one canned customer sentence for every role, so a
+vendor never learned they could ask for inventory insights or a listing draft,
+and an administrator never discovered the queues. The answer is now built from
+the caller's authenticated persona (`capabilityAnswer`), and a bare "help me"
+from a staff persona gets the same treatment. What is *not* claimed matters as
+much as what is: the vendor answer names drafting (never publishing) and the
+administrator answer calls the queues reads, with enforcement described as
+human-approved.
+
+`tests/assistantCapabilityDiscovery.test.ts` (20) holds both sides — each role's
+answer names its own capabilities and no others, and describing a capability
+plans no tool, performs no search and writes nothing. Removing the persona
+branch fails 4 tests; disabling the routing fails 5. No dedicated staff console
+was built: the brief's requirement is that permissions be enforced server-side,
+which they are, and a console would be new UI outside the assistant's scope.
 
 ## 9. Payments, wallets and payouts (§9) — DONE (as a refusal boundary, now tested)
 
@@ -468,12 +485,12 @@ npx vitest run \
   tests/assistantTelemetry.test.ts tests/assistantPersona.test.ts \
   tests/assistantDelivery.test.ts tests/assistantDeliveryQuery.test.ts \
   tests/assistantDeliveryTurn.test.ts tests/assistantCartEval.test.ts \
-  tests/assistantPaymentsAuthority.test.ts \
+  tests/assistantPaymentsAuthority.test.ts tests/assistantCapabilityDiscovery.test.ts \
   tests/assistantGroundingDb.test.ts \
   tests/discoveryIntent.test.ts tests/aiPlatformAssistant.test.ts \
   tests/aiAgentRuntime.test.ts tests/barcodeSearch.test.ts tests/imageSearch.test.ts \
   tests/aiGovernanceRepairs.test.ts
-# → 26 files: 427 passed, 5 skipped (DB-gated), 0 failed
+# → 27 files: 447 passed, 5 skipped (DB-gated), 0 failed
 
 cd ../frontend
 npm install

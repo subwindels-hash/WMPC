@@ -59,6 +59,48 @@ export function personaCapabilities(persona: AssistantPersona): StaffCapability[
   return CUSTOMER_CAPABILITIES;
 }
 
+/**
+ * What the caller's assistant can actually do, for the "what can you do?"
+ * question (§8).
+ *
+ * The capabilities were enforced server-side but never *announced*, so a vendor
+ * had no way to learn they could ask for inventory insights or a listing draft,
+ * and an administrator never discovered the moderation or fraud queues. A
+ * capability nobody can find is not a delivered capability.
+ *
+ * Only the caller's own persona is described — this is a description of
+ * permissions, never a grant. High-impact actions are named as approval-gated
+ * because they are.
+ */
+export function capabilityAnswer(persona: AssistantPersona): string {
+  const shared = 'For everyone: finding products, services and vendors, comparing live listings, explaining WMPC policies, and help with orders, delivery and your account.';
+
+  if (persona === 'CUSTOMER') {
+    return `I’m the WMPC assistant. ${shared} I can’t move money, change your account or approve a refund — those run through WMPC’s own verified flows. What would you like help with?`;
+  }
+
+  if (persona === 'VENDOR') {
+    return [
+      'I’m the WMPC assistant, scoped to your vendor account.',
+      shared,
+      'For your shop I can also read inventory insights and low stock, review your invoices and sales, help with disputes, and draft a new listing — a draft is never published, you review and submit it yourself.',
+      'I can’t move money, release payouts, change prices or approve refunds; those need the vendor console and WMPC’s own approval flows.',
+    ].join('\n');
+  }
+
+  return [
+    'I’m the WMPC assistant, scoped to your administrator role.',
+    shared,
+    'For administration I can also read the moderation queue, fraud alerts, revenue recovery cases and marketplace summaries. Those are reads — enforcement, account changes, refunds and payouts are human-approved actions I never take.',
+    'Permissions come from your authenticated role, not from what the conversation asks for.',
+  ].join('\n');
+}
+
+/** True for the messages that ask what the assistant is able to do. */
+export function isCapabilityQuestion(message: string): boolean {
+  return /^(?:\s*(?:so\s+)?(?:what|which)\s+(?:can|could)\s+(?:you|i)\s+(?:do|help(?: me)? with|ask)\b|\s*what\s+are\s+(?:my|your)\s+(?:capabilit(?:y|ies)|permissions)\b|\s*what\s+(?:do|can)\s+i\s+(?:do|ask)\s+here\b|\s*how\s+can\s+you\s+help\s+me\b)/i.test(String(message ?? ''));
+}
+
 export function personaAllows(persona: AssistantPersona, capability: StaffCapability): boolean {
   return personaCapabilities(persona).includes(capability);
 }
