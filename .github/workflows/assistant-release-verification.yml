@@ -1,0 +1,81 @@
+name: Assistant release verification
+
+on:
+  push:
+    branches: ['arena/490304bc-wmpc']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: assistant-release-verification-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compiler:
+    name: Backend compiler and build (provisioned memory)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      WMPC_TSC_HEAP_MB: '6144'
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Provision compiler memory and record runner facts
+        shell: bash
+        run: |
+          mkdir -p evidence
+          # Explicit swap headroom for 7 GiB private-repository hosted runners;
+          # no reduced typechecking, no experimental compiler, no noCheck.
+          if [ "$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)" -lt 12000 ]; then
+            sudo fallocate -l 8G /mnt/assistant-compiler.swap
+            sudo chmod 600 /mnt/assistant-compiler.swap
+            sudo mkswap /mnt/assistant-compiler.swap
+            sudo swapon /mnt/assistant-compiler.swap
+          fi
+          { git rev-parse HEAD; node --version; free -m; nproc; df -h /mnt; } | tee evidence/runner.txt
+      - name: Install backend dependencies
+        run: npm ci
+        working-directory: backend
+      - name: Generate Prisma client
+        id: prisma
+        run: npm run db:generate:offline
+        working-directory: backend
+      - name: Check public knowledge synchronization
+        run: npm run assistant:sources:check
+        working-directory: backend
+      - name: Canonical full backend typecheck
+        if: ${{ !cancelled() && steps.prisma.outcome == 'success' }}
+        shell: bash
+        run: |
+          set +e
+          /usr/bin/time -v npm --prefix backend run typecheck > evidence/backend-typecheck.log 2>&1
+          code=$?
+          echo "COMMAND=WMPC_TSC_HEAP_MB=6144 npm --prefix backend run typecheck" >> evidence/backend-typecheck.log
+          echo "EXIT_CODE=$code" >> evidence/backend-typecheck.log
+          cat evidence/backend-typecheck.log
+          exit "$code"
+      - name: Canonical full backend build
+        if: ${{ !cancelled() && steps.prisma.outcome == 'success' }}
+        shell: bash
+        run: |
+          set +e
+          /usr/bin/time -v npm --prefix backend run build > evidence/backend-build.log 2>&1
+          code=$?
+          echo "COMMAND=WMPC_TSC_HEAP_MB=6144 npm --prefix backend run build" >> evidence/backend-build.log
+          echo "EXIT_CODE=$code" >> evidence/backend-build.log
+          cat evidence/backend-build.log
+          exit "$code"
+      - name: Upload actual compiler results
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: assistant-compiler-${{ github.sha }}
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 14

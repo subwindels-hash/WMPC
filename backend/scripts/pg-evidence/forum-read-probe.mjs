@@ -6,8 +6,10 @@
 //   1. Public forum categories/topics/posts are marketplace data:
 //      platform context (SUPER_ADMIN GUC) sees every tenant's rows;
 //      a NULL GUC returns zero rows.
-//   2. Community member + post listings are public by-product-id
-//      (product id is the credential).
+//   2. SQL-level community tenant visibility only. This historical probe
+//      does NOT establish HTTP access: communityAccess.service now enforces
+//      publication, membership, ban and paid-order gates before reads.
+//      See tests/assistantReleaseSecurityDb.test.ts for actual HTTP proof.
 //   3. FORCE simulation on forum_categories / forum_topics /
 //      forum_posts / community_members / community_posts.
 // ============================================================

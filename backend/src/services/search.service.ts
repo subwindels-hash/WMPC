@@ -1,4 +1,6 @@
-import { PrismaClient } from '@prisma/client';
+import { searchPublicCatalogueSources, giftCardBackingProductIds } from './catalogueSources.service.js';
+import { normalizeCatalogueQuery, catalogueTypeMatches } from './catalogueQuery.js';
+import { PrismaClient, ProductType } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
@@ -122,6 +124,7 @@ async function resolveVendorIds(
 // below is the contract callers use.
 
 export interface SearchQuery {
+  currency?: string;
   q?: string;
   categoryId?: number;
   minPrice?: number;
@@ -464,6 +467,8 @@ async function executeSearchProducts(query: SearchQuery) {
   const q = query.q?.trim();
 
   const where: Record<string, unknown> = { status: 'ACTIVE', vendor: { account_status: 'ACTIVE' } };
+  const backingIds = await giftCardBackingProductIds(dbtx);
+  if (backingIds.length) where.id = { notIn: backingIds };
 
   if (q) {
     const synonymRows = await prisma.searchSynonym.findMany({
@@ -477,7 +482,7 @@ async function executeSearchProducts(query: SearchQuery) {
       },
       select: { term: true, synonyms: true },
       take: 12,
-    }).catch(() => []);
+    });
     const terms = normalizeSearchTerms([
       ...expandMarketplaceQuery(q),
       ...synonymRows.flatMap((row) => [row.term, ...row.synonyms]),
@@ -495,12 +500,16 @@ async function executeSearchProducts(query: SearchQuery) {
     const orClauses: Record<string, unknown>[] = terms.flatMap((term) => [
       { name: { contains: term, mode: 'insensitive' } },
       { description: { contains: term, mode: 'insensitive' } },
+      { brand: { name: { contains: term, mode: 'insensitive' } } },
       { tags: { has: term } },
     ]);
+    const matchingTypes = Object.values(ProductType).filter(type => catalogueTypeMatches(type, terms));
+    if (matchingTypes.length) orClauses.push({ product_type: { in: matchingTypes } });
     if (categoryIds.length) orClauses.push({ category_id: { in: categoryIds } });
     if (vendorIds.length) orClauses.push({ vendor_id: { in: vendorIds } });
     where.OR = orClauses;
   }
+  if (query.currency) where.currency = query.currency.toUpperCase();
   if (query.categoryId) where.category_id = query.categoryId;
   if (query.vendorId) where.vendor_id = query.vendorId;
   if (query.productType) where.product_type = query.productType.toUpperCase();
@@ -677,7 +686,11 @@ export interface UnifiedDiscoveryQuery extends SearchQuery {
  * the existing catalog search and location/visibility rules; services remain
  * Product rows (SERVICE/BOOKING), not a second source of business data.
  */
-export async function searchUnified(query: UnifiedDiscoveryQuery) {
+export async function searchUnified(query: UnifiedDiscoveryQuery & { currency?: string; denomination?: number }) {
+  query = { ...query, q: normalizeCatalogueQuery(query.q ?? '') };
+  const allCatalogueOffers = query.entityType === 'service' || query.entityType === 'vendor' ? [] : await searchPublicCatalogueSources(query);
+  const offerPage = Math.max(1, query.page ?? 1), offerLimit = Math.min(100, Math.max(1, query.limit ?? 24));
+  const catalogueOffers = allCatalogueOffers.slice((offerPage - 1) * offerLimit, offerPage * offerLimit);
   const entityType = query.entityType ?? 'all';
   const common = { ...query, entityType: undefined };
   const allTypes = query.productType ? [query.productType.toUpperCase()] : ['PHYSICAL', 'DIGITAL', 'EVENT_TICKET', 'SUBSCRIPTION', 'SERVICE', 'COURSE', 'BOOKING', 'BUNDLE', 'MEMBERSHIP', 'STREAM', 'INSTALLMENT', 'COMMUNITY', 'ANIMAL', 'GIFT_CARD'];
@@ -712,13 +725,15 @@ export async function searchUnified(query: UnifiedDiscoveryQuery) {
   }
   return {
     query: query.q?.trim() ?? '',
+    catalogueOffers,
     products,
     services,
     vendors: entityType === 'product' || entityType === 'service' ? [] : vendorResults,
     meta: {
+      catalogueOffers: { page: offerPage, limit: offerLimit, total: allCatalogueOffers.length, totalPages: Math.ceil(allCatalogueOffers.length / offerLimit) },
       products: productMeta?.pagination ?? { page: query.page ?? 1, limit: query.limit ?? 24, total: products.length, totalPages: 1 },
       services: serviceMeta?.pagination ?? { page: query.page ?? 1, limit: query.limit ?? 24, total: services.length, totalPages: 1 },
-      total: products.length + services.length + (entityType === 'vendor' ? vendorResults.length : 0),
+      total: catalogueOffers.length + products.length + services.length + (entityType === 'vendor' ? vendorResults.length : 0),
     },
   };
 }

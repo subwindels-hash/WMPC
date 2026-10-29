@@ -113,6 +113,7 @@ const navItemsByRole: Record<string, NavItem[]> = {
     { label: 'Support', href: '/support', icon: '🎧' },
   ],
   CUSTOMER: [
+    { label: 'Gift cards', href: '/gift-cards', icon: '🎁' },
     { label: 'Dashboard', href: '/dashboard', icon: '📊' },
     { label: 'Storefront', href: '/store', icon: '🏬' },
     { label: 'Services', href: '/services', icon: '📲' },

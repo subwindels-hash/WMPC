@@ -1,0 +1,948 @@
+{
+  "help": [
+    {
+      "type": "website-help",
+      "title": "Creating your WMPC account",
+      "body": "Create an account to place orders and use account services. You can browse products and build a cart before signing in. Open Create account and select Customer, Vendor or Delivery, according to how you will use WMPC. Enter your name, email address, country and phone details. Choose and confirm a strong password. Vendors also choose a business type and provide the requested business and selling details. Submit the form. If a field needs attention, follow the message shown before trying again. Use an email address you control. Do not share your password or verification codes with anyone.",
+      "url": "/help/creating-your-wmpc-account",
+      "keywords": [
+        "register",
+        "sign up",
+        "new account",
+        "join",
+        "create"
+      ]
+    },
+    {
+      "type": "website-help",
+      "title": "Signing in and managing your profile",
+      "body": "Open Sign in and enter the email address and password used to register. Once signed in, open Profile & settings to review your details. Use the profile edit form to update your name, phone number and country, then save. Use the newsletter subscription control on your profile to change that preference. For help changing information not editable on your profile, open a support request. Changing your profile does not change delivery details on an existing order.",
+      "url": "/help/signing-in-and-managing-your-profile",
+      "keywords": [
+        "login",
+        "sign in",
+        "profile",
+        "password",
+        "email",
+        "phone"
+      ]
+    },
+    {
+      "type": "website-help",
+      "title": "Understanding the marketplace",
+      "body": "WMPC brings products from different vendors into one marketplace. Start with Products or Categories to explore what is currently listed. Open a product to review its description, seller, available options and price. Review your cart before checkout, especially if it contains items from different vendors. Keep your order references so support can find the right purchase. Features and stock vary by listing. A category or service page does not guarantee that a particular product or provider is available.",
+      "url": "/help/understanding-the-marketplace",
+      "keywords": [
+        "how it works",
+        "marketplace",
+        "stores",
+        "categories",
+        "about"
+      ]
+    },
+    {
+      "type": "website-help",
+      "title": "Managing account security and notifications",
+      "body": "Sign in and open Security to review the available two-factor authentication options, login activity and devices. Use a unique password and sign out on shared devices. Visit Notification centre to read your notifications and review available preferences. Review newsletter preferences on your profile separately. Never disclose passwords or one-time codes in messages. If something looks suspicious, use Support requests or Customer care.",
+      "url": "/help/managing-account-security-and-notifications",
+      "keywords": [
+        "security",
+        "2fa",
+        "notifications",
+        "privacy",
+        "safe",
+        "scam"
+      ]
+    },
+    {
+      "type": "website-help",
+      "title": "Finding products and browsing categories",
+      "body": "Open Products to browse the catalogue or use Search to enter a product name. Use the available category, price and sorting controls to narrow the list. Open a product to check its details, options and stock before adding it to your cart. No results? Try a shorter product name, remove filters, or choose another category. Availability is based on current listings.",
+      "url": "/help/finding-products-and-browsing-categories",
+      "keywords": [
+        "search",
+        "find",
+        "browse",
+        "categories",
+        "filter",
+        "product"
+      ]
+    },
+    {
+      "type": "website-help",
+      "title": "Comparing products and vendors",
+      "body": "Open the product listings you are considering and compare the information shown on each one. Compare product descriptions, options, quantities and displayed prices. Look at seller information and reviews where they are available. Consider delivery charges and the applicable return terms, not just the item price. A rating or verification indicator is not a guarantee of quality or delivery. If important information is missing, ask for help before paying.",
+      "url": "/help/comparing-products-and-vendors",
+      "keywords": [
+        "compare",
+        "ratings",
+        "reviews",
+        "seller",
+        "vendor",
+        "trust",
+        "reputation"
+      ]
+    },
+    {
+      "type": "website-help",
+      "title": "Understanding product prices and availability",
+      "body": "Review the price and availability on the product listing, then check the amount shown at checkout. Delivery charges and applicable adjustments can change the order total. Confirm the selected variant and quantity; different options can have different prices. Do not assume an item is reserved just because it is in your cart. Review any coupon or gift-card result before submitting the order. Do not assume every listing supports the same payment options or promotions. If an amount is unclear, contact support before paying.",
+      "url": "/help/understanding-product-prices-and-availability",
+      "keywords": [
+        "price",
+        "cost",
+        "stock",
+        "availability",
+        "currency",
+        "discount",
+        "deal"
+      ]
+    },
+    {
+      "type": "website-help",
+      "title": "Adding products to your cart",
+      "body": "Open a product and choose the available options and quantity. Select Add to cart. Open Shopping cart to review the items, change quantities or remove items. Proceed to checkout when ready. Sign in if prompted. The cart groups items by vendor. Review all groups before checkout. Items left in your cart are not a stock reservation.",
+      "url": "/help/adding-products-to-your-cart",
+      "keywords": [
+        "cart",
+        "basket",
+        "add",
+        "quantity",
+        "save for later",
+        "wishlist"
+      ]
+    },
+    {
+      "type": "website-help",
+      "title": "Placing and tracking orders",
+      "body": "Review your cart and proceed to checkout. Enter the delivery name, phone number and full address requested by the checkout form. Review the vendor groups, amounts and available payment choices. Submit the order and follow any payment instructions shown. Open My orders to review recorded order numbers, status and amounts. Use Track order for tracking information. An order record is not by itself proof that a payment succeeded. Check the displayed order and payment status. If a payment is unclear, contact support before paying again.",
+      "url": "/help/placing-and-tracking-orders",
+      "keywords": [
+        "order",
+        "checkout",
+        "track",
+        "place order",
+        "confirmation",
+        "status"
+      ]
+    },
+    {
+      "type": "website-help",
+      "title": "Cancelling orders and understanding return eligibility",
+      "body": "Whether an order can be cancelled or returned depends on its current status and applicable terms. Do not assume every order qualifies. Find the order number and status in My orders. For returns, open Returns & refunds and review the current options and eligibility information. For cancellation or an option you cannot find, open a support request with the order reference and reason. A support request does not automatically cancel an order or approve a refund. Keep the item and packaging while awaiting instructions. This guide does not set a universal return window.",
+      "url": "/help/cancelling-orders-and-return-eligibility",
+      "keywords": [
+        "cancel",
+        "cancellation",
+        "return",
+        "eligible",
+        "refund",
+        "change of mind"
+      ]
+    },
+    {
+      "type": "website-help",
+      "title": "Available payment methods",
+      "body": "The checkout screen lists the payment choices for placing an order. Use the options shown there rather than sending a separate payment to a seller. Checkout includes choices for wallet, Paystack, Flutterwave and gift card. Gateway completion depends on the provider and configuration. Follow the actual instructions or error messages presented. Check that a gift card is accepted and covers the required amount before proceeding. A displayed provider is not a promise that every card, bank or country is supported. If a method fails or is unavailable, use support rather than retrying repeatedly.",
+      "url": "/help/available-payment-methods",
+      "keywords": [
+        "payment",
+        "pay",
+        "card",
+        "wallet",
+        "paystack",
+        "flutterwave",
+        "installment",
+        "methods"
+      ]
+    },
+    {
+      "type": "website-help",
+      "title": "Understanding your balance and transactions",
+      "body": "Sign in and open My wallet. Review your balance and Transaction History. If adding funds, enter an amount in the funding form and complete the payment instructions presented. After returning from payment, check the confirmation and updated balance before using the funds. A pending top-up is not spendable until it is confirmed. If a transaction is missing or unfamiliar, report its amount, date and reference through Support requests. Never include full card details.",
+      "url": "/help/understanding-your-balance-and-transactions",
+      "keywords": [
+        "wallet",
+        "balance",
+        "transaction",
+        "ledger",
+        "top up",
+        "history"
+      ]
+    },
+    {
+      "type": "website-help",
+      "title": "Payment confirmation and failed payments",
+      "body": "If a payment fails, remains pending or appears to be charged without a matching order, first check My orders and your wallet transaction history. Save the payment reference, amount, date and error message. Check for an existing order or confirmed wallet credit before trying again. Open a support request if the status is still unclear. Include the reference, not your full card number or security code. Do not assume no money moved simply because confirmation was delayed. Your payment provider may show a pending authorisation. Support can investigate, but this guide does not promise a resolution time.",
+      "url": "/help/payment-confirmation-and-failed-payments",
+      "keywords": [
+        "failed",
+        "declined",
+        "pending",
+        "confirmation",
+        "payment error",
+        "retry"
+      ]
+    },
+    {
+      "type": "website-help",
+      "title": "Refunds, disputes and payment support",
+      "body": "Find your order reference in My orders. Open Returns & refunds to review available return and refund options. For a payment problem or an unresolved purchase issue, open Support requests and describe what happened. Use Customer care for a support conversation; human escalation is available there. Refund eligibility, amount and timing depend on the order and applicable policy. Do not send the item back or assume a refund is approved until you receive instructions.",
+      "url": "/help/refunds-disputes-and-payment-support",
+      "keywords": [
+        "refund",
+        "dispute",
+        "chargeback",
+        "escalate",
+        "resolution",
+        "not received"
+      ]
+    },
+    {
+      "type": "website-help",
+      "title": "Gift cards, where supported",
+      "body": "Use Gift cards (/gift-cards) to review the live WMPC catalogue, issuing currencies, denominations, region restrictions and terms. Sign in to request a purchase quote. The card face value is not a final checkout total: review fees and tax before confirming. Digital cards can be personalised and delivered to a recipient email address. External gift cards have a separate marketplace and account area. Check the specific card’s currency, restrictions and terms before purchase or redemption. To redeem an owned WMPC card or check its balance, sign in, open Gift cards and choose the secure card view. The redemption workflow validates ownership, card status and any required code or PIN. Never paste redemption secrets into chat. At checkout, enter and validate the gift card where offered. Review the validation result and amount before placing the order. For external cards already linked to your account, use My gift cards. Support differs by card and programme. This guide does not promise cash withdrawal, cash refunds or acceptance of every brand. Never send a card code in a public message.",
+      "url": "/help/gift-cards-where-supported",
+      "keywords": [
+        "gift card",
+        "voucher",
+        "redeem",
+        "balance",
+        "external gift card"
+      ]
+    },
+    {
+      "type": "website-help",
+      "title": "Entering and checking your delivery address",
+      "body": "Open your cart and proceed to checkout. Enter the recipient’s full name, phone, street address, city, state or region and country. Check the details carefully before submitting the order. If an address is rejected or an existing order needs a change, open a support request with the order reference. The current checkout uses an address form. Do not assume changing your profile updates an existing order or that support can change an address after dispatch.",
+      "url": "/help/adding-and-managing-delivery-addresses",
+      "keywords": [
+        "address",
+        "delivery address",
+        "shipping address",
+        "default address",
+        "change address"
+      ]
+    },
+    {
+      "type": "website-help",
+      "title": "Understanding shipping options and delivery estimates",
+      "body": "Shipping depends on the items, vendors and destination. Review the shipping information and charges shown for your purchase before placing the order. Enter an accurate delivery address at checkout. Review charges and any delivery information on the listing and checkout. For an order containing several vendors, check each order reference and status. This guide does not guarantee a delivery date or shipping service. If no estimate is shown, ask support rather than relying on a general marketplace timescale.",
+      "url": "/help/understanding-shipping-options-and-delivery-estimates",
+      "keywords": [
+        "shipping",
+        "delivery",
+        "estimate",
+        "options",
+        "courier",
+        "logistics"
+      ]
+    },
+    {
+      "type": "website-help",
+      "title": "Tracking orders",
+      "body": "Sign in and open My orders to review the recorded order status. Open Track order and enter the reference provided with your purchase. Follow the sign-in prompt if tracking requires account access. If tracking is unavailable or has not updated, open a support request with the reference. Tracking depends on the information recorded for your shipment. The public tracking page does not guarantee access to private live tracking without signing in.",
+      "url": "/help/tracking-orders",
+      "keywords": [
+        "track",
+        "tracking",
+        "where is my order",
+        "status",
+        "delivery status"
+      ]
+    },
+    {
+      "type": "website-help",
+      "title": "Reporting missing, delayed or damaged deliveries",
+      "body": "Check My orders and Track order for the latest recorded status. Record the order number, expected items and what is missing or damaged. Keep photographs of damage and retain the packaging. Open a support request or Customer care conversation and provide the order reference. Review Returns & refunds for the available process. Do not post private addresses or payment details publicly. A report starts an investigation; it does not automatically approve a replacement or refund.",
+      "url": "/help/reporting-missing-delayed-or-damaged-deliveries",
+      "keywords": [
+        "missing",
+        "delayed",
+        "damaged",
+        "not delivered",
+        "late",
+        "broken",
+        "problem"
+      ]
+    },
+    {
+      "type": "website-help",
+      "title": "Opening a vendor store",
+      "body": "Open Sell on WMPC to review the selling information and registration links. If registering as a vendor, select Vendor and complete the business and selling details requested. Sign in to the vendor account and open Vendor onboarding. Complete the store and settlement-account steps shown in the checklist, then add products using the vendor catalogue tools. Onboarding requirements are those shown for your account. If you already have a customer account and need seller access, ask support rather than creating duplicate accounts.",
+      "url": "/help/opening-a-vendor-store",
+      "keywords": [
+        "sell",
+        "vendor",
+        "store",
+        "open shop",
+        "onboarding",
+        "become a seller"
+      ]
+    },
+    {
+      "type": "website-help",
+      "title": "Completing your vendor onboarding checklist",
+      "body": "Follow the checklist in Vendor onboarding to see which steps are complete and which information is still needed. Provide accurate store and business details in the fields provided. Complete the settlement-account form requested during onboarding. If a verification step is missing or unclear, ask support about your account’s requirements. This guide does not promise automatic approval, a particular identity-check provider or a review time. Do not send passwords, identity documents or account credentials through public messages.",
+      "url": "/help/completing-vendor-verification",
+      "keywords": [
+        "verification",
+        "verify",
+        "identity",
+        "kyc",
+        "documents",
+        "approved"
+      ]
+    },
+    {
+      "type": "website-help",
+      "title": "Adding and managing product listings",
+      "body": "Sign in with a vendor account and open Product catalogue tools. Create a listing with a clear name, accurate description, price, images and stock details. Review available listing options before saving. Use Bulk product upload for file-based imports, following the format and validation messages on that page. Keep stock and descriptions current. Do not list products you cannot supply. Check the saved listing before relying on it being available to shoppers.",
+      "url": "/help/adding-and-managing-product-listings",
+      "keywords": [
+        "listing",
+        "product",
+        "catalogue",
+        "inventory",
+        "bulk upload",
+        "stock"
+      ]
+    },
+    {
+      "type": "website-help",
+      "title": "Managing orders and customer enquiries",
+      "body": "Sign in with the account that owns your store. Use the Vendor hub to review available order and store tools. Check the recorded order status and fulfilment information before taking action. Use Messages for available customer conversations. Keep communications relevant to the purchase and avoid sharing customer information outside the platform. If a required order action is unavailable, contact support with the reference. Only promise delivery or handling times you can meet. This guide does not establish automatic penalties, rankings or payout holds.",
+      "url": "/help/managing-orders-and-customer-enquiries",
+      "keywords": [
+        "orders",
+        "fulfil",
+        "fulfillment",
+        "messages",
+        "enquiries",
+        "customer service",
+        "dispatch"
+      ]
+    },
+    {
+      "type": "website-help",
+      "title": "Vendor commissions, payouts and settlement",
+      "body": "Commission and settlement are separate from the gross sale amount. Use your account’s recorded figures rather than calculating a payout from a general marketplace rate. Open Commissions to review pending and paid records, rates and order amounts available to your role. Review your vendor dashboard and settlement information available to your account. For an unexplained deduction or delayed payout, open a support request with the order or settlement reference. This guide does not promise a commission percentage, settlement destination or payout schedule. Follow the terms and status shown for your account; ask support if no timeline is provided.",
+      "url": "/help/vendor-commissions-payouts-and-settlement",
+      "keywords": [
+        "commission",
+        "payout",
+        "settlement",
+        "fees",
+        "get paid",
+        "earnings",
+        "wallet"
+      ]
+    },
+    {
+      "type": "website-help",
+      "title": "Managing store settings and promotions",
+      "body": "Sign in as a vendor and open the relevant promotion, coupon or flash-sale tool. Review the fields, eligible products and dates before creating an offer. Check the saved offer and its status before advertising it. Use Vendor analytics to review the information available for your store. Do not assume every offer combines with other discounts. Review the actual checkout result and contact support if the calculation is not what you expected.",
+      "url": "/help/managing-store-settings-and-promotions",
+      "keywords": [
+        "promotion",
+        "coupon",
+        "flash sale",
+        "discount",
+        "store settings",
+        "marketing"
+      ]
+    },
+    {
+      "type": "website-help",
+      "title": "Purchasing digital products",
+      "body": "Read the listing before buying a digital item. Check the content format, access conditions and any download limits or expiry details provided. Complete the purchase using the supported checkout process. For purchased downloadable items, sign in to the same account and open Digital library. For a course, use the specific course page provided by the listing to review curriculum and enrolment. For subscriptions, review the plan and its renewal terms before agreeing. Digital access and returns can differ from physical products. This guide does not guarantee unlimited downloads, permanent access or a standard refund right.",
+      "url": "/help/purchasing-digital-products",
+      "keywords": [
+        "digital",
+        "download",
+        "course",
+        "subscription",
+        "buy digital",
+        "library"
+      ]
+    },
+    {
+      "type": "website-help",
+      "title": "Accessing purchased downloads",
+      "body": "Sign in with the account used for the purchase. Open Digital library and locate the item. Review any displayed expiry date and download allowance. Select Download. If it fails, note the message and contact support with your purchase reference. Some items have download limits or an expiry date. Reopening the library does not override those restrictions. Do not share private download links or licence keys.",
+      "url": "/help/accessing-purchased-downloads",
+      "keywords": [
+        "download",
+        "access",
+        "library",
+        "file",
+        "re-download",
+        "link expired"
+      ]
+    },
+    {
+      "type": "website-help",
+      "title": "Booking services and appointments",
+      "body": "Review the service listing and any available booking options before confirming. Availability and cancellation terms depend on the provider and listing. Check the service details and time information provided by the seller. Follow the booking options available on that listing. Sign in and open Appointments & bookings to see your upcoming appointments and any meeting link supplied. If you need to change a booking and no option is available, contact support with the booking reference. Do not assume every service is instantly bookable or that every booking can be rescheduled. Confirm any payment and cancellation requirements before agreeing.",
+      "url": "/help/booking-services-and-appointments",
+      "keywords": [
+        "booking",
+        "appointment",
+        "service",
+        "schedule",
+        "reschedule",
+        "slot"
+      ]
+    },
+    {
+      "type": "website-help",
+      "title": "Accessing courses, tickets and events",
+      "body": "For courses, reopen the specific course page from the listing. It shows curriculum, enrolment and progress information where available. For event tickets, sign in and open Events & tickets. Purchased tickets are shown in My tickets when recorded on your account. Check the event information for the correct date, time and venue or access instructions. A ticket or course must be available and correctly associated with your account. If access is missing, contact support with the purchase reference; do not purchase again just to regain access.",
+      "url": "/help/accessing-courses-tickets-and-events",
+      "keywords": [
+        "course",
+        "ticket",
+        "event",
+        "live",
+        "access",
+        "entry",
+        "certification"
+      ]
+    },
+    {
+      "type": "website-help",
+      "title": "Resolving access or delivery problems",
+      "body": "Confirm you are signed in to the account used to make the purchase. Check My orders, Digital library or My tickets, as appropriate. Read any error, expiry or download-limit message before retrying. Open a support request with the order reference, item name and error message, or use Customer care. Never post private download links, licence keys or payment credentials publicly. Support can investigate; this guide does not guarantee access to expired or restricted content.",
+      "url": "/help/resolving-access-or-delivery-problems",
+      "keywords": [
+        "not working",
+        "access denied",
+        "problem",
+        "broken",
+        "missing access",
+        "help"
+      ]
+    },
+    {
+      "type": "website-help",
+      "title": "Updating account information",
+      "body": "Sign in and open Profile & settings. Review your details and use the edit form for your name, phone and country. Save the changes and check the confirmation. Use the newsletter control for subscription preferences; visit Notification centre or Consent centre for the choices available there. For information you cannot edit, contact support. Do not assume profile changes update orders already placed.",
+      "url": "/help/updating-account-information",
+      "keywords": [
+        "update",
+        "change",
+        "details",
+        "profile",
+        "email",
+        "phone",
+        "settings"
+      ]
+    },
+    {
+      "type": "website-help",
+      "title": "Password recovery and account security",
+      "body": "On Sign in, select the forgot-password link. Enter the email address associated with your account and follow the reset instructions. Choose a unique password and keep it private. After signing in, visit Security to review two-factor authentication and recorded login activity. If you cannot access your email or do not receive a reset message, use Contact us or Customer care for the available support options. Recovery is subject to identity checks; access cannot be guaranteed.",
+      "url": "/help/password-recovery-and-account-security",
+      "keywords": [
+        "password",
+        "reset",
+        "forgot",
+        "recovery",
+        "locked",
+        "2fa",
+        "security"
+      ]
+    },
+    {
+      "type": "website-help",
+      "title": "Reporting suspicious listings or vendors",
+      "body": "Save the listing or store URL and note the concerning behaviour. Open Support requests or Customer care and explain what you saw. If a purchase is involved, include the order number and relevant messages. Review Marketplace policies for information about prohibited or restricted items. Never send payment outside the agreed marketplace checkout to resolve a suspicious request. Do not share passwords, one-time codes or sensitive personal information.",
+      "url": "/help/reporting-suspicious-listings-or-vendors",
+      "keywords": [
+        "report",
+        "suspicious",
+        "scam",
+        "counterfeit",
+        "fraud",
+        "abuse",
+        "unsafe"
+      ]
+    },
+    {
+      "type": "website-help",
+      "title": "Opening a support request",
+      "body": "Sign in and open Support requests. Enter a subject, select a priority and describe what happened. Include relevant order, booking or payment references, but not passwords or full card details. Submit the request. Your requests shows the recorded workflow status. For a conversation, use Customer care. Its assistant is labelled as AI and offers human escalation. Support requests requires sign-in. If you cannot sign in, open Contact us or Customer care to see the available public support information. This guide does not promise a reply time.",
+      "url": "/help/opening-a-support-request",
+      "keywords": [
+        "support",
+        "contact",
+        "help",
+        "ticket",
+        "case",
+        "complaint",
+        "escalate"
+      ]
+    },
+    {
+      "type": "website-help",
+      "title": "Frequently asked questions",
+      "body": "Use FAQs for short answers, or search this Help Center for a detailed guide. Search with a product or problem word such as delivery, refund or password. Check the relevant order or transaction before contacting support. For an account-specific question, sign in and open Support requests. Help articles are general guidance. The applicable listing, account status and current marketplace terms determine what is available for your purchase.",
+      "url": "/help/frequently-asked-questions",
+      "keywords": [
+        "faq",
+        "questions",
+        "answers",
+        "common",
+        "help"
+      ]
+    }
+  ],
+  "navigation": [
+    {
+      "name": "Marketplace home",
+      "route": "/",
+      "description": "Browse the WMPC marketplace and discover products and stores.",
+      "audience": [
+        "public",
+        "customer"
+      ],
+      "auth": false,
+      "permissions": [],
+      "related": [
+        "/categories",
+        "/search",
+        "/deals"
+      ],
+      "keywords": [
+        "marketplace",
+        "shop",
+        "shopping",
+        "browse"
+      ],
+      "status": "implemented"
+    },
+    {
+      "name": "Product categories",
+      "route": "/categories",
+      "description": "Browse products by category, including electronics where that category is available.",
+      "audience": [
+        "public",
+        "customer"
+      ],
+      "auth": false,
+      "permissions": [],
+      "related": [
+        "/search"
+      ],
+      "keywords": [
+        "category",
+        "categories",
+        "electronics",
+        "department"
+      ],
+      "status": "implemented"
+    },
+    {
+      "name": "Marketplace search",
+      "route": "/search",
+      "description": "Search the marketplace for products and listings.",
+      "audience": [
+        "public",
+        "customer"
+      ],
+      "auth": false,
+      "permissions": [],
+      "related": [
+        "/categories",
+        "/deals"
+      ],
+      "keywords": [
+        "find",
+        "search",
+        "product",
+        "items"
+      ],
+      "status": "implemented"
+    },
+    {
+      "name": "Deals",
+      "route": "/deals",
+      "description": "Discover current marketplace deals and promotions.",
+      "audience": [
+        "public",
+        "customer"
+      ],
+      "auth": false,
+      "permissions": [],
+      "related": [
+        "/search"
+      ],
+      "keywords": [
+        "deal",
+        "discount",
+        "sale",
+        "promotion"
+      ],
+      "status": "implemented"
+    },
+    {
+      "name": "Cart",
+      "route": "/cart",
+      "description": "Review products you have added before checkout.",
+      "audience": [
+        "customer"
+      ],
+      "auth": false,
+      "permissions": [],
+      "related": [
+        "/checkout"
+      ],
+      "keywords": [
+        "cart",
+        "basket"
+      ],
+      "status": "implemented"
+    },
+    {
+      "name": "Checkout",
+      "route": "/checkout",
+      "description": "Submit an order and select available checkout options.",
+      "audience": [
+        "customer"
+      ],
+      "auth": true,
+      "permissions": [],
+      "related": [
+        "/cart",
+        "/orders"
+      ],
+      "keywords": [
+        "checkout",
+        "buy",
+        "purchase",
+        "pay"
+      ],
+      "status": "implemented"
+    },
+    {
+      "name": "Customer orders",
+      "route": "/orders",
+      "description": "View and manage your own orders and order details.",
+      "audience": [
+        "customer"
+      ],
+      "auth": true,
+      "permissions": [],
+      "related": [
+        "/returns",
+        "/delivery"
+      ],
+      "keywords": [
+        "order",
+        "orders",
+        "purchase history",
+        "tracking",
+        "track delivery",
+        "shipment"
+      ],
+      "status": "implemented"
+    },
+    {
+      "name": "Returns",
+      "route": "/returns",
+      "description": "Review the returns flow and find support for an eligible order.",
+      "audience": [
+        "customer"
+      ],
+      "auth": true,
+      "permissions": [],
+      "related": [
+        "/orders",
+        "/help"
+      ],
+      "keywords": [
+        "return",
+        "refund",
+        "exchange",
+        "send back"
+      ],
+      "status": "implemented"
+    },
+    {
+      "name": "Wallet",
+      "route": "/wallet",
+      "description": "View your wallet and available wallet actions.",
+      "audience": [
+        "customer"
+      ],
+      "auth": true,
+      "permissions": [],
+      "related": [
+        "/orders"
+      ],
+      "keywords": [
+        "wallet",
+        "balance",
+        "add money",
+        "fund wallet",
+        "top up"
+      ],
+      "status": "implemented"
+    },
+    {
+      "name": "Account profile",
+      "route": "/profile",
+      "description": "Manage your profile and account information.",
+      "audience": [
+        "customer",
+        "vendor"
+      ],
+      "auth": true,
+      "permissions": [],
+      "related": [
+        "/settings",
+        "/forgot-password"
+      ],
+      "keywords": [
+        "account",
+        "profile",
+        "manage account",
+        "personal details"
+      ],
+      "status": "implemented"
+    },
+    {
+      "name": "Sign in",
+      "route": "/login",
+      "description": "Sign in to access your account and its protected pages.",
+      "audience": [
+        "public"
+      ],
+      "auth": false,
+      "permissions": [],
+      "related": [
+        "/register",
+        "/forgot-password"
+      ],
+      "keywords": [
+        "login",
+        "log in",
+        "sign in"
+      ],
+      "status": "implemented"
+    },
+    {
+      "name": "Create account",
+      "route": "/register",
+      "description": "Register a customer account on WMPC.",
+      "audience": [
+        "public"
+      ],
+      "auth": false,
+      "permissions": [],
+      "related": [
+        "/login"
+      ],
+      "keywords": [
+        "register",
+        "sign up",
+        "create account"
+      ],
+      "status": "implemented"
+    },
+    {
+      "name": "Password recovery",
+      "route": "/forgot-password",
+      "description": "Start the password reset process for your account.",
+      "audience": [
+        "public"
+      ],
+      "auth": false,
+      "permissions": [],
+      "related": [
+        "/login"
+      ],
+      "keywords": [
+        "forgot password",
+        "reset password",
+        "recover password",
+        "change password"
+      ],
+      "status": "implemented"
+    },
+    {
+      "name": "Vendor onboarding",
+      "route": "/vendor/onboarding",
+      "description": "Start the vendor onboarding process to apply to sell on WMPC.",
+      "audience": [
+        "public",
+        "vendor"
+      ],
+      "auth": true,
+      "permissions": [
+        "vendor onboarding"
+      ],
+      "related": [
+        "/vendor/register",
+        "/dashboard/vendor"
+      ],
+      "keywords": [
+        "sell",
+        "selling",
+        "seller",
+        "vendor",
+        "open a store",
+        "create store",
+        "start business"
+      ],
+      "status": "implemented"
+    },
+    {
+      "name": "Vendor registration",
+      "route": "/vendor/register",
+      "description": "Register to become a WMPC vendor.",
+      "audience": [
+        "public"
+      ],
+      "auth": false,
+      "permissions": [],
+      "related": [
+        "/vendor/onboarding"
+      ],
+      "keywords": [
+        "vendor registration",
+        "become a seller",
+        "sell products"
+      ],
+      "status": "implemented"
+    },
+    {
+      "name": "Vendor dashboard",
+      "route": "/dashboard/vendor",
+      "description": "Vendor workspace for managing your store and sales; requires vendor access.",
+      "audience": [
+        "vendor"
+      ],
+      "auth": true,
+      "permissions": [
+        "vendor role"
+      ],
+      "related": [
+        "/vendor/products",
+        "/vendor/analytics"
+      ],
+      "keywords": [
+        "vendor dashboard",
+        "seller dashboard",
+        "store management"
+      ],
+      "status": "implemented"
+    },
+    {
+      "name": "Manage products",
+      "route": "/vendor/products",
+      "description": "Manage products in a vendor store; requires vendor access.",
+      "audience": [
+        "vendor"
+      ],
+      "auth": true,
+      "permissions": [
+        "vendor role"
+      ],
+      "related": [
+        "/vendor/products/new",
+        "/dashboard/vendor"
+      ],
+      "keywords": [
+        "list products",
+        "add product",
+        "inventory",
+        "catalog"
+      ],
+      "status": "implemented"
+    },
+    {
+      "name": "Frequently asked questions",
+      "route": "/faq",
+      "description": "Browse answers to common WMPC questions.",
+      "audience": [
+        "public",
+        "customer"
+      ],
+      "auth": false,
+      "permissions": [],
+      "related": [
+        "/help"
+      ],
+      "keywords": [
+        "faq",
+        "frequently asked questions",
+        "questions"
+      ],
+      "status": "implemented"
+    },
+    {
+      "name": "API documentation",
+      "route": "/developer/api",
+      "description": "Read WMPC API integration documentation for developers.",
+      "audience": [
+        "public"
+      ],
+      "auth": false,
+      "permissions": [],
+      "related": [
+        "/developer"
+      ],
+      "keywords": [
+        "developer",
+        "api",
+        "integrate",
+        "integration",
+        "documentation"
+      ],
+      "status": "implemented"
+    },
+    {
+      "name": "Bookings",
+      "route": "/bookings",
+      "description": "Explore the available booking experience.",
+      "audience": [
+        "public",
+        "customer"
+      ],
+      "auth": false,
+      "permissions": [],
+      "related": [
+        "/search"
+      ],
+      "keywords": [
+        "booking",
+        "book",
+        "appointment",
+        "reservation"
+      ],
+      "status": "implemented"
+    },
+    {
+      "name": "Courses",
+      "route": "/learning",
+      "description": "Explore learning and course content available on WMPC.",
+      "audience": [
+        "public",
+        "customer"
+      ],
+      "auth": false,
+      "permissions": [],
+      "related": [
+        "/search"
+      ],
+      "keywords": [
+        "course",
+        "courses",
+        "learning",
+        "class"
+      ],
+      "status": "implemented"
+    }
+  ]
+}

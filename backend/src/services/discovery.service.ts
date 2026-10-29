@@ -1,3 +1,5 @@
+import { searchPublicCatalogueSources, giftCardBackingProductIds } from './catalogueSources.service.js';
+import { normalizeCatalogueQuery, catalogueTypeMatches } from './catalogueQuery.js';
 /**
  * Unified discovery — the ONE search contract behind the main search bar.
  *
@@ -15,10 +17,10 @@
  * runs under the same cross-tenant PUBLIC posture as the existing search —
  * only ACTIVE / published rows are ever returned.
  */
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, ProductType } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withFreshTenantContext, withTenantContext } from '../config/database.js';
-import { searchPlatformContext } from './search.service.js';
+import { searchPlatformContext, expandMarketplaceQuery } from './search.service.js';
 import { appointmentUserContext, resolveAppointmentUserTenant } from './appointment.service.js';
 import { haversineKm } from './location.service.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
@@ -50,10 +52,15 @@ import {
 const prisma = new PrismaClient(prismaClientOptions());
 
 export interface DiscoveryQuery {
+  strictErrors?: boolean;
+  inStockOnly?: boolean;
+  availableOnly?: boolean;
   q?: string;
   /** Optional explicit entity restriction (mobile tabs, AI tools). */
   entityTypes?: DiscoveryEntityType[];
   productType?: string;
+  currency?: string;
+  denomination?: number;
   categoryId?: number;
   /** Service-category slug (repairs, tech-digital, …) or catalogue category name. */
   serviceCategory?: string;
@@ -105,6 +112,7 @@ export interface DiscoveryResult {
   expandedTokens: string[];
   pagination: { page: number; limit: number; total: number; totalPages: number };
   relatedBookings: RelatedBooking[];
+  catalogue: { currencies: string[]; denominations: number[] };
   meta: { entityTypes: DiscoveryEntityType[]; sort: DiscoverySort; ranking: 'hybrid-keyword'; tookMs: number; labels: Record<DiscoveryEntityType, string> };
 }
 
@@ -115,7 +123,7 @@ function num(value: unknown): number | null {
 }
 
 function firstImage(value: unknown): string | null {
-  const images = (value as { images?: unknown } | null)?.images;
+  const images = Array.isArray(value) ? value : (value as { images?: unknown } | null)?.images;
   if (Array.isArray(images) && typeof images[0] === 'string') return images[0];
   return null;
 }
@@ -203,6 +211,8 @@ function serviceCategoryName(slug: string | null | undefined): string | null {
 /* ------------------------------------------------------------------ products */
 
 interface ProductRow {
+  stock: number;
+  brand?: { name: string } | null;
   id: number;
   name: string;
   description: string | null;
@@ -214,7 +224,7 @@ interface ProductRow {
   sales_count: number;
   images: unknown;
   product_type: string;
-  category: { id: number; name: string; slug: string } | null;
+  category: { id: number; name: string; slug: string; parent?: { name: string } | null } | null;
   vendor: { id: number; vendor_profile: { business_name: string; is_verified: boolean; vendor_type: string; logo_url: string | null } | null } | null;
   service_extension: {
     headline: string | null;
@@ -235,7 +245,11 @@ interface ProductRow {
 }
 
 async function loadProductRows(tokens: string[], query: DiscoveryQuery): Promise<ProductRow[]> {
-  const where: Record<string, unknown> = { status: 'ACTIVE' };
+  const where: Record<string, unknown> = { status: 'ACTIVE', vendor: { account_status: 'ACTIVE', ...(query.verifiedOnly ? { vendor_profile: { is_verified: true } } : {}) } };
+  if (query.minRating != null) where.average_rating = { gte: query.minRating };
+  if (query.currency) where.currency = query.currency.toUpperCase();
+  if (query.availableOnly) where.AND = [{ OR: [{ product_type: { notIn: ['PHYSICAL', 'ANIMAL'] } }, { stock: { gt: 0 } }] }];
+  if (query.inStockOnly) where.stock = { gt: 0 };
   if (query.productType) where.product_type = query.productType.toUpperCase();
   if (query.categoryId) where.category_id = query.categoryId;
   const searchTerms = tokens.length ? tokens : query.q ? [query.q.trim()] : [];
@@ -245,6 +259,9 @@ async function loadProductRows(tokens: string[], query: DiscoveryQuery): Promise
       if (term.length < 2) continue;
       or.push(
         { name: { contains: term, mode: 'insensitive' } },
+        { category: { name: { contains: term, mode: 'insensitive' } } },
+        { category: { parent: { name: { contains: term, mode: 'insensitive' } } } },
+        { brand: { name: { contains: term, mode: 'insensitive' } } },
         { description: { contains: term, mode: 'insensitive' } },
         { tags: { has: term } },
         { vendor: { vendor_profile: { business_name: { contains: term, mode: 'insensitive' } } } },
@@ -253,6 +270,8 @@ async function loadProductRows(tokens: string[], query: DiscoveryQuery): Promise
         { service_extension: { is: { city_name: { contains: term, mode: 'insensitive' } } } },
       );
     }
+    const types = Object.values(ProductType).filter(type => catalogueTypeMatches(type, searchTerms));
+    if (types.length) or.push({ product_type: { in: types } });
     if (or.length) where.OR = or;
   }
   if (query.minPrice != null || query.maxPrice != null) {
@@ -261,17 +280,21 @@ async function loadProductRows(tokens: string[], query: DiscoveryQuery): Promise
       ...(query.maxPrice != null ? { lte: query.maxPrice } : {}),
     };
   }
-  return withFreshTenantContext(searchPlatformContext(), (dbtx) => dbtx.product.findMany({
-    where,
-    include: {
-      category: { select: { id: true, name: true, slug: true } },
+  return withFreshTenantContext(searchPlatformContext(), async db => {
+    const backingIds = await giftCardBackingProductIds(db);
+    if (backingIds.length) where.id = { notIn: backingIds };
+    const include = {
+      category: { select: { id: true, name: true, slug: true, parent: { select: { name: true } } } },
+      brand: { select: { name: true } },
       vendor: { select: { id: true, vendor_profile: { select: { business_name: true, is_verified: true, vendor_type: true, logo_url: true } } } },
       service_extension: true,
       booking_extension: { select: { availability: true, timezone: true, max_per_slot: true } },
-    },
-    orderBy: [{ sales_count: 'desc' }, { created_at: 'desc' }],
-    take: 300,
-  })) as unknown as Promise<ProductRow[]>;
+    } as const;
+    // Exact names must not disappear behind the popularity-bounded pool.
+    const exact = query.q?.trim() ? await db.product.findMany({ where: { ...where, name: { equals: query.q.trim(), mode: 'insensitive' } }, include, take: 10 }) : [];
+    const rows = await db.product.findMany({ where, include, orderBy: [{ sales_count: 'desc' }, { created_at: 'desc' }], take: 300 });
+    return [...new Map([...exact, ...rows].map(row => [row.id, row])).values()];
+  }) as unknown as Promise<ProductRow[]>;
 }
 
 function productToItem(row: ProductRow, coords: Map<string, { lat: number; lng: number }>, query: DiscoveryQuery, now: Date): Omit<DiscoveryItem, 'score' | 'matchedOn'> {
@@ -289,6 +312,9 @@ function productToItem(row: ProductRow, coords: Map<string, { lat: number; lng: 
   };
   const price = num(row.price);
   return {
+    stock: isService ? undefined : row.stock,
+    productType: row.product_type,
+    skills: [...(extension?.skills ?? []), ...(row.tags ?? []), ...(row.brand?.name ? [row.brand.name] : []), ...(row.category?.parent?.name ? [row.category.parent.name] : []), row.product_type.replace(/_/g, ' '), row.product_type.replace(/_/g, ' ') + 's'],
     entityType: isService ? 'SERVICE' : 'PRODUCT',
     id: row.id,
     title: extension?.headline?.trim() || row.name,
@@ -311,7 +337,6 @@ function productToItem(row: ProductRow, coords: Map<string, { lat: number; lng: 
     distanceKm: isService ? distanceFor(location.city, coords, query) : null,
     deliveryModes: isService && extension?.delivery_mode ? [extension.delivery_mode] : [],
     providerKind: null,
-    skills: isService ? extension?.skills ?? [] : [],
     languages: isService ? extension?.languages ?? [] : [],
     credentials: isService ? jsonArray(extension?.credentials) : [],
     portfolio: isService ? jsonArray(extension?.portfolio) : [],
@@ -474,10 +499,12 @@ export async function relatedServiceBookings(userId: number | null | undefined, 
 export async function searchDiscovery(query: DiscoveryQuery): Promise<DiscoveryResult> {
   const startedAt = Date.now();
   const now = query.now ?? new Date();
+  query = { ...query, q: normalizeCatalogueQuery(query.q ?? '') };
   const intent = detectDiscoveryIntent(query.q ?? '');
   const parsed = parseDiscoveryFilters(query.q ?? '', now);
   const expanded = expandQuery(query.q ?? '');
-  const tokens = expanded.expandedTokens.length ? expanded.expandedTokens : meaningfulTokens(query.q ?? '');
+  const synonyms = await withFreshTenantContext(searchPlatformContext(), db => db.searchSynonym.findMany({ where: { is_active: true, OR: meaningfulTokens(query.q ?? '').map(term => ({ term: { equals: term, mode: 'insensitive' as const } })) }, select: { term: true, synonyms: true }, take: 20 })).catch(error => { if (query.strictErrors) throw error; return []; });
+  const tokens = [...new Set([...expanded.expandedTokens, ...expandMarketplaceQuery(query.q ?? '').flatMap(meaningfulTokens), ...synonyms.flatMap(row => row.synonyms.flatMap(meaningfulTokens))])];
 
   const filters: ParsedDiscoveryFilters = {
     ...parsed,
@@ -498,12 +525,13 @@ export async function searchDiscovery(query: DiscoveryQuery): Promise<DiscoveryR
     ? query.entityTypes
     : intent.intent === 'PRODUCT' ? ['PRODUCT', 'SERVICE'] : ['PRODUCT', 'SERVICE', 'PROVIDER'];
 
-  const [productRows, providerRows, vendorRows] = await Promise.all([
+  const [productRows, providerRows, vendorRows, catalogueOffers] = await Promise.all([
     wanted.includes('PRODUCT') || wanted.includes('SERVICE')
-      ? loadProductRows(tokens, query).catch(() => [] as ProductRow[])
+      ? loadProductRows(tokens, { ...query, minPrice: filters.minPrice, maxPrice: filters.maxPrice, minRating: filters.minRating, verifiedOnly: filters.verifiedOnly }).catch(error => { if (query.strictErrors) throw error; return [] as ProductRow[]; })
       : Promise.resolve([] as ProductRow[]),
-    wanted.includes('PROVIDER') ? loadProviderRows(tokens, query).catch(() => [] as ProviderRow[]) : Promise.resolve([] as ProviderRow[]),
-    wanted.includes('PROVIDER') ? loadServiceVendors(tokens, query).catch(() => []) : Promise.resolve([]),
+    wanted.includes('PROVIDER') ? loadProviderRows(tokens, query).catch(error => { if (query.strictErrors) throw error; return [] as ProviderRow[]; }) : Promise.resolve([] as ProviderRow[]),
+    wanted.includes('PROVIDER') ? loadServiceVendors(tokens, query).catch(error => { if (query.strictErrors) throw error; return []; }) : Promise.resolve([]),
+    wanted.includes('PRODUCT') ? searchPublicCatalogueSources({ ...query, minPrice: filters.minPrice, maxPrice: filters.maxPrice, minRating: filters.minRating, verifiedOnly: filters.verifiedOnly }).catch(error => { if (query.strictErrors) throw error; return []; }) : Promise.resolve([]),
   ]);
 
   const cityNames = [
@@ -512,7 +540,7 @@ export async function searchDiscovery(query: DiscoveryQuery): Promise<DiscoveryR
   ].filter((name): name is string => Boolean(name));
   const coords = await cityCoordinates(cityNames);
 
-  const items: DiscoveryItem[] = [];
+  const items: DiscoveryItem[] = [...catalogueOffers];
   for (const row of productRows) {
     const base = productToItem(row, coords, query, now);
     if (wanted.includes(base.entityType) === false) continue;
@@ -569,7 +597,7 @@ export async function searchDiscovery(query: DiscoveryQuery): Promise<DiscoveryR
     if (tokens.length && item.matchedOn.length === 0) return false;
     // Relevance floor: an incidental word overlap in a long description must
     // not surface a listing that has nothing to do with the query.
-    if (tokens.length && item.score < 20) return false;
+    if (tokens.length && item.score < 20 && !item.matchedOn.some(field => ['title', 'skill', 'category', 'provider', 'specialized-catalogue'].includes(field))) return false;
     if (filters.minRating != null && item.rating < filters.minRating) return false;
     if (filters.verifiedOnly && !item.verified) return false;
     if (!priceInBand(item, filters)) return false;
@@ -602,6 +630,7 @@ export async function searchDiscovery(query: DiscoveryQuery): Promise<DiscoveryR
     expandedTokens: expanded.expandedTokens,
     pagination: paginationMeta(page, limit, ranked.length).pagination,
     relatedBookings,
+    catalogue: { currencies: [...new Set(catalogueOffers.map(row => row.currency))], denominations: [...new Set(catalogueOffers.map(row => row.denomination!).filter(Number.isFinite))] },
     meta: {
       entityTypes: wanted,
       sort,

@@ -12,7 +12,7 @@ export async function join(req: Request, res: Response, next: NextFunction) {
 }
 
 export async function listMembers(req: Request, res: Response, next: NextFunction) {
-  try { successResponse(res, await svc.listMembers(Number(req.params.productId))); } catch (e) { next(e); }
+  try { successResponse(res, await svc.listMembers(Number(req.params.productId), req.user?.userId)); } catch (e) { next(e); }
 }
 
 const postSchema = z.object({ title: z.string().optional(), body: z.string().min(1) });
@@ -24,7 +24,7 @@ export async function createPost(req: Request, res: Response, next: NextFunction
 }
 
 export async function listPosts(req: Request, res: Response, next: NextFunction) {
-  try { successResponse(res, await svc.listPosts(Number(req.params.productId), Number(req.query.limit) || 50)); } catch (e) { next(e); }
+  try { successResponse(res, await svc.listPosts(Number(req.params.productId), Number(req.query.limit) || 50, req.user?.userId)); } catch (e) { next(e); }
 }
 
 const modSchema = z.object({ action: z.enum(['ban', 'unban', 'promote', 'demote']), targetUserId: z.number(), newRole: z.string().optional() });

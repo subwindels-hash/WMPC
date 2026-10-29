@@ -89,7 +89,7 @@ if (process.env.WMPC_TYPECHECK_SINGLE === '1') {
         JSON.stringify({ ...baseConfig, include: [], files: [...bucket.files, ...globalDts] }, null, 2),
       );
       const status = runTsc(
-        ['-p', configPath],
+        ['--noEmit', '-p', configPath],
         `shard ${index + 1}/${shards} — ${bucket.files.length} files, ${(bucket.bytes / 1024).toFixed(0)} KiB of ${(totalBytes / 1024).toFixed(0)} KiB`,
       );
       if (status !== 0) failed = status;
