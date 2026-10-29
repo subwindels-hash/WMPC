@@ -7,6 +7,7 @@ import LoyaltyWidget from '@/components/loyalty/LoyaltyWidget';
 import styles from './marketplace.module.css';
 
 const buyerLinks = [
+  ['Digital Services', 'Discover services and review your service transactions.', '/dashboard/digital-services'],
   ['Orders & tracking', 'Review actual order status and shipment updates.', '/orders'],
   ['Saved products', 'Return to your wishlist and plan your next order.', '/wishlist'],
   ['Supplier messages', 'Continue conversations with suppliers.', '/messages'],

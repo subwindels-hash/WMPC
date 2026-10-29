@@ -1,4 +1,5 @@
 import { createError } from '../../middleware/errorHandler.js';
+import { legacyServiceTestMode } from './launchGate.js';
 import { loadConfig, reloadlyEndpoints } from './reloadly.config.js';
 import type { Provider, ProviderResult, PurchaseInput, ProviderQuoteInput, ProviderQuote } from './types.js';
 
@@ -137,9 +138,13 @@ export function createReloadlyProvider(deps: ReloadlyProviderDeps = {}): Provide
     },
 
     async checkStatus(externalRef: string): Promise<ProviderResult> {
-      if (externalRef.startsWith('RLX-SBX-')) return { status: 'SUCCESS', externalRef, message: 'Reloadly sandbox: fulfilled', raw: { simulated: true } };
+      if (externalRef.startsWith('RLX-SBX-')) return legacyServiceTestMode()
+        ? { status: 'SUCCESS', externalRef, message: 'Reloadly sandbox: fulfilled', raw: { simulated: true } }
+        : { status: 'PROCESSING', externalRef, message: 'Sandbox result requires manual reconciliation', raw: { simulated: true, transportUncertain: true } };
       if (externalRef.startsWith('RLX-UNCERTAIN-')) return { status: 'PROCESSING', externalRef, message: 'Reloadly outcome requires manual reconciliation' };
-      return { status: 'SUCCESS', externalRef, message: 'Reloadly top-up delivered', raw: {} };
+      // No authoritative status lookup is implemented yet. An HTTP request
+      // acceptance or a non-sandbox reference is not evidence of delivery.
+      return { status: 'PROCESSING', externalRef, message: 'Reloadly status requires manual reconciliation', raw: { transportUncertain: true } };
     },
   };
 }
