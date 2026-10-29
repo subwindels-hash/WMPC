@@ -259,6 +259,15 @@ export function classifySupportTopic(rawText: string, previous?: ConversationSta
   for (const topic of SUPPORT_TOPICS) {
     if (topic.patterns.some(pattern => pattern.test(text))) return { intent: topic.intent, group: topic.group, knowledge: topic.knowledge, state: previous };
   }
+  // Variant options over the candidate set (§6: "select variants").
+  // "Do you have these in size 42?" is about the products already on screen, so
+  // it keeps the subject and stays answerable from the listings' real
+  // `variant_options`. It must beat the generic product_variant canned reply.
+  const variantText = original ?? rawText;
+  if (previous?.query && /\b(colou?rs?|sizes?|weights?|kilogram|kg|black|white|blue|red|green|brown|grey|gray|silver|gold|pink|purple|orange|yellow|beige|navy)\b/i.test(variantText) && /\b(do you have|is there|are there|available|offer|come in|comes in|have (?:it|them|this|these)|in stock|any)\b/i.test(variantText)) {
+    return { intent: 'variant_availability', group: 'stock_availability', state: previous };
+  }
+
   // Questions about a specific, not-yet-identified item ("this one"): with a
   // live search context they refine that search; without one we ask which
   // item — we never guess stock, price, colour or size.

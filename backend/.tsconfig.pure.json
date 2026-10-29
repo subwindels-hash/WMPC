@@ -14,6 +14,7 @@
   "files": [
     "src/services/assistantDelivery.ts",
     "src/services/assistantPersona.ts",
-    "src/services/assistantCart.ts"
+    "src/services/assistantCart.ts",
+    "src/services/assistantVariants.ts"
   ]
 }

@@ -124,8 +124,26 @@ write **reads the cart back** before the answer may claim success. A removal the
 cart still shows is reported as `CART_NOT_UPDATED`, not as success. An ambiguous
 target produces a question; an unknown one produces no write at all.
 
-**Partial:** variant selection, tax/fee line-item explanation and delivery-cost
-estimation are not implemented as assistant actions.
+**Variant selection (phase 9).** Answered from each listing's real
+`Product.variant_options`, parsed with the **same zod schema the order flow
+validates against** (`utils/variantOptions`). The assistant reports the actual
+colours, sizes and weights, the real per-unit weight surcharge, and confirms or
+denies a specific request ("✓ 42 is offered" / "✗ 46 is not offered as a size").
+
+What it deliberately does **not** do, because the platform cannot support it:
+stock is shared across a product — the schema says so outright — so a specific
+size is not separately stocked and claiming "size 42 is in stock" would be a
+fabrication. And `addCartItem(userId, productId, quantity)` has no variant
+parameter: options are chosen at **order** time (`order.service` →
+`resolveSelectedOptions`), so the answer says the cart holds the product, not
+the choice. A listing whose stored definition fails validation is reported as
+unreadable, and a withdrawn one as no longer listed — neither is silently
+treated as "no options".
+
+**Still partial:** tax/fee line-item explanation and delivery-cost estimation as
+assistant actions. Delivery windows and shipping rates are answered from the
+vendor's own rules (§14d), but a checkout total is only authoritative inside
+WMPC's checkout, and the assistant does not recompute one.
 
 ## 7. Support content (§7) — DONE
 
@@ -485,6 +503,28 @@ cd backend && npx tsc -p .tsconfig.pure.json     # → exit 0
 `assistantDelivery`, `assistantPersona` and `assistantCart` are covered. Every
 file that imports the Prisma client is still only covered by its runtime tests.
 
+## 14f. Phase 9 — variant selection, honestly scoped
+
+The brief lists "select variants" under AI-assisted shopping. The platform
+constrains what that can mean, and the constraint decided the design rather than
+the other way round:
+
+| Constraint (verified in code) | Consequence |
+|---|---|
+| `variant_options` is JSON `{colors, sizes, weights[{label,kg,priceAdjustment}]}` | Read with the order flow's own schema, not a reimplementation |
+| Stock is shared across the product (schema comment) | Never claim a size or colour is in stock |
+| `addCartItem(userId, productId, quantity)` — no variant parameter | Never imply the cart records the choice |
+| Options resolve at order time (`resolveSelectedOptions`) | Say where the choice is actually made |
+
+The shopper's request is parsed keyword-led ("size 42", "colour brown", "5kg"),
+not by scanning for any word that appears — "Black Oxford Shoes" must not be
+read as a request for black. Values are then checked against the real options,
+and the weight surcharge comes from the listing's own `priceAdjustment`.
+
+**Tests:** `assistantVariants` (28) and `assistantVariantsTurn` (10). Disabling
+the answer branch fails 8 of the 10 turn tests; deleting the "not offered"
+branch fails 3.
+
 ## 15. Reproduce
 
 ```bash
@@ -501,11 +541,12 @@ npx vitest run \
   tests/assistantDelivery.test.ts tests/assistantDeliveryQuery.test.ts \
   tests/assistantDeliveryTurn.test.ts tests/assistantCartEval.test.ts \
   tests/assistantPaymentsAuthority.test.ts tests/assistantCapabilityDiscovery.test.ts \
+  tests/assistantVariants.test.ts tests/assistantVariantsTurn.test.ts \
   tests/assistantGroundingDb.test.ts \
   tests/discoveryIntent.test.ts tests/aiPlatformAssistant.test.ts \
   tests/aiAgentRuntime.test.ts tests/barcodeSearch.test.ts tests/imageSearch.test.ts \
   tests/aiGovernanceRepairs.test.ts
-# → 27 files: 447 passed, 5 skipped (DB-gated), 0 failed
+# → 29 files: 485 passed, 5 skipped (DB-gated), 0 failed
 
 cd ../frontend
 npm install

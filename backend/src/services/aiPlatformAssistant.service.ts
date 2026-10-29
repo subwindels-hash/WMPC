@@ -5,6 +5,8 @@ import { detectCartIntent, resolveCartTarget, targetTokens, type CartDecision } 
 import { authorizeStaffRequest, capabilityAnswer, claimsStaffAuthority, detectStaffRequest, isCapabilityQuestion, personaCapabilities, resolvePersona, type StaffRequest } from './assistantPersona.js';
 import { recordAssistantTurn, recordToolError, assistantTelemetrySnapshot } from './assistantTelemetry.js';
 import { rankByDelivery, composeDeliveryAnswer } from './assistantDelivery.js';
+import { composeVariantAnswer, parseVariantRequest, rowsFor } from './assistantVariants.js';
+import { variantOptionsFor } from './assistantVariantsQuery.js';
 import { resolveDestination, deliveryRulesFor } from './assistantDeliveryQuery.js';
 
 /** Public history may be legacy user-only strings or role-tagged turns. */
@@ -575,6 +577,28 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
         }
       } catch (error) { recordToolError('knowledge.search', error); answer = 'Published content search is temporarily unavailable. Please try again or contact Customer Care.'; source = 'retrieval_error'; }
     }
+  } else if (!answer && decision.state && decision.intent === 'variant_availability') {
+    // §6: "select variants". Answered from each listing's real
+    // `variant_options`, which is the same definition the order flow validates
+    // against. Stock is shared across a product, so nothing here claims that a
+    // particular colour or size is in stock.
+    source = 'discovery.public';
+    try {
+      const state = decision.state;
+      groundingToolCalls.push('discovery.search', 'product.variants');
+      const result = await searchDiscovery({ q: state.query, entityTypes: [state.kind], minPrice: state.minPrice, maxPrice: state.maxPrice, city: state.city, sort: state.sort, availability: state.availability, inStockOnly: state.inStockOnly, availableOnly: state.availableOnly, verifiedOnly: state.verifiedOnly, productType: state.productType, limit: 4, strictErrors: true });
+      const candidates = result.items.filter(item => item.entityType === 'PRODUCT').slice(0, 3);
+      if (!candidates.length) {
+        answer = `I don’t have a current match for “${state.query}” to check options against. Tell me the product and the colour, size or weight you want, and I’ll read it from the listing.`;
+        source = 'catalogue.empty';
+      } else {
+        const lookups = await variantOptionsFor(candidates.map(item => ({ id: item.id, title: item.title, vendor: item.vendorName ?? null })));
+        const composed = composeVariantAnswer(rowsFor(lookups), parseVariantRequest(trimmed));
+        groups.products = candidates.map(compactProduct);
+        answer = composed.answer;
+        source = composed.described ? 'product.variants' : 'product.variants.unavailable';
+      }
+    } catch (error) { recordToolError('product.variants', error); answer = 'I couldn’t read the variant options just now. Please try again, or open the product page to see the colours, sizes and weights the vendor offers.'; source = 'retrieval_error'; }
   } else if (!answer && decision.state && decision.intent === 'delivery_estimate') {
     // §4: "Which delivers fastest to Abuja?" — answered from the current
     // subject, not by starting a new search and not with generic guidance.
