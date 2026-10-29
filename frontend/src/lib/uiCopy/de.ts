@@ -17,6 +17,7 @@ Wishlist\tWunschliste
 Profile\tProfil
 Dashboard\tÜbersicht
 Orders\tBestellungen
+Orders & delivery\tBestellungen & Lieferung
 Sign in\tAnmelden
 Create account\tKonto erstellen
 Wallet\tGuthaben

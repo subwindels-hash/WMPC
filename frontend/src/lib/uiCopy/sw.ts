@@ -17,6 +17,7 @@ Wishlist\tOrodha ya matakwa
 Profile\tWasifu
 Dashboard\tDashibodi
 Orders\tOda
+Orders & delivery\tOda na usafirishaji
 Sign in\tIngia
 Create account\tFungua akaunti
 Wallet\tPochi

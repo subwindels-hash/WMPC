@@ -127,6 +127,11 @@ const GROUPS: GroupSpec[] = [
       // rejected applicant re-apply with the trail gone, so they are retained and
       // exported (the subject may read why they were reviewed).
       'sms_accounts', 'sms_sender_ids',
+      // Delivery Service engine. The shipment audit chain records who moved a
+      // parcel, from which status to which, and what evidence backed it — it is
+      // the record a dispute is decided on, so it is retained and the actor can
+      // read what was recorded about them.
+      'delivery_audit_logs',
       'session_managements', 'temporary_elevations',
     ],
   },
@@ -223,6 +228,16 @@ const GROUPS: GroupSpec[] = [
       // Ordinary commercial configuration with no retention duty; campaigns keep
       // their own priced snapshot, so erasing the rule leaves billing intact.
       'sms_price_rules',
+      // A saved delivery address is ordinary personal data with no retention
+      // duty: the order keeps its own snapshot (shipping_address and the
+      // fulfilment group's delivery_address), so deleting the address book
+      // entry does not rewrite where a parcel actually went.
+      'delivery_addresses',
+      // Pickup-point contact details belong to the facility, but the row is
+      // keyed to a tenant and a named contact can be a natural person; erasing
+      // it removes the contact block, not the operational location, which is
+      // retained on any shipment that already routed through it.
+      'pickup_locations',
       'support_tickets', 'user_badges', 'vendor_follows', 'warehouse_staff', 'warehouses',
       'wishlist_items', 'wishlists', 'workspace_members',
     ],
@@ -285,6 +300,12 @@ export const TABLE_LINKS: Record<string, string | null> = {
   // Healthcare review decisions: as with the other audit chains above, the
   // subject is the actor — there is no `user_id` column to fall back on.
   healthcare_review_decisions: 'actor_user_id',
+  // Delivery audit chain: the person is the actor who moved the parcel.
+  delivery_audit_logs: 'actor_id',
+  // A pickup point is a facility, not a natural person: nothing reaches its
+  // contact block from a user id, and claiming otherwise would make a rights
+  // export silently drop it.
+  pickup_locations: null,
 };
 
 /** Columns holding personal data inline, which anonymisation must overwrite. */

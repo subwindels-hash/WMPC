@@ -17,6 +17,7 @@ Wishlist\tÀkójọ ìfẹ́
 Profile\tProfáìlì
 Dashboard\tPátákó ìṣàkóso
 Orders\tÀwọn àṣẹ
+Orders & delivery\tÀwọn àṣẹ àti ìfijíṣẹ́
 Sign in\tWọlé
 Create account\tṢí àkọsílẹ̀
 Wallet\tÀpamọ́wọ́

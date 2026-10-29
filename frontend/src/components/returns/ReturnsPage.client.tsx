@@ -5,6 +5,7 @@ import Link from 'next/link';
 import toast from 'react-hot-toast';
 import PublicFeaturePage from '@/components/layout/PublicFeaturePage';
 import ReturnManager from '@/components/returns/ReturnManager';
+import DeliveryReturnPanel from '@/components/returns/DeliveryReturnPanel';
 import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 import { getAccessToken } from '@/lib/api';
 import api from '@/lib/api';
@@ -86,7 +87,10 @@ export default function ReturnsPageClient() {
       </section>
 
       {isAuthenticated ? (
-        <ReturnManager returns={returns} onTransition={transition} />
+        <div className="space-y-4">
+          <DeliveryReturnPanel />
+          <ReturnManager returns={returns} onTransition={transition} />
+        </div>
       ) : (
         <section className="rounded-2xl border border-primary-200 bg-white p-6 shadow-sm sm:flex sm:items-center sm:justify-between">
           <div>

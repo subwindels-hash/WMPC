@@ -182,7 +182,10 @@ export function formatOrderStatus(order: any): string {
   const status = order.status ?? 'UNKNOWN';
   const vendor = order.vendor?.vendor_profile?.business_name ?? order.vendorName ?? 'WMPC';
   const total = formatMoney(order.total_amount ?? 0, order.currency ?? 'NGN');
-  const tracking = order.shipment?.tracking_number ?? order.tracking_number ?? null;
+  // Delivery Service (2026-10-29): orders carry one shipment per fulfilment
+  // group; show the first shipment's tracking number when the legacy single
+  // relation is absent.
+  const tracking = order.shipment?.tracking_number ?? order.shipments?.[0]?.tracking_number ?? order.tracking_number ?? null;
   const lines = [
     `📦 Order #${number}`,
     `Status: ${status}`,

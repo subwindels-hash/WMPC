@@ -202,6 +202,7 @@ export const SITE_PAGES: SitePage[] = [
   { href: '/vendor-settlements', label: 'Vendor settlements', group: 'Platform', description: 'Payout scheduling, settlement reconciliation and vendor finance controls.', menu: false },
   { href: '/commissions', label: 'Commissions', group: 'Platform', description: 'Commission calculation and payout governance across marketplace sales.', menu: false, authOnly: true },
   { href: '/vendor/fulfillment', label: 'Warehouse & fulfilment', group: 'Platform', description: 'Warehouse operations, stock and fulfilment management for vendors.', menu: false, authOnly: true },
+  { href: '/vendor/delivery', label: 'Orders & delivery', group: 'Platform', description: 'Accept orders, book handovers, print labels and follow every shipment status for your store.', menu: false, authOnly: true },
   { href: '/vendor/products', label: 'Product catalogue tools', group: 'Platform', description: 'Create and manage every product type in your WMPC catalogue.', menu: false, authOnly: true },
   { href: '/vendor/promotions', label: 'Promotions engine', group: 'Platform', description: 'Build campaigns, discounts and promoted placements for your store.', menu: false, authOnly: true },
   { href: '/vendor/subscription-commerce', label: 'Subscription commerce', group: 'Platform', description: 'Run subscription boxes and recurring product programmes.', menu: false, authOnly: true },

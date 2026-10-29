@@ -21,6 +21,46 @@ export const DELIVERY_PROOF_ROLES = ['CUSTOMER', 'DELIVERY', 'ADMIN', 'SUPER_ADM
 /** Roles whose completion confirmation is accepted without further evidence. */
 export const COMPLETION_PROOF_ROLES = ['CUSTOMER', 'ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN', 'SYSTEM'] as const;
 
+/** Terminal-delivered statuses a shipment may report. */
+export const SHIPMENT_DELIVERED_STATES = ['DELIVERED', 'COLLECTED'] as const;
+/** States in which a shipment can no longer reach the customer. */
+export const SHIPMENT_TERMINAL_FAILURE_STATES = ['CANCELLED', 'RETURNED_TO_VENDOR'] as const;
+
+/**
+ * Delivery Service (2026-10-29) — collapse an order's shipments into the one
+ * piece of evidence the payout engine consumes.
+ *
+ * An order now has one shipment per fulfilment group. Payout evidence is
+ * only `DELIVERED` when EVERY shipment is delivered/collected (and at least
+ * one exists). One delivered shipment out of two is `PARTIALLY_DELIVERED`,
+ * which no trigger accepts — a partly delivered order never starts the
+ * settlement clock. When every shipment is terminally failed the aggregate is
+ * `CANCELLED`, so the failure path reads as failure rather than "not yet".
+ *
+ * Pure: no clock, no DB.
+ */
+export function aggregateShipmentEvidence(
+  shipments: Array<{ status: string; delivered_at?: Date | string | null }> | null | undefined,
+): { status: string; deliveredAt: Date | string | null } | null {
+  const rows = shipments ?? [];
+  if (rows.length === 0) return null;
+  const normalised = rows.map((r) => ({
+    status: String(r.status ?? '').toUpperCase(),
+    deliveredAt: r.delivered_at ?? null,
+  }));
+  const delivered = normalised.filter((r) => (SHIPMENT_DELIVERED_STATES as readonly string[]).includes(r.status));
+  if (delivered.length === rows.length) {
+    const times = delivered
+      .map((r) => (r.deliveredAt ? new Date(r.deliveredAt) : null))
+      .filter((d): d is Date => d instanceof Date && !Number.isNaN(d.getTime()))
+      .sort((a, b) => b.getTime() - a.getTime());
+    return { status: 'DELIVERED', deliveredAt: times[0] ?? null };
+  }
+  const failed = normalised.filter((r) => (SHIPMENT_TERMINAL_FAILURE_STATES as readonly string[]).includes(r.status));
+  if (failed.length === rows.length) return { status: 'CANCELLED', deliveredAt: null };
+  return { status: 'PARTIALLY_DELIVERED', deliveredAt: null };
+}
+
 export interface TriggerHistoryRow {
   status: string;
   changedBy: number;

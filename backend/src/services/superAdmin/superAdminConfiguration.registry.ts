@@ -469,6 +469,17 @@ export const API_INTEGRATIONS: ApiIntegrationDescriptor[] = [
     fields: [],
   },
   {
+    id: 'delivery_providers',
+    label: 'Delivery providers (courier / aggregator)',
+    group: 'logistics',
+    purpose:
+      'Seals each delivery provider\'s API credentials and webhook secret at rest. Per-provider keys are entered on the provider row in the delivery admin console, not here — this variable is the platform key that encrypts them, so rotating it requires re-entering every provider secret.',
+    credentials: [
+      { name: 'credentialKey', label: 'Credential sealing key (AES-256-GCM)', source: 'env', envVar: 'DELIVERY_CREDENTIALS_KEY', required: false },
+    ],
+    fields: [],
+  },
+  {
     id: 'malware_scan',
     label: 'Malware scanning (ClamAV)',
     group: 'security',

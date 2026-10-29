@@ -465,6 +465,24 @@ interface CreateOrderInput {
     quantity: number;
   } | null;
   /**
+   * Delivery Service (2026-10-29) — the SERVER-STORED delivery quote the
+   * customer selected at checkout. When supplied, the shipping fee charged is
+   * the quote's amount and a tampered/expired/mismatched quote fails the
+   * order. A client-supplied shipping amount is never used either way.
+   */
+  deliveryQuoteRef?: string;
+  /** The delivery fee the browser displayed — validated against the quote. */
+  deliveryShippingFee?: number;
+  deliveryMethod?: 'HOME_DELIVERY' | 'PICKUP_POINT' | 'VENDOR_PICKUP' | 'WAREHOUSE_FULFILMENT';
+  deliveryProviderCode?: string | null;
+  /**
+   * Free-text delivery instructions for the courier ("call on arrival", gate
+   * code). Stored on the fulfilment group's address snapshot so the vendor and
+   * courier both read the same text; never used for pricing.
+   */
+  deliveryInstructions?: string | null;
+  cashOnDelivery?: boolean;
+  /**
    * Private Security Hire — accepted-quote linkage. Supplied ONLY by
    * privateSecurity.service.acceptQuote after it claimed the quote.
    * createOrder re-reads the quote + request rows in the same transaction
@@ -668,6 +686,15 @@ export async function createOrder(input: CreateOrderInput) {
   }
 
   let shippingFee = 0;
+  /** Delivery Service: the quote this order was priced against, when used. */
+  let deliveryQuote: {
+    id: number;
+    amount: number;
+    method: string;
+    serviceLevel: string | null;
+    providerCode: string | null;
+    parcels: { parcels: unknown[]; weightDeclared: boolean; hazmat: boolean; requiresColdChain: boolean };
+  } | null = null;
   let taxAmount = 0;
   let taxMeta: { taxRate?: number; taxType?: string; jurisdiction?: string; inclusive?: boolean; exemptionRate?: number } = {};
   // Coupon discount recomputed server-side from the coupon engine against
@@ -697,11 +724,41 @@ export async function createOrder(input: CreateOrderInput) {
     if (!zone.allowed) {
       throw createError(400, 'SHIPPING_ZONE_DENIED', zone.note || 'Address is outside the vendor shipping zone');
     }
-    // Deep Batch 2 (Session 10): real shipping fee from the vendor's
-    // ShippingZoneRate rows for this order's products at the delivery address.
-    // Falls back to 0 when no rate applies (vendors without zone config keep
-    // their previous 0-fee behavior).
-    shippingFee = await resolveOrderShippingFee(input.vendorId, input.shippingAddress, input.items.map((i) => i.productId));
+    if (input.deliveryQuoteRef) {
+      // Delivery Service — the customer paid against a stored quote. Validate
+      // ownership, expiry, request hash and amount; a mismatch is a hard
+      // failure, never a silent re-price.
+      const { validateQuoteForCheckout, buildParcelsFromCart } = await import('./delivery/quote.service.js');
+      const parcels = await buildParcelsFromCart(
+        input.items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
+      );
+      const validated = await validateQuoteForCheckout({
+        quoteRef: input.deliveryQuoteRef,
+        customerId: input.customerId,
+        vendorId: input.vendorId,
+        clientShippingFee: input.deliveryShippingFee ?? null,
+        method: String(input.deliveryMethod ?? 'HOME_DELIVERY'),
+        serviceLevel: (input.shippingAddress as { serviceLevel?: string } | undefined)?.serviceLevel ?? null,
+        address: input.shippingAddress as never,
+        parcels: parcels.parcels,
+        cashOnDelivery: Boolean(input.cashOnDelivery),
+      });
+      shippingFee = validated.amount;
+      deliveryQuote = {
+        id: validated.quote.id,
+        amount: validated.amount,
+        method: validated.quote.method,
+        serviceLevel: validated.quote.service_level,
+        providerCode: validated.quote.provider_code,
+        parcels,
+      };
+    } else {
+      // Deep Batch 2 (Session 10): real shipping fee from the vendor's
+      // ShippingZoneRate rows for this order's products at the delivery address.
+      // Falls back to 0 when no rate applies (vendors without zone config keep
+      // their previous 0-fee behavior).
+      shippingFee = await resolveOrderShippingFee(input.vendorId, input.shippingAddress, input.items.map((i) => i.productId));
+    }
 
     // Deep Batch 2 (Session 5) — food LOCAL_ONLY radius guard now actually
     // fires at checkout (it previously existed but was never called).
@@ -942,15 +999,70 @@ export async function createOrder(input: CreateOrderInput) {
     // Non-animal orders do not need an animal fulfillment row.
   }
 
-  // Step 21 — auto-create a shipment record for shippable orders
-  try {
-    const { createShipment } = await import('./shipment.service.js');
-    await createShipment({
+  // Delivery Service (2026-10-29) — every physical order gets a FULFILMENT
+  // GROUP and its shipment inside the SAME transaction as the order. An order
+  // can therefore never exist without a fulfilment record, and the customer
+  // has a tracking number from the moment the order is created.
+  //
+  // Digital/instant orders (no delivery address and no quote) skip the group;
+  // a vendor can request one later. A failure here rolls the order back rather
+  // than leaving an unfulfillable order behind.
+  const needsFulfilment = Boolean(input.shippingAddress) || Boolean(deliveryQuote);
+  if (needsFulfilment) {
+    const { createFulfilmentForOrder } = await import('./delivery/fulfilment.service.js');
+    const firstParcel = (deliveryQuote?.parcels?.parcels?.[0] ?? null) as {
+      weightGrams?: number | null;
+      lengthCm?: number | null;
+      widthCm?: number | null;
+      heightCm?: number | null;
+      quantity?: number | null;
+    } | null;
+    const parcelSummary = deliveryQuote
+      ? {
+          weightGrams: deliveryQuote.parcels.parcels.reduce(
+            (sum, p) => sum + Number((p as { weightGrams?: number }).weightGrams ?? 0),
+            0,
+          ),
+          lengthCm: firstParcel?.lengthCm ?? null,
+          widthCm: firstParcel?.widthCm ?? null,
+          heightCm: firstParcel?.heightCm ?? null,
+        }
+      : undefined;
+    await createFulfilmentForOrder(prisma as never, {
       orderId: order.id,
-      notes: input.notes,
+      orderNumber: order.order_number,
+      vendorId: input.vendorId,
+      customerId: input.customerId,
+      itemIds: order.items.map((item) => item.id),
+      items: order.items.map((item) => ({
+        productId: item.product_id,
+        productName: item.product_name,
+        quantity: item.quantity,
+      })),
+      shippingAddress:
+        input.shippingAddress || input.deliveryInstructions
+          ? {
+              ...((input.shippingAddress ?? {}) as Record<string, unknown>),
+              ...(input.deliveryInstructions ? { deliveryNotes: input.deliveryInstructions } : {}),
+            }
+          : null,
+      shippingFee,
+      quoteId: deliveryQuote?.id ?? null,
+      method: (input.deliveryMethod ?? (deliveryQuote?.method as never) ?? 'HOME_DELIVERY') as never,
+      serviceLevel: deliveryQuote?.serviceLevel ?? null,
+      providerCode: deliveryQuote?.providerCode ?? input.deliveryProviderCode ?? null,
+      parcel: parcelSummary,
+      customerCharge: shippingFee,
     });
-  } catch {
-    // Digital/instant orders may not need a shipment; vendor can create one later.
+
+    if (deliveryQuote) {
+      // The quote is spent exactly once: a replay of the same quote cannot
+      // produce a second order at the old price.
+      await prisma.deliveryQuote.updateMany({
+        where: { id: deliveryQuote.id, status: { in: ['QUOTED', 'SELECTED'] } },
+        data: { status: 'CONSUMED', order_id: order.id, consumed_at: new Date() },
+      });
+    }
   }
 
   return order;

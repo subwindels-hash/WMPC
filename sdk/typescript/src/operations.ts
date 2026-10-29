@@ -197,6 +197,151 @@ export class WmpcOperations {
     return this.client.request('/api/v1/admin/auto-delete', { method: 'PUT', body });
   }
 
+  /** GET /api/v1/admin/delivery/audit · operationId: adminDelivery_auditTrail · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminDelivery_auditTrail(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/delivery/audit', { method: 'GET' });
+  }
+
+  /** GET /api/v1/admin/delivery/billing · operationId: adminDelivery_listBilling · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminDelivery_listBilling(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/delivery/billing', { method: 'GET' });
+  }
+
+  /** POST /api/v1/admin/delivery/billing/{billingId}/reconcile · operationId: adminDelivery_reconcileBilling · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminDelivery_reconcileBilling(billingId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/delivery/billing/{billingId}/reconcile', { method: 'POST', pathParams: { billingId }, body });
+  }
+
+  /** POST /api/v1/admin/delivery/billing/invoices · operationId: adminDelivery_recordInvoice · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminDelivery_recordInvoice(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/delivery/billing/invoices', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/admin/delivery/dashboard · operationId: adminDelivery_dashboard · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminDelivery_dashboard(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/delivery/dashboard', { method: 'GET' });
+  }
+
+  /** GET /api/v1/admin/delivery/exceptions · operationId: adminDelivery_listShipments_2 · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminDelivery_listShipments_2(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/delivery/exceptions', { method: 'GET' });
+  }
+
+  /** POST /api/v1/admin/delivery/exceptions/{exceptionId}/resolve · operationId: adminDelivery_resolveException · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminDelivery_resolveException(exceptionId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/delivery/exceptions/{exceptionId}/resolve', { method: 'POST', pathParams: { exceptionId }, body });
+  }
+
+  /** GET /api/v1/admin/delivery/pickup-locations · operationId: adminDelivery_listPickupLocations · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminDelivery_listPickupLocations(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/delivery/pickup-locations', { method: 'GET' });
+  }
+
+  /** POST /api/v1/admin/delivery/pickup-locations · operationId: adminDelivery_createPickupLocation · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminDelivery_createPickupLocation(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/delivery/pickup-locations', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/admin/delivery/pickup-locations/{locationId}/suspend · operationId: adminDelivery_suspendPickupLocation · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminDelivery_suspendPickupLocation(locationId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/delivery/pickup-locations/{locationId}/suspend', { method: 'POST', pathParams: { locationId }, body });
+  }
+
+  /** POST /api/v1/admin/delivery/pickup-locations/{locationId}/verify · operationId: adminDelivery_verifyPickupLocation · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminDelivery_verifyPickupLocation(locationId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/delivery/pickup-locations/{locationId}/verify', { method: 'POST', pathParams: { locationId }, body });
+  }
+
+  /** GET /api/v1/admin/delivery/policy · operationId: adminDelivery_getPolicy · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminDelivery_getPolicy(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/delivery/policy', { method: 'GET' });
+  }
+
+  /** PATCH /api/v1/admin/delivery/policy · operationId: adminDelivery_updatePolicy · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminDelivery_updatePolicy(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/delivery/policy', { method: 'PATCH', body });
+  }
+
+  /** GET /api/v1/admin/delivery/pricing-rules · operationId: adminDelivery_listRules · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminDelivery_listRules(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/delivery/pricing-rules', { method: 'GET' });
+  }
+
+  /** POST /api/v1/admin/delivery/pricing-rules · operationId: adminDelivery_upsertRule · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminDelivery_upsertRule(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/delivery/pricing-rules', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/admin/delivery/providers · operationId: adminDelivery_listProviders · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminDelivery_listProviders(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/delivery/providers', { method: 'GET' });
+  }
+
+  /** POST /api/v1/admin/delivery/providers · operationId: adminDelivery_createProvider · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminDelivery_createProvider(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/delivery/providers', { method: 'POST', body });
+  }
+
+  /** PATCH /api/v1/admin/delivery/providers/{providerId} · operationId: adminDelivery_updateProvider · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminDelivery_updateProvider(providerId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/delivery/providers/{providerId}', { method: 'PATCH', pathParams: { providerId }, body });
+  }
+
+  /** GET /api/v1/admin/delivery/providers/{providerId}/readiness · operationId: adminDelivery_providerReadiness · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminDelivery_providerReadiness(providerId: string): Promise<unknown> {
+    return this.client.request('/api/v1/admin/delivery/providers/{providerId}/readiness', { method: 'GET', pathParams: { providerId } });
+  }
+
+  /** GET /api/v1/admin/delivery/returns · operationId: adminDelivery_listReturns · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminDelivery_listReturns(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/delivery/returns', { method: 'GET' });
+  }
+
+  /** GET /api/v1/admin/delivery/shipments · operationId: adminDelivery_listShipments · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminDelivery_listShipments(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/delivery/shipments', { method: 'GET' });
+  }
+
+  /** POST /api/v1/admin/delivery/shipments/{shipmentId}/cancel · operationId: adminDelivery_cancelShipment · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminDelivery_cancelShipment(shipmentId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/delivery/shipments/{shipmentId}/cancel', { method: 'POST', pathParams: { shipmentId }, body });
+  }
+
+  /** POST /api/v1/admin/delivery/shipments/{shipmentId}/ready-for-pickup · operationId: adminDelivery_markReadyForPickup · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminDelivery_markReadyForPickup(shipmentId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/delivery/shipments/{shipmentId}/ready-for-pickup', { method: 'POST', pathParams: { shipmentId }, body });
+  }
+
+  /** POST /api/v1/admin/delivery/shipments/{shipmentId}/sync · operationId: adminDelivery_syncShipment · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminDelivery_syncShipment(shipmentId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/delivery/shipments/{shipmentId}/sync', { method: 'POST', pathParams: { shipmentId }, body });
+  }
+
+  /** POST /api/v1/admin/delivery/sweeps/deadlines · operationId: adminDelivery_sweepDeadlines · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminDelivery_sweepDeadlines(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/delivery/sweeps/deadlines', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/admin/delivery/sweeps/uncollected · operationId: adminDelivery_sweepUncollected · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminDelivery_sweepUncollected(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/delivery/sweeps/uncollected', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/admin/delivery/webhooks/health · operationId: adminDelivery_webhookHealth · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminDelivery_webhookHealth(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/delivery/webhooks/health', { method: 'GET' });
+  }
+
+  /** GET /api/v1/admin/delivery/zones · operationId: adminDelivery_listZones · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminDelivery_listZones(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/delivery/zones', { method: 'GET' });
+  }
+
+  /** POST /api/v1/admin/delivery/zones · operationId: adminDelivery_upsertZone · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminDelivery_upsertZone(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/delivery/zones', { method: 'POST', body });
+  }
+
   /** GET /api/v1/admin/email-templates · operationId: admin_getEmailTemplates · requires bearer JWT (tenant scoping server-side via RLS) */
   async admin_getEmailTemplates(): Promise<unknown> {
     return this.client.request('/api/v1/admin/email-templates', { method: 'GET' });
@@ -3690,6 +3835,101 @@ export class WmpcOperations {
   /** POST /api/v1/delivery-framework/repositories/{id}/populate · operationId: deliveryFramework_markPopulated · requires bearer JWT (tenant scoping server-side via RLS) */
   async deliveryFramework_markPopulated(id: string, body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/delivery-framework/repositories/{id}/populate', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** GET /api/v1/delivery/addresses · operationId: delivery_listAddresses · requires bearer JWT (tenant scoping server-side via RLS) */
+  async delivery_listAddresses(): Promise<unknown> {
+    return this.client.request('/api/v1/delivery/addresses', { method: 'GET' });
+  }
+
+  /** POST /api/v1/delivery/addresses · operationId: delivery_createAddress · requires bearer JWT (tenant scoping server-side via RLS) */
+  async delivery_createAddress(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/delivery/addresses', { method: 'POST', body });
+  }
+
+  /** PATCH /api/v1/delivery/addresses/{id} · operationId: delivery_updateAddress · requires bearer JWT (tenant scoping server-side via RLS) */
+  async delivery_updateAddress(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/delivery/addresses/{id}', { method: 'PATCH', pathParams: { id }, body });
+  }
+
+  /** DELETE /api/v1/delivery/addresses/{id} · operationId: delivery_deleteAddress · requires bearer JWT (tenant scoping server-side via RLS) */
+  async delivery_deleteAddress(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/delivery/addresses/{id}', { method: 'DELETE', pathParams: { id } });
+  }
+
+  /** POST /api/v1/delivery/options · operationId: delivery_listOptions · requires bearer JWT (tenant scoping server-side via RLS) */
+  async delivery_listOptions(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/delivery/options', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/delivery/orders/{orderId}/shipments · operationId: delivery_orderShipments · requires bearer JWT (tenant scoping server-side via RLS) */
+  async delivery_orderShipments(orderId: string): Promise<unknown> {
+    return this.client.request('/api/v1/delivery/orders/{orderId}/shipments', { method: 'GET', pathParams: { orderId } });
+  }
+
+  /** GET /api/v1/delivery/orders/{orderId}/tracking · operationId: delivery_trackOrder · requires bearer JWT (tenant scoping server-side via RLS) */
+  async delivery_trackOrder(orderId: string): Promise<unknown> {
+    return this.client.request('/api/v1/delivery/orders/{orderId}/tracking', { method: 'GET', pathParams: { orderId } });
+  }
+
+  /** GET /api/v1/delivery/pickup-parcels · operationId: delivery_myPickupParcels · requires bearer JWT (tenant scoping server-side via RLS) */
+  async delivery_myPickupParcels(): Promise<unknown> {
+    return this.client.request('/api/v1/delivery/pickup-parcels', { method: 'GET' });
+  }
+
+  /** GET /api/v1/delivery/pickup-points · operationId: delivery_pickupPoints · requires bearer JWT (tenant scoping server-side via RLS) */
+  async delivery_pickupPoints(): Promise<unknown> {
+    return this.client.request('/api/v1/delivery/pickup-points', { method: 'GET' });
+  }
+
+  /** POST /api/v1/delivery/quotes · operationId: delivery_createQuote · requires bearer JWT (tenant scoping server-side via RLS) */
+  async delivery_createQuote(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/delivery/quotes', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/delivery/quotes/{quoteRef} · operationId: delivery_getQuote · requires bearer JWT (tenant scoping server-side via RLS) */
+  async delivery_getQuote(quoteRef: string): Promise<unknown> {
+    return this.client.request('/api/v1/delivery/quotes/{quoteRef}', { method: 'GET', pathParams: { quoteRef } });
+  }
+
+  /** GET /api/v1/delivery/returns · operationId: delivery_listReturns · requires bearer JWT (tenant scoping server-side via RLS) */
+  async delivery_listReturns(): Promise<unknown> {
+    return this.client.request('/api/v1/delivery/returns', { method: 'GET' });
+  }
+
+  /** POST /api/v1/delivery/returns · operationId: delivery_requestReturn · requires bearer JWT (tenant scoping server-side via RLS) */
+  async delivery_requestReturn(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/delivery/returns', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/delivery/returns/{id} · operationId: delivery_getReturn · requires bearer JWT (tenant scoping server-side via RLS) */
+  async delivery_getReturn(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/delivery/returns/{id}', { method: 'GET', pathParams: { id } });
+  }
+
+  /** GET /api/v1/delivery/returns/eligibility/{orderId} · operationId: delivery_returnEligibility · requires bearer JWT (tenant scoping server-side via RLS) */
+  async delivery_returnEligibility(orderId: string): Promise<unknown> {
+    return this.client.request('/api/v1/delivery/returns/eligibility/{orderId}', { method: 'GET', pathParams: { orderId } });
+  }
+
+  /** POST /api/v1/delivery/shipments/{shipmentId}/confirm-delivery · operationId: delivery_confirmDelivery · requires bearer JWT (tenant scoping server-side via RLS) */
+  async delivery_confirmDelivery(shipmentId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/delivery/shipments/{shipmentId}/confirm-delivery', { method: 'POST', pathParams: { shipmentId }, body });
+  }
+
+  /** POST /api/v1/delivery/shipments/{shipmentId}/confirm-evidence · operationId: delivery_confirmDeliveryWithEvidence · requires bearer JWT (tenant scoping server-side via RLS) */
+  async delivery_confirmDeliveryWithEvidence(shipmentId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/delivery/shipments/{shipmentId}/confirm-evidence', { method: 'POST', pathParams: { shipmentId }, body });
+  }
+
+  /** POST /api/v1/delivery/shipments/{shipmentId}/delivery-code · operationId: delivery_requestDeliveryCode · requires bearer JWT (tenant scoping server-side via RLS) */
+  async delivery_requestDeliveryCode(shipmentId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/delivery/shipments/{shipmentId}/delivery-code', { method: 'POST', pathParams: { shipmentId }, body });
+  }
+
+  /** GET /api/v1/delivery/track/{trackingNumber} · operationId: delivery_trackShipment · requires bearer JWT (tenant scoping server-side via RLS) */
+  async delivery_trackShipment(trackingNumber: string): Promise<unknown> {
+    return this.client.request('/api/v1/delivery/track/{trackingNumber}', { method: 'GET', pathParams: { trackingNumber } });
   }
 
   /** GET /api/v1/developer/admin/apps · operationId: giftCardApiAdmin_listApps · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -10437,6 +10677,101 @@ export class WmpcOperations {
     return this.client.request('/api/v1/vendor-success/performance', { method: 'POST', body });
   }
 
+  /** POST /api/v1/vendor/delivery/exceptions/{exceptionId}/resolve · operationId: vendorDelivery_resolveException · requires bearer JWT (tenant scoping server-side via RLS) */
+  async vendorDelivery_resolveException(exceptionId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/vendor/delivery/exceptions/{exceptionId}/resolve', { method: 'POST', pathParams: { exceptionId }, body });
+  }
+
+  /** GET /api/v1/vendor/delivery/orders · operationId: vendorDelivery_listFulfilments · requires bearer JWT (tenant scoping server-side via RLS) */
+  async vendorDelivery_listFulfilments(): Promise<unknown> {
+    return this.client.request('/api/v1/vendor/delivery/orders', { method: 'GET' });
+  }
+
+  /** POST /api/v1/vendor/delivery/orders/{groupId}/accept · operationId: vendorDelivery_acceptOrder · requires bearer JWT (tenant scoping server-side via RLS) */
+  async vendorDelivery_acceptOrder(groupId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/vendor/delivery/orders/{groupId}/accept', { method: 'POST', pathParams: { groupId }, body });
+  }
+
+  /** POST /api/v1/vendor/delivery/orders/{groupId}/dispatch · operationId: vendorDelivery_dispatch · requires bearer JWT (tenant scoping server-side via RLS) */
+  async vendorDelivery_dispatch(groupId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/vendor/delivery/orders/{groupId}/dispatch', { method: 'POST', pathParams: { groupId }, body });
+  }
+
+  /** POST /api/v1/vendor/delivery/orders/{groupId}/prepared · operationId: vendorDelivery_markPrepared · requires bearer JWT (tenant scoping server-side via RLS) */
+  async vendorDelivery_markPrepared(groupId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/vendor/delivery/orders/{groupId}/prepared', { method: 'POST', pathParams: { groupId }, body });
+  }
+
+  /** POST /api/v1/vendor/delivery/orders/{groupId}/ready · operationId: vendorDelivery_markReady · requires bearer JWT (tenant scoping server-side via RLS) */
+  async vendorDelivery_markReady(groupId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/vendor/delivery/orders/{groupId}/ready', { method: 'POST', pathParams: { groupId }, body });
+  }
+
+  /** POST /api/v1/vendor/delivery/orders/{groupId}/reject · operationId: vendorDelivery_rejectOrder · requires bearer JWT (tenant scoping server-side via RLS) */
+  async vendorDelivery_rejectOrder(groupId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/vendor/delivery/orders/{groupId}/reject', { method: 'POST', pathParams: { groupId }, body });
+  }
+
+  /** GET /api/v1/vendor/delivery/orders/{orderId}/tracking · operationId: vendorDelivery_orderTracking · requires bearer JWT (tenant scoping server-side via RLS) */
+  async vendorDelivery_orderTracking(orderId: string): Promise<unknown> {
+    return this.client.request('/api/v1/vendor/delivery/orders/{orderId}/tracking', { method: 'GET', pathParams: { orderId } });
+  }
+
+  /** GET /api/v1/vendor/delivery/performance · operationId: vendorDelivery_performance · requires bearer JWT (tenant scoping server-side via RLS) */
+  async vendorDelivery_performance(): Promise<unknown> {
+    return this.client.request('/api/v1/vendor/delivery/performance', { method: 'GET' });
+  }
+
+  /** GET /api/v1/vendor/delivery/returns · operationId: vendorDelivery_listReturns · requires bearer JWT (tenant scoping server-side via RLS) */
+  async vendorDelivery_listReturns(): Promise<unknown> {
+    return this.client.request('/api/v1/vendor/delivery/returns', { method: 'GET' });
+  }
+
+  /** POST /api/v1/vendor/delivery/returns/{returnId}/arrange · operationId: vendorDelivery_arrangeReturn · requires bearer JWT (tenant scoping server-side via RLS) */
+  async vendorDelivery_arrangeReturn(returnId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/vendor/delivery/returns/{returnId}/arrange', { method: 'POST', pathParams: { returnId }, body });
+  }
+
+  /** POST /api/v1/vendor/delivery/returns/{returnId}/inspect · operationId: vendorDelivery_inspectReturn · requires bearer JWT (tenant scoping server-side via RLS) */
+  async vendorDelivery_inspectReturn(returnId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/vendor/delivery/returns/{returnId}/inspect', { method: 'POST', pathParams: { returnId }, body });
+  }
+
+  /** POST /api/v1/vendor/delivery/returns/{returnId}/receive · operationId: vendorDelivery_receiveReturn · requires bearer JWT (tenant scoping server-side via RLS) */
+  async vendorDelivery_receiveReturn(returnId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/vendor/delivery/returns/{returnId}/receive', { method: 'POST', pathParams: { returnId }, body });
+  }
+
+  /** GET /api/v1/vendor/delivery/shipments/{shipmentId} · operationId: vendorDelivery_shipmentDetail · requires bearer JWT (tenant scoping server-side via RLS) */
+  async vendorDelivery_shipmentDetail(shipmentId: string): Promise<unknown> {
+    return this.client.request('/api/v1/vendor/delivery/shipments/{shipmentId}', { method: 'GET', pathParams: { shipmentId } });
+  }
+
+  /** POST /api/v1/vendor/delivery/shipments/{shipmentId}/cancel · operationId: vendorDelivery_cancelShipment · requires bearer JWT (tenant scoping server-side via RLS) */
+  async vendorDelivery_cancelShipment(shipmentId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/vendor/delivery/shipments/{shipmentId}/cancel', { method: 'POST', pathParams: { shipmentId }, body });
+  }
+
+  /** POST /api/v1/vendor/delivery/shipments/{shipmentId}/exceptions · operationId: vendorDelivery_raiseException · requires bearer JWT (tenant scoping server-side via RLS) */
+  async vendorDelivery_raiseException(shipmentId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/vendor/delivery/shipments/{shipmentId}/exceptions', { method: 'POST', pathParams: { shipmentId }, body });
+  }
+
+  /** GET /api/v1/vendor/delivery/shipments/{shipmentId}/label · operationId: vendorDelivery_label · requires bearer JWT (tenant scoping server-side via RLS) */
+  async vendorDelivery_label(shipmentId: string): Promise<unknown> {
+    return this.client.request('/api/v1/vendor/delivery/shipments/{shipmentId}/label', { method: 'GET', pathParams: { shipmentId } });
+  }
+
+  /** POST /api/v1/vendor/delivery/shipments/{shipmentId}/waybill · operationId: vendorDelivery_recordWaybill · requires bearer JWT (tenant scoping server-side via RLS) */
+  async vendorDelivery_recordWaybill(shipmentId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/vendor/delivery/shipments/{shipmentId}/waybill', { method: 'POST', pathParams: { shipmentId }, body });
+  }
+
+  /** GET /api/v1/vendor/delivery/track/{trackingNumber} · operationId: vendorDelivery_trackByNumber · requires bearer JWT (tenant scoping server-side via RLS) */
+  async vendorDelivery_trackByNumber(trackingNumber: string): Promise<unknown> {
+    return this.client.request('/api/v1/vendor/delivery/track/{trackingNumber}', { method: 'GET', pathParams: { trackingNumber } });
+  }
+
   /** GET /api/v1/voice/calls · operationId: voiceCall_listMyCalls · requires bearer JWT (tenant scoping server-side via RLS) */
   async voiceCall_listMyCalls(): Promise<unknown> {
     return this.client.request('/api/v1/voice/calls', { method: 'GET' });
@@ -10530,6 +10865,11 @@ export class WmpcOperations {
   /** POST /api/v1/wallet/withdraw · operationId: wallet_withdraw · requires bearer JWT (tenant scoping server-side via RLS) */
   async wallet_withdraw(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/wallet/withdraw', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/webhooks/delivery/{providerCode} · operationId: deliveryWebhook_receiveWebhook · public endpoint (no bearer token required) */
+  async deliveryWebhook_receiveWebhook(providerCode: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/webhooks/delivery/{providerCode}', { method: 'POST', pathParams: { providerCode }, body });
   }
 
   /** GET /api/v1/whatsapp/admin/analytics · operationId: whatsApp_analytics · requires bearer JWT (tenant scoping server-side via RLS) */

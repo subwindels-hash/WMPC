@@ -28,6 +28,15 @@ const createOrderSchema = z.object({
   // prescription. The server re-reads and re-validates it inside createOrder;
   // prescription-only lines are rejected without it.
   prescriptionRef: z.string().min(6).max(80).optional(),
+  // Delivery Service (2026-10-29) — checkout sends the OPAQUE reference of the
+  // server-stored quote it displayed. The fee is read from that quote, never
+  // from the request body; `deliveryShippingFee` is only used to detect a
+  // tampered client total.
+  deliveryQuoteRef: z.string().min(6).max(80).optional(),
+  deliveryShippingFee: z.number().min(0).optional(),
+  deliveryMethod: z.enum(['HOME_DELIVERY', 'PICKUP_POINT', 'VENDOR_PICKUP', 'WAREHOUSE_FULFILMENT']).optional(),
+  deliveryProviderCode: z.string().max(40).optional(),
+  deliveryInstructions: z.string().max(500).optional(),
 });
 
 const listOrdersQuerySchema = z.object({
@@ -61,6 +70,11 @@ export async function createOrder(req: Request, res: Response, next: NextFunctio
       idempotencyKey,
       affiliateCode: data.affiliateCode,
       prescriptionRef: data.prescriptionRef ?? null,
+      deliveryQuoteRef: data.deliveryQuoteRef ?? null,
+      deliveryShippingFee: data.deliveryShippingFee ?? null,
+      deliveryMethod: data.deliveryMethod ?? null,
+      deliveryProviderCode: data.deliveryProviderCode ?? null,
+      deliveryInstructions: data.deliveryInstructions ?? null,
     });
 
     // Session 6 Deep Batch 2 — coupon redemption moved INSIDE createOrder's

@@ -21,7 +21,8 @@ const buyerLinks = [
 const vendorLinks = [
   ['Product catalog & inventory', 'Manage listings, stock and product information.', '/vendor/products'],
   ['Add a product', 'Publish a new listing using the existing product editor.', '/vendor/products/new'],
-  ['Orders & fulfillment', 'Manage buyer orders and fulfillment tasks.', '/vendor/fulfillment'],
+  ['Orders & delivery', 'Accept orders, book courier handovers and track every shipment.', '/vendor/delivery'],
+  ['Warehouse & fulfilment', 'Manage stock and warehouse fulfilment tasks.', '/vendor/fulfillment'],
   ['Buyer inquiries', 'Continue your existing buyer conversations.', '/messages'],
   ['Sourcing workspace', 'Review business purchasing capabilities.', '/b2b'],
   ['Store customization', 'Manage your existing storefront.', '/dashboard/store-builder'],
