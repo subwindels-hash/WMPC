@@ -10,6 +10,7 @@ section 7.
 | Surface | Size |
 | --- | --- |
 | Dashboard pages built (`page.tsx`, all roles) | **174 static dashboard routes** verified live × 2 viewports |
+| Record-scoped (`[id]`) editors verified against real records | **7 checks** (5 editors + 2 missing-record probes) |
 | Pages in the app manifest | 288 |
 | Shared header (dashboard + public) | 8 components rebuilt |
 | Backend HTTP surface exercised by the workflow audit | 88 end-to-end checks |
@@ -54,7 +55,74 @@ rejected by PostgreSQL, so a large group of dashboards loaded as empty or errore
 | Retired mobile withdraw | mobile wallet withdrawal died after the endpoint was retired | new `PayoutBankAccount` / `WalletWithdrawalResult` flow + `walletWithdrawal` test |
 | Gift-card payout adapter | stale provider adapter branch | removed |
 
-### 2.3 Header (user-reported)
+### 2.3 Data exposure: draft invoices were customer-visible and payable
+
+Found while building fixtures for the record-scoped editor sweep, and the most
+serious of the three fixes below.
+
+- `getCustomerInvoices` filtered only by `customer_id`, so every **DRAFT**
+  invoice addressed to the customer appeared in their invoice list.
+- `getInvoiceForCustomer` had no status check, so a draft could be opened by id.
+- `initiateInvoicePayment` guarded `PAID`, `CANCELLED` and a zero balance, but
+  **not** `DRAFT` — and a draft is neither paid, cancelled, nor zero-balance, so
+  once a payment gateway is configured the customer could be charged for an
+  invoice the vendor had never issued and might still be editing.
+
+Fixed in `services/invoices/invoice.service.ts`: drafts are excluded from the
+customer list (even when explicitly filtered for), a draft read by id answers
+`404` rather than `403` so its existence is not disclosed, and paying a draft
+answers `409 INVOICE_NOT_ISSUED`.
+
+*Verified live* before and after the fix on the seeded stack:
+
+| Probe | Before | After |
+| --- | --- | --- |
+| `GET /customer/invoices` | `[8,7,6,5,4]` all `DRAFT` | `[]` |
+| `GET /customer/invoices/8` (draft) | `200` | `404` |
+| `POST /customer/invoices/8/pay` | passed the DRAFT guard, failed later at `GATEWAY_NOT_CONFIGURED` | `409 INVOICE_NOT_ISSUED` |
+
+`tests/invoiceServiceFlow.test.ts` now covers the whole sequence (hidden →
+unreadable → not payable → issued → visible). Its Prisma stub previously ignored
+`where` entirely, which is why a filter the service depends on could not be
+tested; it now matches equality and `{ not: … }` filters.
+
+### 2.4 The audit harness reported false failures
+
+Found by re-running the sweeps on a rebuilt environment; both would have hidden
+or invented defects, so they were fixed before trusting any result.
+
+- **Session expiry.** Access tokens live 15 minutes; a full 174-route sweep took
+  24 minutes on a cold build, so every page after minute 15 recorded `401` and a
+  redirect to `/login` — **31 false failures**. The sweep now refreshes its
+  session before a stale token is used and retries a route once if a `401`
+  still appears, discarding the stale attempt's noise so the retry is judged on
+  its own responses. A re-login is followed by a full navigation, because the
+  app boots its session from `localStorage` and a fresh login rotates the
+  refresh token the open page is still holding.
+- **Unreachable accounts.** `tools/audit/api-workflows.mjs` required
+  `admin-audit@windels.com` and `control-audit@windels.com`, which
+  `prisma/seed.ts` never creates, so the script could not run against a cleanly
+  seeded database (it crashed at login). Each role now lists its credentials in
+  order and falls back to the demo accounts; four checks that were previously
+  unreachable now run (88 → 92).
+
+### 2.5 A fresh database could not be provisioned
+
+`20261028000000_bulk_sms_reseller` used bare `CREATE TABLE` / `CREATE INDEX` and
+an unguarded `CREATE POLICY`. Every other recent migration is written to be
+idempotent because it runs *after* the baseline (which already contains the
+current schema). On an empty database the migration therefore failed with
+`relation "sms_provider_configs" already exists`, so a first-time deploy or a
+new environment could not be built at all.
+
+The migration now uses `CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`
+and `DROP POLICY IF EXISTS` before `CREATE POLICY`, matching the convention of
+`20261026*`/`20261027*`.
+
+*Verified* by dropping the database and provisioning from nothing:
+**124 migrations applied, 0 skipped, 773 tables with RLS, 773 tenant policies.**
+
+### 2.6 Header (user-reported)
 
 The shared header is used by every dashboard/vendor/admin/role shell, so it was
 fixed there rather than per page. No branding, colours, logo or behaviour changed.
@@ -95,20 +163,55 @@ Measured with Playwright at 17 widths — 1440, 1366, 1280, 1200, 1100, 1024, 82
   (6 tests) pins order, 36 px targets, truncation, attached Sign out, full-width
   search row and the language select.
 
+## 3b. Record-scoped editors (`[id]` routes)
+
+`audit-dashboards.mjs` cannot sweep these: a literal `[id]` URL is a false 404.
+`scripts/audit-dynamic-routes.mjs` creates the record each editor needs through
+the same API the UI uses, opens the concrete URL, then removes what it created.
+
+| Route | What is proven |
+| --- | --- |
+| `/dashboard/vendor/invoices/[id]` | issued invoice renders with totals |
+| `/dashboard/vendor/invoices/[id]/edit` | **form saves**: notes typed in the browser → `PUT` → re-read from the API contains the new value → editor reopened shows it |
+| `/dashboard/invoices/[id]` | customer sees the invoice the vendor created **and issued** |
+| `/dashboard/store-builder/[id]` | document editor loads with its versions |
+| `/vendor/products/[id]/edit` | product editor loads for the owning vendor |
+| `/dashboard/vendor/invoices/999999999` | missing record → `404`, page reports it, no crash |
+| `/dashboard/store-builder/999999999` | missing record → `404`, page reports it, no crash |
+
+Result: **7/7**, no runtime errors, no failed requests, no horizontal overflow,
+every document `200`. The save check asserts the value survives a round trip and
+a fresh page load, not merely that the button was clickable.
+
+
+A fixture-level fact worth recording: the demo vendor `vendor@windels.test` is
+**not approved**, so `POST /invoices/:id/issue` answers `403
+VENDOR_NOT_APPROVED`. That is the guard doing its job, not a defect. The invoice
+fixture therefore runs as `vendor@windels.com`, the one profile `prisma/seed.ts`
+creates as verified, so the customer-side page is exercised with a genuinely
+issued invoice and no database is edited to make the audit pass. Catalogue
+fixtures are created by the same vendor that opens the editor, so a 403 on
+another vendor's product can never be mistaken for a defect.
+
+Both missing-record probes answer `404` on the record fetch and render an error
+state; a `5xx` or any non-`404` client error there would still fail the check.
+
 ## 4. Results
 
 | Gate | Result |
 | --- | --- |
-| `audit-dashboards.mjs` (desktop 1440×1000) | **174/174 routes, 0 failures**, 0 overflow, all documents HTTP 200 |
+| `audit-dynamic-routes.mjs` | **7/7** record-scoped editors and missing-record probes |
+| `audit-dashboards.mjs` (desktop 1440×1000) | **174/174 routes, 0 failures**, 0 overflow, all documents HTTP 200 — run twice: against a reference-only database and against the full seed |
 | `audit-dashboards.mjs --mobile` (390×844) | **174/174 routes, 0 failures**, 0 overflow, all documents HTTP 200 |
 | `audit-dashboard-workflows.mjs` | **9/9 passed**, 0 runtime errors, 0 failed responses |
-| `api-workflows.mjs` | **88/88 checks passed** |
+| `api-workflows.mjs` | **92/92 checks passed** |
 | `api-contract-audit.mjs` | 757 web + 199 mobile calls — **all resolve to mounted routes** |
 | `route-links-audit.mjs` | 290 pages, 784 link files — **0 dead internal links** |
-| Backend vitest | **289 files / 3744 passed, 0 failed**, 584 skipped |
+| Backend vitest | **289 files / 3745 passed, 0 failed**, 584 skipped |
 | Frontend vitest | **150 files / 1428 tests passed** |
 | Frontend eslint + `tsc --noEmit` | clean |
 | `next build` | **304/304 static pages** |
+| Fresh-database provisioning | **124 migrations applied, 0 skipped** |
 | `inventory:check` | **11/11 values verified** |
 
 Workflows covered end-to-end (create → reload → persist → reject): feature flag,
@@ -142,10 +245,10 @@ recorded separately as `abortedPrefetches`.
    build` is OOM-killed at every heap size tried (1200–3584 MiB, 1 and 8 shards,
    2.5–3.1 GiB free, no swap). Compensation: backend vitest (3744 passing),
    frontend typecheck, and `tsx` runtime execution of the changed services.
-2. **Five dynamic editors** (`/dashboard/invoices/[id]`, `/dashboard/store-builder/[id]`,
-   `/dashboard/vendor/invoices/[id]`, `/dashboard/vendor/invoices/[id]/edit`,
-   `/vendor/products/[id]/edit`) cannot be swept by literal URL; they are covered
-   by the workflow suite and were exercised through their create→edit flows.
+2. **Record-scoped editors** are now covered by `audit-dynamic-routes.mjs` (§3b)
+   rather than the literal-URL sweep. The save path is proven for the invoice
+   editor; the store-builder and product editors are proven to load and render
+   the right record, but their save buttons were not driven in this run.
 3. **Paystack payouts and the local AI model** are unavailable in this sandbox
    (see section 5). Their paths are wired and tested up to the provider boundary.
 4. **Not deployed.** All evidence is from local staging (API `:5000`, web
@@ -162,12 +265,18 @@ E2E_BASE_URL=http://127.0.0.1:3100 E2E_API_URL=http://127.0.0.1:5000/api/v1 \
 E2E_BASE_URL=http://127.0.0.1:3100 E2E_API_URL=http://127.0.0.1:5000/api/v1 \
   node scripts/audit-dashboards.mjs --mobile
 E2E_BASE_URL=http://127.0.0.1:3100 node scripts/audit-dashboard-workflows.mjs
+E2E_BASE_URL=http://127.0.0.1:3100 E2E_API_URL=http://127.0.0.1:5000/api/v1 \
+  node scripts/audit-dynamic-routes.mjs      # [id] editors + missing-record probes
 
 cd ..
 API=http://127.0.0.1:5000/api/v1 node tools/audit/api-workflows.mjs
 set -a && . backend/.env.local && set +a && \
   API=http://127.0.0.1:5000/api/v1 node tools/audit/api-contract-audit.mjs
 E2E_BASE_URL=http://127.0.0.1:3100 node tools/audit/route-links-audit.mjs
+
+# Fresh-database provisioning (must apply 124 migrations with 0 skipped)
+cd backend && node scripts/start-local-db.mjs && \
+  node --env-file=.env.local scripts/pg-evidence/apply-migrations.mjs
 
 cd backend && npx vitest run
 node scripts/verify-inventory.mjs --backend-tests --frontend-tests

@@ -129,21 +129,37 @@ const results = [];
 let active = null;
 try {
   for (const role of rolePriority.filter((item) => selected.some((entry) => entry.role === item))) {
-    const tokens = await login(role);
+    // Access tokens live 15 minutes. A full sweep can outlast that, so the
+    // session is refreshed proactively and the route is retried once if a 401
+    // still appears — otherwise every page after expiry looks like a failure.
+    // A mutable holder is what the init script reads, so a re-login is picked up
+    // by the next navigation instead of being captured once at context creation.
+    const session = { tokens: await login(role) };
+    let sessionIssuedAt = Date.now();
     const context = await browser.newContext({
       viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 1000 },
       isMobile: mobile,
       hasTouch: mobile,
       serviceWorkers: 'block',
     });
-    await context.addInitScript((session) => {
+    await context.addInitScript((holder) => {
       if (window !== window.top) return;
-      localStorage.setItem('wmpc_access_token', session.accessToken);
-      localStorage.setItem('wmpc_refresh_token', session.refreshToken);
+      localStorage.setItem('wmpc_access_token', holder.tokens.accessToken);
+      localStorage.setItem('wmpc_refresh_token', holder.tokens.refreshToken);
       localStorage.setItem('wmpc_tenant_id', '1');
-    }, tokens);
+    }, session);
     const page = await context.newPage();
     page.setDefaultTimeout(15_000);
+    // Re-login only when the token is nearly expired, and always follow it with
+    // a full navigation: the app boots its session from localStorage, so writing
+    // the keys alone would leave the in-memory token stale. (A fresh login also
+    // rotates the refresh token, which invalidates the one the open page holds —
+    // another reason not to do this mid-run unless necessary.)
+    const refreshSession = async () => {
+      session.tokens = await login(role);
+      sessionIssuedAt = Date.now();
+      return session.tokens;
+    };
     page.on('pageerror', (error) => active?.pageErrors.push(error.message));
     page.on('console', (message) => {
       if (message.type() === 'error') active?.consoleErrors.push(message.text().slice(0, 1000));
@@ -185,9 +201,27 @@ try {
       results.push(active);
       console.log(`[${results.length}/${selected.length}] ${role} ${entry.route}`);
       try {
-        const response = await page.goto(`${baseURL}${entry.route}`, { waitUntil: 'domcontentloaded', timeout: 45_000 });
+        // Refresh before navigating if the token is old, then retry once if the
+        // page still comes back unauthenticated.
+        if (Date.now() - sessionIssuedAt > 8 * 60 * 1000) await refreshSession();
+        const navigate = () => page.goto(`${baseURL}${entry.route}`, { waitUntil: 'domcontentloaded', timeout: 45_000 });
+        let response = await navigate();
         active.documentStatus = response?.status() ?? null;
         await page.waitForLoadState('networkidle', { timeout: 6_000 }).catch(() => undefined);
+        const unauthenticated = active.httpErrors.some((error) => error.status === 401);
+        if (unauthenticated) {
+          await refreshSession();
+          // Discard the 401 noise from the stale attempt so the retry is judged
+          // on its own responses.
+          active.httpErrors.length = 0;
+          active.pageErrors.length = 0;
+          active.consoleErrors.length = 0;
+          active.requestFailures.length = 0;
+          response = await navigate();
+          active.documentStatus = response?.status() ?? null;
+          await page.waitForLoadState('networkidle', { timeout: 6_000 }).catch(() => undefined);
+          active.authenticatedRetry = true;
+        }
         if (entry.workspace) {
           const opener = page.getByRole('button', { name: 'Open interactive console', exact: true });
           if (await opener.count()) {

@@ -20,6 +20,19 @@ const { store, makeDbtx, createError } = vi.hoisted(() => {
     nextItemId: 1,
   };
 
+  // Minimal Prisma `where` matcher: equality plus the `{ not: value }` filter
+  // the customer invoice list uses to exclude drafts.
+  function matchesWhere(row: Record<string, unknown>, where?: Record<string, unknown>) {
+    if (!where) return true;
+    return Object.entries(where).every(([key, expected]) => {
+      const actual = row[key];
+      if (expected && typeof expected === 'object' && !Array.isArray(expected) && 'not' in (expected as object)) {
+        return actual !== (expected as { not: unknown }).not;
+      }
+      return actual === expected;
+    });
+  }
+
   function makeDbtx() {
     return {
       vendorProfile: {
@@ -37,8 +50,15 @@ const { store, makeDbtx, createError } = vi.hoisted(() => {
           const inv = store.invoices.get(where.id);
           return inv ? { ...inv } : null;
         },
-        findMany: async () => Array.from(store.invoices.values()),
-        count: async () => store.invoices.size,
+        // Honour the `where` shape the service actually sends, so a filter the
+        // service relies on (e.g. "never list drafts") is genuinely exercised
+        // instead of being silently ignored by the stub.
+        findMany: async ({ where }: { where?: Record<string, unknown> } = {}) => {
+          const rows = Array.from(store.invoices.values()).filter((invoice) => matchesWhere(invoice, where));
+          return rows.map((invoice) => ({ ...invoice }));
+        },
+        count: async ({ where }: { where?: Record<string, unknown> } = {}) =>
+          Array.from(store.invoices.values()).filter((invoice) => matchesWhere(invoice, where)).length,
         create: async ({ data }: { data: Record<string, unknown> }) => {
           const id = store.nextInvoiceId++;
           const inv = { id, ...data, amount_paid: data.amount_paid ?? 0, paid_at: data.paid_at ?? null, sent_at: data.sent_at ?? null, viewed_at: data.viewed_at ?? null, items: [], payments: [] };
@@ -239,7 +259,32 @@ describe('invoice.service — create / issue / payment / isolation', () => {
       customerName: 'Jane Doe', customerEmail: 'jane@example.com',
       items: [{ description: 'X', quantity: 1, unit_price: 10 }],
     });
+    // The invoice must be issued first: a draft is not customer-visible at all.
+    await invoiceService.issueInvoice(10, inv.id);
     await expect(invoiceService.getInvoiceForCustomer(99, inv.id)).rejects.toThrow(/not addressed to you/);
+    expect((await invoiceService.getInvoiceForCustomer(77, inv.id)).id).toBe(inv.id);
+  });
+
+  it('hides draft invoices from the customer and refuses to charge them', async () => {
+    seedVendor(10, 'Acme Clinic');
+    seedUser(77, 'jane@example.com');
+    const inv = await invoiceService.createInvoice(10, {
+      customerName: 'Jane Doe', customerEmail: 'jane@example.com',
+      items: [{ description: 'X', quantity: 1, unit_price: 10 }],
+    });
+
+    // Not in the list, not readable by id, and not payable.
+    const listed = await invoiceService.getCustomerInvoices(77, {});
+    expect(listed.items.map((item) => item.id)).not.toContain(inv.id);
+    const filtered = await invoiceService.getCustomerInvoices(77, { status: 'DRAFT' });
+    expect(filtered.items).toHaveLength(0);
+    await expect(invoiceService.getInvoiceForCustomer(77, inv.id)).rejects.toThrow(/Invoice not found/);
+    await expect(invoiceService.initiateInvoicePayment(77, inv.id, 'PAYSTACK')).rejects.toThrow(/not been issued/);
+
+    // Once issued it becomes visible and payable.
+    await invoiceService.issueInvoice(10, inv.id);
+    const afterIssue = await invoiceService.getCustomerInvoices(77, {});
+    expect(afterIssue.items.map((item) => item.id)).toContain(inv.id);
     expect((await invoiceService.getInvoiceForCustomer(77, inv.id)).id).toBe(inv.id);
   });
 

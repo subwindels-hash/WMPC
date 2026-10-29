@@ -16,13 +16,17 @@ const API = process.env.API ?? 'http://localhost:3000/api/v1';
 const MARK = `AUDIT-${Date.now()}`;
 const results = [];
 
+// Each role lists the credentials to try in order: the long-standing seeded
+// accounts first, then the demo accounts created by scripts/seed-demo-accounts.mjs.
+// `prisma/seed.ts` does not create admin-audit@/control-audit@, so without the
+// fallback this audit could not run against a freshly seeded database at all.
 const ACCOUNTS = {
-  SUPER_ADMIN: ['superadmin@windels.com', 'SuperAdmin@2024'],
-  ADMIN: ['admin-audit@windels.com', 'Customer@2024'],
-  VENDOR: ['vendor@windels.com', 'Vendor@2024'],
-  DELIVERY: ['delivery@windels.com', 'Delivery@2024'],
-  CUSTOMER: ['customer@windels.com', 'Customer@2024'],
-  CONTROL_ADMIN: ['control-audit@windels.com', 'Customer@2024'],
+  SUPER_ADMIN: [['superadmin@windels.com', 'SuperAdmin@2024'], ['superadmin@windels.test', 'Password123!']],
+  ADMIN: [['admin-audit@windels.com', 'Customer@2024'], ['admin@windels.test', 'Password123!']],
+  VENDOR: [['vendor@windels.com', 'Vendor@2024'], ['vendor@windels.test', 'Password123!']],
+  DELIVERY: [['delivery@windels.com', 'Delivery@2024'], ['delivery@windels.test', 'Password123!']],
+  CUSTOMER: [['customer@windels.com', 'Customer@2024'], ['customer@windels.test', 'Password123!']],
+  CONTROL_ADMIN: [['control-audit@windels.com', 'Customer@2024'], ['controladmin@windels.test', 'Password123!']],
 };
 
 const sessions = {};
@@ -52,16 +56,21 @@ async function call(method, path, { token, body, expect, label, headers } = {}) 
 
 async function login(role) {
   if (sessions[role]) return sessions[role];
-  const [email, password] = ACCOUNTS[role];
-  const response = await fetch(`${API}/auth/login`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ email, password }),
-  });
-  const json = await response.json();
-  if (!response.ok) throw new Error(`login ${role} failed: ${response.status} ${JSON.stringify(json).slice(0, 200)}`);
-  sessions[role] = json.data;
-  return json.data;
+  const attempted = [];
+  for (const [email, password] of ACCOUNTS[role]) {
+    const response = await fetch(`${API}/auth/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+    const json = await response.json();
+    if (response.ok) {
+      sessions[role] = json.data;
+      return json.data;
+    }
+    attempted.push(`${email}: ${response.status} ${JSON.stringify(json).slice(0, 120)}`);
+  }
+  throw new Error(`login ${role} failed for every known account — ${attempted.join(' | ')}`);
 }
 
 const section = (name) => console.log(`\n── ${name} ──`);
