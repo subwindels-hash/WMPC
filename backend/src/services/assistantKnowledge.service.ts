@@ -35,6 +35,41 @@ export function blockText(config: Prisma.JsonValue): string {
     ...(Array.isArray(config.items) ? config.items.map(item => blockText(item)) : [])].filter(Boolean).join(' ');
 }
 
+/** Whole-word containment. Substring matching is what let "ok" match
+ * "book"/"look" and surface wholly unrelated articles. */
+export function containsToken(text: string, token: string): boolean {
+  const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // Whole word, tolerant of ordinary inflection (return/returns/returning)
+  // but never of substring embedding (ok in book/look still cannot match).
+  return new RegExp(`\\b${escaped}(?:s|es|ed|ing)?\\b`, 'i').test(text);
+}
+
+/** Minimum relevance for a retrieved source to be shown at all. A title hit
+ * (3) or two distinct body hits (2×1) pass; a single incidental body mention
+ * of one token does not. Explicit references (exact slug/id) bypass this. */
+export const MIN_KNOWLEDGE_RELEVANCE = 2;
+export function knowledgeRelevance(source: Pick<KnowledgeSource, 'title' | 'body'>, query: string): number {
+  const tokens = [...new Set(meaningfulTokens(query).filter(token => !['post', 'page', 'article', 'policy', 'summarize', 'summarise', 'about', 'tell', 'what'].includes(token)))];
+  let score = 0;
+  for (const token of tokens) {
+    if (containsToken(source.title, token)) score += 3;
+    else if (containsToken(source.body, token)) score += 1;
+  }
+  return score;
+}
+
+export function stripMarkdown(body: string): string {
+  return plainText(body)
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/(\*\*|__)(.*?)\1/g, '$2')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/^\s*[-*+]\s+/gm, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 /** Read-only public-content scope mirrors existing public CMS/forum APIs.
  * Publication and community-access predicates are mandatory even in this scope.
  * Never use this scope for users, memberships, messages, orders or balances.
@@ -80,25 +115,47 @@ export async function retrieveKnowledge(query: string, reference?: ContentRefere
       const posts = await db.communityPost.findMany({ where: { product: { status: 'ACTIVE', community_extension: { is: { access_type: 'FREE' } } }, ...(reference ? { id: Number(reference.key) || -1, ...(reference.parentKey ? { product_id: Number(reference.parentKey) || -1 } : {}) } : { OR: [...stringMatch('title'), ...stringMatch('body')] }) }, select: { id: true, title: true, body: true, product_id: true }, take: 5 });
       results.push(...posts.map(row => ({ type: 'community', id: row.id, title: row.title ?? 'Community discussion', body: row.body, url: `/products/${row.product_id}` })));
     }
+    // Relevance gate: without an explicit reference, a source is only shown
+    // when it genuinely matches the query (whole-word). This stops fallback
+    // dumps of unrelated Help/blog/forum content for weak or empty queries.
     return results.map(source => ({ ...source, body: plainText(source.body) })).filter(source => source.body.length > 0)
-      .sort((a, b) => tokens.filter(token => b.title.toLowerCase().includes(token)).length - tokens.filter(token => a.title.toLowerCase().includes(token)).length).slice(0, 6);
+      .map(source => ({ source, score: knowledgeRelevance(source, query) }))
+      .filter(row => reference ? true : row.score >= MIN_KNOWLEDGE_RELEVANCE)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 4)
+      .map(row => row.source);
   });
 }
 
-/** Extractive summary: every sentence is copied from retrieved content. */
+/**
+ * Extractive summary: every sentence is copied from retrieved content, but
+ * only sentences relevant to the question (or, for an explicit summary
+ * request, the opening ones). Markdown is stripped, the excerpt is short,
+ * whole sentences are kept, and a truncated excerpt always says so and
+ * points to the source instead of masquerading as the complete article.
+ */
 export function summarizeSource(source: KnowledgeSource, query: string): string {
-  const sentences = source.body.match(/[^.!?]+[.!?]+|[^.!?]+$/g) ?? [source.body];
-  const tokens = meaningfulTokens(query);
-  const ranked = sentences.map((text, index) => ({ text: text.trim(), index, score: tokens.filter(token => text.toLowerCase().includes(token)).length }));
-  const selected = ranked.sort((a, b) => b.score - a.score || a.index - b.index).slice(0, 3).sort((a, b) => a.index - b.index);
-  const excerpt = selected.map(sentence => sentence.text).join(' ');
-  return `${['forum', 'reply', 'community'].includes(source.type) ? 'Community discussion (not an official WMPC policy) — ' : ''}${source.title}: ${excerpt.slice(0, 1400)}${excerpt.length > 1400 ? '… (excerpt; open the source for full text)' : ''}`;
+  const clean = stripMarkdown(source.body);
+  const sentences = (clean.match(/[^.!?]+[.!?]+/g) ?? [clean]).map(text => text.trim()).filter(Boolean);
+  const tokens = [...new Set(meaningfulTokens(query))];
+  const ranked = sentences.map((text, index) => ({ text, index, score: tokens.filter(token => containsToken(text, token)).length }));
+  const relevant = ranked.filter(row => row.score > 0).sort((a, b) => b.score - a.score || a.index - b.index).slice(0, 2).sort((a, b) => a.index - b.index);
+  const selected = (relevant.length ? relevant : ranked.slice(0, 2)).map(row => row.text);
+  let excerpt = selected.join(' ');
+  const truncated = excerpt.length < clean.length;
+  if (excerpt.length > 420) {
+    const cut = excerpt.slice(0, 420);
+    const boundary = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf(' '));
+    excerpt = `${cut.slice(0, boundary > 120 ? boundary : cut.length).trim()}…`;
+  }
+  const prefix = ['forum', 'reply', 'community'].includes(source.type) ? 'Community discussion (not an official WMPC policy) — ' : '';
+  return `${prefix}${source.title}: ${excerpt}${truncated || excerpt.endsWith('…') ? ` Read more: ${source.url}` : ''}`;
 }
 
 export function searchWebsiteHelp(query: string): KnowledgeSource[] {
   const tokens = meaningfulTokens(query).filter(token => !['how', 'what', 'where', 'tell', 'about', 'policy'].includes(token));
-  return publicSources.help.map((row, index) => ({ ...row, id: index + 1, score: tokens.reduce((sum, token) => sum + (row.title.toLowerCase().includes(token) || row.keywords.some(word => word.includes(token)) ? 5 : row.body.toLowerCase().includes(token) ? 1 : 0), 0) }))
-    .filter(row => row.score > 0).sort((a, b) => b.score - a.score).slice(0, 3);
+  return publicSources.help.map((row, index) => ({ ...row, id: index + 1, score: tokens.reduce((sum, token) => sum + (containsToken(row.title, token) || row.keywords.some(word => containsToken(word, token) || containsToken(token, word) && word.length > 2) ? 5 : containsToken(row.body, token) ? 1 : 0), 0) }))
+    .filter(row => row.score >= 5).sort((a, b) => b.score - a.score).slice(0, 3);
 }
 
 export function retrieveNavigation(message: string) {

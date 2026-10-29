@@ -81,4 +81,11 @@ export interface LoginInput {
   password: string;
   /** Bot-protection token when an administrator has enabled a challenge. */
   captchaToken?: string;
+  /**
+   * Which distinct login portal the credentials were submitted through.
+   * The backend validates it against the DATABASE role and rejects
+   * wrong-portal sign-ins (403 PORTAL_ROLE_MISMATCH) before issuing any
+   * session — it is a doorway label, never a trusted role claim.
+   */
+  portal?: 'CUSTOMER' | 'VENDOR' | 'ADMIN' | 'SUPER_ADMIN' | 'CONTROL_ADMIN' | 'DELIVERY';
 }

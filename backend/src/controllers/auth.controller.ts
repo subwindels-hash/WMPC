@@ -37,6 +37,10 @@ export const registerSchema = z.object({
 export const loginSchema = z.object({
   email: z.string().email(),
   password: z.string().min(1),
+  // Which distinct login portal the credentials were submitted through.
+  // Validated against the DATABASE role server-side (never trusted as a
+  // role claim); absent for shared/API sign-in.
+  portal: z.enum(['CUSTOMER', 'VENDOR', 'ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN', 'DELIVERY']).optional(),
 });
 
 const refreshTokenSchema = z.object({
@@ -110,6 +114,7 @@ export async function login(req: Request, res: Response, next: NextFunction) {
       // requireBotProtection): after a correct password, non-staff accounts are
       // refused instead of being signed in without verification.
       staffOnly: Boolean((req as Request & { botProtectionMisconfigured?: boolean }).botProtectionMisconfigured),
+      portal: data.portal,
     });
     successResponse(res, result);
   } catch (error) {
@@ -167,12 +172,14 @@ export async function loginWithTwoFactor(req: Request, res: Response, next: Next
     const data = z.object({
       userId: z.number().int(),
       token: z.string().min(6).max(8),
+      portal: z.enum(['CUSTOMER', 'VENDOR', 'ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN', 'DELIVERY']).optional(),
     }).parse(req.body);
     const result = await authService.loginWithTwoFactor({
       userId: data.userId,
       token: data.token,
       deviceInfo: req.headers['user-agent'],
       ipAddress: req.ip,
+      portal: data.portal,
     });
     successResponse(res, result);
   } catch (error) {

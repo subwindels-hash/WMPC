@@ -15,6 +15,7 @@ import { sendEmail } from '../utils/email.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { renderNamedTemplate } from './emailTemplate.service.js';
+import { assertPortalAccess, type AuthPortal } from './authPortal.service.js';
 import { env } from '../config/env.js';
 import { authIdentityContext, authUserWriteContext } from './authContext.js';
 import {
@@ -222,6 +223,13 @@ interface LoginInput {
    * it out of the platform.
    */
   staffOnly?: boolean;
+  /**
+   * The distinct login portal the credentials were submitted through, when
+   * one was used. Enforced against the DATABASE role before any session or
+   * 2FA challenge is issued (see authPortal.service). Absent for shared/API
+   * sign-in, where the DB role alone governs route authorization.
+   */
+  portal?: AuthPortal;
 }
 
 /** Roles that may sign in while bot protection is misconfigured. */
@@ -258,7 +266,7 @@ export async function login(input: LoginInput): Promise<LoginResult> {
   const user = await withTenantContext(authIdentityContext(), async (dbtx) =>
     dbtx.user.findUnique({
       where: { email },
-      include: { role: true },
+      include: { role: true, vendor_profile: { select: { id: true } } },
     }),
   );
 
@@ -278,6 +286,25 @@ export async function login(input: LoginInput): Promise<LoginResult> {
   // Check account status
   if (user.account_status !== 'ACTIVE') {
     throw createError(403, 'ACCOUNT_INACTIVE', `Account is ${user.account_status.toLowerCase()}`);
+  }
+
+  // Strict portal separation: the portal the user signed in through must
+  // match the role on the database row. Checked after credentials + account
+  // status (so probing still only ever sees INVALID_CREDENTIALS) and before
+  // the 2FA challenge or any token issuance — a wrong-portal login yields
+  // no session and never mutates the account's role.
+  try {
+    assertPortalAccess(user.role.name, input.portal);
+  } catch (error) {
+    await logLoginActivity(user.id, 'portal_role_mismatch', ipAddress, deviceInfo, false, user.tenant_id);
+    throw error;
+  }
+  // Vendor portal additionally requires the actual vendor account record
+  // onboarding creates; a bare VENDOR role without a profile is not a
+  // functioning vendor account.
+  if (input.portal === 'VENDOR' && !user.vendor_profile) {
+    await logLoginActivity(user.id, 'portal_role_mismatch', ipAddress, deviceInfo, false, user.tenant_id);
+    throw createError(403, 'VENDOR_PROFILE_REQUIRED', 'This account does not have a vendor store profile. Please complete vendor registration or use Customer Login if this is a customer account.');
   }
 
   // Bot protection is switched on for sign-in but its configuration is broken.
@@ -430,6 +457,9 @@ export async function loginWithTwoFactor(input: {
   token: string;
   deviceInfo?: string;
   ipAddress?: string;
+  /** The portal the original password step used; re-checked here so the
+   * 2FA endpoint cannot be used to finish a wrong-portal login. */
+  portal?: AuthPortal;
 }): Promise<LoginResult> {
   const { userId, token, deviceInfo, ipAddress } = input;
 
@@ -437,7 +467,7 @@ export async function loginWithTwoFactor(input: {
   const user = await withTenantContext(authIdentityContext(), async (dbtx) =>
     dbtx.user.findUnique({
       where: { id: userId },
-      include: { role: true },
+      include: { role: true, vendor_profile: { select: { id: true } } },
     }),
   );
   if (!user) throw createError(404, 'USER_NOT_FOUND', 'User not found');
@@ -446,6 +476,16 @@ export async function loginWithTwoFactor(input: {
   }
   if (!user.two_factor_enabled || !user.two_factor_secret) {
     throw createError(400, 'TWO_FACTOR_NOT_ENABLED', 'Two-factor authentication is not enabled');
+  }
+  try {
+    assertPortalAccess(user.role.name, input.portal);
+  } catch (error) {
+    await logLoginActivity(user.id, 'portal_role_mismatch', input.ipAddress, input.deviceInfo, false, user.tenant_id);
+    throw error;
+  }
+  if (input.portal === 'VENDOR' && !user.vendor_profile) {
+    await logLoginActivity(user.id, 'portal_role_mismatch', input.ipAddress, input.deviceInfo, false, user.tenant_id);
+    throw createError(403, 'VENDOR_PROFILE_REQUIRED', 'This account does not have a vendor store profile. Please complete vendor registration or use Customer Login if this is a customer account.');
   }
 
   // TOTP verify with ±2 step window
